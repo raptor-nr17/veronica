@@ -1456,6 +1456,17 @@ def opwarm_brein():
         r = brein_vraag({'messages': [{'role': 'system', 'content': b}, {'role': 'user', 'content': 'Hallo'}], 'max_tokens': 1, 'stream': False,
                          'cache_prompt': True, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}}, timeout=300)
         if r is not None: OPWARM[0] = merk; OPWARM[1] = time.time()
+        # 678/128: METEN of het begin er nog in zat. prompt_n = hoeveel tokens hij moest lezen (een paar = uit de cache; honderden = het begin was
+        # weggegooid of de server was net gestart). Alleen getallen, de laatste twintig, in opwarm.log; de Status toont de laatste drie.
+        try:
+            t = (r or {}).get('timings') or {}
+            pad = os.path.join(REK, 'opwarm.log')
+            try: oud = open(pad).read().splitlines()[-19:]
+            except Exception: oud = []
+            oud.append('%s | %d tokens gelezen in %.1f s' % (time.strftime('%d-%m %H:%M'), int(t.get('prompt_n') or 0), (t.get('prompt_ms') or 0) / 1000))
+            with open(pad + '.t', 'w') as fh: fh.write('\n'.join(oud) + '\n')
+            os.replace(pad + '.t', pad)
+        except Exception: pass
         return r is not None
     finally: OPWARM_SLOT.release()
 # 678 (22 nov, eigenaar, punt 10): EEN KLEINE, STRENGE OPZOEKFUNCTIE. Hoogstens drie regels (was vijf), en op betekenis (de bibliothecaris) alleen
@@ -3557,7 +3568,25 @@ telefoon_klaarzetten() {
     # 9b (678 stap 1): meteen Tailscale aanmelden met de bewaarde auth-key, zonder tik -- zo is een nieuwe telefoon: kabel erin,
     # USB-foutopsporing aan, verder niets. Alleen als er een sleutel staat; anders doet het §678m-blok hieronder de inloglink-weg.
     if ts_authkey_lees >/dev/null; then zeg "  - Tailscale aanmelden met de auth-key:"; ts_authkey_een "$s" "$naam" || true; fi
-    uitslagen="${uitslagen}  $(klaar_controle "$s" "$naam" "$ip")
+    # 678/127 (28 nov, eigenaar: "een rektelefoon had twee keer klaarzetten nodig -- eerst JARVIS bijwerken, dan het recht na herstart -- dat moet
+    # automatisch"). Meet na; staat er een NEE bij het recht, 5555 of JARVIS, dan doet het klaarzetten die stappen ZELF nog een keer, na een korte
+    # pauze (een net bijgewerkte JARVIS heeft zijn nieuwe manifest pas als de installatie klaar is, en adbd moet na tcpip terug zijn).
+    local kr; kr="$(klaar_controle "$s" "$naam" "$ip")"
+    if printf '%s' "$kr" | grep -qE 'herstart NEE|5555 NEE|JARVIS NEE'; then
+      zeg "  - nagemeten: nog niet alles goed; ik doe de laatste stappen zelf nog een keer (geen tweede druk nodig)."
+      sleep "${KLAAR_OPNIEUW_WACHT_S:-8}"
+      timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true
+      "$ADB" -s "$s" shell pm grant "$JARVIS_PKG" android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true
+      "$ADB" -s "$s" shell settings put global adb_wifi_enabled 1 >/dev/null 2>&1 || true
+      [ -n "$ip" ] || ip="$("$ADB" -s "$s" shell ip -f inet addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)"
+      if [ -n "$ip" ] && printf '%s' "$kr" | grep -q '5555 NEE'; then
+        "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true; "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true; }
+        grep -qxF "$ip:5555" "$DRAADLOOS_F" 2>/dev/null || printf '%s\n' "$ip:5555" >>"$DRAADLOOS_F"
+      fi
+      printf '%s' "$kr" | grep -q 'JARVIS NEE' && { jarvis_open "$s" || true; }
+      kr="$(klaar_controle "$s" "$naam" "$ip")"
+    fi
+    uitslagen="${uitslagen}  $kr
 "
     # 667d: onthoud dat deze telefoon VOLLEDIG is klaargezet, zodat de auto-lus hem niet opnieuw doet.
     touch "$KLAAR_F" 2>/dev/null; chmod 600 "$KLAAR_F" 2>/dev/null || true
@@ -7510,6 +7539,9 @@ status() {
   if [ -s "$KLAAR_UITSLAG_F" ]; then zeg "Klaarzetten, nagemeten (laatste keer per telefoon):"; while IFS=$'\t' read -r _i _r; do [ -n "$_r" ] && zeg "  $_r"; done <"$KLAAR_UITSLAG_F"; fi
   # 678/110: welke rektelefoon de beheerder mist, en WAAROM (zie bh_waarom)
   if [ -s "$BEHEERDER_WAAROM_F" ]; then zeg "Weg volgens de beheerder:"; while IFS=$'\t' read -r _i _w; do [ -n "$_i" ] && zeg "  $_i ($(_bh_get "$_i" "$BEHEERDER_GEMIST_F") rondes): $_w"; done <"$BEHEERDER_WAAROM_F"; fi
+  # 678/128: wat "eerste woord" betekent, en of het opwarmen het begin echt vasthoudt (gemeten)
+  if [ -s "$BREIN_MEET_F" ]; then zeg "  (\"eerste woord\" is met opzet ZONDER cache gemeten: zo koud is het alleen in de eerste minuut na een start van het brein. In gebruik telt \"nieuwe vraag\": het vaste begin uit de cache, alleen de vraag zelf lezen.)"; fi
+  if [ -s "$REK_MAP/opwarm.log" ]; then zeg "Opwarmen van het vaste begin (laatste drie; een paar tokens = het begin zat er nog in):"; tail -n 3 "$REK_MAP/opwarm.log" | while IFS= read -r L; do zeg "  $L"; done; fi
   if [ -s "$BREIN_MEET_F" ]; then zeg "Snelheid van het brein (laatste drie metingen):"; tail -n 3 "$BREIN_MEET_F" 2>/dev/null | while IFS= read -r L; do zeg "  $L"; done; fi
   if artemis_draait; then
     local p poorten open_poort; p="$(artemis_pid)"   # 592j: echte pid -- ook als het pid-bestand leeg/verouderd is maar 8000 luistert
@@ -9725,6 +9757,7 @@ beheer_feiten() {   # de feiten als korte regels (alleen wat de code zeker weet;
 try:
     j = json.load(open(os.environ["LES"])); n = (j.get("rondes") or {}).get("na") or {}
     print("laatste les: lesrij %s, %s/%s goed, %d uur geleden" % (j.get("rij"), n.get("goed"), n.get("van"), (time.time() - int(j.get("t") or 0)) // 3600))
+    if isinstance(j.get("dagboek"), dict): print("fout-dagboek: %d vraag/vragen nog open, %d opgegeven (de controle bleef drie lessen twijfelen; de kennisbank weet het niet zeker)" % (int(j["dagboek"].get("open") or 0), int(j["dagboek"].get("opgegeven") or 0)))
 except Exception: print("laatste les: onbekend")' 2>/dev/null
   while IFS= read -r s; do [ -n "$s" ] || continue
     n="$( [ -n "${BEHEER_TS_UIT:-}" ] && printf '%s' "$s" || toestel_naam "$s" 2>/dev/null | tr -cd 'A-Za-z0-9 ._-')"; printf '%s: Tailscale staat uit\n' "${n:-telefoon}"
@@ -10733,7 +10766,9 @@ DAGBOEK = os.path.join(REKD, 'fout-dagboek.jsonl')
 if os.environ.get('RIJ') == '9':   # 678 (18 nov, punt 5): de open vragen uit het fout-dagboek (hoogstens tien, de nieuwste) -- alleen het echte pad
     try: _db = [json.loads(x) for x in open(DAGBOEK) if x.strip()]
     except Exception: _db = []
-    LESSEN = [{'id': 'd%d' % i, 'vraag': x['vraag'], 'moet': [], 'niet': [], 'dagboek': True} for i, x in enumerate([x for x in _db if not x.get('opgelost')][-10:], 1)]
+    # 678/129 (28 nov, lesrij 9 bleef 0 van 3): een vraag waaraan de controle in DRIE dagboeklessen bleef twijfelen gaat uit de les ('opgegeven':
+    # de kennisbank weet het niet zeker). Anders staat hij er eeuwig in en meet de rij niets meer. De vraag blijft op deze computer.
+    LESSEN = [{'id': 'd%d' % i, 'vraag': x['vraag'], 'moet': [], 'niet': [], 'dagboek': True} for i, x in enumerate([x for x in _db if not x.get('opgelost') and not x.get('opgegeven')][-10:], 1)]
 if os.environ.get('RIJ') in ('4', '5', '6', '7', '8'):   # 678 (18 nov, punt 4): lesrij 4 en 5 komen als GEGEVENS via het kanaal (vragen over de streek staan nooit in dit script)
     try: LESSEN = [dict(x, moet=[[fam if w == '{fam}' else w for w in g] for g in x['moet']]) for x in json.load(open(os.path.join(REKD, 'lesrij%s.json' % os.environ['RIJ'])))]
     except Exception: LESSEN = []
@@ -10855,10 +10890,15 @@ for ronde, met in (('voor', False), ('na', True)):
 v, n = uitslag['rondes']['voor'], uitslag['rondes']['na']
 if os.environ.get('RIJ') == '9':   # 678 (18 nov): wat nu goed ging heet opgelost; de vragen zelf blijven op deze computer
     _goed = {x['vraag'].lower() for x, r in zip(LESSEN, n['lessen']) if r['goed']}
+    _twijfel = {x['vraag'].lower() for x, r in zip(LESSEN, n['lessen']) if not r['goed'] and r.get('waarom') == 'de controle twijfelt nog'}
     try:
         _db = [json.loads(x) for x in open(DAGBOEK) if x.strip()]
         for x in _db:
             if str(x.get('vraag', '')).lower() in _goed: x['opgelost'] = True
+            elif str(x.get('vraag', '')).lower() in _twijfel:
+                x['twijfel'] = int(x.get('twijfel') or 0) + 1
+                if x['twijfel'] >= 3: x['opgegeven'] = True
+        uitslag['dagboek'] = {'open': sum(1 for x in _db if not x.get('opgelost') and not x.get('opgegeven')), 'opgegeven': sum(1 for x in _db if x.get('opgegeven'))}
         with open(DAGBOEK + '.nieuw', 'w') as fh: fh.write(''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in _db))
         os.chmod(DAGBOEK + '.nieuw', 0o600); os.replace(DAGBOEK + '.nieuw', DAGBOEK)
     except Exception: pass
