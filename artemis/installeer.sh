@@ -5002,7 +5002,7 @@ def _backends():
             lijst.append({'naam': 'Gemini:' + m, 'soort': 'gemini', 'base': GEMINI_BASE, 'token': GEMINI_KEY, 'model': m})
     return lijst
 
-def _noteer_actief(be):
+def _noteer_actief(be, ms=None):
     # welk model antwoordde het laatst (Status/Veronica leest dit); nooit de sleutel, alleen de naam.
     if ACTIEF_FILE:
         try:
@@ -5011,12 +5011,12 @@ def _noteer_actief(be):
         except Exception:
             pass
     _notuleer('[actief] ' + be.get('naam', '?'))
-    _tel_antwoord(be.get('soort') or 'lokaal')
+    _tel_antwoord(be.get('soort') or 'lokaal', ms)
 
 # 678/124 (28 nov, eigenaar: "taken die nu naar Gemini gaan naar de lokale AI"). Gemini staat standaard UIT en is alleen de laatste terugval;
 # om te zien of er toch iets heen gaat telt de proxy per dag de antwoorden per soort (lokaal / gemini). Alleen getallen, in een bestand naast
 # ACTIEF_FILE; de Status leest het. Nooit een vraag of antwoord.
-def _tel_antwoord(soort):
+def _tel_antwoord(soort, ms=None):
     if not ACTIEF_FILE: return
     pad = ACTIEF_FILE + '.dag'
     try:
@@ -5026,6 +5026,8 @@ def _tel_antwoord(soort):
     if d.get('dag') != dag: d = {'dag': dag}
     k = 'gemini' if soort == 'gemini' else 'lokaal'
     d[k] = int(d.get(k) or 0) + 1
+    # 678/131: ook de antwoordtijd per soort (opgeteld; de Status deelt door het aantal), zodat lokaal en extern per stap te vergelijken zijn
+    if isinstance(ms, int) and ms >= 0: d[k + '_ms'] = int(d.get(k + '_ms') or 0) + ms; d[k + '_n_ms'] = int(d.get(k + '_n_ms') or 0) + 1
     try:
         with open(pad + '.t', 'w') as f: json.dump(d, f)
         os.replace(pad + '.t', pad)
@@ -5606,11 +5608,12 @@ def _chat_naar_model(pad, body):
                 _notuleer(f'[breaker] {be["naam"]} overgeslagen (recent weg, nog {int(tot - nu)} s)')
                 laatste = {'backend': be['naam'], 'onbereikbaar': True, 'overgeslagen': True, 'tot': int(tot - nu)}
                 continue
+        _t0 = _t.time()
         resp, info = (_probeer_lokaal if be['soort'] == 'lokaal' else _probeer_gemini)(be, pad, body)
         if resp is not None:
             if be['soort'] == 'lokaal':
                 _KAPOT.pop(be['base'], None)   # weer bereikbaar: breaker dicht
-            _noteer_actief(be)
+            _noteer_actief(be, int((_t.time() - _t0) * 1000))
             return resp, {'naam': be['naam']}
         if be['soort'] == 'lokaal' and info.get('onbereikbaar'):
             # 592p: de F8 is weg -- misschien alleen een ander IP (ander wifi). Scan het LAN, en als de F8 ergens anders
@@ -7625,7 +7628,8 @@ status() {
     # 678/124: hoeveel ARTEMIS-antwoorden er vandaag lokaal kwamen en hoeveel via Gemini (alleen getallen)
     if [ -s "$ACTIEF_F.dag" ]; then zeg "Vandaag beantwoord: $(python3 -I -c 'import json,sys,time
 d=json.load(open(sys.argv[1]))
-print("%d lokaal, %d via Gemini" % (int(d.get("lokaal") or 0), int(d.get("gemini") or 0)) if d.get("dag")==time.strftime("%Y-%m-%d") else "nog niets")' "$ACTIEF_F.dag" 2>/dev/null || echo onbekend)."; fi
+g=lambda k: ("" if not d.get(k+"_n_ms") else ", gemiddeld %.1f s per stap" % (d[k+"_ms"] / d[k+"_n_ms"] / 1000))
+print("%d lokaal%s, %d via Gemini%s" % (int(d.get("lokaal") or 0), g("lokaal"), int(d.get("gemini") or 0), g("gemini")) if d.get("dag")==time.strftime("%Y-%m-%d") else "nog niets")' "$ACTIEF_F.dag" 2>/dev/null || echo onbekend)."; fi
     # 592r: elke gekoppelde rektelefoon met zijn model, en of hij nu antwoordt. ('Rektelefoons koppelen' scant het LAN opnieuw.)
     if [ -s "$REK_MAP/reserve-modellen.json" ] && command -v curl >/dev/null 2>&1; then
       printf '%s' "$(cat "$REK_MAP/reserve-modellen.json")" | grep -oE '"base":"[^"]*","token":"[^"]*","model":"[^"]*"' | while IFS= read -r r; do
@@ -9601,6 +9605,32 @@ except Exception: print(0)' 2>/dev/null)"
   fi
   "$ADB" -s "$s" shell "[ -x $bin ] && [ -s $BREIN_MAP_TEL/$m ] && echo ja" 2>/dev/null | tr -d '\r' | grep -q ja || { rm -rf "$REK_MAP/brein.lock"; return 0; }
   mem="$(brein_vrijmaken "$s" 2>/dev/null)"
+  # 678/130 (28 nov, de verdeler: 690 MB vrij, 1,5 GB nodig -- hij startte, kwam niet op en de waakhond probeerde het elke vijf minuten opnieuw).
+  # PAST HET? Na het vrijmaken: het modelbestand + de context + een marge, tegen wat er vrij is. Past het niet, dan eerst een kleinere context
+  # (hoogstens tot WAAK_MIN_CTX); past het dan nog niet, dan kiest de rol zelf opnieuw (het slimste model dat in het vrije geheugen past),
+  # hoogstens eens per WAAK_KIES_RUST_S. Gemeten, nooit gegokt: zonder grootte of vrij geheugen start hij zoals altijd.
+  local wctx wgr wnodig wmem
+  wctx="$(head -1 "$REK_MAP/brein-ctx" 2>/dev/null | tr -cd '0-9' | grep . || echo "$BREIN_CONTEXT")"
+  wgr="$("$ADB" -s "$s" shell "stat -c %s $BREIN_MAP_TEL/$m 2>/dev/null" 2>/dev/null | tr -cd '0-9')"
+  wmem="$(printf '%s' "$mem" | tr -cd '0-9')"
+  if [ -n "$wgr" ] && [ -n "$wmem" ] && [ "$wmem" -gt 0 ]; then
+    waak_nodig() { printf '%s' $(( $1 / 1024 + $2 * ${WAAK_KV_KB_PER_TOKEN:-48} + ${WAAK_MARGE_KB:-204800} )); }
+    wnodig="$(waak_nodig "$wgr" "$wctx")"
+    while [ "$wnodig" -gt "$wmem" ] && [ "$wctx" -gt "${WAAK_MIN_CTX:-512}" ]; do wctx=$((wctx / 2)); wnodig="$(waak_nodig "$wgr" "$wctx")"; done
+    if [ "$wnodig" -gt "$wmem" ]; then
+      local wt; wt="$(head -1 "$REK_MAP/waak-kies.t" 2>/dev/null | tr -cd '0-9')"; wt="${wt:-0}"
+      if [ $(( $(date +%s) - wt )) -ge "${WAAK_KIES_RUST_S:-7200}" ]; then
+        date +%s >"$REK_MAP/waak-kies.t"
+        logregel "${BREIN_LABEL:-Brein}: te weinig geheugen voor $m ($((wmem / 1024)) MB vrij na het vrijmaken, $((wnodig / 1024)) MB nodig); de rol kiest zelf een kleiner model."
+        ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" "${BREIN_CMD_ROL:-brein-rol}" </dev/null >>"${REK_MAP_BASIS:-$REK_MAP}/console-${BREIN_CMD_ROL:-brein-rol}.log" 2>&1 & ) 2>/dev/null
+      fi
+      rm -rf "$REK_MAP/brein.lock"; return 0
+    fi
+    if [ "$wctx" != "$(head -1 "$REK_MAP/brein-ctx" 2>/dev/null | tr -cd '0-9' | grep . || echo "$BREIN_CONTEXT")" ]; then
+      printf '%s\n' "$wctx" >"$REK_MAP/brein-ctx"
+      logregel "${BREIN_LABEL:-Brein}: krap geheugen ($((wmem / 1024)) MB vrij); gestart met een kleinere context ($wctx)."
+    fi
+  fi
   brein_binaire_zet "$s" >/dev/null 2>&1 || true   # 678: bij een herstart ook de beste llama-server (dotprod als het kan)
   "$ADB" -s "$s" shell "$(brein_start_cmd "$m" "$(head -1 "$REK_MAP/brein-ctx" 2>/dev/null | tr -cd '0-9' | grep . || echo "$BREIN_CONTEXT")")" >/dev/null 2>&1
   "$ADB" -s "$s" forward tcp:"$BREIN_POORT_LOK" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1
@@ -11821,16 +11851,25 @@ PY
 # 678 (18 nov, punt 9): ELKE VIER UUR VANZELF DE ZELFSTANDIGHEIDSPROEF (zonder Claude en internet). Niet als de eigenaar in de laatste twintig
 # minuten iets vroeg (de proef zet het brein even stil), niet tijdens een les, een proef of een snelheidsmeting; dan de volgende ronde.
 ZELF_ELKE=14400
+# 678/132 (28 nov, eigenaar: "de zelfstandigheidsproef opnieuw na elke grote wijziging"): NA EEN WIJZIGING EERDER. Een grote wijziging = een
+# ander brein (model, kernen, bouw, startopties: de handtekening van de snelheidsmeting) of een nieuwe ARTEMIS. Dan wacht de proef niet de vier
+# uur af, maar komt hij zodra het rustig is -- hoogstens eens per ZELF_NA_WIJZIGING_S (een uur), met dezelfde sloten als altijd.
+ZELF_NA_WIJZIGING_S=3600
+zelf_sig() { printf '%s|%s' "$(sed -n 1p "$REK_MAP/brein-meet.sig" 2>/dev/null)" "$(sha256sum "$0" 2>/dev/null | cut -c1-12)"; }
 zelfstandig_tik() {
-  local nu t v p; nu="$(date +%s)"
-  t="$(head -1 "$REK_MAP/zelfstandig.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "$ZELF_ELKE" ] || return 0
+  local nu t v p zs gewijzigd=""; nu="$(date +%s)"
+  t="$(head -1 "$REK_MAP/zelfstandig.t" 2>/dev/null | tr -cd '0-9')"
+  zs="$(zelf_sig)"
+  [ -s "$REK_MAP/zelfstandig.sig" ] && [ "$(head -1 "$REK_MAP/zelfstandig.sig")" != "$zs" ] && [ $((nu - ${t:-0})) -ge "$ZELF_NA_WIJZIGING_S" ] && gewijzigd=1
+  [ -n "$gewijzigd" ] || [ $((nu - ${t:-0})) -ge "$ZELF_ELKE" ] || return 0
   v="$(head -1 "$REK_MAP/laatste-vraag.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${v:-0})) -ge 1200 ] || return 0
   les_loopt && return 0
   p="$(head -1 "$REK_MAP/brein.lock/pid" 2>/dev/null | tr -cd '0-9')"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null && return 0
   slot_levend "$REK_MAP/zelfstandig.lock" && return 0
   curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' || return 0
-  printf '%s\n' "$nu" >"$REK_MAP/zelfstandig.t"
-  logregel "Zelfstandigheidsproef: vanzelf (elke vier uur)."
+  printf '%s\n' "$nu" >"$REK_MAP/zelfstandig.t"; printf '%s\n' "$zs" >"$REK_MAP/zelfstandig.sig"
+  if [ -n "$gewijzigd" ]; then logregel "Zelfstandigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS)."
+  else logregel "Zelfstandigheidsproef: vanzelf (elke vier uur)."; fi
   ( setsid "$0" zelfstandig "" </dev/null >>"$REK_MAP/console-zelfstandig.log" 2>&1 & ) 2>/dev/null
 }
 # 678 (19 nov, eigenaar: "lesrij 5 als vaste vragenset"): LESRIJ 5 IS DE VASTE PROEF. Elke nacht (tussen twee en vijf uur, een keer per dag) stelt
