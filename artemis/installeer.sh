@@ -1442,6 +1442,29 @@ def _slot_leeft(naam):
     except Exception: return time.time() - os.path.getmtime(d) < 5400
     try: os.kill(pid, 0); return True
     except Exception: return False
+# 678/133 (28 nov, eigenaar: "het koude eerste woord: kies de aanpak met de grootste winst"). Koud is het alleen na een START van de server: dan
+# moet het brein het hele vaste begin opnieuw lezen (gemeten 18:26: 74 s), en met de cache 0,2 s. De grootste winst zit dus in die eerste minuten
+# na een start, en die is met sneller rekenen niet weg te krijgen. Wel met BEWAREN: na een koude opwarmronde zet de server de ingelezen cache
+# (het vak) in een bestand op de telefoon (--slot-save-path, action=save), en na de volgende start laadt hij dat terug (action=restore) in plaats
+# van alles opnieuw te lezen. Een bestand, steeds overschreven; alleen terugzetten als het bij DIT brein en DIT begin hoort (de sleutel: model,
+# telefoon, context, startvlaggen en het vaste begin zelf; anders gewoon koud lezen). Lukt het niet of kent de server het niet: niets aan de hand,
+# dan leest hij koud zoals altijd. opwarm.log zegt wat er gebeurde ("teruggezet", "bewaard"), met de tijden: zo is voor en na te meten.
+SLOT_BESTAND = 'vastbegin.bin'
+def _slot_sleutel(b):
+    import hashlib
+    try: st = json.load(open(os.path.join(REK, 'brein-stand.json')))
+    except Exception: st = {}
+    def _f(n):
+        try: return open(os.path.join(REK, n)).readline().strip()
+        except Exception: return ''
+    return hashlib.sha256('|'.join([str(st.get('model') or ''), str(st.get('telefoon') or ''), _f('brein-ctx'), _f('brein-extra'), _f('brein-model-extra'), b]).encode()).hexdigest()[:16]
+def _slot_actie(actie, timeout=120):
+    try:
+        req = urllib.request.Request('http://127.0.0.1:%d/slots/0?action=%s' % (BREIN_LOK, actie), data=json.dumps({'filename': SLOT_BESTAND}).encode(), headers={'Content-Type': 'application/json'})
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as r:
+            j = json.loads(r.read(100000).decode('utf-8', 'replace'))
+        return j if isinstance(j, dict) and not j.get('error') else None
+    except Exception: return None
 def opwarm_brein():
     # na elke serverstart meteen, en daarna elke OPWARM_ELKE_S: het vaste begin inlezen, een token antwoord, niets bewaard
     try: merk = os.path.getmtime(os.path.join(REK, 'brein-stand.json'))
@@ -1453,6 +1476,16 @@ def opwarm_brein():
         if not brein_gezond(): return False
         b = begintekst()
         if not b: return False
+        sleutel = _slot_sleutel(b); sp = os.path.join(REK, 'opwarm-slot.sig'); terug = ''
+        try: bewaard = open(sp).read().strip()
+        except Exception: bewaard = ''
+        if OPWARM[0] != merk and bewaard == sleutel:   # net gestart, en er ligt een bestand van dit brein met dit begin
+            t0 = time.time(); j = _slot_actie('restore')
+            if j and int(j.get('n_restored') or 0) > 0: terug = ' (teruggezet uit het bestand in %.1f s)' % (time.time() - t0)
+            else:
+                terug = ' (terugzetten lukte niet)'
+                try: os.remove(sp)   # niet bij elke start opnieuw proberen; de volgende koude ronde bewaart opnieuw
+                except Exception: pass
         r = brein_vraag({'messages': [{'role': 'system', 'content': b}, {'role': 'user', 'content': 'Hallo'}], 'max_tokens': 1, 'stream': False,
                          'cache_prompt': True, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}}, timeout=300)
         if r is not None: OPWARM[0] = merk; OPWARM[1] = time.time()
@@ -1463,7 +1496,13 @@ def opwarm_brein():
             pad = os.path.join(REK, 'opwarm.log')
             try: oud = open(pad).read().splitlines()[-19:]
             except Exception: oud = []
-            oud.append('%s | %d tokens gelezen in %.1f s' % (time.strftime('%d-%m %H:%M'), int(t.get('prompt_n') or 0), (t.get('prompt_ms') or 0) / 1000))
+            pn = int(t.get('prompt_n') or 0); bew = ''
+            if r is not None and pn > 100:   # koud gelezen: het vak bewaren voor de volgende start
+                t1 = time.time(); j = _slot_actie('save')
+                if j and int(j.get('n_saved') or 0) > 0:
+                    with open(sp + '.t', 'w') as fh: fh.write(sleutel + '\n')
+                    os.replace(sp + '.t', sp); bew = ' (bewaard in %.1f s)' % (time.time() - t1)
+            oud.append('%s | %d tokens gelezen in %.1f s%s%s' % (time.strftime('%d-%m %H:%M'), pn, (t.get('prompt_ms') or 0) / 1000, terug, bew))
             with open(pad + '.t', 'w') as fh: fh.write('\n'.join(oud) + '\n')
             os.replace(pad + '.t', pad)
         except Exception: pass
@@ -8925,7 +8964,7 @@ brein_start_cmd() {   # $1 model, $2 context -> de opdracht voor adb shell
   # 678/123: --lees-alle is ONZE markering (geen llama.cpp-vlag): niet vastzetten op de grote kernen en het LEZEN van de vraag (-tb) over
   # alle kernen. Lezen is rekenwerk, schrijven hangt aan het geheugen; de leesproef meet of dat per saldo wint.
   local la=''; case " $x " in *" --lees-alle "*) la=1; x="$(printf '%s' " $x " | sed 's/ --lees-alle / /g; s/^ *//; s/ *$//')" ;; esac
-  printf '%s' "cd $BREIN_MAP_TEL && k=0; n=0; p=-1; while IFS=: read a b; do a=\$(echo \$a); b=\$(echo \$b); case \"\$a\" in processor) p=\$b ;; 'CPU part') case \"\$b\" in 0xd03|0xd05|0xd46|0xd80) : ;; *) [ \$p -ge 0 ] 2>/dev/null && { k=\$((k | (1 << p))); n=\$((n + 1)); } ;; esac ;; esac; done < /proc/cpuinfo; if [ \$n -lt 1 ]; then m=0; for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=\$(cat \$f 2>/dev/null || echo 0); [ \$v -gt \$m ] 2>/dev/null && m=\$v; done; t=\$((m * 9 / 10)); for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=\$(cat \$f 2>/dev/null || echo 0); [ \$v -ge \$t ] 2>/dev/null || continue; c=\${f#/sys/devices/system/cpu/cpu}; c=\${c%%/*}; k=\$((k | (1 << c))); n=\$((n + 1)); done; fi; [ \$n -ge 1 ] || n=$BREIN_DRADEN; [ \$n -le $BREIN_DRADEN ] || n=$BREIN_DRADEN; mk=\$(printf %x \$k); P=''; [ \$k -gt 0 ] && taskset \$mk true >/dev/null 2>&1 && P=\"taskset \$mk\"; ${la:+P=''; TB=\"-tb \$(nproc)\"; }echo \"\${P:+\$mk} \$n\" > kernen.txt;${la:+ echo lees-alle >> kernen.txt;} C=; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --cache-ram && C=\"--cache-ram ${BREIN_CACHE_RAM:-0}\"; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --ctx-checkpoints && C=\"\$C --ctx-checkpoints 0\"; ${la:+C=\"\$C \$TB\"; }if [ -n \"\$C\" ]; then echo '$BREIN_CRAM_MERK' > cram.txt; else rm -f cram.txt; fi; (setsid nohup \$P $BREIN_MAP_TEL/llama-server -m $1 -t \$n -c $2 -ngl 0 -np 1 --jinja\${C:+ \$C}${x:+ $x} --host 127.0.0.1 --port $BREIN_POORT_TEL > server.log 2>&1 &)"
+  printf '%s' "cd $BREIN_MAP_TEL && k=0; n=0; p=-1; while IFS=: read a b; do a=\$(echo \$a); b=\$(echo \$b); case \"\$a\" in processor) p=\$b ;; 'CPU part') case \"\$b\" in 0xd03|0xd05|0xd46|0xd80) : ;; *) [ \$p -ge 0 ] 2>/dev/null && { k=\$((k | (1 << p))); n=\$((n + 1)); } ;; esac ;; esac; done < /proc/cpuinfo; if [ \$n -lt 1 ]; then m=0; for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=\$(cat \$f 2>/dev/null || echo 0); [ \$v -gt \$m ] 2>/dev/null && m=\$v; done; t=\$((m * 9 / 10)); for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=\$(cat \$f 2>/dev/null || echo 0); [ \$v -ge \$t ] 2>/dev/null || continue; c=\${f#/sys/devices/system/cpu/cpu}; c=\${c%%/*}; k=\$((k | (1 << c))); n=\$((n + 1)); done; fi; [ \$n -ge 1 ] || n=$BREIN_DRADEN; [ \$n -le $BREIN_DRADEN ] || n=$BREIN_DRADEN; mk=\$(printf %x \$k); P=''; [ \$k -gt 0 ] && taskset \$mk true >/dev/null 2>&1 && P=\"taskset \$mk\"; ${la:+P=''; TB=\"-tb \$(nproc)\"; }echo \"\${P:+\$mk} \$n\" > kernen.txt;${la:+ echo lees-alle >> kernen.txt;} C=; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --cache-ram && C=\"--cache-ram ${BREIN_CACHE_RAM:-0}\"; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --ctx-checkpoints && C=\"\$C --ctx-checkpoints 0\"; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --slot-save-path && mkdir -p $BREIN_MAP_TEL/vak && C=\"\$C --slot-save-path $BREIN_MAP_TEL/vak\"; ${la:+C=\"\$C \$TB\"; }if [ -n \"\$C\" ]; then echo '$BREIN_CRAM_MERK' > cram.txt; else rm -f cram.txt; fi; (setsid nohup \$P $BREIN_MAP_TEL/llama-server -m $1 -t \$n -c $2 -ngl 0 -np 1 --jinja\${C:+ \$C}${x:+ $x} --host 127.0.0.1 --port $BREIN_POORT_TEL > server.log 2>&1 &)"
 }
 # 678 (16 nov, onderzoek stap 3): WELKE LLAMA-SERVER. De APK draagt er twee: libllamaserver.so (kale armv8.0, draait overal) en
 # libllamaserver_dp.so (armv8.2 met dotprod en fp16: sdot/udot en de snelle Q4_0-paden). Meldt de telefoon 'asimddp' in /proc/cpuinfo, dan de
