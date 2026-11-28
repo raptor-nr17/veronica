@@ -1429,19 +1429,33 @@ def kennis_wisselend(kv):
 def met_kennis_achteraan(inhoud, wissel):
     return ('Kennis bij deze vraag:\n' + wissel + '\n\nVraag: ' + str(inhoud)) if wissel else inhoud
 import threading
-OPWARM = [None]; OPWARM_SLOT = threading.Lock()
+OPWARM = [None, 0.0]; OPWARM_SLOT = threading.Lock()
+# 678/126 (28 nov, eigenaar: "het koude eerste woord korter"; gemeten 18:26: 74 s koud, 0,2 s met cache). Het opwarmen liep alleen na een start van
+# de server. Maar de vaste meting, de proeven en de kale ronde van een les sturen een ANDER begin, en het brein heeft een vak: daarna was de volgende
+# echte vraag weer koud. Nu ook elke OPWARM_ELKE_S opnieuw; zit het begin nog in de cache, dan kost dat een token. Niet tijdens een les, een proef
+# of een meting (hun slot leeft): die meten het brein zelf, en daarna komt de volgende ronde vanzelf.
+OPWARM_ELKE_S = 300
+def _slot_leeft(naam):
+    d = os.path.join(REK, naam)
+    if not os.path.isdir(d): return False
+    try: pid = int(open(os.path.join(d, 'pid')).read().split()[0])
+    except Exception: return time.time() - os.path.getmtime(d) < 5400
+    try: os.kill(pid, 0); return True
+    except Exception: return False
 def opwarm_brein():
-    # een keer per serverstart (de stand van het brein verandert bij elke start): het vaste begin inlezen, een token antwoord, niets bewaard
+    # na elke serverstart meteen, en daarna elke OPWARM_ELKE_S: het vaste begin inlezen, een token antwoord, niets bewaard
     try: merk = os.path.getmtime(os.path.join(REK, 'brein-stand.json'))
     except Exception: return False
-    if OPWARM[0] == merk or not OPWARM_SLOT.acquire(blocking=False): return False
+    if OPWARM[0] == merk and time.time() - OPWARM[1] < OPWARM_ELKE_S: return False
+    if any(_slot_leeft(n) for n in ('brein-les.lock', 'brein.lock', 'brein-meet.lock')): return False
+    if not OPWARM_SLOT.acquire(blocking=False): return False
     try:
         if not brein_gezond(): return False
         b = begintekst()
         if not b: return False
         r = brein_vraag({'messages': [{'role': 'system', 'content': b}, {'role': 'user', 'content': 'Hallo'}], 'max_tokens': 1, 'stream': False,
                          'cache_prompt': True, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}}, timeout=300)
-        if r is not None: OPWARM[0] = merk
+        if r is not None: OPWARM[0] = merk; OPWARM[1] = time.time()
         return r is not None
     finally: OPWARM_SLOT.release()
 # 678 (22 nov, eigenaar, punt 10): EEN KLEINE, STRENGE OPZOEKFUNCTIE. Hoogstens drie regels (was vijf), en op betekenis (de bibliothecaris) alleen
@@ -5997,6 +6011,7 @@ _bh_set() { local k="$1" f="$2" v="$3"; touch "$f" 2>/dev/null; chmod 600 "$f" 2
 # die adressen: klopt JARVIS nog via de relay, en wat zegt poort 5555 (open / geweigerd = adb draadloos uit / stil = niet te bereiken)? Dat geeft
 # EEN zin met de reden, in de Status en in de vraag aan de eigenaar. Alleen kijken; nooit de F8 (die staat niet op de lijst en wordt overgeslagen).
 BEHEERDER_IPS_F="$REK_MAP/beheerder-ips"
+OP_SLOT_F="$REK_MAP/op-slot"   # 678/125: toestel-id -> wanneer de verhuisronde hem op slot met een code zag (0 = niet meer)
 BEHEERDER_WAAROM_F="$REK_MAP/beheerder-waarom"
 _bh_waarom_get() { awk -F'\t' -v k="$1" '$1==k{print $2; exit}' "$BEHEERDER_WAAROM_F" 2>/dev/null; }
 _bh_waarom_set() {
@@ -6113,7 +6128,13 @@ bh_waarom_ts() {
   printf 'geen eigen adres bekend; op Tailscale%s' "$(printf '%s' "$uit" | sed 's/^;/:/')"
 }
 bh_waarom() {   # $1 = id, $2 = de relay-lijst (rek_lijst_rauw) -> een zin
-  local id="$1" rauw="$2" ips ip st hart=0 open=0 dicht=0
+  local id="$1" rauw="$2" ips ip st hart=0 open=0 dicht=0 sl
+  # 678/125 (28 nov): de verhuisronde zag hem OP SLOT MET EEN CODE (na een herstart). Dan draait JARVIS niet (Android ontsleutelt de app-gegevens
+  # pas na de eerste ontgrendeling), gaat Tailscale niet aan en zet niemand 5555. ARTEMIS typt nooit een code: een keer ontgrendelen is het enige.
+  sl="$(_bh_get "$id" "$OP_SLOT_F")"; case "$sl" in ''|*[!0-9]*) sl=0 ;; esac
+  if [ "$sl" -gt 0 ] && [ $(( $(date +%s) - sl )) -lt 259200 ]; then
+    printf 'stond op slot met een code na een herstart (gezien %s): ontgrendel hem een keer met de code; daarna start JARVIS, gaat Tailscale aan en vind ik hem vanzelf terug' "$(date -d "@$sl" '+%d-%m %H:%M' 2>/dev/null)"; return
+  fi
   ips="$(_bh_get "$id" "$BEHEERDER_IPS_F")"
   [ -n "$ips" ] || { bh_waarom_ts; return; }
   for ip in ${ips//,/ }; do
@@ -6246,7 +6267,7 @@ beheerder_ronde() {
   local rauw_bh="" rauw_gehaald=0 waarom
   while read -r id; do
     [ -n "$id" ] || continue
-    case " $nu_ids " in *" $id "*) _bh_set "$id" "$BEHEERDER_GEMIST_F" 0; _bh_waarom_set "$id" ""; continue ;; esac   # gezond: teller terug op 0
+    case " $nu_ids " in *" $id "*) _bh_set "$id" "$BEHEERDER_GEMIST_F" 0; _bh_waarom_set "$id" ""; [ -s "$OP_SLOT_F" ] && _bh_set "$id" "$OP_SLOT_F" 0; continue ;; esac   # gezond: teller terug op 0
     # weg -> zelf draadloos terughalen (nooit de F8; dit raakt alleen 5555/relay-adressen)
     zeg "Beheerder: $id is weg -- ik haal hem draadloos terug."
     verbind_draadloos >/dev/null 2>&1 || true
@@ -13144,7 +13165,7 @@ verhuis_ronde() {
     toegestaan "$(toestel_id "$s")" || continue
     gedaan="$gedaan $(toestel_id "$s")"
     naam="$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-')"; naam="${naam:-een telefoon}"; n=$((n + 1))
-    tel_ontgrendel "$s" || slot="$slot $naam"   # een herstarte telefoon staat op het vergrendelscherm: zonder code zelf wegvegen
+    if tel_ontgrendel "$s"; then _bh_set "$(toestel_id "$s")" "$OP_SLOT_F" 0; else slot="$slot $naam"; _bh_set "$(toestel_id "$s")" "$OP_SLOT_F" "$(date +%s)"; fi   # een herstarte telefoon staat op het vergrendelscherm: zonder code zelf wegvegen; MET code onthouden (678/125)
     w="$(tel_wifi_stand "$s")"
     # 678 (22 nov, eigenaar: "kijk of je de telefoons zelf op het gastnetwerk krijgt"): geen wifi, of wifi ZONDER internet, en de wifi van deze plek
     # staat in de console? Dan zet ARTEMIS hem er zelf op (cmd wifi connect-network, ook over Tailscale-adb) en kijkt opnieuw. Het wachtwoord komt
