@@ -1,16 +1,16 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 23:59 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 00:08 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja
+- brein: nee
 - controle: nee
 - verdeler: nee
 - bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord; <adres> online, 5555 geeft geen antwoord
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
@@ -44,7 +44,7 @@ Gemaakt 29-11-2026 23:59 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - laatste stap bij het zoeken van de telefoon: 22:44:18 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.)
 - controle wordt waargenomen door een opvolger, sinds 29-11 23:44
 - 29-11 22:44:16 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
 - 29-11 23:44:00 | de opvolger van controle kwam niet op: fout: JARVIS staat niet op de brein-telefoon.
@@ -55,4 +55,4 @@ Gemaakt 29-11-2026 23:59 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 23:44:02 Overname: controle was 378 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- laatste regel in het logboek: Overgeslagen: <adres> (Tailscale-meettunnel, adb-shell bezig) -- geen STOP, tunnel blijft staan.
