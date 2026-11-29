@@ -38,6 +38,10 @@ Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, z
 4c. **Het meldkanaal stond na 20:05 stil.** De bewaker op de Chromebook kende de nieuwe herstartregel nog niet (hij laadt nieuwe code pas na een
    herstart). Nu laadt hij een nieuwe versie zelf, en vervangt de console een oude bewaker een keer. Of de Chromebook die avond uit stond, is van
    hieruit niet te zien.
+4d. **Nagekeken om 23:40.** Het meldkanaal komt weer elke tien minuten, nergens staat de F8 nog als actief model, en het brein draait sinds 22:44
+   weer vol op zijn eigen telefoon. Wel stond de controle sinds 21:39 vast op "waargenomen": de telefoon die hem waarnam was ook het brein gaan
+   doen, en daarna bleef de controle voor altijd bij hem staan. KLAAR (live op Pages): zo'n verweesde rol zoekt nu een andere opvolger, en
+   status.md zegt per waargenomen rol of hij antwoordt, of de eigen telefoon bereikbaar is en waarom de laatste start niet lukte.
 5. **De overname-proef op het rek** (de echte tijden in status.md). VOLGENDE: draait vanzelf op een rustig moment nu de reparatie van punt 2 live staat; Claude leest de tijden uit status.md en zet ze hier.
 6. **Daarna de rest van de te-doe-lijst** hieronder, in volgorde.
 
