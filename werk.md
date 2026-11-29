@@ -14,7 +14,11 @@ Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, z
    de console riep het meldkanaal aan in "elke tiende ronde", maar een ronde duurt vaak drie minuten, dus kwam het elke dertig minuten. Nu
    wordt het elke ronde aangeroepen en houdt het zelf de tien minuten aan. En valt het toch stil (een lus die vastzit), dan start de waakhond
    op de Chromebook het zelf opnieuw.
-2. **De opvolger die steeds uitvalt.** KLAAR (29 nov, avond; live op Pages, ARTEMIS haalt het bij het volgende bijwerken op). Drie oorzaken gevonden:
+2. **De opvolger die steeds uitvalt.** TWEEDE REPARATIE LIVE (29 nov, ~21:00). De eerste reparatie werkte niet genoeg: om 19:21 en 19:40
+   schoof de overname nog door. Vermoedelijke oorzaak: de start op een opvolger wachtte maar vier minuten op de server, en op een tragere
+   telefoon laadt het model langer. Nu wacht de start daar tot twintig minuten, en de overname telt een server die nog draait of laadt als
+   ladend (hoogstens 30 minuten). Schuift hij toch door, dan staat de reden in status.md (kopje "Laatste start van het brein" en het
+   overname-logboek). Claude kijkt na de volgende ronden of het brein op de opvolger blijft draaien. Drie oorzaken gevonden:
    - een opvolger die zijn model nog overzette telde na tien minuten als weg; de overname schoof dan door naar de volgende, wiens start op
      het slot van de eerste stuitte -- zo kwam er nergens een brein op. Nu wacht de overname zolang de start loopt (hoogstens 40 minuten);
    - de start van het brein maakte een opvolger "schoon" (alleen bedoeld voor de eigen brein-telefoon). Dat gebeurt nooit meer op een opvolger;
