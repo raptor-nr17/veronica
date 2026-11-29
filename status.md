@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 19:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 19:37 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -52,4 +52,4 @@ Gemaakt 29-11-2026 19:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 19:21:57 Overname: brein was 361 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- laatste regel in het logboek: 19:35:17 Bijgewerkt vanaf de site (http 200).
