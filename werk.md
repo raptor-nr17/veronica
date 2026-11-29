@@ -5,6 +5,11 @@ zodra het schrijftoken in de console staat).
 
 ## Nu (29 nov, middag)
 
+- **De F8 hoort niet bij het rek** (678/137, live op Pages): de reserve-keten van ARTEMIS kent alleen de adressen van de rektelefoons zelf;
+  Veronica gebruikt de F8 alleen als de eigenaar hem op Meer aanzet ("De F8 mag meedoen", standaard uit). Gemini blijft achter zijn eigen
+  knop in de console. Getoetst in een nabootsing: alle vier weg = vaste regels; de tweede telefoon terug = die neemt het brein over; de eigen
+  telefoon terug = het brein gaat terug en draait vol.
+
 - **De overname is gebouwd** (678/136): valt een rol weg, dan neemt de eerste bereikbare opvolger hem over; de rol gaat terug zodra de eigen
   telefoon weer gezond is. Testreeks groen (564 van 564); staat op Pages en ARTEMIS haalt het bij het volgende bijwerken op.
   - **Minimaal nodig:** een telefoon met een model om te antwoorden. Zonder telefoon alleen vaste regels en het geheugen. Met vier telefoons
