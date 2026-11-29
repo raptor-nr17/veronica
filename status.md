@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 16:09 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 16:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -42,12 +42,14 @@ Gemaakt 29-11-2026 16:09 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Overname en niveau van slimheid
 - niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.)
-- brein wordt waargenomen door een opvolger, sinds 29-11 16:00
-- 29-11 16:00:33 | brein was 361 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- brein wordt waargenomen door een opvolger, sinds 29-11 16:37
+- 29-11 16:31:46 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
+- 29-11 16:37:56 | brein was 364 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 29-11 16:38:41 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 16:01:30 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 16:38:41 Overname: het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
