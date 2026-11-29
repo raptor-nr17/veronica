@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 17:10 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 17:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -42,14 +42,14 @@ Gemaakt 29-11-2026 17:10 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Overname en niveau van slimheid
 - niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.)
-- brein wordt waargenomen door een opvolger, sinds 29-11 16:56
-- 29-11 16:48:26 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
-- 29-11 16:49:50 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
+- brein wordt waargenomen door een opvolger, sinds 29-11 17:32
 - 29-11 16:56:29 | brein was 362 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 29-11 17:13:50 | brein was 363 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 29-11 17:32:13 | brein was 361 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 17:08:41 Bibliothecaris: de Cat antwoordt al 11 minuten niet; de reserve start op de controle-telefoon (eigen map en poort, de controle blijft draaien).
+- laatste regel in het logboek: 17:33:07 Bijgewerkt vanaf de site (http 200).
