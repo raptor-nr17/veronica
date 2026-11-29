@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 19:08 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 19:18 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
 - controle: nee
-- verdeler: nee
-- bibliothecaris: nee
+- verdeler: ja
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -52,4 +52,4 @@ Gemaakt 29-11-2026 19:08 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 19:08:39 Meldkanaal: het stond stil; ik heb het zelf opnieuw gestart.
+- laatste regel in het logboek: 19:16:53 Zelfronde: 6 punten nagekeken, niets dat aandacht vraagt.
