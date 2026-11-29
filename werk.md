@@ -31,6 +31,13 @@ Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, z
 4. **Porren: de waakhond stuurt de stand naar Claude.** KLAAR (29 nov, avond; live op Pages, ARTEMIS haalt het bij het volgende bijwerken op). De waakhond zet een korte reden in `porren.md`
    op deze tak, en (als er een nummer van een pull request is ingesteld) een reactie op die pull request. Een sessie die die pull request volgt
    wordt daar wakker van.
+4b. **De F8 helemaal uit de model-keten van ARTEMIS** (na de verhuizing: "Nu actief model: F8"). KLAAR (29 nov, laat; live op Pages). De oorzaak
+   was een vangnet-proxy van een oude versie (een los proces dat zijn code houdt tot ARTEMIS opnieuw start); die noemde het model "F8" en zocht
+   na een wifi-wissel zelf de F8 op het netwerk. Nu gaat een oude proxy een keer opnieuw, laat de proxy een adres van de F8 nooit door (ook niet
+   als Gemini op 429/503 staat), en zet "F8 terugvinden" het denkmodel niet meer op de F8.
+4c. **Het meldkanaal stond na 20:05 stil.** De bewaker op de Chromebook kende de nieuwe herstartregel nog niet (hij laadt nieuwe code pas na een
+   herstart). Nu laadt hij een nieuwe versie zelf, en vervangt de console een oude bewaker een keer. Of de Chromebook die avond uit stond, is van
+   hieruit niet te zien.
 5. **De overname-proef op het rek** (de echte tijden in status.md). VOLGENDE: draait vanzelf op een rustig moment nu de reparatie van punt 2 live staat; Claude leest de tijden uit status.md en zet ze hier.
 6. **Daarna de rest van de te-doe-lijst** hieronder, in volgorde.
 
