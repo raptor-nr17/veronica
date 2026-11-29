@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 21:52 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 22:01 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -55,4 +55,4 @@ Gemaakt 29-11-2026 21:52 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - de zelfstandigheidsproef
-- laatste regel in het logboek: 21:45:54 Zelfstandigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS).
+- laatste regel in het logboek: 21:56:13 Bijgewerkt vanaf de site (http 200).
