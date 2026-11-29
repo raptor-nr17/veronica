@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 00:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 00:51 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
 - controle: nee
 - verdeler: nee
-- bibliothecaris: nee
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -28,8 +28,8 @@ Gemaakt 30-11-2026 00:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✗ **bibliothecaris**: de kennis gekozen op woorden
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 00:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --swa-full | lezen 18.0 tok/s (1495 tokens) | schrijven 4.83 tok/s (middelste van 3, spreiding 0.11) | eerste woord 82.9 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 14.61; klok 
 - 30-11 00:36 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --ctx-checkpoints 3 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.72 tok/s (middelste van 3, spreiding 0.14) | eerste woord 86.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.
+- 30-11 00:48 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.77 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.61; klok grote kern 
 - opwarmen: 30-11 00:12 | 1 tokens gelezen in 0.2 s
 - opwarmen: 30-11 00:41 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
 
@@ -56,4 +56,4 @@ Gemaakt 30-11-2026 00:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 00:40:55 JARVIS op de verdeler-telefoon (een telefoon) meldde zich niet bij de relay; ik heb JARVIS opnieuw geopend.
+- laatste regel in het logboek: 00:47:58 Koppelen via de kabel: een telefoon kreeg het onderwerp van Veronica.
