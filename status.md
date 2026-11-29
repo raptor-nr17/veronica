@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 22:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 22:50 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
 - controle: nee
 - verdeler: ja
-- bibliothecaris: nee
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -41,19 +41,18 @@ Gemaakt 29-11-2026 22:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Laatste start van het brein
 - 29-11 22:35, fout: Geen llama-server in deze JARVIS.
-- laatste stap bij het zoeken van de telefoon: 22:35:05 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
+- laatste stap bij het zoeken van de telefoon: 22:44:18 Bereikt: SM-A546B (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
 
 ## Overname en niveau van slimheid
 - niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.)
-- brein wordt waargenomen door een opvolger, sinds 29-11 22:35
 - controle wordt waargenomen door een opvolger, sinds 29-11 21:39
-- 29-11 22:18:03 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
 - 29-11 22:22:28 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
 - 29-11 22:35:03 | brein was 386 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 29-11 22:44:16 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 22:37:59 Koppelen via de kabel: een telefoon kreeg het onderwerp van Veronica.
+- laatste regel in het logboek: 22:46:35 Qwen3-4B-Q4_K_M.gguf naar SM-A546B: ik ga verder bij 1792 van 2381 MB (poging 1).
