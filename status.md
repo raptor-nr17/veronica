@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 00:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 00:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -54,5 +54,5 @@ Gemaakt 30-11-2026 00:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- een proef of modelwissel
-- laatste regel in het logboek: 00:12:46 Cacheproef: begint (Qwen3-4B-Q4_K_M.gguf); kan het brein het vaste begin hergebruiken? Het brein is een paar minuten weg.
+- een proef of modelwissel, de snelheidsmeting
+- laatste regel in het logboek: 00:31:43 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
