@@ -1208,6 +1208,7 @@
   // wegen (kernVanWifi over het eigen wifi, kernVanBrief via de relay); geen nieuwe transportweg. Geen bereikbare F8 = null, en dan schrijft
   // het sterkste rek-model (kiesSamenvoeger valt terug op een telefoon over het wifi). Markering f8:true zodat kiesSamenvoeger hem voortrekt.
   function f8Schrijver() {
+    if (!f8EigenAan()) return null;   // 678/137: de F8 alleen als de eigenaar hem zelf aanzette
     const h = Object.values(HB.per || {}).find((x) => x && x.id && x.dagelijks === true && typeof x.t === 'number'
       && nu() - x.t <= K.HARTSLAG_VERS_MS && x.motor && x.motor.aan && x.motor.klaar === true);
     if (!h) return null;
@@ -3436,6 +3437,11 @@
       F8PoortV.artemis = d && typeof d === 'object' ? { mag: d.mag === true, reden: String(d.reden || '').slice(0, 160), t: Number(d.t) || 0 } : null;
     } catch (e) { F8PoortV.artemis = null; } finally { clearTimeout(klok); }
   }
+  // 678/137 (29 nov, eigenaar: "de F8 hoort niet bij het rek en mag alleen meedoen als ik dat persoonlijk wil"). EEN schakelaar, standaard
+  // UIT, alleen door de eigenaar aan te zetten (Meer, "De F8 mag meedoen"). Uit = de F8 doet nergens mee: niet als gast-brein in de trap of
+  // de slimheidsmeting, niet als samenvoeger, en zijn adres gaat niet naar de console. De rektelefoons moeten het zonder hem kunnen.
+  function f8EigenAan() { try { return localStorage.getItem('veronica-f8-aan') === 'aan'; } catch (e) { return false; } }
+  window.__f8EigenAan = f8EigenAan;
   function f8PoortNu() {
     const a = F8PoortV.artemis;
     if (!a || !a.t || Date.now() - a.t > 3 * 60 * 1000) return { mag: false, reden: 'ARTEMIS heeft de F8 niet net nagekeken' };
@@ -3555,6 +3561,7 @@
   // adres komt uit de hartslag.
   const OLLITE_POORT = 8000;
   function gastBreinAdres() {
+    if (!f8EigenAan()) return null;   // 678/137
     const vers = Object.values(HB.per || {}).filter((h) => h && h.t && nu() - h.t <= K.HARTSLAG_VERS_MS);
     for (const h of vers.sort((a, b) => b.t - a.t)) {
       if (!h.gast || h.gast.mag !== true) continue;   // alleen het gast-brein (de F8), en alleen als het nu mag meerekenen
@@ -7022,6 +7029,7 @@
     if (AlleenL.aan && S.bureau) zetBureau(false);
     tekenAlleenLokaal();
     $('meetFennaKnop').addEventListener('click', () => { meetFennaNu({ metF8: true }).catch(() => {}); });
+    { const fv = $('f8EigenAan'); if (fv) { fv.checked = f8EigenAan(); fv.addEventListener('change', () => { try { if (fv.checked) localStorage.setItem('veronica-f8-aan', 'aan'); else localStorage.removeItem('veronica-f8-aan'); } catch (e) { /* geen opslag: blijft uit */ } meld(fv.checked ? 'De F8 mag nu meedoen (je zette het zelf aan).' : 'De F8 doet niet meer mee; de rektelefoons doen het zelf.'); }); } }   // 678/137
     $('kluisKnop').addEventListener('click', () => { kluisHalen({ handmatig: true }).catch(() => {}); });   // 551
     tekenKluis().catch(() => {});
     $('meetFennaStop').addEventListener('click', () => { SlimV.stop = true; });
@@ -7393,7 +7401,7 @@
   function slimTelefoons() {
     const eigen = S.telefoons.filter((t) => staat(t.adres).bereikbaar === true && !staat(t.adres).vervangen);
     let gast = null;
-    for (const h of Object.values(HB.per)) {
+    for (const h of (f8EigenAan() ? Object.values(HB.per) : [])) {   // 678/137: zonder de schakelaar van de eigenaar geen gast-brein
       if (!h || !h.gast || h.gast.mag !== true || nu() - (h.ontvangen || h.t) > 15 * 60 * 1000) continue;
       const host = String((h.adressen || [])[0] || '').replace(/^https?:\/\//, '').split(':')[0];
       if (host) gast = { naam: `${h.naam || 'Gast-brein'} (gast-brein)`, adres: `http://${host}:8000`, gast: true, versie: h.versie || '', model: (h.motor && h.motor.model) || 'E4B' };

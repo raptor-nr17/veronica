@@ -3759,7 +3759,7 @@ start_proxy() {
   # 592L: de reserve-keten. De Gemini-sleutel (gratis AIza-laag) komt uit ARTEMIS' eigen .env -- geen aankoop, geen nieuwe sleutel.
   # PROXY_RESERVE (reserve-telefoons met dezelfde E4B op het LAN) staat in $REK_MAP/reserve-modellen.json als die er is.
   local gkey=""; [ -f "$ARTEMIS_MAP/.env" ] && gkey="$(sed -n 's/^GEMINI_API_KEY=//p' "$ARTEMIS_MAP/.env" 2>/dev/null | head -1)"
-  local reserve="[]"; [ -s "$REK_MAP/reserve-modellen.json" ] && reserve="$(cat "$REK_MAP/reserve-modellen.json")"
+  local reserve="[]"; [ -s "$REK_MAP/reserve-modellen.json" ] && reserve="$(rek_reserve_zeef <"$REK_MAP/reserve-modellen.json")"   # 678/137: nooit de F8 vanzelf
   # 592p: is de F8 een LAN-adres (niet 127.0.0.1 via adb)? Dan mag de proxy hem bij een IP-wissel zelf terugvinden op het subnet.
   # Een eerder teruggevonden adres (f8-gevonden.conf) is recenter dan de conf, dus daar beginnen we.
   local f8lan=0   # 678/104: NOOIT meer een model op het LAN terugzoeken (dat vond de F8); het hoofdmodel is het brein op het rek
@@ -5776,10 +5776,12 @@ class H(BaseHTTPRequestHandler):
         if resp is None:
             # 592L: alle backends (F8 -> reserve-E4B -> Gemini) faalden. De melding noemt de LAATSTE backend en blijft eerlijk
             # over de oorzaak (een snelle sluiting is GEEN groottegrens). 'kop' zegt dat zelfs de reserves niet lukten.
-            kop = 'Geen enkel model lukte (F8, reserve-telefoons en Gemini geprobeerd). ' if _backends() and len(_backends()) > 1 else ''
+            # 678/137: de melding noemt alleen wat er ECHT geprobeerd is (de F8 en Gemini doen alleen mee als de eigenaar ze aanzette)
+            _bk = _backends()
+            kop = ('Geen enkel model lukte (geprobeerd: ' + ', '.join(b.get('naam', '?').split(':')[0] for b in _bk) + '). ') if len(_bk) > 1 else ''
             if info.get('geen_backend'):
-                msg = ('Er is geen model ingesteld: geen F8, geen reserve-telefoon en geen Gemini-sleutel. '
-                       'Zet een lokaal model of koppel een reservetelefoon.')
+                msg = ('Er is geen model ingesteld: het brein op het rek en de reserve-rektelefoons antwoorden niet, en Gemini staat uit. '
+                       'Zet het brein aan of koppel een rektelefoon.')
             elif info.get('grootte'):
                 msg = (kop + 'Het lokale model gaf een groottegrens aan: ' + str(info.get('msg', ''))[:200] +
                        '. Zet in OlliteRT op de F8 de Max tokens lager (bijv. 8192) en/of de contextlengte hoger.')
@@ -6917,6 +6919,25 @@ f8_kabel_adres() {
 # De F8 (de primaire) valt eruit -- die is al de hoofdmotor. Zo valt ARTEMIS netjes terug: F8 -> rektelefoon(s) met Gemma 4/ander
 # model -> Gemini, met de vangnet-regels rondom ELK model. Geen vaste IP's in de code; de token voor de eigen motor komt uit
 # rek-token.conf (de rij-code) als die er is, anders geen token (OlliteRT is open).
+# 678/137 (29 nov, eigenaar: "de F8 hoort niet bij het rek en mag alleen meedoen als ik dat persoonlijk wil"). DE RESERVE-KETEN KENT ALLEEN
+# DE REKTELEFOONS. De zoekronde vond op het hoofdwifi elk adres met een model -- ook de F8 (OlliteRT op 8000) als zijn adres nog niet bekend
+# was. Nu een WITTE LIJST: alleen de adressen die de rektelefoons zelf melden (beheerder-ips, opgebouwd uit telefoons op de veiligheidslijst,
+# nooit de F8). Een ander adres alleen als de eigenaar de F8-poort zelf aanzette ('artemis-rek f8-poort aan'). Zelfde zeef bij elke start van
+# de proxy, zodat een oude reservelijst met de F8 erin niet meer telt.
+rek_reserve_hosts() { cut -d' ' -f2- "$BEHEERDER_IPS_F" 2>/dev/null | tr ', ' '\n\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | sort -u; }
+rek_reserve_mag() {   # $1 base (http://ip:poort/v1) -> 0 als die in de reserve-keten mag
+  [ -f "$F8_POORT_AAN_F" ] && return 0
+  local h; h="$(printf '%s' "$1" | sed 's#^https\{0,1\}://##; s#[:/].*##')"
+  rek_reserve_hosts | grep -qxF "$h"
+}
+rek_reserve_zeef() {   # stdin: JSON-lijst reserve-telefoons -> alleen de toegestane
+  RH="$(rek_reserve_hosts | tr '\n' ' ')" F8AAN="$([ -f "$F8_POORT_AAN_F" ] && echo 1)" python3 -I -c 'import json,os,re,sys
+try: l = json.loads(sys.stdin.read() or "[]")
+except Exception: l = []
+ok = set(os.environ.get("RH","").split()); vrij = os.environ.get("F8AAN") == "1"
+def host(b): return re.sub(r"^https?://", "", str(b)).split("/")[0].split(":")[0]
+print(json.dumps([r for r in l if isinstance(r, dict) and r.get("base") and (vrij or host(r["base"]) in ok)]))' 2>/dev/null || printf '[]'
+}
 rek_scan_json() {   # argument: de F8-base om uit te sluiten. Echoot een JSON-array met de reserve-telefoons op het LAN.
   command -v curl >/dev/null 2>&1 || { printf '[]'; return 0; }
   local f8="$1" tok="" poorten="${REK_ZOEK_POORTEN:-8000 8081 11434}" p kand b m used naam first=1 out='['
@@ -6929,6 +6950,7 @@ $(f8_hosts | T="$tok" xargs -P 50 -I{} sh -c 'b="$1"; { curl -fsS -m 1 "$b/model
   local f8i; f8i=" $(f8_ips 2>/dev/null | tr '\n' ' ') "
   for b in $(printf '%s\n' "$kand" | sed '/^$/d' | sort -u); do
     [ "$b" = "$f8" ] && continue
+    rek_reserve_mag "$b" || continue   # 678/137: alleen de adressen van de rektelefoons zelf (de F8 alleen met de F8-poort aan)
     case "$f8i" in *" $(printf '%s' "$b" | sed 's#http://##; s#:.*##') "*) continue ;; esac   # 678/104: nooit de F8 in de reserve-keten
     m="$(curl -fsS -m 3 "$b/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | head -1)"; used=""
     if [ -z "$m" ] && [ -n "$tok" ]; then
