@@ -1,17 +1,16 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 21:33 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 21:42 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee
+- brein: ja
 - controle: nee
-- verdeler: ja
+- verdeler: nee
 - bibliothecaris: nee
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline
-- telefoon 2: geen eigen adres bekend; op Tailscale: <adres> offline
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit)
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
@@ -45,15 +44,15 @@ Gemaakt 29-11-2026 21:33 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - laatste stap bij het zoeken van de telefoon: 21:24:51 Poging: de brein-telefoon zoeken. Gekozen serienummer: <toestel>. Rol brein in Veronica: <toestel>.
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.)
-- brein wordt waargenomen door een opvolger, sinds 29-11 19:58
-- 29-11 19:21:57 | brein was 361 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
-- 29-11 19:40:26 | brein was 363 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.)
+- controle wordt waargenomen door een opvolger, sinds 29-11 21:39
 - 29-11 19:58:53 | brein was 362 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 29-11 21:39:55 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
+- 29-11 21:39:59 | controle was 375 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:33:39 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- laatste regel in het logboek: 21:39:59 Overname: controle was 375 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
