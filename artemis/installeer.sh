@@ -9394,7 +9394,8 @@ brein_start_kern() {
   "$ADB" -s "$s" shell "$(brein_start_cmd "$mnaam" "$ctx")" >/dev/null 2>&1
   "$ADB" -s "$s" forward --remove tcp:"$BREIN_POORT_LOK" >/dev/null 2>&1 || true
   "$ADB" -s "$s" forward tcp:"$BREIN_POORT_LOK" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1
-  for i in $(seq 1 80); do
+  # 678/138b: op een opvolger laadt het model trager; daar wacht de start tot twintig minuten (anders "kwam niet op" terwijl hij nog laadt)
+  for i in $(seq 1 "$([ -n "$ovw" ] && echo 400 || echo 80)"); do
     curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' && { ok=1; break; }
     sleep 3
   done
@@ -12474,6 +12475,27 @@ ov_volgorde() {   # $1 rol -> de opvolgers (toestel-ids), in volgorde; de eigen 
   done
   printf '%s' "$lijst" | awk 'NF==3' | sort -k1,1nr -k2,2n | awk '!z[$3]++ {print $3}'
 }
+ov_waarom() {   # $1 rol -> de reden dat de laatste start niet opkwam (uit de stand van die rol, anders de laatste stap van het zoeken)
+  local m z; m="$(ov_map "$1")"
+  z="$(STAND="$m/brein-stand.json" python3 -I -c 'import json,os
+try: d=json.load(open(os.environ["STAND"])); print((d.get("stand") or "") + ": " + (d.get("zin") or ""))
+except Exception: print("")' 2>/dev/null | head -c 200)"
+  [ -n "$z" ] || z="$(tail -n 1 "$m/brein-route.log" 2>/dev/null | cut -c1-200)"
+  printf '%s' "${z:-onbekend}"
+}
+# 678/138b (status 29 nov, 19:04/19:21/19:40: ook met de nieuwe code elke ~18 min door): de rolstart wacht hoogstens vier minuten op de
+# server; op een tragere opvolger laadt het model langer. De start eindigt dan met "kwam niet op", terwijl de server nog laadt -- en de
+# overname telde hem als weg. Nu: zolang de server van die rol op de opvolger nog DRAAIT (of zelf "loading" zegt) telt hij als ladend,
+# hoogstens OVERNAME_LAAD_MAX_S na de overname. Daarna telt alleen of hij antwoordt.
+OVERNAME_LAAD_MAX_S="${OVERNAME_LAAD_MAX_S:-1800}"
+ov_laadt() {   # $1 rol, $2 sinds (epoch van de overname)
+  local rol="$1" sinds="${2:-0}" s map
+  [ $(( $(date +%s) - ${sinds:-0} )) -lt "$OVERNAME_LAAD_MAX_S" ] || return 1
+  curl -sS -m 6 "http://127.0.0.1:$(ov_poort "$rol")/health" 2>/dev/null | grep -qi 'loading' && return 0
+  s="$(brein_adb "$(ov_nu_tel "$rol")")"; [ -n "$s" ] && ! is_f8 "$s" || return 1
+  map="/data/local/tmp/$rol"
+  "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $map ] && echo ja; done; true" 2>/dev/null | tr -d '\r' | grep -q ja
+}
 ov_start_loopt() {   # $1 rol: loopt de start van die rol nog (het slot van de rolstart, of het merkteken van brein_start), hoogstens 40 min oud
   local m; m="$(ov_map "$1")"; [ -n "$m" ] || return 1
   [ -n "$(find "$m/brein-rol.lock" "$m/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ]
@@ -12557,7 +12579,7 @@ ov_tik_rol() {   # $1 rol
   # opvolger zonder het model op zijn eigen opslag zet het eerst over (over Tailscale langer dan tien minuten); na OVERNAME_START_S telde dat
   # als weg en ging de rol al door naar de volgende -- wiens start dan op het slot van de eerste stuitte, zodat er nergens een brein opkwam.
   # Nu: zolang de start van de rol nog loopt (hoogstens 40 min) wacht de overname; daarna telt alleen of hij antwoordt.
-  if [ -s "$a" ] && [ ! -f "$OVERNAME_MAP/$rol.gezien" ] && ov_start_loopt "$rol"; then printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.laad"; ov_weg "$rol.weg"; return 0; fi
+  if [ -s "$a" ] && [ ! -f "$OVERNAME_MAP/$rol.gezien" ] && { ov_start_loopt "$rol" || ov_laadt "$rol" "$(sed -n 3p "$a" | tr -cd '0-9')"; }; then printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.laad"; ov_weg "$rol.weg"; return 0; fi
   # de opvolger laadt zijn model nog: wachten tot hij een keer antwoordde, hoogstens OVERNAME_START_S (na een start die afliep: niet meer)
   if [ -s "$a" ] && [ ! -f "$OVERNAME_MAP/$rol.gezien" ] && [ ! -f "$OVERNAME_MAP/$rol.laad" ]; then t="$(sed -n 3p "$a" | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "$OVERNAME_START_S" ] || return 0; fi
   w="$(ov_lees "$OVERNAME_MAP/$rol.weg")"; [ -n "$w" ] || { mkdir -p "$OVERNAME_MAP"; printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.weg"; return 0; }
@@ -12574,6 +12596,7 @@ ov_tik_rol() {   # $1 rol
     t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op."; por_stuur "$rol is weg en geen opvolger is bereikbaar"; }
     return 0
   fi
+  [ -s "$a" ] && ov_log "de opvolger van $rol kwam niet op: $(ov_waarom "$rol")"   # 678/138b
   ov_neem "$rol" "$kand" "$((nu - w))"
 }
 ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, regels)
@@ -12627,7 +12650,9 @@ overname_klaarzet() {
     n=0
     for id in $(ov_volgorde "$rol"); do
       n=$((n + 1)); [ "$n" -le 2 ] || break
-      t="$(sed -n '1s/.* \([0-9]*\)$/\1/p' "$OVERNAME_MAP/klaar.$rol.$id" 2>/dev/null)"; [ $((nu - ${t:-0})) -ge 21600 ] || continue
+      t="$(sed -n '1s/.* \([0-9]*\)$/\1/p' "$OVERNAME_MAP/klaar.$rol.$id" 2>/dev/null)"
+      [ -n "$(sed -n 2p "$OVERNAME_MAP/klaar.$rol.$id" 2>/dev/null)" ] || t=0   # 678/138b: van voor de hele keus = opnieuw
+      [ $((nu - ${t:-0})) -ge 21600 ] || continue
       case "$rol" in
         brein) ov_klaarzet_een "$id" ;;
         controle) als_controle ov_klaarzet_een "$id" ;;
@@ -12785,6 +12810,13 @@ try:
     uit.append('- %s: voor %d/%d, na %d/%d; dagboek nog open %s, opgegeven %s' % (time.strftime('%d-%m %H:%M', time.localtime(d.get('t') or 0)), v['goed'], v['van'], n['goed'], n['van'], db.get('open', '?'), db.get('opgegeven', '?')))
 except Exception: uit.append('- nog geen les sinds het meldkanaal er is')
 uit += ['', '## Laatste fout', '- ' + (laatste(r'(?i)mislukt|lukte niet|startte niet|kwam niet|fout|faalde|weigert|time-?out') or 'geen')]
+uit += ['', '## Laatste start van het brein']   # 678/138b: waarom een start (ook op een opvolger) niet opkwam
+try:
+    bs = json.load(open(os.path.join(REK, 'brein-stand.json')))
+    uit.append('- %s, %s: %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(bs.get('t') or 0))), schoon(bs.get('stand', '?')), schoon(bs.get('zin', ''))))
+except Exception: uit.append('- onbekend')
+rr = [x for x in lees(os.path.join(REK, 'brein-route.log')).splitlines() if x.strip()]
+if rr: uit.append('- laatste stap bij het zoeken van de telefoon: ' + schoon(rr[-1])[:240])
 uit += ['', '## Overname en niveau van slimheid']
 try:
     ov = json.load(open(os.path.join(REK, 'overname', 'niveau.json')))
