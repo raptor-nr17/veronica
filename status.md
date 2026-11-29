@@ -1,10 +1,10 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 21:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 21:33 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
-- controle: ja
+- controle: nee
 - verdeler: ja
 - bibliothecaris: nee
 - reserve-bibliothecaris: nee
@@ -40,6 +40,10 @@ Gemaakt 29-11-2026 21:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Laatste fout
 - 13:41:29 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
 
+## Laatste start van het brein
+- 29-11 19:59, fout: Geen llama-server in deze JARVIS.
+- laatste stap bij het zoeken van de telefoon: 21:24:51 Poging: de brein-telefoon zoeken. Gekozen serienummer: <toestel>. Rol brein in Veronica: <toestel>.
+
 ## Overname en niveau van slimheid
 - niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.)
 - brein wordt waargenomen door een opvolger, sinds 29-11 19:58
@@ -52,4 +56,4 @@ Gemaakt 29-11-2026 21:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:24:35 Wakker: de computer sliep ongeveer 76 minuten. Ik loop het rek na en ga vanzelf verder.
+- laatste regel in het logboek: 21:33:39 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
