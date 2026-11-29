@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 14:36 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 15:09 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -11,6 +11,7 @@ Gemaakt 29-11-2026 14:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Weg volgens de beheerder
 - telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline
+- telefoon 2: geen eigen adres bekend; op Tailscale: <adres> offline
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
@@ -20,10 +21,10 @@ Gemaakt 29-11-2026 14:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:41:29 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
 
 ## Zelfstandigheidsproef
-- Zelfstandigheidsproef 29-11 12:49: 8 van 8 goed (zonder Claude, het internet uit voor de console).
+- Zelfstandigheidsproef 29-11 14:42: 6 van 8 goed (zonder Claude, het internet uit voor de console).
   - ✓ **offline**: de console weigert nu elke verbinding naar buiten deze computer
   - ✓ **rollen**: antwoorden op hun poort: brein ja, controle ja, verdeler ja, bibliothecaris ja
-  - ✓ **gewone vraag**: HTTP 200 in 28.4 s, bron brein, kennis op betekenis, 5.6 tok/s: De controle-telefoon kijkt de antwoorden van het brein na met een ander taalmodel en zegt of ze kloppen.
+  - ✓ **gewone vraag**: HTTP 200 in 27.8 s, bron brein, kennis op betekenis, 3.27 tok/s: De controle-telefoon controleert de antwoorden van het brein met een ander taalmodel en zegt of ze kloppen.
   - ✓ **controle**: oordeel van de controle-telefoon: klopt
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
@@ -40,5 +41,5 @@ Gemaakt 29-11-2026 14:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:41:29 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
 
 ## ARTEMIS doet nu
-- de zelfstandigheidsproef
-- laatste regel in het logboek: Overgeslagen: <adres> (Tailscale-meettunnel, adb-shell bezig) -- geen STOP, tunnel blijft staan.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 15:00:51 Bijgewerkt vanaf de site (http 200).
