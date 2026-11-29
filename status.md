@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 18:43 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 19:08 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
 - controle: nee
-- verdeler: ja
-- bibliothecaris: ja
+- verdeler: nee
+- bibliothecaris: nee
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -42,14 +42,14 @@ Gemaakt 29-11-2026 18:43 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Overname en niveau van slimheid
 - niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.)
-- brein wordt waargenomen door een opvolger, sinds 29-11 18:27
-- 29-11 17:50:43 | brein was 361 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
-- 29-11 18:09:08 | brein was 365 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- brein wordt waargenomen door een opvolger, sinds 29-11 19:04
 - 29-11 18:27:50 | brein was 362 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 29-11 18:46:18 | brein was 365 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 29-11 19:04:41 | brein was 361 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 18:34:55 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 19:08:39 Meldkanaal: het stond stil; ik heb het zelf opnieuw gestart.
