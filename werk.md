@@ -1,7 +1,41 @@
 # Wat Claude nu doet
 
-Bijgewerkt 29-11-2026, middag (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 29-11-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
+
+Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
+de timing van een testserver onder volle belasting en raken deze wijziging niet.
+
+## Wachtrij (vanaf 29 nov, avond) -- Claude werkt deze af, de ene na de andere
+
+Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, zodat het werk doorgaat ook als niemand een bericht stuurt.
+
+1. **Het meldkanaal dat zichzelf herstart.** KLAAR (29 nov, avond; live op Pages, ARTEMIS haalt het bij het volgende bijwerken op). Oorzaak van de gaten (17:51 en 18:01 ontbraken): de lus van
+   de console riep het meldkanaal aan in "elke tiende ronde", maar een ronde duurt vaak drie minuten, dus kwam het elke dertig minuten. Nu
+   wordt het elke ronde aangeroepen en houdt het zelf de tien minuten aan. En valt het toch stil (een lus die vastzit), dan start de waakhond
+   op de Chromebook het zelf opnieuw.
+2. **De opvolger die steeds uitvalt.** KLAAR (29 nov, avond; live op Pages, ARTEMIS haalt het bij het volgende bijwerken op). Drie oorzaken gevonden:
+   - een opvolger die zijn model nog overzette telde na tien minuten als weg; de overname schoof dan door naar de volgende, wiens start op
+     het slot van de eerste stuitte -- zo kwam er nergens een brein op. Nu wacht de overname zolang de start loopt (hoogstens 40 minuten);
+   - de start van het brein maakte een opvolger "schoon" (alleen bedoeld voor de eigen brein-telefoon). Dat gebeurt nooit meer op een opvolger;
+   - een opvolger kreeg niet het model dat er al klaar stond; nu wel, en de kleinste telefoon mag als noodbrein een klein model draaien.
+3. **De rekbewaking door de lokale AI** (stap 8, toepassing 14). KLAAR (29 nov, avond; live op Pages, ARTEMIS haalt het bij het volgende bijwerken op). Elke tien minuten zet de code de stand op
+   een rij (welke rol niet antwoordt, welke telefoon weg is en hoe lang, of het meldkanaal stilstaat, een nieuwe telefoon aan de kabel). De
+   lokale AI kiest een herstelknop van ARTEMIS (rek nakijken en herstellen, Zoek telefoons, Telefoon klaarzetten, het meldkanaal opnieuw);
+   de code voert hem alleen uit als de vaste regel het eens is, en zonder antwoord beslist de vaste regel. Alleen als een telefoon fysiek
+   bekeken moet worden (zes rondes weg en niet terug te krijgen) krijgt de eigenaar een bericht, hoogstens eens per zes uur.
+4. **Porren: de waakhond stuurt de stand naar Claude.** KLAAR (29 nov, avond; live op Pages, ARTEMIS haalt het bij het volgende bijwerken op). De waakhond zet een korte reden in `porren.md`
+   op deze tak, en (als er een nummer van een pull request is ingesteld) een reactie op die pull request. Een sessie die die pull request volgt
+   wordt daar wakker van.
+5. **De overname-proef op het rek** (de echte tijden in status.md). VOLGENDE: draait vanzelf op een rustig moment nu de reparatie van punt 2 live staat; Claude leest de tijden uit status.md en zet ze hier.
+6. **Daarna de rest van de te-doe-lijst** hieronder, in volgorde.
+
+## Waarom het brein en de bibliothecaris niet terugkomen
+
+Beide zijn offline op Tailscale en de relay heeft van geen van beide een verse hartslag; ARTEMIS kent ook geen wifi-adres van ze. ARTEMIS
+probeert al elke route: onthouden adressen, mDNS (draadloze foutopsporing), het hele eigen net op poort 5555, de hartslag en Tailscale. Er is
+geen andere weg meer: een telefoon die na een herstart op slot staat met een code start geen Tailscale en geen JARVIS tot hij een keer
+ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf zodra een telefoon fysiek bekeken moet worden.
 
 ## Nu (29 nov, middag)
 
