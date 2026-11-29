@@ -6,7 +6,7 @@ zodra het schrijftoken in de console staat).
 ## Nu (29 nov, middag)
 
 - **De overname is gebouwd** (678/136): valt een rol weg, dan neemt de eerste bereikbare opvolger hem over; de rol gaat terug zodra de eigen
-  telefoon weer gezond is. De volledige testreeks loopt; daarna gaat het op Pages.
+  telefoon weer gezond is. Testreeks groen (564 van 564); staat op Pages en ARTEMIS haalt het bij het volgende bijwerken op.
   - **Minimaal nodig:** een telefoon met een model om te antwoorden. Zonder telefoon alleen vaste regels en het geheugen. Met vier telefoons
     mogen er twee tegelijk weg.
   - **Opvolgers voor het brein:** op gemeten geheugen, van groot naar klein; de kleinste telefoon als noodbrein met een klein model.
