@@ -1937,6 +1937,11 @@ def lus():
                 doe('opslag-leeg-tik')   # 678 (24 nov): eenmalig per telefoon, alleen brein en controle, tot en met 27 nov
             if RONDE % 180 == 45:
                 doe('beheerder-opslag')   # 609: de lokale beheerder -- elke ~3 uur de opslag van de rektelefoons bewaken + veilig opruimen (nooit de F8)
+            threading.Thread(target=doe_args, args=(['overname-tik'], 120), daemon=True).start()   # 678/136: de overname, elke minuut
+            if RONDE % 30 == 27:
+                threading.Thread(target=doe_args, args=(['overname-klaarzet'], 3600), daemon=True).start()   # 678/136: de modellen van de opvolgers klaarzetten
+            if RONDE % 30 == 19:
+                doe_args(['overname-proef-tik'], 30)   # 678/136: de proef een keer vanzelf, op een rustig moment
             if RONDE % 10 == 3:
                 threading.Thread(target=doe_args, args=(['meld-tik'], 120), daemon=True).start()   # 678/134: het meldkanaal (elke tien minuten, alleen met een token)
             if RONDE % 30 == 17:
@@ -2315,6 +2320,14 @@ class H(BaseHTTPRequestHandler):
             # 678 punt 22: alleen LEZEN -- welke rektelefoons ARTEMIS nu ziet (kabel/wifi/Tailscale), voor de lijst in Veronica.
             t = doe_args(['rek-aanwezig'], 45)
             self._cors_json(200, t if t.startswith('[') else '[]')
+        elif p.path == '/overname.json':
+            # 678/136: het niveau van slimheid en welke rollen waargenomen worden, alleen LEZEN (CORS). Alleen rolnamen, geen adres.
+            try:
+                with open(os.path.join(REK, 'overname', 'niveau.json')) as fh: ov = json.loads(fh.read() or '{}')
+            except Exception: ov = {}
+            nv = ov.get('niveau') if ov.get('niveau') in ('vol', 'klein', 'regels') else ''
+            rl = {k: {'stand': 'waargenomen' if (v or {}).get('stand') == 'waargenomen' else 'eigen'} for k, v in (ov.get('rollen') or {}).items() if k in ('brein', 'controle', 'verdeler')}
+            self._cors_json(200, json.dumps({'niveau': nv, 'zin': str(ov.get('zin') or '')[:160], 't': int(ov.get('t') or 0), 'rollen': rl}))
         elif p.path == '/f8.json':
             # 678/102: het oordeel van de F8-poort, alleen LEZEN (CORS zoals /rek.json): {mag, reden, t}. Geen adres, geen inhoud.
             try:
@@ -7697,6 +7710,9 @@ status() {
     [ -f "$ARTEMIS_MAP/.env" ] && grep -q '^GEMINI_API_KEY=.' "$ARTEMIS_MAP/.env" 2>/dev/null && keten="$keten -> Gemini (gemini-3.8-flash, dan 3.6)"
     zeg "Reserve-keten (592L): $keten. Per verzoek wordt het eerste bereikbare model gekozen; de F8 doet nooit mee (keuze van de eigenaar)."
     # 678/124: hoeveel ARTEMIS-antwoorden er vandaag lokaal kwamen en hoeveel via Gemini (alleen getallen)
+    [ -s "$OVERNAME_MAP/niveau.json" ] && zeg "Niveau van slimheid: $(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("zin",""))' "$OVERNAME_MAP/niveau.json" 2>/dev/null)"   # 678/136
+    [ -s "$OVERNAME_MAP/log" ] && { zeg "Overname (laatste regels):"; tail -n 3 "$OVERNAME_MAP/log" | while IFS= read -r r; do zeg "  $r"; done; }
+    [ -s "$OVERNAME_PROEF_F" ] && { zeg "Overname-proef:"; while IFS= read -r r; do zeg "  $r"; done <"$OVERNAME_PROEF_F"; }
     if [ -s "$REK_MAP/meld-uitslag" ]; then zeg "Meldkanaal (tak $MELD_TAK): $(head -1 "$REK_MAP/meld-uitslag")"; elif [ ! -s "$MELD_TOKEN_F" ]; then zeg "Meldkanaal: uit (geen schrijftoken; plak er een bij Meldkanaal)."; fi   # 678/134
     if [ -s "$ACTIEF_F.dag" ]; then zeg "Vandaag beantwoord: $(python3 -I -c 'import json,sys,time
 d=json.load(open(sys.argv[1]))
@@ -9392,6 +9408,7 @@ brein_rol() {
 }
 brein_rol_kern() {
   local id vast s t tid
+  ov_gepauzeerd && { zeg "${BREIN_LABEL:-Brein}: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is."; return 0; }   # 678/136
   printf '%s\n' "$(date +%s)" >"$REK_MAP/brein-poging.t" 2>/dev/null || true
   : >"$BREIN_DIAG_F" 2>/dev/null || true
   id="$(head -1 "$BREIN_ID_F" 2>/dev/null | tr -d '\r\n ')"
@@ -9565,6 +9582,7 @@ slot_neem() {
   printf '%s\n' "${BREIN_SLOT_PID:-$$}" >"$l/pid"
 }
 brein_waak() {
+  ov_gepauzeerd && return 0   # 678/136: deze telefoon neemt een hogere rol waar (of de overname-proef zette hem uit)
   # 678 (17 nov): EENMALIG HERSTEL VAN DE MODELNAAM-FOUT (16 nov): heet het model van deze rol alleen een getal ("4096", "2048", "1024"), dan
   # was het bestand door die fout misschien het model van een ANDERE rol (ze overschreven elkaar). Dan de rol EEN keer opnieuw opzetten:
   # het juiste model, onder zijn eigen naam. Niet tijdens een les; daarna nooit meer.
@@ -12292,6 +12310,246 @@ jarvis_rol_wek() {
   printf '%s\n' "${regel:-geen rol-telefoons gekozen}" >"$JARVIS_WEK_F"
 }
 # stand_tik [--nu]: het verslag maken; verandert het (of na een uur), dan versleuteld naar de relay. --nu = altijd (na Bijwerken, na een les).
+# 678/136 (29 nov, eigenaar: "hoeveel telefoons heeft het brein minimaal nodig, en kunnen ze elkaar overnemen als er 1 of 2 wegvallen?").
+# DE OVERNAME. Per rol een vaste volgorde van opvolgers, uit GEMETEN geheugen (MemTotal van de telefoon zelf), nooit een naam in dit script:
+# na de eigen telefoon van de rol komen de telefoons van de rollen die LAGER staan (brein > controle > verdeler > bibliothecaris), op
+# geheugen van groot naar klein. Een eigen volgorde kan in overname/<rol>.volgorde (toestel-ids, een per regel). Valt een rol weg (de
+# server van die rol antwoordt OVERNAME_NA_S niet, en het is geen les, proef of meting en geen mens die op Stoppen drukte), dan zet ARTEMIS
+# de rol op de eerste opvolger die bereikbaar is: zijn eigen, lagere rol gaat stil (overname/pauze.<id>; de waakhond van die rol laat hem
+# dan met rust), en de rol start daar met het model dat er al klaar staat (overname_klaarzet zet het van tevoren neer). Valt ook die weg,
+# dan de volgende. Is de eigen telefoon weer OVERNAME_TERUG_S bereikbaar, dan gaat de rol terug en krijgt de opvolger zijn eigen rol weer.
+# Drie niveaus: vol model, klein model (een opvolger met een kleiner model, of alleen de controle/verdeler als invaller), en alleen vaste
+# regels en het geheugen (geen model antwoordt). Nooit de F8, nooit een dienst buiten het rek.
+OVERNAME_MAP="$REK_MAP/overname"
+OVERNAME_NA_S="${OVERNAME_NA_S:-240}"; OVERNAME_TERUG_S="${OVERNAME_TERUG_S:-300}"; OVERNAME_START_S="${OVERNAME_START_S:-600}"
+OVERNAME_ROLLEN="brein controle verdeler"
+ov_map() { case "$1" in brein) printf '%s' "$REK_MAP" ;; controle) printf '%s' "$CONTROLE_MAP" ;; verdeler) printf '%s' "$VERDELER_MAP" ;; bibliothecaris) printf '%s' "$BIBLIO_MAP" ;; esac; }
+ov_poort() { case "$1" in brein) printf '%s' "$BREIN_POORT_LOK" ;; controle) printf '%s' "$CONTROLE_POORT_LOK" ;; verdeler) printf '%s' "$VERDELER_POORT_LOK" ;; bibliothecaris) printf '%s' "$BIBLIO_POORT_LOK" ;; esac; }
+ov_rang() { case "$1" in brein) echo 1 ;; controle) echo 2 ;; verdeler) echo 3 ;; bibliothecaris) echo 4 ;; *) echo 9 ;; esac; }
+ov_lees() { head -1 "$1" 2>/dev/null | tr -d '\r\n '; }
+ov_weg() { local f; for f in "$@"; do rm -f "${OVERNAME_MAP:?}/${f:?}"; done; }   # alleen bestanden IN de overname-map
+ov_gezond() { curl -fsS -m 6 "http://127.0.0.1:$(ov_poort "$1")/health" 2>/dev/null | grep -q '"ok"'; }
+ov_eigen() { local a="$OVERNAME_MAP/$1.actief"; if [ -s "$a" ]; then sed -n 1p "$a" | tr -d '\r\n '; else ov_lees "$(ov_map "$1")/brein-vast"; fi; }
+ov_nu_tel() { ov_lees "$(ov_map "$1")/brein-vast"; }   # wie de rol NU draagt (de eigen telefoon, of de waarnemer)
+# een rol op deze telefoon ligt stil omdat de telefoon een HOGERE rol waarneemt (of omdat de overname-proef hem uit zette)
+ov_gepauzeerd() {
+  local id p; id="$(ov_lees "$BREIN_VAST_F")"; [ -n "$id" ] || return 1
+  [ -f "$OVERNAME_MAP/proef-uit.${BREIN_ROLNAAM:-brein}.$id" ] && return 0
+  p="$(ov_lees "$OVERNAME_MAP/pauze.$id")"; [ -n "$p" ] && [ "$p" != "${BREIN_ROLNAAM:-brein}" ]
+}
+ov_ram() {   # $1 toestel-id -> MemTotal in kB (gemeten op de telefoon, bewaard); leeg = nog nooit gemeten
+  local id="$1" s m; mkdir -p "$OVERNAME_MAP" 2>/dev/null
+  s="$(brein_adb "$id")"
+  if [ -n "$s" ] && ! is_f8 "$s"; then
+    m="$("$ADB" -s "$s" shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | awk '/^MemTotal:/ {print $2}')"
+    case "$m" in ''|*[!0-9]*) : ;; *) printf '%s\n' "$m" >"$OVERNAME_MAP/ram.$id" ;; esac
+  fi
+  ov_lees "$OVERNAME_MAP/ram.$id"
+}
+ov_volgorde() {   # $1 rol -> de opvolgers (toestel-ids), in volgorde; de eigen telefoon NIET erbij
+  local rol="$1" eigen r id lijst=""
+  eigen="$(ov_eigen "$rol")"
+  if [ -s "$OVERNAME_MAP/$rol.volgorde" ]; then grep -E '^[A-Za-z0-9_.:-]{1,64}$' "$OVERNAME_MAP/$rol.volgorde" | grep -vx "${eigen:-.}" | awk '!z[$0]++'; return 0; fi
+  for r in brein controle verdeler bibliothecaris; do
+    [ "$(ov_rang "$r")" -gt "$(ov_rang "$rol")" ] || continue
+    id="$(ov_eigen "$r")"; [ -n "$id" ] && [ "$id" != "$eigen" ] || continue
+    lijst="$lijst$(ov_ram "$id" | tr -cd '0-9' | sed 's/^$/0/') $(ov_rang "$r") $id"$'\n'
+  done
+  printf '%s' "$lijst" | awk 'NF==3' | sort -k1,1nr -k2,2n | awk '!z[$3]++ {print $3}'
+}
+ov_slot_bezig() { local n; for n in brein-les.lock brein.lock brein-meet.lock zelfstandig.lock; do slot_levend "$REK_MAP/$n" && return 0; done; return 1; }
+ov_log() { mkdir -p "$OVERNAME_MAP" 2>/dev/null; printf '%s | %s\n' "$(date '+%d-%m %H:%M:%S')" "$*" >>"$OVERNAME_MAP/log"; tail -n 40 "$OVERNAME_MAP/log" >"$OVERNAME_MAP/log.t" 2>/dev/null && mv -f "$OVERNAME_MAP/log.t" "$OVERNAME_MAP/log"; logregel "Overname: $*"; }
+ov_ontpauzeer() {   # $1 toestel-id: zijn eigen rol mag weer, en krijgt de starttijd voordat hij als weg telt
+  local id="$1" r nu; [ -n "$id" ] || return 0; nu="$(date +%s)"
+  ov_weg "pauze.$id"
+  for r in brein controle verdeler bibliothecaris; do
+    [ "$(ov_nu_tel "$r")" = "$id" ] && printf '%s\n' "$((nu + OVERNAME_START_S - OVERNAME_NA_S))" >"$OVERNAME_MAP/$r.weg"
+  done; return 0
+}
+ov_stop_op() {   # $1 adb-serie, $2 de map op de telefoon die moet blijven (leeg = alles van ARTEMIS stoppen), $3 alleen deze map stoppen
+  local s="$1" blijf="$2" alleen="$3"
+  is_f8 "$s" && return 0
+  if [ -n "$alleen" ]; then "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $alleen ] && kill \$p; done; true" >/dev/null 2>&1 || true
+  else "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $blijf ] || kill \$p; done; true" >/dev/null 2>&1 || true; fi
+}
+ov_start() { ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" "$1-rol" </dev/null >>"$REK_MAP/console-$1-rol.log" 2>&1 & ) 2>/dev/null; }
+ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was (s)
+  local rol="$1" nieuw="$2" weg="$3" map eigen s nu oud
+  map="$(ov_map "$rol")"; eigen="$(ov_eigen "$rol")"; oud="$(ov_nu_tel "$rol")"; nu="$(date +%s)"
+  mkdir -p "$OVERNAME_MAP" 2>/dev/null; chmod 700 "$OVERNAME_MAP" 2>/dev/null || true
+  [ -s "$OVERNAME_MAP/$rol.actief" ] || sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$map/brein-stand.json" 2>/dev/null | head -1 >"$OVERNAME_MAP/$rol.model-eigen"
+  [ -n "$oud" ] && [ "$oud" != "$eigen" ] && ov_ontpauzeer "$oud"   # de vorige waarnemer viel ook weg: zijn eigen rol mag weer
+  printf '%s\n%s\n%s\n' "$eigen" "$nieuw" "$nu" >"$OVERNAME_MAP/$rol.actief"
+  printf '%s\n' "$rol" >"$OVERNAME_MAP/pauze.$nieuw"
+  s="$(brein_adb "$nieuw")"; [ -n "$s" ] && ov_stop_op "$s" "/data/local/tmp/$rol" ""   # zijn eigen, lagere rol stil: geheugen vrij
+  if [ "$rol" = brein ]; then [ -f "$REK_MAP/brein-tid" ] && mv -f "$REK_MAP/brein-tid" "$OVERNAME_MAP/brein-tid.bewaar"; rm -f "${REK_MAP:?}/brein-serial"; fi
+  printf '%s\n' "$nieuw" >"$map/brein-vast"; chmod 600 "$map/brein-vast" 2>/dev/null || true
+  ov_weg "$rol.weg" "$rol.terug" "$rol.gezien"
+  ov_log "$rol was $weg s weg; de opvolger $(toestel_naam "${s:-$nieuw}" 2>/dev/null || printf '%s' "$nieuw") neemt het over (met het model dat daar klaar staat)."
+  ov_start "$rol"
+}
+ov_terug() {   # $1 rol: de eigen telefoon is weer gezond -> de rol terug, de opvolger krijgt zijn eigen rol weer
+  local rol="$1" map eigen waar s
+  map="$(ov_map "$rol")"; eigen="$(sed -n 1p "$OVERNAME_MAP/$rol.actief" | tr -d '\r\n ')"; waar="$(ov_nu_tel "$rol")"
+  [ -n "$eigen" ] || return 1
+  s="$(brein_adb "$waar")"; [ -n "$s" ] && ov_stop_op "$s" "" "/data/local/tmp/$rol"
+  ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien"
+  printf '%s\n' "$eigen" >"$map/brein-vast"
+  printf '%s\n' "$(( $(date +%s) + OVERNAME_START_S - OVERNAME_NA_S ))" >"$OVERNAME_MAP/$rol.weg"   # de eigen telefoon krijgt de starttijd
+  ov_ontpauzeer "$waar"
+  [ "$rol" = brein ] && [ -f "$OVERNAME_MAP/brein-tid.bewaar" ] && mv -f "$OVERNAME_MAP/brein-tid.bewaar" "$REK_MAP/brein-tid"
+  ov_log "de eigen telefoon van $rol is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer."
+  ov_start "$rol"
+}
+ov_tik_rol() {   # $1 rol
+  local rol="$1" map nu w t a eigen waar kand id s
+  map="$(ov_map "$rol")"; nu="$(date +%s)"; a="$OVERNAME_MAP/$rol.actief"
+  [ -n "$(ov_eigen "$rol")" ] || return 0                               # nog geen telefoon voor deze rol
+  if ov_slot_bezig; then ov_weg "$rol.weg"; return 0; fi                 # een les, proef of meting zet het brein met opzet even stil
+  if [ ! -s "$a" ] && grep -q '"stand":"uit"' "$map/brein-stand.json" 2>/dev/null; then ov_weg "$rol.weg"; return 0; fi   # een mens drukte op Stoppen
+  waar="$(ov_nu_tel "$rol")"
+  [ -n "$waar" ] && [ -f "$OVERNAME_MAP/pauze.$waar" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$waar")" != "$rol" ] && return 0   # deze telefoon neemt een hogere rol waar
+  if [ -s "$a" ]; then   # er loopt een overname: kan de rol terug?
+    eigen="$(sed -n 1p "$a" | tr -d '\r\n ')"
+    s="$(brein_adb "$eigen")"
+    if [ -n "$s" ] && ! is_f8 "$s" && [ ! -f "$OVERNAME_MAP/proef-uit.$rol.$eigen" ]; then
+      t="$(ov_lees "$OVERNAME_MAP/$rol.terug")"; [ -n "$t" ] || { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.terug"; t="$nu"; }
+      [ $((nu - t)) -ge "$OVERNAME_TERUG_S" ] && { ov_terug "$rol"; return 0; }
+    else ov_weg "$rol.terug"; fi
+  fi
+  if ov_gezond "$rol"; then ov_weg "$rol.weg"; [ -s "$a" ] && : >"$OVERNAME_MAP/$rol.gezien"; return 0; fi
+  # de opvolger laadt zijn model nog: wachten tot hij een keer antwoordde, hoogstens OVERNAME_START_S
+  if [ -s "$a" ] && [ ! -f "$OVERNAME_MAP/$rol.gezien" ]; then t="$(sed -n 3p "$a" | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "$OVERNAME_START_S" ] || return 0; fi
+  w="$(ov_lees "$OVERNAME_MAP/$rol.weg")"; [ -n "$w" ] || { mkdir -p "$OVERNAME_MAP"; printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.weg"; return 0; }
+  [ $((nu - w)) -ge "$OVERNAME_NA_S" ] || return 0
+  eigen="$(ov_eigen "$rol")"; kand=""
+  for id in $(ov_volgorde "$rol"); do
+    { [ "$id" = "$eigen" ] || [ "$id" = "$waar" ]; } && continue
+    [ -f "$OVERNAME_MAP/proef-uit.$rol.$id" ] && continue
+    if [ -f "$OVERNAME_MAP/pauze.$id" ] && [ "$(ov_rang "$(ov_lees "$OVERNAME_MAP/pauze.$id")")" -le "$(ov_rang "$rol")" ]; then continue; fi   # neemt al iets belangrijkers waar
+    s="$(brein_adb "$id")"; [ -n "$s" ] && ! is_f8 "$s" || continue
+    kand="$id"; break
+  done
+  if [ -z "$kand" ]; then
+    t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op."; }
+    return 0
+  fi
+  ov_neem "$rol" "$kand" "$((nu - w))"
+}
+ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, regels)
+  local niv zin em nm b c v
+  mkdir -p "$OVERNAME_MAP" 2>/dev/null
+  b=0; c=0; v=0; ov_gezond brein && b=1; ov_gezond controle && c=1; ov_gezond verdeler && v=1
+  em="$(ov_lees "$OVERNAME_MAP/brein.model-eigen")"; nm="$(sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$REK_MAP/brein-stand.json" 2>/dev/null | head -1)"
+  if [ "$b" = 1 ] && { [ ! -s "$OVERNAME_MAP/brein.actief" ] || [ "$nm" = "$em" ]; }; then niv=vol
+    if [ -s "$OVERNAME_MAP/brein.actief" ]; then zin="Vol model: een opvolger neemt het brein waar, met hetzelfde model."; else zin="Vol model: het brein draait op zijn eigen telefoon."; fi
+  elif [ "$b" = 1 ]; then niv=klein; zin="Klein model: een opvolger neemt het brein waar, met een kleiner model."
+  elif [ "$c" = 1 ] || [ "$v" = 1 ]; then niv=klein; zin="Klein model: het brein is weg; de controle of de verdeler valt in."
+  else niv=regels; zin="Alleen vaste regels en het geheugen: geen model antwoordt nu."; fi
+  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" python3 -I - <<'PY' 2>/dev/null
+import os, json, time
+om = os.environ['OM']; rollen = {}
+for r in os.environ['ROLLEN'].split():
+    try: l = open(os.path.join(om, r + '.actief')).read().split()
+    except Exception: l = []
+    rollen[r] = {'stand': 'waargenomen', 'sinds': int(l[2])} if len(l) >= 3 and l[2].isdigit() else {'stand': 'eigen'}
+d = {'niveau': os.environ['NIV'], 'zin': os.environ['ZIN'], 't': int(time.time() * 1000), 'rollen': rollen}
+open(os.path.join(om, 'niveau.json.t'), 'w').write(json.dumps(d)); os.replace(os.path.join(om, 'niveau.json.t'), os.path.join(om, 'niveau.json'))
+PY
+  printf '%s' "$niv"
+}
+overname_tik() {
+  [ -f "$REK_MAP/surf-aan" ] && return 0
+  local rol; mkdir -p "$OVERNAME_MAP" 2>/dev/null
+  slot_neem "$OVERNAME_MAP/tik.lock" || return 0   # nooit twee tikken tegelijk (de console-lus en de proef)
+  for rol in $OVERNAME_ROLLEN; do ov_tik_rol "$rol"; done
+  ov_niveau >/dev/null
+  rm -rf "${OVERNAME_MAP:?}/tik.lock"
+}
+# (2) DE MODELLEN VAN TEVOREN KLAARZETTEN: voor de eerste twee opvolgers van elke rol het model dat bij HUN geheugen past op hun eigen
+# opslag (in de map van die rol), zodat een overname geen download kost. Hoogstens eens per zes uur per telefoon en rol, niet tijdens een
+# les of proef. Het model komt van deze computer (die het al had, of het een keer ophaalt); naar de telefoon gaat het over adb.
+ov_klaarzet_een() {   # (in de context van de rol) $1 toestel-id
+  local id="$1" s ram keus repo naam sha groot pad
+  s="$(brein_adb "$id")"; [ -n "$s" ] && ! is_f8 "$s" || return 1
+  ram="$(ov_ram "$id" | tr -cd '0-9')"; [ -n "$ram" ] || return 1
+  keus="$(brein_model_kies "$((ram * 55 / 100))" 2>/dev/null)" || return 1
+  read -r repo naam sha groot _ <<<"$keus"; [ -n "$naam" ] || return 1
+  pad="$(brein_model_haal "$repo" "$naam" "$sha" "$groot" 2>/dev/null)" || return 1
+  "$ADB" -s "$s" shell "mkdir -p $BREIN_MAP_TEL" >/dev/null 2>&1 || true
+  brein_tel_zet "$s" "$pad" "$naam" || return 1
+  printf '%s %s\n' "$naam" "$(date +%s)" >"$OVERNAME_MAP/klaar.${BREIN_ROLNAAM:-brein}.$id"
+}
+overname_klaarzet() {
+  les_loopt && return 0; ov_slot_bezig && return 0
+  local rol id n t nu; nu="$(date +%s)"; mkdir -p "$OVERNAME_MAP" 2>/dev/null
+  for rol in $OVERNAME_ROLLEN; do
+    n=0
+    for id in $(ov_volgorde "$rol"); do
+      n=$((n + 1)); [ "$n" -le 2 ] || break
+      t="$(sed -n 's/.* \([0-9]*\)$/\1/p' "$OVERNAME_MAP/klaar.$rol.$id" 2>/dev/null)"; [ $((nu - ${t:-0})) -ge 21600 ] || continue
+      case "$rol" in
+        brein) ov_klaarzet_een "$id" ;;
+        controle) als_controle ov_klaarzet_een "$id" ;;
+        verdeler) als_verdeler ov_klaarzet_een "$id" ;;
+      esac && ov_log "het model voor $rol staat klaar op opvolger $n ($(ov_lees "$OVERNAME_MAP/klaar.$rol.$id" | cut -d' ' -f1))." || true
+    done
+  done
+}
+# (5) DE PROEF MET EEN NAGEBOOTSTE STORING, op het echte rek: het brein uit (de eigen telefoon telt zolang als weg), meten hoe lang het duurt
+# tot de eerste opvolger antwoordt; dan ook die uit (twee telefoons weg) en meten tot de volgende antwoordt; dan alles terug en meten tot
+# de rol weer op de eigen telefoon draait. Met een kortere wachttijd (60 s) zodat de proef geen uur kost; dat staat in de uitslag.
+# Een keer vanzelf (overname-proef.gedaan), op een rustig moment, of met de knop. Er wordt niets verwijderd; alleen servers gestopt.
+OVERNAME_PROEF_F="$REK_MAP/overname-proef.txt"
+ov_wacht_gezond() {   # $1 rol, $2 hoogstens s -> zegt na hoeveel s de rol weer antwoordt (leeg = niet)
+  local t0; t0="$(date +%s)"
+  while [ $(( $(date +%s) - t0 )) -lt "$2" ]; do
+    overname_tik
+    ov_gezond "$1" && { printf '%s' "$(( $(date +%s) - t0 ))"; return 0; }
+    sleep "${OVERNAME_PROEF_STAP_S:-15}"
+  done
+  return 1
+}
+overname_proef() {
+  les_loopt && { zeg "Overname-proef: er loopt een les; later."; return 0; }
+  slot_neem "$REK_MAP/overname-proef.lock" || { zeg "Overname-proef: loopt al."; return 0; }
+  local eigen w1 w2 t1 t2 t3 t0 s uit echt="$OVERNAME_NA_S"
+  OVERNAME_NA_S=60; OVERNAME_TERUG_S=60; OVERNAME_START_S=900
+  mkdir -p "$OVERNAME_MAP" 2>/dev/null
+  eigen="$(ov_eigen brein)"
+  if [ -z "$eigen" ] || ! ov_gezond brein || [ -s "$OVERNAME_MAP/brein.actief" ]; then
+    zeg "Overname-proef: het brein draait nu niet gewoon op zijn eigen telefoon; eerst moet dat zo zijn."; rm -rf "${REK_MAP:?}/overname-proef.lock"; return 0
+  fi
+  uit="# Overname-proef $(date '+%d-%m %H:%M') (wachttijd voor een overname 60 s; gewoon is het $echt s)"
+  : >"$OVERNAME_MAP/proef-uit.brein.$eigen"; s="$(brein_adb "$eigen")"; [ -n "$s" ] && ov_stop_op "$s" "" "$BREIN_MAP_TEL"
+  t1="$(ov_wacht_gezond brein 1200)"; w1="$(ov_nu_tel brein)"
+  if [ -n "$t1" ]; then uit="$uit"$'\n'"- 1 telefoon weg: de eerste opvolger antwoordt na $t1 s."; else uit="$uit"$'\n'"- 1 telefoon weg: binnen 20 minuten nam niemand het over (niveau: $(ov_niveau))."; fi
+  if [ -n "$t1" ] && [ "$w1" != "$eigen" ]; then
+    : >"$OVERNAME_MAP/proef-uit.brein.$w1"; s="$(brein_adb "$w1")"; [ -n "$s" ] && ov_stop_op "$s" "" "$BREIN_MAP_TEL"
+    t2="$(ov_wacht_gezond brein 1200)"; w2="$(ov_nu_tel brein)"
+    if [ -n "$t2" ] && [ "$w2" != "$w1" ]; then uit="$uit"$'\n'"- 2 telefoons weg: de volgende opvolger antwoordt na $t2 s."
+    else uit="$uit"$'\n'"- 2 telefoons weg: binnen 20 minuten nam niemand het over (niveau: $(ov_niveau))."; fi
+  fi
+  for s in "$OVERNAME_MAP"/proef-uit.brein.*; do [ -f "$s" ] && rm -f "${s:?}"; done
+  t0="$(date +%s)"; t3=""
+  while [ $(( $(date +%s) - t0 )) -lt 1500 ]; do
+    overname_tik
+    if [ ! -s "$OVERNAME_MAP/brein.actief" ] && ov_gezond brein; then t3="$(( $(date +%s) - t0 ))"; break; fi
+    sleep "${OVERNAME_PROEF_STAP_S:-15}"
+  done
+  if [ -n "$t3" ]; then uit="$uit"$'\n'"- terug: het brein draait weer op zijn eigen telefoon na $t3 s."; else uit="$uit"$'\n'"- terug: binnen 25 minuten nog niet terug op de eigen telefoon."; fi
+  uit="$uit"$'\n'"- niveau nu: $(ov_niveau)"
+  printf '%s\n' "$uit" >"$OVERNAME_PROEF_F"; : >"$REK_MAP/overname-proef.gedaan"
+  ov_log "proef: $(printf '%s' "$uit" | tail -n +2 | tr '\n' ' ')"
+  rm -rf "${REK_MAP:?}/overname-proef.lock"; printf '%s\n' "$uit"
+}
+overname_proef_tik() {   # een keer vanzelf, op een rustig moment (geen vraag in twintig minuten, geen les of proef)
+  [ -f "$REK_MAP/overname-proef.gedaan" ] && return 0
+  local nu v; nu="$(date +%s)"; v="$(head -1 "$REK_MAP/laatste-vraag.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${v:-0})) -ge 1200 ] || return 0
+  les_loopt && return 0; ov_slot_bezig && return 0; slot_levend "$REK_MAP/overname-proef.lock" && return 0
+  ov_gezond brein || return 0
+  ( setsid "$0" overname-proef </dev/null >>"$REK_MAP/console-overname-proef.log" 2>&1 & ) 2>/dev/null
+}
 # 678/134 (29 nov, eigenaar: "wie meekijkt kan 's nachts de browser niet lezen en ziet dus niets van ARTEMIS"). HET MELDKANAAL: elke tien minuten een
 # korte status.md op een APARTE tak (MELD_TAK, standaard "status") van de repo van de site -- NIET main, dus de site bouwt niet opnieuw. Alleen om te
 # lezen. De repo komt uit het adres van de site (de bron), niet uit dit script. Schrijven kan alleen met een token met schrijfrecht op die ENE repo
@@ -12387,6 +12645,17 @@ try:
     uit.append('- %s: voor %d/%d, na %d/%d; dagboek nog open %s, opgegeven %s' % (time.strftime('%d-%m %H:%M', time.localtime(d.get('t') or 0)), v['goed'], v['van'], n['goed'], n['van'], db.get('open', '?'), db.get('opgegeven', '?')))
 except Exception: uit.append('- nog geen les sinds het meldkanaal er is')
 uit += ['', '## Laatste fout', '- ' + (laatste(r'(?i)mislukt|lukte niet|startte niet|kwam niet|fout|faalde|weigert|time-?out') or 'geen')]
+uit += ['', '## Overname en niveau van slimheid']
+try:
+    ov = json.load(open(os.path.join(REK, 'overname', 'niveau.json')))
+    uit.append('- niveau: %s (%s)' % (ov.get('niveau', '?'), schoon(ov.get('zin', ''))))
+    for r, v in sorted((ov.get('rollen') or {}).items()):
+        if (v or {}).get('stand') == 'waargenomen': uit.append('- %s wordt waargenomen door een opvolger, sinds %s' % (r, time.strftime('%d-%m %H:%M', time.localtime(int(v.get('sinds') or 0)))))
+except Exception: uit.append('- nog niet gemeten')
+for r in lees(os.path.join(REK, 'overname', 'log'), 3): uit.append('- ' + schoon(r))
+pr = [schoon(r) for r in lees(os.path.join(REK, 'overname-proef.txt')).splitlines() if r.strip()]
+uit += ['', '## Overname-proef (nagebootste storing)']
+uit += [r[2:] if r.startswith('# ') else r for r in pr] if pr else ['- nog niet gedraaid']
 bezig = [z for n, z in (('brein-les.lock', 'een les'), ('brein.lock', 'een proef of modelwissel'), ('brein-meet.lock', 'de snelheidsmeting'), ('zelfstandig.lock', 'de zelfstandigheidsproef')) if leeft(n)]
 uit += ['', '## ARTEMIS doet nu', '- ' + (', '.join(bezig) if bezig else 'niets bijzonders (de gewone ronde)')]
 uit += ['- laatste regel in het logboek: ' + (schoon(log[-1]) if log else 'leeg')]
@@ -14145,6 +14414,10 @@ case "${1:-status}" in
   spraak-kanaal) spraak_kanaal "${2:-}" ;;
   zoek-doorsturing) zoek_doorsturing ;;
   zelfstandig-tik) zelfstandig_tik ;;
+  overname-tik) overname_tik ;;                        # 678/136: de overname (per rol een opvolger als hij wegvalt, en terug)
+  overname-klaarzet) overname_klaarzet ;;              # 678/136: de modellen van de opvolgers van tevoren op hun eigen opslag
+  overname-proef) overname_proef ;;                    # 678/136: de proef met een nagebootste storing (1 en 2 telefoons weg)
+  overname-proef-tik) overname_proef_tik ;;
   meld-tik) meld_tik ;;                                # 678/134: het meldkanaal (status.md op de meldtak)
   meld-nu) meld_tik --nu; cat "$REK_MAP/meld-uitslag" 2>/dev/null ;;
   meld-proef) meld_maak ;;                             # laat zien wat er op de meldtak zou komen, zonder iets te versturen

@@ -3446,6 +3446,28 @@
     F8PoortV.vorig = eigen.mag;
     return eigen.mag ? { mag: true, reden: a.reden } : eigen;
   }
+  // 678/136 (29 nov, eigenaar: "niveaus van slimheid, en Veronica zegt welk niveau actief is"). ARTEMIS zegt op /overname.json welk niveau er
+  // nu is (vol model, klein model, of alleen vaste regels en het geheugen) en welke rollen een opvolger waarneemt. Alleen LEZEN, alleen rolnamen;
+  // een oordeel ouder dan vijf minuten toont Veronica niet (dan weet ze het niet).
+  const NiveauV = { d: null };
+  async function overnameKijk() {
+    const url = ARTEMIS_ADRES + 'overname.json';
+    const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), 5000);
+    try {
+      const r = await fetch(url, Object.assign({ cache: 'no-store', signal: ab.signal }, K.lnaOpties(url)));
+      const d = r.ok ? await r.json() : null;
+      NiveauV.d = d && ['vol', 'klein', 'regels'].includes(d.niveau) ? { niveau: d.niveau, zin: String(d.zin || '').slice(0, 160), t: Number(d.t) || 0, rollen: d.rollen && typeof d.rollen === 'object' ? d.rollen : {} } : null;
+    } catch (e) { NiveauV.d = null; } finally { clearTimeout(klok); }
+    tekenNiveau();
+  }
+  function niveauZin(d, nu) {
+    if (!d || !d.t || nu - d.t > 5 * 60 * 1000) return '';
+    const naam = { vol: 'vol model', klein: 'klein model', regels: 'alleen vaste regels en het geheugen' }[d.niveau];
+    const waar = Object.keys(d.rollen || {}).filter((r) => d.rollen[r] && d.rollen[r].stand === 'waargenomen');
+    return `Niveau van slimheid: ${naam}. ${d.zin}${waar.length ? ` (${waar.join(' en ')} wordt waargenomen door een opvolger)` : ''}`;
+  }
+  function tekenNiveau() { const el = $('rekNiveau'); if (!el) return; const z = niveauZin(NiveauV.d, Date.now()); el.textContent = z; el.hidden = !z; }
+  window.__niveauZin = niveauZin;
   async function artemisRekKijk() {
     if (!artemisGebruikt() || RekAanw.bezig || !window.Rekaanwezig || volLokaal()) return;
     if (Date.now() - RekAanw.t < 15000) return;
@@ -3461,6 +3483,7 @@
       else { RekAanw.fout = (RekAanw.fout || 0) + 1; if (Date.now() - (RekAanw.okT || 0) > RekAanw.HOUD_MS) RekAanw.lijst = []; }
     } catch (e) { RekAanw.fout = (RekAanw.fout || 0) + 1; if (Date.now() - (RekAanw.okT || 0) > RekAanw.HOUD_MS) RekAanw.lijst = []; } finally { clearTimeout(klok); RekAanw.bezig = false; }
     await f8PoortKijk();   // 678/102: het oordeel van de F8-poort van ARTEMIS, op hetzelfde moment
+    await overnameKijk();   // 678/136: het niveau van slimheid
     rekRollenVanzelf();
     await rekTegelsBijwerken();
     tekenRekAanwezig();
