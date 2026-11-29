@@ -1,10 +1,12 @@
 # Wat Claude nu doet
 
-Bijgewerkt 29-11-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten).
+Bijgewerkt 29-11-2026, ochtend (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten).
 
 ## Nu
-- Het meldkanaal (678/134) is gebouwd: de volledige testreeks loopt; daarna gaat het live via Pages en haalt ARTEMIS het bij het bijwerken op.
-- Daarna verder met de nachtlijst: de zelfstandigheidsproef na de wijzigingen nakijken, en het koude eerste woord meten (voor en na).
+- Het meldkanaal (678/134) staat live op Pages (testreeks groen); ARTEMIS haalt het bij het volgende bijwerken op. Zodra het schrijftoken
+  in de console staat, verschijnt hier status.md, elke tien minuten nieuw.
+- Na het bijwerken draait de zelfstandigheidsproef vanzelf opnieuw (678/132). Het koude eerste woord voor en na: in status.md onder
+  "Eerste woord" (de opwarmregel na een start moet "teruggezet uit het bestand" zeggen).
 
 ## Klaar vannacht
 - 678/130: de verdeler start ook bij krap geheugen (kleinere context, anders kiest de rol zelf een kleiner model).
