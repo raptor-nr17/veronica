@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 23:22 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 23:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -55,4 +55,4 @@ Gemaakt 29-11-2026 23:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 23:09:47 Koppelen via de kabel: een telefoon kreeg het onderwerp van Veronica.
+- laatste regel in het logboek: 23:29:23 Bijgewerkt vanaf de site (http 200).
