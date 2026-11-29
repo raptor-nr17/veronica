@@ -1,7 +1,22 @@
 # Wat Claude nu doet
 
-Bijgewerkt 29-11-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 29-11-2026, middag (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
+
+## Nu (29 nov, middag)
+
+- **De overname is gebouwd** (678/136): valt een rol weg, dan neemt de eerste bereikbare opvolger hem over; de rol gaat terug zodra de eigen
+  telefoon weer gezond is. De volledige testreeks loopt; daarna gaat het op Pages.
+  - **Minimaal nodig:** een telefoon met een model om te antwoorden. Zonder telefoon alleen vaste regels en het geheugen. Met vier telefoons
+    mogen er twee tegelijk weg.
+  - **Opvolgers voor het brein:** op gemeten geheugen, van groot naar klein; de kleinste telefoon als noodbrein met een klein model.
+  - **Niveaus:** vol model, klein model, alleen vaste regels en het geheugen. Veronica en status.md zeggen welk niveau actief is.
+  - **Getest in een nabootsing** (eigen klok, een model laadt 90 s): 1 telefoon weg = de eerste opvolger na de wachttijd van 240 s; 2 weg = de
+    volgende; terug na 5 minuten gezond. De proef met de korte wachttijd van 60 s: 150 s / 150 s / terug 150 s. **Dit zijn nabootsingstijden.**
+    De echte proef draait een keer vanzelf op het rek, op een rustig moment; de echte tijden komen in status.md.
+- **JARVIS 1.9.105 (de 5555-controle) is NIET gebouwd**: de bouw startte niet (de Actions-minuten van november zijn op). Op Pages blijft
+  daarom 1.9.103 de vrijgegeven versie, anders zou ARTEMIS de proefbouw 1.9.104 op alle rektelefoons zetten. Herinnering staat op 1 december,
+  00:40: dan de bouw opnieuw, en pas als die gelukt is de vrijgave op Pages.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
@@ -81,6 +96,6 @@ kern gebouwd maar nog niet aan een scherm of een telefoon gekoppeld.
 ## Open
 - Het meldkanaal heeft nog een schrijftoken nodig: een fine-grained token met alleen "Contents: read and write" op deze repo, een keer
   geplakt in de ARTEMIS-console bij "Meldkanaal" (knop "Bewaar en meld nu"). Zonder token komt er geen status.md.
-- De JARVIS-app met de controle van poort 5555 elk kwartier: wacht op een ja van de eigenaar.
+- De JARVIS-app met de controle van poort 5555: ja gegeven, maar niet gebouwd (minuten op tot 1 december).
 - De AI-gids op de server naar de lokale AI: een nieuwe app en een server-uitrol (pas na 1 december).
 - Een telefoon met een code moet na een herstart een keer ontgrendeld worden.
