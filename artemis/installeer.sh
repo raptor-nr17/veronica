@@ -1815,7 +1815,16 @@ def leeft_pid(pad):
 def waak_zorg():
     # 678: de bewaker (artemis-rek waakbewaker) start een weggevallen console opnieuw. Een test zet ARTEMIS_GEEN_HERSTART: dan niets starten.
     if os.environ.get('ARTEMIS_GEEN_HERSTART'): return
-    if leeft_pid(os.path.join(REK, 'waakbewaker.pid')): return
+    pf = os.path.join(REK, 'waakbewaker.pid')
+    if leeft_pid(pf):
+        # 678/138c: een bewaker van VOOR de herlaadregel schrijft geen versie-bestand; die kent zijn eigen herlaadregel niet: een keer vervangen.
+        # (Op de hash, nooit op de mtime: zelf-bijwerken herschrijft het script elke tien minuten -- de les van 587.)
+        try:
+            if not os.path.exists(pf + '.versie'):
+                with open(pf) as fh: os.kill(int(fh.read().strip() or '0'), 15)
+                time.sleep(1)
+            else: return
+        except Exception: return
     try: subprocess.Popen([AREK, 'waakbewaker'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception: pass
 SLAAP_STAP = 20      # zo vaak kijkt de slaapwacht op de klok (seconden)
@@ -14307,13 +14316,15 @@ waakbewaker() {
   # 678/138c: WAAK_HERNIEUW = deze bewaker laadt zichzelf opnieuw (exec houdt hetzelfde procesnummer, dus "draait al" zou hem stoppen)
   [ -n "${WAAK_HERNIEUW:-}" ] || { leeft "$ZR_WAAK_PID" && { zeg "De bewaker draait al."; return 0; }; }
   printf '%s' "$$" >"$ZR_WAAK_PID"; chmod 600 "$ZR_WAAK_PID" 2>/dev/null || true
-  local gemist=0 m0; m0="$(stat -c %Y "$0" 2>/dev/null)"
+  # op de HASH, niet op de mtime: zelf-bijwerken herschrijft het script elke tien minuten, ook als er niets veranderde (de les van 587)
+  local gemist=0 m0; m0="$(sha256sum "$0" 2>/dev/null | cut -c1-16)"
+  printf '%s\n' "$m0" >"$ZR_WAAK_PID.versie" 2>/dev/null || true
   while :; do
     sleep "${WAAK_SLAAP_S:-60}"
     [ "$(head -1 "$ZR_WAAK_PID" 2>/dev/null)" = "$$" ] || exit 0   # een nieuwere bewaker nam het over
     # 678/138c (29 nov: het meldkanaal stond na 20:05 stil): de bewaker is een lang lopend proces en kende de nieuwe code (waak_kanalen) niet.
     # Is het script nieuwer dan bij zijn start, dan laadt hij zichzelf opnieuw -- met hetzelfde procesnummer.
-    if [ -n "$m0" ] && [ "$(stat -c %Y "$0" 2>/dev/null)" != "$m0" ] && bash -n "$0" 2>/dev/null; then
+    if [ -n "$m0" ] && [ "$(sha256sum "$0" 2>/dev/null | cut -c1-16)" != "$m0" ] && bash -n "$0" 2>/dev/null; then
       logregel "Bewaker: er staat een nieuwere versie; ik laad hem."
       WAAK_HERNIEUW=1 exec "$0" waakbewaker
     fi
