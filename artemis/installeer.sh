@@ -12553,9 +12553,15 @@ ov_klaar_keus() {   # $1 toestel-id, $2 vrij geheugen (kB) -> "repo naam sha gro
 }
 ov_slot_bezig() { local n; for n in brein-les.lock brein.lock brein-meet.lock zelfstandig.lock; do slot_levend "$REK_MAP/$n" && return 0; done; return 1; }
 ov_log() { mkdir -p "$OVERNAME_MAP" 2>/dev/null; printf '%s | %s\n' "$(date '+%d-%m %H:%M:%S')" "$*" >>"$OVERNAME_MAP/log"; tail -n 40 "$OVERNAME_MAP/log" >"$OVERNAME_MAP/log.t" 2>/dev/null && mv -f "$OVERNAME_MAP/log.t" "$OVERNAME_MAP/log"; logregel "Overname: $*"; }
-ov_ontpauzeer() {   # $1 toestel-id: zijn eigen rol mag weer, en krijgt de starttijd voordat hij als weg telt
-  local id="$1" r nu; [ -n "$id" ] || return 0; nu="$(date +%s)"
+ov_ontpauzeer() {   # $1 toestel-id, $2 de rol die hij loslaat: zijn eigen rol mag weer, en krijgt de starttijd voordat hij als weg telt
+  local id="$1" los="${2:-}" r nu nog=""; [ -n "$id" ] || return 0; nu="$(date +%s)"
   ov_weg "pauze.$id"
+  # 678/138f: neemt deze telefoon nog een ANDERE rol waar (hij deed er twee), dan houdt hij de pauze van die rol (de hoogste)
+  for r in brein controle verdeler; do
+    [ "$r" = "$los" ] && continue
+    [ -s "$OVERNAME_MAP/$r.actief" ] && [ "$(ov_nu_tel "$r")" = "$id" ] && { nog="$r"; break; }
+  done
+  if [ -n "$nog" ]; then printf '%s\n' "$nog" >"$OVERNAME_MAP/pauze.$id"; return 0; fi
   for r in brein controle verdeler bibliothecaris; do
     [ "$(ov_nu_tel "$r")" = "$id" ] && printf '%s\n' "$((nu + OVERNAME_START_S - OVERNAME_NA_S))" >"$OVERNAME_MAP/$r.weg"
   done; return 0
@@ -12572,8 +12578,13 @@ ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was 
   map="$(ov_map "$rol")"; eigen="$(ov_eigen "$rol")"; oud="$(ov_nu_tel "$rol")"; nu="$(date +%s)"
   mkdir -p "$OVERNAME_MAP" 2>/dev/null; chmod 700 "$OVERNAME_MAP" 2>/dev/null || true
   [ -s "$OVERNAME_MAP/$rol.actief" ] || sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$map/brein-stand.json" 2>/dev/null | head -1 >"$OVERNAME_MAP/$rol.model-eigen"
-  [ -n "$oud" ] && [ "$oud" != "$eigen" ] && ov_ontpauzeer "$oud"   # de vorige waarnemer viel ook weg: zijn eigen rol mag weer
+  # de vorige waarnemer viel ook weg: zijn eigen rol mag weer -- maar alleen als zijn pauze van DEZE rol was (678/138f: anders liep de pauze
+  # van een hogere rol die hij intussen waarneemt mee weg)
+  [ -n "$oud" ] && [ "$oud" != "$eigen" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$oud")" = "$rol" ] && ov_ontpauzeer "$oud" "$rol"
   printf '%s\n%s\n%s\n' "$eigen" "$nieuw" "$nu" >"$OVERNAME_MAP/$rol.actief"
+  # 678/138f: nam de nieuwe telefoon een LAGERE rol waar, dan is die rol vanaf nu verweesd (hij gaat hier stil): die zoekt zelf een opvolger
+  local lager; lager="$(ov_lees "$OVERNAME_MAP/pauze.$nieuw")"
+  [ -n "$lager" ] && [ "$lager" != "$rol" ] && [ -s "$OVERNAME_MAP/$lager.actief" ] && ov_log "$lager was waargenomen door deze opvolger; die rol zoekt nu een andere opvolger."
   printf '%s\n' "$rol" >"$OVERNAME_MAP/pauze.$nieuw"
   s="$(brein_adb "$nieuw")"; [ -n "$s" ] && ov_stop_op "$s" "/data/local/tmp/$rol" ""   # zijn eigen, lagere rol stil: geheugen vrij
   if [ "$rol" = brein ]; then [ -f "$REK_MAP/brein-tid" ] && mv -f "$REK_MAP/brein-tid" "$OVERNAME_MAP/brein-tid.bewaar"; rm -f "${REK_MAP:?}/brein-serial"; fi
@@ -12590,9 +12601,10 @@ ov_terug() {   # $1 rol: de eigen telefoon is weer gezond -> de rol terug, de op
   [ -n "$eigen" ] || return 1
   s="$(brein_adb "$waar")"; [ -n "$s" ] && ov_stop_op "$s" "" "/data/local/tmp/$rol"
   ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien" "$rol.laad"
+  local pw; pw="$(ov_lees "$OVERNAME_MAP/pauze.$waar")"
   printf '%s\n' "$eigen" >"$map/brein-vast"
   printf '%s\n' "$(( $(date +%s) + OVERNAME_START_S - OVERNAME_NA_S ))" >"$OVERNAME_MAP/$rol.weg"   # de eigen telefoon krijgt de starttijd
-  ov_ontpauzeer "$waar"
+  [ "$pw" = "$rol" ] && ov_ontpauzeer "$waar" "$rol"   # 678/138f: alleen een pauze van DEZE rol
   [ "$rol" = brein ] && [ -f "$OVERNAME_MAP/brein-tid.bewaar" ] && mv -f "$OVERNAME_MAP/brein-tid.bewaar" "$REK_MAP/brein-tid"
   ov_log "de eigen telefoon van $rol is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer."
   ov_start "$rol"
@@ -12604,7 +12616,10 @@ ov_tik_rol() {   # $1 rol
   if ov_slot_bezig; then ov_weg "$rol.weg"; return 0; fi                 # een les, proef of meting zet het brein met opzet even stil
   if [ ! -s "$a" ] && grep -q '"stand":"uit"' "$map/brein-stand.json" 2>/dev/null; then ov_weg "$rol.weg"; return 0; fi   # een mens drukte op Stoppen
   waar="$(ov_nu_tel "$rol")"
-  [ -n "$waar" ] && [ -f "$OVERNAME_MAP/pauze.$waar" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$waar")" != "$rol" ] && return 0   # deze telefoon neemt een hogere rol waar
+  # deze telefoon (de EIGEN telefoon van de rol) neemt een hogere rol waar: zijn eigen rol ligt met opzet stil. 678/138f: NIET als deze rol zelf
+  # waargenomen wordt (actief): dan is de waarnemer doorgeschoven naar een hogere rol en is deze rol VERWEESD -- die moet een nieuwe opvolger
+  # krijgen (status 29 nov: de controle stond twee uur op "waargenomen" door een telefoon die het brein was gaan doen).
+  [ ! -s "$a" ] && [ -n "$waar" ] && [ -f "$OVERNAME_MAP/pauze.$waar" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$waar")" != "$rol" ] && return 0
   if [ -s "$a" ]; then   # er loopt een overname: kan de rol terug?
     eigen="$(sed -n 1p "$a" | tr -d '\r\n ')"
     s="$(brein_adb "$eigen")"
@@ -12648,13 +12663,24 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
   elif [ "$b" = 1 ]; then niv=klein; zin="Klein model: een opvolger neemt het brein waar, met een kleiner model."
   elif [ "$c" = 1 ] || [ "$v" = 1 ]; then niv=klein; zin="Klein model: het brein is weg; de controle of de verdeler valt in."
   else niv=regels; zin="Alleen vaste regels en het geheugen: geen model antwoordt nu."; fi
-  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" python3 -I - <<'PY' 2>/dev/null
+  local r e diag=""
+  for r in $OVERNAME_ROLLEN; do
+    [ -s "$OVERNAME_MAP/$r.actief" ] || continue
+    e="$(sed -n 1p "$OVERNAME_MAP/$r.actief" | tr -d '\r\n ')"
+    diag="$diag$r	$(ov_gezond "$r" && echo ja || echo nee)	$([ -n "$(brein_adb "$e")" ] && echo ja || echo nee)	$(ov_waarom "$r" | tr '\t\n' '  ')
+"
+  done
+  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" python3 -I - <<'PY' 2>/dev/null
 import os, json, time
 om = os.environ['OM']; rollen = {}
 for r in os.environ['ROLLEN'].split():
     try: l = open(os.path.join(om, r + '.actief')).read().split()
     except Exception: l = []
     rollen[r] = {'stand': 'waargenomen', 'sinds': int(l[2])} if len(l) >= 3 and l[2].isdigit() else {'stand': 'eigen'}
+for x in (os.environ.get('DIAG') or '').splitlines():   # 678/138f: per waargenomen rol: antwoordt hij, is de eigen telefoon bereikbaar, de reden
+    d0 = x.split('\t')
+    if len(d0) >= 4 and d0[0] in rollen and rollen[d0[0]].get('stand') == 'waargenomen':
+        rollen[d0[0]].update({'antwoordt': d0[1] == 'ja', 'eigen_bereikbaar': d0[2] == 'ja', 'reden': d0[3][:200]})
 d = {'niveau': os.environ['NIV'], 'zin': os.environ['ZIN'], 't': int(time.time() * 1000), 'rollen': rollen}
 open(os.path.join(om, 'niveau.json.t'), 'w').write(json.dumps(d)); os.replace(os.path.join(om, 'niveau.json.t'), os.path.join(om, 'niveau.json'))
 PY
@@ -12861,7 +12887,10 @@ try:
     ov = json.load(open(os.path.join(REK, 'overname', 'niveau.json')))
     uit.append('- niveau: %s (%s)' % (ov.get('niveau', '?'), schoon(ov.get('zin', ''))))
     for r, v in sorted((ov.get('rollen') or {}).items()):
-        if (v or {}).get('stand') == 'waargenomen': uit.append('- %s wordt waargenomen door een opvolger, sinds %s' % (r, time.strftime('%d-%m %H:%M', time.localtime(int(v.get('sinds') or 0)))))
+        if (v or {}).get('stand') == 'waargenomen':
+            uit.append('- %s wordt waargenomen door een opvolger, sinds %s' % (r, time.strftime('%d-%m %H:%M', time.localtime(int(v.get('sinds') or 0)))))
+            if 'antwoordt' in v:   # 678/138f
+                uit.append('  - antwoordt nu: %s; eigen telefoon bereikbaar: %s; laatste start: %s' % ('ja' if v.get('antwoordt') else 'nee', 'ja' if v.get('eigen_bereikbaar') else 'nee', schoon(v.get('reden', ''))[:200]))
 except Exception: uit.append('- nog niet gemeten')
 for r in lees(os.path.join(REK, 'overname', 'log'), 3): uit.append('- ' + schoon(r))
 pr = [schoon(r) for r in lees(os.path.join(REK, 'overname-proef.txt')).splitlines() if r.strip()]
