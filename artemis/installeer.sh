@@ -1917,8 +1917,7 @@ def lus():
                 threading.Thread(target=doe_args, args=(['nieuwsrem-tik'], 120), daemon=True).start()   # 678 (21 nov): de nieuwsrem, elk uur
             if RONDE % 30 == 12:
                 threading.Thread(target=doe_args, args=(['searxng-auto'], 900), daemon=True).start()   # 678 (21 nov): SearXNG zelf starten (eigenaar: ja)
-            if RONDE % 30 == 20:
-                threading.Thread(target=doe_args, args=(['brein-beheer'], 420), daemon=True).start()
+            threading.Thread(target=doe_args, args=(['brein-beheer'], 420), daemon=True).start()   # 678/138: de nakijkronde door de lokale AI; brein_beheer_tijd kijkt zelf op de klok (elke tien minuten)
             # 678 (22 nov, punt 5): na een (her)start van het brein het vaste begin een keer inlezen (elke minuut kijken kost niets: hij doet alleen iets na een start)
             threading.Thread(target=opwarm_brein, daemon=True).start()
             if RONDE % 30 == 14:
@@ -1942,8 +1941,7 @@ def lus():
                 threading.Thread(target=doe_args, args=(['overname-klaarzet'], 3600), daemon=True).start()   # 678/136: de modellen van de opvolgers klaarzetten
             if RONDE % 30 == 19:
                 doe_args(['overname-proef-tik'], 30)   # 678/136: de proef een keer vanzelf, op een rustig moment
-            if RONDE % 10 == 3:
-                threading.Thread(target=doe_args, args=(['meld-tik'], 120), daemon=True).start()   # 678/134: het meldkanaal (elke tien minuten, alleen met een token)
+            threading.Thread(target=doe_args, args=(['meld-tik'], 120), daemon=True).start()   # 678/134+138: het meldkanaal; meld_tik kijkt zelf op de klok (elke tien minuten). RONDE % 10 gaf elke 30 min: een ronde duurt vaak drie minuten
             if RONDE % 30 == 17:
                 doe('zelfstandig-tik')   # 678 (18 nov, punt 9): elke vier uur de zelfstandigheidsproef (beslist zelf of het nu kan; start op de achtergrond)
             if RONDE % 30 == 11:
@@ -6412,6 +6410,7 @@ beheerder_ronde() {
   for id in $nodig; do
     g="$(_bh_get "$id" "$BEHEERDER_GEMIST_F")"; case "$g" in ''|*[!0-9]*) g=0 ;; esac
     [ "$g" -ge "${BEHEERDER_ESCALATIE_RONDES:-3}" ] || continue
+    beheer_lopend && continue   # 678/138: de nakijkronde van de lokale AI loopt; alleen die vraagt de eigenaar (actie fysiek)
     esc="$(_bh_get "$id" "$BEHEERDER_ESC_F")"; case "$esc" in ''|*[!0-9]*) esc=0 ;; esac
     [ "$esc" -gt 0 ] && [ $((now - esc)) -lt "${BEHEERDER_ESC_RUST:-3600}" ] && continue
     _bh_set "$id" "$BEHEERDER_ESC_F" "$now"
@@ -9337,11 +9336,13 @@ brein_start_kern() {
   naam="$(toestel_naam "$s")"
   "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true   # een eerder brein van ONS telt niet mee in het vrije geheugen
   zeg "${BREIN_LABEL:-Brein} op $naam ($(toestel_id "$s"), route: $(brein_route "$s")). Eerst het geheugen vrijmaken, dan het slimste model dat past."
-  [ -z "${BREIN_GEEN_VEGEN:-}" ] && [ "$(toestel_id "$s")" = "$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')" ] && brein_schoonvegen "$s"   # 678: alleen de VASTE brein-telefoon (de controle nooit)
+  local ovw=""; ov_waarnemer_hier "$(toestel_id "$s")" && { ovw=1; BREIN_MINI_OK=1; }   # 678/138: een opvolger in de overname (noodbrein: een klein model mag)
+  [ -z "${BREIN_GEEN_VEGEN:-}" ] && [ -z "$ovw" ] && [ "$(toestel_id "$s")" = "$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')" ] && brein_schoonvegen "$s"   # 678/138: NOOIT een opvolger schoonvegen (dat haalde zijn eigen apps weg)   # 678: alleen de VASTE brein-telefoon (de controle nooit)
   mem="$(brein_vrijmaken "$s")"; case "$mem" in ''|*[!0-9]*) mem="$(mem_vrij_kb "$s")" ;; esac; case "$mem" in ''|*[!0-9]*) mem=0 ;; esac
   mem="$(brein_geheugen_rust "$s" "$mem")"   # 678 (17:46): het geheugen komt pas na een paar seconden vrij (3081 -> 3668 MB); het hoogste getal telt
   zeg "  drempel: $(brein_drempel_zin); nu $((mem / 1024)) MB vrij."
-  keus="$(brein_model_kies "$mem")" || { zeg "  geen enkel model past in $((mem / 1024)) MB vrij geheugen, ook niet na het vrijmaken (drempel: $(brein_drempel_zin))."; brein_stand fout "Geen model past in $((mem / 1024)) MB vrij geheugen (drempel: $(brein_drempel_zin))." "$s" "" "$mem"; return 0; }
+  keus=""; [ -n "$ovw" ] && keus="$(ov_klaar_keus "$(toestel_id "$s")" "$mem")" && zeg "  overname: het model dat hier al klaar staat (geen download, niets over te zetten)."
+  [ -n "$keus" ] || keus="$(brein_model_kies "$mem")" || { zeg "  geen enkel model past in $((mem / 1024)) MB vrij geheugen, ook niet na het vrijmaken (drempel: $(brein_drempel_zin))."; brein_stand fout "Geen model past in $((mem / 1024)) MB vrij geheugen (drempel: $(brein_drempel_zin))." "$s" "" "$mem"; return 0; }
   set -- $keus; repo="$1"; ctx="${5:-$BREIN_CONTEXT}"
   zeg "  gekozen: $repo ($2, $(( $4 / 1000000 )) MB), context $ctx, $BREIN_DRADEN draden, alleen op de telefoon zelf (127.0.0.1)."
   # 678 (21 nov, eigenaar: "waarom schommelt de snelheid van het brein, maak hem stabiel snel"): de VASTE PRESTATIESTAND van Android (geen
@@ -9868,7 +9869,83 @@ BEHEER_F="$REK_MAP/beheer-brein.json"
 # zonder 100.x-adres (ts_telefoon_aan: nooit de F8, alleen het Tailscale-pakket) en SearXNG starten als de container niet draait (searxng_auto,
 # met zijn eigen rem van zes uur en alleen 127.0.0.1). Dezelfde poort als stap 1: alleen uitvoeren als de vaste regel het eens is. Het brein mag
 # nog NIET iets doen als de regel "niets" zegt; dat komt pas als het percentage "eens" over genoeg rondes hoog genoeg is (cijfers eerst).
-BEHEER_ACTIES="niets rijcode-zet jarvis-waak tailscale-aan searxng-start les-opnieuw"
+BEHEER_ACTIES="niets meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel rijcode-zet jarvis-waak tailscale-aan searxng-start les-opnieuw"
+# 678/138 (29 nov, eigenaar: "de lokale AI doet het nakijken van het rek zelf, zonder Claude of GitHub"; stap 8, toepassing 14). ELKE TIEN MINUTEN
+# (brein_beheer_tijd). De CODE zet erbij: welke rol niet antwoordt, welke rektelefoon weg is (en hoeveel rondes), of het meldkanaal stil staat,
+# of er een nieuwe telefoon aan de kabel hangt. De lokale AI (het brein, anders de controle of de verdeler: wie er antwoordt) kiest uit de
+# herstelknoppen van ARTEMIS: rek-herstel (Rek nakijken en herstellen), zoek-telefoons (Zoek telefoons), klaarzetten (Telefoon klaarzetten),
+# meld-herstart (het meldkanaal opnieuw) en fysiek (de eigenaar vragen de telefoon te bekijken). Dezelfde poort als stap 1: alleen uitvoeren als
+# de vaste regel het eens is, en zonder antwoord beslist de vaste regel. Alleen "fysiek" bereikt de eigenaar.
+BEHEER_ELKE_S="${BEHEER_ELKE_S:-600}"
+BEHEER_FYSIEK_RONDES="${BEHEER_FYSIEK_RONDES:-6}"
+BEHEER_FYSIEK_RUST_S="${BEHEER_FYSIEK_RUST_S:-21600}"
+brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER_ELKE_S en nooit twee tegelijk
+  local nu t; nu="$(date +%s)"; t="$(head -1 "$REK_MAP/beheer.t" 2>/dev/null | tr -cd '0-9')"
+  [ $((nu - ${t:-0})) -ge "$BEHEER_ELKE_S" ] || return 0
+  slot_neem "$REK_MAP/beheer.lock" || return 0
+  printf '%s
+' "$nu" >"$REK_MAP/beheer.t"
+  brein_beheer_tik
+  rm -rf "${REK_MAP:?}/beheer.lock"
+}
+beheer_rek_feiten() {   # test: BEHEER_REK = de regels zelf ('-' = geen)
+  if [ -n "${BEHEER_REK:-}" ]; then [ "$BEHEER_REK" = - ] || printf '%s\n' "$BEHEER_REK"; return 0; fi
+  local r m id g nu t s ids
+  for r in brein controle verdeler bibliothecaris; do
+    m="$(ov_map "$r")"; [ -n "$m" ] && [ -s "$m/brein-vast" ] || continue
+    grep -q '"stand":"uit"' "$m/brein-stand.json" 2>/dev/null && continue   # een mens drukte op Stoppen
+    curl -fsS -m 6 "http://127.0.0.1:$(ov_poort "$r")/health" 2>/dev/null | grep -q '"ok"' || printf 'rol %s: antwoordt niet\n' "$r"
+  done
+  if [ -s "$TOEG" ] && command -v _bh_verbonden_ids >/dev/null 2>&1; then
+    ids=" $(_bh_verbonden_ids 2>/dev/null | tr '\n' ' ') "
+    while read -r id; do
+      [ -n "$id" ] || continue
+      case "$ids" in *" $id "*) continue ;; esac
+      g="$(_bh_get "$id" "$BEHEERDER_GEMIST_F")"; case "$g" in ''|*[!0-9]*) g=0 ;; esac
+      printf 'telefoon %s: weg (%s rondes)\n' "$id" "$g"
+    done <"$TOEG"
+  fi
+  if [ -s "$MELD_TOKEN_F" ]; then
+    nu="$(date +%s)"; t="$(head -1 "$REK_MAP/meld.t" 2>/dev/null | tr -cd '0-9')"
+    [ -n "$t" ] && [ $((nu - t)) -ge $((MELD_ELKE_S * 2 + 300)) ] && printf 'meldkanaal: stil (%s min)\n' "$(( (nu - t) / 60 ))"
+  fi
+  for s in $(verbonden 2>/dev/null); do
+    case "$s" in *:*) continue ;; esac
+    is_f8 "$s" && continue
+    toegestaan "$(toestel_id "$s")" || { printf 'nieuwe telefoon aan de kabel, nog niet klaargezet\n'; break; }
+  done
+  return 0
+}
+beheer_fysiek_mag() { local t; t="$(head -1 "$REK_MAP/beheer-fysiek.t" 2>/dev/null | tr -cd '0-9')"; [ $(( $(date +%s) - ${t:-0} )) -ge "$BEHEER_FYSIEK_RUST_S" ]; }
+beheer_rem() { case "$1" in rek-herstel) echo 48 ;; zoek-telefoons|meld-herstart) echo 24 ;; klaarzetten) echo 6 ;; fysiek) echo 4 ;; *) echo 3 ;; esac; }
+beheer_lopend() { local t; t="$(head -1 "$REK_MAP/beheer.t" 2>/dev/null | tr -cd '0-9')"; [ -n "$t" ] && [ $(( $(date +%s) - t )) -lt $((BEHEER_ELKE_S * 3)) ]; }
+beheer_model_url() {   # de eerste lokale AI die antwoordt: het brein, dan de controle, dan de verdeler (nooit iets buiten deze computer)
+  local p
+  for p in "$BREIN_POORT_LOK" "${CONTROLE_POORT_LOK:-}" "${VERDELER_POORT_LOK:-}"; do
+    [ -n "$p" ] || continue
+    curl -fsS -m 4 "http://127.0.0.1:$p/health" 2>/dev/null | grep -q '"ok"' && { printf 'http://127.0.0.1:%s' "$p"; return 0; }
+  done
+  printf 'http://127.0.0.1:%s' "$BREIN_POORT_LOK"
+}
+meld_herstart() {   # het meldkanaal opnieuw: in een eigen proces met een eigen tijdslimiet (niet in de lus die misschien vastzit)
+  local nu t; nu="$(date +%s)"; t="$(head -1 "$REK_MAP/meld-herstart.t" 2>/dev/null | tr -cd '0-9')"
+  [ $((nu - ${t:-0})) -ge 600 ] || return 0
+  printf '%s\n' "$nu" >"$REK_MAP/meld-herstart.t"
+  ( setsid timeout 150 "$0" meld-nu </dev/null >>"$REK_MAP/console-meld.log" 2>&1 & ) 2>/dev/null
+  logregel "Meldkanaal: het stond stil; ik heb het zelf opnieuw gestart."
+}
+beheer_fysiek_meld() {   # $1 de feiten: per telefoon die al BEHEER_FYSIEK_RONDES weg is EEN vraag aan de eigenaar (het enige dat hem bereikt)
+  local id g n=0
+  printf '%s\n' "$(date +%s)" >"$REK_MAP/beheer-fysiek.t"
+  for id in $(printf '%s\n' "$1" | sed -n 's/^telefoon \(.*\): weg (\([0-9]*\) rondes)$/\1 \2/p' | awk -v m="$BEHEER_FYSIEK_RONDES" '$2 >= m {print $1}'); do
+    g="$(_bh_get "$id" "$BEHEERDER_GEMIST_F")"
+    relay_meld "Rek: telefoon $id is al ${g:-veel} rondes weg en ik krijg hem zelf niet terug (rek nakijken, zoek telefoons en klaarzetten geprobeerd). Kijk hem even na: staat hij aan, zit de kabel goed, of vraagt het scherm om een code of een tik? Wat ik zie: $(_bh_waarom_get "$id" 2>/dev/null). De andere telefoons draaien door." || true
+    besluit_zet "fysiek-$(printf '%s' "$id" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9' | cut -c1-20)" "Een rektelefoon moet fysiek bekeken worden: hij is al ${g:-veel} rondes weg en komt niet vanzelf terug." || true
+    n=$((n + 1))
+  done
+  logregel "Beheerder (lokale AI): $n telefoon(s) aan de eigenaar gemeld om fysiek te bekijken."
+  por_stuur "een rektelefoon moet fysiek bekeken worden" >/dev/null 2>&1 || true
+}
 # de rektelefoons in adb zonder Tailscale-adres (nooit de F8, alleen toegestane); test: BEHEER_TS_UIT = namen, een per regel ('-' = geen)
 beheer_ts_uit() {
   if [ -n "${BEHEER_TS_UIT:-}" ]; then [ "$BEHEER_TS_UIT" = - ] || printf '%s\n' "$BEHEER_TS_UIT"; return 0; fi
@@ -9908,9 +9985,16 @@ except Exception: print("laatste les: onbekend")' 2>/dev/null
 $(beheer_ts_uit)
 EOT
   case "$(beheer_searx)" in draait) echo 'SearXNG draait' ;; uit) echo 'SearXNG draait niet' ;; esac
+  beheer_rek_feiten   # 678/138
 }
 beheer_verwacht() {   # de vaste regel (in deze volgorde): $1 = de feiten -> een actie uit BEHEER_ACTIES
   local fe="$1"
+  # 678/138: eerst het rek zelf (het meldkanaal, een telefoon die fysiek bekeken moet worden, een nieuwe aan de kabel, een weggevallen telefoon)
+  printf '%s' "$fe" | grep -q '^meldkanaal: stil' && { printf 'meld-herstart'; return; }
+  printf '%s\n' "$fe" | sed -n 's/^telefoon .*: weg (\([0-9]*\) rondes)$/\1/p' | awk -v m="$BEHEER_FYSIEK_RONDES" '$1 >= m {z=1} END {exit !z}' && beheer_fysiek_mag && { printf 'fysiek'; return; }
+  printf '%s' "$fe" | grep -q '^nieuwe telefoon aan de kabel' && { printf 'klaarzetten'; return; }
+  printf '%s\n' "$fe" | sed -n 's/^telefoon .*: weg (\([0-9]*\) rondes)$/\1/p' | awk '$1 >= 3 && $1 < 6 {z=1} END {exit !z}' && { printf 'zoek-telefoons'; return; }
+  printf '%s' "$fe" | grep -q '^telefoon .*: weg' && { printf 'rek-herstel'; return; }
   printf '%s' "$fe" | grep -q 'andere rij-code dan Veronica' && { printf 'rijcode-zet'; return; }
   printf '%s' "$fe" | grep -q 'JARVIS antwoordt niet' && { printf 'jarvis-waak'; return; }
   printf '%s' "$fe" | grep -q 'Tailscale staat uit' && { printf 'tailscale-aan'; return; }
@@ -9926,10 +10010,16 @@ brein_beheer_tik() {
   # 678 (22 nov, eigenaar: "slimmer redeneren en problemen zelfstandig oplossen"): NADENKEN IN DE BEHEERRONDE -- maar alleen als de meting
   # (lesrij 10, brein-redeneer) laat zien dat het brein MET nadenken beter scoort dan zonder. Gemeten, niet gegokt; tijd speelt hier geen rol.
   local denk=uit; [ "$(redeneer_winst)" = ja ] && denk=aan
-  keus="$(DENK="$denk" FEITEN="$fe" ACTIES="$BEHEER_ACTIES" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
+  local burl; [ -n "${BEHEER_ANTWOORD:-}" ] && burl="http://127.0.0.1:$BREIN_POORT_LOK" || burl="$(beheer_model_url)"   # 678/138: wie er antwoordt
+  keus="$(DENK="$denk" FEITEN="$fe" ACTIES="$BEHEER_ACTIES" BREIN="$burl" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
 import os, json, re, urllib.request
 acties = os.environ['ACTIES'].split()
 v = ('Je bent de BEHEERDER van een rek telefoons. Hieronder staan de feiten. Kies precies EEN actie uit deze lijst:\n'
+     '- meld-herstart: als het meldkanaal stil staat (dit gaat voor alles);\n'
+     '- fysiek: als een telefoon al 6 of meer rondes weg is (dan moet de eigenaar hem bekijken);\n'
+     '- klaarzetten: als er een nieuwe telefoon aan de kabel hangt;\n'
+     '- zoek-telefoons: als een telefoon 3 tot 5 rondes weg is;\n'
+     '- rek-herstel: als een telefoon korter weg is;\n'
      '- rijcode-zet: als een telefoon een andere rij-code heeft dan Veronica (dit gaat voor alles);\n'
      '- jarvis-waak: als JARVIS op een telefoon niet antwoordt;\n'
      '- tailscale-aan: als Tailscale op een telefoon uit staat;\n'
@@ -9974,11 +10064,16 @@ PY
   case "$actie:$reden" in "geen-antwoord:fout: "*) [ "$verw" != niets ] && { terug=1; reden="terugval: het brein antwoordde niet op tijd, de vaste regel beslist"; actie="$verw"; } ;; esac
   if [ "$actie" = "$verw" ] && [ "$actie" != niets ]; then
     local dag tel; dag="$(date +%Y%m%d)"; tel="$(grep -c "^$dag $actie\$" "$REK_MAP/beheer-uitgevoerd" 2>/dev/null)"
-    if [ "${tel:-0}" -lt 3 ]; then
+    if [ "${tel:-0}" -lt "$(beheer_rem "$actie")" ]; then
       printf '%s %s\n' "$dag" "$actie" >>"$REK_MAP/beheer-uitgevoerd"; uitv="ja"
       if [ -n "$terug" ]; then logregel "Beheerder (vaste regel, het brein antwoordde niet op tijd): $actie."
       else logregel "Beheerder (het brein): $actie -- ${reden:-geen reden gegeven}. De vaste regel is het eens; ik voer het uit."; fi
       case "$actie" in
+        meld-herstart) meld_herstart >/dev/null 2>&1 || true ;;   # 678/138
+        fysiek) beheer_fysiek_meld "$fe" >/dev/null 2>&1 || true ;;
+        klaarzetten) telefoon_klaarzetten auto >/dev/null 2>&1 || true ;;
+        zoek-telefoons) scan >/dev/null 2>&1 || true; beheerder_ronde >/dev/null 2>&1 || true ;;
+        rek-herstel) beheerder_ronde >/dev/null 2>&1 || true ;;
         rijcode-zet) RIJCODE_KIJK_S=0 rijcode_zet >/dev/null 2>&1 || true ;;
         jarvis-waak) jarvis_waak >/dev/null 2>&1 || true ;;
         tailscale-aan) beheer_ts_aan >/dev/null 2>&1 || true ;;
@@ -12379,6 +12474,22 @@ ov_volgorde() {   # $1 rol -> de opvolgers (toestel-ids), in volgorde; de eigen 
   done
   printf '%s' "$lijst" | awk 'NF==3' | sort -k1,1nr -k2,2n | awk '!z[$3]++ {print $3}'
 }
+ov_start_loopt() {   # $1 rol: loopt de start van die rol nog (het slot van de rolstart, of het merkteken van brein_start), hoogstens 40 min oud
+  local m; m="$(ov_map "$1")"; [ -n "$m" ] || return 1
+  [ -n "$(find "$m/brein-rol.lock" "$m/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ]
+}
+ov_waarnemer_hier() {   # $1 toestel-id: neemt deze telefoon nu de rol van deze context waar (de overname)?
+  [ -n "$1" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$1")" = "${BREIN_ROLNAAM:-brein}" ]
+}
+ov_klaar_keus() {   # $1 toestel-id, $2 vrij geheugen (kB) -> "repo naam sha groot ctx" van het model dat daar al klaar staat, als het past
+  local f="$OVERNAME_MAP/klaar.${BREIN_ROLNAAM:-brein}.$1" repo naam sha groot
+  read -r repo naam sha groot _ < <(sed -n 2p "$f" 2>/dev/null); [ -n "$groot" ] || return 1
+  case "$groot$2" in *[!0-9]*) return 1 ;; esac
+  if [ $((groot / 1024 + BREIN_MARGE_KB)) -le "$2" ]; then printf '%s %s %s %s 4096' "$repo" "$naam" "$sha" "$groot"
+  elif [ $((groot / 1024 + BREIN_MARGE_KLEIN_KB)) -le "$2" ]; then printf '%s %s %s %s 2048' "$repo" "$naam" "$sha" "$groot"
+  elif [ "$groot" -lt 1000000000 ] && [ $((groot / 1024 + BREIN_MARGE_MINI_KB)) -le "$2" ]; then printf '%s %s %s %s 1024' "$repo" "$naam" "$sha" "$groot"
+  else return 1; fi
+}
 ov_slot_bezig() { local n; for n in brein-les.lock brein.lock brein-meet.lock zelfstandig.lock; do slot_levend "$REK_MAP/$n" && return 0; done; return 1; }
 ov_log() { mkdir -p "$OVERNAME_MAP" 2>/dev/null; printf '%s | %s\n' "$(date '+%d-%m %H:%M:%S')" "$*" >>"$OVERNAME_MAP/log"; tail -n 40 "$OVERNAME_MAP/log" >"$OVERNAME_MAP/log.t" 2>/dev/null && mv -f "$OVERNAME_MAP/log.t" "$OVERNAME_MAP/log"; logregel "Overname: $*"; }
 ov_ontpauzeer() {   # $1 toestel-id: zijn eigen rol mag weer, en krijgt de starttijd voordat hij als weg telt
@@ -12405,6 +12516,8 @@ ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was 
   printf '%s\n' "$rol" >"$OVERNAME_MAP/pauze.$nieuw"
   s="$(brein_adb "$nieuw")"; [ -n "$s" ] && ov_stop_op "$s" "/data/local/tmp/$rol" ""   # zijn eigen, lagere rol stil: geheugen vrij
   if [ "$rol" = brein ]; then [ -f "$REK_MAP/brein-tid" ] && mv -f "$REK_MAP/brein-tid" "$OVERNAME_MAP/brein-tid.bewaar"; rm -f "${REK_MAP:?}/brein-serial"; fi
+  rm -f "${map:?}/brein-aan"; printf '%s\n' "$nu" >"$map/brein-poging.t"   # 678/138: de waakhond start niet het model van de eigen telefoon op de opvolger, en niet tegelijk met de rolstart
+  ov_weg "$rol.laad"
   printf '%s\n' "$nieuw" >"$map/brein-vast"; chmod 600 "$map/brein-vast" 2>/dev/null || true
   ov_weg "$rol.weg" "$rol.terug" "$rol.gezien"
   ov_log "$rol was $weg s weg; de opvolger $(toestel_naam "${s:-$nieuw}" 2>/dev/null || printf '%s' "$nieuw") neemt het over (met het model dat daar klaar staat)."
@@ -12415,7 +12528,7 @@ ov_terug() {   # $1 rol: de eigen telefoon is weer gezond -> de rol terug, de op
   map="$(ov_map "$rol")"; eigen="$(sed -n 1p "$OVERNAME_MAP/$rol.actief" | tr -d '\r\n ')"; waar="$(ov_nu_tel "$rol")"
   [ -n "$eigen" ] || return 1
   s="$(brein_adb "$waar")"; [ -n "$s" ] && ov_stop_op "$s" "" "/data/local/tmp/$rol"
-  ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien"
+  ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien" "$rol.laad"
   printf '%s\n' "$eigen" >"$map/brein-vast"
   printf '%s\n' "$(( $(date +%s) + OVERNAME_START_S - OVERNAME_NA_S ))" >"$OVERNAME_MAP/$rol.weg"   # de eigen telefoon krijgt de starttijd
   ov_ontpauzeer "$waar"
@@ -12440,8 +12553,13 @@ ov_tik_rol() {   # $1 rol
     else ov_weg "$rol.terug"; fi
   fi
   if ov_gezond "$rol"; then ov_weg "$rol.weg"; [ -s "$a" ] && : >"$OVERNAME_MAP/$rol.gezien"; return 0; fi
-  # de opvolger laadt zijn model nog: wachten tot hij een keer antwoordde, hoogstens OVERNAME_START_S
-  if [ -s "$a" ] && [ ! -f "$OVERNAME_MAP/$rol.gezien" ]; then t="$(sed -n 3p "$a" | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "$OVERNAME_START_S" ] || return 0; fi
+  # 678/138 (status 29 nov: elke ~18 min "het brein was 361 s weg, een opvolger neemt het over"): DE START DIE NOG LOOPT TELDE ALS WEG. Een
+  # opvolger zonder het model op zijn eigen opslag zet het eerst over (over Tailscale langer dan tien minuten); na OVERNAME_START_S telde dat
+  # als weg en ging de rol al door naar de volgende -- wiens start dan op het slot van de eerste stuitte, zodat er nergens een brein opkwam.
+  # Nu: zolang de start van de rol nog loopt (hoogstens 40 min) wacht de overname; daarna telt alleen of hij antwoordt.
+  if [ -s "$a" ] && [ ! -f "$OVERNAME_MAP/$rol.gezien" ] && ov_start_loopt "$rol"; then printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.laad"; ov_weg "$rol.weg"; return 0; fi
+  # de opvolger laadt zijn model nog: wachten tot hij een keer antwoordde, hoogstens OVERNAME_START_S (na een start die afliep: niet meer)
+  if [ -s "$a" ] && [ ! -f "$OVERNAME_MAP/$rol.gezien" ] && [ ! -f "$OVERNAME_MAP/$rol.laad" ]; then t="$(sed -n 3p "$a" | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "$OVERNAME_START_S" ] || return 0; fi
   w="$(ov_lees "$OVERNAME_MAP/$rol.weg")"; [ -n "$w" ] || { mkdir -p "$OVERNAME_MAP"; printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.weg"; return 0; }
   [ $((nu - w)) -ge "$OVERNAME_NA_S" ] || return 0
   eigen="$(ov_eigen "$rol")"; kand=""
@@ -12453,7 +12571,7 @@ ov_tik_rol() {   # $1 rol
     kand="$id"; break
   done
   if [ -z "$kand" ]; then
-    t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op."; }
+    t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op."; por_stuur "$rol is weg en geen opvolger is bereikbaar"; }
     return 0
   fi
   ov_neem "$rol" "$kand" "$((nu - w))"
@@ -12500,7 +12618,7 @@ ov_klaarzet_een() {   # (in de context van de rol) $1 toestel-id
   pad="$(brein_model_haal "$repo" "$naam" "$sha" "$groot" 2>/dev/null)" || return 1
   "$ADB" -s "$s" shell "mkdir -p $BREIN_MAP_TEL" >/dev/null 2>&1 || true
   brein_tel_zet "$s" "$pad" "$naam" || return 1
-  printf '%s %s\n' "$naam" "$(date +%s)" >"$OVERNAME_MAP/klaar.${BREIN_ROLNAAM:-brein}.$id"
+  printf '%s %s\n%s %s %s %s\n' "$naam" "$(date +%s)" "$repo" "$naam" "$sha" "$groot" >"$OVERNAME_MAP/klaar.${BREIN_ROLNAAM:-brein}.$id"   # 678/138: regel 2 = de keus (de rolstart van de opvolger pakt precies dit)
 }
 overname_klaarzet() {
   les_loopt && return 0; ov_slot_bezig && return 0
@@ -12509,7 +12627,7 @@ overname_klaarzet() {
     n=0
     for id in $(ov_volgorde "$rol"); do
       n=$((n + 1)); [ "$n" -le 2 ] || break
-      t="$(sed -n 's/.* \([0-9]*\)$/\1/p' "$OVERNAME_MAP/klaar.$rol.$id" 2>/dev/null)"; [ $((nu - ${t:-0})) -ge 21600 ] || continue
+      t="$(sed -n '1s/.* \([0-9]*\)$/\1/p' "$OVERNAME_MAP/klaar.$rol.$id" 2>/dev/null)"; [ $((nu - ${t:-0})) -ge 21600 ] || continue
       case "$rol" in
         brein) ov_klaarzet_een "$id" ;;
         controle) als_controle ov_klaarzet_een "$id" ;;
@@ -12682,6 +12800,52 @@ bezig = [z for n, z in (('brein-les.lock', 'een les'), ('brein.lock', 'een proef
 uit += ['', '## ARTEMIS doet nu', '- ' + (', '.join(bezig) if bezig else 'niets bijzonders (de gewone ronde)')]
 uit += ['- laatste regel in het logboek: ' + (schoon(log[-1]) if log else 'leeg')]
 print('\n'.join(uit))
+PY
+}
+# 678/138 (29 nov, eigenaar: "bouw een manier waarop de waakhond op de Chromebook de status naar je toe kan sturen"). PORREN. por_stuur zet
+# een reden in de wachtrij (alleen een vaste zin, geen naam, adres of code); de waakhond (por_tik, elke minuut) stuurt hem hoogstens eens per
+# POR_RUST_S: porren.md op de meldtak (naast status.md, nooit main) en, als er een nummer in por-pr staat, een reactie op die pull request
+# (een sessie die die pull request volgt wordt daar wakker van). Zelfde schrijftoken als het meldkanaal; zonder token: niets.
+POR_WACHT_F="$REK_MAP/por-wacht"; POR_RUST_S="${POR_RUST_S:-1800}"
+por_stuur() {   # $1 de reden (een korte, vaste zin)
+  local r; r="$(printf '%s' "${1:-}" | tr -cd 'A-Za-z0-9 .,:;()-' | sed -E 's/[0-9]+([.:][0-9]+){2,}//g; s/[0-9]{4,}//g' | cut -c1-160)"   # de repo is openbaar: geen adres, code of serienummer; [ -n "$r" ] || return 0
+  printf '%s %s\n' "$(date +%s)" "$r" >>"$POR_WACHT_F"; tail -n 10 "$POR_WACHT_F" >"$POR_WACHT_F.t" 2>/dev/null && mv -f "$POR_WACHT_F.t" "$POR_WACHT_F"
+  [ "${POR_METEEN:-}" = 1 ] && por_tik
+  return 0
+}
+por_tik() {
+  [ -s "$POR_WACHT_F" ] && [ -s "$MELD_TOKEN_F" ] || return 0
+  local nu t repo; nu="$(date +%s)"; t="$(head -1 "$REK_MAP/por.t" 2>/dev/null | tr -cd '0-9')"
+  [ $((nu - ${t:-0})) -ge "$POR_RUST_S" ] || return 0
+  repo="$(meld_repo)"; [ -n "$repo" ] || return 0
+  printf '%s\n' "$nu" >"$REK_MAP/por.t"
+  MELD_TOK="$(head -1 "$MELD_TOKEN_F" | tr -d '[:space:]')" REPO="$repo" TAK="$MELD_TAK" WACHT="$POR_WACHT_F" PR="$(head -1 "$REK_MAP/por-pr" 2>/dev/null | tr -cd '0-9')" \
+    API="${MELD_API:-https://api.github.com}" UITF="$REK_MAP/por-uitslag" python3 -I - <<'PY' 2>/dev/null
+import os, json, base64, time, urllib.request, urllib.error
+E = os.environ; api = E['API'].rstrip('/'); repo = E['REPO']; tak = E['TAK']
+kop = {'Authorization': 'Bearer ' + E['MELD_TOK'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'artemis-por'}
+def vraag(m, pad, lijf=None):
+    req = urllib.request.Request(api + pad, data=json.dumps(lijf).encode() if lijf is not None else None, headers=dict(kop, **({'Content-Type': 'application/json'} if lijf is not None else {})), method=m)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r: return r.status, json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e: return e.code, {}
+    except Exception: return 0, {}
+redenen = []
+for r in open(E['WACHT']).read().splitlines():
+    d, _, z = r.partition(' ')
+    if d.isdigit() and z: redenen.append('- ' + time.strftime('%d-%m %H:%M', time.localtime(int(d))) + ' ' + z)
+if not redenen: raise SystemExit
+tekst = '# Por van de waakhond\n\nGemaakt ' + time.strftime('%d-%m-%Y %H:%M') + '. Kijk in status.md voor de hele stand.\n\n' + '\n'.join(redenen[-10:]) + '\n'
+st, f = vraag('GET', '/repos/%s/contents/porren.md?ref=%s' % (repo, tak))
+lijf = {'message': 'por ' + time.strftime('%d-%m %H:%M'), 'content': base64.b64encode(tekst.encode()).decode(), 'branch': tak}
+if st == 200 and f.get('sha'): lijf['sha'] = f['sha']
+st, _ = vraag('PUT', '/repos/%s/contents/porren.md' % repo, lijf)
+uit = 'porren.md ' + ('bijgewerkt' if st in (200, 201) else 'lukte niet (HTTP %s)' % st)
+if E.get('PR') and st in (200, 201):
+    st2, _ = vraag('POST', '/repos/%s/issues/%s/comments' % (repo, E['PR']), {'body': 'Por van de waakhond: ' + redenen[-1][2:] + '\n\nZie porren.md en status.md op de tak ' + tak + '.'})
+    uit += '; reactie ' + ('geplaatst' if st2 == 201 else 'lukte niet (HTTP %s)' % st2)
+open(E['UITF'], 'w').write(time.strftime('%d-%m %H:%M') + ' ' + uit + '\n')
+if st in (200, 201): open(E['WACHT'], 'w').write('')
 PY
 }
 meld_tik() {   # elke MELD_ELKE_S de status naar de meldtak; zonder token of repo: niets
@@ -14063,6 +14227,20 @@ zelfronde() {
 # De BEWAKER: een klein bash-lusje (slaapt bijna altijd) dat elke minuut kijkt of de console antwoordt, en hem na twee gemiste keren
 # opnieuw start -- onder systemd met een restart, anders met een verse console. De console houdt op zijn beurt de bewaker in leven.
 # Zo komt een weggevallen console terug zonder dat iemand de browser of de terminal nodig heeft.
+waak_kanalen() {   # 678/138: valt het meldkanaal of de nakijkronde stil (bijvoorbeeld omdat de lus van de console vastzit), dan start de waakhond ze zelf
+  local nu t; nu="$(date +%s)"
+  if [ -s "$MELD_TOKEN_F" ]; then
+    t="$(head -1 "$REK_MAP/meld.t" 2>/dev/null | tr -cd '0-9')"
+    [ $((nu - ${t:-0})) -ge $((MELD_ELKE_S * 2 + 300)) ] && meld_herstart
+  fi
+  t="$(head -1 "$REK_MAP/beheer.t" 2>/dev/null | tr -cd '0-9')"
+  if [ -n "$t" ] && [ $((nu - t)) -ge $((BEHEER_ELKE_S * 3)) ] && ! slot_levend "$REK_MAP/beheer.lock"; then
+    ( setsid timeout 420 "$0" brein-beheer </dev/null >>"$REK_MAP/console-beheer.log" 2>&1 & ) 2>/dev/null
+    logregel "Bewaker: de nakijkronde stond stil; ik heb hem zelf gestart."
+  fi
+  por_tik
+  return 0
+}
 waakbewaker() {
   leeft "$ZR_WAAK_PID" && { zeg "De bewaker draait al."; return 0; }
   printf '%s' "$$" >"$ZR_WAAK_PID"; chmod 600 "$ZR_WAAK_PID" 2>/dev/null || true
@@ -14070,6 +14248,7 @@ waakbewaker() {
   while :; do
     sleep "${WAAK_SLAAP_S:-60}"
     [ "$(head -1 "$ZR_WAAK_PID" 2>/dev/null)" = "$$" ] || exit 0   # een nieuwere bewaker nam het over
+    waak_kanalen   # 678/138
     if command -v curl >/dev/null 2>&1 && curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$CONSOLE_POORT/status.json" 2>/dev/null; then gemist=0; continue; fi
     gemist=$((gemist + 1)); [ "$gemist" -ge 2 ] || continue
     gemist=0
@@ -14414,7 +14593,9 @@ case "${1:-status}" in
   controle-proef-tik) controle_proef_tik >/dev/null 2>&1 || true ;;
   nieuwsrem-tik) nieuwsrem_tik ;;
   searxng-auto) searxng_auto >/dev/null 2>&1 || true ;;
-  brein-beheer) brein_beheer_tik >/dev/null 2>&1 || true ;;   # 678 (21 nov): de beheerronde door het brein (stap 1)   # 678 (21 nov): SearXNG zelf starten als hij niet draait   # 678 (21 nov): de nieuwsrem, elk uur (alleen papierhandel)
+  brein-beheer) brein_beheer_tijd >/dev/null 2>&1 || true ;;
+  brein-beheer-nu) brein_beheer_tik ;;   # 678/138: meteen, zonder de klok
+  por) por_stuur "${2:-handmatig}" ;;   # 678/138: de status naar Claude sturen (porren)   # 678 (21 nov): de beheerronde door het brein (stap 1)   # 678 (21 nov): SearXNG zelf starten als hij niet draait   # 678 (21 nov): de nieuwsrem, elk uur (alleen papierhandel)
   verhuis-tik) verhuis_tik >/dev/null 2>&1 || true ;;
   wifi-wachter-tik) wifi_wachter_tik >/dev/null 2>&1 || true ;;   # 678 (23 nov): de wifi-wachter, elke vijf minuten
   wifi-check) wifi_check_alles ;;                                  # 678 (23 nov): de knop -- de wifi-check van alle telefoons + de isolatietest
