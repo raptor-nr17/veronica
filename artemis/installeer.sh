@@ -1937,6 +1937,8 @@ def lus():
                 doe('opslag-leeg-tik')   # 678 (24 nov): eenmalig per telefoon, alleen brein en controle, tot en met 27 nov
             if RONDE % 180 == 45:
                 doe('beheerder-opslag')   # 609: de lokale beheerder -- elke ~3 uur de opslag van de rektelefoons bewaken + veilig opruimen (nooit de F8)
+            if RONDE % 10 == 3:
+                threading.Thread(target=doe_args, args=(['meld-tik'], 120), daemon=True).start()   # 678/134: het meldkanaal (elke tien minuten, alleen met een token)
             if RONDE % 30 == 17:
                 doe('zelfstandig-tik')   # 678 (18 nov, punt 9): elke vier uur de zelfstandigheidsproef (beslist zelf of het nu kan; start op de achtergrond)
             if RONDE % 30 == 11:
@@ -1986,6 +1988,9 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <input id=vgBron type=text autocomplete=off spellcheck=false placeholder="eigenaar/repo tak (toevoegen)" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
 <input id=vgToken type=password autocomplete=off spellcheck=false placeholder="leestoken (privé-repo, optioneel)" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
 <button id=vgBewaar>Bewaar voortgang</button></p>
+<p style="margin-top:6px">Meldkanaal (elke tien minuten een korte stand op de tak <code>status</code> van de repo van de site; NIET main, de site bouwt niet opnieuw): een token met ALLEEN schrijfrecht op de inhoud van die ene repo. Blijft alleen hier (600), wordt nooit getoond.<br>
+<input id=meldToken type=password autocomplete=off spellcheck=false placeholder="schrijftoken meldkanaal" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
+<button id=meldBewaar>Bewaar en meld nu</button></p>
 <p style="margin-top:6px">Rij-code (laat ARTEMIS de EIGEN motor van een rektelefoon op poort 8081 gebruiken als lokaal model; staat alleen hier, 600): <input id=rijCode type=password autocomplete=off spellcheck=false placeholder="rij-code" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=rijBewaar>Bewaar rij-code</button></p>
 <p style="margin-top:6px">Brein-telefoon (zijn SERIENUMMER, uit Instellingen &gt; Over de telefoon &gt; Statusinformatie; nooit de F8): <input id=breinSerie type=text autocomplete=off spellcheck=false placeholder="serienummer" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=breinSerieBewaar>Zet het brein op deze telefoon</button></p>
 <p style="margin-top:6px">Controle-telefoon (een TWEEDE telefoon; een model uit een andere familie kijkt elk antwoord van het brein na; wordt niet schoongeveegd; nooit de F8): <input id=controleSerie type=text autocomplete=off spellcheck=false placeholder="serienummer" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=controleSerieBewaar>Zet de controle op deze telefoon</button></p>
@@ -2114,6 +2119,16 @@ if(vgb)vgb.addEventListener('click',async()=>{{
     const r=await fetch('/voortgang-bron',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'bron='+encodeURIComponent(bron)+'&token='+encodeURIComponent(token)}});
     uit.textContent=nu()+' — '+(await r.text());
     document.getElementById('vgToken').value='';
+  }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
+}});
+const mlb=document.getElementById('meldBewaar');
+if(mlb)mlb.addEventListener('click',async()=>{{
+  const token=(document.getElementById('meldToken').value||'').trim();
+  uit.textContent=nu()+' — meldkanaal bewaren…';
+  try{{
+    const r=await fetch('/meld-token',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'token='+encodeURIComponent(token)}});
+    uit.textContent=nu()+' — '+(await r.text());
+    document.getElementById('meldToken').value='';
   }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
 }});
 const mbw=document.getElementById('meetLinksBewaar');
@@ -2668,6 +2683,23 @@ class H(BaseHTTPRequestHandler):
                 try: os.remove(os.path.join(REK, 'brein-tid'))   # een oude brein-telefoon telt niet meer
                 except Exception: pass
                 self._schrijf(200, 'Brein-telefoon gekozen (serie %s). %s' % (serie, doe('brein-rol')))
+            except Exception as e:
+                self._schrijf(500, 'fout: ' + str(e))
+            return
+        if p.path == '/meld-token':
+            # 678/134: het schrijftoken van het meldkanaal; alleen op de Chromebook (600), strikt gevalideerd, nooit teruggegeven of gelogd.
+            ln = int(self.headers.get('Content-Length', 0) or 0)
+            f = urllib.parse.parse_qs(self.rfile.read(ln).decode('utf-8', 'replace') if ln else '')
+            tok = (f.get('token', [''])[0]).strip()
+            try:
+                if tok:
+                    if not re.match(r'^[A-Za-z0-9_]{20,255}$', tok):
+                        self._schrijf(200, 'Dat lijkt geen GitHub-token (letters, cijfers en _, minstens 20 tekens).'); return
+                    pad = os.path.join(REK, 'meld-token')
+                    with open(pad, 'w') as fh: fh.write(tok + '\n')
+                    os.chmod(pad, 0o600)
+                uitslag = doe_args(['meld-nu'], 120)
+                self._schrijf(200, ('Opgeslagen, alleen hier op de Chromebook. ' if tok else '') + 'Meldkanaal: ' + (uitslag or 'geen uitslag (geen token, of de repo van de site is niet bekend)'))
             except Exception as e:
                 self._schrijf(500, 'fout: ' + str(e))
             return
@@ -7665,6 +7697,7 @@ status() {
     [ -f "$ARTEMIS_MAP/.env" ] && grep -q '^GEMINI_API_KEY=.' "$ARTEMIS_MAP/.env" 2>/dev/null && keten="$keten -> Gemini (gemini-3.8-flash, dan 3.6)"
     zeg "Reserve-keten (592L): $keten. Per verzoek wordt het eerste bereikbare model gekozen; de F8 doet nooit mee (keuze van de eigenaar)."
     # 678/124: hoeveel ARTEMIS-antwoorden er vandaag lokaal kwamen en hoeveel via Gemini (alleen getallen)
+    if [ -s "$REK_MAP/meld-uitslag" ]; then zeg "Meldkanaal (tak $MELD_TAK): $(head -1 "$REK_MAP/meld-uitslag")"; elif [ ! -s "$MELD_TOKEN_F" ]; then zeg "Meldkanaal: uit (geen schrijftoken; plak er een bij Meldkanaal)."; fi   # 678/134
     if [ -s "$ACTIEF_F.dag" ]; then zeg "Vandaag beantwoord: $(python3 -I -c 'import json,sys,time
 d=json.load(open(sys.argv[1]))
 g=lambda k: ("" if not d.get(k+"_n_ms") else ", gemiddeld %.1f s per stap" % (d[k+"_ms"] / d[k+"_n_ms"] / 1000))
@@ -9655,6 +9688,7 @@ except Exception: print(0)' 2>/dev/null)"
   if [ -n "$wgr" ] && [ -n "$wmem" ] && [ "$wmem" -gt 0 ]; then
     waak_nodig() { printf '%s' $(( $1 / 1024 + $2 * ${WAAK_KV_KB_PER_TOKEN:-48} + ${WAAK_MARGE_KB:-204800} )); }
     wnodig="$(waak_nodig "$wgr" "$wctx")"
+    printf '%s %s %s\n' "$((wmem / 1024))" "$((wnodig / 1024))" "$(date +%s)" >"$REK_MAP/waak-vrij" 2>/dev/null || true   # 678/134: voor het meldkanaal
     while [ "$wnodig" -gt "$wmem" ] && [ "$wctx" -gt "${WAAK_MIN_CTX:-512}" ]; do wctx=$((wctx / 2)); wnodig="$(waak_nodig "$wgr" "$wctx")"; done
     if [ "$wnodig" -gt "$wmem" ]; then
       local wt; wt="$(head -1 "$REK_MAP/waak-kies.t" 2>/dev/null | tr -cd '0-9')"; wt="${wt:-0}"
@@ -12258,6 +12292,142 @@ jarvis_rol_wek() {
   printf '%s\n' "${regel:-geen rol-telefoons gekozen}" >"$JARVIS_WEK_F"
 }
 # stand_tik [--nu]: het verslag maken; verandert het (of na een uur), dan versleuteld naar de relay. --nu = altijd (na Bijwerken, na een les).
+# 678/134 (29 nov, eigenaar: "wie meekijkt kan 's nachts de browser niet lezen en ziet dus niets van ARTEMIS"). HET MELDKANAAL: elke tien minuten een
+# korte status.md op een APARTE tak (MELD_TAK, standaard "status") van de repo van de site -- NIET main, dus de site bouwt niet opnieuw. Alleen om te
+# lezen. De repo komt uit het adres van de site (de bron), niet uit dit script. Schrijven kan alleen met een token met schrijfrecht op die ENE repo
+# (~/.artemis-rek/meld-token, 600, nooit in een logboek, nooit in een melding); zonder token gebeurt er niets. DE REPO IS OPENBAAR: daarom alleen
+# rollen en getallen, en alles gaat door meld_schoon (geen adressen, serienummers, codes, links, namen van telefoons). Nooit een vraag uit het
+# dagboek, nooit een wachtwoord of rij-code.
+MELD_TOKEN_F="$REK_MAP/meld-token"; MELD_ELKE_S="${MELD_ELKE_S:-600}"; MELD_TAK="${MELD_TAK:-status}"
+meld_repo() {   # de repo van de site, uit de bron (https://<eigenaar>.<pages-domein>/<repo>/...), zoals de voortgang dat ook doet
+  local b host pad; b="$(head -1 "$BRONF" 2>/dev/null | tr -d '\r\n ')"
+  case "$b" in https://*.*/*) host="${b#https://}"; pad="${host#*/}"; host="${host%%/*}"; host="${host%%.*}"; pad="${pad%%/*}"
+    printf '%s/%s' "$host" "$pad" | grep -E '^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$' ;; esac
+}
+meld_maak() {   # -> status.md (platte tekst, al geschoond)
+  REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
+  POORTEN="brein:${BREIN_POORT_LOK:-18093} controle:${CONTROLE_POORT_LOK:-18095} verdeler:${VERDELER_POORT_LOK:-18096} bibliothecaris:${BIBLIO_POORT_LOK:-18097} reserve-bibliothecaris:${BIBRES_POORT_LOK:-18098}" \
+  python3 -I - <<'PY' 2>/dev/null
+import os, re, json, time, glob, urllib.request
+E = os.environ; REK = E['REK']
+def lees(p, n=None):
+    try:
+        t = open(p, encoding='utf-8', errors='replace').read()
+        return t if n is None else t.splitlines()[-n:]
+    except Exception: return '' if n is None else []
+NAMEN = set()
+for p in [os.path.join(REK, 'brein-stand.json')] + glob.glob(os.path.join(REK, '*', 'brein-stand.json')):
+    try:
+        v = str(json.load(open(p)).get('telefoon') or '').strip()
+        if len(v) >= 2: NAMEN.add(v)
+    except Exception: pass
+def schoon(t):
+    t = str(t or '')
+    for n in sorted(NAMEN, key=len, reverse=True): t = t.replace(n, 'een telefoon')
+    t = re.sub(r'https?://\S+', '<adres>', t)
+    t = re.sub(r'\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b', '<adres>', t)
+    t = re.sub(r'\b[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}\b', '<adres>', t)
+    t = re.sub(r'\b[0-9a-fA-F]{16,}\b', '<code>', t)
+    t = re.sub(r'\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{8,}\b', '<toestel>', t)
+    t = re.sub(r'\b\d{6}\b', '<code>', t)
+    t = re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '<adres>', t)
+    return t.replace('\r', '')[:300]
+def gezond(poort):
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:%s/health' % poort, timeout=4) as r:
+            return b'ok' in r.read(300)
+    except Exception: return False
+def leeft(naam):
+    d = os.path.join(REK, naam)
+    if not os.path.isdir(d): return False
+    try: pid = int(open(os.path.join(d, 'pid')).read().split()[0])
+    except Exception: return time.time() - os.path.getmtime(d) < 5400
+    try: os.kill(pid, 0); return True
+    except Exception: return False
+log = lees(E['LOGF'], 2000)
+def laatste(rx):
+    for r in reversed(log):
+        if re.search(rx, r): return schoon(r)
+    return ''
+uit = ['# Stand van het rek', '', 'Gemaakt %s (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.' % time.strftime('%d-%m-%Y %H:%M'), '']
+uit += ['## Welke rollen antwoorden']
+for x in E['POORTEN'].split():
+    rol, poort = x.split(':')
+    uit.append('- %s: %s' % (rol, 'ja' if gezond(poort) else 'nee'))
+w = [r.split('\t', 1)[1] for r in lees(E['WAAROM']).splitlines() if '\t' in r and r.split('\t', 1)[1].strip()]
+if w:
+    uit += ['', '## Weg volgens de beheerder'] + ['- telefoon %d: %s' % (i + 1, schoon(v)) for i, v in enumerate(w[:6])]
+if lees(E['OPSLOT']).strip():
+    uit += ['- een telefoon stond op slot met een code na een herstart: een keer ontgrendelen']
+uit += ['', '## Verdeler: geheugen']
+v = lees(os.path.join(REK, 'verdeler', 'waak-vrij')).split()
+if len(v) >= 3 and v[2].isdigit():
+    uit.append('- %s MB vrij na het vrijmaken, %s MB nodig bij de volle context (bij de laatste start, %s)' % (v[0], v[1], time.strftime('%d-%m %H:%M', time.localtime(int(v[2])))))
+else: uit.append('- nog niet gemeten (wordt gemeten als de waakhond de verdeler start)')
+k = laatste(r'Verdeler: (te weinig|krap) geheugen')
+if k: uit.append('- ' + k)
+uit += ['', '## Leesproef', '- ' + (laatste(r'Leesproef: ') or 'nog niet gedaan')]
+uit += ['', '## Zelfstandigheidsproef', '- ' + (schoon((lees(E['ZELF']).splitlines() or [''])[0]) or 'nog niet gedaan')]
+for r in lees(E['ZELF']).splitlines()[1:6]:
+    if r.startswith('- '): uit.append('  ' + schoon(r)[:200])
+uit += ['', '## Eerste woord (vaste meting, nieuwste)']
+m = [schoon(r) for r in lees(E['MEET'], 2) if r.strip()]
+uit += ['- ' + r for r in m] or ['- nog geen meting']
+o = [schoon(r) for r in lees(os.path.join(REK, 'opwarm.log'), 2) if r.strip()]
+if o: uit += ['- opwarmen: ' + r for r in o]
+uit += ['', '## Lesrij 9 (het fout-dagboek)']
+try:
+    d = json.load(open(E['LES']))
+    if int(d.get('rij') or 0) == 9:
+        open(os.path.join(REK, 'meld-les9.json'), 'w').write(json.dumps({k: d.get(k) for k in ('t', 'rondes', 'dagboek')}))
+except Exception: pass
+try:
+    d = json.load(open(os.path.join(REK, 'meld-les9.json')))
+    v, n = d['rondes']['voor'], d['rondes']['na']; db = d.get('dagboek') or {}
+    uit.append('- %s: voor %d/%d, na %d/%d; dagboek nog open %s, opgegeven %s' % (time.strftime('%d-%m %H:%M', time.localtime(d.get('t') or 0)), v['goed'], v['van'], n['goed'], n['van'], db.get('open', '?'), db.get('opgegeven', '?')))
+except Exception: uit.append('- nog geen les sinds het meldkanaal er is')
+uit += ['', '## Laatste fout', '- ' + (laatste(r'(?i)mislukt|lukte niet|startte niet|kwam niet|fout|faalde|weigert|time-?out') or 'geen')]
+bezig = [z for n, z in (('brein-les.lock', 'een les'), ('brein.lock', 'een proef of modelwissel'), ('brein-meet.lock', 'de snelheidsmeting'), ('zelfstandig.lock', 'de zelfstandigheidsproef')) if leeft(n)]
+uit += ['', '## ARTEMIS doet nu', '- ' + (', '.join(bezig) if bezig else 'niets bijzonders (de gewone ronde)')]
+uit += ['- laatste regel in het logboek: ' + (schoon(log[-1]) if log else 'leeg')]
+print('\n'.join(uit))
+PY
+}
+meld_tik() {   # elke MELD_ELKE_S de status naar de meldtak; zonder token of repo: niets
+  local nu t repo tok; nu="$(date +%s)"
+  t="$(head -1 "$REK_MAP/meld.t" 2>/dev/null | tr -cd '0-9')"; [ "${1:-}" = --nu ] || [ $((nu - ${t:-0})) -ge $((MELD_ELKE_S - 90)) ] || return 0
+  [ -s "$MELD_TOKEN_F" ] || return 0
+  repo="$(meld_repo)"; [ -n "$repo" ] || return 0
+  printf '%s\n' "$nu" >"$REK_MAP/meld.t"
+  tok="$(head -1 "$MELD_TOKEN_F" | tr -d '[:space:]')"
+  MELD_TOK="$tok" REPO="$repo" TAK="$MELD_TAK" TEKST="$(meld_maak)" API="${MELD_API:-https://api.github.com}" UITF="$REK_MAP/meld-uitslag" python3 -I - <<'PY' 2>/dev/null
+import os, json, base64, urllib.request, urllib.error, time
+E = os.environ; api = E['API'].rstrip('/'); repo = E['REPO']; tak = E['TAK']
+kop = {'Authorization': 'Bearer ' + E['MELD_TOK'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'artemis-meld'}
+def vraag(methode, pad, lijf=None):
+    req = urllib.request.Request(api + pad, data=json.dumps(lijf).encode() if lijf is not None else None, headers=dict(kop, **({'Content-Type': 'application/json'} if lijf is not None else {})), method=methode)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r: return r.status, json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e: return e.code, {}
+    except Exception: return 0, {}
+def zeg(t):
+    open(E['UITF'], 'w').write(time.strftime('%d-%m %H:%M') + ' ' + t + '\n')
+st, j = vraag('GET', '/repos/%s/git/ref/heads/%s' % (repo, tak))
+if st == 404:   # de tak bestaat nog niet: maken vanaf de kop van de standaardtak (alleen de verwijzing; er verandert niets op main)
+    st2, r = vraag('GET', '/repos/%s' % repo); hoofd = r.get('default_branch') or 'main'
+    st3, h = vraag('GET', '/repos/%s/git/ref/heads/%s' % (repo, hoofd))
+    sha = ((h.get('object') or {}).get('sha')) if st3 == 200 else None
+    if not sha or vraag('POST', '/repos/%s/git/refs' % repo, {'ref': 'refs/heads/' + tak, 'sha': sha})[0] != 201:
+        zeg('de meldtak kon niet gemaakt worden (HTTP %s)' % st3); raise SystemExit
+elif st != 200:
+    zeg('GitHub antwoordde %s (token verlopen of zonder schrijfrecht?)' % st); raise SystemExit
+st, f = vraag('GET', '/repos/%s/contents/status.md?ref=%s' % (repo, tak))
+lijf = {'message': 'status ' + time.strftime('%d-%m %H:%M'), 'content': base64.b64encode(E['TEKST'].encode()).decode(), 'branch': tak}
+if st == 200 and f.get('sha'): lijf['sha'] = f['sha']
+st, r = vraag('PUT', '/repos/%s/contents/status.md' % repo, lijf)
+zeg('status.md bijgewerkt' if st in (200, 201) else 'bijwerken lukte niet (HTTP %s)' % st)
+PY
+}
 stand_tik() {
   local link code base tekst sig oud t0 nu sam
   link="$(head -1 "$REK_MAP/apk-link" 2>/dev/null | tr -d '\r\n ')"
@@ -13975,6 +14145,9 @@ case "${1:-status}" in
   spraak-kanaal) spraak_kanaal "${2:-}" ;;
   zoek-doorsturing) zoek_doorsturing ;;
   zelfstandig-tik) zelfstandig_tik ;;
+  meld-tik) meld_tik ;;                                # 678/134: het meldkanaal (status.md op de meldtak)
+  meld-nu) meld_tik --nu; cat "$REK_MAP/meld-uitslag" 2>/dev/null ;;
+  meld-proef) meld_maak ;;                             # laat zien wat er op de meldtak zou komen, zonder iets te versturen
   na-slaap) na_slaap "${2:-0}" ;;   # 678 (20 nov): de console merkte dat de computer sliep
   les-hervat-tik) les_hervat_tik ;;
   vaste-les-tik) vaste_les_tik ;;   # 678 (19 nov): lesrij 5 elke nacht
