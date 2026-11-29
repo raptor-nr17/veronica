@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 22:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 22:22 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -45,14 +45,15 @@ Gemaakt 29-11-2026 22:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Overname en niveau van slimheid
 - niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.)
+- brein wordt waargenomen door een opvolger, sinds 29-11 22:14
 - controle wordt waargenomen door een opvolger, sinds 29-11 21:39
-- 29-11 21:39:55 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
-- 29-11 21:39:59 | controle was 375 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
-- 29-11 21:42:57 | verdeler is 374 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 29-11 22:17:44 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
+- 29-11 22:17:54 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
+- 29-11 22:18:03 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 22:09:07 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
+- laatste regel in het logboek: 22:18:25 Nieuwe versie vanzelf geladen; venv nagelopen, ARTEMIS start binnen een minuut weer als hij aan stond.
