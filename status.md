@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 23:03 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 23:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
 - controle: nee
-- verdeler: nee
-- bibliothecaris: nee
+- verdeler: ja
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -28,8 +28,8 @@ Gemaakt 29-11-2026 23:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✗ **bibliothecaris**: de kennis gekozen op woorden
 
 ## Eerste woord (vaste meting, nieuwste)
-- 29-11 13:32 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 19.9 tok/s (1496 tokens) | schrijven 4.60 tok/s (middelste van 3, spreiding 0.16) | eerste woord 75.2 s, met cache 0.3 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 15.71; klok grote kern 1.
 - 29-11 13:41 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (URLError)
+- 29-11 23:12 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.3 tok/s (1496 tokens) | schrijven 4.78 tok/s (middelste van 3, spreiding 0.05) | eerste woord 81.6 s, met cache 0.2 s | nieuwe vraag 86.1 s (1492 tokens gelezen) | belasting 15.31; klok grote ke
 - opwarmen: 29-11 22:58 | 398 tokens gelezen in 16.1 s (bewaard in 0.1 s)
 - opwarmen: 29-11 23:03 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.1 s)
 
@@ -54,5 +54,5 @@ Gemaakt 29-11-2026 23:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 22:59:37 Nieuwe versie vanzelf geladen; venv nagelopen, ARTEMIS start binnen een minuut weer als hij aan stond.
+- een les
+- laatste regel in het logboek: 23:09:47 Koppelen via de kabel: een telefoon kreeg het onderwerp van Veronica.
