@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 23:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 23:40 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -30,8 +30,8 @@ Gemaakt 29-11-2026 23:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 29-11 13:41 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (URLError)
 - 29-11 23:12 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.3 tok/s (1496 tokens) | schrijven 4.78 tok/s (middelste van 3, spreiding 0.05) | eerste woord 81.6 s, met cache 0.2 s | nieuwe vraag 86.1 s (1492 tokens gelezen) | belasting 15.31; klok grote ke
-- opwarmen: 29-11 22:58 | 398 tokens gelezen in 16.1 s (bewaard in 0.1 s)
 - opwarmen: 29-11 23:03 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.1 s)
+- opwarmen: 29-11 23:37 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -54,5 +54,5 @@ Gemaakt 29-11-2026 23:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- een les
-- laatste regel in het logboek: 23:29:23 Bijgewerkt vanaf de site (http 200).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 23:40:51 Koppelen via de kabel: een telefoon kreeg het onderwerp van Veronica.
