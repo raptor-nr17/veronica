@@ -1,18 +1,82 @@
 # Wat Claude nu doet
 
-Bijgewerkt 29-11-2026, ochtend (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten).
+Bijgewerkt 29-11-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+zodra het schrijftoken in de console staat).
 
-## Nu
-- Het meldkanaal (678/134) staat live op Pages (testreeks groen); ARTEMIS haalt het bij het volgende bijwerken op. Zodra het schrijftoken
-  in de console staat, verschijnt hier status.md, elke tien minuten nieuw.
-- Na het bijwerken draait de zelfstandigheidsproef vanzelf opnieuw (678/132). Het koude eerste woord voor en na: in status.md onder
-  "Eerste woord" (de opwarmregel na een start moet "teruggezet uit het bestand" zeggen).
+## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
-## Klaar vannacht
-- 678/130: de verdeler start ook bij krap geheugen (kleinere context, anders kiest de rol zelf een kleiner model).
-- 678/131: lokaal tegen Gemini per stap gemeten (aantal en gemiddelde tijd per dag, in de Status).
-- 678/132: de zelfstandigheidsproef draait opnieuw na elke wijziging aan het brein of ARTEMIS (hoogstens eens per uur).
-- 678/133: het brein bewaart het ingelezen vaste begin en zet het na een start terug (het koude eerste woord).
+De percentages zijn een inschatting uit de code en de metingen tot nu toe, geen meting. "Af" = gebouwd, getest en op het rek in gebruik.
+
+### Het tienstappenplan -- gemiddeld ongeveer 66%
+
+| stap | wat | stand | % |
+|---|---|---|---|
+| 1 | de trage snelheid verklaard en gemeten | af | 100 |
+| 2 | llama.cpp als motor (kernen, geen GPU) | af, kleine rest | 90 |
+| 3 | een ingang per telefoon, echte snelheid in de hartslag | bijna af | 80 |
+| 4 | rollen per telefoon via ARTEMIS | bijna af (verdeler bij krap geheugen net opgelost; twee telefoons nog niet herstart-vast) | 85 |
+| 5 | de trap (makkelijk lokaal, moeilijk hoger) | bezig (de verdeler kiest nog met gewone code) | 70 |
+| 6 | zoeken op betekenis (bibliothecaris) | bezig (draait; de testset van 50 vragen nog niet gemeten) | 60 |
+| 7 | spraak lokaal (in en uit) | nog grotendeels niet (de spraak loopt nog via de Chromebook) | 30 |
+| 8 | ARTEMIS bedient een telefoon via tekst | nog grotendeels niet | 25 |
+| 9 | Veronica's rol en persoonlijkheid vast | bijna af | 80 |
+| 10 | 24-uurs duurtest met echte getallen | bezig (zelfstandigheidsproef elke vier uur; geen volle duurtest) | 40 |
+
+### De 21 toepassingen -- gemiddeld ongeveer 50%
+
+| # | wat | stand | % |
+|---|---|---|---|
+| 1 | bewaker en anti-uitzet | bijna af | 85 |
+| 2 | meldingen en dagrapport | bezig (kale code-zin, nog geen alinea van een model) | 70 |
+| 3 | slimheidsmeter | bezig (vaste vragen en lesrijen; nog geen 100) | 60 |
+| 4 | voorlezen | nog niet lokaal | 30 |
+| 5 | bericht netjes maken | kern af, nog niet aangesloten | 60 |
+| 6 | stekkers met stem | kern af | 60 |
+| 7 | zoek in mijn ideeen | kern af | 60 |
+| 8 | onthoud dat | grotendeels af | 70 |
+| 9 | brief in gewone taal | nauwelijks (hing aan de grote telefoon, die nu buiten het systeem staat) | 15 |
+| 10 | herinneringen met stem | kern af, toestelkant open | 50 |
+| 11 | werkopnames naar afvinklijst | kern af, uitschrijven op het toestel open | 30 |
+| 12 | nachtwerk voor de reisgids | bezig (de AI-gids draait nog op de server) | 40 |
+| 13 | conceptvertaling EN/DE | bezig (proef en nalezen staan) | 50 |
+| 14 | storing uitleggen en herstel kiezen | grotendeels af | 60 |
+| 15 | ARTEMIS vaste handelingen op tekst | = stap 8 | 30 |
+| 16 | nieuwsrem met nepgeld | kern af | 40 |
+| 17 | pijndagboek en pauzes | kern af, scherm open | 50 |
+| 18 | meldingen voorlezen en sorteren | kern af | 50 |
+| 19 | prive-zoekhoek (eigen zoekmachine) | grotendeels af | 70 |
+| 20 | uitleg en overhoren | kern af | 40 |
+| 21 | meldingen trekkerroute sorteren | nog niet | 30 |
+
+**Totaal over alle 31 onderdelen: ongeveer 55%.** De basis (het brein zelf) staat grotendeels; de toepassingen erbovenop zijn vaak als
+kern gebouwd maar nog niet aan een scherm of een telefoon gekoppeld.
+
+## Wat er nodig is om zonder Claude, Gemini en de server-AI te werken
+
+- **Gemini:** staat al uit en is alleen de laatste terugval. De Status meet nu per dag lokaal tegen Gemini, met de tijd per stap. Eruit
+  zodra het lokale model de stappen van ARTEMIS zelf goed doet (stap 8). Schatting: een paar sessies bouwen plus een week meten.
+- **De server-AI (de AI-gids op de server):** de nachtronde schrijft nu op de server. Naar het rek = een nieuwe klussoort in de postbus van
+  de telefoons (een nieuwe JARVIS-app, wacht op een ja) en een server-uitrol (pas na 1 december). Let op: veel bestaande verhalen zijn te
+  dun voor de huidige regels, dus het is ook bijzoekwerk. Schatting: twee tot drie sessies bouwen, daarna een week of twee meten op de echte
+  verhalen.
+- **Claude:** voor het DRAAIEN is het er grotendeels: de zelfstandigheidsproef (zonder Claude en zonder internet) haalde 8 van 8, en de
+  beheerder herstelt veel zelf. Wat nog een mens of Claude vraagt: een telefoon met een code na een herstart, twee telefoons die nog niet
+  herstart-vast zijn, en nieuwe dingen bouwen. Bouwen blijft Claude.
+- **Samen:** ruwe schatting drie tot vijf weken in de huidige vorm (sessies plus metingen op het rek). Onzeker: veel hangt aan
+  metingen op de telefoons en aan het ja voor de app.
+
+## Te-doe-lijst van Claude, in volgorde van belang
+
+1. Na het bijwerken van ARTEMIS nakijken in status.md: draait de verdeler, zegt het opwarmen "teruggezet uit het bestand", hoe ging de
+   zelfstandigheidsproef. (Daarvoor eerst het schrijftoken, zie Open.)
+2. De twee telefoons die nog niet herstart-vast zijn: de JARVIS-app met de controle van poort 5555, zodra er een ja is.
+3. Gemini als terugval eruit, zodra de meting per stap laat zien dat lokaal het aankan.
+4. De AI-gids van de server naar het rek (app + uitrol na 1 december).
+5. ARTEMIS bedient een telefoon via tekst (stap 8), lokaal.
+6. Spraak lokaal (stap 7), zodat de Chromebook-spraak eraf kan.
+7. De 24-uurs duurtest met echte getallen (stap 10).
+8. De slimheidsmeter naar ongeveer 100 vragen (de vragen moeten echt zijn, niet verzonnen).
+9. De kernen van de 21 toepassingen aan een scherm en een telefoon koppelen.
 
 ## Open
 - Het meldkanaal heeft nog een schrijftoken nodig: een fine-grained token met alleen "Contents: read and write" op deze repo, een keer
