@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 22:01 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 22:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -20,12 +20,12 @@ Gemaakt 29-11-2026 22:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:41:29 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
 
 ## Zelfstandigheidsproef
-- Zelfstandigheidsproef 29-11 14:42: 6 van 8 goed (zonder Claude, het internet uit voor de console).
+- Zelfstandigheidsproef 29-11 22:05: 4 van 8 goed (zonder Claude, het internet uit voor de console).
   - ✓ **offline**: de console weigert nu elke verbinding naar buiten deze computer
-  - ✓ **rollen**: antwoorden op hun poort: brein ja, controle ja, verdeler ja, bibliothecaris ja
-  - ✓ **gewone vraag**: HTTP 200 in 27.8 s, bron brein, kennis op betekenis, 3.27 tok/s: De controle-telefoon controleert de antwoorden van het brein met een ander taalmodel en zegt of ze kloppen.
-  - ✓ **controle**: oordeel van de controle-telefoon: klopt
-  - ✓ **bibliothecaris**: de kennis gekozen op betekenis
+  - ✗ **rollen**: antwoorden op hun poort: brein ja, controle NEE, verdeler ja, bibliothecaris NEE
+  - ✓ **gewone vraag**: HTTP 200 in 42.1 s, bron brein, kennis op woorden, 5.6 tok/s: De controle-telefoon kijkt de antwoorden van het brein na met een ander taalmodel en zegt of ze kloppen.
+  - ✗ **controle**: oordeel van de controle-telefoon: kwam niet
+  - ✗ **bibliothecaris**: de kennis gekozen op woorden
 
 ## Eerste woord (vaste meting, nieuwste)
 - 29-11 13:32 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 19.9 tok/s (1496 tokens) | schrijven 4.60 tok/s (middelste van 3, spreiding 0.16) | eerste woord 75.2 s, met cache 0.3 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 15.71; klok grote kern 1.
@@ -37,11 +37,11 @@ Gemaakt 29-11-2026 22:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 21:43:54 Brein: de stand zegt fout, maar er antwoordt een oude server; de rol wordt opnieuw opgezet.
+- 22:02:27 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 
 ## Laatste start van het brein
 - 29-11 19:59, fout: Geen llama-server in deze JARVIS.
-- laatste stap bij het zoeken van de telefoon: 21:24:51 Poging: de brein-telefoon zoeken. Gekozen serienummer: <toestel>. Rol brein in Veronica: <toestel>.
+- laatste stap bij het zoeken van de telefoon: 22:02:29 Bereikt: SM-A546B (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
 
 ## Overname en niveau van slimheid
 - niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.)
@@ -54,5 +54,5 @@ Gemaakt 29-11-2026 22:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- de zelfstandigheidsproef
-- laatste regel in het logboek: 21:56:13 Bijgewerkt vanaf de site (http 200).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 22:09:07 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
