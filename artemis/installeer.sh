@@ -1880,6 +1880,7 @@ def lus():
             if RONDE % 30 == 11:
                 threading.Thread(target=doe_args, args=(['rem-uit'], 300), daemon=True).start()   # 678 (16 nov): de Android-rem uit (een keer per telefoon)   # 678 (16 nov): een nieuwe proef-JARVIS en de spraaktest, zonder knop
             threading.Thread(target=doe_args, args=(['f8-poort-tik'], 50), daemon=True).start()
+            threading.Thread(target=doe_args, args=(['proxy-vers-tik'], 60), daemon=True).start()   # 678/138d: een verouderde vangnet-proxy opnieuw
             if RONDE % 5 == 2:
                 threading.Thread(target=doe_args, args=(['artemis-model-tik'], 120), daemon=True).start()   # 678/104: ARTEMIS denkt met het brein op het rek, nooit de F8   # 678/102: elke ronde (elke minuut) de F8-poort
             if RONDE % 5 == 3:
@@ -3772,7 +3773,9 @@ start_proxy() {
       AREK_PAD="${BIN_SELF:-artemis-rek}/artemis-rek" \
       PROXY_RESERVE="$reserve" PROXY_ACTIEF_FILE="$ACTIEF_F" PROXY_REDEN_FILE="$REDEN_F" \
       F8_LAN="$f8lan" F8_GEVONDEN_FILE="$F8_GEVONDEN_F" F8_SCAN_POORTEN="8000" F8_SUBNETTEN="$subnetten" \
+      PROXY_F8_IPS="$(f8_ips 2>/dev/null | tr '\n' ' ')" PROXY_F8_AAN="$([ -f "$F8_POORT_AAN_F" ] && echo 1)" \
       setsid python3 "$PROXYF" </dev/null >>"$REK_MAP/proxy.log" 2>&1 & echo $! >"$PROXY_PIDF" )
+  proxy_versie_nu >"$PROXY_VERSIE_F" 2>/dev/null || true   # 678/138d: met welke code deze proxy draait
   for i in 1 2 3 4 5 6 7 8 9 10; do proxy_draait && return 0; sleep 0.5; done
   proxy_draait
 }
@@ -3795,6 +3798,19 @@ artemis_model_brein() {
   schrijf_artemis_jsonc 2>/dev/null || true
   logregel "ARTEMIS denkt nu met het brein op het rek ($model); de F8 staat erbuiten."
   return 0
+}
+PROXY_VERSIE_F="$REK_MAP/proxy-versie"
+proxy_versie_nu() { sha256sum "$0" 2>/dev/null | cut -c1-16; }
+# 678/138d: de vangnet-proxy is een LOS proces dat de code houdt van het moment dat hij startte. Een proxy van voor 678/104 noemde het
+# hoofdmodel "F8" en zocht na een wifi-wissel zelf het LAN af naar een model -- na de verhuizing van 29 nov vond hij zo de F8. Draait er een
+# proxy van een oudere versie, dan gaat ARTEMIS EEN keer uit; start_stil zet hem weer aan met een verse proxy (dezelfde weg als artemis_model_tik).
+proxy_vers_tik() {
+  proxy_draait 2>/dev/null || return 0
+  [ "$(head -1 "$PROXY_VERSIE_F" 2>/dev/null)" = "$(proxy_versie_nu)" ] && return 0
+  proxy_versie_nu >"$PROXY_VERSIE_F" 2>/dev/null || true   # een keer per versie, geen lus als het opnieuw starten mislukt
+  logregel "Vangnet-proxy draaide met een oudere versie; ARTEMIS gaat even uit en start met een verse proxy (nooit de F8)."
+  if artemis_draait 2>/dev/null; then stop_artemis >/dev/null 2>&1 || true; else
+    leeft "$PROXY_PIDF" && kill "$(cat "$PROXY_PIDF")" 2>/dev/null || true; fi
 }
 artemis_model_tik() {   # de console-lus: omgezet en ARTEMIS draait = ARTEMIS stoppen; start_stil zet hem met het brein weer aan
   artemis_model_brein || return 0
@@ -5067,7 +5083,21 @@ F8_SUBNETTEN = (os.environ.get('F8_SUBNETTEN', '') or '').strip()      # /24-pre
 F8_MODEL_HINT = os.environ.get('F8_MODEL_HINT', r'e4b|e2b|gemma|3n|vision|4b|3\.?8b')
 F8_GEVONDEN_FILE = os.environ.get('F8_GEVONDEN_FILE', '')              # hier onthouden we het teruggevonden LAN-adres (Status leest dit)
 
+# 678/138d (29 nov, na de verhuizing: "Nu actief model: F8"): het LAATSTE SLOT. Een adres van de F8 (uit zijn eigen hartslag) komt nooit in de
+# keten, wat er ook in de conf of de reserve staat -- ook niet als Gemini op 429/503 staat. Alleen de F8-poort van de eigenaar zet hem open.
+_F8_IPS = set((os.environ.get('PROXY_F8_IPS', '') or '').split())
+_F8_AAN = (os.environ.get('PROXY_F8_AAN', '') or '') == '1'
+def _is_f8_base(b):
+    h = re.sub(r'^https?://', '', str(b or '')).split('/')[0].split(':')[0]
+    return (not _F8_AAN) and h in _F8_IPS
+
 def _backends():
+    lijst = _backends_alle()
+    weg = [b for b in lijst if b.get('soort') == 'lokaal' and _is_f8_base(b.get('base'))]
+    if weg: _notuleer('[f8] ' + str(len(weg)) + ' adres(sen) van de F8 uit de keten gehaald (de F8 hoort niet bij het rek)')
+    return [b for b in lijst if b not in weg]
+
+def _backends_alle():
     lijst = []
     if F8_BASE:
         lijst.append({'naam': 'het brein op het rek', 'soort': 'lokaal', 'base': F8_BASE, 'token': F8_TOKEN, 'model': None})   # 678/106: het hoofdmodel is het brein (de naam F8_BASE is historisch)
@@ -6859,7 +6889,7 @@ f8_zoek() {
   # Had deze primaire de rij-code nodig (de JARVIS-motor op 8081)? Dan onthouden we die voor de proxy en de conf.
   if ! curl -fsS -m 2 "$gevonden/models" >/dev/null 2>&1 && [ -n "$tok" ] && curl -fsS -m 2 -H "Authorization: Bearer $tok" "$gevonden/models" >/dev/null 2>&1; then used="$tok"; fi
   printf '%s' "$gevonden" >"$F8_GEVONDEN_F"; chmod 600 "$F8_GEVONDEN_F" 2>/dev/null || true
-  if [ -s "$REK_MAP/lokaal-model.conf" ]; then
+  if [ -s "$REK_MAP/lokaal-model.conf" ] && [ -f "$F8_POORT_AAN_F" ]; then   # 678/138d: zonder de F8-poort NOOIT de F8 als denkmodel
     sed -i "s#^BASE_URL=.*#BASE_URL=$gevonden#" "$REK_MAP/lokaal-model.conf" 2>/dev/null || true
     if grep -q '^TOKEN=' "$REK_MAP/lokaal-model.conf" 2>/dev/null; then sed -i "s#^TOKEN=.*#TOKEN=${used:-local}#" "$REK_MAP/lokaal-model.conf" 2>/dev/null || true
     else printf 'TOKEN=%s\n' "${used:-local}" >>"$REK_MAP/lokaal-model.conf" 2>/dev/null || true; fi
@@ -6903,7 +6933,7 @@ f8_kabel_adres() {
     return 1
   fi
   printf '%s' "$gevonden" >"$F8_GEVONDEN_F"; chmod 600 "$F8_GEVONDEN_F" 2>/dev/null || true
-  if [ -s "$REK_MAP/lokaal-model.conf" ]; then
+  if [ -s "$REK_MAP/lokaal-model.conf" ] && [ -f "$F8_POORT_AAN_F" ]; then   # 678/138d: zonder de F8-poort NOOIT de F8 als denkmodel
     sed -i "s#^BASE_URL=.*#BASE_URL=$gevonden#" "$REK_MAP/lokaal-model.conf" 2>/dev/null || true
     if grep -q '^TOKEN=' "$REK_MAP/lokaal-model.conf" 2>/dev/null; then sed -i "s#^TOKEN=.*#TOKEN=${used:-local}#" "$REK_MAP/lokaal-model.conf" 2>/dev/null || true
     else printf 'TOKEN=%s\n' "${used:-local}" >>"$REK_MAP/lokaal-model.conf" 2>/dev/null || true; fi
@@ -14274,12 +14304,19 @@ waak_kanalen() {   # 678/138: valt het meldkanaal of de nakijkronde stil (bijvoo
   return 0
 }
 waakbewaker() {
-  leeft "$ZR_WAAK_PID" && { zeg "De bewaker draait al."; return 0; }
+  # 678/138c: WAAK_HERNIEUW = deze bewaker laadt zichzelf opnieuw (exec houdt hetzelfde procesnummer, dus "draait al" zou hem stoppen)
+  [ -n "${WAAK_HERNIEUW:-}" ] || { leeft "$ZR_WAAK_PID" && { zeg "De bewaker draait al."; return 0; }; }
   printf '%s' "$$" >"$ZR_WAAK_PID"; chmod 600 "$ZR_WAAK_PID" 2>/dev/null || true
-  local gemist=0
+  local gemist=0 m0; m0="$(stat -c %Y "$0" 2>/dev/null)"
   while :; do
     sleep "${WAAK_SLAAP_S:-60}"
     [ "$(head -1 "$ZR_WAAK_PID" 2>/dev/null)" = "$$" ] || exit 0   # een nieuwere bewaker nam het over
+    # 678/138c (29 nov: het meldkanaal stond na 20:05 stil): de bewaker is een lang lopend proces en kende de nieuwe code (waak_kanalen) niet.
+    # Is het script nieuwer dan bij zijn start, dan laadt hij zichzelf opnieuw -- met hetzelfde procesnummer.
+    if [ -n "$m0" ] && [ "$(stat -c %Y "$0" 2>/dev/null)" != "$m0" ] && bash -n "$0" 2>/dev/null; then
+      logregel "Bewaker: er staat een nieuwere versie; ik laad hem."
+      WAAK_HERNIEUW=1 exec "$0" waakbewaker
+    fi
     waak_kanalen   # 678/138
     if command -v curl >/dev/null 2>&1 && curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$CONSOLE_POORT/status.json" 2>/dev/null; then gemist=0; continue; fi
     gemist=$((gemist + 1)); [ "$gemist" -ge 2 ] || continue
@@ -14696,6 +14733,7 @@ case "${1:-status}" in
   surf-zoek-alle) surf_zoek_alle "${2:-}" ;;
   f8-poort) f8_poort_schakel "${2:-}" ;;          # 678/103: de F8-poort aan of dicht (dicht is de standaard)
   f8-poort-tik) f8_poort_tik ;;
+  proxy-vers-tik) proxy_vers_tik ;;                  # 678/138d: een proxy van een oudere versie opnieuw (die zocht de F8)
   artemis-model-tik) artemis_model_tik ;;            # 678/104: het denkmodel van ARTEMIS = het brein op het rek                    # 678/102: de F8 alleen aan de lader, bij het rek en koel genoeg            # 678/100: de zoekopdracht in de browser van elke telefoon die op de wand mag                # de term komt nooit in een logboek
   brein-tweetegelijk) brein_tweetegelijk ;;      # 678 (23 nov): meten of het brein twee vragen tegelijk sneller doet (alleen meten)
   brein-modelproef) brein_modelproef ;;             # 678 (16 nov): onderzoek stap 3/6, deel 2 punt 3 -- andere breinen gemeten (snelheid + beide lesrijen)               # 678 (16 nov): onderzoek stap 4+5, een voor een gemeten (flash attention + KV q8_0, mlock)                           # 678 (16 nov): phantom process killer en batterijbesparing uit op de rektelefoons (nooit de F8)                   # 678 (16 nov): een nieuwere proef-JARVIS zelf op de proeftelefoon, daarna zelf de spraaktest
