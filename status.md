@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 29-11-2026 15:09 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 29-11-2026 15:39 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -42,4 +42,4 @@ Gemaakt 29-11-2026 15:09 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 15:00:51 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 15:31:36 Bijgewerkt vanaf de site (http 200).
