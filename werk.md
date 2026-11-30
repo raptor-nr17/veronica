@@ -1,10 +1,26 @@
 # Wat Claude nu doet
 
-Bijgewerkt 29-11-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 30-11-2026, ochtend (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
 Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
 de timing van een testserver onder volle belasting en raken deze wijziging niet.
+
+## Hoofddoel: het lokale brein neemt zo veel mogelijk over (eigenaar, 30 nov 05:59)
+
+Zo min mogelijk tokens, een goed werkend lokaal model. Het brein leest deze sectie en de wachtrij zelf en kiest de volgende klus.
+
+L1. **Waarom het meldkanaal "regels, geen model antwoordt" zei terwijl het brein antwoordde.** KLAAR (wacht op de testreeks): het niveau werd
+   alleen aan het eind van de overname-ronde geschreven, en die ronde bleef hangen op een telefoon die adb meldt maar niet antwoordt (geen
+   tijdslimiet). Nu een kaart met 8 s per telefoon, het niveau eerst, en status.md zegt het als het niveau verouderd is.
+L2. **Het brein beslist zelf of Claude gepord wordt.** KLAAR (wacht op de testreeks): de code stelt voor, het brein zegt ja of nee; na een uur nee
+   port het vangnet toch.
+L3. **Het brein kiest zelf de volgende klus uit werk.md en kijkt de stand na.** KLAAR (wacht op de testreeks): elk uur een klus, elk half uur de
+   stand; in status.md onder "Wat het lokale brein zelf doet".
+L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per taak beantwoord en eens met de vaste regel over de laatste 20 keer;
+   boven 90% van beide geldt de keuze van het brein. VOLGENDE: na een dag de getallen uit status.md lezen en hier zetten.
+L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
+   status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
 
 ## Wachtrij (vanaf 29 nov, avond) -- Claude werkt deze af, de ene na de andere
 
