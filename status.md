@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 12:53 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 13:02 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -40,11 +40,11 @@ Gemaakt 30-11-2026 12:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:25:20 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 
 ## Laatste regels over de rollen
-- 12:16:05 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
-- 12:16:05 Beheerder: brein antwoordt al 15 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
-- 12:16:05 Beheerder: verdeler antwoordt al 15 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 12:28:17 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 12:40:42 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 12:53:05 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
+- 12:53:05 Beheerder: brein antwoordt al 21 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 12:53:05 Beheerder: verdeler antwoordt al 21 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 
 ## Laatste start van het brein
 - 30-11 07:25, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -52,7 +52,7 @@ Gemaakt 30-11-2026 12:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Wat het lokale brein zelf doet
 - besluiten of Claude gepord wordt: laatste 9 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- de volgende klus kiezen: laatste 1 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de volgende klus kiezen: laatste 2 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 4 keer 25% beantwoord, 25% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
@@ -60,7 +60,7 @@ Gemaakt 30-11-2026 12:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 12:50
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 12:59
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen antwoord op de eigen poort binnen 8 s
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
@@ -74,4 +74,4 @@ Gemaakt 30-11-2026 12:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 12:46:34 Het brein antwoordde niet over het een telefoonren; de vaste regel een telefoont.
+- laatste regel in het logboek: 13:00:15 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
