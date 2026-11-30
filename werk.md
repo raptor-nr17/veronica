@@ -66,7 +66,11 @@ T5. **De lokale AI stuurt**: GEBOUWD en getoetst. ARTEMIS zet de bots op een rek
    gemeten zoals de andere taken. Zonder Claude of de computer rekenen de bots door op de vaste regels; zonder internet staan ze stil.
    De noodrem (30% val) zit vast in de code; alleen de eigenaar heft hem op.
 T6. **PDF met de uitkomsten.** KLAAR (zie T1).
-T7. **Luisterroute-taken naar de lokale AI** (verhalen controleren, bibliotheek vullen), na T1-T6.
+T7. **Taken van de audioreisgids naar de lokale AI** (verhalen controleren, bibliotheek vullen), na T1-T6.
+   Stap 1 GEBOUWD (30 nov, 17:30, getest; live op Pages na de groene testreeks): verhalen keuren. De code rekent drie van de acht
+   keurmeestervragen zelf na (1 nieuwe namen of getallen, 5 te volgen bij voorlezen, 8 Friese namen precies zo); het brein krijgt ze een
+   voor een, met de vaste regel ernaast, gemeten als taak "keur". Alles is advies, niets gaat vanzelf live. Verhalen gaan via het kanaal
+   ("<nr> keur", JSON). VOLGENDE: een eerste set verhalen aanleveren en meten; daarna de bibliotheek vullen.
 
 **Gevonden:** beurs.py staat niet in de repo's en niet in Drive (alleen sim.py en drie.py in de onderzoeksmap). Staat hij op de
 Chromebook, dan kan ARTEMIS hem later ophalen; tot die tijd bouw ik de bots opnieuw op het onderzoek en het dossier.
@@ -83,7 +87,9 @@ L2. **Het brein beslist zelf of Claude gepord wordt.** KLAAR (live op Pages, tes
 L3. **Het brein kiest zelf de volgende klus uit werk.md en kijkt de stand na.** KLAAR (live op Pages, testreeks 567 van 567 groen): elk uur een klus, elk half uur de
    stand; in status.md onder "Wat het lokale brein zelf doet".
 L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per taak beantwoord en eens met de vaste regel over de laatste 20 keer;
-   boven 90% van beide geldt de keuze van het brein. Eerste meting (30 nov, 07:27): de stand nakijken 1 van 1 beantwoord en eens; de volgende klus kiezen 1 keer, geen antwoord (het brein brak de verbinding af); porren nog niet nodig geweest. Stand 09:32: porren 2 keer gevraagd, 0 beantwoord; klus kiezen 1 keer, 0 beantwoord; stand nakijken 2 keer, 1 beantwoord en eens. Het brein brak steeds de verbinding af en zweeg vanaf ongeveer 08:56 helemaal -- dus nog niets over te dragen; eerst moet het brein blijven draaien (L7). VOLGENDE: na een dag de getallen uit status.md hier zetten.
+   boven 90% van beide geldt de keuze van het brein. Eerste meting (30 nov, 07:27): de stand nakijken 1 van 1 beantwoord en eens; de volgende klus kiezen 1 keer, geen antwoord (het brein brak de verbinding af); porren nog niet nodig geweest. Stand 09:32: porren 2 keer gevraagd, 0 beantwoord; klus kiezen 1 keer, 0 beantwoord; stand nakijken 2 keer, 1 beantwoord en eens. Het brein brak steeds de verbinding af en zweeg vanaf ongeveer 08:56 helemaal -- dus nog niets over te dragen; eerst moet het brein blijven draaien (L7). VOLGENDE: na een dag de getallen uit status.md hier zetten. Stand 30 nov 17:09: porren 16 keer, 6% beantwoord en eens; klus kiezen 4 keer, 25%; stand nakijken 10 keer, 40%. Nog
+   niets overgedragen: het brein geeft te vaak geen antwoord (de vraag loopt tegen de tijdslimiet van 90 s bij 5 tok/s en een lange vraag).
+   De vaste regel geldt overal. Volgende stap hier: de vragen korter maken zodat het brein binnen de tijd antwoordt.
 L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (live op Pages): de gezondheidsvraag van de overname leest nu het hele antwoord, zoals de rollenlijst, met een tweede poging en de reden in status.md. Ook een modelcode die nog in status.md stond wordt nu weggefilterd.
 L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
    status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
