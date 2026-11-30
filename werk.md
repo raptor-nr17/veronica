@@ -82,6 +82,9 @@ T7. **Taken van de audioreisgids naar de lokale AI** (verhalen controleren, bibl
    resultaten met een adres. (3) De bibliothecaris maakt er EEN korte feitregel van, met het adres erbij. (4) De CODE keurt: elk getal
    en elke naam in de regel moet letterlijk in de gevonden tekst staan (dezelfde regel als vraag 1 van de keuring), anders weg.
    (5) Alles is een voorstel; pas na een ja van een mens komt een regel in de kennisbank op de kaart. Het openbare verslag telt alleen.
+   Stap 2 GEBOUWD (30 nov, 23:45; live op Pages, testreeks groen op een timing-rood na dat los drie keer groen was). Wacht nu op de eerste
+   onderwerpen via het kanaal ("<nr> onderwerp", regels "- ..."); goedkeuren met "<nr> bieb ja <id>". Het kanaal kost Actions-minuten,
+   dus pas vanaf 1 december. Ook: de stand-regel zegt nu "let op" (niet "probleem") voor een telefoon buiten de rollen als alle vier antwoorden.
 
 **Gevonden:** beurs.py staat niet in de repo's en niet in Drive (alleen sim.py en drie.py in de onderzoeksmap). Staat hij op de
 Chromebook, dan kan ARTEMIS hem later ophalen; tot die tijd bouw ik de bots opnieuw op het onderzoek en het dossier.
