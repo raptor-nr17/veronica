@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 02:48 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -10,14 +10,14 @@ Gemaakt 30-11-2026 02:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit)
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
 - 1473 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 30-11 01:46)
 
 ## Leesproef
-- 02:46:04 Leesproef: begint (Qwen3-4B-Q4_K_M.gguf); leest het brein een lange vraag sneller met alle kernen? Het brein is een paar minuten weg.
+- 02:49:25 Leesproef: met alle kernen kwam er geen meting; niet gekozen.
 
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 30-11 02:38: 4 van 8 goed (zonder Claude, het internet uit voor de console).
@@ -28,10 +28,10 @@ Gemaakt 30-11-2026 02:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 02:21 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
-- 30-11 02:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
-- opwarmen: 30-11 02:31 | 1 tokens gelezen in 0.2 s
+- 30-11 02:48 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.0 tok/s (1495 tokens) | schrijven 4.80 tok/s (middelste van 3, spreiding 0.03) | eerste woord 83.0 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 16.02; klok grote kern 
+- 30-11 02:49 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --lees-alle | meting mislukt (RemoteDisconnected)
 - opwarmen: 30-11 02:44 | 397 tokens gelezen in 15.4 s
+- opwarmen: 30-11 02:51 | 395 tokens gelezen in 29.6 s (bewaard in 0.5 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,7 +46,7 @@ Gemaakt 30-11-2026 02:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Overname en niveau van slimheid
 - niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
 - controle wordt waargenomen door een opvolger, sinds 30-11 02:12
-  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
+  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: De telefoon antwoordt nu niet op adb (verbinding weg of telefoon slaapt).
 - 30-11 01:45:47 | controle was 364 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
 - 30-11 02:12:38 | de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 - 30-11 02:12:40 | controle was 363 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
@@ -55,5 +55,5 @@ Gemaakt 30-11-2026 02:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de snelheidsmeting
-- laatste regel in het logboek: 02:46:04 Leesproef: begint (Qwen3-4B-Q4_K_M.gguf); leest het brein een lange vraag sneller met alle kernen? Het brein is een paar minuten weg.
+- de snelheidsmeting
+- laatste regel in het logboek: 02:57:01 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rek-herstel; niets gedaan.
