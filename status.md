@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 08:34 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 08:43 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -44,25 +44,24 @@ Gemaakt 30-11-2026 08:34 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - laatste stap bij het zoeken van de telefoon: 05:51:32 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: nog niet gemeten
+- besluiten of Claude gepord wordt: laatste 1 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 1 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 1 keer 100% beantwoord, 100% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - stand volgens het brein: probleem -- telefoon adb:<toestel> is weg (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
-- wacht op het besluit van het brein (porren): controle is weg en geen opvolger is bereikbaar; brein is weg en geen opvolger is bereikbaar
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 08:31
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 08:40
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).
-- 30-11 07:48:35 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
-- 30-11 07:48:36 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 07:48:36 | brein is 481 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 30-11 08:34:25 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
+- 30-11 08:34:25 | controle is 376 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 08:29:08 Bijgewerkt vanaf de site (http 200).
+- de snelheidsmeting
+- laatste regel in het logboek: 08:41:20 Het brein antwoordde niet over het een telefoonren; de vaste regel een telefoont.
