@@ -3560,7 +3560,9 @@ klaar_compleet() {   # $1 toestel-id -> 0 = niets meer te doen
   local id="$1" r t nu
   grep -qxF "$id" "$KLAAR_F" 2>/dev/null || return 1
   r="$(awk -F'\t' -v k="$id" '$1==k{print $2; exit}' "$KLAAR_UITSLAG_F" 2>/dev/null)"
-  if [ -n "$r" ] && ! printf '%s' "$r" | grep -qE 'herstart NEE|5555 NEE|JARVIS NEE'; then return 0; fi
+  # 678/145: ook de llama-server; een uitslag van voor deze meting (zonder dat veld) telt als nog niet nagemeten -> een keer opnieuw
+  if [ -n "$r" ] && printf '%s' "$r" | grep -q 'llama-server' && ! printf '%s' "$r" | grep -qE 'herstart NEE|5555 NEE|JARVIS NEE|llama-server NEE'; then return 0; fi
+  if [ -n "$r" ] && ! printf '%s' "$r" | grep -q 'llama-server'; then return 1; fi
   nu="$(date +%s)"; t="$(awk -v k="$id" '$1==k{print $2; exit}' "$REK_MAP/klaar-opnieuw" 2>/dev/null)"; case "$t" in ''|*[!0-9]*) t=0 ;; esac
   [ $((nu - t)) -lt "${KLAAR_OPNIEUW_S:-21600}" ] && return 0
   { awk -v k="$id" '$1!=k' "$REK_MAP/klaar-opnieuw" 2>/dev/null; printf '%s %s\n' "$id" "$nu"; } >"$REK_MAP/klaar-opnieuw.t" && mv -f "$REK_MAP/klaar-opnieuw.t" "$REK_MAP/klaar-opnieuw"
@@ -3579,7 +3581,8 @@ klaar_controle() {   # $1 serienummer, $2 naam, $3 wifi-ip -> een regel (ook in 
   t="$(tel_ts_ip "$s" 2>/dev/null)"; t="${t:-NEE}"
   sleep "${KLAAR_JARVIS_WACHT_S:-3}"
   [ -n "$(timeout 10 "$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r\n ')" ] && j=draait || j=NEE
-  regel="$naam: recht voor 5555 na herstart $r | 5555 $v5 | wifi $w | Tailscale $t | JARVIS $j"
+  local lm=NEE; { jarvis_heeft_llama "$s" || "$ADB" -s "$s" shell "for f in /data/local/tmp/*/llama-server; do [ -x \$f ] && echo ja && break; done" 2>/dev/null | tr -d '\r' | grep -qx ja; } && lm=ja   # 678/145
+  regel="$naam: recht voor 5555 na herstart $r | 5555 $v5 | wifi $w | Tailscale $t | JARVIS $j | llama-server $lm"
   touch "$KLAAR_UITSLAG_F" 2>/dev/null; chmod 600 "$KLAAR_UITSLAG_F" 2>/dev/null || true
   { awk -F'\t' -v k="$id" '$1!=k' "$KLAAR_UITSLAG_F" 2>/dev/null; printf '%s\t%s %s\n' "$id" "$(date '+%d-%m %H:%M')" "$regel"; } >"$KLAAR_UITSLAG_F.t" && mv -f "$KLAAR_UITSLAG_F.t" "$KLAAR_UITSLAG_F"
   logregel "Klaarzetten nagemeten -- $regel"
@@ -3626,6 +3629,8 @@ telefoon_klaarzetten() {
     rel="$("$ADB" -s "$s" shell getprop ro.build.version.release 2>/dev/null | tr -d '\r\n ')"; relmaj="$(printf '%s' "$rel" | cut -d. -f1)"; case "$relmaj" in *[!0-9]*|'') relmaj=0 ;; esac
     # 1. Nieuwste JARVIS EERST (zijn manifest heeft WRITE_SECURE_SETTINGS; een oude niet, dan faalt de grant).
     jarvis_bijwerk_een "$s" "$naam" || true
+    # 1b. 678/145: mist de UITGEPAKTE llama-server (de S10, 30 nov), dan dezelfde of nieuwere klaarliggende JARVIS er nog een keer op (-r).
+    jarvis_llama_herstel "$s" "$naam" || true
     # 2. JARVIS mag na een herstart de draadloze foutopsporing zelf aanzetten.
     if "$ADB" -s "$s" shell pm grant "$JARVIS_PKG" android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1; then zeg "  - WRITE_SECURE_SETTINGS: gelukt (5555 komt na een herstart vanzelf terug)."; elif [ -s "$JAPK_PLEK/jarvis.apk" ]; then zeg "  - WRITE_SECURE_SETTINGS: nog niet (JARVIS is zojuist bijgewerkt maar het recht zit pas in de nieuwe versie -- druk na de herstart nog een keer op Telefoon klaarzetten)."; else zeg "  - WRITE_SECURE_SETTINGS: niet gelukt -- JARVIS is te oud en er is GEEN nieuwere apk om op te zetten. Zie de regels hierboven (serverlink/release/download-map) voor welke bron faalde; zet de §499-apk-link in de console bij \"APK-link\", dan werkt het vanzelf."; fi
     # 3. Meldingen aan (hartslag/status).
@@ -9107,7 +9112,63 @@ z = zipfile.ZipFile(sys.argv[1]); open(sys.argv[2], "wb").write(z.read("lib/arm6
       rm -f "$tmp"
     done
   fi
-  [ -n "$lib" ] && "$ADB" -s "$s" shell "cp $lib/lib/arm64/libllamaserver.so $BREIN_MAP_TEL/llama-server && chmod 755 $BREIN_MAP_TEL/llama-server && echo basis > $BREIN_MAP_TEL/bouw.txt" >/dev/null 2>&1 && echo basis
+  [ -n "$lib" ] && "$ADB" -s "$s" shell "cp $lib/lib/arm64/libllamaserver.so $BREIN_MAP_TEL/llama-server && chmod 755 $BREIN_MAP_TEL/llama-server && echo basis > $BREIN_MAP_TEL/bouw.txt" >/dev/null 2>&1 && { echo basis; return 0; }
+  # 678/145 (30 nov, de S10: "Geen llama-server in deze JARVIS" sinds 03:25): de uitgepakte map lib/arm64 kan leeg zijn terwijl de server
+  # WEL in de apk zit. Dan uit de apk zelf: eerst de klaarliggende op deze computer, dan de base.apk van de telefoon zelf (over adb).
+  llama_uit_apk "$s" && echo basis
+}
+# 678/145: haal libllamaserver.so uit een apk en zet hem als $BREIN_MAP_TEL/llama-server op de telefoon. Alleen lezen uit een zip; nooit
+# iets uitvoeren op deze computer. Nooit de F8.
+llama_uit_apk() {   # $1 serienummer -> 0 = de server staat erop
+  local s="$1" apk tmp eigen='' pad
+  is_f8 "$s" && return 1
+  for apk in "${JAPK_PLEK:-}/jarvis.apk" eigen; do
+    if [ "$apk" = eigen ]; then   # pas nu de eigen base.apk ophalen (40 MB): alleen als de klaarliggende het niet deed
+      pad="$("$ADB" -s "$s" shell pm path "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | sed -n 's/^package://p' | grep -i 'base\.apk' | head -1)"
+      [ -n "$pad" ] || continue
+      eigen="$(mktemp)" || continue
+      timeout 300 "$ADB" -s "$s" pull "$pad" "$eigen" >/dev/null 2>&1 || { rm -f "$eigen"; eigen=''; continue; }
+      apk="$eigen"
+    fi
+    [ -s "$apk" ] || continue
+    tmp="$(mktemp)" || continue
+    if python3 -I -c 'import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1]); open(sys.argv[2], "wb").write(z.read("lib/arm64-v8a/libllamaserver.so"))' "$apk" "$tmp" 2>/dev/null && [ -s "$tmp" ] \
+       && "$ADB" -s "$s" shell "mkdir -p $BREIN_MAP_TEL" >/dev/null 2>&1 \
+       && "$ADB" -s "$s" push "$tmp" "$BREIN_MAP_TEL/llama-server" >/dev/null 2>&1 \
+       && "$ADB" -s "$s" shell "chmod 755 $BREIN_MAP_TEL/llama-server && echo basis > $BREIN_MAP_TEL/bouw.txt && echo ja" 2>/dev/null | tr -d '\r' | grep -q ja; then
+      rm -f "$tmp" "$eigen"; return 0
+    fi
+    rm -f "$tmp"
+  done
+  [ -n "$eigen" ] && rm -f "$eigen"
+  return 1
+}
+# 678/145: alleen aan de KABEL, nooit de F8. Heeft de JARVIS op de telefoon geen uitgepakte llama-server terwijl de klaarliggende apk hem
+# wel draagt, dan die apk er nog een keer op met install -r (gegevens blijven). Alleen als de telefoon niet NIEUWER is dan de apk: een
+# lagere versie kan Android niet terugzetten zonder JARVIS te verwijderen, en verwijderen doen we nooit -- dan zeggen we het.
+jarvis_llama_herstel() {   # $1 serienummer, $2 naam -> 0 = de server staat er (nu) in
+  local s="$1" naam="$2" opcode apkcode uit
+  case "$s" in *:*) return 1 ;; esac
+  is_f8 "$s" && return 1
+  jarvis_heeft_llama "$s" && return 0
+  apk_heeft_llama "${JAPK_PLEK:-}/jarvis.apk" || { zeg "  - llama-server: ontbreekt in JARVIS, en de klaarliggende apk heeft hem ook niet."; return 1; }
+  opcode="$(jarvis_apk_code "$s")"; apkcode="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)"
+  [ -n "$apkcode" ] || apkcode="$(apk_code "$JAPK_PLEK/jarvis.apk" | tr -dc 0-9)"
+  case "$opcode" in ''|*[!0-9]*) ;; *) if [ -n "$apkcode" ] && [ "$opcode" -gt "$apkcode" ]; then
+    zeg "  - llama-server: ontbreekt, maar deze JARVIS (code $opcode) is nieuwer dan de klaarliggende ($apkcode); terugzetten kan niet zonder verwijderen. ARTEMIS zet de server dan los neer bij het starten van de rol."; return 1; fi ;; esac
+  if [ -n "$apkcode" ] && [ "$apkcode" -gt "$JARVIS_VRIJ_CODE" ] && ! jarvis_is_proef "$s"; then return 1; fi   # de vrijgavepoort blijft
+  uit="$("$ADB" -s "$s" install -r "$JAPK_PLEK/jarvis.apk" 2>&1)"
+  if printf '%s' "$uit" | grep -qi 'Success' && jarvis_heeft_llama "$s"; then
+    zeg "  - llama-server: JARVIS opnieuw gezet (code ${apkcode:-?}); de server staat er nu in."; logregel "Klaarzetten: $naam kreeg JARVIS opnieuw (llama-server ontbrak)."; return 0
+  fi
+  zeg "  - llama-server: opnieuw zetten lukte niet ($(printf '%s' "$uit" | tr '\n' ' ' | cut -c1-100))."; return 1
+}
+# 678/145: zit de llama-server in deze apk (op deze computer)?
+apk_heeft_llama() { [ -s "$1" ] && python3 -I -c 'import sys, zipfile; n = zipfile.ZipFile(sys.argv[1]).namelist(); sys.exit(0 if "lib/arm64-v8a/libllamaserver.so" in n else 1)' "$1" 2>/dev/null; }
+# 678/145: heeft de JARVIS op deze telefoon een UITGEPAKTE llama-server (wat een rol zonder omweg nodig heeft)?
+jarvis_heeft_llama() {   # $1 serienummer
+  "$ADB" -s "$1" shell "d=\$(pm path ${JARVIS_PKG:-x} 2>/dev/null | sed -n 's#^package:\(.*\)/base\.apk\$#\1#p' | head -1); [ -n \"\$d\" ] && ls \$d/lib/arm64/libllamaserver*.so >/dev/null 2>&1 && echo ja" 2>/dev/null | tr -d '\r' | grep -qx ja
 }
 # is er een dotprod-server te halen voor deze telefoon (die nu de basisversie draait)?
 brein_dp_beschikbaar() {   # $1 serienummer
@@ -13047,6 +13108,8 @@ ov_laadt() {   # $1 rol, $2 sinds (epoch van de overname)
 # 678/138h (status 30 nov, 02:12: "Geen llama-server in deze JARVIS"): ook een OUDE JARVIS zonder llama-server kan geen rol dragen. Nodig: JARVIS
 # met libllamaserver (gewoon of dotprod), of al een llama-server in de map van die rol op de telefoon.
 ov_kan_rol() {   # $1 adb-serie, $2 rol
+  # 678/145: JARVIS staat erop en de klaarliggende apk draagt de server = brein_binaire_zet kan hem neerzetten (ook zonder uitgepakte map)
+  apk_heeft_llama "${JAPK_PLEK:-}/jarvis.apk" && "$ADB" -s "$1" shell pm path "${JARVIS_PKG:-x}" 2>/dev/null | tr -d '\r' | grep -q '^package:' && return 0
   "$ADB" -s "$1" shell "d=\$(pm path ${JARVIS_PKG:-x} 2>/dev/null | sed -n 's#^package:\(.*\)/base\.apk\$#\1#p' | head -1); { [ -n \"\$d\" ] && ls \$d/lib/arm64/libllamaserver*.so >/dev/null 2>&1; } || [ -x /data/local/tmp/${2:-brein}/llama-server ] && echo ja" 2>/dev/null | tr -d '\r' | grep -qx ja
 }
 ov_kan_reden() {
