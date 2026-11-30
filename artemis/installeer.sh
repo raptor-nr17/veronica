@@ -10322,8 +10322,9 @@ PY
 LT_F="$REK_MAP/lokaal-taken.json"; LT_OVER_N="${LT_OVER_N:-20}"; LT_OVER_PCT="${LT_OVER_PCT:-90}"
 POR_VOORSTEL_F="$REK_MAP/por-voorstel"; POR_VANGNET_S="${POR_VANGNET_S:-3600}"
 lt_vraag() {   # $1 taak, $2 vraag, $3 keuzes (spaties), $4 de vaste regel -> "keuze<TAB>reden<TAB>overgedragen(ja/nee)"
+  # 678/144: 150 s (was 90): een verse vraag kost het brein ~60-85 s alleen om te lezen (status 30 nov: 6-40% beantwoord), dan kwam het antwoord net te laat
   local burl=""; [ -n "${LT_ANTWOORD:-}" ] || burl="$(beheer_model_url)"
-  TAAK="$1" VRAAG="$2" KEUZES="$3" VERW="$4" BREIN="$burl" ANTW="${LT_ANTWOORD:-}" F="$LT_F" N="$LT_OVER_N" PCT="$LT_OVER_PCT" TIJD="${LT_TIJD:-90}" python3 -I - <<'PY' 2>/dev/null || printf 'geen-antwoord\t\tnee\n'
+  TAAK="$1" VRAAG="$2" KEUZES="$3" VERW="$4" BREIN="$burl" ANTW="${LT_ANTWOORD:-}" F="$LT_F" N="$LT_OVER_N" PCT="$LT_OVER_PCT" TIJD="${LT_TIJD:-150}" python3 -I - <<'PY' 2>/dev/null || printf 'geen-antwoord\t\tnee\n'
 import os, json, re, time, urllib.request
 E = os.environ; keuzes = E['KEUZES'].split(); t = E.get('ANTW') or ''; fout = ''
 v = (E['VRAAG'][:2500] + '\n\nKies precies EEN uit: ' + ', '.join(keuzes) + '.\nAntwoord ALLEEN met JSON: {"keuze": "...", "reden": "een korte zin"}.')
@@ -10442,6 +10443,7 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   trader_plek_tik >/dev/null 2>&1 || true   # 678/142: de plek van de papierhandel (adb; ook als het brein weg is)
   lt_porbesluit && return 0
   lt_moet trader 1800 && trader_tik && return 0   # 678/142: alleen een ronde kwijt als er echt iets te beslissen was
+  lt_moet keur 900 && keur_tik && return 0   # 678/144: een vraag over een verhaal van de audioreisgids, als er een wacht
   lt_moet stand 1800 && { lt_oordeel; return 0; }
   lt_moet klus 3600 && lt_kluskeus
   return 0
@@ -10552,6 +10554,72 @@ Wees voorzichtig na een grote val, en ga pas terug naar normaal als het verlies 
   trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":$body,\"van\":\"veronica\"}" \
     && logregel "Papierhandel: $doe ($([ "$doe" = "$k" ] && echo "keuze van het brein: ${z:-geen reden}" || echo "vaste regel; het brein zei $k"))."
   return 0
+}
+# 678/144 (30 nov, eigenaar: "laat de lokale modellen stap voor stap taken van de audioreisgids overnemen (verhalen controleren ...), zonder
+# Gemini en zonder kosten"). VERHALEN KEUREN OP HET REK. Een verhaal (brontekst + gidsversie) komt via het versleutelde kanaal binnen
+# ("<nr> keur") en staat alleen op deze computer (keur-in/), nooit in dit script: dat gaat naar de openbare site. Van de acht vragen van de
+# keurmeester kan de CODE er drie zelf narekenen (1: geen naam of getal dat niet in de bron staat; 5: te volgen bij voorlezen -- 60-120
+# woorden, zinnen tot vijftien woorden, geen cijfers, haakjes of afkortingen; 8: Friese namen precies zoals in de bron). Die drie vraagt
+# ARTEMIS aan het lokale brein, met de vaste regel ernaast (lt_vraag, taak keur): zo meten we of het brein het keuren aankan. De andere
+# vijf (verhaal, haakje, toon, sage) hebben geen vaste regel en worden nog niet gevraagd. ALLES is advies in keurlijst.json (bevestigd:
+# null): niets gaat vanzelf live, en het oordeel "goed" (acht keer ja) zet het rek niet.
+KEUR_IN="$REK_MAP/keur-in"; KEUR_F="$REK_MAP/keurlijst.json"; KEUR_VRAGEN='1 5 8'
+keur_regel() {   # stdin: {"bron","versie"}, $1 vraagnummer -> ja of nee volgens de code
+  VR="$1" python3 -I -c '
+import os, re, sys, json, unicodedata
+j = json.load(sys.stdin); b = str(j.get("bron") or ""); v = str(j.get("versie") or ""); q = os.environ["VR"]
+W = re.compile(r"[^\W\d_]+(?:[\x27-][^\W\d_]+)*")
+zinnen = lambda t: [z for z in re.split(r"(?<=[.!?])\s+", t.strip()) if z.strip()]
+kaal = lambda s: "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn")
+def namen(t):
+    uit = set()
+    for z in zinnen(t):
+        for x in W.findall(z)[1:]:
+            if x[:1].isupper(): uit.add(x)
+    return uit
+if q == "1":
+    kb = kaal(b); nieuw = [n for n in namen(v) if kaal(n) not in kb] + [d for d in re.findall(r"\d+", v) if d not in b]
+    print("nee" if nieuw else "ja")
+elif q == "5":
+    n = len(W.findall(v)); lang = any(len(W.findall(z)) > 15 for z in zinnen(v))
+    afk = re.search(r"(?i)(?<![^\W\d_])(o\.a|bijv|ca|enz|etc|m\.b\.t|i\.p\.v|t\.o\.v|z\.g\.a\.n)\.", v)
+    print("ja" if 60 <= n <= 120 and not lang and not re.search(r"[\d()\[\]]", v) and not afk else "nee")
+elif q == "8":
+    vw = set(W.findall(v)); vk = {kaal(x) for x in vw}
+    fout = [w for w in set(W.findall(b)) if re.search("[âêôûúÂÊÔÛÚ]", w) and kaal(w) in vk and w not in vw]
+    print("nee" if fout else "ja")
+'
+}
+keur_tik() {   # EEN vraag over EEN verhaal aan het brein (lt_tik roept dit hoogstens elk kwartier); 1 = niets te keuren
+  [ -d "$KEUR_IN" ] || return 1
+  local f id q regel tekst keus k z
+  for f in "$KEUR_IN"/*.json; do
+    [ -f "$f" ] || continue; id="$(basename "$f" .json)"
+    q=""; for k in $KEUR_VRAGEN; do
+      python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if sys.argv[3] in ((d.get(sys.argv[2]) or {}).get("q") or {}) else 1)' "$KEUR_F" "$id" "$k" 2>/dev/null || { q="$k"; break; }
+    done
+    if [ -z "$q" ]; then mkdir -p "$REK_MAP/keur-klaar"; mv -f "$f" "$REK_MAP/keur-klaar/" 2>/dev/null || true; continue; fi
+    regel="$(keur_regel "$q" <"$f" 2>/dev/null)"; case "$regel" in ja|nee) ;; *) mkdir -p "$REK_MAP/keur-klaar"; mv -f "$f" "$REK_MAP/keur-klaar/"; logregel "Keuren: verhaal $id is onleesbaar; opzij gezet."; continue ;; esac
+    tekst="$(python3 -I -c '
+import json, sys
+j = json.load(open(sys.argv[1])); Q = {"1": "Staat er geen enkel feit in de gidsversie dat niet in de brontekst staat? (namen, jaartallen, getallen, plaatsen)",
+  "5": "Is de gidsversie te volgen als hij wordt voorgelezen terwijl iemand beweegt? (60 tot 120 woorden, zinnen van hoogstens vijftien woorden, getallen in letters, geen afkortingen of haakjes)",
+  "8": "Staan Friese namen er precies zoals in de brontekst, onvertaald en niet vernederlandst?"}
+print("Je bent de keurmeester van een audioreisgids.\nBRONTEKST:\n%s\n\nGIDSVERSIE:\n%s\n\nVraag: %s\nja = in orde; nee = niet in orde." % (str(j.get("bron"))[:1400], str(j.get("versie"))[:900], Q[sys.argv[2]]))' "$f" "$q")"
+    keus="$(lt_vraag keur "$tekst" "ja nee" "$regel")"
+    k="$(printf '%s' "$keus" | cut -f1)"; z="$(printf '%s' "$keus" | cut -f2)"
+    F="$KEUR_F" ID="$id" Q="$q" R="$regel" K="$k" Z="$z" python3 -I -c '
+import os, json, time
+E = os.environ; F = E["F"]
+try: st = json.load(open(F))
+except Exception: st = {}
+d = st.setdefault(E["ID"], {"t": int(time.time()), "q": {}, "bevestigd": None})
+d["q"][E["Q"]] = {"regel": E["R"], "brein": E["K"], "reden": E["Z"][:160], "eens": E["K"] == E["R"]}
+json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)'
+    logregel "Keuren: verhaal $id vraag $q -- vaste regel $regel, het brein zei $k."
+    return 0
+  done
+  return 1
 }
 beheer_stand() {
   F="$BEHEER_F" python3 -I - <<'PY' 2>/dev/null || printf 'nog niet gedraaid\n'
@@ -13410,15 +13478,21 @@ for r in ('brein', 'controle', 'verdeler'):   # 678/142c: wat een (her)start doo
         except Exception: tt = '?'
         uit.append('- herstart %s (log van %s): %s' % (r, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
-NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen'}
+NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)'}
 try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
-    for tk in ('por', 'klus', 'stand', 'trader', 'range'):
+    for tk in ('por', 'klus', 'stand', 'trader', 'range', 'keur'):
         v = lt.get(tk)
         if not v: uit.append('- %s: nog niet gemeten' % NAMEN[tk]); continue
         L = v.get('laatste') or []; nb = sum(1 for x in L if x.get('b')); ne = sum(1 for x in L if x.get('e'))
         uit.append('- %s: laatste %d keer %d%% beantwoord, %d%% eens met de vaste regel -- %s' % (NAMEN[tk], len(L), 100 * nb // max(1, len(L)), 100 * ne // max(1, len(L)), 'OVERGEDRAGEN, de keuze van het brein geldt' if v.get('over') else 'nog niet overgedragen, de vaste regel geldt'))
 except Exception: uit.append('- nog niet gemeten')
+try:   # 678/144: de verhalen-keuring: alleen aantallen, nooit een tekst, een naam of een reden (deze tak is openbaar)
+    _kw = len([x for x in os.listdir(os.path.join(REK, 'keur-in')) if x.endswith('.json')]) if os.path.isdir(os.path.join(REK, 'keur-in')) else 0
+    _kl = json.load(open(os.path.join(REK, 'keurlijst.json'))) if os.path.exists(os.path.join(REK, 'keurlijst.json')) else {}
+    _kv = [q for d in _kl.values() for q in (d.get('q') or {}).values()]
+    if _kw or _kl: uit.append('- verhalen keuren: %d wachten, %d nagekeken (%d vragen, %d eens met de vaste regel); alleen advies, niets gaat vanzelf live' % (_kw, len(_kl), len(_kv), sum(1 for q in _kv if q.get('eens'))))
+except Exception: pass
 try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, geen adres
     tr = json.load(open(os.path.join(REK, 'trader.json')))
     d = tr.get('trader') or {}
@@ -13701,6 +13775,17 @@ if vraag.get('soort') == 'veronica':   # 678 (18 nov): een vraag langs PRECIES h
                          ''.join('\n\nOpgezochte tekst [%d] %s: %s' % (i + 1, str(b.get('titel'))[:120], str(b.get('tekst'))[:900]) for i, b in enumerate(_br[:3]))))
     except Exception as _e:
         _kanaal_antwoord('', 'het pad van Veronica gaf geen antwoord (%s)' % type(_e).__name__)
+    raise SystemExit(0)
+if vraag.get('soort') == 'keur':   # 678/144: verhalen van de audioreisgids om te keuren -- alleen als tekst bewaard (keur-in/), nooit uitgevoerd
+    _rek = os.path.dirname(os.environ['STAND']); _map = os.path.join(_rek, 'keur-in'); os.makedirs(_map, exist_ok=True); _n = 0
+    try: _l = json.loads(str(vraag.get('vraag') or ''))
+    except Exception: _l = None
+    for _v in (_l if isinstance(_l, list) else [_l])[:20]:
+        if not isinstance(_v, dict) or not re.fullmatch(r'[A-Za-z0-9_-]{1,40}', str(_v.get('id') or '')): continue
+        if not isinstance(_v.get('bron'), str) or not isinstance(_v.get('versie'), str) or not _v['bron'].strip() or not _v['versie'].strip(): continue
+        with open(os.path.join(_map, _v['id'] + '.json'), 'w') as fh: json.dump({'id': _v['id'], 'bron': _v['bron'][:4000], 'versie': _v['versie'][:1500]}, fh)
+        _n += 1
+    _kanaal_antwoord('Keuren: %d verhaal/verhalen klaargezet; het lokale brein krijgt er elk kwartier een vraag over (alleen advies, niets gaat vanzelf live).' % _n if _n else '', '' if _n else 'geen geldig verhaal: stuur JSON {"id","bron","versie"} of een lijst daarvan')
     raise SystemExit(0)
 if vraag.get('soort') == 'kennis':   # 678 (18 nov, punt 7): EXTRA KENNIS via het kanaal -- alleen regels "- ...", als tekst bewaard, nooit uitgevoerd
     import subprocess
