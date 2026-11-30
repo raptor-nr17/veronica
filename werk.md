@@ -8,6 +8,11 @@ de timing van een testserver onder volle belasting en raken deze wijziging niet.
 
 ## BOVENAAN: blijvend aanspreekbare telefoons (eigenaar, 30 nov 15:12)
 
+- **30 nov, avond: de controle-telefoon aan de kabel (678/145).** Oorzaak gevonden in ARTEMIS: die zocht de llama-server alleen in de
+  uitgepakte bibliotheekmap van JARVIS, en zette dezelfde versie nooit opnieuw op. Nu haalt ARTEMIS de server ook uit de apk zelf, zet aan
+  de kabel dezelfde JARVIS opnieuw op (de versie van de andere rektelefoons, zonder nieuwe bouw), en loopt het klaarzetten de telefoon
+  opnieuw na (5555, batterij onbeperkt, Tailscale). Live op Pages om ~19:25 (testreeks 572 van 572 groen). UITKOMST: volgt hieronder.
+
 "Ik wil blijvende oplossingen voor goed aanspreekbare telefoons die niet iedere keer verbindingsproblemen hebben." Na een herstart,
 wifi-wissel of stroomuitval doet het rek zelf weer mee; niemand pakt een kabel.
 
