@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 00:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 00:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -30,8 +30,8 @@ Gemaakt 01-12-2026 00:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 15:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 86.0 s (1493 tokens gelezen) | belasting 14.94; klok grote ke
 - 30-11 22:06 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.5 s, met cache 0.2 s | nieuwe vraag 86.6 s (1493 tokens gelezen) | belasting 16.35; klok grote ke
-- opwarmen: 01-12 00:16 | 10 tokens gelezen in 0.7 s
-- opwarmen: 01-12 00:26 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
+- opwarmen: 01-12 00:34 | 397 tokens gelezen in 16.2 s
+- opwarmen: 01-12 00:38 | 16 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -64,8 +64,7 @@ Gemaakt 01-12-2026 00:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en er is geen aanduiding dat een andere opdracht eerst moet worden uit
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 01-12 00:29
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 00:38
 - 30-11 17:47:01 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 17:47:01 | controle is 4081 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 30-11 18:05:36 | proef: - 1 telefoon weg: de eerste opvolger antwoordt na 0 s. - terug: het brein draait weer op zijn eigen telefoon na 0 s. - niveau nu: vol
@@ -77,5 +76,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een les
-- laatste regel in het logboek: 00:32:01 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 00:40:29 Stem via de kabel: <toestel>: het stemmodel staat erop (358 beeen telefoonen, nagekeken door JARVIS); hij laadt het nu. Zet de stem aan om hem te gebruiken.
