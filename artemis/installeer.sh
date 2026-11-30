@@ -10434,9 +10434,9 @@ Wat de code vond:
 $red
 
 Feiten van het rek nu:
-$(beheer_feiten 2>/dev/null | head -25)
+$(beheer_feiten 2>/dev/null | head -8)
 
-Moet Claude nu gepord worden?" "ja nee" ja)"
+Moet Claude nu gepord worden?" "ja nee" ja)"   # 678/146: 8 feitenregels (was 25) -- een kortere vraag komt binnen de tijd (30 nov 19:17: 11% beantwoord)
   k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
   vang="$POR_VANGNET_S"; [ "$over" = ja ] && vang=$((POR_VANGNET_S * 4))
   if [ "$k" = ja ]; then logregel "Het brein besloot Claude te porren: ${z:-geen reden gegeven}."
