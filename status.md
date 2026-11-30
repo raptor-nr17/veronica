@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 04:27 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 04:36 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -28,10 +28,10 @@ Gemaakt 30-11-2026 04:27 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 02:49 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --lees-alle | meting mislukt (RemoteDisconnected)
 - 30-11 02:59 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 14.8 tok/s (1495 tokens) | schrijven 4.13 tok/s (middelste van 3, spreiding 0.61) | eerste woord 100.8 s, met cache 0.2 s | nieuwe vraag 2.9 s (24 tokens gelezen) | belasting 20.57; klok grote kern 1
-- opwarmen: 30-11 04:17 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
+- 30-11 04:33 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.3 tok/s (1495 tokens) | schrijven 4.77 tok/s (middelste van 3, spreiding 0.04) | eerste woord 81.6 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 14.59; klok grote kern 
 - opwarmen: 30-11 04:24 | 1 tokens gelezen in 0.2 s
+- opwarmen: 30-11 04:30 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -56,4 +56,4 @@ Gemaakt 30-11-2026 04:27 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 04:24:12 Overname: controle is 372 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- laatste regel in het logboek: 04:34:33 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
