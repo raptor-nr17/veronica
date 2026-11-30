@@ -9916,7 +9916,7 @@ BEHEER_F="$REK_MAP/beheer-brein.json"
 # zonder 100.x-adres (ts_telefoon_aan: nooit de F8, alleen het Tailscale-pakket) en SearXNG starten als de container niet draait (searxng_auto,
 # met zijn eigen rem van zes uur en alleen 127.0.0.1). Dezelfde poort als stap 1: alleen uitvoeren als de vaste regel het eens is. Het brein mag
 # nog NIET iets doen als de regel "niets" zegt; dat komt pas als het percentage "eens" over genoeg rondes hoog genoeg is (cijfers eerst).
-BEHEER_ACTIES="niets meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel rijcode-zet jarvis-waak tailscale-aan searxng-start les-opnieuw"
+BEHEER_ACTIES="niets meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel rol-herstart rijcode-zet jarvis-waak tailscale-aan searxng-start les-opnieuw"
 # 678/138 (29 nov, eigenaar: "de lokale AI doet het nakijken van het rek zelf, zonder Claude of GitHub"; stap 8, toepassing 14). ELKE TIEN MINUTEN
 # (brein_beheer_tijd). De CODE zet erbij: welke rol niet antwoordt, welke rektelefoon weg is (en hoeveel rondes), of het meldkanaal stil staat,
 # of er een nieuwe telefoon aan de kabel hangt. De lokale AI (het brein, anders de controle of de verdeler: wie er antwoordt) kiest uit de
@@ -9941,7 +9941,10 @@ beheer_rek_feiten() {   # test: BEHEER_REK = de regels zelf ('-' = geen)
   for r in brein controle verdeler bibliothecaris; do
     m="$(ov_map "$r")"; [ -n "$m" ] && [ -s "$m/brein-vast" ] || continue
     grep -q '"stand":"uit"' "$m/brein-stand.json" 2>/dev/null && continue   # een mens drukte op Stoppen
-    curl -fsS -m 6 "http://127.0.0.1:$(ov_poort "$r")/health" 2>/dev/null | grep -q '"ok"' || printf 'rol %s: antwoordt niet\n' "$r"
+    # 678/141: dezelfde gezondheidsvraag als de overname (ov_gezond), en hoeveel nakijkrondes de rol al zwijgt
+    if ov_gezond "$r"; then rm -f "${REK_MAP:?}/rol-stil.$r" 2>/dev/null
+    else g="$(head -1 "$REK_MAP/rol-stil.$r" 2>/dev/null | tr -cd '0-9')"; g=$(( ${g:-0} + 1 )); printf '%s\n' "$g" >"$REK_MAP/rol-stil.$r"
+      printf 'rol %s: antwoordt niet (%s rondes)\n' "$r" "$g"; fi
   done
   if [ -s "$TOEG" ] && command -v _bh_verbonden_ids >/dev/null 2>&1; then
     ids=" $(_bh_verbonden_ids 2>/dev/null | tr '\n' ' ') "
@@ -9964,7 +9967,24 @@ beheer_rek_feiten() {   # test: BEHEER_REK = de regels zelf ('-' = geen)
   return 0
 }
 beheer_fysiek_mag() { local t; t="$(head -1 "$REK_MAP/beheer-fysiek.t" 2>/dev/null | tr -cd '0-9')"; [ $(( $(date +%s) - ${t:-0} )) -ge "$BEHEER_FYSIEK_RUST_S" ]; }
-beheer_rem() { case "$1" in rek-herstel) echo 48 ;; zoek-telefoons|meld-herstart) echo 24 ;; klaarzetten) echo 6 ;; fysiek) echo 4 ;; *) echo 3 ;; esac; }
+beheer_rem() { case "$1" in rek-herstel) echo 48 ;; rol-herstart) echo 12 ;; zoek-telefoons|meld-herstart) echo 24 ;; klaarzetten) echo 6 ;; fysiek) echo 4 ;; *) echo 3 ;; esac; }
+# 678/141 (30 nov, status.md: het brein zweeg sinds 08:56, de telefoon was bereikbaar, en de laatste start was van 07:25): de nakijkronde
+# kende "rol X: antwoordt niet", maar had er geen knop voor. Nu zet hij die rol opnieuw op met zijn eigen startopdracht -- per rol hoogstens
+# eens per half uur, niet tijdens een les, niet als er al een start loopt, en niet als een opvolger de rol waarneemt (dat doet de overname).
+beheer_rol_herstart() {   # $1 de feiten
+  local r t nu; nu="$(date +%s)"
+  for r in $(printf '%s\n' "$1" | sed -nE 's/^rol ([a-z]+): antwoordt niet \(([2-9]|[1-9][0-9]+) rondes\)$/\1/p'); do
+    case " brein controle verdeler bibliothecaris " in *" $r "*) : ;; *) continue ;; esac
+    les_loopt && return 0
+    [ -s "$OVERNAME_MAP/$r.actief" ] && continue
+    ov_start_loopt "$r" && continue
+    t="$(head -1 "$REK_MAP/rol-herstart.$r" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge 1800 ] || continue
+    printf '%s\n' "$nu" >"$REK_MAP/rol-herstart.$r"
+    logregel "Beheerder: $r antwoordt al $(printf '%s\n' "$1" | sed -nE "s/^rol $r: antwoordt niet \(([0-9]+) rondes\)$/\1/p") rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet."
+    ( setsid "$0" "$r-rol" </dev/null >>"$REK_MAP/console-$r-rol.log" 2>&1 & ) 2>/dev/null
+  done
+  return 0
+}
 beheer_lopend() { local t; t="$(head -1 "$REK_MAP/beheer.t" 2>/dev/null | tr -cd '0-9')"; [ -n "$t" ] && [ $(( $(date +%s) - t )) -lt $((BEHEER_ELKE_S * 3)) ]; }
 beheer_model_url() {   # de eerste lokale AI die antwoordt: het brein, dan de controle, dan de verdeler (nooit iets buiten deze computer)
   local p
@@ -10042,6 +10062,8 @@ beheer_verwacht() {   # de vaste regel (in deze volgorde): $1 = de feiten -> een
   printf '%s' "$fe" | grep -q '^nieuwe telefoon aan de kabel' && { printf 'klaarzetten'; return; }
   printf '%s\n' "$fe" | sed -n 's/^telefoon .*: weg (\([0-9]*\) rondes)$/\1/p' | awk '$1 >= 3 && $1 < 6 {z=1} END {exit !z}' && { printf 'zoek-telefoons'; return; }
   printf '%s' "$fe" | grep -q '^telefoon .*: weg' && { printf 'rek-herstel'; return; }
+  # 678/141: een rol die twee nakijkrondes zwijgt terwijl zijn telefoon er is (geen "weg"-regel hierboven): de rol opnieuw opzetten
+  printf '%s' "$fe" | grep -Eq '^rol [a-z]+: antwoordt niet \(([2-9]|[1-9][0-9]+) rondes\)' && { printf 'rol-herstart'; return; }
   printf '%s' "$fe" | grep -q 'andere rij-code dan Veronica' && { printf 'rijcode-zet'; return; }
   printf '%s' "$fe" | grep -q 'JARVIS antwoordt niet' && { printf 'jarvis-waak'; return; }
   printf '%s' "$fe" | grep -q 'Tailscale staat uit' && { printf 'tailscale-aan'; return; }
@@ -10067,6 +10089,7 @@ v = ('Je bent de BEHEERDER van een rek telefoons. Hieronder staan de feiten. Kie
      '- klaarzetten: als er een nieuwe telefoon aan de kabel hangt;\n'
      '- zoek-telefoons: als een telefoon 3 tot 5 rondes weg is;\n'
      '- rek-herstel: als een telefoon korter weg is;\n'
+     '- rol-herstart: als een rol twee of meer rondes niet antwoordt terwijl geen telefoon weg is;\n'
      '- rijcode-zet: als een telefoon een andere rij-code heeft dan Veronica (dit gaat voor alles);\n'
      '- jarvis-waak: als JARVIS op een telefoon niet antwoordt;\n'
      '- tailscale-aan: als Tailscale op een telefoon uit staat;\n'
@@ -10127,6 +10150,7 @@ PY
         klaarzetten) telefoon_klaarzetten auto >/dev/null 2>&1 || true ;;
         zoek-telefoons) scan >/dev/null 2>&1 || true; beheerder_ronde >/dev/null 2>&1 || true ;;
         rek-herstel) beheerder_ronde >/dev/null 2>&1 || true ;;
+        rol-herstart) beheer_rol_herstart "$fe" >/dev/null 2>&1 || true ;;   # 678/141
         rijcode-zet) RIJCODE_KIJK_S=0 rijcode_zet >/dev/null 2>&1 || true ;;
         jarvis-waak) jarvis_waak >/dev/null 2>&1 || true ;;
         tailscale-aan) beheer_ts_aan >/dev/null 2>&1 || true ;;
@@ -13075,6 +13099,9 @@ try:
     uit.append('- %s: voor %d/%d, na %d/%d; dagboek nog open %s, opgegeven %s' % (time.strftime('%d-%m %H:%M', time.localtime(d.get('t') or 0)), v['goed'], v['van'], n['goed'], n['van'], db.get('open', '?'), db.get('opgegeven', '?')))
 except Exception: uit.append('- nog geen les sinds het meldkanaal er is')
 uit += ['', '## Laatste fout', '- ' + (laatste(r'(?i)mislukt|lukte niet|startte niet|kwam niet|fout|faalde|weigert|time-?out') or 'geen')]
+uit += ['', '## Laatste regels over de rollen']   # 678/141: wat de waakhonden en de beheerder deden (zonder namen of adressen)
+rr0 = [schoon(r) for r in log if re.search(r'(Brein|Controle|Verdeler|Bibliothecaris|Beheerder)\b', r)][-5:]
+uit += ['- ' + r for r in rr0] if rr0 else ['- geen']
 uit += ['', '## Laatste start van het brein']   # 678/138b: waarom een start (ook op een opvolger) niet opkwam
 try:
     bs = json.load(open(os.path.join(REK, 'brein-stand.json')))
