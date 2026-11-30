@@ -46,6 +46,10 @@ Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, z
    KLAAR (live op Pages): de overname kiest alleen nog een opvolger waar JARVIS op staat (zonder JARVIS geen llama-server), en de start zegt
    eerlijk "antwoordt niet op adb" als dat de oorzaak is. Verdeler en bibliothecaris antwoordden om 01:19 ook niet; de volgende status.md zegt
    waarom.
+4f. **Nagekeken om 02:57.** Een opvolger van de controle had wel JARVIS, maar een oude zonder llama-server; en de nakijkronde deed niets toen het
+   brein geen bruikbaar antwoord gaf. KLAAR (live op Pages): zo'n opvolger wordt overgeslagen (met de reden), en bij de herstelknoppen van het rek
+   beslist dan de vaste regel. **Voor de eigenaar:** om 02:31 meldde de waakhond dat een rektelefoon fysiek bekeken moet worden (draadloze adb staat
+   uit na een herstart; een keer ontgrendelen of de kabel erin).
 5. **De overname-proef op het rek** (de echte tijden in status.md). VOLGENDE: draait vanzelf op een rustig moment nu de reparatie van punt 2 live staat; Claude leest de tijden uit status.md en zet ze hier.
 6. **Daarna de rest van de te-doe-lijst** hieronder, in volgorde.
 
