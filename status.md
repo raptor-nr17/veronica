@@ -1,16 +1,16 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 16:23 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 16:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja
+- brein: nee
 - controle: nee
-- verdeler: nee
-- bibliothecaris: nee
+- verdeler: ja
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit)
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
@@ -30,8 +30,8 @@ Gemaakt 30-11-2026 16:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 08:43 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.04) | eerste woord 84.3 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.55; klok grote kern 
 - 30-11 15:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 86.0 s (1493 tokens gelezen) | belasting 14.94; klok grote ke
-- opwarmen: 30-11 16:18 | 397 tokens gelezen in 15.3 s (bewaard in 0.1 s)
 - opwarmen: 30-11 16:23 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.1 s)
+- opwarmen: 30-11 16:30 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -40,11 +40,11 @@ Gemaakt 30-11-2026 16:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:25:20 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 
 ## Laatste regels over de rollen
-- 15:50:09 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
-- 16:00:58 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 16:02:06 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 - 16:13:05 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 - 16:13:35 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 16:24:47 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 16:25:50 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 
 ## Laatste start van het brein
 - 30-11 15:20, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -63,8 +63,8 @@ Gemaakt 30-11-2026 16:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en er is geen aanduiding dat een andere opdracht eerst moet worden uit
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 16:18
-- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 16:29
+- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - 30-11 15:17:35 | de opvolger van controle laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor controle slaan we hem 6 uur over.
 - 30-11 15:41:09 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 15:41:09 | controle is 24861 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -73,5 +73,5 @@ Gemaakt 30-11-2026 16:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 16:19:23 Nieuwe versie vanzelf geladen; venv nagelopen, ARTEMIS start binnen een minuut weer als hij aan stond.
+- de zelfstandigheidsproef
+- laatste regel in het logboek: Overgeslagen: <adres> (Tailscale-meettunnel, adb-shell bezig) -- geen STOP, tunnel blijft staan.
