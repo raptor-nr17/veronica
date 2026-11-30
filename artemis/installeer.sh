@@ -9390,6 +9390,9 @@ brein_start_kern() {
   [ -z "${BREIN_ROLNAAM:-}" ] && { timeout 10 "$ADB" -s "$s" shell cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1 || true; }
   # 1. llama-server uit JARVIS (statisch) naar /data/local/tmp kopieren -- daar mag de shell hem uitvoeren
   lib="$("$ADB" -s "$s" shell pm path "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | sed -n 's#^package:\(.*\)/base\.apk$#\1#p' | head -1)"
+  if [ -z "$lib" ] && ! "$ADB" -s "$s" shell echo ok 2>/dev/null | tr -d '\r' | grep -qx ok; then   # 678/138g: geen antwoord is niet hetzelfde als geen JARVIS
+    zeg "  de telefoon antwoordt nu niet op adb."; brein_stand fout "De telefoon antwoordt nu niet op adb (verbinding weg of telefoon slaapt)." "$s" "" "$mem"; return 0
+  fi
   [ -n "$lib" ] || { zeg "  JARVIS staat niet op deze telefoon."; brein_stand fout "JARVIS staat niet op de brein-telefoon." "$s" "" "$mem"; return 0; }
   bin="$BREIN_MAP_TEL/llama-server"
   zeg "  llama-server: $(brein_binaire_zet "$s")"   # 678: de dotprod-versie als de telefoon het kan, anders de basis
@@ -12535,6 +12538,15 @@ ov_laadt() {   # $1 rol, $2 sinds (epoch van de overname)
   map="/data/local/tmp/$rol"
   "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $map ] && echo ja; done; true" 2>/dev/null | tr -d '\r' | grep -q ja
 }
+# 678/138g (status 30 nov: "de opvolger van controle kwam niet op: JARVIS staat niet op de brein-telefoon"): een rol draait op de llama-server
+# uit JARVIS. Een opvolger zonder JARVIS (of die op dat moment niet op adb antwoordt) kan de rol dus niet dragen -- niet kiezen.
+ov_kan_rol() { "$ADB" -s "$1" shell pm path "${JARVIS_PKG:-}" 2>/dev/null | tr -d '\r' | grep -q '^package:'; }
+ov_kan_reden() { if "$ADB" -s "$1" shell echo ok 2>/dev/null | tr -d '\r' | grep -qx ok; then printf 'JARVIS staat niet op die telefoon'; else printf 'die telefoon antwoordt nu niet op adb'; fi; }
+ov_log_uur() {   # $1 sleutel, $2 zin: hoogstens eens per uur in het overname-logboek
+  local f="$OVERNAME_MAP/uur.$1" t nu; nu="$(date +%s)"; t="$(ov_lees "$f")"
+  [ $((nu - ${t:-0})) -ge 3600 ] || return 0
+  printf '%s\n' "$nu" >"$f"; ov_log "$2"
+}
 ov_start_loopt() {   # $1 rol: loopt de start van die rol nog (het slot van de rolstart, of het merkteken van brein_start), hoogstens 40 min oud
   local m; m="$(ov_map "$1")"; [ -n "$m" ] || return 1
   [ -n "$(find "$m/brein-rol.lock" "$m/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ]
@@ -12644,6 +12656,7 @@ ov_tik_rol() {   # $1 rol
     [ -f "$OVERNAME_MAP/proef-uit.$rol.$id" ] && continue
     if [ -f "$OVERNAME_MAP/pauze.$id" ] && [ "$(ov_rang "$(ov_lees "$OVERNAME_MAP/pauze.$id")")" -le "$(ov_rang "$rol")" ]; then continue; fi   # neemt al iets belangrijkers waar
     s="$(brein_adb "$id")"; [ -n "$s" ] && ! is_f8 "$s" || continue
+    ov_kan_rol "$s" || { ov_log_uur "$rol.kan.$id" "opvolger voor $rol overgeslagen: $(ov_kan_reden "$s")"; continue; }   # 678/138g
     kand="$id"; break
   done
   if [ -z "$kand" ]; then
