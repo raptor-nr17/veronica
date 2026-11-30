@@ -94,7 +94,9 @@ L7. **Een rol die zwijgt terwijl de telefoon er is.** Status 09:32: het brein zw
    telefoon / vastgelopen) en de laatste regels van de log van de herstart. Status 14:27 gaf de oorzaak: de opvolger van de controle kwam om 03:25 nooit op
    maar hield elf uur de pauze vast (de verdeler weigerde, het brein bleef op een achtergebleven pauze staan). KLAAR (live): een dode opvolger
    zonder alternatief laat de rol los (zes uur overgeslagen), en achtergebleven pauzes en proef-merktekens ruimen zich elke ronde op.
-   VOLGENDE: nakijken of brein en verdeler nu terugkomen.
+   GEMETEN 16:12: WERKT. Om 15:17 liet de dode opvolger de controle los; het brein draait weer sinds 15:20 en de verdeler antwoordt
+   weer; niveau vol. De controle blijft weg: zijn eigen telefoon is niet bereikbaar en heeft een te oude JARVIS (geen llama-server) --
+   dat lost de nieuwe JARVIS op (zie bovenaan).
 
 ## Wachtrij (vanaf 29 nov, avond) -- Claude werkt deze af, de ene na de andere
 
