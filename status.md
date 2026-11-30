@@ -1,11 +1,11 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 15:14 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 15:25 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee
+- brein: ja
 - controle: nee
-- verdeler: nee
+- verdeler: ja
 - bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
@@ -14,7 +14,7 @@ Gemaakt 30-11-2026 15:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
-- 1545 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 30-11 03:07)
+- 1394 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 30-11 15:23)
 
 ## Leesproef
 - 02:49:25 Leesproef: met alle kernen kwam er geen meting; niet gekozen.
@@ -30,8 +30,8 @@ Gemaakt 30-11-2026 15:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 08:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock | lezen 17.6 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 84.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 
 - 30-11 08:43 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.04) | eerste woord 84.3 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.55; klok grote kern 
-- opwarmen: 30-11 08:47 | 395 tokens gelezen in 15.6 s (bewaard in 0.1 s)
 - opwarmen: 30-11 08:53 | 1 tokens gelezen in 0.2 s
+- opwarmen: 30-11 15:22 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 18.6 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -40,14 +40,14 @@ Gemaakt 30-11-2026 15:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:25:20 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 
 ## Laatste regels over de rollen
-- 14:43:11 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
-- 14:43:12 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 14:55:34 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
 - 14:55:34 Beheerder: brein antwoordt al 37 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 14:55:34 Beheerder: verdeler antwoordt al 37 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 15:23:58 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 15:25:18 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 
 ## Laatste start van het brein
-- 30-11 07:25, klaar: Het brein draait op een telefoon (vanzelf herstart).
+- 30-11 15:20, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 12:09:04   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 30-11 14:55): Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
 - herstart controle (log van 30-11 03:26):   gekozen: ggml-org/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, 806 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server:  |   deze JARVIS heeft geen llama-server (libllamaserver.so); werk JARVIS bij.
@@ -63,18 +63,16 @@ Gemaakt 30-11-2026 15:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 15:11
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
-- controle wordt waargenomen door een opvolger, sinds 30-11 03:25
-  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 15:22
+- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 30-11 15:08:03 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
-- 30-11 15:08:04 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 15:08:04 | brein is 22319 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 30-11 15:17:31 | een achtergebleven merkteken van de overname-proef opgeruimd (er loopt geen proef).
+- 30-11 15:17:35 | de opvolger van controle laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor controle slaan we hem 6 uur over.
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 15:10:06 Klaarzetten nagemeten -- <toestel>: recht voor 5555 na herstart ja | 5555 ja (<adres>) | wifi ja, met internet (<adres>) | Tailscale <adres> | JARVIS draait
+- laatste regel in het logboek: 15:25:18 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
