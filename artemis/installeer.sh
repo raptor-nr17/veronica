@@ -12630,7 +12630,21 @@ ov_poort() { case "$1" in brein) printf '%s' "$BREIN_POORT_LOK" ;; controle) pri
 ov_rang() { case "$1" in brein) echo 1 ;; controle) echo 2 ;; verdeler) echo 3 ;; bibliothecaris) echo 4 ;; *) echo 9 ;; esac; }
 ov_lees() { head -1 "$1" 2>/dev/null | tr -d '\r\n '; }
 ov_weg() { local f; for f in "$@"; do rm -f "${OVERNAME_MAP:?}/${f:?}"; done; }   # alleen bestanden IN de overname-map
-ov_gezond() { curl -fsS -m 6 "http://127.0.0.1:$(ov_poort "$1")/health" 2>/dev/null | grep -q '"ok"'; }
+# 678/140 (30 nov, status.md: niveau "regels" terwijl "Welke rollen antwoorden" brein ja zei): de rollenlijst (python) leest het hele antwoord
+# en zoekt 'ok'; hier stond `curl | grep -q '"ok"'` onder `set -o pipefail` -- grep stopt bij de eerste treffer, en een curl die dan nog schrijft
+# laat de hele pijp mislukken. Nu dezelfde vraag als de rollenlijst: eerst het hele antwoord, dan zoeken; via Tailscale een tweede poging. De
+# reden van een "nee" wordt bewaard (alleen een korte, vaste zin) zodat status.md kan zeggen waarom.
+ov_gezond() {
+  local h p i c; p="$(ov_poort "$1")"; [ -n "$p" ] || return 1
+  for i in 1 2; do
+    h="$(curl -sS -m 8 -w '\n%{http_code}' "http://127.0.0.1:$p/health" 2>/dev/null)" || h=""
+    c="${h##*$'\n'}"; [ "$c" = "$h" ] && c=200   # zonder codregel (alleen in een test) telt het antwoord zelf
+    case "${h%$'\n'*}" in *ok*) [ "$c" = 200 ] && { ov_weg "$1.health"; return 0; } ;; esac
+  done
+  if [ -z "$h" ]; then printf '%s\n' "geen antwoord op de eigen poort binnen 8 s" >"$OVERNAME_MAP/$1.health" 2>/dev/null
+  else printf 'antwoord zonder ok (http %s)\n' "$(printf '%s' "${h##*$'\n'}" | tr -cd '0-9')" >"$OVERNAME_MAP/$1.health" 2>/dev/null; fi
+  return 1
+}
 ov_eigen() { local a="$OVERNAME_MAP/$1.actief"; if [ -s "$a" ]; then sed -n 1p "$a" | tr -d '\r\n '; else ov_lees "$(ov_map "$1")/brein-vast"; fi; }
 ov_nu_tel() { ov_lees "$(ov_map "$1")/brein-vast"; }   # wie de rol NU draagt (de eigen telefoon, of de waarnemer)
 # een rol op deze telefoon ligt stil omdat de telefoon een HOGERE rol waarneemt (of omdat de overname-proef hem uit zette)
@@ -12831,7 +12845,7 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
     # 678/138i: ook een rol die niet antwoordt en NIET waargenomen wordt krijgt zijn reden (dan is de eigen telefoon die van de rol zelf)
     if [ -s "$OVERNAME_MAP/$r.actief" ]; then e="$(sed -n 1p "$OVERNAME_MAP/$r.actief" | tr -d '\r\n ')"
     else ov_gezond "$r" && continue; e="$(ov_nu_tel "$r")"; [ -n "$e" ] || continue; fi
-    diag="$diag$r	$(ov_gezond "$r" && echo ja || echo nee)	$([ -n "$(brein_adb "$e")" ] && echo ja || echo nee)	$(ov_waarom "$r" | tr '\t\n' '  ')
+    diag="$diag$r	$(ov_gezond "$r" && echo ja || echo nee)	$([ -n "$(brein_adb "$e")" ] && echo ja || echo nee)	$(ov_waarom "$r" | tr '\t\n' '  ')	$(head -1 "$OVERNAME_MAP/$r.health" 2>/dev/null | tr '\t' ' ')
 "
   done
   NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" python3 -I - <<'PY' 2>/dev/null
@@ -12845,6 +12859,7 @@ for x in (os.environ.get('DIAG') or '').splitlines():   # 678/138f: per waargeno
     d0 = x.split('\t')
     if len(d0) >= 4 and d0[0] in rollen:
         rollen[d0[0]].update({'antwoordt': d0[1] == 'ja', 'eigen_bereikbaar': d0[2] == 'ja', 'reden': d0[3][:200]})
+        if len(d0) >= 5 and d0[4].strip(): rollen[d0[0]]['poort'] = d0[4].strip()[:80]   # 678/140: waarom de eigen poort nee zei
 d = {'niveau': os.environ['NIV'], 'zin': os.environ['ZIN'], 't': int(time.time() * 1000), 'rollen': rollen}
 open(os.path.join(om, 'niveau.json.t'), 'w').write(json.dumps(d)); os.replace(os.path.join(om, 'niveau.json.t'), os.path.join(om, 'niveau.json'))
 PY
@@ -13001,6 +13016,7 @@ def schoon(t):
     t = re.sub(r'\b[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}\b', '<adres>', t)
     t = re.sub(r'\b[0-9a-fA-F]{16,}\b', '<code>', t)
     t = re.sub(r'\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{8,}\b', '<toestel>', t)
+    t = re.sub(r'\b[A-Z]{2,4}-[A-Z]{0,2}\d{2,5}[A-Z0-9]{0,4}\b', '<toestel>', t)   # 678/140: een modelcode met een streepje (twee hoofdletters, streepje, cijfers)
     t = re.sub(r'\b\d{6}\b', '<code>', t)
     t = re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '<adres>', t)
     return t.replace('\r', '')[:300]
@@ -13095,7 +13111,7 @@ try:
     uit.append('- niveau: %s (%s) -- gemeten %s%s' % (ov.get('niveau', '?'), schoon(ov.get('zin', '')), time.strftime('%d-%m %H:%M', time.localtime((ov.get('t') or 0) / 1000.0)), '; VEROUDERD: de overname-ronde kwam er niet aan toe' if oud else ''))
     for r, v in sorted((ov.get('rollen') or {}).items()):
         if (v or {}).get('stand') != 'waargenomen' and 'antwoordt' in v:   # 678/138i: een rol die niet antwoordt op zijn eigen telefoon
-            uit.append('- %s antwoordt niet op de eigen telefoon; telefoon bereikbaar: %s; laatste start: %s' % (r, 'ja' if v.get('eigen_bereikbaar') else 'nee', schoon(v.get('reden', ''))[:200]))
+            uit.append('- %s antwoordt niet op de eigen telefoon; telefoon bereikbaar: %s; laatste start: %s%s' % (r, 'ja' if v.get('eigen_bereikbaar') else 'nee', schoon(v.get('reden', ''))[:200], ('; poort: ' + schoon(v['poort'])) if v.get('poort') else ''))
         if (v or {}).get('stand') == 'waargenomen':
             uit.append('- %s wordt waargenomen door een opvolger, sinds %s' % (r, time.strftime('%d-%m %H:%M', time.localtime(int(v.get('sinds') or 0)))))
             if 'antwoordt' in v:   # 678/138f
