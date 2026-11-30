@@ -12909,6 +12909,39 @@ ov_stop_op() {   # $1 adb-serie, $2 de map op de telefoon die moet blijven (leeg
   if [ -n "$alleen" ]; then "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $alleen ] && kill \$p; done; true" >/dev/null 2>&1 || true
   else "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $blijf ] || kill \$p; done; true" >/dev/null 2>&1 || true; fi
 }
+# 678/142d (status 30 nov, 14:27: de opvolger van controle kwam om 03:25 nooit op, maar hield ELF UUR de pauze op zijn eigen telefoon -- de
+# verdeler weigerde daar ("dat is de controle-telefoon"), en het brein stond stil op een achtergebleven pauze). Drie regels:
+# - een opvolger die niet antwoordt terwijl er geen ander is, laat de rol LOS: zijn eigen rol mag weer (beter een werkende verdeler dan een
+#   dode invaller voor de controle), en die telefoon wordt OVERNAME_MISLUKT_S niet opnieuw voor die rol gekozen (anders: overnemen, stilvallen,
+#   loslaten, en weer van voren af aan -- elke keer zijn eigen rol kwijt);
+# - een pauze die bij geen lopende overname meer hoort, wordt opgeruimd;
+# - een merkteken van de overname-proef telt alleen zolang die proef echt loopt.
+OVERNAME_MISLUKT_S="${OVERNAME_MISLUKT_S:-21600}"
+ov_mislukt_zet() { printf '%s\n' "$(date +%s)" >"$OVERNAME_MAP/mislukt.$1.$2" 2>/dev/null; }
+ov_mislukt() { local t; t="$(ov_lees "$OVERNAME_MAP/mislukt.$1.$2")"; [ -n "$t" ] && [ $(( $(date +%s) - t )) -lt "$OVERNAME_MISLUKT_S" ]; }
+ov_laat_los() {   # $1 rol, $2 reden: de waarnemer laat de rol los; de rol staat weer op zijn eigen telefoon (die nog weg kan zijn)
+  local rol="$1" map eigen waar s; map="$(ov_map "$rol")"; waar="$(ov_nu_tel "$rol")"
+  eigen="$(sed -n 1p "$OVERNAME_MAP/$rol.actief" 2>/dev/null | tr -d '\r\n ')"
+  s="$(brein_adb "$waar")"; [ -n "$s" ] && ! is_f8 "$s" && ov_stop_op "$s" "" "/data/local/tmp/$rol"
+  [ -n "$eigen" ] && printf '%s\n' "$eigen" >"$map/brein-vast"
+  ov_weg "$rol.actief" "$rol.terug" "$rol.gezien" "$rol.laad"
+  [ -n "$waar" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$waar")" = "$rol" ] && ov_ontpauzeer "$waar" "$rol"
+  [ "$rol" = brein ] && [ -f "$OVERNAME_MAP/brein-tid.bewaar" ] && mv -f "$OVERNAME_MAP/brein-tid.bewaar" "$REK_MAP/brein-tid"
+  ov_log "de opvolger van $rol laat de rol los: $2. Zijn eigen rol mag weer; voor $rol slaan we hem $((OVERNAME_MISLUKT_S / 3600)) uur over."
+}
+ov_pauze_schoon() {
+  local f id r
+  for f in "$OVERNAME_MAP"/pauze.*; do
+    [ -f "$f" ] || continue; id="${f##*/pauze.}"; r="$(ov_lees "$f")"
+    [ -s "$OVERNAME_MAP/$r.actief" ] && [ "$(ov_nu_tel "$r")" = "$id" ] && continue
+    ov_weg "pauze.$id"; ov_log "een achtergebleven pauze opgeruimd (de overname van $r loopt niet meer); de eigen rol van die telefoon mag weer."
+  done
+  slot_levend "$REK_MAP/overname-proef.lock" && return 0
+  for f in "$OVERNAME_MAP"/proef-uit.*; do
+    [ -f "$f" ] || continue; ov_weg "${f##*/}"; ov_log "een achtergebleven merkteken van de overname-proef opgeruimd (er loopt geen proef)."
+  done
+  return 0
+}
 ov_start() { ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" "$1-rol" </dev/null >>"$REK_MAP/console-$1-rol.log" 2>&1 & ) 2>/dev/null; }
 ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was (s)
   local rol="$1" nieuw="$2" weg="$3" map eigen s nu oud
@@ -12979,16 +13012,20 @@ ov_tik_rol() {   # $1 rol
   for id in $(ov_volgorde "$rol"); do
     { [ "$id" = "$eigen" ] || [ "$id" = "$waar" ]; } && continue
     [ -f "$OVERNAME_MAP/proef-uit.$rol.$id" ] && continue
+    ov_mislukt "$rol" "$id" && continue   # 678/142d
     if [ -f "$OVERNAME_MAP/pauze.$id" ] && [ "$(ov_rang "$(ov_lees "$OVERNAME_MAP/pauze.$id")")" -le "$(ov_rang "$rol")" ]; then continue; fi   # neemt al iets belangrijkers waar
     s="$(brein_adb "$id")"; [ -n "$s" ] && ! is_f8 "$s" || continue
     ov_kan_rol "$s" "$rol" || { ov_log_uur "$rol.kan.$id" "opvolger voor $rol overgeslagen: $(ov_kan_reden "$s")"; continue; }   # 678/138g
     kand="$id"; break
   done
+  if [ -z "$kand" ] && [ -s "$a" ] && [ -n "$waar" ] && [ "$waar" != "$eigen" ]; then   # 678/142d
+    ov_mislukt_zet "$rol" "$waar"; ov_laat_los "$rol" "hij antwoordt niet, en er is geen andere opvolger"; return 0
+  fi
   if [ -z "$kand" ]; then
     t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op."; por_voorstel "$rol is weg en geen opvolger is bereikbaar"; }
     return 0
   fi
-  [ -s "$a" ] && ov_log "de opvolger van $rol kwam niet op: $(ov_waarom "$rol")"   # 678/138b
+  [ -s "$a" ] && { ov_log "de opvolger van $rol kwam niet op: $(ov_waarom "$rol")"; [ -n "$waar" ] && ov_mislukt_zet "$rol" "$waar"; }   # 678/138b, 142d
   ov_neem "$rol" "$kand" "$((nu - w))"
 }
 ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, regels)
@@ -13046,6 +13083,7 @@ overname_tik() {
   if [ -f "$REK_MAP/surf-aan" ]; then : >"$OVERNAME_MAP/kaart.leeg"; OV_KAART="$OVERNAME_MAP/kaart.leeg" ov_niveau >/dev/null; return 0; fi   # 678/139: ook in de surfstand een vers niveau (alleen /health)
   slot_neem "$OVERNAME_MAP/tik.lock" || return 0   # nooit twee tikken tegelijk (de console-lus en de proef)
   OV_KAART="$OVERNAME_MAP/tik.lock/kaart"; ov_kaart_maak "$OV_KAART"; export OV_KAART
+  ov_pauze_schoon   # 678/142d
   ov_niveau >/dev/null   # 678/139: EERST het niveau (goedkoop), zodat een trage rol het nooit kan tegenhouden
   for rol in $OVERNAME_ROLLEN; do ov_tik_rol "$rol"; done
   ov_niveau >/dev/null
