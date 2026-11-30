@@ -11,7 +11,8 @@ de timing van een testserver onder volle belasting en raken deze wijziging niet.
 - **30 nov, avond: de controle-telefoon aan de kabel (678/145).** Oorzaak gevonden in ARTEMIS: die zocht de llama-server alleen in de
   uitgepakte bibliotheekmap van JARVIS, en zette dezelfde versie nooit opnieuw op. Nu haalt ARTEMIS de server ook uit de apk zelf, zet aan
   de kabel dezelfde JARVIS opnieuw op (de versie van de andere rektelefoons, zonder nieuwe bouw), en loopt het klaarzetten de telefoon
-  opnieuw na (5555, batterij onbeperkt, Tailscale). Live op Pages om ~19:25 (testreeks 572 van 572 groen). UITKOMST: volgt hieronder.
+  opnieuw na (5555, batterij onbeperkt, Tailscale). Live op Pages om ~19:00 (testreeks 572 van 572 groen). UITKOMST 19:17:
+  de controle antwoordt weer; alle vier rollen draaien (brein, controle, verdeler, bibliothecaris), niveau vol.
 
 "Ik wil blijvende oplossingen voor goed aanspreekbare telefoons die niet iedere keer verbindingsproblemen hebben." Na een herstart,
 wifi-wissel of stroomuitval doet het rek zelf weer mee; niemand pakt een kabel.
@@ -94,7 +95,9 @@ L3. **Het brein kiest zelf de volgende klus uit werk.md en kijkt de stand na.** 
 L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per taak beantwoord en eens met de vaste regel over de laatste 20 keer;
    boven 90% van beide geldt de keuze van het brein. Eerste meting (30 nov, 07:27): de stand nakijken 1 van 1 beantwoord en eens; de volgende klus kiezen 1 keer, geen antwoord (het brein brak de verbinding af); porren nog niet nodig geweest. Stand 09:32: porren 2 keer gevraagd, 0 beantwoord; klus kiezen 1 keer, 0 beantwoord; stand nakijken 2 keer, 1 beantwoord en eens. Het brein brak steeds de verbinding af en zweeg vanaf ongeveer 08:56 helemaal -- dus nog niets over te dragen; eerst moet het brein blijven draaien (L7). VOLGENDE: na een dag de getallen uit status.md hier zetten. Stand 30 nov 17:09: porren 16 keer, 6% beantwoord en eens; klus kiezen 4 keer, 25%; stand nakijken 10 keer, 40%. Nog
    niets overgedragen: het brein geeft te vaak geen antwoord (de vraag loopt tegen de tijdslimiet van 90 s bij 5 tok/s en een lange vraag).
-   De vaste regel geldt overal. Volgende stap hier: de vragen korter maken zodat het brein binnen de tijd antwoordt.
+   De vaste regel geldt overal. Volgende stap hier: de vragen korter maken zodat het brein binnen de tijd antwoordt. Stand 30 nov 19:17 (na 150 s in plaats van 90 s): porren 17 keer, 11% beantwoord en eens;
+   klus kiezen 6 keer, 50% beantwoord, 33% eens; stand nakijken 13 keer, 53% beantwoord, 38% eens. Het brein antwoordt vaker; porren blijft
+   achter.
 L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (live op Pages): de gezondheidsvraag van de overname leest nu het hele antwoord, zoals de rollenlijst, met een tweede poging en de reden in status.md. Ook een modelcode die nog in status.md stond wordt nu weggefilterd.
 L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
    status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
