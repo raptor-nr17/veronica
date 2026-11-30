@@ -199,6 +199,8 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
 - **JARVIS 1.9.105 (de 5555-controle) is NIET gebouwd**: de bouw startte niet (de Actions-minuten van november zijn op). Op Pages blijft
   daarom 1.9.103 de vrijgegeven versie, anders zou ARTEMIS de proefbouw 1.9.104 op alle rektelefoons zetten. Herinnering staat op 1 december,
   00:40: dan de bouw opnieuw, en pas als die gelukt is de vrijgave op Pages.
+  Stand 1 dec 00:45: de werktak bijgewerkt (nu met papierhandel en rol-in-JARVIS erbij) en de bouw gestart, maar GitHub weigerde nog
+  ("Actions budget"). Het tegoed gaat om 01:00 terug; om 01:20 start ik hem opnieuw. Pages blijft tot dan op 1.9.103.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
