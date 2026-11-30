@@ -24,10 +24,14 @@ T3. **Rekenkern KLAAR en getoetst (12:50)**: trader-kern.js speelt over dezelfde
    bijstellen alleen uit een vaste lijst; noodrem bij -30% die alleen de eigenaar opheft. Nu: JARVIS laat de kern elk uur draaien.
    **Bot 1: de trading bot** (trend, laag risico) en **bot 2: de gridbot** (met trendfilter, zoals het dossier aanraadt), EEN rekenkern
    voor test en live, zodat de test precies de code toetst die straks draait.
-T4. **Draaien op de rektelefoons**: in JARVIS (de telefoons hebben geen Python). Dat vraagt een nieuwe APK; de Actions-minuten zijn er
-   weer vanaf 1 december.
-T5. **De lokale AI stuurt**: starten, stoppen, bewaken en bijstellen (binnen vaste grenzen; regels in code hebben het laatste woord),
-   ook zonder Claude en zonder internet (zonder internet: geen prijzen, dan staat de bot eerlijk stil).
+T4. **Draaien op de rektelefoons**: GEBOUWD en getoetst (30 nov, middag). In JARVIS: de live-laag haalt alleen de openbare
+   OKX-koersen (geen sleutel, geen order), elk afgesloten uur een stap, stand op de telefoon, en een klein trader-blok in de hartslag.
+   Op EEN rektelefoon, nooit de dagelijkse telefoon. Getoetst over dertig dagen echte geschiedenis met een nagemaakte OKX. Wacht nog op:
+   de volle testreeks, en de nieuwe APK (Actions-minuten vanaf 1 december).
+T5. **De lokale AI stuurt**: GEBOUWD en getoetst. ARTEMIS zet de bots op een rektelefoon en start ze, leest hun stand uit de hartslag,
+   en het brein kiest (1) de range-kandidaat die de code maakte en (2) voorzichtiger of weer normaal, met de vaste regel ernaast en
+   gemeten zoals de andere taken. Zonder Claude of de computer rekenen de bots door op de vaste regels; zonder internet staan ze stil.
+   De noodrem (30% val) zit vast in de code; alleen de eigenaar heft hem op.
 T6. **PDF met de uitkomsten.** KLAAR (zie T1).
 T7. **Luisterroute-taken naar de lokale AI** (verhalen controleren, bibliotheek vullen), na T1-T6.
 
