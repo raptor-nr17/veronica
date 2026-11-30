@@ -22,7 +22,7 @@ L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per ta
 L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (live op Pages): de gezondheidsvraag van de overname leest nu het hele antwoord, zoals de rollenlijst, met een tweede poging en de reden in status.md. Ook een modelcode die nog in status.md stond wordt nu weggefilterd.
 L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
    status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
-L7. **Een rol die zwijgt terwijl de telefoon er is.** Status 09:32: het brein zweeg sinds 08:56, telefoon bereikbaar, laatste start 07:25, en geen opvolger met een llama-server. De nakijkronde had daar geen knop voor. KLAAR (wacht op de testreeks): na twee zwijgende rondes zet de nakijkronde de rol zelf opnieuw op (hoogstens eens per half uur per rol), en status.md toont de laatste regels van de waakhonden.
+L7. **Een rol die zwijgt terwijl de telefoon er is.** Status 09:32: het brein zweeg sinds 08:56, telefoon bereikbaar, laatste start 07:25, en geen opvolger met een llama-server. De nakijkronde had daar geen knop voor. KLAAR (live op Pages): na twee zwijgende rondes zet de nakijkronde de rol zelf opnieuw op (hoogstens eens per half uur per rol), en status.md toont de laatste regels van de waakhonden.
 
 ## Wachtrij (vanaf 29 nov, avond) -- Claude werkt deze af, de ene na de andere
 
