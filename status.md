@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 03:06 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -28,10 +28,10 @@ Gemaakt 30-11-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 02:48 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.0 tok/s (1495 tokens) | schrijven 4.80 tok/s (middelste van 3, spreiding 0.03) | eerste woord 83.0 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 16.02; klok grote kern 
 - 30-11 02:49 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --lees-alle | meting mislukt (RemoteDisconnected)
-- opwarmen: 30-11 02:44 | 397 tokens gelezen in 15.4 s
+- 30-11 02:59 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 14.8 tok/s (1495 tokens) | schrijven 4.13 tok/s (middelste van 3, spreiding 0.61) | eerste woord 100.8 s, met cache 0.2 s | nieuwe vraag 2.9 s (24 tokens gelezen) | belasting 20.57; klok grote kern 1
 - opwarmen: 30-11 02:51 | 395 tokens gelezen in 29.6 s (bewaard in 0.5 s)
+- opwarmen: 30-11 03:00 | 395 tokens gelezen in 20.2 s (bewaard in 0.2 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,7 +46,7 @@ Gemaakt 30-11-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Overname en niveau van slimheid
 - niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
 - controle wordt waargenomen door een opvolger, sinds 30-11 02:12
-  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: De telefoon antwoordt nu niet op adb (verbinding weg of telefoon slaapt).
+  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
 - 30-11 01:45:47 | controle was 364 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
 - 30-11 02:12:38 | de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 - 30-11 02:12:40 | controle was 363 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
@@ -55,5 +55,5 @@ Gemaakt 30-11-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
+- niets bijzonders (de gewone ronde)
 - laatste regel in het logboek: 02:57:01 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rek-herstel; niets gedaan.
