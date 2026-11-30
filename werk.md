@@ -50,6 +50,9 @@ Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, z
    brein geen bruikbaar antwoord gaf. KLAAR (live op Pages): zo'n opvolger wordt overgeslagen (met de reden), en bij de herstelknoppen van het rek
    beslist dan de vaste regel. **Voor de eigenaar:** om 02:31 meldde de waakhond dat een rektelefoon fysiek bekeken moet worden (draadloze adb staat
    uit na een herstart; een keer ontgrendelen of de kabel erin).
+4g. **Nagekeken om 05:41.** Controle en verdeler antwoorden nog niet; de zelfstandigheidsproef van 04:16 gaf 4 van 8 goed. KLAAR (live op Pages):
+   een telefoon zonder llama-server wordt ook niet meer als reserve klaargezet, en status.md noemt nu ook bij een rol die NIET waargenomen wordt
+   waarom hij niet antwoordt (eigen telefoon bereikbaar ja/nee, laatste start). De volgende status.md zegt dus per rol de oorzaak.
 5. **De overname-proef op het rek** (de echte tijden in status.md). VOLGENDE: draait vanzelf op een rustig moment nu de reparatie van punt 2 live staat; Claude leest de tijden uit status.md en zet ze hier.
 6. **Daarna de rest van de te-doe-lijst** hieronder, in volgorde.
 
