@@ -6,6 +6,36 @@ zodra het schrijftoken in de console staat).
 Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
 de timing van een testserver onder volle belasting en raken deze wijziging niet.
 
+## BOVENAAN: blijvend aanspreekbare telefoons (eigenaar, 30 nov 15:12)
+
+"Ik wil blijvende oplossingen voor goed aanspreekbare telefoons die niet iedere keer verbindingsproblemen hebben." Na een herstart,
+wifi-wissel of stroomuitval doet het rek zelf weer mee; niemand pakt een kabel.
+
+**Echte oorzaken per telefoon (uit de stand van vandaag):**
+- Een telefoon op slot met een code na een herstart: Android start NIETS van een app (ook JARVIS en Tailscale niet) tot de eerste
+  ontgrendeling. Geen code = het enige blijvende antwoord.
+- Poort 5555 weigert na een herstart: adb over wifi overleeft een herstart niet. Daarom gaat het rek er niet meer van afhangen.
+- Een te oude JARVIS zonder llama-server: die telefoon krijgt de nieuwe JARVIS via zijn eigen bijwerk-weg (geen kabel).
+- De modellen van de rollen draaien nu als los proces dat ARTEMIS via adb start: een herstart of een weggevallen adb = de rol weg.
+
+**Het nieuwe ontwerp (adb alleen nog voor de eerste installatie):**
+1. JARVIS draait het model van zijn rol ZELF (de meegeleverde llama-server, als tweede motor in zijn eigen dienst), onthoudt zijn rol, en
+   start hem na een herstart vanzelf weer (de dienst komt na het opstarten vanzelf op).
+2. De motor van JARVIS (poort 8081, met de rij-code) is bereikbaar over Tailscale, niet alleen over het eigen wifi.
+3. ARTEMIS praat met elke rol via JARVIS over Tailscale (het vaste 100.x-adres uit de hartslag), en geeft een rol door met een roep;
+   adb blijft alleen als terugval en voor de eerste installatie.
+4. De telefoon met de oude JARVIS werkt zichzelf bij.
+Stand: ontwerp klaar, bouw begonnen (30 nov). De telefoonkant gaat mee met de nieuwe JARVIS-bouw (Actions-minuten vanaf 1 december).
+
+**Wat de eigenaar EENMALIG per rektelefoon instelt (niet de dagelijkse telefoon):**
+1. Schermvergrendeling op Geen of Vegen (geen code). Eist een bank-app op die telefoon een code, dan heeft die telefoon na elke herstart
+   een keer de code nodig -- haal die app dan liever van de rektelefoon.
+2. Batterij op Onbeperkt voor JARVIS en voor Tailscale (Instellingen, Apps, de app, Batterij).
+3. Tailscale: Altijd-aan VPN aan (Instellingen, Netwerk, VPN, tandwieltje bij Tailscale). Laat "verbindingen zonder VPN blokkeren" uit.
+4. JARVIS mag Boven andere apps weergeven (zodat de pagina na een herstart vanzelf opengaat).
+5. Op merken met een eigen app-beheer: Autostart aan voor JARVIS en Tailscale, en beide niet in "slapende apps".
+6. Het wifi van de plek opgeslagen met automatisch verbinden, en de telefoon aan de lader.
+
 ## Trading (eigenaar, 30 nov 10:25 en 10:27) -- twee bots, papierhandel, de lokale AI stuurt
 
 Nepgeld, geen echte orders en geen sleutels tot de eigenaar het zelf zegt. Nooit op de F8. Eerst volledig testen, dan pas GitHub.
