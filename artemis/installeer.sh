@@ -10490,6 +10490,10 @@ lt_oordeel() {   # het brein kijkt de stand na: in-orde, let-op of probleem; de 
   local fe niv verw keus
   fe="$(beheer_feiten 2>/dev/null | head -30)"; niv="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("niveau",""))' "$OVERNAME_MAP/niveau.json" 2>/dev/null)"
   verw=in-orde; printf '%s\n' "$fe" | grep -qiE 'weg|stil|antwoordt niet|nieuwe telefoon' && verw=probleem
+  # 678/147 (30 nov, status 21:21: de vaste regel zei "probleem" om een telefoon die weg is zonder bekend adres, terwijl alle vier rollen
+  # antwoordden): een weggevallen telefoon BUITEN de rollen is "let op", geen probleem. Probleem blijft het als een rol niet antwoordt.
+  if [ "$verw" = probleem ] && ! printf '%s\n' "$fe" | grep -qiE 'stil|antwoordt niet|nieuwe telefoon' \
+     && ov_gezond brein && ov_gezond controle && ov_gezond verdeler && ov_gezond bibliothecaris; then verw=let-op; fi
   [ "$verw" = in-orde ] && [ -n "$niv" ] && [ "$niv" != vol ] && verw=let-op
   keus="$(lt_vraag stand "Kijk de stand van het rek na.
 Niveau van de overname: ${niv:-onbekend}
@@ -10505,6 +10509,7 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   lt_porbesluit && return 0
   lt_moet trader 1800 && trader_tik && return 0   # 678/142: alleen een ronde kwijt als er echt iets te beslissen was
   lt_moet keur 900 && keur_tik && return 0   # 678/144: een vraag over een verhaal van de audioreisgids, als er een wacht
+  lt_moet bieb 1800 && bieb_tik && return 0   # 678/147: een onderwerp voor de bibliotheek, als er een wacht
   lt_moet stand 1800 && { lt_oordeel; return 0; }
   lt_moet klus 3600 && lt_kluskeus
   return 0
@@ -10681,6 +10686,75 @@ json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)'
     return 0
   done
   return 1
+}
+# 678/147 (30 nov, eigenaar: "laat de lokale modellen ... de bibliotheek vullen, zonder Gemini en zonder kosten"). T7 STAP 2: DE
+# BIBLIOTHEEK VULLEN ZONDER IETS TE VERZINNEN. (1) Onderwerpen komen ALLEEN via het kanaal ("<nr> onderwerp", regels "- ..."), nooit van
+# het brein zelf. (2) Per onderwerp zoekt het rek via de EIGEN zoekmachine op deze computer; alleen een resultaat met een adres telt.
+# (3) De bibliothecaris maakt er EEN korte feitzin van, alleen uit die tekst. (4) De CODE keurt: elk getal en elke naam in de zin moet
+# letterlijk in de gevonden tekst staan (keur_regel 1, dezelfde regel als vraag 1 van de keurmeester); anders weg. (5) Alles is een
+# voorstel (bevestigd: null); pas na "<nr> bieb ja <id>" van een mens komt de zin met zijn adres in de kennisbank op de kaart.
+BIEB_ONDERWERP_F="$REK_MAP/bieb-onderwerpen.txt"; BIEB_F="$REK_MAP/bieb-voorstellen.json"; BIEB_GOED_F="$REK_MAP/bieb-goed.md"
+BIEB_ZOEK_URL="${BIEB_ZOEK_URL:-http://127.0.0.1:8888/search}"
+bieb_zoek() {   # $1 onderwerp -> JSON {bron, tekst} van het eerste bruikbare resultaat, of niets
+  Q="$1" U="$BIEB_ZOEK_URL" python3 -I -c '
+import os, json, urllib.request, urllib.parse
+E = os.environ
+try:
+    r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(E["U"] + "?" + urllib.parse.urlencode({"q": E["Q"], "format": "json"}), timeout=20)
+    j = json.loads(r.read(2000000))
+except Exception: raise SystemExit(1)
+for x in (j.get("results") or [])[:8]:
+    u = str(x.get("url") or ""); t = (str(x.get("title") or "") + ". " + str(x.get("content") or "")).strip()
+    if u.startswith(("http://", "https://")) and len(t) >= 80:
+        print(json.dumps({"bron": u[:300], "tekst": t[:1500]})); raise SystemExit(0)
+raise SystemExit(1)' 2>/dev/null
+}
+bieb_zin() {   # stdin: {bron, tekst}, $1 onderwerp -> EEN korte feitzin van de bibliothecaris (leeg = geen antwoord)
+  P="$(ov_poort bibliothecaris)" O="$1" python3 -I -c '
+import os, sys, json, re, urllib.request
+E = os.environ; j = json.load(sys.stdin)
+v = ("Schrijf EEN korte zin in het Nederlands (hoogstens 25 woorden) over: %s.\nGebruik ALLEEN wat in deze tekst staat; voeg niets toe, geen naam en geen getal dat er niet in staat.\nTEKST:\n%s\n\nAntwoord alleen met de zin." % (E["O"][:120], j["tekst"]))
+o = {"messages": [{"role": "user", "content": v}], "max_tokens": 80, "temperature": 0, "stream": False, "chat_template_kwargs": {"enable_thinking": False}}
+try:
+    r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request("http://127.0.0.1:%s/v1/chat/completions" % E["P"], data=json.dumps(o).encode(), headers={"Content-Type": "application/json"}), timeout=150)
+    t = re.sub(r"(?s)<think>.*?</think>", "", json.loads(r.read(500000))["choices"][0]["message"].get("content") or "")
+except Exception: raise SystemExit(1)
+t = re.sub(r"\s+", " ", t).strip().strip("\"").strip()
+if 20 <= len(t) <= 240 and "\n" not in t: print(t)' 2>/dev/null
+}
+bieb_tik() {   # EEN onderwerp per keer (lt_tik roept dit hoogstens elk half uur); 1 = niets te doen
+  [ -s "$BIEB_ONDERWERP_F" ] || return 1
+  ov_gezond bibliothecaris || return 1
+  local o z gevonden zin regel id
+  o="$(BIEB_F="$BIEB_F" python3 -I -c '
+import os, sys, json
+try: st = json.load(open(os.environ["BIEB_F"]))
+except Exception: st = {}
+gedaan = {v.get("onderwerp") for v in st.values()}
+for r in open(sys.argv[1]):
+    r = r.strip()
+    if r and r not in gedaan: print(r); break' "$BIEB_ONDERWERP_F" 2>/dev/null)"
+  [ -n "$o" ] || return 1
+  gevonden="$(bieb_zoek "$o")"
+  if [ -n "$gevonden" ]; then
+    zin="$(printf '%s' "$gevonden" | bieb_zin "$o")"
+    if [ -n "$zin" ]; then regel="$(printf '%s' "$gevonden" | Z="$zin" python3 -I -c 'import os,sys,json; j=json.load(sys.stdin); print(json.dumps({"bron": j["tekst"], "versie": os.environ["Z"]}))' | keur_regel 1)"; else regel=""; fi
+  fi
+  id="$(printf '%s' "$o" | sha256sum | cut -c1-8)"
+  BIEB_F="$BIEB_F" ID="$id" O="$o" Z="${zin:-}" G="${gevonden:-}" R="${regel:-}" python3 -I -c '
+import os, json, time
+E = os.environ; F = E["BIEB_F"]
+try: st = json.load(open(F))
+except Exception: st = {}
+g = json.loads(E["G"]) if E["G"] else {}
+if not E["G"]: uit = "niets gevonden"
+elif not E["Z"]: uit = "geen zin van de bibliothecaris"
+elif E["R"] != "ja": uit = "afgekeurd: een naam of getal staat niet in de bron"
+else: uit = "voorstel"
+st[E["ID"]] = {"onderwerp": E["O"], "t": int(time.time()), "uitkomst": uit, "zin": E["Z"] if uit == "voorstel" else "", "bron": g.get("bron", "") if uit == "voorstel" else "", "bevestigd": None}
+json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)' 2>/dev/null
+  logregel "Bibliotheek: onderwerp $id verwerkt."
+  return 0
 }
 beheer_stand() {
   F="$BEHEER_F" python3 -I - <<'PY' 2>/dev/null || printf 'nog niet gedraaid\n'
@@ -11264,6 +11338,7 @@ KENNIS
   # 678 (18 nov, punt 7): EXTRA KENNIS die via het (versleutelde) kanaal binnenkwam -- feiten over de streek en de verhalen van de eigenaar.
   # Staat alleen op deze computer en op de kaart van de Cat; nooit in dit script (dat gaat naar de openbare site).
   [ -s "$REK_MAP/kennis-extra.md" ] && grep '^- ' "$REK_MAP/kennis-extra.md" | head -400
+  [ -s "$REK_MAP/bieb-goed.md" ] && grep '^- ' "$REK_MAP/bieb-goed.md" | head -300   # 678/147: alleen zinnen die een mens goedkeurde
   return 0
 }
 # brein_kennis_zet: de kennis op de kaart van de Cat zetten (de bron van waarheid) en de spiegel op deze computer bijwerken.
@@ -13550,6 +13625,12 @@ try:
         L = v.get('laatste') or []; nb = sum(1 for x in L if x.get('b')); ne = sum(1 for x in L if x.get('e'))
         uit.append('- %s: laatste %d keer %d%% beantwoord, %d%% eens met de vaste regel -- %s' % (NAMEN[tk], len(L), 100 * nb // max(1, len(L)), 100 * ne // max(1, len(L)), 'OVERGEDRAGEN, de keuze van het brein geldt' if v.get('over') else 'nog niet overgedragen, de vaste regel geldt'))
 except Exception: uit.append('- nog niet gemeten')
+try:   # 678/147: de bibliotheek: alleen aantallen, nooit een onderwerp, zin of adres (deze tak is openbaar)
+    _bv = json.load(open(os.path.join(REK, 'bieb-voorstellen.json'))) if os.path.exists(os.path.join(REK, 'bieb-voorstellen.json')) else {}
+    if _bv:
+        _uk = [v.get('uitkomst') for v in _bv.values()]
+        uit.append('- bibliotheek vullen: %d onderwerpen gezocht, %d voorstellen (%d wachten op een mens, %d goedgekeurd), %d afgekeurd door de code, %d zonder resultaat' % (len(_bv), _uk.count('voorstel'), sum(1 for v in _bv.values() if v.get('uitkomst') == 'voorstel' and v.get('bevestigd') is None), sum(1 for v in _bv.values() if v.get('bevestigd') is True), sum(1 for u in _uk if str(u).startswith('afgekeurd')), _uk.count('niets gevonden') + _uk.count('geen zin van de bibliothecaris')))
+except Exception: pass
 try:   # 678/144: de verhalen-keuring: alleen aantallen, nooit een tekst, een naam of een reden (deze tak is openbaar)
     _kw = len([x for x in os.listdir(os.path.join(REK, 'keur-in')) if x.endswith('.json')]) if os.path.isdir(os.path.join(REK, 'keur-in')) else 0
     _kl = json.load(open(os.path.join(REK, 'keurlijst.json'))) if os.path.exists(os.path.join(REK, 'keurlijst.json')) else {}
@@ -13838,6 +13919,35 @@ if vraag.get('soort') == 'veronica':   # 678 (18 nov): een vraag langs PRECIES h
                          ''.join('\n\nOpgezochte tekst [%d] %s: %s' % (i + 1, str(b.get('titel'))[:120], str(b.get('tekst'))[:900]) for i, b in enumerate(_br[:3]))))
     except Exception as _e:
         _kanaal_antwoord('', 'het pad van Veronica gaf geen antwoord (%s)' % type(_e).__name__)
+    raise SystemExit(0)
+if vraag.get('soort') == 'onderwerp':   # 678/147: onderwerpen voor de bibliotheek -- alleen regels "- ...", als tekst bewaard, nooit uitgevoerd
+    _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'bieb-onderwerpen.txt')
+    _nieuw = [re.sub(r'[\x00-\x1f`$<>]', ' ', x.strip()[2:]).strip()[:120] for x in str(vraag.get('vraag') or '').splitlines() if x.strip().startswith('- ')][:30]
+    try: _oud = [x.strip() for x in open(_f) if x.strip()]
+    except Exception: _oud = []
+    _alles = _oud + [x for x in _nieuw if x and x not in _oud]
+    with open(_f, 'w') as fh: fh.write('\n'.join(_alles[-200:]) + ('\n' if _alles else ''))
+    _kanaal_antwoord('Bibliotheek: %d onderwerp(en) erbij (samen %d). Elk half uur zoekt het rek er een op; de zinnen zijn voorstellen tot je ze goedkeurt.' % (len(_alles) - len(_oud), len(_alles)))
+    raise SystemExit(0)
+if vraag.get('soort') == 'bieb':   # 678/147: "ja <id> ..." of "nee <id> ..." -- alleen een mens keurt een zin goed voor de kennisbank
+    import subprocess
+    _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'bieb-voorstellen.json')
+    _w = str(vraag.get('vraag') or '').split(); _ja = bool(_w) and _w[0].lower() == 'ja'; _ids = [x for x in _w[1:] if re.fullmatch(r'[0-9a-f]{8}', x)][:20]
+    try: _st = json.load(open(_f))
+    except Exception: _st = {}
+    _n = 0
+    for _id in _ids:
+        _v = _st.get(_id)
+        if not _v or _v.get('uitkomst') != 'voorstel' or _v.get('bevestigd') is not None: continue
+        _v['bevestigd'] = _ja; _n += 1
+        if _ja:
+            with open(os.path.join(_rek, 'bieb-goed.md'), 'a') as fh: fh.write('- %s (bron: %s)\n' % (re.sub(r'[\x00-\x1f`$<>]', ' ', _v['zin']), _v['bron']))
+    with open(_f + '.t', 'w') as fh: json.dump(_st, fh)
+    os.replace(_f + '.t', _f)
+    if _ja and _n:
+        try: subprocess.Popen([os.environ['AREK'], 'kennis-zet'], stdin=subprocess.DEVNULL, stdout=open(os.environ['LESLOG'], 'ab'), stderr=subprocess.STDOUT, start_new_session=True)
+        except Exception: pass
+    _kanaal_antwoord('Bibliotheek: %d zin(nen) %s.' % (_n, 'goedgekeurd en naar de kennisbank' if _ja else 'afgewezen') if _ids else '', '' if _ids else 'stuur "ja <id> ..." of "nee <id> ..."')
     raise SystemExit(0)
 if vraag.get('soort') == 'keur':   # 678/144: verhalen van de audioreisgids om te keuren -- alleen als tekst bewaard (keur-in/), nooit uitgevoerd
     _rek = os.path.dirname(os.environ['STAND']); _map = os.path.join(_rek, 'keur-in'); os.makedirs(_map, exist_ok=True); _n = 0
