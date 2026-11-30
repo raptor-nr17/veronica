@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 01:30 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 01:39 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee
+- brein: ja
 - controle: nee
 - verdeler: nee
-- bibliothecaris: ja
+- bibliothecaris: nee
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -40,20 +40,22 @@ Gemaakt 30-11-2026 01:30 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 01:13:02 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
 
 ## Laatste start van het brein
-- 30-11 01:08, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 22:44:18 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
+- 30-11 01:37, fout: Geen llama-server in deze JARVIS.
+- laatste stap bij het zoeken van de telefoon: 01:37:01 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.)
+- brein wordt waargenomen door een opvolger, sinds 30-11 01:36
+  - antwoordt nu: ja; eigen telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op SM-A546B (vanzelf herstart).
 - controle wordt waargenomen door een opvolger, sinds 29-11 23:44
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: JARVIS staat niet op de brein-telefoon.
-- 29-11 22:44:16 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
 - 29-11 23:44:00 | de opvolger van controle kwam niet op: fout: JARVIS staat niet op de brein-telefoon.
 - 29-11 23:44:02 | controle was 378 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 30-11 01:37:00 | brein was 360 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:30:20 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- laatste regel in het logboek: 01:37:00 Overname: brein was 360 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
