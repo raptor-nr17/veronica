@@ -30,7 +30,7 @@ Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, z
    de console riep het meldkanaal aan in "elke tiende ronde", maar een ronde duurt vaak drie minuten, dus kwam het elke dertig minuten. Nu
    wordt het elke ronde aangeroepen en houdt het zelf de tien minuten aan. En valt het toch stil (een lus die vastzit), dan start de waakhond
    op de Chromebook het zelf opnieuw.
-2. **De opvolger die steeds uitvalt.** TWEEDE REPARATIE LIVE (29 nov, ~21:00). De eerste reparatie werkte niet genoeg: om 19:21 en 19:40
+2. **De opvolger die steeds uitvalt.** KLAAR (na 138b tot 138i). TWEEDE REPARATIE LIVE (29 nov, ~21:00). De eerste reparatie werkte niet genoeg: om 19:21 en 19:40
    schoof de overname nog door. Vermoedelijke oorzaak: de start op een opvolger wachtte maar vier minuten op de server, en op een tragere
    telefoon laadt het model langer. Nu wacht de start daar tot twintig minuten, en de overname telt een server die nog draait of laadt als
    ladend (hoogstens 30 minuten). Schuift hij toch door, dan staat de reden in status.md (kopje "Laatste start van het brein" en het
@@ -51,7 +51,7 @@ Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, z
    was een vangnet-proxy van een oude versie (een los proces dat zijn code houdt tot ARTEMIS opnieuw start); die noemde het model "F8" en zocht
    na een wifi-wissel zelf de F8 op het netwerk. Nu gaat een oude proxy een keer opnieuw, laat de proxy een adres van de F8 nooit door (ook niet
    als Gemini op 429/503 staat), en zet "F8 terugvinden" het denkmodel niet meer op de F8.
-4c. **Het meldkanaal stond na 20:05 stil.** De bewaker op de Chromebook kende de nieuwe herstartregel nog niet (hij laadt nieuwe code pas na een
+4c. **Het meldkanaal stond na 20:05 stil.** KLAAR. De bewaker op de Chromebook kende de nieuwe herstartregel nog niet (hij laadt nieuwe code pas na een
    herstart). Nu laadt hij een nieuwe versie zelf, en vervangt de console een oude bewaker een keer. Of de Chromebook die avond uit stond, is van
    hieruit niet te zien.
 4d. **Nagekeken om 23:40.** Het meldkanaal komt weer elke tien minuten, nergens staat de F8 nog als actief model, en het brein draait sinds 22:44
