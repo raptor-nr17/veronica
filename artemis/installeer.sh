@@ -10105,6 +10105,12 @@ PY
   local terug=""
   # alleen bij GEEN antwoord (time-out of fout); een antwoord dat wel kwam maar niet deugt telt als oneens (dan niets)
   case "$actie:$reden" in "geen-antwoord:fout: "*) [ "$verw" != niets ] && { terug=1; reden="terugval: het brein antwoordde niet op tijd, de vaste regel beslist"; actie="$verw"; } ;; esac
+  # 678/138h (status 30 nov, 02:57: "het brein koos geen-antwoord, de vaste regel zegt rek-herstel; niets gedaan"): voor de herstelknoppen van het
+  # REK (veilig, met een eigen rem) beslist ook bij een onbruikbaar antwoord (leeg, geen JSON, onleesbaar) de vaste regel -- anders ligt het rek
+  # stil zodra het model wankelt. Een ANDERE geldige keuze van het model blijft "oneens = niets"; voor de oudere acties verandert er niets.
+  if [ -z "$terug" ] && { [ "$actie" = geen-antwoord ] || [ "$actie" = onleesbaar ]; }; then
+    case " meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel " in *" $verw "*) terug=1; reden="terugval: het brein gaf geen bruikbaar antwoord ($reden), de vaste regel beslist"; actie="$verw" ;; esac
+  fi
   if [ "$actie" = "$verw" ] && [ "$actie" != niets ]; then
     local dag tel; dag="$(date +%Y%m%d)"; tel="$(grep -c "^$dag $actie\$" "$REK_MAP/beheer-uitgevoerd" 2>/dev/null)"
     if [ "${tel:-0}" -lt "$(beheer_rem "$actie")" ]; then
@@ -12540,8 +12546,16 @@ ov_laadt() {   # $1 rol, $2 sinds (epoch van de overname)
 }
 # 678/138g (status 30 nov: "de opvolger van controle kwam niet op: JARVIS staat niet op de brein-telefoon"): een rol draait op de llama-server
 # uit JARVIS. Een opvolger zonder JARVIS (of die op dat moment niet op adb antwoordt) kan de rol dus niet dragen -- niet kiezen.
-ov_kan_rol() { "$ADB" -s "$1" shell pm path "${JARVIS_PKG:-}" 2>/dev/null | tr -d '\r' | grep -q '^package:'; }
-ov_kan_reden() { if "$ADB" -s "$1" shell echo ok 2>/dev/null | tr -d '\r' | grep -qx ok; then printf 'JARVIS staat niet op die telefoon'; else printf 'die telefoon antwoordt nu niet op adb'; fi; }
+# 678/138h (status 30 nov, 02:12: "Geen llama-server in deze JARVIS"): ook een OUDE JARVIS zonder llama-server kan geen rol dragen. Nodig: JARVIS
+# met libllamaserver (gewoon of dotprod), of al een llama-server in de map van die rol op de telefoon.
+ov_kan_rol() {   # $1 adb-serie, $2 rol
+  "$ADB" -s "$1" shell "d=\$(pm path ${JARVIS_PKG:-x} 2>/dev/null | sed -n 's#^package:\(.*\)/base\.apk\$#\1#p' | head -1); { [ -n \"\$d\" ] && ls \$d/lib/arm64/libllamaserver*.so >/dev/null 2>&1; } || [ -x /data/local/tmp/${2:-brein}/llama-server ] && echo ja" 2>/dev/null | tr -d '\r' | grep -qx ja
+}
+ov_kan_reden() {
+  if ! "$ADB" -s "$1" shell echo ok 2>/dev/null | tr -d '\r' | grep -qx ok; then printf 'die telefoon antwoordt nu niet op adb'
+  elif "$ADB" -s "$1" shell pm path "${JARVIS_PKG:-x}" 2>/dev/null | tr -d '\r' | grep -q '^package:'; then printf 'de JARVIS op die telefoon heeft geen llama-server (te oud)'
+  else printf 'JARVIS staat niet op die telefoon'; fi
+}
 ov_log_uur() {   # $1 sleutel, $2 zin: hoogstens eens per uur in het overname-logboek
   local f="$OVERNAME_MAP/uur.$1" t nu; nu="$(date +%s)"; t="$(ov_lees "$f")"
   [ $((nu - ${t:-0})) -ge 3600 ] || return 0
@@ -12656,7 +12670,7 @@ ov_tik_rol() {   # $1 rol
     [ -f "$OVERNAME_MAP/proef-uit.$rol.$id" ] && continue
     if [ -f "$OVERNAME_MAP/pauze.$id" ] && [ "$(ov_rang "$(ov_lees "$OVERNAME_MAP/pauze.$id")")" -le "$(ov_rang "$rol")" ]; then continue; fi   # neemt al iets belangrijkers waar
     s="$(brein_adb "$id")"; [ -n "$s" ] && ! is_f8 "$s" || continue
-    ov_kan_rol "$s" || { ov_log_uur "$rol.kan.$id" "opvolger voor $rol overgeslagen: $(ov_kan_reden "$s")"; continue; }   # 678/138g
+    ov_kan_rol "$s" "$rol" || { ov_log_uur "$rol.kan.$id" "opvolger voor $rol overgeslagen: $(ov_kan_reden "$s")"; continue; }   # 678/138g
     kand="$id"; break
   done
   if [ -z "$kand" ]; then
