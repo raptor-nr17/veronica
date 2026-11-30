@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 15:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 15:14 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -54,7 +54,7 @@ Gemaakt 30-11-2026 15:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 13 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 14 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 3 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 7 keer 14% beantwoord, 14% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: nog niet gemeten
@@ -63,18 +63,18 @@ Gemaakt 30-11-2026 15:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 15:01
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 15:11
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 30-11 14:06:12 | brein is 18607 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
-- 30-11 14:40:12 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
-- 30-11 14:40:12 | controle is 21203 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 30-11 15:08:03 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
+- 30-11 15:08:04 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
+- 30-11 15:08:04 | brein is 22319 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 14:55:34 Beheerder: verdeler antwoordt al 37 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- laatste regel in het logboek: 15:10:06 Klaarzetten nagemeten -- <toestel>: recht voor 5555 na herstart ja | 5555 ja (<adres>) | wifi ja, met internet (<adres>) | Tailscale <adres> | JARVIS draait
