@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 13:50 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 13:59 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
 - controle: nee
 - verdeler: nee
-- bibliothecaris: nee
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -40,11 +40,11 @@ Gemaakt 30-11-2026 13:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:25:20 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 
 ## Laatste regels over de rollen
-- 13:17:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 13:30:10 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
 - 13:30:10 Beheerder: brein antwoordt al 26 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 13:30:10 Beheerder: verdeler antwoordt al 26 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 13:42:24 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 13:53:52 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 13:53:54 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 30-11 07:25, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -64,7 +64,7 @@ Gemaakt 30-11-2026 13:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): controle is weg en geen opvolger is bereikbaar
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 13:45
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 13:56
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
@@ -78,4 +78,4 @@ Gemaakt 30-11-2026 13:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 13:46:46 Nieuwe versie vanzelf geladen; venv nagelopen, ARTEMIS start binnen een minuut weer als hij aan stond.
+- laatste regel in het logboek: 13:53:54 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
