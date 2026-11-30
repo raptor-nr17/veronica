@@ -77,6 +77,11 @@ T7. **Taken van de audioreisgids naar de lokale AI** (verhalen controleren, bibl
    keurmeestervragen zelf na (1 nieuwe namen of getallen, 5 te volgen bij voorlezen, 8 Friese namen precies zo); het brein krijgt ze een
    voor een, met de vaste regel ernaast, gemeten als taak "keur". Alles is advies, niets gaat vanzelf live. Verhalen gaan via het kanaal
    ("<nr> keur", JSON). VOLGENDE: een eerste set verhalen aanleveren en meten; daarna de bibliotheek vullen.
+   Stap 2 ONTWERP (30 nov, 21:30): de bibliotheek vullen zonder iets te verzinnen. (1) Onderwerpen komen uit een vaste lijst die via het
+   kanaal binnenkomt, nooit van het brein zelf. (2) Per onderwerp zoekt het rek via de eigen zoekmachine op de computer; alleen
+   resultaten met een adres. (3) De bibliothecaris maakt er EEN korte feitregel van, met het adres erbij. (4) De CODE keurt: elk getal
+   en elke naam in de regel moet letterlijk in de gevonden tekst staan (dezelfde regel als vraag 1 van de keuring), anders weg.
+   (5) Alles is een voorstel; pas na een ja van een mens komt een regel in de kennisbank op de kaart. Het openbare verslag telt alleen.
 
 **Gevonden:** beurs.py staat niet in de repo's en niet in Drive (alleen sim.py en drie.py in de onderzoeksmap). Staat hij op de
 Chromebook, dan kan ARTEMIS hem later ophalen; tot die tijd bouw ik de bots opnieuw op het onderzoek en het dossier.
