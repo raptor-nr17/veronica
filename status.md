@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 21:21 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -30,8 +30,8 @@ Gemaakt 30-11-2026 21:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 08:43 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.04) | eerste woord 84.3 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.55; klok grote kern 
 - 30-11 15:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 86.0 s (1493 tokens gelezen) | belasting 14.94; klok grote ke
-- opwarmen: 30-11 21:09 | 10 tokens gelezen in 0.7 s
 - opwarmen: 30-11 21:18 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.1 s)
+- opwarmen: 30-11 21:24 | 397 tokens gelezen in 15.6 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -40,11 +40,11 @@ Gemaakt 30-11-2026 21:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 19:52:09 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 19:14:35 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 19:40:23 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 20:19:32 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt rek-herstel; niets gedaan.
 - 20:46:30 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
 - 20:46:31 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 21:22:23 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 30-11 21:16, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -54,7 +54,7 @@ Gemaakt 30-11-2026 21:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 25% beantwoord, 10% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 20 keer 30% beantwoord, 10% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 7 keer 57% beantwoord, 42% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 15 keer 60% beantwoord, 33% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: nog niet gemeten
@@ -65,7 +65,7 @@ Gemaakt 30-11-2026 21:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 21:18
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 21:28
 - 30-11 17:47:01 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 17:47:01 | controle is 4081 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 30-11 18:05:36 | proef: - 1 telefoon weg: de eerste opvolger antwoordt na 0 s. - terug: het brein draait weer op zijn eigen telefoon na 0 s. - niveau nu: vol
@@ -78,4 +78,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:16:18 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 21:29:21 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
