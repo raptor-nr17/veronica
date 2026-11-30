@@ -25,7 +25,10 @@ wifi-wissel of stroomuitval doet het rek zelf weer mee; niemand pakt een kabel.
 3. ARTEMIS praat met elke rol via JARVIS over Tailscale (het vaste 100.x-adres uit de hartslag), en geeft een rol door met een roep;
    adb blijft alleen als terugval en voor de eerste installatie.
 4. De telefoon met de oude JARVIS werkt zichzelf bij.
-Stand: ontwerp klaar, bouw begonnen (30 nov). De telefoonkant gaat mee met de nieuwe JARVIS-bouw (Actions-minuten vanaf 1 december).
+Stand (30 nov, avond): GEBOUWD en getoetst, beide kanten. JARVIS draagt de rol zelf en onthoudt hem over een herstart; zijn servers
+laten de eigen tailnet toe (alleen over de eigen tunnel, niet het net van een provider op mobiele data); ARTEMIS geeft de rol door en praat
+via een brug over Tailscale, en de waakhond doet in die stand geen enkele adb-stap. Live zodra de nieuwe JARVIS gebouwd is (vanaf
+1 december) en op de rektelefoons staat; tot dan werkt de oude weg (adb) gewoon door.
 
 **Wat de eigenaar EENMALIG per rektelefoon instelt (niet de dagelijkse telefoon):**
 1. Schermvergrendeling op Geen of Vegen (geen code). Eist een bank-app op die telefoon een code, dan heeft die telefoon na elke herstart
