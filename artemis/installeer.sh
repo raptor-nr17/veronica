@@ -12789,12 +12789,20 @@ ov_weg() { local f; for f in "$@"; do rm -f "${OVERNAME_MAP:?}/${f:?}"; done; } 
 # reden van een "nee" wordt bewaard (alleen een korte, vaste zin) zodat status.md kan zeggen waarom.
 ov_gezond() {
   local h p i c; p="$(ov_poort "$1")"; [ -n "$p" ] || return 1
+  local x=0
   for i in 1 2; do
-    h="$(curl -sS -m 8 -w '\n%{http_code}' "http://127.0.0.1:$p/health" 2>/dev/null)" || h=""
+    x=0; h="$(curl -sS -m 8 -w '\n%{http_code}' "http://127.0.0.1:$p/health" 2>/dev/null)" || { x=$?; h=""; }
     c="${h##*$'\n'}"; [ "$c" = "$h" ] && c=200   # zonder codregel (alleen in een test) telt het antwoord zelf
     case "${h%$'\n'*}" in *ok*) [ "$c" = 200 ] && { ov_weg "$1.health"; return 0; } ;; esac
   done
-  if [ -z "$h" ]; then printf '%s\n' "geen antwoord op de eigen poort binnen 8 s" >"$OVERNAME_MAP/$1.health" 2>/dev/null
+  # 678/142c: WELKE soort stilte (curl-afsluitcode): 7 = niemand luistert op deze computer (de doorsturing is weg), 52/56 = de doorsturing
+  # staat, maar op de telefoon luistert niets meer (het model is gestopt), 28 = de telefoon antwoordt niet binnen 8 s (vastgelopen of traag)
+  if [ -z "$h" ]; then case "$x" in
+      7) printf '%s\n' "geen doorsturing op deze computer (verbinding geweigerd)" ;;
+      52|56) printf '%s\n' "de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)" ;;
+      28) printf '%s\n' "geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)" ;;
+      *) printf '%s\n' "geen antwoord op de eigen poort (curl $x)" ;;
+    esac >"$OVERNAME_MAP/$1.health" 2>/dev/null
   else printf 'antwoord zonder ok (http %s)\n' "$(printf '%s' "${h##*$'\n'}" | tr -cd '0-9')" >"$OVERNAME_MAP/$1.health" 2>/dev/null; fi
   return 1
 }
@@ -13238,6 +13246,12 @@ try:
 except Exception: uit.append('- onbekend')
 rr = [x for x in lees(os.path.join(REK, 'brein-route.log')).splitlines() if x.strip()]
 if rr: uit.append('- laatste stap bij het zoeken van de telefoon: ' + schoon(rr[-1])[:240])
+for r in ('brein', 'controle', 'verdeler'):   # 678/142c: wat een (her)start door de nakijkronde zelf zei -- zijn eigen log
+    rl = [x for x in lees(os.path.join(REK, 'console-%s-rol.log' % r)).splitlines() if x.strip()]
+    if rl:
+        try: tt = time.strftime('%d-%m %H:%M', time.localtime(os.path.getmtime(os.path.join(REK, 'console-%s-rol.log' % r))))
+        except Exception: tt = '?'
+        uit.append('- herstart %s (log van %s): %s' % (r, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
 NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen'}
 try:
