@@ -19,7 +19,10 @@ T1. **Onderzoek low-drawdown strategieen** op echte CoinMetrics-dagdata (BTC, ET
    kosten niets: hij draait als proef ernaast. Funding-carry: 3,7%/jr out-of-sample bij <1% val, maar CFD-regels en liquidatierisico.
 T2. **OKX-kosten opnieuw nakijken.** KLAAR: wereldwijd 0,08/0,10%, maar voor een spot-account in de EER noemen bronnen 0,10/0,20% en
    soms 0,20/0,35%. Alles is ook met 0,40% doorgerekend. Nagaan op het eigen OKX-account blijft nodig (niet bereikbaar vanuit hier).
-T3. BEZIG. **Bot 1: de trading bot** (trend, laag risico) en **bot 2: de gridbot** (met trendfilter, zoals het dossier aanraadt), EEN rekenkern
+T3. **Rekenkern KLAAR en getoetst (12:50)**: trader-kern.js speelt over dezelfde geschiedenis precies het onderzoek na (trading bot 26,3% /
+   -15,4% in-sample, 10,8% / -20,3% out-of-sample; gridbot 12,9% / -16,0% en 5,4% / -7,1%). Geen netwerk, geen sleutel, geen order in de kern;
+   bijstellen alleen uit een vaste lijst; noodrem bij -30% die alleen de eigenaar opheft. Nu: JARVIS laat de kern elk uur draaien.
+   **Bot 1: de trading bot** (trend, laag risico) en **bot 2: de gridbot** (met trendfilter, zoals het dossier aanraadt), EEN rekenkern
    voor test en live, zodat de test precies de code toetst die straks draait.
 T4. **Draaien op de rektelefoons**: in JARVIS (de telefoons hebben geen Python). Dat vraagt een nieuwe APK; de Actions-minuten zijn er
    weer vanaf 1 december.
