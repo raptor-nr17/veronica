@@ -97,7 +97,10 @@ L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per ta
    niets overgedragen: het brein geeft te vaak geen antwoord (de vraag loopt tegen de tijdslimiet van 90 s bij 5 tok/s en een lange vraag).
    De vaste regel geldt overal. Volgende stap hier: de vragen korter maken zodat het brein binnen de tijd antwoordt. Stand 30 nov 19:17 (na 150 s in plaats van 90 s): porren 17 keer, 11% beantwoord en eens;
    klus kiezen 6 keer, 50% beantwoord, 33% eens; stand nakijken 13 keer, 53% beantwoord, 38% eens. Het brein antwoordt vaker; porren blijft
-   achter.
+   achter. Stand 21:21 (na de kortere porvraag, 678/146): porren 20 keer, 25% beantwoord maar 10% eens -- het brein
+   antwoordt nu vaker, maar zegt meestal "niet porren" waar de vaste regel "porren" zegt; klus kiezen 7 keer, 57% / 42%; stand nakijken 15
+   keer, 60% / 33%. Alle vier rollen draaien nog. Bij de stand zegt het brein "in orde" en de vaste regel "probleem" om een telefoon die
+   als weg geteld wordt zonder adres; dat verschil zit mogelijk in de regel, niet in het brein -- nakijken.
 L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (live op Pages): de gezondheidsvraag van de overname leest nu het hele antwoord, zoals de rollenlijst, met een tweede poging en de reden in status.md. Ook een modelcode die nog in status.md stond wordt nu weggefilterd.
 L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
    status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
