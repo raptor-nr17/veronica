@@ -9373,6 +9373,114 @@ brein_stand() {   # $1 klaar|uit|fout, $2 zin, $3 serienummer, $4 modelnaam, $5 
   chmod 600 "$BREIN_STAND_F" 2>/dev/null || true
 }
 # 678 (15 nov): zolang het brein start (model naar de telefoon zetten over Tailscale duurt minuten) breekt de minuut-scan de bruggen NIET af.
+# 678/143 (30 nov, eigenaar 15:12: "ik wil blijvende oplossingen voor goed aanspreekbare telefoons die niet iedere keer verbindingsproblemen
+# hebben"). HET REK HANGT NIET MEER AAN ADB OVER WIFI. Een JARVIS die het kan (versionCode >= ROL_JARVIS_CODE) krijgt de rol DOORGEGEVEN
+# (roep 'rol': welk gguf, sha256, grootte, context, draden) en draait het model ZELF, in zijn eigen dienst, achter zijn server op 8081 (de
+# rij-code is de sleutel). Hij onthoudt de rol: na een herstart, een wifi-wissel of een stroomstoring komt hij vanzelf terug. ARTEMIS praat
+# met die rol via een kleine BRUG op de eigen poort van de rol (127.0.0.1) naar het vaste Tailscale-adres van de telefoon:8081 -- geen
+# adb-doorsturing meer. adb blijft voor de eerste installatie en als terugval voor een oude JARVIS. Nooit de F8.
+ROL_JARVIS_CODE="${ROL_JARVIS_CODE:-112}"; ROL_WEB_POORT="${ROL_WEB_POORT:-8080}"; ROL_MOTOR_POORT="${ROL_MOTOR_POORT:-8081}"; ROL_ADB_POORT="${ROL_ADB_POORT:-18098}"
+rol_jarvis_kan() {   # $1 serie: draait hier een JARVIS die zelf een rol kan dragen?
+  local c; c="$(jarvis_apk_code "$1" 2>/dev/null | tr -cd '0-9')"
+  [ -n "$c" ] && [ "$c" -ge "$ROL_JARVIS_CODE" ]
+}
+rol_ts_adres() {   # $1 serie -> het Tailscale-adres (100.64-100.127) van die telefoon, gelezen van de telefoon zelf
+  "$ADB" -s "$1" shell ip -o -4 addr show 2>/dev/null | tr -d '\r' | grep -oE 'inet 100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}' | head -1 | cut -d' ' -f2
+}
+rol_tok() { head -1 "${REK_MAP_BASIS:-$REK_MAP}/rek-token.conf" 2>/dev/null | tr -d '\r\n '; }
+rol_roep() {   # $1 Tailscale-adres, $2 json, [$3 serie voor de adb-terugval] -> 0 als JARVIS hem aannam. Eerst rechtstreeks over Tailscale.
+  local ts="$1" body="$2" s="${3:-}" tok c
+  tok="$(rol_tok)"; [ -n "$tok" ] || return 1
+  if [ -n "$ts" ]; then
+    c="$(curl -sS -m 10 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$body" "http://$ts:$ROL_WEB_POORT/jarvis/roep" 2>/dev/null)"
+    case "$c" in 2??) return 0 ;; esac
+  fi
+  [ -n "$s" ] && ! is_f8 "$s" || return 1
+  "$ADB" -s "$s" forward --remove tcp:"$ROL_ADB_POORT" >/dev/null 2>&1 || true
+  timeout 6 "$ADB" -s "$s" forward tcp:"$ROL_ADB_POORT" tcp:8080 >/dev/null 2>&1 || return 1
+  c="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$body" "http://127.0.0.1:$ROL_ADB_POORT/jarvis/roep" 2>/dev/null)"
+  "$ADB" -s "$s" forward --remove tcp:"$ROL_ADB_POORT" >/dev/null 2>&1 || true
+  case "$c" in 2??) return 0 ;; esac; return 1
+}
+rol_brug_py() {   # schrijft de brug (een keer per versie van dit script)
+  local f="${REK_MAP_BASIS:-$REK_MAP}/rol-brug.py"
+  cat >"$f.t" <<'PY'
+# 678/143: de brug van de eigen poort van een rol (127.0.0.1) naar JARVIS op de telefoon (Tailscale-adres:8081). De rij-code komt uit een
+# bestand (nooit op de opdrachtregel: die is voor elk proces leesbaar) en gaat mee als Bearer. Geen logboek met inhoud.
+import sys, http.server, socketserver, urllib.request, urllib.error
+poort, ts, tokf, mp = int(sys.argv[1]), sys.argv[2], sys.argv[3], int(sys.argv[4])
+OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _door(self):
+        try: tok = open(tokf).read().strip()
+        except Exception: tok = ''
+        n = int(self.headers.get('Content-Length') or 0); lijf = self.rfile.read(n) if n > 0 else None
+        req = urllib.request.Request('http://%s:%d%s' % (ts, mp, self.path), data=lijf, method=self.command)
+        req.add_header('Authorization', 'Bearer ' + tok)
+        if lijf is not None: req.add_header('Content-Type', self.headers.get('Content-Type') or 'application/json')
+        try:
+            r = OPEN.open(req, timeout=900); code, data, ct = r.status, r.read(), r.headers.get('Content-Type') or 'application/json'
+        except urllib.error.HTTPError as e: code, data, ct = e.code, e.read(), e.headers.get('Content-Type') or 'application/json'
+        except Exception: code, data, ct = 502, b'{"error":"de telefoon antwoordt niet over Tailscale"}', 'application/json'
+        self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
+    do_GET = do_POST = _door
+class S(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True; allow_reuse_address = True
+S(('127.0.0.1', poort), H).serve_forever()
+PY
+  mv -f "$f.t" "$f"; printf '%s' "$f"
+}
+rol_brug_zorg() {   # houdt de brug van deze rol in de lucht (eigen poort -> Tailscale-adres:8081); 0 = draait
+  local ts pf pid py arg
+  ts="$(head -1 "$REK_MAP/brein-jarvis" 2>/dev/null | tr -d '\r\n ')"; [ -n "$ts" ] || return 1
+  pf="$REK_MAP/rol-brug.pid"; pid="$(head -1 "$pf" 2>/dev/null | tr -cd '0-9')"; arg="$BREIN_POORT_LOK $ts $ROL_MOTOR_POORT"
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && [ "$(sed -n 2p "$pf" 2>/dev/null)" = "$arg" ]; then return 0; fi
+  [ -n "$pid" ] && kill "$pid" 2>/dev/null
+  "$ADB" forward --remove tcp:"$BREIN_POORT_LOK" >/dev/null 2>&1 || true   # de oude adb-doorsturing van deze poort weg
+  py="$(rol_brug_py)"
+  ( setsid python3 -I "$py" "$BREIN_POORT_LOK" "$ts" "${REK_MAP_BASIS:-$REK_MAP}/rek-token.conf" "$ROL_MOTOR_POORT" </dev/null >>"$REK_MAP/rol-brug.log" 2>&1 & echo $! >"$pf.t" ) 2>/dev/null
+  printf '%s\n%s\n' "$(head -1 "$pf.t" 2>/dev/null)" "$arg" >"$pf"; rm -f "$pf.t"
+  sleep 1; return 0
+}
+brein_start_jarvis() {   # $1 serie, $2 keus (repo naam sha groot [ctx]), $3 ctx, $4 naam: de rol naar JARVIS; 1 = de oude weg (adb) nemen
+  local s="$1" keus="$2" ctx="$3" naam="$4" ts rol body i ok=0 dr
+  local repo bestand sha groot; read -r repo bestand sha groot _ <<<"$keus"
+  rol="${BREIN_ROLNAAM:-brein}"; dr="$BREIN_DRADEN"; case "$dr" in ''|*[!0-9]*) dr=4 ;; esac; [ "$dr" -gt 4 ] && dr=4; [ "$dr" -lt 1 ] && dr=1
+  [ -n "$(rol_tok)" ] || { zeg "  ARTEMIS kent de rij-code nog niet; de oude weg (adb)."; return 1; }
+  ts="$(rol_ts_adres "$s")"; [ -n "$ts" ] || { zeg "  geen Tailscale-adres op deze telefoon; de oude weg (adb). Zet Tailscale aan op de telefoon (Altijd-aan VPN)."; return 1; }
+  body="$(printf '{"soort":"rol","van":"veronica","rol":{"rol":"%s","repo":"%s","bestand":"%s","sha":"%s","bytes":%s,"ctx":%s,"draden":%s}}' "$rol" "$repo" "$bestand" "$sha" "$groot" "$ctx" "$dr")"
+  rol_roep "$ts" "$body" "$s" || { zeg "  JARVIS nam de rol niet aan; de oude weg (adb)."; return 1; }
+  "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true   # de oude llama-server van deze rol (uit /data/local/tmp) uit: geheugen
+  printf '%s\n' "$ts" >"$REK_MAP/brein-jarvis"; printf '%s\n' "$keus" >"$REK_MAP/brein-keus"
+  rol_brug_zorg
+  zeg "  de rol $rol draait nu in JARVIS zelf (blijvend: na een herstart komt hij vanzelf terug), bereikbaar over Tailscale. JARVIS haalt het model zelf als het er nog niet staat."
+  for i in $(seq 1 100); do
+    curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' && curl -fsS -m 10 -o /dev/null -X POST -H 'Content-Type: application/json' --data '{"messages":[{"role":"user","content":"hoi"}],"max_tokens":1}' "http://127.0.0.1:$BREIN_POORT_LOK/v1/chat/completions" 2>/dev/null && { ok=1; break; }
+    sleep 3
+  done
+  printf '%s\n' "$s" >"$REK_MAP/brein-serial"; printf '%s\n' "$bestand" >"$REK_MAP/brein-model"; printf '%s\n' "$ctx" >"$REK_MAP/brein-ctx"; : >"$BREIN_AAN_F"; toestel_id "$s" >"$REK_MAP/brein-tid"
+  if [ "$ok" = 1 ]; then brein_stand klaar "${BREIN_HET:-Het brein} draait in JARVIS op $naam (blijvend, over Tailscale; context $ctx)." "$s" "$bestand"
+  else brein_stand laadt "${BREIN_HET:-Het brein} is aan JARVIS op $naam gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren)." "$s" "$bestand"; fi
+  return 0
+}
+brein_waak_jarvis() {   # de waakhond als JARVIS de rol draagt: alleen de brug, en de rol opnieuw doorgeven als hij lang zwijgt -- geen adb
+  rol_brug_zorg
+  local h; h="$(curl -fsS -m 8 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null)"
+  # gezond EN de goede rol (een telefoon die net een andere rol waarnam kan nog die andere rol dragen: dan opnieuw doorgeven)
+  if printf '%s' "$h" | grep -q '"ok"' && printf '%s' "$h" | grep -q "\"rol\":\"${BREIN_ROLNAAM:-brein}\""; then rm -f "$REK_MAP/brein-stil.t"; return 0; fi
+  local nu t ts keus repo bestand sha groot ctx dr; nu="$(date +%s)"; t="$(head -1 "$REK_MAP/brein-poging.t" 2>/dev/null | tr -cd '0-9')"
+  [ $((nu - ${t:-0})) -ge 900 ] || return 0
+  printf '%s\n' "$nu" >"$REK_MAP/brein-poging.t"
+  ts="$(head -1 "$REK_MAP/brein-jarvis" 2>/dev/null | tr -d '\r\n ')"; keus="$(head -1 "$REK_MAP/brein-keus" 2>/dev/null)"; ctx="$(head -1 "$REK_MAP/brein-ctx" 2>/dev/null | tr -cd '0-9')"
+  read -r repo bestand sha groot _ <<<"$keus"; [ -n "$groot" ] && [ -n "$ts" ] || return 0
+  dr="$BREIN_DRADEN"; case "$dr" in ''|*[!0-9]*) dr=4 ;; esac; [ "$dr" -gt 4 ] && dr=4
+  if rol_roep "$ts" "$(printf '{"soort":"rol","van":"veronica","rol":{"rol":"%s","repo":"%s","bestand":"%s","sha":"%s","bytes":%s,"ctx":%s,"draden":%s}}' "${BREIN_ROLNAAM:-brein}" "$repo" "$bestand" "$sha" "$groot" "${ctx:-2048}" "$dr")" "$(brein_nu 2>/dev/null)"; then
+    logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS antwoordt niet; de rol opnieuw doorgegeven over Tailscale (JARVIS start hem zelf)."
+  else
+    logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS antwoordt niet, en JARVIS is over Tailscale niet te bereiken (telefoon uit, Tailscale uit, of op slot na een herstart)."
+  fi
+  return 0
+}
 brein_start() {
   : >"$REK_MAP/brein-bezig" 2>/dev/null || true
   brein_start_kern
@@ -9400,6 +9508,11 @@ brein_start_kern() {
   # klokwisselingen door de energiebesparing). Alleen voor het brein (niet de controle of de verdeler: die rekenen minder); omkeerbaar; een
   # telefoon die het niet kent negeert het. Nooit de F8 (hierboven al geweigerd).
   [ -z "${BREIN_ROLNAAM:-}" ] && { timeout 10 "$ADB" -s "$s" shell cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1 || true; }
+  # 678/143: een JARVIS die het kan draagt de rol ZELF (blijvend, over Tailscale); anders de oude weg hieronder
+  if [ "${BREIN_ROLNAAM:-brein}" != bibliothecaris ] && [ "${BREIN_ROLNAAM:-brein}" != bibreserve ] && rol_jarvis_kan "$s"; then
+    brein_start_jarvis "$s" "$keus" "$ctx" "$naam" && return 0
+  fi
+  rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-keus"
   # 1. llama-server uit JARVIS (statisch) naar /data/local/tmp kopieren -- daar mag de shell hem uitvoeren
   lib="$("$ADB" -s "$s" shell pm path "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | sed -n 's#^package:\(.*\)/base\.apk$#\1#p' | head -1)"
   if [ -z "$lib" ] && ! "$ADB" -s "$s" shell echo ok 2>/dev/null | tr -d '\r' | grep -qx ok; then   # 678/138g: geen antwoord is niet hetzelfde als geen JARVIS
@@ -9661,6 +9774,7 @@ slot_neem() {
 }
 brein_waak() {
   ov_gepauzeerd && return 0   # 678/136: deze telefoon neemt een hogere rol waar (of de overname-proef zette hem uit)
+  [ -s "$REK_MAP/brein-jarvis" ] && { brein_waak_jarvis; return 0; }   # 678/143: JARVIS draagt de rol zelf: geen adb
   # 678 (17 nov): EENMALIG HERSTEL VAN DE MODELNAAM-FOUT (16 nov): heet het model van deze rol alleen een getal ("4096", "2048", "1024"), dan
   # was het bestand door die fout misschien het model van een ANDERE rol (ze overschreven elkaar). Dan de rol EEN keer opnieuw opzetten:
   # het juiste model, onder zijn eigen naam. Niet tijdens een les; daarna nooit meer.
@@ -9815,6 +9929,11 @@ brein_doorsturing() {
 }
 brein_stop() {
   local s; s="$(brein_nu)"
+  if [ -s "$REK_MAP/brein-jarvis" ]; then   # 678/143: JARVIS draagt de rol: de rol weghalen (over Tailscale), en de brug dicht
+    rol_roep "$(head -1 "$REK_MAP/brein-jarvis" | tr -d '\r\n ')" '{"soort":"rol","van":"veronica","rol":null}' "$s" || zeg "  JARVIS was nu niet te bereiken; de rol blijft daar staan tot de volgende keer."
+    local bp; bp="$(head -1 "$REK_MAP/rol-brug.pid" 2>/dev/null | tr -cd '0-9')"; [ -n "$bp" ] && kill "$bp" 2>/dev/null
+    rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/rol-brug.pid"
+  fi
   if [ -n "$s" ] && ! is_f8 "$s"; then
     "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true
     "$ADB" -s "$s" forward --remove tcp:"$BREIN_POORT_LOK" >/dev/null 2>&1 || true
