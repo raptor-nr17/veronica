@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 11:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 11:25 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -40,26 +40,25 @@ Gemaakt 30-11-2026 11:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:25:20 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 
 ## Laatste regels over de rollen
-- 10:26:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 10:38:58 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 10:51:30 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 11:03:45 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 11:16:02 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 11:16:07 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 30-11 07:25, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 05:51:32 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 5 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 6 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 1 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 3 keer 33% beantwoord, 33% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - stand volgens het brein: geen-antwoord -- RemoteDisconnected (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
-- wacht op het besluit van het brein (porren): brein is weg en geen opvolger is bereikbaar
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 11:13
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 11:22
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen antwoord op de eigen poort binnen 8 s
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
@@ -73,4 +72,4 @@ Gemaakt 30-11-2026 11:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 11:16:02 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- laatste regel in het logboek: 11:19:15 Het brein antwoordde niet over het een telefoonren; de vaste regel een telefoont.
