@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 14:55 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 15:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -40,30 +40,30 @@ Gemaakt 30-11-2026 14:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:25:20 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 
 ## Laatste regels over de rollen
-- 14:06:12 Beheerder: brein antwoordt al 30 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
-- 14:06:12 Beheerder: verdeler antwoordt al 30 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
-- 14:18:31 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 14:43:11 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
 - 14:43:12 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 14:55:34 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
+- 14:55:34 Beheerder: brein antwoordt al 37 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 14:55:34 Beheerder: verdeler antwoordt al 37 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 
 ## Laatste start van het brein
 - 30-11 07:25, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 12:09:04   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- herstart brein (log van 30-11 14:06): Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
+- herstart brein (log van 30-11 14:55): Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Brein: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
 - herstart controle (log van 30-11 03:26):   gekozen: ggml-org/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, 806 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server:  |   deze JARVIS heeft geen llama-server (libllamaserver.so); werk JARVIS bij.
-- herstart verdeler (log van 30-11 14:06): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
+- herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 
 ## Wat het lokale brein zelf doet
 - besluiten of Claude gepord wordt: laatste 13 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 3 keer 0% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- de stand nakijken: laatste 6 keer 16% beantwoord, 16% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de stand nakijken: laatste 7 keer 14% beantwoord, 14% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
-- stand volgens het brein: geen-antwoord -- RemoteDisconnected (vaste regel: probleem)
+- stand volgens het brein: geen-antwoord -- URLError (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 14:52
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 15:01
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
@@ -77,4 +77,4 @@ Gemaakt 30-11-2026 14:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 14:46:14 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
+- laatste regel in het logboek: 14:55:34 Beheerder: verdeler antwoordt al 37 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
