@@ -18,10 +18,11 @@ L2. **Het brein beslist zelf of Claude gepord wordt.** KLAAR (live op Pages, tes
 L3. **Het brein kiest zelf de volgende klus uit werk.md en kijkt de stand na.** KLAAR (live op Pages, testreeks 567 van 567 groen): elk uur een klus, elk half uur de
    stand; in status.md onder "Wat het lokale brein zelf doet".
 L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per taak beantwoord en eens met de vaste regel over de laatste 20 keer;
-   boven 90% van beide geldt de keuze van het brein. Eerste meting (30 nov, 07:27): de stand nakijken 1 van 1 beantwoord en eens; de volgende klus kiezen 1 keer, geen antwoord (het brein brak de verbinding af); porren nog niet nodig geweest. VOLGENDE: na een dag de getallen uit status.md hier zetten.
+   boven 90% van beide geldt de keuze van het brein. Eerste meting (30 nov, 07:27): de stand nakijken 1 van 1 beantwoord en eens; de volgende klus kiezen 1 keer, geen antwoord (het brein brak de verbinding af); porren nog niet nodig geweest. Stand 09:32: porren 2 keer gevraagd, 0 beantwoord; klus kiezen 1 keer, 0 beantwoord; stand nakijken 2 keer, 1 beantwoord en eens. Het brein brak steeds de verbinding af en zweeg vanaf ongeveer 08:56 helemaal -- dus nog niets over te dragen; eerst moet het brein blijven draaien (L7). VOLGENDE: na een dag de getallen uit status.md hier zetten.
 L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (live op Pages): de gezondheidsvraag van de overname leest nu het hele antwoord, zoals de rollenlijst, met een tweede poging en de reden in status.md. Ook een modelcode die nog in status.md stond wordt nu weggefilterd.
 L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
    status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
+L7. **Een rol die zwijgt terwijl de telefoon er is.** Status 09:32: het brein zweeg sinds 08:56, telefoon bereikbaar, laatste start 07:25, en geen opvolger met een llama-server. De nakijkronde had daar geen knop voor. KLAAR (wacht op de testreeks): na twee zwijgende rondes zet de nakijkronde de rol zelf opnieuw op (hoogstens eens per half uur per rol), en status.md toont de laatste regels van de waakhonden.
 
 ## Wachtrij (vanaf 29 nov, avond) -- Claude werkt deze af, de ene na de andere
 
