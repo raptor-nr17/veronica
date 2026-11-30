@@ -12692,8 +12692,9 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
   else niv=regels; zin="Alleen vaste regels en het geheugen: geen model antwoordt nu."; fi
   local r e diag=""
   for r in $OVERNAME_ROLLEN; do
-    [ -s "$OVERNAME_MAP/$r.actief" ] || continue
-    e="$(sed -n 1p "$OVERNAME_MAP/$r.actief" | tr -d '\r\n ')"
+    # 678/138i: ook een rol die niet antwoordt en NIET waargenomen wordt krijgt zijn reden (dan is de eigen telefoon die van de rol zelf)
+    if [ -s "$OVERNAME_MAP/$r.actief" ]; then e="$(sed -n 1p "$OVERNAME_MAP/$r.actief" | tr -d '\r\n ')"
+    else ov_gezond "$r" && continue; e="$(ov_nu_tel "$r")"; [ -n "$e" ] || continue; fi
     diag="$diag$r	$(ov_gezond "$r" && echo ja || echo nee)	$([ -n "$(brein_adb "$e")" ] && echo ja || echo nee)	$(ov_waarom "$r" | tr '\t\n' '  ')
 "
   done
@@ -12706,7 +12707,7 @@ for r in os.environ['ROLLEN'].split():
     rollen[r] = {'stand': 'waargenomen', 'sinds': int(l[2])} if len(l) >= 3 and l[2].isdigit() else {'stand': 'eigen'}
 for x in (os.environ.get('DIAG') or '').splitlines():   # 678/138f: per waargenomen rol: antwoordt hij, is de eigen telefoon bereikbaar, de reden
     d0 = x.split('\t')
-    if len(d0) >= 4 and d0[0] in rollen and rollen[d0[0]].get('stand') == 'waargenomen':
+    if len(d0) >= 4 and d0[0] in rollen:
         rollen[d0[0]].update({'antwoordt': d0[1] == 'ja', 'eigen_bereikbaar': d0[2] == 'ja', 'reden': d0[3][:200]})
 d = {'niveau': os.environ['NIV'], 'zin': os.environ['ZIN'], 't': int(time.time() * 1000), 'rollen': rollen}
 open(os.path.join(om, 'niveau.json.t'), 'w').write(json.dumps(d)); os.replace(os.path.join(om, 'niveau.json.t'), os.path.join(om, 'niveau.json'))
@@ -12727,6 +12728,7 @@ overname_tik() {
 ov_klaarzet_een() {   # (in de context van de rol) $1 toestel-id
   local id="$1" s ram keus repo naam sha groot pad
   s="$(brein_adb "$id")"; [ -n "$s" ] && ! is_f8 "$s" || return 1
+  ov_kan_rol "$s" "${BREIN_ROLNAAM:-brein}" || return 1   # 678/138i: geen llama-server = geen zin om er een model neer te zetten
   ram="$(ov_ram "$id" | tr -cd '0-9')"; [ -n "$ram" ] || return 1
   keus="$(brein_model_kies "$((ram * 55 / 100))" 2>/dev/null)" || return 1
   read -r repo naam sha groot _ <<<"$keus"; [ -n "$naam" ] || return 1
@@ -12914,6 +12916,8 @@ try:
     ov = json.load(open(os.path.join(REK, 'overname', 'niveau.json')))
     uit.append('- niveau: %s (%s)' % (ov.get('niveau', '?'), schoon(ov.get('zin', ''))))
     for r, v in sorted((ov.get('rollen') or {}).items()):
+        if (v or {}).get('stand') != 'waargenomen' and 'antwoordt' in v:   # 678/138i: een rol die niet antwoordt op zijn eigen telefoon
+            uit.append('- %s antwoordt niet op de eigen telefoon; telefoon bereikbaar: %s; laatste start: %s' % (r, 'ja' if v.get('eigen_bereikbaar') else 'nee', schoon(v.get('reden', ''))[:200]))
         if (v or {}).get('stand') == 'waargenomen':
             uit.append('- %s wordt waargenomen door een opvolger, sinds %s' % (r, time.strftime('%d-%m %H:%M', time.localtime(int(v.get('sinds') or 0)))))
             if 'antwoordt' in v:   # 678/138f
