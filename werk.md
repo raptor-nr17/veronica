@@ -55,6 +55,10 @@ L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (live op Pag
 L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
    status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
 L7. **Een rol die zwijgt terwijl de telefoon er is.** Status 09:32: het brein zweeg sinds 08:56, telefoon bereikbaar, laatste start 07:25, en geen opvolger met een llama-server. De nakijkronde had daar geen knop voor. KLAAR (live op Pages): na twee zwijgende rondes zet de nakijkronde de rol zelf opnieuw op (hoogstens eens per half uur per rol), en status.md toont de laatste regels van de waakhonden.
+   Status 10:57: die knop kwam nooit aan de beurt (een andere telefoon is blijvend weg, en het rek-herstel won elke ronde). KLAAR (live): een
+   zwijgende rol gaat nu voor, binnen zijn eigen half uur. Status 12:53: de herstart liep om 12:16 voor brein en verdeler, maar ze kwamen niet
+   terug en er stond nergens waarom. KLAAR (live): status.md zegt nu welke soort stilte het is (geen doorsturing / het model draait niet op de
+   telefoon / vastgelopen) en de laatste regels van de log van de herstart. VOLGENDE: met die regels de echte oorzaak oplossen.
 
 ## Wachtrij (vanaf 29 nov, avond) -- Claude werkt deze af, de ene na de andere
 
