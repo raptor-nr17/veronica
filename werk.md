@@ -58,7 +58,10 @@ L7. **Een rol die zwijgt terwijl de telefoon er is.** Status 09:32: het brein zw
    Status 10:57: die knop kwam nooit aan de beurt (een andere telefoon is blijvend weg, en het rek-herstel won elke ronde). KLAAR (live): een
    zwijgende rol gaat nu voor, binnen zijn eigen half uur. Status 12:53: de herstart liep om 12:16 voor brein en verdeler, maar ze kwamen niet
    terug en er stond nergens waarom. KLAAR (live): status.md zegt nu welke soort stilte het is (geen doorsturing / het model draait niet op de
-   telefoon / vastgelopen) en de laatste regels van de log van de herstart. VOLGENDE: met die regels de echte oorzaak oplossen.
+   telefoon / vastgelopen) en de laatste regels van de log van de herstart. Status 14:27 gaf de oorzaak: de opvolger van de controle kwam om 03:25 nooit op
+   maar hield elf uur de pauze vast (de verdeler weigerde, het brein bleef op een achtergebleven pauze staan). KLAAR (live): een dode opvolger
+   zonder alternatief laat de rol los (zes uur overgeslagen), en achtergebleven pauzes en proef-merktekens ruimen zich elke ronde op.
+   VOLGENDE: nakijken of brein en verdeler nu terugkomen.
 
 ## Wachtrij (vanaf 29 nov, avond) -- Claude werkt deze af, de ene na de andere
 
