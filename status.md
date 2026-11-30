@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 02:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 02:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja
+- brein: nee
 - controle: nee
 - verdeler: nee
 - bibliothecaris: ja
@@ -28,23 +28,23 @@ Gemaakt 30-11-2026 02:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 02:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (URLError)
 - 30-11 02:21 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
-- opwarmen: 30-11 02:21 | 397 tokens gelezen in 15.8 s
+- 30-11 02:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - opwarmen: 30-11 02:25 | 395 tokens gelezen in 15.9 s (bewaard in 0.2 s)
+- opwarmen: 30-11 02:31 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 02:12:38 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
+- 02:38:36 Proefbank: llama-server startte niet met '-fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock'; overgeslagen.
 
 ## Laatste start van het brein
 - 30-11 01:46, klaar: Het brein draait op een telefoon (context 4096; 5045 MB vrij bij het starten).
 - laatste stap bij het zoeken van de telefoon: 02:02:15 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.)
 - controle wordt waargenomen door een opvolger, sinds 30-11 02:12
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
 - 30-11 01:45:47 | controle was 364 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
@@ -55,5 +55,5 @@ Gemaakt 30-11-2026 02:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 02:21:24 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt fysiek; niets gedaan.
+- een proef of modelwissel, de zelfstandigheidsproef
+- laatste regel in het logboek: 02:38:36 Proefbank: llama-server startte niet met '-fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock'; overgeslagen.
