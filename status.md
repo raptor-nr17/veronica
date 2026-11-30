@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 08:43 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 08:53 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -28,10 +28,10 @@ Gemaakt 30-11-2026 08:43 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 08:22 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.09) | eerste woord 83.9 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.87; klok grote kern 
 - 30-11 08:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock | lezen 17.6 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 84.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 
-- opwarmen: 30-11 08:28 | 398 tokens gelezen in 15.5 s (bewaard in 0.1 s)
-- opwarmen: 30-11 08:34 | 1 tokens gelezen in 0.2 s
+- 30-11 08:43 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.04) | eerste woord 84.3 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.55; klok grote kern 
+- opwarmen: 30-11 08:47 | 395 tokens gelezen in 15.6 s (bewaard in 0.1 s)
+- opwarmen: 30-11 08:53 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -51,7 +51,7 @@ Gemaakt 30-11-2026 08:43 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 08:40
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 08:49
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).
@@ -63,5 +63,5 @@ Gemaakt 30-11-2026 08:43 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 08:41:20 Het brein antwoordde niet over het een telefoonren; de vaste regel een telefoont.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 08:49:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
