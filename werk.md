@@ -6,6 +6,26 @@ zodra het schrijftoken in de console staat).
 Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
 de timing van een testserver onder volle belasting en raken deze wijziging niet.
 
+## Trading (eigenaar, 30 nov 10:25 en 10:27) -- twee bots, papierhandel, de lokale AI stuurt
+
+Nepgeld, geen echte orders en geen sleutels tot de eigenaar het zelf zegt. Nooit op de F8. Eerst volledig testen, dan pas GitHub.
+
+T1. **Onderzoek low-drawdown strategieen** op echte CoinMetrics-dagdata (BTC, ETH en tien andere munten, t/m 23 mei 2026: nieuwer
+   publiceert CoinMetrics niet): trend + voltarget, gelijk risico, cash-regel, drawdown-rem, spreiding, funding-carry; drawdown als
+   hoofdmaat, met kosten, in-sample (2017-2022) en out-of-sample (2023-2026). Startpunt: Strategie-kennis (27 okt) en het dossier. BEZIG.
+T2. **OKX-kosten opnieuw nakijken.** OKX is vanuit de bouwomgeving niet bereikbaar; via een zoekopdracht.
+T3. **Bot 1: de trading bot** (trend, laag risico) en **bot 2: de gridbot** (met trendfilter, zoals het dossier aanraadt), EEN rekenkern
+   voor test en live, zodat de test precies de code toetst die straks draait.
+T4. **Draaien op de rektelefoons**: in JARVIS (de telefoons hebben geen Python). Dat vraagt een nieuwe APK; de Actions-minuten zijn er
+   weer vanaf 1 december.
+T5. **De lokale AI stuurt**: starten, stoppen, bewaken en bijstellen (binnen vaste grenzen; regels in code hebben het laatste woord),
+   ook zonder Claude en zonder internet (zonder internet: geen prijzen, dan staat de bot eerlijk stil).
+T6. **PDF met de uitkomsten.**
+T7. **Luisterroute-taken naar de lokale AI** (verhalen controleren, bibliotheek vullen), na T1-T6.
+
+**Gevonden:** beurs.py staat niet in de repo's en niet in Drive (alleen sim.py en drie.py in de onderzoeksmap). Staat hij op de
+Chromebook, dan kan ARTEMIS hem later ophalen; tot die tijd bouw ik de bots opnieuw op het onderzoek en het dossier.
+
 ## Hoofddoel: het lokale brein neemt zo veel mogelijk over (eigenaar, 30 nov 05:59)
 
 Zo min mogelijk tokens, een goed werkend lokaal model. Het brein leest deze sectie en de wachtrij zelf en kiest de volgende klus.
