@@ -7193,7 +7193,7 @@ for base in bases:
         t = (d.get('t', 0) / 1000.0) if d.get('t') else float(m.get('time') or 0)
         if t and (nu - t) > venster:
             continue
-        if os.environ.get('REK_F8') or os.environ.get('REK_F8_IPS'):   # 678/102: de hele hartslag bewaren (F8-poort en F8-adressen)
+        if os.environ.get('REK_F8') or os.environ.get('REK_F8_IPS') or os.environ.get('REK_TRADER'):   # 678/102: de hele hartslag bewaren (F8-poort en F8-adressen; 678/142 de papierhandel)
             if (i not in VOL) or (t > VOL[i][0]): VOL[i] = (t, d)
         ips = [a for a in (d.get('adressen') or []) if isinstance(a, str) and IPRE.match(a)]
         # #8: het Tailscale-adres (100.64-100.127) als EERSTE route, boven de wifi-adressen -- rek_verbind_lijst probeert de IP's
@@ -7212,6 +7212,14 @@ for base in bases:
         prev = best.get(i)
         if (prev is None) or (t > prev[0]):
             best[i] = (t, ips, poort, naam)
+if os.environ.get('REK_TRADER'):
+    # 678/142: DE PAPIERHANDEL. De nieuwste hartslag met een trader-blok, nooit die van de dagelijkse telefoon (de F8). Alleen getallen.
+    beste = None
+    for i, (t, h) in VOL.items():
+        if h.get('dagelijks') is True or not isinstance(h.get('trader'), dict): continue
+        if beste is None or t > beste[0]: beste = (t, h['trader'])
+    if beste: print(json.dumps({'t': int(beste[0]), 'trader': beste[1]}))
+    sys.exit(0)
 if os.environ.get('REK_F8_IPS'):
     # 678/104: de wifi-adressen van de F8 (zijn eigen hartslag zegt dagelijks = ja), een per regel -- om hem overal over te slaan
     uit = set()
@@ -10300,9 +10308,118 @@ in-orde = alles werkt; let-op = het werkt, maar minder (een opvolger of een klei
 }
 lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, dan de stand (elk half uur), dan de klus (elk uur)
   [ "${LT_UIT:-}" = 1 ] && return 0
+  trader_plek_tik >/dev/null 2>&1 || true   # 678/142: de plek van de papierhandel (adb; ook als het brein weg is)
   lt_porbesluit && return 0
+  lt_moet trader 1800 && trader_tik && return 0   # 678/142: alleen een ronde kwijt als er echt iets te beslissen was
   lt_moet stand 1800 && { lt_oordeel; return 0; }
   lt_moet klus 3600 && lt_kluskeus
+  return 0
+}
+# 678/142 (30 nov, eigenaar: "twee volledige bots, OKX papierhandel, 24/7 op de rektelefoons zonder de F8; de lokale AI is de besturing,
+# ook als Claude of internet wegvalt"). DE PAPIERHANDEL OP HET REK. De bots rekenen in JARVIS zelf (trader.js), met nepgeld; hier zet ARTEMIS
+# ze op EEN rektelefoon (de plek blijft daar), leest hun stand uit de hartslag, en laat het lokale brein twee dingen kiezen: (1) welke
+# range-kandidaat van de CODE de range-grid neemt, en (2) of de trading bot en de grid voorzichtiger of weer normaal moeten (bijstellen
+# binnen de vaste lijst van de kern). Naast elk antwoord de vaste regel (lt_vraag). Geen order, geen sleutel; de noodrem zit in de kern en
+# alleen de eigenaar heft hem op. Nooit de F8. Uit-knop van de eigenaar: het bestand trader-uit.
+TRADER_PLEK_F="$REK_MAP/trader-plek"; TRADER_F="$REK_MAP/trader.json"; TRADER_POORT="${TRADER_POORT:-18096}"
+trader_roep() {   # $1 serienummer, $2 json-body -> 0 als JARVIS hem aannam
+  local s="$1" tok c
+  is_f8 "$s" && return 1
+  [ -s "$REK_MAP/rek-token.conf" ] && tok="$(head -1 "$REK_MAP/rek-token.conf" 2>/dev/null | tr -d '\r\n ')"
+  [ -n "${tok:-}" ] || return 1
+  "$ADB" -s "$s" forward --remove "tcp:$TRADER_POORT" >/dev/null 2>&1 || true
+  timeout 6 "$ADB" -s "$s" forward "tcp:$TRADER_POORT" tcp:8080 >/dev/null 2>&1 || return 1
+  c="$(curl -sS -m 8 -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$2" "http://127.0.0.1:$TRADER_POORT/jarvis/roep" 2>/dev/null)"
+  "$ADB" -s "$s" forward --remove "tcp:$TRADER_POORT" >/dev/null 2>&1 || true
+  case "$c" in 2??) return 0 ;; *) return 1 ;; esac
+}
+trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas na een dag zonder die telefoon
+  [ -f "$REK_MAP/trader-uit" ] && return 0
+  local s oud nu gez
+  oud="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"; nu="$(date +%s)"
+  for s in $(cat "$TRADER_PLEK_F.oud" 2>/dev/null); do   # een vroegere plek die terug is: daar de bots weghalen (anders twee boeken)
+    verbonden | grep -qxF "$s" || continue
+    trader_roep "$s" '{"soort":"trader","plek":false,"van":"veronica"}' && { grep -vxF "$s" "$TRADER_PLEK_F.oud" >"$TRADER_PLEK_F.oud.t"; mv -f "$TRADER_PLEK_F.oud.t" "$TRADER_PLEK_F.oud"; }
+  done
+  if [ -n "$oud" ] && verbonden | grep -qxF "$oud"; then printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"; return 0; fi
+  if [ -n "$oud" ]; then
+    gez="$(head -1 "$TRADER_PLEK_F.gezien" 2>/dev/null | tr -cd '0-9')"
+    [ $((nu - ${gez:-$nu})) -lt "${TRADER_VERHUIS_S:-86400}" ] && return 0
+  fi
+  for s in $(verbonden | sort); do
+    is_f8 "$s" && continue
+    [ "$s" = "$oud" ] && continue
+    trader_roep "$s" '{"soort":"trader","plek":true,"van":"veronica"}' || continue
+    [ -n "$oud" ] && printf '%s\n' "$oud" >>"$TRADER_PLEK_F.oud"
+    printf '%s\n' "$s" >"$TRADER_PLEK_F"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"
+    local b; for b in trend grid range; do trader_roep "$s" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || true; done
+    if [ -n "$oud" ]; then logregel "De papierhandel (nepgeld) verhuist: de vorige rektelefoon is al een dag weg. Op de nieuwe plek begint hij met een eigen boek."
+    else logregel "De papierhandel (nepgeld) staat nu op een rektelefoon; de drie bots zijn gestart (papier, geen order)."; fi
+    return 0
+  done
+  return 0
+}
+trader_lees() {   # de nieuwste trader-stand uit de hartslagen -> $TRADER_F (alleen getallen)
+  local j; j="$(REK_TRADER=1 REK_VENSTER="${TRADER_VENSTER:-3600}" rek_lijst_rauw 2>/dev/null | head -1)"
+  [ -n "$j" ] || return 1
+  printf '%s\n' "$j" >"$TRADER_F.t" && mv -f "$TRADER_F.t" "$TRADER_F"
+}
+trader_regel() {   # $TRADER_F -> "regel<TAB>feiten" voor de knoppen, of "range<TAB>keuzes<TAB>feiten" als er een range-keuze open staat
+  python3 -I - "$TRADER_F" <<'PY' 2>/dev/null
+import json, sys
+try: d = json.load(open(sys.argv[1]))['trader']
+except Exception: raise SystemExit
+t, g, r = d.get('trend') or {}, d.get('grid') or {}, d.get('range') or {}
+rk = d.get('rk') or []
+if r.get('aan') and rk and d.get('kz') is None:
+    f = ['%d: van %s tot %s, %s lijnen (afstand %.2f%%)' % (i, k[0], k[1], k[2], ((k[1] / k[0]) ** (1 / k[2]) - 1) * 100) for i, k in enumerate(rk) if k[0] > 0]
+    print('range\t%s\t%s' % (' '.join(str(i) for i in range(len(rk))), ' | '.join(f))); raise SystemExit
+def v(x): return x.get('val') if isinstance(x.get('val'), (int, float)) else 0
+regel = 'niets'
+if v(t) <= -15 and t.get('i') != 15: regel = 'trend-voorzichtig'
+elif v(g) <= -10 and g.get('i') != 200: regel = 'grid-voorzichtig'
+elif v(t) > -5 and t.get('i') == 15: regel = 'trend-normaal'
+elif v(g) > -3 and g.get('i') == 200: regel = 'grid-normaal'
+f = 'trading bot: %s, val vanaf de top %s%%, volatiliteitsdoel %s%% | grid: %s, val %s%%, trendfilter SMA%s | range-grid: %s, val %s%%' % (
+    'aan' if t.get('aan') else ('noodrem' if t.get('nood') else 'uit'), v(t), t.get('i'), 'aan' if g.get('aan') else ('noodrem' if g.get('nood') else 'uit'), v(g), g.get('i'),
+    'aan' if r.get('aan') else ('noodrem' if r.get('nood') else 'uit'), v(r))
+print('%s\t%s' % (regel, f))
+PY
+}
+TRADER_KNOP_trend_voorzichtig='{"bot":"trend","soort":"bijstel","veld":"voltarget","waarde":0.15}'
+TRADER_KNOP_trend_normaal='{"bot":"trend","soort":"bijstel","veld":"voltarget","waarde":0.2}'
+TRADER_KNOP_grid_voorzichtig='{"bot":"grid","soort":"bijstel","veld":"filter","waarde":"sma200"}'
+TRADER_KNOP_grid_normaal='{"bot":"grid","soort":"bijstel","veld":"filter","waarde":"sma100"}'
+trader_tik() {   # EEN besluit van het brein over de papierhandel (lt_tik roept dit hoogstens elk half uur); 1 = niets te beslissen
+  [ -f "$REK_MAP/trader-uit" ] && return 1
+  local plek r soort keus k z over doe var body
+  plek="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"; [ -n "$plek" ] || return 1
+  [ -n "${TRADER_LEES_NIET:-}" ] || trader_lees || return 1
+  r="$(trader_regel)"; [ -n "$r" ] || return 1
+  soort="${r%%	*}"
+  if [ "$soort" = range ]; then
+    local keuzes; keuzes="$(printf '%s' "$r" | cut -f2)"
+    keus="$(lt_vraag range "De range-grid handelt BTC op papier (nepgeld) tussen een onder- en bovengrens zolang de markt zijwaarts beweegt. De code vond deze kandidaten (alle drie veilig, met de kosten erin gerekend):
+$(printf '%s' "$r" | cut -f3 | tr '|' '\n')
+
+Kies de kandidaat met de beste verhouding tussen breedte en aantal lijnen: breed genoeg dat een gewone dagbeweging er niet uitvalt, met genoeg lijnen om te verdienen." "$keuzes" 0)"
+    k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"
+    [ "$k" = geen-antwoord ] && { logregel "Papierhandel: het brein koos geen range-kandidaat; de vaste regel (de eerste) geldt."; return 0; }
+    trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"range\",\"soort\":\"kies\",\"waarde\":$k},\"van\":\"veronica\"}" \
+      && logregel "Papierhandel: het brein koos range-kandidaat $k (${z:-geen reden})."
+    return 0
+  fi
+  keus="$(lt_vraag trader "Drie bots handelen op papier (nepgeld). Je mag alleen de voorzichtigheid bijstellen; de noodrem bij 30% val zit vast in de code.
+Stand: $(printf '%s' "$r" | cut -f2 | tr '|' '\n')
+
+niets = laten zoals het is; trend-voorzichtig = de trading bot neemt minder risico; trend-normaal = weer het normale risico; grid-voorzichtig = de grid handelt alleen in een sterkere opgaande markt; grid-normaal = weer normaal.
+Wees voorzichtig na een grote val, en ga pas terug naar normaal als het verlies grotendeels is goedgemaakt." "niets trend-voorzichtig trend-normaal grid-voorzichtig grid-normaal" "$soort")"
+  k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
+  doe="$soort"; [ "$over" = ja ] && [ "$k" != geen-antwoord ] && doe="$k"
+  [ "$doe" = niets ] && return 0
+  var="TRADER_KNOP_$(printf '%s' "$doe" | tr '-' '_')"; body="${!var:-}"; [ -n "$body" ] || return 0
+  trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":$body,\"van\":\"veronica\"}" \
+    && logregel "Papierhandel: $doe ($([ "$doe" = "$k" ] && echo "keuze van het brein: ${z:-geen reden}" || echo "vaste regel; het brein zei $k"))."
   return 0
 }
 beheer_stand() {
@@ -13110,15 +13227,24 @@ except Exception: uit.append('- onbekend')
 rr = [x for x in lees(os.path.join(REK, 'brein-route.log')).splitlines() if x.strip()]
 if rr: uit.append('- laatste stap bij het zoeken van de telefoon: ' + schoon(rr[-1])[:240])
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
-NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken'}
+NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen'}
 try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
-    for tk in ('por', 'klus', 'stand'):
+    for tk in ('por', 'klus', 'stand', 'trader', 'range'):
         v = lt.get(tk)
         if not v: uit.append('- %s: nog niet gemeten' % NAMEN[tk]); continue
         L = v.get('laatste') or []; nb = sum(1 for x in L if x.get('b')); ne = sum(1 for x in L if x.get('e'))
         uit.append('- %s: laatste %d keer %d%% beantwoord, %d%% eens met de vaste regel -- %s' % (NAMEN[tk], len(L), 100 * nb // max(1, len(L)), 100 * ne // max(1, len(L)), 'OVERGEDRAGEN, de keuze van het brein geldt' if v.get('over') else 'nog niet overgedragen, de vaste regel geldt'))
 except Exception: uit.append('- nog niet gemeten')
+try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, geen adres
+    tr = json.load(open(os.path.join(REK, 'trader.json')))
+    d = tr.get('trader') or {}
+    uit += ['', '## Papierhandel (nepgeld, geen echte orders)', '- stand gemeten: %s' % time.strftime('%d-%m %H:%M', time.localtime(int(tr.get('t') or 0)))]
+    for b, n in (('trend', 'trading bot'), ('grid', 'gridbot'), ('range', 'range-grid (proef)')):
+        x = d.get(b) or {}
+        uit.append('- %s: %s, nepgeld %s (begon met 1000), val vanaf de top %s%%' % (n, 'aan' if x.get('aan') else ('NOODREM' if x.get('nood') else 'uit'), x.get('w'), x.get('val')))
+    if d.get('fout'): uit.append('- let op: %s' % schoon(d.get('fout'))[:80])
+except Exception: pass
 try:
     o = open(os.path.join(REK, 'brein-oordeel')).read().strip().split('\t')
     uit.append('- stand volgens het brein: %s%s (vaste regel: %s)' % (schoon(o[1]) if len(o) > 1 else '?', (' -- ' + schoon(o[2])[:160]) if len(o) > 2 and o[2] else '', schoon(o[0])))
