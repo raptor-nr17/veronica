@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 03:25 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 03:34 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja
+- brein: nee
 - controle: nee
-- verdeler: ja
-- bibliothecaris: nee
+- verdeler: nee
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -30,14 +30,14 @@ Gemaakt 30-11-2026 03:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 02:49 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --lees-alle | meting mislukt (RemoteDisconnected)
 - 30-11 02:59 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 14.8 tok/s (1495 tokens) | schrijven 4.13 tok/s (middelste van 3, spreiding 0.61) | eerste woord 100.8 s, met cache 0.2 s | nieuwe vraag 2.9 s (24 tokens gelezen) | belasting 20.57; klok grote kern 1
-- opwarmen: 30-11 03:18 | 1 tokens gelezen in 0.2 s
 - opwarmen: 30-11 03:25 | 1 tokens gelezen in 0.2 s
+- opwarmen: 30-11 03:31 | 1 tokens gelezen in 1.1 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 03:06:43 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
+- 03:25:20 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 
 ## Laatste start van het brein
 - 30-11 01:46, klaar: Het brein draait op een telefoon (context 4096; 5045 MB vrij bij het starten).
@@ -45,15 +45,15 @@ Gemaakt 30-11-2026 03:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Overname en niveau van slimheid
 - niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
-- controle wordt waargenomen door een opvolger, sinds 30-11 03:06
+- controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
-- 30-11 02:12:40 | controle was 363 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
-- 30-11 03:06:43 | de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 - 30-11 03:06:46 | controle was 374 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- 30-11 03:25:20 | de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
+- 30-11 03:25:23 | controle was 381 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
 
 ## Overname-proef (nagebootste storing)
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 03:25:10 Koppelen via de kabel: een telefoon kreeg het onderwerp van Veronica.
+- laatste regel in het logboek: 03:25:23 Overname: controle was 381 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
