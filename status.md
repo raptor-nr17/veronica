@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 01:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 01:30 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja
+- brein: nee
 - controle: nee
 - verdeler: nee
-- bibliothecaris: nee
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -28,8 +28,8 @@ Gemaakt 30-11-2026 01:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 00:48 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.77 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.61; klok grote kern 
 - 30-11 01:13 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (URLError)
+- 30-11 01:29 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (TimeoutError)
 - opwarmen: 30-11 01:09 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
 - opwarmen: 30-11 01:16 | 398 tokens gelezen in 16.0 s (bewaard in 0.1 s)
 
@@ -55,5 +55,5 @@ Gemaakt 30-11-2026 01:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 01:19:16 Koppelen via de kabel: een telefoon kreeg het onderwerp van Veronica.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 01:30:20 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
