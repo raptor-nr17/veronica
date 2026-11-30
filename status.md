@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 03:34 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 03:47 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee
+- brein: ja
 - controle: nee
 - verdeler: nee
 - bibliothecaris: ja
@@ -41,7 +41,7 @@ Gemaakt 30-11-2026 03:34 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Laatste start van het brein
 - 30-11 01:46, klaar: Het brein draait op een telefoon (context 4096; 5045 MB vrij bij het starten).
-- laatste stap bij het zoeken van de telefoon: 02:02:15 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 03:43:35 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 
 ## Overname en niveau van slimheid
 - niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
@@ -56,4 +56,4 @@ Gemaakt 30-11-2026 03:34 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 03:25:23 Overname: controle was 381 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
+- laatste regel in het logboek: 03:47:34 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
