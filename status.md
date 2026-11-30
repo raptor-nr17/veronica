@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 18:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 18:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -30,8 +30,8 @@ Gemaakt 30-11-2026 18:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 08:43 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.04) | eerste woord 84.3 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.55; klok grote kern 
 - 30-11 15:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 86.0 s (1493 tokens gelezen) | belasting 14.94; klok grote ke
-- opwarmen: 30-11 18:19 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 2.1 s)
-- opwarmen: 30-11 18:26 | 397 tokens gelezen in 15.2 s (bewaard in 1.2 s)
+- opwarmen: 30-11 18:32 | 397 tokens gelezen in 15.6 s
+- opwarmen: 30-11 18:38 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -56,15 +56,15 @@ Gemaakt 30-11-2026 18:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Wat het lokale brein zelf doet
 - besluiten of Claude gepord wordt: laatste 17 keer 11% beantwoord, 11% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 5 keer 40% beantwoord, 20% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- de stand nakijken: laatste 11 keer 45% beantwoord, 45% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de stand nakijken: laatste 12 keer 50% beantwoord, 41% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
-- stand volgens het brein: probleem -- telefoon <toestel> is weg (vaste regel: probleem)
+- stand volgens het brein: in-orde -- Alles werkt normaal, inclusief JARVIS antwoorden en SearXNG draait. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l5 -- De overname-proef is de eerste stap voor de eigenaar om de rest van de te-doe-lijst te kunnen uitvoeren.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 18:26
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 18:35
 - 30-11 17:47:01 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 17:47:01 | controle is 4081 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 30-11 18:05:36 | proef: - 1 telefoon weg: de eerste opvolger antwoordt na 0 s. - terug: het brein draait weer op zijn eigen telefoon na 0 s. - niveau nu: vol
@@ -77,4 +77,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 18:25:41 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- laatste regel in het logboek: 18:36:19 JARVIS op de verdeler-telefoon (<toestel>) meldde zich niet bij de relay; ik heb JARVIS opnieuw geopend.
