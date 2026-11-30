@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 01:58 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 02:09 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -17,7 +17,7 @@ Gemaakt 30-11-2026 01:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 1473 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 30-11 01:46)
 
 ## Leesproef
-- 01:13:02 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
+- 02:01:18 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
 
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 30-11 01:08: 4 van 8 goed (zonder Claude, het internet uit voor de console).
@@ -28,20 +28,20 @@ Gemaakt 30-11-2026 01:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 01:29 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (TimeoutError)
 - 30-11 01:52 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.79 tok/s (middelste van 3, spreiding 0.17) | eerste woord 83.8 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 16.23; klok grote kern 
-- opwarmen: 30-11 01:49 | 398 tokens gelezen in 15.6 s (bewaard in 0.1 s)
+- 30-11 02:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (URLError)
 - opwarmen: 30-11 01:57 | 395 tokens gelezen in 15.6 s
+- opwarmen: 30-11 02:06 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 01:45:45 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
+- 02:01:18 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
 
 ## Laatste start van het brein
 - 30-11 01:46, klaar: Het brein draait op een telefoon (context 4096; 5045 MB vrij bij het starten).
-- laatste stap bij het zoeken van de telefoon: 01:45:41 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
+- laatste stap bij het zoeken van de telefoon: 02:02:15 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 
 ## Overname en niveau van slimheid
 - niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
@@ -56,4 +56,4 @@ Gemaakt 30-11-2026 01:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:57:32 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt fysiek; niets gedaan.
+- laatste regel in het logboek: 02:08:55 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt fysiek; niets gedaan.
