@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 08:06 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 08:15 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -10,7 +10,7 @@ Gemaakt 30-11-2026 08:06 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit)
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
@@ -30,8 +30,8 @@ Gemaakt 30-11-2026 08:06 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 05:48 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock | meting mislukt (RemoteDisconnected)
 - 30-11 06:05 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.2 tok/s (1495 tokens) | schrijven 4.80 tok/s (middelste van 3, spreiding 0.02) | eerste woord 82.2 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 16.12; klok grote kern 
-- opwarmen: 30-11 07:54 | 397 tokens gelezen in 16.9 s (bewaard in 0.1 s)
 - opwarmen: 30-11 08:01 | 16 tokens gelezen in 0.9 s
+- opwarmen: 30-11 08:09 | 397 tokens gelezen in 16.4 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -52,8 +52,7 @@ Gemaakt 30-11-2026 08:06 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): controle is weg en geen opvolger is bereikbaar; brein is weg en geen opvolger is bereikbaar
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 30-11 08:03
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op SM-A546B (vanzelf herstart).
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 08:12
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).
@@ -66,4 +65,4 @@ Gemaakt 30-11-2026 08:06 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 08:01:45 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 08:13:49 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
