@@ -9147,6 +9147,10 @@ brein_geheugen_rust() {   # $1 adb-adres, $2 eerste meting (kB): ~30 s lang elke
 brein_adb() {
   local tid="$1" s draad=""
   [ -n "$tid" ] || return 0
+  if [ -n "${OV_KAART:-}" ] && [ -f "$OV_KAART" ]; then   # 678/139: binnen een overname-ronde de kaart van die ronde (een adb-vraag per telefoon, met tijdslimiet)
+    awk -v t="$tid" '$2==t {if (index($1,":")==0) {print $1; v=1; exit} else if (d=="") d=$1} END {if (!v && d!="") print d}' "$OV_KAART" | tr -d '\n'
+    return 0
+  fi
   for s in $(verbonden); do
     is_f8 "$s" && continue
     [ "$(toestel_id "$s")" = "$tid" ] || continue
@@ -9987,7 +9991,7 @@ beheer_fysiek_meld() {   # $1 de feiten: per telefoon die al BEHEER_FYSIEK_RONDE
     n=$((n + 1))
   done
   logregel "Beheerder (lokale AI): $n telefoon(s) aan de eigenaar gemeld om fysiek te bekijken."
-  por_stuur "een rektelefoon moet fysiek bekeken worden" >/dev/null 2>&1 || true
+  por_voorstel "een rektelefoon moet fysiek bekeken worden" >/dev/null 2>&1 || true   # 678/139: het brein beslist of Claude gepord wordt
 }
 # de rektelefoons in adb zonder Tailscale-adres (nooit de F8, alleen toegestane); test: BEHEER_TS_UIT = namen, een per regel ('-' = geen)
 beheer_ts_uit() {
@@ -10143,7 +10147,139 @@ st['terugval'] = st.get('terugval', 0) + (1 if os.environ.get('TERUG') else 0)
 st['laatste'] = (st['laatste'] + [{'t': int(time.time()), 'brein': os.environ['ACTIE'], 'regel': os.environ['VERW'], 'reden': os.environ['REDEN'][:160], 'uitgevoerd': os.environ['UITV'] + (' (terugval)' if os.environ.get('TERUG') else '')}])[-10:]
 json.dump(st, open(os.environ['F'], 'w'))
 PY
+  lt_tik >/dev/null 2>&1 || true   # 678/139
   printf '%s|%s|%s\n' "$actie" "$verw" "$uitv"
+}
+# 678/139 (30 nov, eigenaar: "ik wil dat het lokale brein uiteindelijk zo veel mogelijk overneemt zodat we zo min mogelijk token kosten hebben
+# en een goed werkend lokaal model"). TAKEN VOOR HET LOKALE BREIN, GEMETEN. Elke taak is een vaste keuzelijst (JSON-schema, een enum): het
+# brein kan alleen iets uit de lijst zeggen. Naast elk antwoord rekent de code de VASTE REGEL uit; zo meten we per taak of het brein het
+# aankan (beantwoord binnen de tijd, en eens met de regel). Over de laatste LT_OVER_N keer minstens LT_OVER_PCT procent van beide =
+# OVERGEDRAGEN: dan geldt de keuze van het brein (de vangnetten blijven). Drie taken: porren (beslist het brein, met een vangnet),
+# de volgende klus uit werk.md kiezen, en de stand nakijken. Nooit de F8 (beheer_model_url kent alleen de eigen poorten).
+LT_F="$REK_MAP/lokaal-taken.json"; LT_OVER_N="${LT_OVER_N:-20}"; LT_OVER_PCT="${LT_OVER_PCT:-90}"
+POR_VOORSTEL_F="$REK_MAP/por-voorstel"; POR_VANGNET_S="${POR_VANGNET_S:-3600}"
+lt_vraag() {   # $1 taak, $2 vraag, $3 keuzes (spaties), $4 de vaste regel -> "keuze<TAB>reden<TAB>overgedragen(ja/nee)"
+  local burl=""; [ -n "${LT_ANTWOORD:-}" ] || burl="$(beheer_model_url)"
+  TAAK="$1" VRAAG="$2" KEUZES="$3" VERW="$4" BREIN="$burl" ANTW="${LT_ANTWOORD:-}" F="$LT_F" N="$LT_OVER_N" PCT="$LT_OVER_PCT" TIJD="${LT_TIJD:-90}" python3 -I - <<'PY' 2>/dev/null || printf 'geen-antwoord\t\tnee\n'
+import os, json, re, time, urllib.request
+E = os.environ; keuzes = E['KEUZES'].split(); t = E.get('ANTW') or ''; fout = ''
+v = (E['VRAAG'][:2500] + '\n\nKies precies EEN uit: ' + ', '.join(keuzes) + '.\nAntwoord ALLEEN met JSON: {"keuze": "...", "reden": "een korte zin"}.')
+if not t and E.get('BREIN'):
+    o = {'messages': [{'role': 'user', 'content': v}], 'max_tokens': 100, 'temperature': 0, 'stream': False, 'chat_template_kwargs': {'enable_thinking': False},
+         'response_format': {'type': 'json_schema', 'json_schema': {'name': 'taak', 'schema': {'type': 'object', 'properties': {
+             'keuze': {'type': 'string', 'enum': keuzes}, 'reden': {'type': 'string', 'maxLength': 160}}, 'required': ['keuze', 'reden']}}}}
+    try:
+        r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(E['BREIN'] + '/v1/chat/completions', data=json.dumps(o).encode(), headers={'Content-Type': 'application/json'}), timeout=int(E['TIJD']))
+        t = re.sub(r'(?s)<think>.*?</think>', '', json.loads(r.read(500000))['choices'][0]['message'].get('content') or '')
+    except Exception as e: t = ''; fout = type(e).__name__
+k, z = 'geen-antwoord', fout
+m = re.search(r'\{.*?\}', t, re.S)
+if m:
+    try:
+        j = json.loads(m.group(0)); k = str(j.get('keuze') or '').strip().lower(); z = re.sub(r'\s+', ' ', str(j.get('reden') or ''))[:160]
+    except Exception: k = 'geen-antwoord'
+if k not in keuzes: k = 'geen-antwoord'
+try: st = json.load(open(E['F']))
+except Exception: st = {}
+ta = st.setdefault(E['TAAK'], {'keer': 0, 'beantwoord': 0, 'eens': 0, 'laatste': []})
+b = k != 'geen-antwoord'; e = b and k == E['VERW']
+ta['keer'] += 1; ta['beantwoord'] += 1 if b else 0; ta['eens'] += 1 if e else 0
+ta['laatste'] = (ta['laatste'] + [{'t': int(time.time()), 'brein': k, 'regel': E['VERW'], 'b': b, 'e': e}])[-int(E['N']):]
+L = ta['laatste']; n = int(E['N']); p = int(E['PCT'])
+ta['over'] = len(L) >= n and 100 * sum(x['b'] for x in L) >= p * len(L) and 100 * sum(x['e'] for x in L) >= p * len(L)
+json.dump(st, open(E['F'] + '.t', 'w')); os.replace(E['F'] + '.t', E['F'])
+print('%s\t%s\t%s' % (k, z, 'ja' if ta['over'] else 'nee'))
+PY
+}
+lt_moet() {   # $1 taak, $2 seconden: is het weer tijd (en zet de klok)
+  local f="$REK_MAP/lt-$1.t" nu t; nu="$(date +%s)"; t="$(head -1 "$f" 2>/dev/null | tr -cd '0-9')"
+  [ $((nu - ${t:-0})) -ge "$2" ] || return 1; printf '%s\n' "$nu" >"$f"
+}
+por_voorstel() {   # $1 een vaste zin: de code vond iets waar Claude misschien bij moet; het BREIN beslist of hij gepord wordt
+  local r; r="$(printf '%s' "${1:-}" | tr -cd 'A-Za-z0-9 .,:;()-' | cut -c1-160)"; [ -n "$r" ] || return 0
+  grep -qF " $r" "$POR_VOORSTEL_F" 2>/dev/null && return 0   # dezelfde reden staat er al
+  printf '%s %s\n' "$(date +%s)" "$r" >>"$POR_VOORSTEL_F"; tail -n 10 "$POR_VOORSTEL_F" >"$POR_VOORSTEL_F.t" 2>/dev/null && mv -f "$POR_VOORSTEL_F.t" "$POR_VOORSTEL_F"
+}
+lt_porbesluit() {   # het brein beslist of Claude gepord wordt; vaste regel = ja zodra er een reden is; vangnet: na POR_VANGNET_S toch
+  [ -s "$POR_VOORSTEL_F" ] || return 1
+  local nu oud red keus k z over vang; nu="$(date +%s)"; oud="$(head -1 "$POR_VOORSTEL_F" | cut -d' ' -f1 | tr -cd '0-9')"
+  red="$(cut -d' ' -f2- "$POR_VOORSTEL_F" | head -5)"
+  keus="$(lt_vraag por "Claude Code is een programmeur op afstand. Elke keer dat hij gepord wordt kost dat geld. Por hem alleen als het rek iets heeft dat de herstelknoppen van het rek zelf niet oplossen, of als de eigenaar iets moet weten.
+Wat de code vond:
+$red
+
+Feiten van het rek nu:
+$(beheer_feiten 2>/dev/null | head -25)
+
+Moet Claude nu gepord worden?" "ja nee" ja)"
+  k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
+  vang="$POR_VANGNET_S"; [ "$over" = ja ] && vang=$((POR_VANGNET_S * 4))
+  if [ "$k" = ja ]; then logregel "Het brein besloot Claude te porren: ${z:-geen reden gegeven}."
+  elif [ "$k" = nee ] && [ $((nu - ${oud:-nu})) -lt "$vang" ]; then logregel "Het brein besloot Claude (nog) niet te porren: ${z:-geen reden gegeven}."; return 0
+  elif [ "$k" = nee ]; then logregel "Het brein zei nee, maar de reden staat er al $(( (nu - oud) / 60 )) minuten: het vangnet port toch."
+  else logregel "Het brein antwoordde niet over het porren; de vaste regel port."; fi
+  while IFS= read -r z; do [ -n "$z" ] && por_stuur "$z"; done <<<"$red"
+  : >"$POR_VOORSTEL_F"; return 0
+}
+lt_werk_klussen() {   # $1 werk.md -> "nummer<TAB>titel" per OPEN klus (de wachtrij en het hoofddoel; KLAAR = dicht)
+  python3 -I - "$1" <<'PY' 2>/dev/null
+import re, sys
+try: t = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+except Exception: raise SystemExit
+sec = re.split(r'(?m)^## ', t); uit = []
+for s in sec:
+    if not re.match(r'(?i)(wachtrij|hoofddoel)', s): continue
+    stukken = re.split(r'(?m)^(?=[A-Z]?\d+[a-z]?\. \*\*)', s)
+    for st in stukken:
+        m = re.match(r'([A-Z]?\d+[a-z]?)\. \*\*(.+?)\*\*', st)
+        if not m or 'KLAAR' in st: continue
+        uit.append((m.group(1), re.sub(r'[^\w .,:;()/-]', '', m.group(2))[:120]))
+for n, z in uit[:8]: print(n + '\t' + z)
+PY
+}
+lt_werk_haal() {   # werk.md van de meldtak (hetzelfde schrijftoken), naar $REK_MAP/werk.md; zonder token of repo: niets
+  [ -s "$MELD_TOKEN_F" ] || return 1
+  local repo; repo="$(meld_repo)"; [ -n "$repo" ] || return 1
+  MELD_TOK="$(head -1 "$MELD_TOKEN_F" | tr -d '[:space:]')" REPO="$repo" TAK="$MELD_TAK" API="${MELD_API:-https://api.github.com}" UIT="$REK_MAP/werk.md" python3 -I - <<'PY' 2>/dev/null
+import os, json, base64, urllib.request
+E = os.environ
+req = urllib.request.Request(E['API'].rstrip('/') + '/repos/%s/contents/werk.md?ref=%s' % (E['REPO'], E['TAK']), headers={'Authorization': 'Bearer ' + E['MELD_TOK'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'artemis-werk'})
+with urllib.request.urlopen(req, timeout=30) as r: j = json.loads(r.read())
+open(E['UIT'] + '.t', 'wb').write(base64.b64decode(j.get('content') or '')); os.replace(E['UIT'] + '.t', E['UIT'])
+PY
+}
+lt_kluskeus() {   # het brein kiest de volgende klus uit werk.md; de vaste regel = de eerste open klus
+  [ -n "${LT_WERK:-}" ] || lt_werk_haal || [ -s "$REK_MAP/werk.md" ] || return 1
+  local lijst eerste nrs keus k z over gekozen
+  lijst="$(lt_werk_klussen "${LT_WERK:-$REK_MAP/werk.md}")"; [ -n "$lijst" ] || return 1
+  eerste="$(printf '%s\n' "$lijst" | head -1 | cut -f1 | tr 'A-Z' 'a-z')"; nrs="$(printf '%s\n' "$lijst" | cut -f1 | tr 'A-Z' 'a-z' | tr '\n' ' ')"
+  keus="$(lt_vraag klus "Dit zijn de open klussen van het rek, in de volgorde van de eigenaar:
+$lijst
+
+Welke klus moet als volgende gedaan worden? Volg de volgorde, tenzij een klus pas kan als een andere klaar is." "$nrs" "$eerste")"
+  k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
+  gekozen="$eerste"; [ "$over" = ja ] && [ "$k" != geen-antwoord ] && gekozen="$k"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$gekozen" "$(printf '%s\n' "$lijst" | awk -F'\t' -v n="$gekozen" 'tolower($1)==n {print $2; exit}')" "$k" "$over" "$z" >"$REK_MAP/brein-klus"
+}
+lt_oordeel() {   # het brein kijkt de stand na: in-orde, let-op of probleem; de vaste regel leest dezelfde feiten
+  local fe niv verw keus
+  fe="$(beheer_feiten 2>/dev/null | head -30)"; niv="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("niveau",""))' "$OVERNAME_MAP/niveau.json" 2>/dev/null)"
+  verw=in-orde; printf '%s\n' "$fe" | grep -qiE 'weg|stil|antwoordt niet|nieuwe telefoon' && verw=probleem
+  [ "$verw" = in-orde ] && [ -n "$niv" ] && [ "$niv" != vol ] && verw=let-op
+  keus="$(lt_vraag stand "Kijk de stand van het rek na.
+Niveau van de overname: ${niv:-onbekend}
+Feiten:
+${fe:-geen bijzonderheden}
+
+in-orde = alles werkt; let-op = het werkt, maar minder (een opvolger of een kleiner model); probleem = een telefoon of het meldkanaal is weg." "in-orde let-op probleem" "$verw")"
+  printf '%s\t%s\n' "$verw" "$keus" >"$REK_MAP/brein-oordeel"
+}
+lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, dan de stand (elk half uur), dan de klus (elk uur)
+  [ "${LT_UIT:-}" = 1 ] && return 0
+  lt_porbesluit && return 0
+  lt_moet stand 1800 && { lt_oordeel; return 0; }
+  lt_moet klus 3600 && lt_kluskeus
+  return 0
 }
 beheer_stand() {
   F="$BEHEER_F" python3 -I - <<'PY' 2>/dev/null || printf 'nog niet gedraaid\n'
@@ -12674,7 +12810,7 @@ ov_tik_rol() {   # $1 rol
     kand="$id"; break
   done
   if [ -z "$kand" ]; then
-    t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op."; por_stuur "$rol is weg en geen opvolger is bereikbaar"; }
+    t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op."; por_voorstel "$rol is weg en geen opvolger is bereikbaar"; }
     return 0
   fi
   [ -s "$a" ] && ov_log "de opvolger van $rol kwam niet op: $(ov_waarom "$rol")"   # 678/138b
@@ -12714,12 +12850,31 @@ open(os.path.join(om, 'niveau.json.t'), 'w').write(json.dumps(d)); os.replace(os
 PY
   printf '%s' "$niv"
 }
+# 678/139: de kaart serienummer -> toestel-id voor EEN overname-ronde. Zonder tijdslimiet bleef een gekoppelde maar zwijgende telefoon
+# (adb 'device', geen antwoord) de ronde ophouden tot de console hem na 120 s afbrak -- en dan werd niveau.json nooit geschreven en zei het
+# meldkanaal "geen model antwoordt" terwijl het brein antwoordde. Nooit de F8 (die staat er niet op).
+ov_kaart_maak() {   # $1 bestand
+  local s n i
+  : >"$1"
+  for s in $(verbonden); do
+    n="$(timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$s" shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
+    case "$n" in *F8*|*25102PCBEG*) continue ;; esac
+    [ -n "$n" ] || continue   # antwoordt niet binnen 8 s: deze ronde niet meetellen
+    i="$(timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$s" shell getprop ro.serialno 2>/dev/null | tr -d '\r\n ')"
+    [ -n "$i" ] || i="adb:$s"
+    printf '%s %s\n' "$s" "$i" >>"$1"
+  done
+}
 overname_tik() {
-  [ -f "$REK_MAP/surf-aan" ] && return 0
-  local rol; mkdir -p "$OVERNAME_MAP" 2>/dev/null
+  local rol t0; mkdir -p "$OVERNAME_MAP" 2>/dev/null; t0="$(date +%s)"
+  if [ -f "$REK_MAP/surf-aan" ]; then : >"$OVERNAME_MAP/kaart.leeg"; OV_KAART="$OVERNAME_MAP/kaart.leeg" ov_niveau >/dev/null; return 0; fi   # 678/139: ook in de surfstand een vers niveau (alleen /health)
   slot_neem "$OVERNAME_MAP/tik.lock" || return 0   # nooit twee tikken tegelijk (de console-lus en de proef)
+  OV_KAART="$OVERNAME_MAP/tik.lock/kaart"; ov_kaart_maak "$OV_KAART"; export OV_KAART
+  ov_niveau >/dev/null   # 678/139: EERST het niveau (goedkoop), zodat een trage rol het nooit kan tegenhouden
   for rol in $OVERNAME_ROLLEN; do ov_tik_rol "$rol"; done
   ov_niveau >/dev/null
+  [ $(( $(date +%s) - t0 )) -lt 90 ] || ov_log_uur tik.lang "de overname-ronde duurde $(( $(date +%s) - t0 )) s (een telefoon antwoordt traag op adb)."
+  unset OV_KAART
   rm -rf "${OVERNAME_MAP:?}/tik.lock"
 }
 # (2) DE MODELLEN VAN TEVOREN KLAARZETTEN: voor de eerste twee opvolgers van elke rol het model dat bij HUN geheugen past op hun eigen
@@ -12911,10 +13066,33 @@ try:
 except Exception: uit.append('- onbekend')
 rr = [x for x in lees(os.path.join(REK, 'brein-route.log')).splitlines() if x.strip()]
 if rr: uit.append('- laatste stap bij het zoeken van de telefoon: ' + schoon(rr[-1])[:240])
+uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
+NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken'}
+try:
+    lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
+    for tk in ('por', 'klus', 'stand'):
+        v = lt.get(tk)
+        if not v: uit.append('- %s: nog niet gemeten' % NAMEN[tk]); continue
+        L = v.get('laatste') or []; nb = sum(1 for x in L if x.get('b')); ne = sum(1 for x in L if x.get('e'))
+        uit.append('- %s: laatste %d keer %d%% beantwoord, %d%% eens met de vaste regel -- %s' % (NAMEN[tk], len(L), 100 * nb // max(1, len(L)), 100 * ne // max(1, len(L)), 'OVERGEDRAGEN, de keuze van het brein geldt' if v.get('over') else 'nog niet overgedragen, de vaste regel geldt'))
+except Exception: uit.append('- nog niet gemeten')
+try:
+    o = open(os.path.join(REK, 'brein-oordeel')).read().strip().split('\t')
+    uit.append('- stand volgens het brein: %s%s (vaste regel: %s)' % (schoon(o[1]) if len(o) > 1 else '?', (' -- ' + schoon(o[2])[:160]) if len(o) > 2 and o[2] else '', schoon(o[0])))
+except Exception: pass
+try:
+    k = open(os.path.join(REK, 'brein-klus')).read().strip().split('\t')
+    uit.append('- volgende klus uit werk.md: %s (%s); het brein koos %s%s' % (schoon(k[0]), schoon(k[1])[:120] if len(k) > 1 else '', schoon(k[2]) if len(k) > 2 else '?', (' -- ' + schoon(k[4])[:160]) if len(k) > 4 and k[4] else ''))
+except Exception: pass
+try:
+    pv = [x.partition(' ')[2] for x in open(os.path.join(REK, 'por-voorstel')).read().splitlines() if x.strip()]
+    if pv: uit.append('- wacht op het besluit van het brein (porren): ' + '; '.join(schoon(x) for x in pv[:3]))
+except Exception: pass
 uit += ['', '## Overname en niveau van slimheid']
 try:
     ov = json.load(open(os.path.join(REK, 'overname', 'niveau.json')))
-    uit.append('- niveau: %s (%s)' % (ov.get('niveau', '?'), schoon(ov.get('zin', ''))))
+    oud = (time.time() - (ov.get('t') or 0) / 1000.0) > 900   # 678/139: een niveau van langer dan een kwartier geleden zegt dat er bij
+    uit.append('- niveau: %s (%s) -- gemeten %s%s' % (ov.get('niveau', '?'), schoon(ov.get('zin', '')), time.strftime('%d-%m %H:%M', time.localtime((ov.get('t') or 0) / 1000.0)), '; VEROUDERD: de overname-ronde kwam er niet aan toe' if oud else ''))
     for r, v in sorted((ov.get('rollen') or {}).items()):
         if (v or {}).get('stand') != 'waargenomen' and 'antwoordt' in v:   # 678/138i: een rol die niet antwoordt op zijn eigen telefoon
             uit.append('- %s antwoordt niet op de eigen telefoon; telefoon bereikbaar: %s; laatste start: %s' % (r, 'ja' if v.get('eigen_bereikbaar') else 'nee', schoon(v.get('reden', ''))[:200]))
