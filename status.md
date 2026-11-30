@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 00:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 00:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -30,8 +30,8 @@ Gemaakt 01-12-2026 00:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 15:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 86.0 s (1493 tokens gelezen) | belasting 14.94; klok grote ke
 - 30-11 22:06 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.5 s, met cache 0.2 s | nieuwe vraag 86.6 s (1493 tokens gelezen) | belasting 16.35; klok grote ke
-- opwarmen: 30-11 23:58 | 397 tokens gelezen in 15.5 s
 - opwarmen: 01-12 00:03 | 1 tokens gelezen in 0.2 s
+- opwarmen: 01-12 00:10 | 397 tokens gelezen in 15.8 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -40,11 +40,11 @@ Gemaakt 01-12-2026 00:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 19:52:09 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 20:46:31 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 21:22:23 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 22:25:55 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 23:26:40 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 23:27:26 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- 00:06:21 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 30-11 21:16, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -56,15 +56,15 @@ Gemaakt 01-12-2026 00:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Wat het lokale brein zelf doet
 - besluiten of Claude gepord wordt: laatste 20 keer 40% beantwoord, 10% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 9 keer 66% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- de stand nakijken: laatste 18 keer 66% beantwoord, 33% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de stand nakijken: laatste 19 keer 68% beantwoord, 31% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
-- stand volgens het brein: probleem -- De telefoon adb is weg en rol brein antwoordt niet. (vaste regel: probleem)
+- stand volgens het brein: in-orde -- Alles werkt normaal, inclusief JARVIS antwoorden en SearXNG draait. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en er is geen aanduiding dat een andere opdracht eerst moet worden uit
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 00:00
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 00:10
 - 30-11 17:47:01 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 17:47:01 | controle is 4081 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 30-11 18:05:36 | proef: - 1 telefoon weg: de eerste opvolger antwoordt na 0 s. - terug: het brein draait weer op zijn eigen telefoon na 0 s. - niveau nu: vol
@@ -76,5 +76,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 00:04:03 Tailscale op <toestel>: batterij onbeperkt (geen doze, geen achtergrondrem), zodat hij niet meer vanzelf uitgaat.
+- de zelfstandigheidsproef
+- laatste regel in het logboek: 00:13:20 Zelfeen telefoonigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS).
