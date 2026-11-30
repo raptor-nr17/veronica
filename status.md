@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 17:09 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 17:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -30,8 +30,8 @@ Gemaakt 30-11-2026 17:09 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 08:43 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.04) | eerste woord 84.3 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.55; klok grote kern 
 - 30-11 15:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 86.0 s (1493 tokens gelezen) | belasting 14.94; klok grote ke
-- opwarmen: 30-11 17:03 | 397 tokens gelezen in 16.3 s (bewaard in 0.1 s)
-- opwarmen: 30-11 17:09 | 1 tokens gelezen in 0.2 s
+- opwarmen: 30-11 17:16 | 1 tokens gelezen in 0.2 s
+- opwarmen: 30-11 17:22 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -40,11 +40,11 @@ Gemaakt 30-11-2026 17:09 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:25:20 Overname: de opvolger van controle kwam niet op: fout: Geen llama-server in deze JARVIS.
 
 ## Laatste regels over de rollen
-- 16:36:55 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 4 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- 16:49:38 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- 16:50:39 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
-- 17:01:57 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- 17:02:55 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
+- 17:13:43 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
+- 17:13:53 Verdeler: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
+- 17:14:14 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 17:26:49 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 17:27:53 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 
 ## Laatste start van het brein
 - 30-11 16:37, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -55,15 +55,15 @@ Gemaakt 30-11-2026 17:09 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Wat het lokale brein zelf doet
 - besluiten of Claude gepord wordt: laatste 16 keer 6% beantwoord, 6% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- de volgende klus kiezen: laatste 4 keer 25% beantwoord, 25% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de volgende klus kiezen: laatste 5 keer 40% beantwoord, 20% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 10 keer 40% beantwoord, 40% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
 - stand volgens het brein: probleem -- telefoon <toestel> is weg (vaste regel: probleem)
-- volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en er is geen aanduiding dat een andere opdracht eerst moet worden uit
+- volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l5 -- De overname-proef is de eerste stap voor de eigenaar om de rest van de te-doe-lijst te kunnen uitvoeren.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 17:06
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 30-11 17:25
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 30-11 15:41:09 | controle is 24861 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 30-11 16:45:01 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
@@ -74,4 +74,4 @@ Gemaakt 30-11-2026 17:09 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 17:07:49 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 17:27:53 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
