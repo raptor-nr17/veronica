@@ -19,7 +19,7 @@ L3. **Het brein kiest zelf de volgende klus uit werk.md en kijkt de stand na.** 
    stand; in status.md onder "Wat het lokale brein zelf doet".
 L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per taak beantwoord en eens met de vaste regel over de laatste 20 keer;
    boven 90% van beide geldt de keuze van het brein. Eerste meting (30 nov, 07:27): de stand nakijken 1 van 1 beantwoord en eens; de volgende klus kiezen 1 keer, geen antwoord (het brein brak de verbinding af); porren nog niet nodig geweest. VOLGENDE: na een dag de getallen uit status.md hier zetten.
-L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (wacht op de testreeks): de gezondheidsvraag van de overname leest nu het hele antwoord, zoals de rollenlijst, met een tweede poging en de reden in status.md. Ook een modelcode die nog in status.md stond wordt nu weggefilterd.
+L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (live op Pages): de gezondheidsvraag van de overname leest nu het hele antwoord, zoals de rollenlijst, met een tweede poging en de reden in status.md. Ook een modelcode die nog in status.md stond wordt nu weggefilterd.
 L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
    status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
 
