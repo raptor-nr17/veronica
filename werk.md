@@ -42,6 +42,10 @@ Na elke klus staat hier wat er klaar is. Tussen sessies zet Claude een wekker, z
    weer vol op zijn eigen telefoon. Wel stond de controle sinds 21:39 vast op "waargenomen": de telefoon die hem waarnam was ook het brein gaan
    doen, en daarna bleef de controle voor altijd bij hem staan. KLAAR (live op Pages): zo'n verweesde rol zoekt nu een andere opvolger, en
    status.md zegt per waargenomen rol of hij antwoordt, of de eigen telefoon bereikbaar is en waarom de laatste start niet lukte.
+4e. **Nagekeken om 01:19.** De reden per rol werkt: de opvolger van de controle kwam niet op met "JARVIS staat niet op de brein-telefoon".
+   KLAAR (live op Pages): de overname kiest alleen nog een opvolger waar JARVIS op staat (zonder JARVIS geen llama-server), en de start zegt
+   eerlijk "antwoordt niet op adb" als dat de oorzaak is. Verdeler en bibliothecaris antwoordden om 01:19 ook niet; de volgende status.md zegt
+   waarom.
 5. **De overname-proef op het rek** (de echte tijden in status.md). VOLGENDE: draait vanzelf op een rustig moment nu de reparatie van punt 2 live staat; Claude leest de tijden uit status.md en zet ze hier.
 6. **Daarna de rest van de te-doe-lijst** hieronder, in volgorde.
 
