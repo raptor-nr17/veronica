@@ -9979,6 +9979,16 @@ beheer_rem() { case "$1" in rek-herstel) echo 48 ;; rol-herstart) echo 12 ;; zoe
 # 678/141 (30 nov, status.md: het brein zweeg sinds 08:56, de telefoon was bereikbaar, en de laatste start was van 07:25): de nakijkronde
 # kende "rol X: antwoordt niet", maar had er geen knop voor. Nu zet hij die rol opnieuw op met zijn eigen startopdracht -- per rol hoogstens
 # eens per half uur, niet tijdens een les, niet als er al een start loopt, en niet als een opvolger de rol waarneemt (dat doet de overname).
+beheer_rol_herstart_mag() {   # $1 de feiten: is er een rol die twee of meer rondes zwijgt EN die nu opnieuw opgezet mag worden
+  local r t nu; nu="$(date +%s)"
+  for r in $(printf '%s\n' "$1" | sed -nE 's/^rol ([a-z]+): antwoordt niet \(([2-9]|[1-9][0-9]+) rondes\)$/\1/p'); do
+    case " brein controle verdeler bibliothecaris " in *" $r "*) : ;; *) continue ;; esac
+    [ -s "$OVERNAME_MAP/$r.actief" ] && continue
+    t="$(head -1 "$REK_MAP/rol-herstart.$r" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge 1800 ] || continue
+    return 0
+  done
+  return 1
+}
 beheer_rol_herstart() {   # $1 de feiten
   local r t nu; nu="$(date +%s)"
   for r in $(printf '%s\n' "$1" | sed -nE 's/^rol ([a-z]+): antwoordt niet \(([2-9]|[1-9][0-9]+) rondes\)$/\1/p'); do
@@ -10068,10 +10078,12 @@ beheer_verwacht() {   # de vaste regel (in deze volgorde): $1 = de feiten -> een
   printf '%s' "$fe" | grep -q '^meldkanaal: stil' && { printf 'meld-herstart'; return; }
   printf '%s\n' "$fe" | sed -n 's/^telefoon .*: weg (\([0-9]*\) rondes)$/\1/p' | awk -v m="$BEHEER_FYSIEK_RONDES" '$1 >= m {z=1} END {exit !z}' && beheer_fysiek_mag && { printf 'fysiek'; return; }
   printf '%s' "$fe" | grep -q '^nieuwe telefoon aan de kabel' && { printf 'klaarzetten'; return; }
+  # 678/142b (30 nov, status.md: brein en verdeler zwegen uren op een BEREIKBARE telefoon, en elke ronde koos rek-herstel omdat een andere
+  # telefoon blijvend weg was -- adb draadloos uit, dat lost geen herstel op): een zwijgende rol gaat nu VOOR het rek-herstel, maar alleen
+  # zolang zijn eigen rem (een half uur per rol) hem toelaat; anders komt rek-herstel gewoon aan de beurt.
+  beheer_rol_herstart_mag "$fe" && { printf 'rol-herstart'; return; }
   printf '%s\n' "$fe" | sed -n 's/^telefoon .*: weg (\([0-9]*\) rondes)$/\1/p' | awk '$1 >= 3 && $1 < 6 {z=1} END {exit !z}' && { printf 'zoek-telefoons'; return; }
   printf '%s' "$fe" | grep -q '^telefoon .*: weg' && { printf 'rek-herstel'; return; }
-  # 678/141: een rol die twee nakijkrondes zwijgt terwijl zijn telefoon er is (geen "weg"-regel hierboven): de rol opnieuw opzetten
-  printf '%s' "$fe" | grep -Eq '^rol [a-z]+: antwoordt niet \(([2-9]|[1-9][0-9]+) rondes\)' && { printf 'rol-herstart'; return; }
   printf '%s' "$fe" | grep -q 'andere rij-code dan Veronica' && { printf 'rijcode-zet'; return; }
   printf '%s' "$fe" | grep -q 'JARVIS antwoordt niet' && { printf 'jarvis-waak'; return; }
   printf '%s' "$fe" | grep -q 'Tailscale staat uit' && { printf 'tailscale-aan'; return; }
@@ -10097,7 +10109,7 @@ v = ('Je bent de BEHEERDER van een rek telefoons. Hieronder staan de feiten. Kie
      '- klaarzetten: als er een nieuwe telefoon aan de kabel hangt;\n'
      '- zoek-telefoons: als een telefoon 3 tot 5 rondes weg is;\n'
      '- rek-herstel: als een telefoon korter weg is;\n'
-     '- rol-herstart: als een rol twee of meer rondes niet antwoordt terwijl geen telefoon weg is;\n'
+     '- rol-herstart: als een rol twee of meer rondes niet antwoordt terwijl zijn telefoon er is (gaat voor rek-herstel; een andere telefoon kan blijvend weg zijn);\n'
      '- rijcode-zet: als een telefoon een andere rij-code heeft dan Veronica (dit gaat voor alles);\n'
      '- jarvis-waak: als JARVIS op een telefoon niet antwoordt;\n'
      '- tailscale-aan: als Tailscale op een telefoon uit staat;\n'
