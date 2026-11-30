@@ -10,12 +10,12 @@ de timing van een testserver onder volle belasting en raken deze wijziging niet.
 
 Zo min mogelijk tokens, een goed werkend lokaal model. Het brein leest deze sectie en de wachtrij zelf en kiest de volgende klus.
 
-L1. **Waarom het meldkanaal "regels, geen model antwoordt" zei terwijl het brein antwoordde.** KLAAR (wacht op de testreeks): het niveau werd
+L1. **Waarom het meldkanaal "regels, geen model antwoordt" zei terwijl het brein antwoordde.** KLAAR (live op Pages, testreeks 567 van 567 groen): het niveau werd
    alleen aan het eind van de overname-ronde geschreven, en die ronde bleef hangen op een telefoon die adb meldt maar niet antwoordt (geen
    tijdslimiet). Nu een kaart met 8 s per telefoon, het niveau eerst, en status.md zegt het als het niveau verouderd is.
-L2. **Het brein beslist zelf of Claude gepord wordt.** KLAAR (wacht op de testreeks): de code stelt voor, het brein zegt ja of nee; na een uur nee
+L2. **Het brein beslist zelf of Claude gepord wordt.** KLAAR (live op Pages, testreeks 567 van 567 groen): de code stelt voor, het brein zegt ja of nee; na een uur nee
    port het vangnet toch.
-L3. **Het brein kiest zelf de volgende klus uit werk.md en kijkt de stand na.** KLAAR (wacht op de testreeks): elk uur een klus, elk half uur de
+L3. **Het brein kiest zelf de volgende klus uit werk.md en kijkt de stand na.** KLAAR (live op Pages, testreeks 567 van 567 groen): elk uur een klus, elk half uur de
    stand; in status.md onder "Wat het lokale brein zelf doet".
 L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per taak beantwoord en eens met de vaste regel over de laatste 20 keer;
    boven 90% van beide geldt de keuze van het brein. VOLGENDE: na een dag de getallen uit status.md lezen en hier zetten.
