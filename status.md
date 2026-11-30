@@ -1,37 +1,37 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 02:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 02:48 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee
+- brein: ja
 - controle: nee
 - verdeler: nee
 - bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit)
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
 - 1473 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 30-11 01:46)
 
 ## Leesproef
-- 02:01:18 Leesproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
+- 02:46:04 Leesproef: begint (Qwen3-4B-Q4_K_M.gguf); leest het brein een lange vraag sneller met alle kernen? Het brein is een paar minuten weg.
 
 ## Zelfstandigheidsproef
-- Zelfstandigheidsproef 30-11 01:08: 4 van 8 goed (zonder Claude, het internet uit voor de console).
+- Zelfstandigheidsproef 30-11 02:38: 4 van 8 goed (zonder Claude, het internet uit voor de console).
   - ✓ **offline**: de console weigert nu elke verbinding naar buiten deze computer
   - ✗ **rollen**: antwoorden op hun poort: brein ja, controle NEE, verdeler NEE, bibliothecaris ja
-  - ✓ **gewone vraag**: HTTP 200 in 64.0 s, bron brein, kennis op betekenis, 5.13 tok/s: De controle-telefoon kijkt de antwoorden van het brein na met een ander taalmodel en zegt of ze kloppen.
+  - ✓ **gewone vraag**: HTTP 200 in 46.9 s, bron brein, kennis op betekenis, 5.26 tok/s: De controle-telefoon kijkt de antwoorden van het brein na met een ander taalmodel en zegt of ze kloppen.
   - ✗ **controle**: oordeel van de controle-telefoon: kwam niet
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 02:21 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 30-11 02:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
-- opwarmen: 30-11 02:25 | 395 tokens gelezen in 15.9 s (bewaard in 0.2 s)
 - opwarmen: 30-11 02:31 | 1 tokens gelezen in 0.2 s
+- opwarmen: 30-11 02:44 | 397 tokens gelezen in 15.4 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -44,7 +44,7 @@ Gemaakt 30-11-2026 02:38 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - laatste stap bij het zoeken van de telefoon: 02:02:15 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.)
 - controle wordt waargenomen door een opvolger, sinds 30-11 02:12
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
 - 30-11 01:45:47 | controle was 364 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
@@ -55,5 +55,5 @@ Gemaakt 30-11-2026 02:38 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedraaid
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de zelfstandigheidsproef
-- laatste regel in het logboek: 02:38:36 Proefbank: llama-server startte niet met '-fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock'; overgeslagen.
+- een proef of modelwissel, de snelheidsmeting
+- laatste regel in het logboek: 02:46:04 Leesproef: begint (Qwen3-4B-Q4_K_M.gguf); leest het brein een lange vraag sneller met alle kernen? Het brein is een paar minuten weg.
