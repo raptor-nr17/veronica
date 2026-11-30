@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-11-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-11-2026 06:01 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -10,7 +10,7 @@ Gemaakt 30-11-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit)
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Verdeler: geheugen
@@ -30,8 +30,8 @@ Gemaakt 30-11-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 05:46 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 30-11 05:48 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock | meting mislukt (RemoteDisconnected)
-- opwarmen: 30-11 05:44 | 397 tokens gelezen in 15.8 s
 - opwarmen: 30-11 05:50 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
+- opwarmen: 30-11 05:55 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -41,12 +41,14 @@ Gemaakt 30-11-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Laatste start van het brein
 - 30-11 05:48, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 03:43:35 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 05:51:32 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 
 ## Overname en niveau van slimheid
 - niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op een telefoon (vanzelf herstart).
 - controle wordt waargenomen door een opvolger, sinds 30-11 03:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: Geen llama-server in deze JARVIS.
+- verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De verdeler draait op een telefoon (vanzelf herstart).
 - 30-11 04:43:08 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
 - 30-11 05:25:46 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 05:25:46 | controle is 2953 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -56,4 +58,4 @@ Gemaakt 30-11-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 05:48:46 Bewaker: er staat een nieuwere versie; ik laad hem.
+- laatste regel in het logboek: 05:59:46 Bibliothecaris: de Cat antwoordt al 11 minuten niet; de reserve start op de controle-telefoon (eigen map en poort, de controle blijft draaien).
