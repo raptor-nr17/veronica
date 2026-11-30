@@ -12,15 +12,20 @@ Nepgeld, geen echte orders en geen sleutels tot de eigenaar het zelf zegt. Nooit
 
 T1. **Onderzoek low-drawdown strategieen** op echte CoinMetrics-dagdata (BTC, ETH en tien andere munten, t/m 23 mei 2026: nieuwer
    publiceert CoinMetrics niet): trend + voltarget, gelijk risico, cash-regel, drawdown-rem, spreiding, funding-carry; drawdown als
-   hoofdmaat, met kosten, in-sample (2017-2022) en out-of-sample (2023-2026). Startpunt: Strategie-kennis (27 okt) en het dossier. BEZIG.
-T2. **OKX-kosten opnieuw nakijken.** OKX is vanuit de bouwomgeving niet bereikbaar; via een zoekopdracht.
-T3. **Bot 1: de trading bot** (trend, laag risico) en **bot 2: de gridbot** (met trendfilter, zoals het dossier aanraadt), EEN rekenkern
+   hoofdmaat, met kosten, in-sample (2017-2022) en out-of-sample (2023-2026). Startpunt: Strategie-kennis (27 okt) en het dossier.
+   KLAAR (12:35): PDF verstuurd (8 blz., ook in de privé repo onder docs/trader). Kort: trading bot = trend SMA100 + voltarget 20% + gelijk
+   risico + cash-regel (BTC onder SMA200), 11 OKX-munten: out-of-sample 10,8%/jr bij -20,3% val (BTC vasthouden 56,9% bij -49,1%).
+   Gridbot = grid alleen boven SMA100, 10 lijnen, 1x ATR: out-of-sample 5,4%/jr bij -7,1% val. De AI-range-grid (vaste regel) verdient na
+   kosten niets: hij draait als proef ernaast. Funding-carry: 3,7%/jr out-of-sample bij <1% val, maar CFD-regels en liquidatierisico.
+T2. **OKX-kosten opnieuw nakijken.** KLAAR: wereldwijd 0,08/0,10%, maar voor een spot-account in de EER noemen bronnen 0,10/0,20% en
+   soms 0,20/0,35%. Alles is ook met 0,40% doorgerekend. Nagaan op het eigen OKX-account blijft nodig (niet bereikbaar vanuit hier).
+T3. BEZIG. **Bot 1: de trading bot** (trend, laag risico) en **bot 2: de gridbot** (met trendfilter, zoals het dossier aanraadt), EEN rekenkern
    voor test en live, zodat de test precies de code toetst die straks draait.
 T4. **Draaien op de rektelefoons**: in JARVIS (de telefoons hebben geen Python). Dat vraagt een nieuwe APK; de Actions-minuten zijn er
    weer vanaf 1 december.
 T5. **De lokale AI stuurt**: starten, stoppen, bewaken en bijstellen (binnen vaste grenzen; regels in code hebben het laatste woord),
    ook zonder Claude en zonder internet (zonder internet: geen prijzen, dan staat de bot eerlijk stil).
-T6. **PDF met de uitkomsten.**
+T6. **PDF met de uitkomsten.** KLAAR (zie T1).
 T7. **Luisterroute-taken naar de lokale AI** (verhalen controleren, bibliotheek vullen), na T1-T6.
 
 **Gevonden:** beurs.py staat niet in de repo's en niet in Drive (alleen sim.py en drie.py in de onderzoeksmap). Staat hij op de
