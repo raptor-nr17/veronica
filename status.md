@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 03:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 03:30 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -41,21 +41,21 @@ Gemaakt 01-12-2026 03:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:42:24 Het brein besloot Claude (nog) niet te porren: JARVIS antwoorden op meerdere apparaten wijzen op een algemeen probleem, geen specifieke code-fout..
 
 ## Laatste regels over de rollen
-- 02:52:53 Beheerder (lokale AI): 2 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 03:03:19 Beheerder (het brein): rol-herstart -- rol brein en rol bibliothecaris reageren niet na meerdere rondes. De vaste regel is het eens; ik voer het uit.
 - 03:03:19 Beheerder: brein antwoordt al 10 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 03:03:28 Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - 03:13:57 Beheerder (het brein) koos rol-herstart, de vaste regel zegt rek-herstel; niets gedaan.
+- 03:24:45 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 01-12 00:24, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 03:19:08 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 03:30:07 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 01-12 03:03):   03:03:28 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   03:03:28 adb ziet nu: <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 30-11 03:26):   gekozen: ggml-org/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, 806 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server:  |   deze JARVIS heeft geen llama-server (libllamaserver.so); werk JARVIS bij.
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 65% beantwoord, 10% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 20 keer 70% beantwoord, 10% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 10 keer 60% beantwoord, 50% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 20 keer 75% beantwoord, 35% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: nog niet gemeten
@@ -63,14 +63,13 @@ Gemaakt 01-12-2026 03:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
 - stand volgens het brein: probleem -- Meerdere telefoons en een meldkanaal zijn weggevallen. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en er is geen aanduiding dat een andere opdracht eerst moet worden uit
-- wacht op het besluit van het brein (porren): brein is weg en geen opvolger is bereikbaar; een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 01-12 03:16
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 01-12 03:27
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 01-12 02:22:32 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
-- 01-12 02:22:32 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
-- 01-12 02:22:32 | brein is 373 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 01-12 03:24:18 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
+- 01-12 03:24:19 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
+- 01-12 03:24:19 | brein is 4079 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -80,4 +79,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 03:14:26 Het brein besloot Claude (nog) niet te een telefoonren: De meeste apparaten werken goed en JARVIS antwoordt, wat wijst op een relatief eenvoudige probleem..
+- laatste regel in het logboek: 03:25:19 Zelfronde: 6 punten nagekeken, aandacht voor: melden.
