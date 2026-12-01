@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 11:44 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 11:54 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -46,15 +46,15 @@ Gemaakt 01-12-2026 11:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 11:39:25 Het brein besloot Claude (nog) niet te porren: JARVIS antwoorden op meerdere apparaten wijzen op een algemeen probleem, niet een specifieke fout..
 
 ## Laatste regels over de rollen
-- 10:52:04 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
 - 11:03:16 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
 - 11:14:19 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
 - 11:26:40 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
 - 11:39:03 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
+- 11:51:32 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
 
 ## Laatste start van het brein
 - 01-12 00:24, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 11:44:20     - a54-van-anita (<adres>) reageert niet op adb 5555 -- adb-over-tcp staat waarschijnlijk uit (na een herstart). Zet 'm weer aan: sluit die telefoon één keer met de kabel aan en druk op 'Telefoon klaarzetten' (dat zet 5555 herst
+- laatste stap bij het zoeken van de telefoon: 11:53:22     - a54-van-anita (<adres>) reageert niet op adb 5555 -- adb-over-tcp staat waarschijnlijk uit (na een herstart). Zet 'm weer aan: sluit die telefoon één keer met de kabel aan en druk op 'Telefoon klaarzetten' (dat zet 5555 herst
 - herstart brein (log van 01-12 06:03):   06:03:57 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   06:03:57 adb ziet nu: <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 30-11 03:26):   gekozen: ggml-org/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, 806 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server:  |   deze JARVIS heeft geen llama-server (libllamaserver.so); werk JARVIS bij.
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
@@ -68,10 +68,9 @@ Gemaakt 01-12-2026 11:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
 - stand volgens het brein: probleem -- Meerdere telefoons en meldkanaal zijn weggevallen. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
-- wacht op het besluit van het brein (porren): brein is weg en geen opvolger is bereikbaar
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 01-12 11:41
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 01-12 11:51
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 01-12 11:41:44 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 11:41:45 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
@@ -85,4 +84,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 11:41:45 Overname: brein is 33925 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- laatste regel in het logboek: 11:52:02 Bijgewerkt vanaf de site (http 200).
