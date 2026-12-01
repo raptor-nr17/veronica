@@ -215,7 +215,8 @@
         // 507: welk model (bestandsnaam zonder .litertlm), welke soort (klein = de lichte motor) en wat de app ECHT aan geheugen
         // gebruikt met het model geladen (PSS) en hoeveel er nog vrij is. Alleen getallen en een naam; geen inhoud.
         model: schoon(String(m.model || '').replace(/\.litertlm$/i, ''), 60),
-        soort: ['zwaar', 'groot', 'klein', 'te-oud'].includes(m.soort) ? m.soort : '',
+        soort: ['zwaar', 'groot', 'klein', 'te-oud', 'rol'].includes(m.soort) ? m.soort : '',
+        rol: ['brein', 'controle', 'verdeler'].includes(m.rol) ? m.rol : '',   // 678/143: de rol die JARVIS zelf draait (llama.cpp); leeg = geen
         procesMb: getal(m.procesMb, 0, 20000),
         vrijMb: getal(m.vrijMb, 0, 64000),
         dicht: getal(m.dicht, 0, 64) || 0, dichtT: Math.floor(Number(m.dichtT) || 0),   // 552: bellers met een verkeerde code die een minuut buiten zitten
@@ -255,7 +256,19 @@
       // 572: het dagbudget van het gastnetwerk: ± MB vandaag (schatting) en de dag. Alleen getallen; telt niet mee in de sleutel.
       gastbudget: x.gastbudget && typeof x.gastbudget === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(x.gastbudget.dag || ''))
         ? { dag: String(x.gastbudget.dag), mb: getal(x.gastbudget.mb, 0, 100000) || 0 } : null,
+      // 678/142: DE PAPIERHANDEL (trader.js). Alleen op de telefoon waar de bots staan; null elders. Per bot: aan, noodrem, de waarde
+      // van het NEPGELD en de val vanaf de top; plus de range-kandidaten die de CODE maakte (onder, boven, lijnen) zodat de lokale AI
+      // er een kan kiezen. Geen order, geen sleutel, geen saldo van een echte rekening (die bestaat niet). Telt niet in de sleutel.
+      trader: traderBlok(x.trader),
     };
+  }
+  function traderBlok(x) {
+    if (!x || typeof x !== 'object') return null;
+    const bot = (b) => (b && typeof b === 'object' ? { aan: b.aan === true, nood: b.nood === true, w: getal(b.w, 0, 1e9), val: getal(b.val, -100, 0), i: getal(b.i, 0, 1000) } : null);
+    return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range),
+      rk: (Array.isArray(x.rk) ? x.rk : []).slice(0, 3).map((k) => (Array.isArray(k) ? [getal(k[0], 0, 1e9), getal(k[1], 0, 1e9), getal(k[2], 1, 60)] : null))
+        .filter((k) => k && k.every((v) => v !== null)),
+      kz: Number.isInteger(x.kz) && x.kz >= 0 && x.kz <= 2 ? x.kz : null };
   }
   // server: leeg = ntfy.sh, anders een geldig relay-adres (529); een ongeldig adres = geen verzoek.
   const naarServer = (server) => (server ? relayGeldig(server) : SERVER);
@@ -270,6 +283,7 @@
     (d) => { d.slaap = []; d.stops = []; },
     (d) => { d.meetuur = null; d.gastbudget = null; d.locatie = null; d.lijnen = null; },
     (d) => { d.gids = null; d.instel = null; },
+    (d) => { if (d.trader) { d.trader.rk = []; d.trader.fout = ''; } },
   ];
   async function hartslagVerzoek(o, h, c, server) {
     const topic = await onderwerp(o, 'hartslag', c);
