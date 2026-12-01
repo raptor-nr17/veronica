@@ -2233,10 +2233,11 @@ header{position:sticky;top:0;z-index:5;padding:12px 16px;background:#141b33;disp
 h1{font-size:20px;margin:0 auto 0 0}
 button{font-size:18px;padding:12px 16px;border:0;border-radius:10px;background:#2b3a67;color:#fff;cursor:pointer;min-height:48px;min-width:48px}
 #noodstop{background:#b4231f;font-weight:700}#hervat{background:#1f6f3a}
-#wand{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;padding:16px}
+#wand{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;padding:16px}
+.tslot{padding:0 10px 8px;font-size:18px;color:#ffd27d}.tslot.open{color:#7ee0a0}
 .tegel{background:#141b33;border:1px solid #233;border-radius:12px;overflow:hidden}
 .tnaam{padding:8px 10px;font-weight:600}
-.tbeeld{width:100%;display:block;background:#000;cursor:crosshair;touch-action:none}
+.tbeeld{height:88vh;width:auto;max-width:100%;margin:0 auto;object-fit:contain;display:block;cursor:crosshair;touch-action:none}
 .treden{padding:14px;color:#ffd27d}
 .tknop{display:flex;gap:6px;padding:8px}
 .tklein{font-size:16px;padding:10px;flex:1}
@@ -2278,7 +2279,7 @@ const doelknop=document.getElementById('doelknop');
 if(doelknop)doelknop.addEventListener('click',async()=>{const v=document.getElementById('doelveld');const d=(v.value||'').trim();if(!d)return;doelknop.disabled=true;melding.textContent='ARTEMIS op tekst bezig (het model kiest, ARTEMIS tikt)…';const r=await post({wat:'doe',doel:d});melding.textContent=r;doelknop.disabled=false;});
 function maakTegel(t){
   const el=document.createElement('div');el.className='tegel';
-  el.innerHTML='<div class=tnaam></div><img class=tbeeld alt=""><div class=treden hidden></div>'+
+  el.innerHTML='<div class=tnaam></div><div class=tslot></div><img class=tbeeld alt=""><div class=treden hidden></div>'+
     '<div class=tknop><button class="tklein" data-k=terug>Terug</button><button class="tklein" data-k=thuis>Home</button><button class="tklein" data-k=apps>Apps</button></div>'+
     '<div class=tknop><button class="tgroot">Groot + bedienen (live)</button></div>'+
     '<div class=tknop><input class=ttyp type=text placeholder="typ hier (bijv. een zoekterm)" autocomplete=off><button class="tklein ttypknop">Typ</button></div>';
@@ -2290,8 +2291,12 @@ function maakTegel(t){
   const typDoe=async()=>{if(!typ.value)return;const r=await post({wat:'typ',serial:t.serial,tekst:typ.value});if(r==='ok')typ.value='';else melding.textContent=r;};
   el.querySelector('.ttypknop').addEventListener('click',typDoe);
   typ.addEventListener('keydown',(e)=>{if(e.key==='Enter')typDoe();});
-  wand.appendChild(el);const rec={el,img,reden};tegels.set(t.serial,rec);return rec;
+  wand.appendChild(el);const rec={el,img,reden,slot:el.querySelector('.tslot')};tegels.set(t.serial,rec);return rec;
 }
+// 678/155: per telefoon of hij op slot staat (uit de lijst van ARTEMIS). Op slot = toch het hele vergrendelscherm (ARTEMIS wekt het scherm).
+function slotZin(t){const s=t.slot,u=t.scherm==='uit'?' · het scherm stond uit, ik maak het wakker':'';
+  if(s==='open')return '🔓 open'+u;if(s==='veeg')return '🔒 op slot (zonder code)'+u;
+  if(s==='code')return '🔒 op slot met een code: ontgrendel hem een keer zelf'+u;return 'slot: onbekend'+u;}
 async function fotoVan(serial,rec){
   if(grootOpen&&serial===grootSerial)return;   // 615b: de live-stroom heeft die telefoon; niet tegelijk de tegel verversen (race op dezelfde PNG)
   try{
@@ -2306,7 +2311,7 @@ async function lijst(){
   else{melding.textContent=l.length+' rektelefoon(s). Tik op een scherm om te tikken; de knoppen eronder zijn Terug/Home/Apps.';}
   const nu=new Set(l.map(t=>t.serial));
   for(const [s,rec] of tegels)if(!nu.has(s)){rec.el.remove();tegels.delete(s);}
-  for(const t of l){const rec=tegels.get(t.serial)||maakTegel(t);fotoVan(t.serial,rec);}
+  for(const t of l){const rec=tegels.get(t.serial)||maakTegel(t);rec.slot.textContent=slotZin(t);rec.slot.classList.toggle('open',t.slot==='open');fotoVan(t.serial,rec);}
 }
 // 615b: de grote, LIVE weergave (MJPEG-stroom) + bedienen. Hoogstens EEN tegelijk open.
 let grootSerial=null,grootOpen=false;
@@ -2332,7 +2337,7 @@ const zoekveld=document.getElementById('zoekveld'),zoekallen=document.getElement
 async function zoekAllen(){const v=(zoekveld.value||'').trim();if(!v){melding.textContent='Typ eerst een zoekvraag.';return;}zoekallen.disabled=true;melding.textContent='Elke telefoon opent een andere zoekmachine…';try{melding.textContent=await post({wat:'zoek-allen',vraag:v});}finally{zoekallen.disabled=false;}}
 zoekallen.addEventListener('click',zoekAllen);
 zoekveld.addEventListener('keydown',(e)=>{if(e.key==='Enter')zoekAllen();});
-lijst();setInterval(lijst,15000);setInterval(()=>{for(const [s,rec] of tegels)fotoVan(s,rec);},3000);
+lijst();setInterval(lijst,15000);setInterval(()=>{for(const [s,rec] of tegels)fotoVan(s,rec);},2000);
 </script></body></html>"""
 # 592b: alleen een lokaal/LAN-adres (de telefoon) mag het ARTEMIS-model worden -- nooit een publiek internet-adres.
 def _lan_adres_ok(u):
@@ -4802,12 +4807,13 @@ jarvis_serverlink_bron() {
   local tmp="$REK_MAP/jarvis.apk.srv"   # 678h: de temp in het HOKJE (ext4) -- op de kaart (9p) faalt mv/rename, waardoor de serverlink-apk nooit landde
   local http='' rc=0 tn="$tmp.new.$$"   # 678/152: een eigen tijdelijk bestand per run (twee tegelijk overschreven elkaars download)
   rm -f "$tn" 2>/dev/null || true
+  # 678/152: de apk is ruim 130 MB (gemeten op een runner): 1800 s, want dit draait op de achtergrond (LOPEND).
   # 678/152: voorwaardelijk (-z: een 304 kost geen bytes) ALLEEN als er niets achterloopt. Loopt de klaarliggende apk achter op de vrijgave,
   # dan het hele bestand: een bestandstijd mag nooit de reden zijn dat een nieuwe versie wegblijft.
   if [ -s "$tmp" ] && [ "$achter" = 0 ]; then
-    http="$(curl -sSL --max-time 600 -z "$tmp" -o "$tn" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
+    http="$(curl -sSL --max-time 1800 -z "$tmp" -o "$tn" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
   else
-    http="$(curl -sSL --max-time 600 -o "$tn" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
+    http="$(curl -sSL --max-time 1800 -o "$tn" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
   fi
   case "$http" in
     200) : ;;
@@ -5016,7 +5022,7 @@ jarvis_bijwerk_een() {
 # nieuwere JARVIS als er een klaarligt. Raakt UITSLUITEND het JARVIS-pakket ($JARVIS_PKG) aan -- nooit een bank-, betaal-,
 # wachtwoord- of authenticator-app, nooit een force-stop van iets anders. Dat is de veiligheidskern en er staat een test op.
 # 678/152 (1 dec): DE WAAKHOND DRAAIT OP DE ACHTERGROND, EEN TEGELIJK. De console riep jarvis-waak elke drie rondes aan met een harde
-# grens van 120 s (doe), en in die stap zit de download van een nieuwe JARVIS (ruim 40 MB) en de installatie over Tailscale (blokken van 8 MB).
+# grens van 120 s (doe), en in die stap zit de download van een nieuwe JARVIS (ruim 130 MB, gemeten op een runner) en de installatie over Tailscale (blokken van 8 MB).
 # De download werd daardoor afgebroken, terwijl het tijdstempel van de serverlink al stond -- tien minuten later hetzelfde. Zo bleef code 112
 # klaarliggen terwijl 114 al vrijgegeven was. Nu: jarvis-waak staat in LOPEND (achtergrond, geen grens van 120 s), en dit slot zorgt dat er
 # nooit twee tegelijk lopen (de beheerronde roept hem ook aan). Een slot ouder dan 45 minuten is van een afgebroken run en wordt opgeruimd.
@@ -8614,10 +8620,60 @@ wand_gate() {
   fi
   return 0
 }
+# 678/155 (1 dec, eigenaar: "in de Schermenwand en in de privé-hoek altijd de hele schermen van alle rektelefoons zien, groot en volledig, ook als
+# een telefoon op slot staat; laat bij elke telefoon zien of hij op slot staat"). Twee kleine hulpjes, alleen LEZEN en het scherm WEKKEN:
+#  wand_slot <serial> -> "<slot> <scherm>": slot = open | veeg (vergrendelscherm zonder code) | code (vergrendeld met een code) | onbekend,
+#                        scherm = aan | uit | onbekend. Uit dumpsys op de telefoon zelf (met grep daar, zodat er maar een paar regels over
+#                        Tailscale komen). "code" als Android zegt dat het toestel vergrendeld is (deviceLocked), of als de verhuisronde hem
+#                        op slot met een code zag (OP_SLOT_F).
+#  wand_wek <serial>  -> staat het scherm uit, dan EEN KEYCODE_WAKEUP (alleen aan, nooit uit; nooit ontgrendelen, nooit een code typen),
+#                        hoogstens eens per WAND_WEK_S (20) seconden per telefoon. Zo staat op de wand het hele vergrendelscherm in plaats
+#                        van een zwart vlak. Nooit de F8. Alleen terwijl iemand kijkt: schermfoto() roept hem aan.
+wand_slot() {
+  local s="${1:-}" w p t slot=onbekend scherm=onbekend id sl
+  [ -n "$s" ] || { printf 'onbekend onbekend'; return 0; }
+  p="$(timeout 8 "$ADB" -s "$s" shell "dumpsys power 2>/dev/null | grep -E 'mWakefulness=|Display Power: state='" 2>/dev/null | tr -d '\r')"
+  case "$p" in
+    *mWakefulness=Awake*|*'Display Power: state=ON'*) scherm=aan ;;
+    *mWakefulness=Asleep*|*mWakefulness=Dozing*|*'Display Power: state=OFF'*|*'Display Power: state=DOZE'*) scherm=uit ;;
+  esac
+  w="$(timeout 8 "$ADB" -s "$s" shell "dumpsys window 2>/dev/null | grep -E 'mShowingLockscreen=|isKeyguardShowing=|KeyguardShowing=|keyguardShowing=|mDreamingLockscreen='" 2>/dev/null | tr -d '\r')"
+  if [ -n "$w" ]; then
+    if printf '%s' "$w" | grep -qE '(mShowingLockscreen|isKeyguardShowing|KeyguardShowing|keyguardShowing|mDreamingLockscreen)=true'; then
+      slot=veeg
+      t="$(timeout 8 "$ADB" -s "$s" shell "dumpsys trust 2>/dev/null | grep -E 'deviceLocked='" 2>/dev/null | tr -d '\r')"
+      printf '%s' "$t" | grep -qE 'deviceLocked=(1|true)' && slot=code
+    else
+      slot=open
+    fi
+  fi
+  if [ "$slot" != open ] && [ -s "${OP_SLOT_F:-}" ]; then
+    id="$(toestel_id "$s")"; sl="$(_bh_get "$id" "$OP_SLOT_F" 2>/dev/null)"
+    case "$sl" in ''|0|*[!0-9]*) : ;; *) slot=code ;; esac
+  fi
+  printf '%s %s' "$slot" "$scherm"
+}
+wand_wek() {
+  local s="${1:-}" id f nu oud st
+  [ -n "$s" ] || return 0
+  is_f8 "$s" && return 0
+  id="$(toestel_id "$s")"; f="$REK_MAP/wand-wek-$(printf '%s' "${id:-$s}" | tr -c 'A-Za-z0-9_.-' '_')"
+  nu="$(date +%s 2>/dev/null || echo 0)"; oud="$(tr -dc 0-9 < "$f" 2>/dev/null)"; oud="${oud:-0}"
+  [ $((nu - oud)) -lt "${WAND_WEK_S:-20}" ] && return 0
+  printf '%s\n' "$nu" > "$f" 2>/dev/null || true
+  st="$(timeout 8 "$ADB" -s "$s" shell "dumpsys power 2>/dev/null | grep -E 'mWakefulness='" 2>/dev/null | tr -d '\r')"
+  case "$st" in
+    *mWakefulness=Asleep*|*mWakefulness=Dozing*)
+      timeout 8 "$ADB" -s "$s" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+      sleep "${WAND_WEK_WACHT:-0.8}" ;;
+  esac
+  return 0
+}
 # schermfoto <serial> -- schrijft een PNG naar $REK_MAP en print het pad; bij een dichte poort: "GEWEIGERD <reden>" en exit 3.
 schermfoto() {
   local s="${1:-}" reden id uit
   if ! reden="$(wand_gate "$s")"; then zeg "GEWEIGERD $reden"; return 3; fi
+  wand_wek "$s"   # 678/155: staat het scherm uit, dan eerst wekken -- anders is de foto zwart in plaats van het hele vergrendelscherm
   id="$(toestel_id "$s")"; uit="$REK_MAP/wand-$(printf '%s' "$id" | tr -c 'A-Za-z0-9_.-' '_').png"
   if "$ADB" -s "$s" exec-out screencap -p >"$uit" 2>/dev/null && [ -s "$uit" ]; then zeg "$uit"; return 0; fi
   rm -f "$uit" 2>/dev/null || true; zeg "GEWEIGERD de schermfoto lukte niet (telefoon vergrendeld of adb kwijt)"; return 3
@@ -15402,15 +15458,16 @@ na_update() {
 # <<< ZELFRONDE
 
 schermenwand() {
-  local eerste=1 s id naam reden
+  local eerste=1 s id naam reden sl
   printf '['
   for s in $(verbonden); do
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"; toegestaan "$id" || continue
     naam="$(toestel_naam "$s")"; naam="${naam:-onbekend}"
     reden="$(wand_gate "$s")" && reden=""
+    sl="$(wand_slot "$s")"   # 678/155: op slot of niet, en of het scherm aan staat (ook bij een telefoon zonder beeld)
     [ "$eerste" = 1 ] || printf ','; eerste=0
-    printf '{"serial":%s,"naam":%s,"id":%s,"reden":%s}' "$(json_s "$s")" "$(json_s "$naam")" "$(json_s "$id")" "$(json_s "$reden")"
+    printf '{"serial":%s,"naam":%s,"id":%s,"reden":%s,"slot":%s,"scherm":%s}' "$(json_s "$s")" "$(json_s "$naam")" "$(json_s "$id")" "$(json_s "$reden")" "$(json_s "${sl%% *}")" "$(json_s "${sl##* }")"
   done
   printf ']\n'
 }
