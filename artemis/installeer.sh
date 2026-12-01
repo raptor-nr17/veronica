@@ -4651,6 +4651,21 @@ except Exception: print("")' 2>/dev/null)"
 # verloopt niet en wijst naar ons eigen domein; Android weigert bij install -r een apk met een andere handtekening, dus een
 # vervangen bestand komt er niet op. Rate-limit: hoogstens eens per 6 uur, en met curl -z (conditioneel) zodat een ongewijzigd
 # bestand niet opnieuw ~50 MB kost. Een niet-apk (geen PK-zip-magie) of een piepklein antwoord wordt weggegooid.
+# 678/149 (1 dec): staat de klaarliggende apk ONDER de vrijgegeven versie? Dan heeft Pages net iets nieuws vrijgegeven (bv. 1.9.106 na de
+# teruggetrokken 1.9.105) en hoort ARTEMIS niet zes uur te wachten. Een apk zonder bekende code telt als "weet niet" en dus niet.
+jarvis_rem_ok() {   # $1 stempelbestand, $2 seconden -> 0 (en stempel nu) als de vorige keer langer dan $2 geleden is
+  local nu st=0; nu="$(date +%s 2>/dev/null || echo 0)"
+  [ -s "$1" ] && st="$(tr -dc 0-9 < "$1" 2>/dev/null)"; case "$st" in ''|*[!0-9]*) st=0 ;; esac
+  [ "$st" -gt 0 ] && [ $((nu - st)) -lt "$2" ] && return 1
+  printf '%s\n' "$nu" > "$1" 2>/dev/null || true; return 0
+}
+jarvis_vrij_nodig() {
+  local c=''
+  [ -s "$JAPK_PLEK/jarvis.apk" ] || return 0
+  [ -s "$JAPK_PLEK/jarvis.apk.code" ] && c="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)"
+  case "$c" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$c" -lt "$JARVIS_VRIJ_CODE" ]
+}
 jarvis_serverlink_bron() {
   # 678k: $1 == 1 => leg in het log/console UIT waarom deze bron faalt (zodat een mens ziet wat eraan scheelt),
   # EN sla de 6-uur-rem over (een knopdruk haalt NU op). Zonder toon: stil en met de rem (de minuut-lus).
@@ -4673,7 +4688,10 @@ jarvis_serverlink_bron() {
   local nu stamp=0 stampf="$REK_MAP/apk-link.gecheckt"
   nu="$(date +%s 2>/dev/null || echo 0)"
   [ -s "$stampf" ] && stamp="$(tr -dc 0-9 < "$stampf" 2>/dev/null || echo 0)"
-  if [ "$toon" != 1 ] && [ "$stamp" -gt 0 ] && [ $((nu - stamp)) -lt 21600 ]; then return 0; fi   # de minuut-lus: hoogstens eens per 6 uur; een knopdruk (toon=1) haalt altijd op
+  # de minuut-lus: hoogstens eens per 6 uur; een knopdruk (toon=1) haalt altijd op. 678/149: ligt de klaarliggende apk onder de vrijgegeven
+  # versie, dan elke tien minuten (een nieuwe vrijgave hoort binnen het kwartier op de rektelefoons, niet pas na zes uur).
+  local rem=21600; jarvis_vrij_nodig && rem=600
+  if [ "$toon" != 1 ] && [ "$stamp" -gt 0 ] && [ $((nu - stamp)) -lt "$rem" ]; then return 0; fi
   printf '%s\n' "$nu" > "$stampf" 2>/dev/null || true
   local tmp="$REK_MAP/jarvis.apk.srv"   # 678h: de temp in het HOKJE (ext4) -- op de kaart (9p) faalt mv/rename, waardoor de serverlink-apk nooit landde
   # conditioneel tegen een eerdere serverlink-download, zodat een ongewijzigde apk een 304 geeft (geen bytes)
@@ -4736,7 +4754,9 @@ jarvis_download_bron() {
   [ -s "$JAPK_PLEK/jarvis.apk" ] || toon=1   # geen apk klaar: altijd de reden tonen (ook in de lus -- precies de klacht van de eigenaar: welke bron faalde en waarom)
   jarvis_pakket_bron "$toon"       # 678l: als er een pakket-link staat, daaruit de durabele §499-serverlink halen en als apk-link bewaren
   jarvis_serverlink_bron "$toon"   # 673: eerst de vaste serverlink proberen (geen handmatige download nodig)
-  [ -s "$JAPK_PLEK/jarvis.apk" ] || jarvis_release_bron "$toon"   # 678h: geen serverlink/apk? probeer de privé release via een lees-token
+  # 678h: geen serverlink/apk? probeer de privé release via een lees-token. 678/149: ook als de klaarliggende apk onder de vrijgegeven
+  # versie staat (de serverlink kan ontbreken of oud zijn) -- hoogstens eens per tien minuten.
+  if [ ! -s "$JAPK_PLEK/jarvis.apk" ] || { jarvis_vrij_nodig && jarvis_rem_ok "$REK_MAP/release.gecheckt" 600; }; then jarvis_release_bron "$toon"; fi
   for d in "${JARVIS_APK_DIR:-}" "/mnt/chromeos/MyFiles/Downloads" "$HOME/Downloads" "$HOME/Linux files" "$HOME"; do
     [ -n "$d" ] || continue
     if [ ! -d "$d" ]; then [ "$toon" = 1 ] && zeg "  zoek in $d: map bestaat niet (niet gedeeld met Linux?)"; continue; fi
@@ -4798,11 +4818,22 @@ jarvis_oogst() {
 }
 # installeert de klaarliggende/geoogste nieuwste JARVIS op EEN telefoon als die ouder is (NOOIT de F8). 0 = telefoon draait nu de
 # nieuwste (al goed, of net bijgewerkt); 1 = kon niet bijwerken (geen apk, of install faalde). Alleen -r (gegevens blijven), alleen $JARVIS_PKG.
+# 678/149: welke JARVIS-code ARTEMIS per rektelefoon het laatst zag (toestel-id TAB code TAB tijd), voor de regel in status.md. Alleen
+# getallen; het toestel-id gaat nooit naar het meldkanaal (meld_maak telt alleen per code).
+JARVIS_CODES_F="$REK_MAP/jarvis-codes"
+jarvis_code_noteer() {   # $1 serienummer, $2 code
+  local id c="$2" nu; case "$c" in ''|*[!0-9]*) return 0 ;; esac
+  is_f8 "$1" && return 0
+  id="$(toestel_id "$1" 2>/dev/null)"; [ -n "$id" ] || return 0
+  nu="$(date +%s 2>/dev/null || echo 0)"
+  { grep -v "^$id	" "$JARVIS_CODES_F" 2>/dev/null; printf '%s\t%s\t%s\n' "$id" "$c" "$nu"; } > "$JARVIS_CODES_F.n" 2>/dev/null && mv -f "$JARVIS_CODES_F.n" "$JARVIS_CODES_F" 2>/dev/null
+  return 0
+}
 jarvis_bijwerk_een() {
   local s="$1" naam="$2" apkcode='' opcode='' uit='' nieuw=''
   is_f8 "$s" && return 1
+  opcode="$(jarvis_apk_code "$s")"; jarvis_code_noteer "$s" "$opcode"
   [ -s "$JAPK_PLEK/jarvis.apk" ] || return 1
-  opcode="$(jarvis_apk_code "$s")"
   if [ -s "$JAPK_PLEK/jarvis.apk.code" ]; then
     apkcode="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code")"
     case "$apkcode" in *[!0-9]*) apkcode='' ;; esac
@@ -4833,7 +4864,7 @@ jarvis_bijwerk_een() {
     *) uit="$("$ADB" -s "$s" install -r "$JAPK_PLEK/jarvis.apk" 2>&1)" ;;
   esac
   if printf '%s' "$uit" | grep -qi 'Success'; then
-    nieuw="$(jarvis_apk_code "$s")"
+    nieuw="$(jarvis_apk_code "$s")"; jarvis_code_noteer "$s" "$nieuw"
     [ -n "$nieuw" ] && printf '%s\n' "$nieuw" > "$JAPK_PLEK/jarvis.apk.code"   # onbekende code na de install afgeleid
     BIJWERK_GEDAAN=1   # 678m: echt bijgewerkt -> klaarzetten zet er daarna Tailscale op (nooit de F8)
     zeg "$naam: JARVIS bijgewerkt naar versionCode ${apkcode:-${nieuw:-onbekend}} (was ${opcode:-onbekend})."
@@ -10254,6 +10285,9 @@ $(beheer_ts_uit)
 EOT
   case "$(beheer_searx)" in draait) echo 'SearXNG draait' ;; uit) echo 'SearXNG draait niet' ;; esac
   beheer_rek_feiten   # 678/138
+  # 678/149 (1 dec, status.md: het brein koos steeds "fysiek", de vaste regel "rek-herstel" -- omdat de eigenaar al gevraagd was en dat
+  # feit er niet stond). Nu weet het brein het ook; de regel zelf blijft: al gemeld = niet nog eens melden, wel blijven herstellen.
+  beheer_fysiek_mag || echo 'eigenaar: al gevraagd om een weggevallen telefoon te bekijken (minder dan zes uur geleden)'
 }
 beheer_verwacht() {   # de vaste regel (in deze volgorde): $1 = de feiten -> een actie uit BEHEER_ACTIES
   local fe="$1"
@@ -10288,7 +10322,7 @@ import os, json, re, urllib.request
 acties = os.environ['ACTIES'].split()
 v = ('Je bent de BEHEERDER van een rek telefoons. Hieronder staan de feiten. Kies precies EEN actie uit deze lijst:\n'
      '- meld-herstart: als het meldkanaal stil staat (dit gaat voor alles);\n'
-     '- fysiek: als een telefoon al 6 of meer rondes weg is (dan moet de eigenaar hem bekijken);\n'
+     '- fysiek: als een telefoon al 6 of meer rondes weg is (dan moet de eigenaar hem bekijken) -- maar NIET als er staat "eigenaar: al gevraagd"; kies dan rek-herstel;\n'
      '- klaarzetten: als er een nieuwe telefoon aan de kabel hangt;\n'
      '- zoek-telefoons: als een telefoon 3 tot 5 rondes weg is;\n'
      '- rek-herstel: als een telefoon korter weg is;\n'
@@ -13519,6 +13553,7 @@ meld_repo() {   # de repo van de site, uit de bron (https://<eigenaar>.<pages-do
     printf '%s/%s' "$host" "$pad" | grep -E '^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$' ;; esac
 }
 meld_maak() {   # -> status.md (platte tekst, al geschoond)
+  VRIJ="$JARVIS_VRIJ_CODE" CODES="$JARVIS_CODES_F" KLAAR="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)" \
   REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
   POORTEN="brein:${BREIN_POORT_LOK:-18093} controle:${CONTROLE_POORT_LOK:-18095} verdeler:${VERDELER_POORT_LOK:-18096} bibliothecaris:${BIBLIO_POORT_LOK:-18097} reserve-bibliothecaris:${BIBRES_POORT_LOK:-18098}" \
   python3 -I - <<'PY' 2>/dev/null
@@ -13574,6 +13609,15 @@ if w:
     uit += ['', '## Weg volgens de beheerder'] + ['- telefoon %d: %s' % (i + 1, schoon(v)) for i, v in enumerate(w[:6])]
 if lees(E['OPSLOT']).strip():
     uit += ['- een telefoon stond op slot met een code na een herstart: een keer ontgrendelen']
+# 678/149: welke JARVIS de rektelefoons draaien -- alleen codes en aantallen (het toestel-id blijft op deze computer)
+tel = {}
+for r in lees(E.get('CODES', '')).splitlines():
+    d = r.split('\t')
+    if len(d) >= 3 and d[1].isdigit() and d[2].isdigit() and time.time() - int(d[2]) < 86400:
+        tel[d[1]] = tel.get(d[1], 0) + 1
+uit += ['', '## JARVIS op de rektelefoons']
+uit.append('- vrijgegeven: code %s; klaar op deze computer: %s' % (E.get('VRIJ', '?'), ('code ' + E['KLAAR']) if E.get('KLAAR', '').isdigit() else 'nog geen apk met bekende code'))
+uit.append('- gezien (laatste dag): ' + (', '.join('code %s: %d telefoon%s' % (c, n, 's' if n != 1 else '') for c, n in sorted(tel.items(), key=lambda x: -int(x[0]))) if tel else 'nog niets nagekeken'))
 uit += ['', '## Verdeler: geheugen']
 v = lees(os.path.join(REK, 'verdeler', 'waak-vrij')).split()
 if len(v) >= 3 and v[2].isdigit():
