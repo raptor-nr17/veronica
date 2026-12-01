@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 21:29 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -14,8 +14,9 @@ Gemaakt 01-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
-- vrijgegeven: code 114; klaar op deze computer: code 112
+- vrijgegeven: code 114; klaar op deze computer: nog geen apk met bekende code
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
+- laatste poging van de serverlink (01-12 21:26): nieuwe apk opgehaald: code onbekend (was 112)
 - gezien (laatste dag): code 112: 4 telefoons
 
 ## Verdeler: geheugen
@@ -35,8 +36,8 @@ Gemaakt 01-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 22:06 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.5 s, met cache 0.2 s | nieuwe vraag 86.6 s (1493 tokens gelezen) | belasting 16.35; klok grote ke
 - 01-12 17:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.22) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.39; klok grote kern 
-- opwarmen: 01-12 21:06 | 397 tokens gelezen in 15.7 s
-- opwarmen: 01-12 21:14 | 397 tokens gelezen in 15.9 s (bewaard in 0.1 s)
+- opwarmen: 01-12 21:22 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 10.3 s)
+- opwarmen: 01-12 21:28 | 397 tokens gelezen in 15.2 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -45,11 +46,11 @@ Gemaakt 01-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 18:31:43 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 20:38:34 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 20:47:50 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 21:01:00 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 21:09:18 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 21:11:51 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 21:22:38 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 21:23:21 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 01-12 18:17, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -61,15 +62,15 @@ Gemaakt 01-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Wat het lokale brein zelf doet
 - besluiten of Claude gepord wordt: laatste 20 keer 100% beantwoord, 15% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 19 keer 78% beantwoord, 31% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- de stand nakijken: laatste 20 keer 100% beantwoord, 95% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
+- de stand nakijken: laatste 20 keer 100% beantwoord, 100% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
-- stand volgens het brein: probleem -- de telefoon antwoordt niet (vaste regel: probleem)
+- stand volgens het brein: probleem -- telefoon adb:<toestel> is weg (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 21:14
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 21:25
 - 01-12 16:48:45 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 16:48:46 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 16:48:46 | brein is 52346 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -82,4 +83,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:16:11 Bewaker: er staat een nieuwere versie; ik laad hem.
+- laatste regel in het logboek: 21:29:07 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
