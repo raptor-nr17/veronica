@@ -566,7 +566,7 @@ MIN_MB = int(os.environ.get('MIN_MB', '2048'))   # 588: ARTEMIS heeft ~2 GB nodi
 TOEGESTAAN = {'gemini-wissel', 'start', 'stop', 'status', 'scan', 'bijwerken', 'vergeet', 'log', 'opruimen', 'jarvis-waak', 'lokaal', 'lokaal-uit', 'lokaal-meet', 'motor-meet', 'alleen-kijken', 'alleen-kijken-uit', 'cat-kijk', 'cat-ruim', 'duraspeed-uit', 'hardware', 'motor-zoek', 'f8-kabel', 'scherm-lees', 'versies', 'rek-zoek', 'draadloos-auto', 'kabel-koppel', 'klaarzetten', 'rek-hotspot', 'rek-op', 'rek-lijst', 'rek-diag', 'beheerder', 'tailscale-telefoon', 'tailscale-authkey', 'tailscale', 'rek-tailscale', 'meetuitslag', 'wifi-hotspot-test', 'kennisboek-kijk', 'kennisboek-deel', 'kennisboek-terug', 'voortgang', 'voortgang-controle', 'meet-hervat', 'motor-status', 'duurtest-start', 'duurtest-stop', 'duurtest-uitslag', 'duurtest-tik', 'meld-status', 'kabel-koppel', 'kabel-koppel-auto', 'zelfronde', 'jarvis-proef', 'jarvis-proef-uit', 'jarvis-terugval', 'spraak-proef', 'spraak-proef-uit', 'spraak-test', 'brein-start', 'brein-stop', 'brein-status', 'brein-kabel', 'brein-rol', 'brein-les', 'controle-rol', 'controle-status', 'controle-stop', 'stand-tik', 'brein-les2', 'brein-les3', 'brein-redeneer', 'verdeler-rol', 'verdeler-status', 'verdeler-stop'}
 # 575: start en bijwerken kunnen minuten duren (ARTEMIS start op, adb-ronde). Die blokkeren de knop NIET:
 # ze draaien op de achtergrond naar een eigen logbestand; de knop komt meteen terug, en Status/Log tonen hoe het ging.
-LOPEND = {'meet-hervat', 'start', 'bijwerken', 'rek-op', 'kabel-koppel', 'klaarzetten', 'klaarzetten-auto', 'tailscale-telefoon', 'tailscale-authkey', 'tailscale', 'rek-tailscale', 'motor-meet', 'beheerder', 'jarvis-proef', 'spraak-test', 'brein-start', 'brein-kabel', 'brein-rol', 'brein-les', 'controle-rol', 'brein-les2', 'brein-les3', 'brein-redeneer', 'verdeler-rol'}   # 578b/676/677/678: ook Rek opbouwen, Koppel via de kabel, Tailscale, de beheerder EN Snelheid meten op de achtergrond (anders 25 s AbortError) -- motor-meet haalt een 382 MB-model op en meet minuten; dat duurt veel langer dan de ~25 s fetch-time-out van de pagina. Nu meteen terug + via Log/Status (console-motor-meet.log) te volgen.
+LOPEND = {'jarvis-waak', 'meet-hervat', 'start', 'bijwerken', 'rek-op', 'kabel-koppel', 'klaarzetten', 'klaarzetten-auto', 'tailscale-telefoon', 'tailscale-authkey', 'tailscale', 'rek-tailscale', 'motor-meet', 'beheerder', 'jarvis-proef', 'spraak-test', 'brein-start', 'brein-kabel', 'brein-rol', 'brein-les', 'controle-rol', 'brein-les2', 'brein-les3', 'brein-redeneer', 'verdeler-rol'}   # 578b/676/677/678: ook Rek opbouwen, Koppel via de kabel, Tailscale, de beheerder EN Snelheid meten op de achtergrond (anders 25 s AbortError) -- motor-meet haalt een 382 MB-model op en meet minuten; dat duurt veel langer dan de ~25 s fetch-time-out van de pagina. Nu meteen terug + via Log/Status (console-motor-meet.log) te volgen.
 # 678 (15 nov): wat de rekdokter van Veronica hier mag vragen (/rekdok, met de rij-code). Elke handeling is een bestaande opdracht die de F8
 # overslaat en alleen het JARVIS-pakket aanraakt; jarvis-terugval alleen op de proeftelefoon (zet de bewaarde vrijgegeven JARVIS terug).
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
@@ -1625,6 +1625,68 @@ def brein_vraag(lijf, timeout=180):
             if poging == 0 and brein_forward(): continue
             return None
     return None
+# 678/153 (1 dec, eigenaar: "een gesprekscherm in Veronica waarmee ik met het lokale brein kan praten, met het antwoord woord voor woord in
+# beeld"). Dezelfde vraag als brein_vraag, maar met stream: true: llama-server stuurt elk stukje tekst zodra het er is (SSE, regels "data: {...}").
+# schrijf(stukje) geeft het zichtbare deel door; een denkblok (<think>...</think>, ook als het over twee stukjes verdeeld is) komt nooit in
+# beeld. Het geeft hetzelfde terug als brein_vraag (choices[0].message.content + timings), zodat de nacontroles van /brein/chat ongewijzigd
+# blijven werken. Kwam er nog NIETS door en faalt de verbinding, dan de gewone (niet-stromende) vraag: een vraag gaat nooit verloren.
+class DenkZeef:
+    OPEN, DICHT = '<think>', '</think>'
+    def __init__(self): self.buf = ''; self.binnen = False
+    def voer(self, t):
+        self.buf += t; uit = ''
+        while self.buf:
+            if self.binnen:
+                i = self.buf.find(self.DICHT)
+                if i < 0: self.buf = self.buf[-(len(self.DICHT) - 1):]; return uit
+                self.buf = self.buf[i + len(self.DICHT):]; self.binnen = False
+            else:
+                i = self.buf.find(self.OPEN)
+                if i >= 0: uit += self.buf[:i]; self.buf = self.buf[i + len(self.OPEN):]; self.binnen = True; continue
+                # een staart die het begin van <think> kan zijn, houden we vast tot het volgende stukje
+                k = 0
+                for n in range(min(len(self.OPEN) - 1, len(self.buf)), 0, -1):
+                    if self.OPEN.startswith(self.buf[-n:]): k = n; break
+                uit += self.buf[:len(self.buf) - k]; self.buf = self.buf[len(self.buf) - k:]
+                return uit
+        return uit
+    def rest(self): return '' if self.binnen else self.buf
+def brein_stroom(lijf, schrijf, timeout=180):
+    l2 = dict(lijf); l2['stream'] = True
+    data = json.dumps(vast_begin(l2)).encode()
+    alles = ''; tim = {}; eind = None; zeef = DenkZeef(); iets = False
+    for poging in (0, 1):
+        try:
+            req = urllib.request.Request('http://127.0.0.1:%d/v1/chat/completions' % BREIN_LOK, data=data, headers={'Content-Type': 'application/json'})
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as r:
+                for ruw in r:
+                    regel = ruw.decode('utf-8', 'replace').strip()
+                    if not regel.startswith('data:'): continue
+                    stuk = regel[5:].strip()
+                    if stuk == '[DONE]': break
+                    try: j = json.loads(stuk)
+                    except Exception: continue
+                    if isinstance(j.get('timings'), dict): tim = j['timings']
+                    for c in (j.get('choices') or []):
+                        if c.get('finish_reason'): eind = c['finish_reason']
+                        d = (c.get('delta') or {}).get('content')
+                        if isinstance(d, str) and d:
+                            alles += d; iets = True
+                            zicht = zeef.voer(d)
+                            if zicht:
+                                try: schrijf(zicht)
+                                except Exception: pass
+            rest = zeef.rest()
+            if rest:
+                try: schrijf(rest)
+                except Exception: pass
+            BREIN_OK_T[0] = time.time()
+            return {'choices': [{'message': {'content': alles}, 'finish_reason': eind}], 'timings': tim}
+        except Exception:
+            if iets: return {'choices': [{'message': {'content': alles}, 'finish_reason': 'afgebroken'}], 'timings': tim}
+            if poging == 0 and brein_forward(): continue
+            return brein_vraag(lijf, timeout=timeout)
+    return None
 # 678 (17 nov, eigenaar: "de vier telefoons moeten echt samen een brein vormen, en blijven werken als er een wegvalt"): DE INVALLER. Het brein
 # lag op 16/17 nov dertien uur stil terwijl de controle en de verdeler gewoon draaiden -- en Veronica kreeg al die tijd "het brein
 # antwoordt niet". Nu: antwoordt het brein niet, of is het BEZIG met een andere vraag (llama-server doet er een tegelijk, -np 1), dan valt
@@ -2304,7 +2366,23 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Content-Type', 'text/plain; charset=utf-8'); self.send_header('Content-Length', str(len(b)))
         self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Access-Control-Allow-Headers', 'Content-Type')
         self.end_headers(); self.wfile.write(b)
+    # 678/153: DE STROOM. Na _stroom_open() is het antwoord al begonnen (200, text/event-stream); elk volgend _cors_json wordt dan het
+    # SLOTBERICHT van de stroom ({"eind": code, "antwoord": ...}) in plaats van een nieuw antwoord. Zo blijven alle nacontroles en foutwegen
+    # van /brein/chat hetzelfde, met of zonder stroom.
+    def _stroom_open(self):
+        if getattr(self, '_stroom', False): return
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream; charset=utf-8'); self.send_header('Cache-Control', 'no-store')
+        self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('X-Accel-Buffering', 'no')
+        self.end_headers(); self._stroom = True
+    def _stroom_stuk(self, obj):
+        try: self.wfile.write(('data: ' + json.dumps(obj, ensure_ascii=False) + '\n\n').encode('utf-8')); self.wfile.flush()
+        except Exception: pass
     def _cors_json(self, code, body):
+        if getattr(self, '_stroom', False):
+            try: a = json.loads(body)
+            except Exception: a = {'fout': 'onleesbaar'}
+            self._stroom_stuk({'eind': code, 'antwoord': a}); return
         b = body.encode('utf-8'); self.send_response(code)
         self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Content-Length', str(len(b)))
         self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Cache-Control', 'no-store')
@@ -2924,6 +3002,7 @@ class H(BaseHTTPRequestHandler):
             som = verdeler_som(laatste)
             if som:
                 self._cors_json(200, json.dumps({'tekst': som, 'tps': None, 'ms': 0, 'bron': 'verdeler', 'controle_id': None})); return
+            stroom = d.get('stroom') is True and d.get('les') is not True   # 678/153: het gesprekscherm wil het antwoord woord voor woord (een les nooit)
             les = d.get('les') is True   # 678: de lesmeting meet het ECHTE pad, maar zonder de controle-telefoon erbij en met een vaste temperatuur
             # 678 (22 nov): de rekenhulp denkt mee bij een probleem van meer stappen (eigenaar: "slimmer redeneren, zelfstandig problemen oplossen");
             # een les mag dat vastzetten (de meting met en zonder nadenken).
@@ -2986,6 +3065,10 @@ class H(BaseHTTPRequestHandler):
                         r = brein_vraag({'messages': _vv, 'max_tokens': mt, 'stream': False, 'cache_prompt': True, 'temperature': 0.2 if les else 0.6, 'chat_template_kwargs': {'enable_thinking': False}}) if _vv else None
                 except Exception: r = None
                 if r is None: denk = False
+              if r is None and stroom:   # 678/153: woord voor woord naar het gesprekscherm (de nacontroles hieronder blijven gelijk)
+                self._stroom_open()
+                r = brein_stroom({'messages': msgs, 'max_tokens': mt, 'cache_prompt': True, 'temperature': 0.7, 'chat_template_kwargs': {'enable_thinking': False}},
+                                 lambda t: self._stroom_stuk({'d': t}))
               if r is None:
                 r = brein_vraag({'messages': msgs, 'max_tokens': mt, 'stream': False, 'cache_prompt': True, 'temperature': 0.2 if les else 0.7, 'chat_template_kwargs': {'enable_thinking': False}})   # 678: Qwen3 denkt anders eerst honderden tokens hardop
             finally:
@@ -4666,47 +4749,96 @@ jarvis_vrij_nodig() {
   case "$c" in ''|*[!0-9]*) return 1 ;; esac
   [ "$c" -lt "$JARVIS_VRIJ_CODE" ]
 }
+# 678/152 (1 dec, eigenaar: "de uitrol van JARVIS code 114 op het rek afmaken"). Code 114 stond al tien uur in de privé opslag en
+# ARTEMIS legde nog steeds 112 klaar -- en zei nergens waarom: zonder knopdruk was elke mislukte poging STIL. Nu:
+#  - elke poging krijgt een uitslag (apk-link.uitslag: tijd TAB vaste zin, nooit een adres), en die staat in status.md;
+#  - ligt er een apk ONDER de vrijgegeven versie, dan GEEN voorwaardelijke download (-z op de bestandstijd): altijd het hele bestand;
+#  - of de opgehaalde apk nieuwer is beslist zijn VERSIONCODE (apk_code), niet de bestandstijd (de kaart is 9p, en tijden liegen);
+#  - een rechtstreekse ondertekende link (jarvis.apk?X-Amz-...) die verlopen is wordt niet meer blind geprobeerd: dat staat erbij.
+JARVIS_LINK_UITSLAG_F="$REK_MAP/apk-link.uitslag"
+jarvis_link_uitslag() { printf '%s\t%s\n' "$(date +%s 2>/dev/null || echo 0)" "$1" > "$JARVIS_LINK_UITSLAG_F" 2>/dev/null || true; }
+jarvis_link_verlopen() {   # $1 = link; 0 = een rechtstreekse ondertekende link waarvan de tijd om is
+  local q d e t nu
+  q="$(printf '%s' "$1" | sed -n 's/.*[?&]X-Amz-Date=\([0-9]\{8\}T[0-9]\{6\}Z\).*/\1/p')"
+  e="$(printf '%s' "$1" | sed -n 's/.*[?&]X-Amz-Expires=\([0-9]\{1,7\}\).*/\1/p')"
+  [ -n "$q" ] && [ -n "$e" ] || return 1
+  d="${q:0:4}-${q:4:2}-${q:6:2} ${q:9:2}:${q:11:2}:${q:13:2} UTC"
+  t="$(date -u -d "$d" +%s 2>/dev/null)" || return 1
+  nu="$(date +%s 2>/dev/null || echo 0)"
+  [ $((t + e)) -lt "$nu" ]
+}
 jarvis_serverlink_bron() {
   # 678k: $1 == 1 => leg in het log/console UIT waarom deze bron faalt (zodat een mens ziet wat eraan scheelt),
-  # EN sla de 6-uur-rem over (een knopdruk haalt NU op). Zonder toon: stil en met de rem (de minuut-lus).
+  # EN sla de 6-uur-rem over (een knopdruk haalt NU op). Zonder toon: stil en met de rem (de minuut-lus) -- maar met een uitslag (678/152).
   local toon="${1:-0}"
-  command -v curl >/dev/null 2>&1 || { [ "$toon" = 1 ] && zeg "  serverlink: curl ontbreekt op deze Chromebook."; return 0; }
+  command -v curl >/dev/null 2>&1 || { [ "$toon" = 1 ] && zeg "  serverlink: curl ontbreekt op deze Chromebook."; jarvis_link_uitslag "curl ontbreekt"; return 0; }
   if [ ! -s "$REK_MAP/apk-link" ]; then
     [ "$toon" = 1 ] && zeg "  serverlink: geen apk-link ingesteld (~/.artemis-rek/apk-link is leeg). Plak de §499-downloadlink (https://.../jarvis-app/<code>) in de console bij \"APK-link\" -- dan haalt ARTEMIS de nieuwste apk vanzelf van de server."
     return 0
   fi
   local link; link="$(head -1 "$REK_MAP/apk-link" 2>/dev/null | tr -d '[:space:]')"
   # 678k: twee geldige vormen -- (a) de vaste §499-serverlink (.../jarvis-app/<10 tekens>; server stuurt een 302 naar een presigned
-  # leesadres) EN (b) een DIRECTE presigned bucket-link (.../jarvis.apk?X-Amz-...), precies zoals in de bijwerk-mail (§504). Beide
-  # worden door curl -fsSL afgehandeld (een redirect volgen, of direct downloaden). Een neppe apk wordt sowieso door Android op de
-  # handtekening geweigerd (§497), dus een bredere vorm is veilig.
+  # leesadres) EN (b) een DIRECTE presigned bucket-link (.../jarvis.apk?X-Amz-...), precies zoals in de bijwerk-mail (§504). Een neppe apk
+  # wordt sowieso door Android op de handtekening geweigerd (§497), dus een bredere vorm is veilig.
   if ! { printf '%s' "$link" | grep -Eq '^https://[a-z0-9.-]{3,253}/jarvis-app/[a-z2-9]{10}$' \
       || printf '%s' "$link" | grep -Eq '^https://[a-z0-9.-]{3,253}/[A-Za-z0-9._~/%=&?-]*jarvis\.apk(\?[^ ]*)?$'; }; then
     [ "$toon" = 1 ] && zeg "  serverlink: de ingestelde apk-link heeft niet de vorm https://.../jarvis-app/<code> of https://.../jarvis.apk?... . Plak hem opnieuw in de console bij \"APK-link\"."
+    jarvis_link_uitslag "de ingestelde apk-link heeft niet de goede vorm"
     return 0
   fi
-  local nu stamp=0 stampf="$REK_MAP/apk-link.gecheckt"
+  if jarvis_link_verlopen "$link"; then
+    [ "$toon" = 1 ] && zeg "  serverlink: de ingestelde apk-link is een rechtstreekse link en die is VERLOPEN. Plak de vaste §499-link (https://.../jarvis-app/<code>) of een pakket-link; die verlopen niet."
+    jarvis_link_uitslag "de apk-link is een rechtstreekse link en die is verlopen; de vaste link (jarvis-app) verloopt niet"
+    return 0
+  fi
+  local nu stamp=0 stampf="$REK_MAP/apk-link.gecheckt" achter=0
   nu="$(date +%s 2>/dev/null || echo 0)"
   [ -s "$stampf" ] && stamp="$(tr -dc 0-9 < "$stampf" 2>/dev/null || echo 0)"
   # de minuut-lus: hoogstens eens per 6 uur; een knopdruk (toon=1) haalt altijd op. 678/149: ligt de klaarliggende apk onder de vrijgegeven
   # versie, dan elke tien minuten (een nieuwe vrijgave hoort binnen het kwartier op de rektelefoons, niet pas na zes uur).
-  local rem=21600; jarvis_vrij_nodig && rem=600
+  local rem=21600; jarvis_vrij_nodig && { rem=600; achter=1; }
   if [ "$toon" != 1 ] && [ "$stamp" -gt 0 ] && [ $((nu - stamp)) -lt "$rem" ]; then return 0; fi
   printf '%s\n' "$nu" > "$stampf" 2>/dev/null || true
   local tmp="$REK_MAP/jarvis.apk.srv"   # 678h: de temp in het HOKJE (ext4) -- op de kaart (9p) faalt mv/rename, waardoor de serverlink-apk nooit landde
-  # conditioneel tegen een eerdere serverlink-download, zodat een ongewijzigde apk een 304 geeft (geen bytes)
-  if [ -s "$tmp" ]; then curl -fsSL --max-time 600 -z "$tmp" -o "$tmp.new" "$link" >>"$REK_MAP/artemis.log" 2>&1 || { rm -f "$tmp.new" 2>/dev/null; [ "$toon" = 1 ] && zeg "  serverlink: de server antwoordde niet (netwerk, of de link is verlopen/ongeldig -- een §499-link blijft geldig zolang de serversleutel niet wisselt)."; return 0; }
-  else curl -fsSL --max-time 600 -o "$tmp.new" "$link" >>"$REK_MAP/artemis.log" 2>&1 || { rm -f "$tmp.new" 2>/dev/null; [ "$toon" = 1 ] && zeg "  serverlink: de server antwoordde niet (netwerk, of de link is verlopen/ongeldig -- een §499-link blijft geldig zolang de serversleutel niet wisselt)."; return 0; }; fi
-  if [ ! -s "$tmp.new" ]; then [ "$toon" = 1 ] && [ -s "$tmp" ] && zeg "  serverlink: de server heeft dezelfde apk als eerder (niets nieuws op te halen)."; return 0; fi   # 304 (niet gewijzigd) of leeg: niets te doen
+  local http='' rc=0 tn="$tmp.new.$$"   # 678/152: een eigen tijdelijk bestand per run (twee tegelijk overschreven elkaars download)
+  rm -f "$tn" 2>/dev/null || true
+  # 678/152: voorwaardelijk (-z: een 304 kost geen bytes) ALLEEN als er niets achterloopt. Loopt de klaarliggende apk achter op de vrijgave,
+  # dan het hele bestand: een bestandstijd mag nooit de reden zijn dat een nieuwe versie wegblijft.
+  if [ -s "$tmp" ] && [ "$achter" = 0 ]; then
+    http="$(curl -sSL --max-time 600 -z "$tmp" -o "$tn" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
+  else
+    http="$(curl -sSL --max-time 600 -o "$tn" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
+  fi
+  case "$http" in
+    200) : ;;
+    304) rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de server heeft niets nieuwers (304)"; [ "$toon" = 1 ] && zeg "  serverlink: de server heeft dezelfde apk als eerder (niets nieuws op te halen)."; return 0 ;;
+    404) rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de server kent deze link niet (404): de serversleutel is gewisseld, plak de nieuwe vaste link"; [ "$toon" = 1 ] && zeg "  serverlink: 404 -- de server kent deze link niet (is de serversleutel gewisseld?)."; return 0 ;;
+    503) rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de server had geen apk klaarstaan (503)"; [ "$toon" = 1 ] && zeg "  serverlink: 503 -- de server heeft (nu) geen apk klaarstaan."; return 0 ;;
+    *) rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "geen apk opgehaald (HTTP ${http:-geen antwoord}, curl ${rc})"; [ "$toon" = 1 ] && zeg "  serverlink: de server antwoordde niet goed (HTTP ${http:-geen antwoord}; netwerk, of de link is verlopen/ongeldig)."; return 0 ;;
+  esac
   # een echte apk? (ZIP begint met PK\x03\x04) en minstens ~1 MB
-  if [ "$(head -c2 "$tmp.new" 2>/dev/null)" != "PK" ] || [ "$(wc -c < "$tmp.new" 2>/dev/null || echo 0)" -lt 1000000 ]; then rm -f "$tmp.new" 2>/dev/null; zeg "  serverlink: gaf geen geldige apk (geen ZIP of te klein); genegeerd. Klopt de §499-link?"; return 0; fi
-  mv -f "$tmp.new" "$tmp" 2>/dev/null || return 0   # in het hokje: rename mag
-  # alleen oppakken als er nog geen cache is, of de serverlink-apk nieuwer is dan de cache
-  if [ -s "$JAPK_PLEK/jarvis.apk" ] && [ ! "$tmp" -nt "$JAPK_PLEK/jarvis.apk" ]; then return 0; fi
-  cp -f "$tmp" "$JAPK_PLEK/jarvis.apk" 2>/dev/null || return 0
-  rm -f "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null || true   # onbekende versionCode: na de install afgeleid
+  if [ "$(head -c2 "$tn" 2>/dev/null)" != "PK" ] || [ "$(wc -c < "$tn" 2>/dev/null || echo 0)" -lt 1000000 ]; then
+    rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de server gaf geen geldige apk (geen ZIP of te klein)"; zeg "  serverlink: gaf geen geldige apk (geen ZIP of te klein); genegeerd. Klopt de §499-link?"; return 0
+  fi
+  mv -f "$tn" "$tmp" 2>/dev/null || { jarvis_link_uitslag "opgehaald maar niet te bewaren in het hokje"; return 0; }   # in het hokje: rename mag
+  # 678/152: NIEUWER = een hogere versionCode. Alleen als geen van beide codes te lezen is, valt het terug op de bestandstijd (oud gedrag).
+  local nieuw='' oud=''
+  nieuw="$(apk_code "$tmp" | tr -dc 0-9)"
+  if [ -s "$JAPK_PLEK/jarvis.apk" ]; then
+    oud="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)"
+    [ -n "$oud" ] || oud="$(apk_code "$JAPK_PLEK/jarvis.apk" | tr -dc 0-9)"
+  fi
+  if [ -n "$nieuw" ] && [ -n "$oud" ]; then
+    if [ "$nieuw" -le "$oud" ]; then jarvis_link_uitslag "de server gaf code $nieuw; hier ligt al code $oud"; [ "$toon" = 1 ] && zeg "  serverlink: de server gaf code $nieuw; hier ligt al code $oud."; return 0; fi
+  elif [ -s "$JAPK_PLEK/jarvis.apk" ] && [ ! "$tmp" -nt "$JAPK_PLEK/jarvis.apk" ]; then
+    jarvis_link_uitslag "opgehaald, maar niet nieuwer dan wat hier ligt (code onbekend)"; return 0
+  fi
+  cp -f "$tmp" "$JAPK_PLEK/jarvis.apk" 2>/dev/null || { jarvis_link_uitslag "opgehaald (code ${nieuw:-onbekend}) maar niet te kopiëren naar de apk-plek"; return 0; }
+  if [ -n "$nieuw" ]; then printf '%s\n' "$nieuw" > "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null || true
+  else rm -f "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null || true; fi   # onbekende versionCode: na de install afgeleid
   chmod 600 "$JAPK_PLEK/jarvis.apk" 2>/dev/null || true
-  zeg "Nieuwste JARVIS via de serverlink opgehaald -- ik zet hem op de rektelefoons met een oudere versie (Android weigert een neppe op de handtekening)."
+  jarvis_link_uitslag "nieuwe apk opgehaald: code ${nieuw:-onbekend}${oud:+ (was $oud)}"
+  zeg "Nieuwste JARVIS via de serverlink opgehaald (code ${nieuw:-onbekend}) -- ik zet hem op de rektelefoons met een oudere versie (Android weigert een neppe op de handtekening)."
 }
 # 678h: terugval als de serverlink NIET is ingesteld -- de nieuwste jarvis.apk uit de jarvis-updates-RELEASE via de GitHub-API.
 # De release-repo is PRIVÉ (de bouw-workflow weigert een openbare), dus een EIGEN lees-token is nodig (fine-grained, Contents read;
@@ -4883,7 +5015,23 @@ jarvis_bijwerk_een() {
 # (1) kijkt of JARVIS draait en start hem anders; (2) houdt de batterij op Onbeperkt (geen doze/standby); (3) installeert een
 # nieuwere JARVIS als er een klaarligt. Raakt UITSLUITEND het JARVIS-pakket ($JARVIS_PKG) aan -- nooit een bank-, betaal-,
 # wachtwoord- of authenticator-app, nooit een force-stop van iets anders. Dat is de veiligheidskern en er staat een test op.
+# 678/152 (1 dec): DE WAAKHOND DRAAIT OP DE ACHTERGROND, EEN TEGELIJK. De console riep jarvis-waak elke drie rondes aan met een harde
+# grens van 120 s (doe), en in die stap zit de download van een nieuwe JARVIS (ruim 40 MB) en de installatie over Tailscale (blokken van 8 MB).
+# De download werd daardoor afgebroken, terwijl het tijdstempel van de serverlink al stond -- tien minuten later hetzelfde. Zo bleef code 112
+# klaarliggen terwijl 114 al vrijgegeven was. Nu: jarvis-waak staat in LOPEND (achtergrond, geen grens van 120 s), en dit slot zorgt dat er
+# nooit twee tegelijk lopen (de beheerronde roept hem ook aan). Een slot ouder dan 45 minuten is van een afgebroken run en wordt opgeruimd.
+JARVIS_WAAK_SLOT="$REK_MAP/jarvis-waak.lock"
 jarvis_waak() {
+  if ! mkdir "$JARVIS_WAAK_SLOT" 2>/dev/null; then
+    [ -n "$(find "$JARVIS_WAAK_SLOT" -maxdepth 0 -mmin +45 2>/dev/null)" ] || return 0
+    rm -rf "${JARVIS_WAAK_SLOT:?}" 2>/dev/null; mkdir "$JARVIS_WAAK_SLOT" 2>/dev/null || return 0
+  fi
+  local rc=0
+  jarvis_waak_kern "$@" || rc=$?
+  rmdir "$JARVIS_WAAK_SLOT" 2>/dev/null || true
+  return "$rc"
+}
+jarvis_waak_kern() {
   command -v "$ADB" >/dev/null 2>&1 || { zeg "adb ontbreekt."; return 0; }
   [ -s "$TOEG" ] || { zeg "Geen rektelefoon op de lijst (sluit er een aan + USB-foutopsporing)."; return 0; }
   jarvis_oogst   # 598: eerst de nieuwste JARVIS oogsten van een telefoon die hem al heeft
@@ -13556,7 +13704,7 @@ meld_maak() {   # -> status.md (platte tekst, al geschoond)
   VRIJ="$JARVIS_VRIJ_CODE" CODES="$JARVIS_CODES_F" KLAAR="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)" \
   BRON_LINK="$([ -s "$REK_MAP/apk-link" ] && echo ja || echo nee)" BRON_PAKKET="$([ -s "$REK_MAP/pakket-link" ] && echo ja || echo nee)" \
   BRON_RELEASE="$({ [ -n "${ARTEMIS_UPDATE_TOKEN:-}" ] || [ -s "$REK_MAP/update-token" ]; } && { [ -n "${ARTEMIS_UPDATE_REPO:-}" ] || [ -s "$REK_MAP/update-repo" ]; } && echo ja || echo nee)" \
-  REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
+  LINK_UITSLAG="$JARVIS_LINK_UITSLAG_F" REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
   POORTEN="brein:${BREIN_POORT_LOK:-18093} controle:${CONTROLE_POORT_LOK:-18095} verdeler:${VERDELER_POORT_LOK:-18096} bibliothecaris:${BIBLIO_POORT_LOK:-18097} reserve-bibliothecaris:${BIBRES_POORT_LOK:-18098}" \
   python3 -I - <<'PY' 2>/dev/null
 import os, re, json, time, glob, urllib.request
@@ -13622,6 +13770,10 @@ uit.append('- vrijgegeven: code %s; klaar op deze computer: %s' % (E.get('VRIJ',
 # 678/150: waar ARTEMIS een nieuwe JARVIS vandaan kan halen -- alleen ja/nee, nooit de link of het token
 uit.append('- bronnen voor een nieuwe JARVIS: serverlink %s, pakket-link %s, release-leestoken %s%s' % (E.get('BRON_LINK', '?'), E.get('BRON_PAKKET', '?'), E.get('BRON_RELEASE', '?'),
     ' -- GEEN bron: een nieuwe versie komt dan alleen van een telefoon die zichzelf bijwerkte' if 'ja' not in (E.get('BRON_LINK'), E.get('BRON_PAKKET'), E.get('BRON_RELEASE')) else ''))
+# 678/152: wat de laatste poging van de serverlink opleverde (een vaste zin van ARTEMIS zelf, tijd erbij; nooit een adres)
+lu = lees(E.get('LINK_UITSLAG', '')).strip().split('\t', 1)
+if len(lu) == 2 and lu[0].isdigit() and int(lu[0]) > 0:
+    uit.append('- laatste poging van de serverlink (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(lu[0]))), schoon(lu[1])[:160]))
 uit.append('- gezien (laatste dag): ' + (', '.join('code %s: %d telefoon%s' % (c, n, 's' if n != 1 else '') for c, n in sorted(tel.items(), key=lambda x: -int(x[0]))) if tel else 'nog niets nagekeken'))
 uit += ['', '## Verdeler: geheugen']
 v = lees(os.path.join(REK, 'verdeler', 'waak-vrij')).split()

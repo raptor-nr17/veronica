@@ -291,6 +291,18 @@
   #priveHoek .phRollen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 8px 0; } #priveHoek .phRol { border: 2px solid var(--lijn); border-radius: 12px; padding: 8px; }
   #priveHoek details { margin: 8px 0; } #priveHoek summary { font-size: 18px; cursor: pointer; padding: 6px 0; }
   #priveHoek .phLabel { font-weight: 800; } #priveHoek .phLogRegel { padding: 4px 0; border-bottom: 1px solid var(--lijn); }
+
+/* 678/153: het gesprekscherm */
+#gesprekLijst { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto; padding: 8px 0; }
+.gBericht { max-width: 88%; padding: 12px 14px; border-radius: 14px; font-size: 18px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
+.gBericht.gIk { align-self: flex-end; background: #1e3a5f; color: #fff; }
+.gBericht.gBrein { align-self: flex-start; background: #20262e; color: #e8ecf5; border: 1px solid #33404f; }
+.gBericht.gBezig .gTekst::after { content: "▍"; animation: gKnipper 1s steps(2) infinite; }
+@keyframes gKnipper { 50% { opacity: 0; } }
+.gVoet { display: block; margin-top: 6px; font-size: 18px; opacity: .8; }
+#gesprekRij { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
+#gesprekVeld { flex: 1; font-size: 18px; padding: 10px; border-radius: 10px; min-height: 48px; resize: vertical; }
+#gesprekRij button, #gesprekNieuw { min-height: 48px; min-width: 48px; font-size: 18px; }
 </style>
 </head>
 <body>
@@ -308,6 +320,7 @@
 <div id="wandBalk"><span id="wandKlok"></span><span id="wandZin"></span><button id="wandUit">← Terug</button></div>
 <nav>
   <button id="tab-live" data-proef="tab-live" aria-pressed="true">Live</button>
+  <button id="tab-gesprek" data-proef="tab-gesprek" aria-pressed="false">💬 Gesprek</button>
   <button id="tab-prive" aria-pressed="false">🔒 Mijn privé-hoek</button>
   <button type="button" id="meerKnop" data-proef="meer-openen" aria-pressed="false">Meer</button>
 </nav>
@@ -486,6 +499,23 @@
       <button type="button" id="stemproefKopieer" hidden>Kopieer uitslag</button>
       <button type="button" id="stemproefOpnieuw" hidden>Opnieuw kiezen</button>
     </section>
+  </section>
+  <!-- 678/153: HET GESPREKSCHERM. Praten met het lokale brein; het antwoord komt woord voor woord in beeld (de console stroomt het door).
+       Na het laatste woord kijken de vaste controles het na; verbeterde de console iets, dan staat het definitieve antwoord er en zegt de
+       regel eronder dat. Niets van het gesprek wordt bewaard: weg bij herladen of "Nieuw gesprek". -->
+  <section id="scherm-gesprek" hidden aria-labelledby="gesprekKop">
+    <h2 id="gesprekKop">💬 Gesprek met het brein</h2>
+    <p id="gesprekStand" class="klein" aria-live="polite"></p>
+    <div id="gesprekLijst" role="log" aria-live="polite" aria-label="Het gesprek"></div>
+    <div id="gesprekRij">
+      <label for="gesprekVeld" class="verborgen">Je bericht aan het brein</label>
+      <textarea id="gesprekVeld" rows="2" maxlength="4000" placeholder="Typ je vraag aan het brein"></textarea>
+      <button type="button" id="gesprekStuur" data-proef="gesprek-stuur">Stuur</button>
+      <button type="button" id="gesprekStop" data-proef="gesprek-stop" class="tweede" hidden>Stop</button>
+    </div>
+    <button type="button" id="gesprekNieuw" data-proef="gesprek-nieuw" class="tweede">Nieuw gesprek</button>
+    <p class="eerlijk">Het brein draait op je eigen telefoon; de vraag gaat via ARTEMIS op deze computer en niet naar buiten (alleen als het brein
+      iets moet opzoeken, zoekt een rektelefoon op internet). Het gesprek wordt nergens bewaard.</p>
   </section>
   <section id="scherm-prive" hidden>
     <!-- 659: HET REK OP HET TABBLAD ZELF. Bovenaan de privé-hoek: de rektelefoons met hun live scherm (de dagelijkse telefoon alleen
@@ -961,6 +991,7 @@
 <script src="kennisboekmeet.js"></script>
 <script src="verbindingsdokter.js"></script>
 <script src="trap.js"></script>
+<script src="gesprek.js"></script>
 <script src="verdeler.js"></script>
 <script src="dagrapport.js"></script>
 <script src="zinskeuring.js"></script>

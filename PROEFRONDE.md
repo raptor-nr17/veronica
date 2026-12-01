@@ -30,6 +30,10 @@ Deze acties raken echte dingen (privé-inhoud wissen, een herstel, geld of beric
 | data-proef | scherm | wat je doet | verwacht (groen) | let op |
 |---|---|---|---|---|
 | `tab-live` | kop | klik Live | het hoofdscherm staat vooraan, met de vorm bovenaan | |
+| `tab-gesprek` | kop | klik 💬 Gesprek | het gesprekscherm komt in beeld, met bovenaan of het brein antwoordt | |
+| `gesprek-stuur` | Gesprek | typ een vraag en klik Stuur | je vraag staat rechts; het antwoord van het brein verschijnt links woord voor woord, daaronder wie antwoordde en hoe snel | zonder brein een eerlijke zin |
+| `gesprek-stop` | Gesprek | klik Stop terwijl het brein schrijft | het schrijven stopt; wat er al stond blijft staan met "gestopt" | alleen zichtbaar tijdens een antwoord |
+| `gesprek-nieuw` | Gesprek | klik Nieuw gesprek | het gesprek is leeg; het brein begint zonder de vorige beurten | |
 | `meer-openen` | kop | klik Meer | het Meer-scherm (`#scherm-meer`) komt in beeld | |
 | `vorm` | Live | klik op de levende vorm | Veronica gaat luisteren (de spraakzin verandert naar "Luisteren…" of "kan hier niet") | geen telefoon nodig |
 | `mic` | Live | klik de microfoon | zelfde als de vorm: ze luistert (vraagt pas dán toestemming) | |

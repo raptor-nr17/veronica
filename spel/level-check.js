@@ -1,14 +1,15 @@
-// Stormhaven: de ENE poort voor een level (678/151). Elk level -- met de hand gemaakt of door de lokale AI op het rek --
-// gaat hier doorheen voordat het speelbaar is. Hier staat ook hoe de CODE een level bouwt uit wat het model levert
-// (naam, inleiding, golfzinnen, moeilijkheid): het model schrijft tekst, de code maakt de vaargeul en de golven.
+// Stormhaven: de ENE poort voor een level (678/151, uitgebreid in 678/154). Elk level -- met de hand gemaakt of door de lokale AI op het
+// rek -- gaat hier doorheen voordat het speelbaar is. Hier staat ook hoe de CODE een level bouwt uit wat het model levert (naam,
+// inleiding, golfzinnen, moeilijkheid): het model schrijft tekst, de code maakt de vaargeul, de golven en kiest de torens.
 (function (wortel, maak) {
   if (typeof module === 'object' && module.exports) module.exports = maak(require('./spel-kern.js'));
   else wortel.LevelCheck = maak(wortel.SpelKern);
 })(typeof self !== 'undefined' ? self : this, function (Kern) {
   'use strict';
-  var BREEDTE = 9, HOOGTE = 13;
-  var MIN_PAD = 14, MIN_GOLVEN = 3, MAX_GOLVEN = 10;
+  var BREEDTE = 10, HOOGTE = 15;
+  var MIN_PAD = 14, MIN_GOLVEN = 3, MAX_GOLVEN = 15, MAX_BAZEN = 3;
   var MAX_NAAM = 40, MAX_INTRO = 300, MAX_GOLFTEKST = 120;
+  var SPEELDUUR = [60, 1200];
 
   // Herhaalbaar toeval (mulberry32): hetzelfde zaad = dezelfde vaargeul.
   function toeval(zaad) {
@@ -22,8 +23,8 @@
     };
   }
 
-  // Een slingerende vaargeul van boven (het meer) naar onder (de haven). Elke rij een horizontale strook naar een
-  // willekeurige kolom, dan twee vakjes omlaag: zo blijft er altijd ruimte voor torens tussen de bochten.
+  // Een slingerende vaargeul van boven (het meer) naar onder (de haven). Elke rij een horizontale strook naar een willekeurige
+  // kolom, dan twee vakjes omlaag: zo blijft er altijd ruimte voor torens tussen de bochten.
   function maakPad(zaad, breedte, hoogte) {
     breedte = breedte || BREEDTE; hoogte = hoogte || HOOGTE;
     var r = toeval(zaad), x = 1 + Math.floor(r() * (breedte - 2)), y = 0, pad = [[x, 0]];
@@ -36,19 +37,25 @@
     return pad;
   }
 
-  // De golven uit de moeilijkheid (1-5). Aantal golven = aantal zinnen van het model (begrensd).
+  // Welke vijanden en torens bij welke moeilijkheid horen (1-4). Zo blijft een level van het rek in de lijn van de vaste levels.
+  var MENG = {
+    1: { vijanden: ['golf', 'schuimkop'], torens: ['vuurtoren', 'dijkwerker', 'kanon'] },
+    2: { vijanden: ['golf', 'schuimkop', 'vloedgolf', 'druppels'], torens: ['vuurtoren', 'dijkwerker', 'kanon', 'molen'] },
+    3: { vijanden: ['golf', 'schuimkop', 'vloedgolf', 'druppels', 'mist', 'ijsschots'], torens: ['vuurtoren', 'dijkwerker', 'kanon', 'molen', 'bliksem'] },
+    4: { vijanden: ['golf', 'schuimkop', 'vloedgolf', 'druppels', 'mist', 'ijsschots', 'breker'], torens: Kern.TOREN_VOLGORDE.slice() },
+  };
+
+  // De golven uit de moeilijkheid. Aantal golven = aantal zinnen van het model (begrensd). Een baas in de laatste golf vanaf 3.
   function maakGolven(moeilijkheid, teksten) {
-    var m = Math.max(1, Math.min(5, Math.round(Number(moeilijkheid) || 1)));
+    var m = Math.max(1, Math.min(4, Math.round(Number(moeilijkheid) || 1)));
     var n = Math.max(MIN_GOLVEN, Math.min(MAX_GOLVEN, (teksten || []).length || 5));
-    var golven = [];
+    var mix = MENG[m].vijanden, golven = [];
     for (var i = 0; i < n; i++) {
-      golven.push({
-        aantal: 5 + i * 2 + Math.floor(m / 2),
-        hp: Math.round(14 + i * (5 + m) + m * 2),
-        snelheid: Math.round((0.95 + m * 0.05 + i * 0.03) * 100) / 100,
-        tussen: Math.max(0.6, Math.round((1.3 - m * 0.08) * 10) / 10),
-        tekst: (teksten && teksten[i]) || '',
-      });
+      var kracht = Math.round(12 + i * (5 + m) + m * 2);
+      var groepen = [{ soort: 'golf', aantal: 4 + i + Math.floor(m / 2), hp: kracht, tussen: 1.1 }];
+      if (i >= 1) groepen.push({ soort: mix[(i % (mix.length - 1)) + 1], aantal: 3 + Math.floor(i / 2), hp: kracht, tussen: 0.9 });
+      if (i === n - 1 && m >= 3) groepen.push({ soort: m >= 4 ? 'springvloed' : 'stormkoning', aantal: 1, hp: Math.round(kracht * 1.2), tussen: 1 });
+      golven.push({ tekst: (teksten && teksten[i]) || '', groepen: groepen });
     }
     return golven;
   }
@@ -56,6 +63,7 @@
   // Wat het model levert -> een volledig level. Gooit niets weg en verzint niets: lege tekst blijft leeg (de keuring zegt nee).
   function bouwUitVoorstel(voorstel, zaad) {
     var v = voorstel || {};
+    var m = Math.max(1, Math.min(4, Math.round(Number(v.moeilijkheid) || 1)));
     var h = 2166136261, naam = typeof v.naam === 'string' ? v.naam : '';
     for (var i = 0; i < naam.length; i++) { h ^= naam.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return {
@@ -64,8 +72,9 @@
       intro: typeof v.intro === 'string' ? v.intro.trim() : '',
       breedte: BREEDTE, hoogte: HOOGTE,
       pad: maakPad(zaad),
-      startMunten: 120, levens: 10,
-      golven: maakGolven(v.moeilijkheid, Array.isArray(v.golfteksten) ? v.golfteksten.map(function (t) { return typeof t === 'string' ? t.trim() : ''; }) : []),
+      startMunten: 150 + m * 20, levens: 15,
+      torens: MENG[m].torens.slice(),
+      golven: maakGolven(m, Array.isArray(v.golfteksten) ? v.golfteksten.map(function (t) { return typeof t === 'string' ? t.trim() : ''; }) : []),
       bron: 'rek', bevestigd: null,
     };
   }
@@ -83,14 +92,39 @@
 
   function isGetal(n, min, max) { return typeof n === 'number' && isFinite(n) && n >= min && n <= max; }
 
+  function golfFouten(g, i, f) {
+    var nr = 'golf ' + (i + 1);
+    if (!g || typeof g !== 'object') { f.push(nr + ': geen golf'); return 0; }
+    var t = tekstFout(g.tekst, MAX_GOLFTEKST, nr, true);
+    if (t) f.push(t);
+    var bazen = 0;
+    if (Array.isArray(g.groepen)) {
+      if (!g.groepen.length || g.groepen.length > 6) { f.push(nr + ': een tot zes groepen'); return 0; }
+      g.groepen.forEach(function (gr, k) {
+        var v = gr && Kern.VIJANDEN[gr.soort];
+        if (!v) { f.push(nr + ', groep ' + (k + 1) + ': onbekende vijand'); return; }
+        if (!isGetal(gr.aantal, 1, 80) || !isGetal(gr.hp, 1, 5000) || !isGetal(gr.tussen, 0.1, 5) || (gr.snelheid !== undefined && !isGetal(gr.snelheid, 0.3, 3))
+          || (gr.vertraging !== undefined && !isGetal(gr.vertraging, 0, 30))) f.push(nr + ', groep ' + (k + 1) + ': getallen buiten de grens');
+        if (v.baas) { bazen += gr.aantal; if (gr.aantal > 1) f.push(nr + ': hoogstens een baas per groep'); }
+      });
+    } else if (!isGetal(g.aantal, 1, 60) || !isGetal(g.hp, 1, 2000) || !isGetal(g.snelheid, 0.2, 4) || !isGetal(g.tussen, 0.2, 5)) {
+      f.push(nr + ': getallen buiten de grens');
+    }
+    return bazen;
+  }
+
   function vormFouten(l) {
     var f = [];
     if (!l || typeof l !== 'object') return ['geen level'];
     if (typeof l.id !== 'string' || !/^[a-z0-9-]{2,40}$/.test(l.id)) f.push('id: kleine letters, cijfers en streepjes');
     [tekstFout(l.naam, MAX_NAAM, 'naam', true), tekstFout(l.intro, MAX_INTRO, 'intro', true)].forEach(function (x) { if (x) f.push(x); });
-    if (!isGetal(l.breedte, 5, 12) || !isGetal(l.hoogte, 8, 16)) f.push('veld: breedte 5-12, hoogte 8-16');
-    if (!isGetal(l.startMunten, 40, 400)) f.push('startMunten: 40-400');
-    if (!isGetal(l.levens, 1, 20)) f.push('levens: 1-20');
+    if (!isGetal(l.breedte, 5, 14) || !isGetal(l.hoogte, 8, 20)) f.push('veld: breedte 5-14, hoogte 8-20');
+    if (!isGetal(l.startMunten, 40, 1000)) f.push('startMunten: 40-1000');
+    if (!isGetal(l.levens, 1, 30)) f.push('levens: 1-30');
+    if (l.torens !== undefined) {
+      if (!Array.isArray(l.torens) || !l.torens.length || l.torens.some(function (t) { return !Kern.TORENS[t]; })) f.push('torens: een lijst van bestaande torens');
+      else if (l.torens.indexOf('vuurtoren') < 0) f.push('torens: de vuurtoren hoort er altijd bij');
+    }
     if (!Array.isArray(l.pad) || l.pad.length < MIN_PAD) f.push('pad: minstens ' + MIN_PAD + ' vakjes');
     else {
       var gezien = {};
@@ -107,15 +141,16 @@
       if (f.length === 0 && e[1] !== l.hoogte - 1) f.push('pad: eindigt niet aan de onderrand (de haven)');
     }
     if (!Array.isArray(l.golven) || l.golven.length < MIN_GOLVEN || l.golven.length > MAX_GOLVEN) f.push('golven: ' + MIN_GOLVEN + '-' + MAX_GOLVEN);
-    else l.golven.forEach(function (g, i) {
-      if (!g || !isGetal(g.aantal, 1, 60) || !isGetal(g.hp, 1, 2000) || !isGetal(g.snelheid, 0.2, 4) || !isGetal(g.tussen, 0.2, 5)) f.push('golf ' + (i + 1) + ': getallen buiten de grens');
-      var t = tekstFout(g && g.tekst, MAX_GOLFTEKST, 'golf ' + (i + 1), true);
-      if (t) f.push(t);
-    });
+    else {
+      var bazen = 0;
+      l.golven.forEach(function (g, i) { bazen += golfFouten(g, i, f); });
+      if (bazen > MAX_BAZEN) f.push('hoogstens ' + MAX_BAZEN + ' bazen in een level');
+    }
     return f;
   }
 
-  // Het proefspel. Zonder torens moet je verliezen; met de bot moet je winnen; met EEN toren mag je niet winnen (te makkelijk).
+  // Het proefspel. Zonder torens moet je verliezen; met EEN toren mag je niet winnen (te makkelijk); de proefspeler moet winnen,
+  // binnen een redelijke speelduur.
   function proefspel(l) {
     var zonder = Kern.speelBot(l, { geenBouw: true });
     var bot = Kern.speelBot(l);
@@ -125,7 +160,7 @@
     if (lui.status === 'gewonnen') f.push('te makkelijk: met een toren win je al');
     if (bot.status !== 'gewonnen') f.push('onmogelijk: de proefspeler verliest (golf ' + bot.golf + ')');
     var duur = bot.tijd;
-    if (bot.status === 'gewonnen' && (duur < 60 || duur > 600)) f.push('speelduur ' + duur + ' s, buiten 60-600');
+    if (bot.status === 'gewonnen' && (duur < SPEELDUUR[0] || duur > SPEELDUUR[1])) f.push('speelduur ' + duur + ' s, buiten ' + SPEELDUUR[0] + '-' + SPEELDUUR[1]);
     return { fouten: f, bot: bot, zonder: zonder, lui: lui };
   }
 
@@ -143,6 +178,6 @@
     return keur(l).goed;
   }
 
-  return { BREEDTE: BREEDTE, HOOGTE: HOOGTE, toeval: toeval, maakPad: maakPad, maakGolven: maakGolven,
+  return { BREEDTE: BREEDTE, HOOGTE: HOOGTE, MENG: MENG, SPEELDUUR: SPEELDUUR, toeval: toeval, maakPad: maakPad, maakGolven: maakGolven,
     bouwUitVoorstel: bouwUitVoorstel, tekstFout: tekstFout, vormFouten: vormFouten, proefspel: proefspel, keur: keur, speelbaar: speelbaar };
 });
