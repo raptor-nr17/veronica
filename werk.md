@@ -109,6 +109,10 @@ L4. **Per taak meten of het brein het aankan, en overschuiven.** Gebouwd: per ta
    antwoordt nu vaker, maar zegt meestal "niet porren" waar de vaste regel "porren" zegt; klus kiezen 7 keer, 57% / 42%; stand nakijken 15
    keer, 60% / 33%. Alle vier rollen draaien nog. Bij de stand zegt het brein "in orde" en de vaste regel "probleem" om een telefoon die
    als weg geteld wordt zonder adres; dat verschil zit mogelijk in de regel, niet in het brein -- nakijken.
+   Stand 1 dec 01:09 (na de eerlijkere stand-regel van 678/147): porren 20 keer, 40% beantwoord, 10% eens; klus kiezen 9 keer, 66% / 55%;
+   stand nakijken 20 keer, 70% / 30%. De nieuwe regel ('let op' als alle vier rollen antwoorden) telt pas voor de nieuwe rondes mee; de
+   volgende meting zegt of 'eens' bij de stand stijgt. Alle vier rollen draaien; zelfstandigheidsproef 00:24 8 van 8. Wel valt op: de
+   nakijkronde doet elke ~13 minuten een rek-herstel omdat het brein niet op tijd antwoordt -- volgende punt om na te kijken.
 L6. **Het niveau zei "regels" terwijl het brein antwoordde.** KLAAR (live op Pages): de gezondheidsvraag van de overname leest nu het hele antwoord, zoals de rollenlijst, met een tweede poging en de reden in status.md. Ook een modelcode die nog in status.md stond wordt nu weggefilterd.
 L5. **Meer taken naar het brein**: de herstelknoppen zonder veto van de vaste regel waar de meting dat toelaat, de korte samenvatting van
    status.md, en het nalezen van de eigen logregels. Pas na de meting van L4.
@@ -201,6 +205,8 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   00:40: dan de bouw opnieuw, en pas als die gelukt is de vrijgave op Pages.
   Stand 1 dec 00:45: de werktak bijgewerkt (nu met papierhandel en rol-in-JARVIS erbij) en de bouw gestart, maar GitHub weigerde nog
   ("Actions budget"). Het tegoed gaat om 01:00 terug; om 01:20 start ik hem opnieuw. Pages blijft tot dan op 1.9.103.
+  **GEBOUWD EN VRIJGEGEVEN (1 dec 01:20):** de bouw van 01:14 slaagde, v1.9.105 (code 112) staat in de updateplek, en Pages zegt nu
+  1.9.105 / code 112. ARTEMIS zet hem met adb op de rektelefoons (nooit de F8). Hierna nakijken in status.md welke telefoons 1.9.105 hebben.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
