@@ -223,6 +223,14 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   L4: porren 20 keer, 100% beantwoord maar 10% eens; klus kiezen 11 keer, 63% / 45%; stand nakijken 20 keer, 85% / 45% (was 30%).
   De nakijkronde: het brein koos "fysiek", de vaste regel "rek-herstel" -- alleen omdat de melding aan de eigenaar al verstuurd is (rem).
   Hier had het brein gelijk; rek-herstel helpt niet bij een telefoon op slot.
+  **Eigenaar 1 dec: "rol uit wat klaar is en bouw verder aan de lijst".** Gedaan (678/149, live op Pages): ARTEMIS keek de serverlink maar
+  eens per zes uur na en de release alleen zonder klaarliggende apk -- dus kon het uren duren voor 1.9.106 op de rektelefoons kwam. Nu elke
+  tien minuten zolang de klaarliggende apk ouder is dan de vrijgave. status.md krijgt een blok "JARVIS op de rektelefoons" (vrijgegeven
+  code, klaarliggende code, en per code het aantal telefoons). En het brein krijgt het feit "eigenaar: al gevraagd" mee, zodat het niet
+  meer "fysiek" kiest waar de regel "rek-herstel" zegt. Volle suite 573/574 (de ene rode alleen opnieuw groen). Een telefoon die na een
+  lege accu weer aan staat komt na de eerste keer ontgrendelen vanzelf terug en krijgt dan 1.9.106.
+  **VOLGENDE (te-doe 4): de AI-gids van de server naar het rek** -- een klussoort "gids" in de postbus (de server legt de brontekst en de
+  vraag klaar, een rektelefoon schrijft, de server zeeft en zet hem op bevestigd: null). Wordt een nieuwe JARVIS plus een server-uitrol.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
