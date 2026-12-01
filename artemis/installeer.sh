@@ -13554,6 +13554,8 @@ meld_repo() {   # de repo van de site, uit de bron (https://<eigenaar>.<pages-do
 }
 meld_maak() {   # -> status.md (platte tekst, al geschoond)
   VRIJ="$JARVIS_VRIJ_CODE" CODES="$JARVIS_CODES_F" KLAAR="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)" \
+  BRON_LINK="$([ -s "$REK_MAP/apk-link" ] && echo ja || echo nee)" BRON_PAKKET="$([ -s "$REK_MAP/pakket-link" ] && echo ja || echo nee)" \
+  BRON_RELEASE="$({ [ -n "${ARTEMIS_UPDATE_TOKEN:-}" ] || [ -s "$REK_MAP/update-token" ]; } && { [ -n "${ARTEMIS_UPDATE_REPO:-}" ] || [ -s "$REK_MAP/update-repo" ]; } && echo ja || echo nee)" \
   REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
   POORTEN="brein:${BREIN_POORT_LOK:-18093} controle:${CONTROLE_POORT_LOK:-18095} verdeler:${VERDELER_POORT_LOK:-18096} bibliothecaris:${BIBLIO_POORT_LOK:-18097} reserve-bibliothecaris:${BIBRES_POORT_LOK:-18098}" \
   python3 -I - <<'PY' 2>/dev/null
@@ -13617,6 +13619,9 @@ for r in lees(E.get('CODES', '')).splitlines():
         tel[d[1]] = tel.get(d[1], 0) + 1
 uit += ['', '## JARVIS op de rektelefoons']
 uit.append('- vrijgegeven: code %s; klaar op deze computer: %s' % (E.get('VRIJ', '?'), ('code ' + E['KLAAR']) if E.get('KLAAR', '').isdigit() else 'nog geen apk met bekende code'))
+# 678/150: waar ARTEMIS een nieuwe JARVIS vandaan kan halen -- alleen ja/nee, nooit de link of het token
+uit.append('- bronnen voor een nieuwe JARVIS: serverlink %s, pakket-link %s, release-leestoken %s%s' % (E.get('BRON_LINK', '?'), E.get('BRON_PAKKET', '?'), E.get('BRON_RELEASE', '?'),
+    ' -- GEEN bron: een nieuwe versie komt dan alleen van een telefoon die zichzelf bijwerkte' if 'ja' not in (E.get('BRON_LINK'), E.get('BRON_PAKKET'), E.get('BRON_RELEASE')) else ''))
 uit.append('- gezien (laatste dag): ' + (', '.join('code %s: %d telefoon%s' % (c, n, 's' if n != 1 else '') for c, n in sorted(tel.items(), key=lambda x: -int(x[0]))) if tel else 'nog niets nagekeken'))
 uit += ['', '## Verdeler: geheugen']
 v = lees(os.path.join(REK, 'verdeler', 'waak-vrij')).split()
