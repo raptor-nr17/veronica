@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 17:36 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 17:47 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -35,8 +35,8 @@ Gemaakt 01-12-2026 17:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 22:06 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.5 s, met cache 0.2 s | nieuwe vraag 86.6 s (1493 tokens gelezen) | belasting 16.35; klok grote ke
 - 01-12 17:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.22) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.39; klok grote kern 
-- opwarmen: 01-12 17:21 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
-- opwarmen: 01-12 17:30 | 395 tokens gelezen in 16.2 s
+- opwarmen: 01-12 17:36 | 397 tokens gelezen in 15.5 s
+- opwarmen: 01-12 17:44 | 397 tokens gelezen in 15.8 s (bewaard in 0.2 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -45,11 +45,11 @@ Gemaakt 01-12-2026 17:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:33:50 Het brein besloot Claude (nog) niet te porren: JARVIS antwoorden op meerdere apparaten wijzen op een algemeen probleem, geen specifieke codefout..
 
 ## Laatste regels over de rollen
-- 16:55:19 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
 - 17:06:25 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
 - 17:17:29 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
 - 17:30:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
 - 17:30:51 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 17:41:40 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 01-12 17:19, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -70,7 +70,7 @@ Gemaakt 01-12-2026 17:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 17:33
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 17:44
 - 01-12 16:48:45 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 16:48:46 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 16:48:46 | brein is 52346 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -83,4 +83,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 17:31:18 Het brein besloot Claude (nog) niet te een telefoonren: De code vond dat het rek fysiek moet worden bekeken, en er zijn meerdere apparaten met correcte rij-codes en JARVIS antwoorden..
+- laatste regel in het logboek: 17:45:16 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
