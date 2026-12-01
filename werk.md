@@ -246,6 +246,12 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   Stand 08:40: L4 -- porren 20 keer, 100% beantwoord, 10% eens; klus kiezen 13 keer, 69% / 38%; stand nakijken 20 keer, 100% / 60%
   (was 45%). In de nakijkronde kiest het brein nog "fysiek" waar de regel nu "rol-herstart" zegt (de brein-rol zwijgt terwijl zijn
   telefoon er is). Op de Chromebook ligt nog code 112 klaar; ARTEMIS kijkt elke tien minuten naar de nieuwe. Om 09:19 kijk ik opnieuw.
+  **Uitrol, stand 09:45:** ook de tweede poging stopte op de runner: weer de koppeltest (451), nu ook met 30 s, en een rekenbrug-stap.
+  Beide waren op 22 november ook al rood op de runner; lokaal (ook op een of twee kernen) niet na te bootsen. Gevonden en gerepareerd:
+  een derde weg in Veronica die de lijst van de beheerder overnam zonder "Erbij" te zeggen. Beide tests zeggen bij een fout nu WAT ze
+  zagen. Derde poging loopt. Er gaat niets live zolang het rood is.
+  **ARTEMIS haalt 1.9.107 niet op** (09:43 nog code 112 klaar). Waarschijnlijk staat op de Chromebook geen serverlink en geen leestoken
+  voor de release; dan komt een nieuwe versie alleen van een telefoon die zichzelf bijwerkte. status.md gaat zeggen welke bron er is.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
