@@ -215,6 +215,14 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   was alleen gedraaid groen). De bouw zette de llama-server er weer in (basis + dotprod), de nieuwe controle zei "zit in de APK",
   en v1.9.106 staat in de updateplek. Pages zegt nu 1.9.106 / code 113; ARTEMIS zet hem met adb op de rektelefoons (nooit de F8).
   Een telefoon die 1.9.105 al had krijgt zo zijn server terug. Hierna nakijken: of het brein weer antwoordt.
+  **Stand 1 dec 05:35:** het brein antwoordt NOG NIET, en dat ligt niet aan de code: de brein-telefoon is helemaal weg (geen hartslag
+  bij de relay, Tailscale offline, adb ziet hem niet). In de stand staat "een telefoon stond op slot met een code na een herstart". Een
+  telefoon die herstart staat tot de eerste keer ontgrendelen stil: JARVIS en Tailscale starten dan niet. **Dat moet de eigenaar een keer
+  doen (de code typ ik nooit).** Daarna komt hij vanzelf terug en zet ARTEMIS 1.9.106 erop. De opvolgers vallen niet in omdat hun JARVIS
+  nog geen llama-server heeft; ook die krijgen 1.9.106 zodra ARTEMIS ze bereikt. Controle, verdeler en bibliothecaris draaien.
+  L4: porren 20 keer, 100% beantwoord maar 10% eens; klus kiezen 11 keer, 63% / 45%; stand nakijken 20 keer, 85% / 45% (was 30%).
+  De nakijkronde: het brein koos "fysiek", de vaste regel "rek-herstel" -- alleen omdat de melding aan de eigenaar al verstuurd is (rem).
+  Hier had het brein gelijk; rek-herstel helpt niet bij een telefoon op slot.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
