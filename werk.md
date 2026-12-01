@@ -127,11 +127,20 @@ L7. **Een rol die zwijgt terwijl de telefoon er is.** Status 09:32: het brein zw
    weer; niveau vol. De controle blijft weg: zijn eigen telefoon is niet bereikbaar en heeft een te oude JARVIS (geen llama-server) --
    dat lost de nieuwe JARVIS op (zie bovenaan).
 
-## Spel: Stormhaven, een tower defense (1 dec)
+## Spel: Stormhaven (1 dec, groot gemaakt)
 
-- Af: plan (docs/spel-plan.md), spelregels, levelkeuring met een proefspel, drie levels, reclame alleen tussen levels. Een voorbeeld
-  zonder reclame staat op de site onder /spel/; de echte versie komt op /spel/ bij de volgende server-uitrol.
+- Af: zes torens met drie niveaus, negen vijanden waarvan twee bazen, twee wapens, tien levels op een kaart met sterren, geluid en effecten.
+  Reclame alleen tussen levels. Een voorbeeld zonder reclame staat op de site onder /spel/; de echte versie komt bij de volgende server-uitrol.
 - Volgende stap: het brein schrijft levels (vraag in docs/prompts/spel-level.md), de code bouwt en keurt, een mens keurt goed via het kanaal.
+
+## Gesprek met het brein (1 dec)
+
+- Af: tab Gesprek in Veronica; het antwoord komt woord voor woord in beeld. Werkt zodra de console de nieuwe versie draait (vanzelf bijgewerkt).
+
+## Nieuwe JARVIS op het rek (1 dec)
+
+- De waakhond brak de download af (de apk is ruim 130 MB). Nu op de achtergrond, met een uitslag in status.md onder "JARVIS op de rektelefoons".
+  Nakijken: daar hoort "nieuwe apk opgehaald" te staan, en daarna per code hoeveel telefoons hem draaien.
 
 ## Wachtrij (vanaf 29 nov, avond) -- Claude werkt deze af, de ene na de andere
 
