@@ -207,10 +207,14 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   ("Actions budget"). Het tegoed gaat om 01:00 terug; om 01:20 start ik hem opnieuw. Pages blijft tot dan op 1.9.103.
   **GEBOUWD EN VRIJGEGEVEN (1 dec 01:20):** de bouw van 01:14 slaagde, v1.9.105 (code 112) staat in de updateplek, en Pages zegt nu
   1.9.105 / code 112. ARTEMIS zet hem met adb op de rektelefoons (nooit de F8). Hierna nakijken in status.md welke telefoons 1.9.105 hebben.
-  **TERUGGETROKKEN (1 dec 03:05).** Om 03:13 viel het brein weg. De APK van 1.9.105 draagt GEEN llama-server -- en 1.9.101 t/m 1.9.104
+  **TERUGGETROKKEN (1 dec 03:05).** Om 02:13 viel het brein weg. De APK van 1.9.105 draagt GEEN llama-server -- en 1.9.101 t/m 1.9.104
   ook niet: de bouwstap van llama.cpp faalt sinds 18 november stil (de kant-en-klare web-UI van Hugging Face haalt de controle niet).
   Pages staat terug op 1.9.103 / code 110. In de maak: 1.9.106 (code 113) = 1.9.105 MET server (web-UI uit), de bouw weigert voortaan
   een release zonder server, en ARTEMIS geeft een rol alleen aan een JARVIS waar de server echt in zit. Volle suite loopt; daarna bouwen.
+  **1.9.106 GEBOUWD EN VRIJGEGEVEN (1 dec 04:20).** Volle suite 572/573 groen (de ene rode, een opnametijd in de JARVIS-app-check,
+  was alleen gedraaid groen). De bouw zette de llama-server er weer in (basis + dotprod), de nieuwe controle zei "zit in de APK",
+  en v1.9.106 staat in de updateplek. Pages zegt nu 1.9.106 / code 113; ARTEMIS zet hem met adb op de rektelefoons (nooit de F8).
+  Een telefoon die 1.9.105 al had krijgt zo zijn server terug. Hierna nakijken: of het brein weer antwoordt.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
