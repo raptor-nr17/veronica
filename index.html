@@ -303,6 +303,14 @@
 #gesprekRij { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
 #gesprekVeld { flex: 1; font-size: 18px; padding: 10px; border-radius: 10px; min-height: 48px; resize: vertical; }
 #gesprekRij button, #gesprekNieuw { min-height: 48px; min-width: 48px; font-size: 18px; }
+
+/* 678/155: de schermen van het rek in de privé-hoek -- groot en het HELE scherm */
+#priveSchermen { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin: 8px 0 16px; }
+#priveSchermen figure { margin: 0; background: #0b1020; border: 1px solid #2a3350; border-radius: 12px; overflow: hidden; }
+#priveSchermen img { display: block; height: 88vh; width: auto; max-width: 100%; margin: 0 auto; object-fit: contain; }   /* het hele scherm, zo groot als het venster toelaat */
+#priveSchermen figure { text-align: center; } #priveSchermen figcaption { text-align: left; }
+#priveSchermen figcaption { padding: 10px 12px; font-size: 18px; }
+#priveSchermen .slotOpen { color: #7ee0a0; } #priveSchermen .slotDicht { color: #ffd27d; }
 </style>
 </head>
 <body>
@@ -524,6 +532,11 @@
     <section id="priveRek" aria-labelledby="priveRekKop">
       <h2 id="priveRekKop">📱 De telefoons in de hoek</h2>
       <p id="priveRekStatus" class="klein" aria-live="polite"></p>
+      <!-- 678/155 (eigenaar): DE SCHERMEN VAN ALLE REKTELEFOONS, altijd, groot en volledig, ook op slot -- met per telefoon het slot. Via ARTEMIS
+           op deze computer (de schermenwand van het rek), alleen zolang je in de hoek bent; nooit de F8, nooit een gevoelige app. Niets bewaard. -->
+      <h3 id="priveSchermenKop">📺 De schermen</h3>
+      <p id="priveSchermenStand" class="klein" aria-live="polite"></p>
+      <div id="priveSchermen" role="region" aria-labelledby="priveSchermenKop"></div>
       <div id="priveRekWand" class="hoekWand"></div>
       <div id="priveRekSchermen">
         <button type="button" id="priveRekArtemisWand" hidden>Open de schermenwand van het rek (nieuw tabblad)</button>
