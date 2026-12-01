@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 01:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 01:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
 - controle: ja
-- verdeler: nee
-- bibliothecaris: nee
+- verdeler: ja
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -30,8 +30,8 @@ Gemaakt 01-12-2026 01:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-11 15:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 86.0 s (1493 tokens gelezen) | belasting 14.94; klok grote ke
 - 30-11 22:06 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.5 s, met cache 0.2 s | nieuwe vraag 86.6 s (1493 tokens gelezen) | belasting 16.35; klok grote ke
-- opwarmen: 01-12 01:15 | 1 tokens gelezen in 0.2 s
-- opwarmen: 01-12 01:22 | 397 tokens gelezen in 26.8 s (bewaard in 0.1 s)
+- opwarmen: 01-12 01:32 | 1 tokens gelezen in 0.3 s (teruggezet uit het bestand in 0.2 s)
+- opwarmen: 01-12 01:38 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -40,11 +40,11 @@ Gemaakt 01-12-2026 01:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 00:32:01 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 01:06:19 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 01:09:24 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 01:18:43 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 01:22:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 01:32:11 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 01:32:48 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 01-12 00:24, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -60,11 +60,11 @@ Gemaakt 01-12-2026 01:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
-- stand volgens het brein: in-orde -- Alles werkt normaal, inclusief JARVIS antwoorden en SearXNG draait. (vaste regel: probleem)
+- stand volgens het brein: probleem -- Meerdere telefoons en rollen reageren niet, en één telefoon is weg. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en er is geen aanduiding dat een andere opdracht eerst moet worden uit
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 01:25
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 01:38
 - 30-11 17:47:01 | opvolger voor controle overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 30-11 17:47:01 | controle is 4081 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 30-11 18:05:36 | proef: - 1 telefoon weg: de eerste opvolger antwoordt na 0 s. - terug: het brein draait weer op zijn eigen telefoon na 0 s. - niveau nu: vol
@@ -77,4 +77,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:32:11 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- laatste regel in het logboek: 01:38:15 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
