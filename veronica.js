@@ -917,8 +917,13 @@
     // en zou Veronica ze allemaal vergeten.
     if (l.rol === 'baas') await neemStekkersOver(l);
     if (l.telefoons.length) {
+      // 678/150 (de runner, drie keer rood op dezelfde stap): ook DEZE weg neemt de lijst van de baas over. Kwam hij eerder dan
+      // volgNieuweTelefoons of de lijstronde, dan stond de nieuwe telefoon er al en zei het koppelscherm nooit "Erbij" (en kwam er geen
+      // nieuwe QR). Dezelfde zin als op de andere twee plekken.
+      const namen = K.nieuweNamen(S.telefoons, l.telefoons);
       S.telefoons = metHartKaarten(l.telefoons);
       await Opslag.schrijf('telefoons', S.telefoons);
+      if (namen.length && !$('scherm-koppel').hidden) { zegKoppel(`Erbij: ${namen.join(', ')}. Scan de nieuwe QR met de volgende telefoon.`, false); toonNieuweTelefoonQr('koppel'); }
       // De hoofdtelefoon kan een nieuw adres hebben (een hotspot kiest vaak een ander subnet).
       const kern = l.telefoons.find((t) => t.kern);
       if (kern && kern.jarvis !== S.kern) { S.kern = kern.jarvis; await Opslag.schrijf('kern', S.kern); }
