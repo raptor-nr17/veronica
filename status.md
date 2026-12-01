@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 17:25 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 17:36 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -10,13 +10,13 @@ Gemaakt 01-12-2026 17:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
+- telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 114; klaar op deze computer: code 112
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- gezien (laatste dag): code 112: 3 telefoons, code 111: 1 telefoon
+- gezien (laatste dag): code 112: 4 telefoons
 
 ## Verdeler: geheugen
 - 1394 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 30-11 15:23)
@@ -33,10 +33,10 @@ Gemaakt 01-12-2026 17:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 30-11 15:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 86.0 s (1493 tokens gelezen) | belasting 14.94; klok grote ke
 - 30-11 22:06 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.74 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.5 s, met cache 0.2 s | nieuwe vraag 86.6 s (1493 tokens gelezen) | belasting 16.35; klok grote ke
-- opwarmen: 01-12 01:56 | 0 tokens gelezen in 0.0 s
+- 01-12 17:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.22) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.39; klok grote kern 
 - opwarmen: 01-12 17:21 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
+- opwarmen: 01-12 17:30 | 395 tokens gelezen in 16.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -45,11 +45,11 @@ Gemaakt 01-12-2026 17:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:33:50 Het brein besloot Claude (nog) niet te porren: JARVIS antwoorden op meerdere apparaten wijzen op een algemeen probleem, geen specifieke codefout..
 
 ## Laatste regels over de rollen
-- 16:32:59 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
-- 16:44:07 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
 - 16:55:19 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
 - 17:06:25 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
 - 17:17:29 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
+- 17:30:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 17:30:51 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 
 ## Laatste start van het brein
 - 01-12 17:19, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -67,9 +67,10 @@ Gemaakt 01-12-2026 17:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
 - stand volgens het brein: probleem -- Meerdere telefoons en meldkanaal zijn weggevallen. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
+- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 17:21
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 17:33
 - 01-12 16:48:45 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 16:48:46 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 16:48:46 | brein is 52346 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -81,5 +82,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 17:25:03 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 17:31:18 Het brein besloot Claude (nog) niet te een telefoonren: De code vond dat het rek fysiek moet worden bekeken, en er zijn meerdere apparaten met correcte rij-codes en JARVIS antwoorden..
