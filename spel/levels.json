@@ -1,0 +1,461 @@
+{
+ "versie": 1,
+ "levels": [
+  {
+   "id": "haven",
+   "naam": "De oude haven",
+   "intro": "Het waait op het IJsselmeer. Stormgolven rollen op de haven af. Zet een Vuurtoren langs de vaargeul: zijn licht breekt de golven. Tik op een vrij vakje om te bouwen.",
+   "breedte": 9,
+   "hoogte": 13,
+   "pad": [
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     5,
+     4
+    ],
+    [
+     5,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     6,
+     8
+    ],
+    [
+     5,
+     8
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     4,
+     9
+    ],
+    [
+     4,
+     10
+    ],
+    [
+     3,
+     10
+    ],
+    [
+     2,
+     10
+    ],
+    [
+     1,
+     10
+    ],
+    [
+     1,
+     11
+    ],
+    [
+     1,
+     12
+    ]
+   ],
+   "startMunten": 120,
+   "levens": 10,
+   "golven": [
+    {
+     "aantal": 5,
+     "hp": 16,
+     "snelheid": 1,
+     "tussen": 1.2,
+     "tekst": "Een eerste windvlaag. Kleine golfjes, rustig aan."
+    },
+    {
+     "aantal": 7,
+     "hp": 22,
+     "snelheid": 1.03,
+     "tussen": 1.2,
+     "tekst": "De wind trekt aan. Meer golven tegelijk."
+    },
+    {
+     "aantal": 9,
+     "hp": 28,
+     "snelheid": 1.06,
+     "tussen": 1.2,
+     "tekst": "Schuim op de kop van de golven. Een Dijkwerker remt ze af."
+    },
+    {
+     "aantal": 11,
+     "hp": 34,
+     "snelheid": 1.09,
+     "tussen": 1.2,
+     "tekst": "De lucht wordt donker boven het meer."
+    },
+    {
+     "aantal": 13,
+     "hp": 40,
+     "snelheid": 1.12,
+     "tussen": 1.2,
+     "tekst": "De laatste stormgolf van de dag. Houd de haven droog."
+    }
+   ],
+   "bron": "vast"
+  },
+  {
+   "id": "zandplaat",
+   "naam": "De zandplaat",
+   "intro": "Voor de haven ligt een zandplaat waar de golven omheen slingeren. Een oude sage zegt dat hier ooit graan in het water viel. Bouw in de bochten: daar raakt een toren de golf twee keer.",
+   "breedte": 9,
+   "hoogte": 13,
+   "pad": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     5,
+     4
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     2,
+     9
+    ],
+    [
+     2,
+     10
+    ],
+    [
+     3,
+     10
+    ],
+    [
+     4,
+     10
+    ],
+    [
+     4,
+     11
+    ],
+    [
+     4,
+     12
+    ]
+   ],
+   "startMunten": 120,
+   "levens": 10,
+   "golven": [
+    {
+     "aantal": 6,
+     "hp": 18,
+     "snelheid": 1.05,
+     "tussen": 1.1,
+     "tekst": "Golven zoeken hun weg om het zand."
+    },
+    {
+     "aantal": 8,
+     "hp": 25,
+     "snelheid": 1.08,
+     "tussen": 1.1,
+     "tekst": "Ze komen sneller dan je denkt."
+    },
+    {
+     "aantal": 10,
+     "hp": 32,
+     "snelheid": 1.11,
+     "tussen": 1.1,
+     "tekst": "Een Dijkwerker in de bocht houdt ze op."
+    },
+    {
+     "aantal": 12,
+     "hp": 39,
+     "snelheid": 1.14,
+     "tussen": 1.1,
+     "tekst": "De wind draait naar het noordwesten."
+    },
+    {
+     "aantal": 14,
+     "hp": 46,
+     "snelheid": 1.17,
+     "tussen": 1.1,
+     "tekst": "Hoog water. Alle torens aan het werk."
+    },
+    {
+     "aantal": 16,
+     "hp": 53,
+     "snelheid": 1.2,
+     "tussen": 1.1,
+     "tekst": "Nog een keer, dan is de storm voorbij."
+    }
+   ],
+   "bron": "vast"
+  },
+  {
+   "id": "najaarsstorm",
+   "naam": "De najaarsstorm",
+   "intro": "Het is najaar en de storm houdt aan. De golven zijn groter en taaier. Spaar je munten voor de laatste golven en zet Dijkwerkers vooraan.",
+   "breedte": 9,
+   "hoogte": 13,
+   "pad": [
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     5,
+     4
+    ],
+    [
+     5,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     1,
+     8
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     5,
+     8
+    ],
+    [
+     5,
+     9
+    ],
+    [
+     5,
+     10
+    ],
+    [
+     6,
+     10
+    ],
+    [
+     6,
+     11
+    ],
+    [
+     6,
+     12
+    ]
+   ],
+   "startMunten": 120,
+   "levens": 10,
+   "golven": [
+    {
+     "aantal": 6,
+     "hp": 20,
+     "snelheid": 1.1,
+     "tussen": 1.1,
+     "tekst": "De storm steekt op."
+    },
+    {
+     "aantal": 8,
+     "hp": 28,
+     "snelheid": 1.13,
+     "tussen": 1.1,
+     "tekst": "Grijze golven met witte koppen."
+    },
+    {
+     "aantal": 10,
+     "hp": 36,
+     "snelheid": 1.16,
+     "tussen": 1.1,
+     "tekst": "Het water klotst tegen de kade."
+    },
+    {
+     "aantal": 12,
+     "hp": 44,
+     "snelheid": 1.19,
+     "tussen": 1.1,
+     "tekst": "De vissers blijven binnen vandaag."
+    },
+    {
+     "aantal": 14,
+     "hp": 52,
+     "snelheid": 1.22,
+     "tussen": 1.1,
+     "tekst": "Een zware golf komt over de geul."
+    },
+    {
+     "aantal": 16,
+     "hp": 60,
+     "snelheid": 1.25,
+     "tussen": 1.1,
+     "tekst": "Nu komt het ergste."
+    },
+    {
+     "aantal": 18,
+     "hp": 68,
+     "snelheid": 1.28,
+     "tussen": 1.1,
+     "tekst": "Houd vol, de wind gaat liggen."
+    }
+   ],
+   "bron": "vast"
+  }
+ ]
+}
