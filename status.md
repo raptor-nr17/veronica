@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 15:08 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 01-12-2026 15:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee
@@ -46,15 +46,15 @@ Gemaakt 01-12-2026 15:08 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:33:50 Het brein besloot Claude (nog) niet te porren: JARVIS antwoorden op meerdere apparaten wijzen op een algemeen probleem, geen specifieke codefout..
 
 ## Laatste regels over de rollen
-- 14:17:53 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
 - 14:28:56 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
 - 14:40:07 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
 - 14:50:39 Beheerder (het brein) koos rek-herstel, de vaste regel zegt fysiek; niets gedaan.
 - 15:01:10 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
+- 15:11:56 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
 
 ## Laatste start van het brein
 - 01-12 00:24, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 15:08:07 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 15:19:08 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 01-12 06:03):   06:03:57 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   06:03:57 adb ziet nu: <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 30-11 03:26):   gekozen: ggml-org/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, 806 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server:  |   deze JARVIS heeft geen llama-server (libllamaserver.so); werk JARVIS bij.
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
@@ -71,8 +71,8 @@ Gemaakt 01-12-2026 15:08 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): brein is weg en geen opvolger is bereikbaar
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 01-12 15:05
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 01-12 15:16
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: antwoord zonder ok (http 404)
 - 01-12 14:44:02 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 14:44:03 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 14:44:03 | brein is 44862 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -85,4 +85,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 15:06:22 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
+- laatste regel in het logboek: 15:12:17 Het brein besloot Claude (nog) niet te een telefoonren: JARVIS antwoorden op de meeste apparaten wijzen op een probleem met de telefoon, geen algemeen probleem..
