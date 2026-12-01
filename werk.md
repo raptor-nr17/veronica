@@ -231,6 +231,12 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   lege accu weer aan staat komt na de eerste keer ontgrendelen vanzelf terug en krijgt dan 1.9.106.
   **VOLGENDE (te-doe 4): de AI-gids van de server naar het rek** -- een klussoort "gids" in de postbus (de server legt de brontekst en de
   vraag klaar, een rektelefoon schrijft, de server zeeft en zet hem op bevestigd: null). Wordt een nieuwe JARVIS plus een server-uitrol.
+  **GEBOUWD (678/150, 1 dec middag), volle suite 575/575 groen.** De server legt per verhaal brontekst en vraag klaar in een eigen veld
+  van het pakket (een oude JARVIS ziet het niet), een rektelefoon schrijft, de server zeeft met dezelfde code als de nachtronde en zet
+  het verhaal op bevestigd: null (nooit vanzelf hoorbaar). Zolang de AI-gids op het rek staat, vraagt de nachtronde het betaalde model
+  niet. JARVIS 1.9.107 (code 114) is gebouwd met de llama-server, staat in de updateplek en is vrijgegeven op Pages; de server-uitrol
+  loopt. **Standaard UIT**: aanzetten = regel 1 van tools/gemma-proef/verzoek.txt op "<nr> gids aan" -- dat doe ik zodra de uitrol
+  klaar is en er een rektelefoon met 1.9.107 werkt.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
