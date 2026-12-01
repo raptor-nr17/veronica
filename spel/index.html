@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a3c">
+<meta name="description" content="Stormhaven: een gratis tower defense. Stormgolven rollen over het IJsselmeer op de haven af. Bouw vuurtorens en dijkwerkers langs de vaargeul.">
+<title>Stormhaven</title>
+<style>
+  :root { --zee:#0b2a3c; --zee2:#12405a; --geul:#2e7fb0; --land:#c9b77e; --land2:#b9a66c; --tekst:#f4f1e8; --knop:#f2b632; --knoptekst:#1d1606; --rood:#e5534b; --groen:#3fb950; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--zee); color: var(--tekst); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden; }
+  header { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--zee2); }
+  header h1 { font-size: 18px; margin: 0; }
+  .hud { display: flex; gap: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #veldVak { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 6px; }
+  canvas { display: block; touch-action: manipulation; border-radius: 8px; }
+  #golfTekst { min-height: 26px; padding: 2px 14px; text-align: center; font-style: italic; opacity: .9; }
+  footer { display: flex; gap: 8px; padding: 8px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); background: var(--zee2); }
+  footer button { flex: 1; min-height: 56px; border-radius: 12px; border: 2px solid transparent; font: inherit; font-weight: 700; background: #1e5576; color: var(--tekst); }
+  footer button[aria-pressed="true"] { border-color: var(--knop); background: #2a6c93; }
+  footer button.start { background: var(--knop); color: var(--knoptekst); }
+  footer button:disabled { opacity: .45; }
+  footer small { display: block; font-weight: 500; font-size: 14px; }
+  .scherm { position: fixed; inset: 0; background: rgba(5,20,30,.94); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 24px 16px; z-index: 10; }
+  .scherm[hidden] { display: none; }
+  .kaart { width: 100%; max-width: 460px; background: var(--zee2); border-radius: 14px; padding: 18px; }
+  .kaart h2 { margin: 0 0 8px; font-size: 24px; }
+  .levels { display: grid; gap: 10px; margin-top: 14px; }
+  .levels button, .kaart .groot { min-height: 56px; border-radius: 12px; border: 0; font: inherit; font-weight: 700; background: var(--knop); color: var(--knoptekst); padding: 8px 14px; text-align: left; width: 100%; }
+  .levels button.gehaald::after { content: "  ✓"; }
+  .kaart .tweede { background: #1e5576; color: var(--tekst); }
+  /* Het reclamevak staat BOVENAAN de pauzekaart en de knoppen ONDERAAN, met ruimte ertussen: geen verkeerde tikken. */
+  #reclameVak { width: 100%; max-width: 460px; min-height: 0; margin-bottom: 160px; }
+  #reclameVak[hidden] { display: none; }
+  #reclameVak ins { min-height: 250px; }
+  .reclameLabel { font-size: 14px; opacity: .8; margin-bottom: 4px; }
+  #toestemming { margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  #toestemming[hidden] { display: none; }
+  #toestemming .rij { display: flex; gap: 8px; margin-top: 8px; }
+  #toestemming button { flex: 1; min-height: 48px; border-radius: 10px; border: 0; font: inherit; font-weight: 600; }
+  #melding { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); background: #000c; padding: 8px 14px; border-radius: 10px; pointer-events: none; opacity: 0; transition: opacity .2s; z-index: 5; max-width: 90vw; text-align: center; }
+  #melding.aan { opacity: 1; }
+  .klein { font-size: 15px; opacity: .85; }
+</style>
+</head>
+<body>
+<header>
+  <button id="naarMenu" aria-label="Naar de levels" style="min-width:48px;min-height:48px;border:0;border-radius:10px;background:#1e5576;color:inherit;font:inherit">☰</button><h1>Stormhaven</h1>
+  <div class="hud" aria-live="polite"><span id="munten" title="Munten">🪙 0</span><span id="levens" title="Levens">⚓ 0</span><span id="golfNr" title="Golf">🌊 0/0</span></div>
+</header>
+<div id="veldVak"><canvas id="veld" aria-label="Speelveld: tik op een vrij vakje om te bouwen"></canvas></div>
+<div id="golfTekst" aria-live="polite"></div>
+<footer>
+  <button id="kiesVuurtoren" data-toren="vuurtoren" aria-pressed="true">Vuurtoren<small>50 munten</small></button>
+  <button id="kiesDijkwerker" data-toren="dijkwerker" aria-pressed="false">Dijkwerker<small>40 munten</small></button>
+  <button id="startGolf" class="start">Golf ▶</button>
+</footer>
+<div id="melding" role="status"></div>
+
+<section id="menu" class="scherm">
+  <div class="kaart">
+    <h2>Stormhaven</h2>
+    <p>Stormgolven rollen over het IJsselmeer op de haven af. Bouw langs de vaargeul: de <b>Vuurtoren</b> breekt golven, de <b>Dijkwerker</b> remt ze af. Haalt een golf de haven, dan kost dat een anker.</p>
+    <div class="levels" id="levelLijst"></div>
+    <p class="klein">Gratis, zonder account. Je voortgang blijft op dit toestel.</p>
+  </div>
+</section>
+
+<section id="pauze" class="scherm" hidden>
+  <div id="reclameVak" hidden></div>
+  <div class="kaart">
+    <h2 id="pauzeKop"></h2>
+    <p id="pauzeTekst"></p>
+    <div id="toestemming" hidden>
+      <div>Dit spel is gratis dankzij advertenties tussen de levels. Ze zijn niet op jou persoonlijk afgestemd, maar Google plaatst er wel cookies voor. Zeg je nee, dan speel je gewoon verder.</div>
+      <div class="rij"><button id="toestemmingJa">Ja, prima</button><button id="toestemmingNee">Nee</button></div>
+    </div>
+    <div class="levels">
+      <button id="pauzeVerder" class="groot"></button>
+      <button id="pauzeMenu" class="groot tweede">Naar de levels</button>
+    </div>
+  </div>
+</section>
+
+<script src="spel-kern.js"></script>
+<script src="level-check.js"></script>
+<script src="reclame.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = window.SpelKern, LC = window.LevelCheck, R = window.SpelReclame;
+  var GEHAALD = 'stormhaven_gehaald';
+  var $ = function (id) { return document.getElementById(id); };
+  var levels = [], huidig = -1, s = null, gekozen = 'vuurtoren', snel = 1, schoten = [], laatste = 0, opgebouwd = 0;
+  var cv = $('veld'), ctx = cv.getContext('2d'), vak = 32;
+
+  function gehaald() { try { return JSON.parse(localStorage.getItem(GEHAALD) || '[]'); } catch (e) { return []; } }
+  function markeer(id) { var g = gehaald(); if (g.indexOf(id) < 0) g.push(id); try { localStorage.setItem(GEHAALD, JSON.stringify(g)); } catch (e) {} }
+
+  var meldTimer = 0;
+  function meld(t) { var m = $('melding'); m.textContent = t; m.classList.add('aan'); clearTimeout(meldTimer); meldTimer = setTimeout(function () { m.classList.remove('aan'); }, 1800); }
+
+  function toonMenu() {
+    var lijst = $('levelLijst'), g = gehaald();
+    lijst.innerHTML = '';
+    levels.forEach(function (l, i) {
+      var b = document.createElement('button');
+      b.textContent = (i + 1) + '. ' + l.naam;
+      b.dataset.level = l.id;
+      if (g.indexOf(l.id) >= 0) b.className = 'gehaald';
+      b.onclick = function () { begin(i); };
+      lijst.appendChild(b);
+    });
+    $('pauze').hidden = true; R.leegPauze($('reclameVak'));
+    $('menu').hidden = false;
+  }
+
+  function maat() {
+    if (!s) return;
+    var vv = $('veldVak'), bw = vv.clientWidth - 12, bh = vv.clientHeight - 12;
+    vak = Math.max(18, Math.floor(Math.min(bw / s.breedte, bh / s.hoogte)));
+    var dpr = window.devicePixelRatio || 1;
+    cv.style.width = (vak * s.breedte) + 'px'; cv.style.height = (vak * s.hoogte) + 'px';
+    cv.width = Math.round(vak * s.breedte * dpr); cv.height = Math.round(vak * s.hoogte * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function begin(i) {
+    huidig = i;
+    s = K.nieuwSpel(JSON.parse(JSON.stringify(levels[i])));
+    schoten = []; opgebouwd = 0; snel = 1;
+    $('menu').hidden = true; $('pauze').hidden = true; R.leegPauze($('reclameVak'));
+    $('golfTekst').textContent = levels[i].intro;
+    maat(); hud(); teken();
+  }
+
+  function hud() {
+    if (!s) return;
+    $('munten').textContent = '🪙 ' + s.munten;
+    $('levens').textContent = '⚓ ' + s.levens;
+    $('golfNr').textContent = '🌊 ' + s.golf + '/' + s.level.golven.length;
+    $('startGolf').disabled = s.status !== 'bouwen' && s.status !== 'golf';
+    $('startGolf').textContent = s.status === 'golf' ? (snel > 1 ? 'Snel ×2 ⏩' : 'Sneller ⏩') : 'Golf ▶';
+    ['vuurtoren', 'dijkwerker'].forEach(function (t) {
+      var b = $(t === 'vuurtoren' ? 'kiesVuurtoren' : 'kiesDijkwerker');
+      b.setAttribute('aria-pressed', gekozen === t ? 'true' : 'false');
+      b.disabled = s.munten < K.TORENS[t].kost;
+    });
+  }
+
+  function verwerk() {
+    var ev = s.gebeurtenissen; s.gebeurtenissen = [];
+    ev.forEach(function (e) {
+      if (e.soort === 'golf') $('golfTekst').textContent = e.tekst;
+      else if (e.soort === 'schot') schoten.push({ van: e.van, naar: e.naar, toren: e.toren, tot: performance.now() + 120 });
+      else if (e.soort === 'lek') meld('Een golf haalde de haven!');
+      else if (e.soort === 'rust') $('golfTekst').textContent = 'De golf is gebroken. Bouw bij en start de volgende.';
+      else if (e.soort === 'gewonnen') einde(true);
+      else if (e.soort === 'verloren') einde(false);
+    });
+  }
+
+  function einde(gewonnen) {
+    var l = levels[huidig];
+    if (gewonnen) markeer(l.id);
+    var volgende = gewonnen && huidig + 1 < levels.length;
+    $('pauzeKop').textContent = gewonnen ? 'De haven is droog!' : 'De haven liep onder';
+    $('pauzeTekst').textContent = gewonnen ? ('Je hield "' + l.naam + '" tegen met ' + s.levens + ' van de ' + s.maxLevens + ' ankers.') : 'Probeer het nog eens: bouw in de bochten en zet een Dijkwerker vooraan.';
+    var verder = $('pauzeVerder');
+    verder.textContent = volgende ? 'Volgend level' : (gewonnen ? 'Nog een keer' : 'Opnieuw');
+    verder.onclick = function () { begin(volgende ? huidig + 1 : huidig); };
+    $('pauze').hidden = false;
+    // De reclame: alleen hier, tussen twee levels.
+    R.stand().then(function (st) {
+      $('toestemming').hidden = st !== 'vragen';
+      if (st !== 'vragen') R.vulPauze($('reclameVak'));
+    });
+  }
+  $('toestemmingJa').onclick = function () { R.zetToestemming(true); $('toestemming').hidden = true; R.vulPauze($('reclameVak')); };
+  $('toestemmingNee').onclick = function () { R.zetToestemming(false); $('toestemming').hidden = true; };
+  $('pauzeMenu').onclick = toonMenu;
+  $('naarMenu').onclick = function () { if (s && s.status === 'golf') return meld('Wacht tot de golf voorbij is'); toonMenu(); };
+
+  function teken() {
+    if (!s) return;
+    var w = s.breedte * vak, h = s.hoogte * vak;
+    ctx.fillStyle = '#c9b77e'; ctx.fillRect(0, 0, w, h);
+    for (var y = 0; y < s.hoogte; y++) for (var x = 0; x < s.breedte; x++) if ((x + y) % 2) { ctx.fillStyle = '#bfad74'; ctx.fillRect(x * vak, y * vak, vak, vak); }
+    ctx.fillStyle = '#2e7fb0';
+    s.pad.forEach(function (p) { ctx.fillRect(p[0] * vak, p[1] * vak, vak, vak); });
+    var e = s.pad[s.pad.length - 1];
+    ctx.fillStyle = '#5b4a2a'; ctx.fillRect(e[0] * vak, e[1] * vak + vak * 0.7, vak, vak * 0.3); // de kade
+    ctx.font = Math.floor(vak * 0.7) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    s.torens.forEach(function (t) {
+      ctx.fillStyle = t.soort === 'vuurtoren' ? '#7a1f1f' : '#3d5a2a';
+      ctx.beginPath(); ctx.arc((t.x + .5) * vak, (t.y + .5) * vak, vak * .42, 0, 7); ctx.fill();
+      ctx.fillText(t.soort === 'vuurtoren' ? '🗼' : '🧱', (t.x + .5) * vak, (t.y + .53) * vak);
+    });
+    var nu = performance.now(), byId = {};
+    s.golven.forEach(function (g) {
+      var p = K.plek(s, g.afstand); byId[g.id] = p;
+      var cx = (p.x + .5) * vak, cy = (p.y + .5) * vak;
+      ctx.fillStyle = s.tijd < g.remTot ? '#9fd3ff' : '#ffffff';
+      ctx.beginPath(); ctx.arc(cx, cy, vak * .3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1d6fa5'; ctx.fillText('🌊', cx, cy + 1);
+      ctx.fillStyle = '#e5534b'; ctx.fillRect(cx - vak * .35, cy - vak * .48, vak * .7, 3);
+      ctx.fillStyle = '#3fb950'; ctx.fillRect(cx - vak * .35, cy - vak * .48, vak * .7 * Math.max(0, g.hp / g.maxHp), 3);
+    });
+    schoten = schoten.filter(function (sc) { return sc.tot > nu; });
+    schoten.forEach(function (sc) {
+      var p = byId[sc.naar]; if (!p) return;
+      ctx.strokeStyle = sc.toren === 'vuurtoren' ? '#ffe36b' : '#c7f0c0'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo((sc.van[0] + .5) * vak, (sc.van[1] + .5) * vak); ctx.lineTo((p.x + .5) * vak, (p.y + .5) * vak); ctx.stroke();
+    });
+  }
+
+  function lus(t) {
+    requestAnimationFrame(lus);
+    if (!s) return;
+    if (s.status === 'golf') {
+      var dt = Math.min(0.25, (t - (laatste || t)) / 1000) * snel;
+      opgebouwd += dt;
+      while (opgebouwd >= K.TICK && s.status === 'golf') { K.stap(s, K.TICK); opgebouwd -= K.TICK; }
+    }
+    if (s.gebeurtenissen.length) { verwerk(); hud(); }
+    laatste = t;
+    teken();
+  }
+
+  cv.addEventListener('click', function (ev) {
+    if (!s) return;
+    var r = cv.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left) / vak), y = Math.floor((ev.clientY - r.top) / vak);
+    var u = K.bouw(s, x, y, gekozen);
+    if (!u.ok) meld(u.reden.charAt(0).toUpperCase() + u.reden.slice(1));
+    s.gebeurtenissen = [];
+    hud(); teken();
+  });
+  $('kiesVuurtoren').onclick = function () { gekozen = 'vuurtoren'; hud(); };
+  $('kiesDijkwerker').onclick = function () { gekozen = 'dijkwerker'; hud(); };
+  $('startGolf').onclick = function () {
+    if (!s) return;
+    if (s.status === 'golf') { snel = snel === 1 ? 2 : 1; hud(); return; }
+    if (K.startGolf(s)) { verwerk(); hud(); }
+  };
+  window.addEventListener('resize', function () { maat(); teken(); });
+
+  fetch('levels.json').then(function (r) { return r.json(); }).then(function (j) {
+    levels = (j.levels || []).filter(LC.speelbaar);
+    toonMenu();
+  }).catch(function () { $('levelLijst').textContent = 'De levels konden niet geladen worden. Probeer het later nog eens.'; });
+  requestAnimationFrame(lus);
+  window.__spel = { stand: function () { return s; }, levels: function () { return levels; }, begin: begin };
+})();
+</script>
+</body>
+</html>
