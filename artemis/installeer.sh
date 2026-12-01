@@ -198,7 +198,7 @@ JARVIS_PKG="nl.eigen.jarvis"   # 590: het ENIGE pakket dat de JARVIS-waakhond oo
 # 678 (14 nov, eigenaar): EERST EEN PROEF OP EEN TELEFOON. ARTEMIS zet op een rektelefoon nooit een JARVIS boven de VRIJGEGEVEN versie,
 # behalve op de PROEFTELEFOON (die een mens in de console aanwijst, aan de USB-kabel). Een proefversie wordt ook nooit geoogst om naar
 # de andere telefoons te gaan. Vrijgeven = deze code verhogen (gelijk met tools/gemma-telefoonrij/app/vrijgegeven.txt).
-JARVIS_VRIJ_CODE=110   # 1.9.103 -- 1.9.105 TERUGGETROKKEN: zonder llama-server gebouwd
+JARVIS_VRIJ_CODE=113   # 1.9.106 (1.9.105 met de llama-server erbij; 1.9.105 had hem niet en is teruggetrokken)
 JARVIS_PROEF_F="$REK_MAP/jarvis-proef"   # het toestel-id (serienummer) van de proeftelefoon; leeg/afwezig = geen proef
 LOKAAL_POORT="${ARTEMIS_LOKAAL_POORT:-8791}"   # 592: lokale poort op deze computer die via adb naar het model op een rektelefoon wijst
 # 592h: een kleine VERTAAL- EN VANGNET-proxy tussen ARTEMIS en het lokale model (OlliteRT/Gemma). Gemma geeft een actie terug
@@ -9443,7 +9443,10 @@ brein_stand() {   # $1 klaar|uit|fout, $2 zin, $3 serienummer, $4 modelnaam, $5 
 ROL_JARVIS_CODE="${ROL_JARVIS_CODE:-112}"; ROL_WEB_POORT="${ROL_WEB_POORT:-8080}"; ROL_MOTOR_POORT="${ROL_MOTOR_POORT:-8081}"; ROL_ADB_POORT="${ROL_ADB_POORT:-18098}"
 rol_jarvis_kan() {   # $1 serie: draait hier een JARVIS die zelf een rol kan dragen?
   local c; c="$(jarvis_apk_code "$1" 2>/dev/null | tr -cd '0-9')"
-  [ -n "$c" ] && [ "$c" -ge "$ROL_JARVIS_CODE" ]
+  [ -n "$c" ] && [ "$c" -ge "$ROL_JARVIS_CODE" ] || return 1
+  # 678/148: de code alleen is niet genoeg -- 1.9.105 (code 112) ging zonder libllamaserver.so de deur uit, en een rol in een
+  # JARVIS zonder server valt meteen stil (zo viel het brein op 1 december weg). Dan blijft de rol op de oude (adb-)weg.
+  jarvis_heeft_llama "$1"
 }
 rol_ts_adres() {   # $1 serie -> het Tailscale-adres (100.64-100.127) van die telefoon, gelezen van de telefoon zelf
   "$ADB" -s "$1" shell ip -o -4 addr show 2>/dev/null | tr -d '\r' | grep -oE 'inet 100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}' | head -1 | cut -d' ' -f2
