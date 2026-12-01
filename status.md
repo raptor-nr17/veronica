@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 01-12-2026 23:54 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 00:06 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
 - controle: ja
-- verdeler: ja
-- bibliothecaris: ja
+- verdeler: nee
+- bibliothecaris: nee
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -36,8 +36,8 @@ Gemaakt 01-12-2026 23:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 01-12 17:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.22) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.39; klok grote kern 
 - 01-12 23:32 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.0 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.12) | eerste woord 82.9 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.55; klok grote kern 
-- opwarmen: 01-12 23:45 | 1 tokens gelezen in 0.2 s
 - opwarmen: 01-12 23:52 | 397 tokens gelezen in 16.2 s (bewaard in 0.2 s)
+- opwarmen: 01-12 23:58 | 397 tokens gelezen in 16.0 s (bewaard in 0.6 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -54,7 +54,7 @@ Gemaakt 01-12-2026 23:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Laatste start van het brein
 - 01-12 18:17, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 17:12:09 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 00:02:16   Rek via Tailscale: 4 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 01-12 06:03):   06:03:57 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   06:03:57 adb ziet nu: <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 30-11 03:26):   gekozen: ggml-org/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, 806 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server:  |   deze JARVIS heeft geen llama-server (libllamaserver.so); werk JARVIS bij.
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
@@ -71,7 +71,7 @@ Gemaakt 01-12-2026 23:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 01-12 23:51
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 00:01
 - 01-12 16:48:46 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 16:48:46 | brein is 52346 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 01-12 21:42:55 | de overname-ronde duurde 104 s (een telefoon antwoordt traag op adb).
@@ -84,4 +84,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 23:51:17 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 00:02:00 Nieuwe versie vanzelf geladen; venv nagelopen, ARTEMIS start binnen een minuut weer als hij aan stond.
