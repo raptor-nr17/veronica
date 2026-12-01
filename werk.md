@@ -243,6 +243,9 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   (de teruggetrokken 1.9.105), vrijgegeven 114, en ARTEMIS haalt de nieuwe nu elke tien minuten. De rollen draaien door op de oude weg
   (een JARVIS zonder llama-server krijgt geen rol meer). De brein-telefoon staat weer op Tailscale, maar adb draadloos (5555) is uit na
   de herstart; JARVIS 1.9.105+ zet 5555 zelf terug (elk kwartier), en werkt zichzelf bij vanuit de opslag.
+  Stand 08:40: L4 -- porren 20 keer, 100% beantwoord, 10% eens; klus kiezen 13 keer, 69% / 38%; stand nakijken 20 keer, 100% / 60%
+  (was 45%). In de nakijkronde kiest het brein nog "fysiek" waar de regel nu "rol-herstart" zegt (de brein-rol zwijgt terwijl zijn
+  telefoon er is). Op de Chromebook ligt nog code 112 klaar; ARTEMIS kijkt elke tien minuten naar de nieuwe. Om 09:19 kijk ik opnieuw.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
