@@ -252,6 +252,12 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   zagen. Derde poging loopt. Er gaat niets live zolang het rood is.
   **ARTEMIS haalt 1.9.107 niet op** (09:43 nog code 112 klaar). Waarschijnlijk staat op de Chromebook geen serverlink en geen leestoken
   voor de release; dan komt een nieuwe versie alleen van een telefoon die zichzelf bijwerkte. status.md gaat zeggen welke bron er is.
+  **Uitrol, derde poging (10:40): weer rood, nu op twee ANDERE browserchecks** (de twee van de eerste pogingen waren nu groen). Elke
+  run op de runner (twee kernen) valt op een paar wisselende checks met een wachttijd; lokaal zijn ze allemaal groen. Met 575 checks is
+  een volledig groene run op de runner zo bijna onhaalbaar. Gestopt met proberen (elke poging kost ~40 Actions-minuten). Twee wegen,
+  aan de eigenaar: (1) de suite op de runner met -j 2 in plaats van -j 3 (minder gedrang, ~10-15 min langer); (2) de loper mag een rode
+  check EEN keer alleen opnieuw draaien voor hij rood telt (nu verboden: "een rood is een rood"). Tot dan gaat er niets naar de server.
+  status.md zegt nu ook waar ARTEMIS een nieuwe JARVIS vandaan kan halen (alleen ja/nee), live op Pages.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
