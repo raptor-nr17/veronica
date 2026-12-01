@@ -237,6 +237,12 @@ ontgrendeld is, en een code typt Claude nooit. De nakijkronde meldt het nu zelf 
   niet. JARVIS 1.9.107 (code 114) is gebouwd met de llama-server, staat in de updateplek en is vrijgegeven op Pages; de server-uitrol
   loopt. **Standaard UIT**: aanzetten = regel 1 van tools/gemma-proef/verzoek.txt op "<nr> gids aan" -- dat doe ik zodra de uitrol
   klaar is en er een rektelefoon met 1.9.107 werkt.
+  Eerste uitrolpoging (07:37) stopte op de tests van de runner: twee browserchecks met een wachttijd van 10-15 s, ook rood op de code
+  van 29 november als je ze op twee kernen draait. Wachttijd naar 30 s; tweede poging loopt. Er ging niets live tot het groen was.
+  Stand 08:18: ARTEMIS draait het nieuwe script (het blok "JARVIS op de rektelefoons" staat in status.md): drie telefoons op code 112
+  (de teruggetrokken 1.9.105), vrijgegeven 114, en ARTEMIS haalt de nieuwe nu elke tien minuten. De rollen draaien door op de oude weg
+  (een JARVIS zonder llama-server krijgt geen rol meer). De brein-telefoon staat weer op Tailscale, maar adb draadloos (5555) is uit na
+  de herstart; JARVIS 1.9.105+ zet 5555 zelf terug (elk kwartier), en werkt zichzelf bij vanuit de opslag.
 
 ## Hoe ver is het lokale brein? (schatting van Claude, 29 nov)
 
