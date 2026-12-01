@@ -1,10 +1,21 @@
 # Wat Claude nu doet
 
-Bijgewerkt 30-11-2026, ochtend (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 01-12-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
 Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
 de timing van een testserver onder volle belasting en raken deze wijziging niet.
+
+## Nieuw, 1 december (avond): de schermen van het rek met het slot (678/155)
+
+- **Live op Pages.** In de Schermenwand van de ARTEMIS-console en in de privé-hoek van Veronica (blok "De schermen") staat het HELE
+  scherm van elke rektelefoon, groot en nooit afgesneden, elke twee seconden vers. Per telefoon staat erbij: open, op slot (zonder code),
+  of op slot met een code (dan een keer zelf ontgrendelen).
+- Staat een scherm uit, dan WEKT ARTEMIS het (alleen wekken, nooit ontgrendelen, nooit een code typen, hoogstens eens per 20 seconden),
+  zodat je het vergrendelscherm ziet in plaats van een zwart vlak. Nooit de dagelijkse telefoon; geen beeld bij een gevoelige app.
+- Bijvangst: JARVIS gaf twee telefoons die in dezelfde milliseconde werden toegevoegd soms hetzelfde id (zit in de volgende JARVIS-bouw).
+- Testreeks 578 van 578 groen (-j 2). Op de echte telefoons nog niet nagekeken: dat doet de console zodra de nieuwe ARTEMIS binnen is
+  (die haalt zichzelf binnen tien minuten op).
 
 ## BOVENAAN: blijvend aanspreekbare telefoons (eigenaar, 30 nov 15:12)
 
