@@ -9792,10 +9792,21 @@ brein_start_jarvis() {   # $1 serie, $2 keus (repo naam sha groot [ctx]), $3 ctx
   local s="$1" keus="$2" ctx="$3" naam="$4" ts rol body i ok=0 dr
   local repo bestand sha groot; read -r repo bestand sha groot _ <<<"$keus"
   rol="${BREIN_ROLNAAM:-brein}"; dr="$BREIN_DRADEN"; case "$dr" in ''|*[!0-9]*) dr=4 ;; esac; [ "$dr" -gt 4 ] && dr=4; [ "$dr" -lt 1 ] && dr=1
+  # 678/162: kwam de rol in JARVIS hier kort geleden niet op gang, dan eerst de oude weg (adb) -- liever een rol die werkt dan een die wacht
+  local mis; mis="$(head -1 "$REK_MAP/rol-jarvis-mis" 2>/dev/null | tr -cd '0-9')"
+  if [ -n "$mis" ] && [ $(( $(date +%s) - mis )) -lt "${ROL_JARVIS_MIS_S:-21600}" ]; then zeg "  de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb)."; return 1; fi
   [ -n "$(rol_tok)" ] || { zeg "  ARTEMIS kent de rij-code nog niet; de oude weg (adb)."; return 1; }
   ts="$(rol_ts_adres "$s")"; [ -n "$ts" ] || { zeg "  geen Tailscale-adres op deze telefoon; de oude weg (adb). Zet Tailscale aan op de telefoon (Altijd-aan VPN)."; return 1; }
-  body="$(printf '{"soort":"rol","van":"veronica","rol":{"rol":"%s","repo":"%s","bestand":"%s","sha":"%s","bytes":%s,"ctx":%s,"draden":%s}}' "$rol" "$repo" "$bestand" "$sha" "$groot" "$ctx" "$dr")"
+  # 678/162: staat het model al op de telefoon (in de map van de oude weg), dan neemt JARVIS het daar over in plaats van 2,5 GB opnieuw te
+  # downloaden (JARVIS 1.9.108+; een oudere negeert het veld). Leesbaar maken voor de app; lukt lezen niet, dan downloadt JARVIS zoals eerst.
+  local lok=""
+  if [ "$("$ADB" -s "$s" shell stat -c %s "$BREIN_MAP_TEL/$bestand" 2>/dev/null | tr -d '\r ')" = "$groot" ]; then
+    "$ADB" -s "$s" shell "chmod 0755 $BREIN_MAP_TEL; chmod 0644 $BREIN_MAP_TEL/$bestand" >/dev/null 2>&1 || true
+    lok=",\"lokaal\":\"$BREIN_MAP_TEL/$bestand\""
+  fi
+  body="$(printf '{"soort":"rol","van":"veronica","rol":{"rol":"%s","repo":"%s","bestand":"%s","sha":"%s","bytes":%s,"ctx":%s,"draden":%s%s}}' "$rol" "$repo" "$bestand" "$sha" "$groot" "$ctx" "$dr" "$lok")"
   rol_roep "$ts" "$body" "$s" || { zeg "  JARVIS nam de rol niet aan; de oude weg (adb)."; return 1; }
+  printf '%s\n' "$(date +%s)" >"$REK_MAP/brein-jarvis-stil"   # 678/162: vanaf nu telt de geduld-klok tot de rol in JARVIS antwoordt
   "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true   # de oude llama-server van deze rol (uit /data/local/tmp) uit: geheugen
   printf '%s\n' "$ts" >"$REK_MAP/brein-jarvis"; printf '%s\n' "$keus" >"$REK_MAP/brein-keus"
   rol_brug_zorg
@@ -9813,8 +9824,22 @@ brein_waak_jarvis() {   # de waakhond als JARVIS de rol draagt: alleen de brug, 
   rol_brug_zorg
   local h; h="$(curl -fsS -m 8 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null)"
   # gezond EN de goede rol (een telefoon die net een andere rol waarnam kan nog die andere rol dragen: dan opnieuw doorgeven)
-  if printf '%s' "$h" | grep -q '"ok"' && printf '%s' "$h" | grep -q "\"rol\":\"${BREIN_ROLNAAM:-brein}\""; then rm -f "$REK_MAP/brein-stil.t"; return 0; fi
+  if printf '%s' "$h" | grep -q '"ok"' && printf '%s' "$h" | grep -q "\"rol\":\"${BREIN_ROLNAAM:-brein}\""; then rm -f "$REK_MAP/brein-stil.t" "$REK_MAP/brein-jarvis-stil"; return 0; fi
   local nu t ts keus repo bestand sha groot ctx dr; nu="$(date +%s)"; t="$(head -1 "$REK_MAP/brein-poging.t" 2>/dev/null | tr -cd '0-9')"
+  # 678/162 (eigenaar, 2 dec: "ik heb niks aan een brein dat constant uitvalt"): GEDULD, EN DAN TERUG. Zwijgt de rol in JARVIS langer dan
+  # ROL_JARVIS_GEDULD_S (20 min: model downloaden of laden), dan de rol daar weghalen en terug naar de oude weg (adb), en hier 6 uur niet
+  # opnieuw proberen. Vroeger gaf de waakhond de rol alleen elk kwartier opnieuw door, en bleef een rol zo uren weg.
+  local st0; st0="$(head -1 "$REK_MAP/brein-jarvis-stil" 2>/dev/null | tr -cd '0-9')"
+  [ -n "$st0" ] || { printf '%s\n' "$nu" >"$REK_MAP/brein-jarvis-stil"; st0="$nu"; }
+  if [ $((nu - st0)) -ge "${ROL_JARVIS_GEDULD_S:-1200}" ] && ! les_loopt; then
+    ts="$(head -1 "$REK_MAP/brein-jarvis" 2>/dev/null | tr -d '\r\n ')"
+    [ -n "$ts" ] && rol_roep "$ts" '{"soort":"rol","van":"veronica","rol":null}' "$(brein_nu 2>/dev/null)" >/dev/null 2>&1 || true   # anders laadt JARVIS hem later naast de oude weg
+    printf '%s\n' "$nu" >"$REK_MAP/rol-jarvis-mis"
+    rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-jarvis-stil" "$REK_MAP/brein-keus"
+    logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS kwam in $(( (nu - st0) / 60 )) minuten niet op gang; terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS."
+    ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" "${BREIN_CMD_ROL:-brein-rol}" </dev/null >>"${REK_MAP_BASIS:-$REK_MAP}/console-${BREIN_CMD_ROL:-brein-rol}.log" 2>&1 & ) 2>/dev/null
+    return 0
+  fi
   [ $((nu - ${t:-0})) -ge 900 ] || return 0
   printf '%s\n' "$nu" >"$REK_MAP/brein-poging.t"
   ts="$(head -1 "$REK_MAP/brein-jarvis" 2>/dev/null | tr -d '\r\n ')"; keus="$(head -1 "$REK_MAP/brein-keus" 2>/dev/null)"; ctx="$(head -1 "$REK_MAP/brein-ctx" 2>/dev/null | tr -cd '0-9')"
@@ -10810,15 +10835,26 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
 # alleen de eigenaar heft hem op. Nooit de F8. Uit-knop van de eigenaar: het bestand trader-uit.
 TRADER_PLEK_F="$REK_MAP/trader-plek"; TRADER_F="$REK_MAP/trader.json"; TRADER_POORT="${TRADER_POORT:-18096}"
 trader_roep() {   # $1 serienummer, $2 json-body -> 0 als JARVIS hem aannam
-  local s="$1" tok c
+  # 678/161: eerst rechtstreeks over Tailscale (zoals de rollen sinds 678/143), dan de adb-doorsturing. Op 2 december draaiden alle vier
+  # rektelefoons JARVIS 114, maar kwam er geen stand van de bots: de plek ging alleen via adb, en het rek hangt sinds 678/143 niet meer aan adb.
+  local s="$1" tok c ts
   is_f8 "$s" && return 1
-  [ -s "$REK_MAP/rek-token.conf" ] && tok="$(head -1 "$REK_MAP/rek-token.conf" 2>/dev/null | tr -d '\r\n ')"
-  [ -n "${tok:-}" ] || return 1
+  tok="$(rol_tok 2>/dev/null)"; [ -n "${tok:-}" ] || { [ -s "$REK_MAP/rek-token.conf" ] && tok="$(head -1 "$REK_MAP/rek-token.conf" 2>/dev/null | tr -d '\r\n ')"; }
+  [ -n "${tok:-}" ] || { TRADER_REDEN="geen rij-code op deze computer"; return 1; }
+  ts="$(rol_ts_adres "$s" 2>/dev/null)"
+  if [ -n "$ts" ]; then
+    c="$(curl -sS -m 8 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$2" "http://$ts:${ROL_WEB_POORT:-8080}/jarvis/roep" 2>/dev/null)"
+    case "$c" in 2??) TRADER_REDEN=""; return 0 ;; esac
+  fi
   "$ADB" -s "$s" forward --remove "tcp:$TRADER_POORT" >/dev/null 2>&1 || true
-  timeout 6 "$ADB" -s "$s" forward "tcp:$TRADER_POORT" tcp:8080 >/dev/null 2>&1 || return 1
+  timeout 6 "$ADB" -s "$s" forward "tcp:$TRADER_POORT" tcp:8080 >/dev/null 2>&1 || { TRADER_REDEN="JARVIS niet bereikbaar (Tailscale ${c:-geen antwoord}, adb-doorsturing mislukt)"; return 1; }
   c="$(curl -sS -m 8 -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$2" "http://127.0.0.1:$TRADER_POORT/jarvis/roep" 2>/dev/null)"
   "$ADB" -s "$s" forward --remove "tcp:$TRADER_POORT" >/dev/null 2>&1 || true
-  case "$c" in 2??) return 0 ;; *) return 1 ;; esac
+  case "$c" in 2??) TRADER_REDEN=""; return 0 ;; 403) TRADER_REDEN="JARVIS weigerde de rij-code (403)" ;; *) TRADER_REDEN="JARVIS gaf ${c:-geen antwoord}" ;; esac
+  return 1
+}
+trader_uitslag() {   # 678/161: hoe de laatste poging om de bots neer te zetten afliep -- een vaste zin, nooit een adres of serienummer
+  printf '%s\t%s\n' "$(date +%s)" "$1" >"$REK_MAP/trader-uitslag.t" 2>/dev/null && mv -f "$REK_MAP/trader-uitslag.t" "$REK_MAP/trader-uitslag"
 }
 trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas na een dag zonder die telefoon
   [ -f "$REK_MAP/trader-uit" ] && return 0
@@ -10828,15 +10864,18 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     verbonden | grep -qxF "$s" || continue
     trader_roep "$s" '{"soort":"trader","plek":false,"van":"veronica"}' && { grep -vxF "$s" "$TRADER_PLEK_F.oud" >"$TRADER_PLEK_F.oud.t"; mv -f "$TRADER_PLEK_F.oud.t" "$TRADER_PLEK_F.oud"; }
   done
-  if [ -n "$oud" ] && verbonden | grep -qxF "$oud"; then printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"; return 0; fi
+  if [ -n "$oud" ] && verbonden | grep -qxF "$oud"; then printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"; [ -s "$REK_MAP/trader-uitslag" ] || trader_uitslag "de bots staan op een rektelefoon"; return 0; fi
   if [ -n "$oud" ]; then
     gez="$(head -1 "$TRADER_PLEK_F.gezien" 2>/dev/null | tr -cd '0-9')"
     [ $((nu - ${gez:-$nu})) -lt "${TRADER_VERHUIS_S:-86400}" ] && return 0
   fi
+  local n=0 reden=""
   for s in $(verbonden | sort); do
     is_f8 "$s" && continue
     [ "$s" = "$oud" ] && continue
-    trader_roep "$s" '{"soort":"trader","plek":true,"van":"veronica"}' || continue
+    n=$((n + 1))
+    TRADER_REDEN=""; trader_roep "$s" '{"soort":"trader","plek":true,"van":"veronica"}' || { reden="${TRADER_REDEN:-JARVIS nam hem niet aan}"; continue; }
+    trader_uitslag "de bots staan op een rektelefoon (neergezet)"
     [ -n "$oud" ] && printf '%s\n' "$oud" >>"$TRADER_PLEK_F.oud"
     printf '%s\n' "$s" >"$TRADER_PLEK_F"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"
     local b; for b in trend grid range; do trader_roep "$s" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || true; done
@@ -10844,6 +10883,8 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     else logregel "De papierhandel (nepgeld) staat nu op een rektelefoon; de drie bots zijn gestart (papier, geen order)."; fi
     return 0
   done
+  if [ "$n" = 0 ]; then trader_uitslag "geen rektelefoon in adb om de bots op te zetten (de F8 telt niet mee)"
+  else trader_uitslag "$n rektelefoon(s) geprobeerd, geen nam de bots aan: $reden"; fi
   return 0
 }
 trader_lees() {   # de nieuwste trader-stand uit de hartslagen -> $TRADER_F (alleen getallen)
@@ -10983,19 +11024,35 @@ json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)'
 # voorstel (bevestigd: null); pas na "<nr> bieb ja <id>" van een mens komt de zin met zijn adres in de kennisbank op de kaart.
 BIEB_ONDERWERP_F="$REK_MAP/bieb-onderwerpen.txt"; BIEB_F="$REK_MAP/bieb-voorstellen.json"; BIEB_GOED_F="$REK_MAP/bieb-goed.md"
 BIEB_ZOEK_URL="${BIEB_ZOEK_URL:-http://127.0.0.1:8888/search}"
-bieb_zoek() {   # $1 onderwerp -> JSON {bron, tekst} van het eerste bruikbare resultaat, of niets
-  Q="$1" U="$BIEB_ZOEK_URL" python3 -I -c '
+bieb_zoek() {   # $1 onderwerp -> JSON {bron, tekst} van het eerste bruikbare resultaat; exit 1 = niets bruikbaars, 2 = geen zoekmachine bereikbaar
+  # 678/161: eerst de eigen zoekmachine (SearXNG op deze computer); antwoordt die niet (op 2 december: 3 van de 3 onderwerpen "niets gevonden"),
+  # dan de Nederlandse Wikipedia (openbare API, alleen lezen, een algemene User-Agent zonder naam). Bron = het adres van het artikel.
+  Q="$1" U="$BIEB_ZOEK_URL" W="${BIEB_WIKI_URL:-https://nl.wikipedia.org/w/api.php}" python3 -I -c '
 import os, json, urllib.request, urllib.parse
-E = os.environ
+E = os.environ; op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+bereikt = False
 try:
-    r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(E["U"] + "?" + urllib.parse.urlencode({"q": E["Q"], "format": "json"}), timeout=20)
-    j = json.loads(r.read(2000000))
-except Exception: raise SystemExit(1)
-for x in (j.get("results") or [])[:8]:
-    u = str(x.get("url") or ""); t = (str(x.get("title") or "") + ". " + str(x.get("content") or "")).strip()
-    if u.startswith(("http://", "https://")) and len(t) >= 80:
-        print(json.dumps({"bron": u[:300], "tekst": t[:1500]})); raise SystemExit(0)
-raise SystemExit(1)' 2>/dev/null
+    r = op.open(E["U"] + "?" + urllib.parse.urlencode({"q": E["Q"], "format": "json"}), timeout=20)
+    j = json.loads(r.read(2000000)); bereikt = True
+    for x in (j.get("results") or [])[:8]:
+        u = str(x.get("url") or ""); t = (str(x.get("title") or "") + ". " + str(x.get("content") or "")).strip()
+        if u.startswith(("http://", "https://")) and len(t) >= 80:
+            print(json.dumps({"bron": u[:300], "tekst": t[:1500]})); raise SystemExit(0)
+except SystemExit: raise
+except Exception: pass
+try:
+    w = E["W"]; basis = w.split("/w/api.php")[0]
+    q = urllib.parse.urlencode({"action": "query", "generator": "search", "gsrsearch": E["Q"], "gsrlimit": "3", "prop": "extracts", "exintro": "1",
+                                "explaintext": "1", "exchars": "1200", "format": "json", "formatversion": "2"})
+    rq = urllib.request.Request(w + "?" + q, headers={"User-Agent": "artemis-bibliotheek/1.0 (lokale kennisbank)"})
+    j = json.loads(urllib.request.urlopen(rq, timeout=20).read(2000000)); bereikt = True
+    for pg in sorted((j.get("query") or {}).get("pages") or [], key=lambda x: x.get("index", 99)):
+        t = (str(pg.get("title") or "") + ". " + str(pg.get("extract") or "")).strip()
+        if len(t) >= 80 and pg.get("title"):
+            print(json.dumps({"bron": (basis + "/wiki/" + urllib.parse.quote(str(pg["title"]).replace(" ", "_")))[:300], "tekst": t[:1500]})); raise SystemExit(0)
+except SystemExit: raise
+except Exception: pass
+raise SystemExit(1 if bereikt else 2)' 2>/dev/null
 }
 bieb_zin() {   # stdin: {bron, tekst}, $1 onderwerp -> EEN korte feitzin van de bibliothecaris (leeg = geen antwoord)
   P="$(ov_poort bibliothecaris)" O="$1" python3 -I -c '
@@ -11018,12 +11075,19 @@ bieb_tik() {   # EEN onderwerp per keer (lt_tik roept dit hoogstens elk half uur
 import os, sys, json
 try: st = json.load(open(os.environ["BIEB_F"]))
 except Exception: st = {}
-gedaan = {v.get("onderwerp") for v in st.values()}
+import time
+# 678/161: "niets gevonden" is geen eindpunt meer: na een dag nog eens, hoogstens drie pogingen
+gedaan = {v.get("onderwerp") for v in st.values() if not (v.get("uitkomst") == "niets gevonden" and int(v.get("pogingen") or 1) < 3 and time.time() - int(v.get("t") or 0) > 86400)}
 for r in open(sys.argv[1]):
     r = r.strip()
     if r and r not in gedaan: print(r); break' "$BIEB_ONDERWERP_F" 2>/dev/null)"
   [ -n "$o" ] || return 1
-  gevonden="$(bieb_zoek "$o")"
+  local zrc=0; gevonden="$(bieb_zoek "$o")" || zrc=$?
+  if [ "$zrc" = 2 ]; then   # 678/161: geen enkele zoekmachine bereikbaar -- het onderwerp blijft staan voor later, en het verslag zegt waarom
+    printf '%s\t%s\n' "$(date +%s)" "geen zoekmachine bereikbaar (eigen zoekmachine en Wikipedia); het onderwerp blijft wachten" >"$REK_MAP/bieb-uitslag"
+    return 0
+  fi
+  printf '%s\t%s\n' "$(date +%s)" "zoeken lukt" >"$REK_MAP/bieb-uitslag"
   if [ -n "$gevonden" ]; then
     zin="$(printf '%s' "$gevonden" | bieb_zin "$o")"
     if [ -n "$zin" ]; then regel="$(printf '%s' "$gevonden" | Z="$zin" python3 -I -c 'import os,sys,json; j=json.load(sys.stdin); print(json.dumps({"bron": j["tekst"], "versie": os.environ["Z"]}))' | keur_regel 1)"; else regel=""; fi
@@ -11039,7 +11103,7 @@ if not E["G"]: uit = "niets gevonden"
 elif not E["Z"]: uit = "geen zin van de bibliothecaris"
 elif E["R"] != "ja": uit = "afgekeurd: een naam of getal staat niet in de bron"
 else: uit = "voorstel"
-st[E["ID"]] = {"onderwerp": E["O"], "t": int(time.time()), "uitkomst": uit, "zin": E["Z"] if uit == "voorstel" else "", "bron": g.get("bron", "") if uit == "voorstel" else "", "bevestigd": None}
+st[E["ID"]] = {"onderwerp": E["O"], "t": int(time.time()), "pogingen": int((st.get(E["ID"]) or {}).get("pogingen") or 0) + 1, "uitkomst": uit, "zin": E["Z"] if uit == "voorstel" else "", "bron": g.get("bron", "") if uit == "voorstel" else "", "bevestigd": None}
 json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)' 2>/dev/null
   logregel "Bibliotheek: onderwerp $id verwerkt."
   return 0
@@ -13937,6 +14001,10 @@ try:   # 678/147: de bibliotheek: alleen aantallen, nooit een onderwerp, zin of 
     if _bv:
         _uk = [v.get('uitkomst') for v in _bv.values()]
         uit.append('- bibliotheek vullen: %d onderwerpen gezocht, %d voorstellen (%d wachten op een mens, %d goedgekeurd), %d afgekeurd door de code, %d zonder resultaat' % (len(_bv), _uk.count('voorstel'), sum(1 for v in _bv.values() if v.get('uitkomst') == 'voorstel' and v.get('bevestigd') is None), sum(1 for v in _bv.values() if v.get('bevestigd') is True), sum(1 for u in _uk if str(u).startswith('afgekeurd')), _uk.count('niets gevonden') + _uk.count('geen zin van de bibliothecaris')))
+    try:   # 678/161: of het zoeken zelf lukt (een vaste zin)
+        _bu = open(os.path.join(REK, 'bieb-uitslag')).read().strip().split('\t')
+        uit.append('- bibliotheek, zoeken (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_bu[0]))), schoon(_bu[1])[:120] if len(_bu) > 1 else '?'))
+    except Exception: pass
 except Exception: pass
 try:   # 678/144: de verhalen-keuring: alleen aantallen, nooit een tekst, een naam of een reden (deze tak is openbaar)
     _kw = len([x for x in os.listdir(os.path.join(REK, 'keur-in')) if x.endswith('.json')]) if os.path.isdir(os.path.join(REK, 'keur-in')) else 0
@@ -13953,7 +14021,11 @@ try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, gee
         uit.append('- %s: %s, nepgeld %s (begon met 1000), val vanaf de top %s%%' % (n, 'aan' if x.get('aan') else ('NOODREM' if x.get('nood') else 'uit'), x.get('w'), x.get('val')))
     if d.get('fout'): uit.append('- let op: %s' % schoon(d.get('fout'))[:80])
 except Exception:   # 678/156: geen stand = dat zeggen, met de reden die van hieruit te zien is (de bots zitten in JARVIS vanaf code 113)
-    uit += ['', '## Papierhandel (nepgeld, geen echte orders)', '- nog geen stand van de bots: die zitten in JARVIS vanaf code 113, en staan pas op een rektelefoon als die dat draait (zie de codes hierboven)']
+    uit += ['', '## Papierhandel (nepgeld, geen echte orders)', '- nog geen stand van de bots in een hartslag (de bots zitten in JARVIS vanaf code 113)']
+    try:   # 678/161: hoe liep de laatste poging om de bots neer te zetten (een vaste zin, nooit een adres)
+        tu = open(os.path.join(REK, 'trader-uitslag')).read().strip().split('\t')
+        uit.append('- neerzetten (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(tu[0]))), schoon(tu[1])[:160] if len(tu) > 1 else '?'))
+    except Exception: uit.append('- neerzetten: nog niet geprobeerd')
 try:
     o = open(os.path.join(REK, 'brein-oordeel')).read().strip().split('\t')
     uit.append('- stand volgens het brein: %s%s (vaste regel: %s)' % (schoon(o[1]) if len(o) > 1 else '?', (' -- ' + schoon(o[2])[:160]) if len(o) > 2 and o[2] else '', schoon(o[0])))
