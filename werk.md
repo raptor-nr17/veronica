@@ -16,7 +16,9 @@ Testreeks: 584 van 584 groen.
 - Klaar: de storm (waarschuwing, Leg alles vast, boten binnen, schade alleen bekendheid).
 - Klaar: de eerste rivaal en het eerste vak (vuurpijl laat schrikken, boei maakt het vak van jou).
 - Klaar: de seinraket-toren, vier vakken met elk een rivaal, vakken kwijtraken en met korting terugkopen, en de eerste baas.
-- Nu: de restaurants (kibbelingtent en rokerij). Daarna als laatste de levels. Nog niets online.
+- Klaar: zes restaurants (kibbelingtent, rokerij, schelpdierenhuis, visrestaurant, haringkar, Stavoren-menu), elk gerecht drie keer te verbeteren.
+- Klaar (in de testreeks): de receptenmotor voor de levels, 9600 recepten, door de proefspeler gekeurd; dertig vaste levels.
+- Nu: de levels op de pagina (kaart, reclame alleen tussen de levels, dagelijkse uitdaging). Nog niets online.
 
 ## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
 
