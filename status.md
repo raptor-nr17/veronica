@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 02-12-2026 11:29 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 11:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -46,11 +46,11 @@ Gemaakt 02-12-2026 11:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 11:29:05 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 10:54:59 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 11:04:34 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 11:07:05 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 11:16:54 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 11:17:39 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- 11:31:35 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 02-12 11:21, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -76,8 +76,7 @@ Gemaakt 02-12-2026 11:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 11:26
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 11:35
 - 02-12 08:40:11 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 02-12 08:40:18 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 02-12 08:40:25 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -90,4 +89,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 11:29:05 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
+- laatste regel in het logboek: 11:33:20 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
