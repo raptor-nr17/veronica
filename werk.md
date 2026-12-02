@@ -3,7 +3,7 @@
 Bijgewerkt 02-12-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 584 van 584 groen.
+Testreeks: 583 van 584 groen; de rode (een brievenbustest van Veronica, los van het spel) was los twee keer groen.
 
 ## Nu (2 december, middag)
 
@@ -13,7 +13,9 @@ Testreeks: 584 van 584 groen.
 - Klaar: Havenbaas, een rustig opbouwspel met vijf havens. Statisch, zonder server.
 - Klaar: de vloot van zeven boten tot het eindschip; een boot vaart alleen met volle bemanning.
 - Klaar: vijf soorten gasten aan de kraam (dagjesmens, fietser, gezin, fijnproever, verzamelaar), elk vanaf een eigen stap.
-- Nu: de storm. Daarna de rivalen, de restaurants en als laatste de levels. Nog niets online.
+- Klaar: de storm (waarschuwing, Leg alles vast, boten binnen, schade alleen bekendheid).
+- Klaar: de eerste rivaal en het eerste vak (vuurpijl laat schrikken, boei maakt het vak van jou).
+- Nu: de seinraket-toren en meer vakken met rivalen. Daarna vakken verliezen en terugkopen, een eerste baas, de restaurants en de levels. Nog niets online.
 
 ## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
 
