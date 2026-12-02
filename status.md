@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 03-12-2026 00:34 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 03-12-2026 00:43 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -36,8 +36,8 @@ Gemaakt 03-12-2026 00:34 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 02-12 18:07 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.84 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.27; klok grote kern 
 - 03-12 00:13 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.69; klok grote kern 
-- opwarmen: 03-12 00:22 | 397 tokens gelezen in 15.6 s
-- opwarmen: 03-12 00:30 | 397 tokens gelezen in 15.8 s
+- opwarmen: 03-12 00:34 | 397 tokens gelezen in 15.7 s (bewaard in 0.1 s)
+- opwarmen: 03-12 00:40 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 03-12-2026 00:34 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 22:08:02 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 00:06:10 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
-- 00:06:11 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 00:18:38 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 00:27:57 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 00:30:42 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 00:40:03 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 00:42:34 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 02-12 22:00, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -77,7 +77,7 @@ Gemaakt 03-12-2026 00:34 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 00:31
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 00:40
 - 02-12 22:21:10 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 02-12 22:21:16 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 02-12 22:21:23 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -90,4 +90,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 00:32:00 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 00:43:08 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
