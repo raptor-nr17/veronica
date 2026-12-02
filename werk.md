@@ -1,10 +1,24 @@
 # Wat Claude nu doet
 
-Bijgewerkt 01-12-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 02-12-2026, nacht (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
 Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
 de timing van een testserver onder volle belasting en raken deze wijziging niet.
+
+## Nieuw, 2 december (nacht): JARVIS 114 stond niet op het rek -- gevonden en hersteld (678/156)
+
+- **Waarom de bots en de AI-gids nog niet draaiden:** de bots zitten in JARVIS vanaf code 113, de AI-gids vanaf 114, en alle vier de
+  rektelefoons draaiden nog 112. ARTEMIS haalde 114 wel op, maar de download brak af (toen nog 600 s voor 135 MB); curl gaf HTTP 200
+  maar een fout, en dat halve bestand ging door als "nieuwe apk, code onbekend". Daarna wachtte ARTEMIS zes uur.
+- **Nu (live op Pages):** een afgebroken download of een apk zonder leesbare versie telt niet; een onleesbare klaarliggende apk telt als
+  achterlopen, dus ARTEMIS probeert het elke tien minuten opnieuw (met 1800 s per poging). De echte 114 is nagekeken: de versie is te lezen.
+- **Wat je straks in status.md ziet:** bij "JARVIS op de rektelefoons" code 114 klaar en daarna per code het aantal telefoons; bij
+  "Papierhandel" de stand van de drie bots (of waarom er nog geen stand is).
+- **T7, de bibliotheek:** de eerste 24 onderwerpen langs de routes zijn via het kanaal gestuurd. Elk half uur zoekt het rek er een op;
+  elke zin blijft een voorstel tot een mens hem goedkeurt. De keuring wacht op echte AI-gidsverhalen van het rek (er worden geen
+  verhalen verzonnen om mee te proeven); die komen met JARVIS 114 en een uitrol van de server.
+- Testreeks 578 van 578 groen (-j 2). Twee testopstellingen waren onder belasting wankel en zijn bij de oorzaak gerepareerd.
 
 ## Nieuw, 1 december (avond): de schermen van het rek met het slot (678/155)
 
