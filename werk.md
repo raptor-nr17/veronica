@@ -12,7 +12,8 @@ de timing van een testserver onder volle belasting en raken deze wijziging niet.
 - Klaar: Stormhaven, de haven. Route van een hengel op de kade tot de jol, een kaart van tegels die per stap groeit, de camera volgt de visser. Statisch, zonder server.
 - Klaar: de jol uitgebouwd (motor, ruim en koeling, twee hengels, sonar, lamp), elke stap een nieuwe plek en vis.
 - Klaar: Havenbaas, een rustig opbouwspel met vijf havens. Statisch, zonder server.
-- Volgende: de grotere boten tot het eindschip, met schipper en bemanning.
+- Klaar: de vloot van zeven boten tot het eindschip; een boot vaart alleen met volle bemanning.
+- Volgende: wacht op de eigenaar (toeristen in vijf soorten, T-shirts, storm, rivalen staan nog op de lijst).
 
 ## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
 
