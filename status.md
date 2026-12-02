@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 02-12-2026 20:36 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 20:45 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -36,8 +36,8 @@ Gemaakt 02-12-2026 20:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 02-12 12:03 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.77; klok grote kern 
 - 02-12 18:07 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.84 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.27; klok grote kern 
-- opwarmen: 02-12 20:30 | 397 tokens gelezen in 15.6 s (bewaard in 0.1 s)
 - opwarmen: 02-12 20:36 | 1 tokens gelezen in 0.2 s
+- opwarmen: 02-12 20:42 | 397 tokens gelezen in 15.7 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -61,7 +61,7 @@ Gemaakt 02-12-2026 20:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Wat het lokale brein zelf doet
 - besluiten of Claude gepord wordt: laatste 20 keer 100% beantwoord, 15% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- de volgende klus kiezen: laatste 20 keer 95% beantwoord, 40% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de volgende klus kiezen: laatste 20 keer 100% beantwoord, 45% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 20 keer 95% beantwoord, 90% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
@@ -76,8 +76,7 @@ Gemaakt 02-12-2026 20:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en er is geen aanduiding dat een andere opdracht eerst moet worden uit
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 02-12 20:33
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 20:42
 - 02-12 16:14:52 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 02-12 16:15:01 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 02-12 16:15:09 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -90,4 +89,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 20:28:01 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 20:44:38 Stem via de kabel: <toestel>: het stemmodel staat erop (358 beeen telefoonen, nagekeken door JARVIS); hij laadt het nu. Zet de stem aan om hem te gebruiken.
