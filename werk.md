@@ -10,7 +10,9 @@ de timing van een testserver onder volle belasting en raken deze wijziging niet.
 
 - Klaar: het standverslag zegt per rol of hij via JARVIS of via de oude weg draait, en waarom. JARVIS 1.9.108 is vrijgegeven.
 - Klaar: Stormhaven, de haven. Route van een hengel op de kade tot de jol, een kaart van tegels die per stap groeit, de camera volgt de visser. Statisch, zonder server.
-- Volgende: de jol uitbouwen (motor, ruim en koeling, meer hengels, sonar, lamp), daarna grotere boten.
+- Klaar: de jol uitgebouwd (motor, ruim en koeling, twee hengels, sonar, lamp), elke stap een nieuwe plek en vis.
+- Klaar: Havenbaas, een rustig opbouwspel met vijf havens. Statisch, zonder server.
+- Volgende: de grotere boten tot het eindschip, met schipper en bemanning.
 
 ## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
 
