@@ -198,7 +198,7 @@ JARVIS_PKG="nl.eigen.jarvis"   # 590: het ENIGE pakket dat de JARVIS-waakhond oo
 # 678 (14 nov, eigenaar): EERST EEN PROEF OP EEN TELEFOON. ARTEMIS zet op een rektelefoon nooit een JARVIS boven de VRIJGEGEVEN versie,
 # behalve op de PROEFTELEFOON (die een mens in de console aanwijst, aan de USB-kabel). Een proefversie wordt ook nooit geoogst om naar
 # de andere telefoons te gaan. Vrijgeven = deze code verhogen (gelijk met tools/gemma-telefoonrij/app/vrijgegeven.txt).
-JARVIS_VRIJ_CODE=114   # 1.9.107 (de AI-gids op het rek, 678/150)
+JARVIS_VRIJ_CODE=115   # 1.9.108 (vrijgegeven na de proef op de proeftelefoon)
 JARVIS_PROEF_F="$REK_MAP/jarvis-proef"   # het toestel-id (serienummer) van de proeftelefoon; leeg/afwezig = geen proef
 LOKAAL_POORT="${ARTEMIS_LOKAAL_POORT:-8791}"   # 592: lokale poort op deze computer die via adb naar het model op een rektelefoon wijst
 # 592h: een kleine VERTAAL- EN VANGNET-proxy tussen ARTEMIS en het lokale model (OlliteRT/Gemma). Gemma geeft een actie terug
@@ -9788,15 +9788,18 @@ rol_brug_zorg() {   # houdt de brug van deze rol in de lucht (eigen poort -> Tai
   printf '%s\n%s\n' "$(head -1 "$pf.t" 2>/dev/null)" "$arg" >"$pf"; rm -f "$pf.t"
   sleep 1; return 0
 }
+rol_weg_zet() {   # 678/165: langs welke weg deze rol draait, en waarom niet via JARVIS -- een vaste zin, nooit een adres (voor status.md)
+  printf '%s\t%s\n' "$(date +%s)" "$1" >"$REK_MAP/rol-weg" 2>/dev/null || true
+}
 brein_start_jarvis() {   # $1 serie, $2 keus (repo naam sha groot [ctx]), $3 ctx, $4 naam: de rol naar JARVIS; 1 = de oude weg (adb) nemen
   local s="$1" keus="$2" ctx="$3" naam="$4" ts rol body i ok=0 dr
   local repo bestand sha groot; read -r repo bestand sha groot _ <<<"$keus"
   rol="${BREIN_ROLNAAM:-brein}"; dr="$BREIN_DRADEN"; case "$dr" in ''|*[!0-9]*) dr=4 ;; esac; [ "$dr" -gt 4 ] && dr=4; [ "$dr" -lt 1 ] && dr=1
   # 678/162: kwam de rol in JARVIS hier kort geleden niet op gang, dan eerst de oude weg (adb) -- liever een rol die werkt dan een die wacht
   local mis; mis="$(head -1 "$REK_MAP/rol-jarvis-mis" 2>/dev/null | tr -cd '0-9')"
-  if [ -n "$mis" ] && [ $(( $(date +%s) - mis )) -lt "${ROL_JARVIS_MIS_S:-21600}" ]; then zeg "  de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb)."; return 1; fi
-  [ -n "$(rol_tok)" ] || { zeg "  ARTEMIS kent de rij-code nog niet; de oude weg (adb)."; return 1; }
-  ts="$(rol_ts_adres "$s")"; [ -n "$ts" ] || { zeg "  geen Tailscale-adres op deze telefoon; de oude weg (adb). Zet Tailscale aan op de telefoon (Altijd-aan VPN)."; return 1; }
+  if [ -n "$mis" ] && [ $(( $(date +%s) - mis )) -lt "${ROL_JARVIS_MIS_S:-21600}" ]; then zeg "  de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb)."; rol_weg_zet "adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)"; return 1; fi
+  [ -n "$(rol_tok)" ] || { zeg "  ARTEMIS kent de rij-code nog niet; de oude weg (adb)."; rol_weg_zet "adb: ARTEMIS kent de rij-code nog niet"; return 1; }
+  ts="$(rol_ts_adres "$s")"; [ -n "$ts" ] || { zeg "  geen Tailscale-adres op deze telefoon; de oude weg (adb). Zet Tailscale aan op de telefoon (Altijd-aan VPN)."; rol_weg_zet "adb: geen Tailscale-adres op de telefoon"; return 1; }
   # 678/162: staat het model al op de telefoon (in de map van de oude weg), dan neemt JARVIS het daar over in plaats van 2,5 GB opnieuw te
   # downloaden (JARVIS 1.9.108+; een oudere negeert het veld). Leesbaar maken voor de app; lukt lezen niet, dan downloadt JARVIS zoals eerst.
   local lok=""
@@ -9805,7 +9808,8 @@ brein_start_jarvis() {   # $1 serie, $2 keus (repo naam sha groot [ctx]), $3 ctx
     lok=",\"lokaal\":\"$BREIN_MAP_TEL/$bestand\""
   fi
   body="$(printf '{"soort":"rol","van":"veronica","rol":{"rol":"%s","repo":"%s","bestand":"%s","sha":"%s","bytes":%s,"ctx":%s,"draden":%s%s}}' "$rol" "$repo" "$bestand" "$sha" "$groot" "$ctx" "$dr" "$lok")"
-  rol_roep "$ts" "$body" "$s" || { zeg "  JARVIS nam de rol niet aan; de oude weg (adb)."; return 1; }
+  rol_roep "$ts" "$body" "$s" || { zeg "  JARVIS nam de rol niet aan; de oude weg (adb)."; rol_weg_zet "adb: JARVIS nam de rol niet aan (niet bereikbaar, of de dagelijkse telefoon)"; return 1; }
+  rol_weg_zet "JARVIS: de rol draait in JARVIS zelf (blijvend, over Tailscale)"
   printf '%s\n' "$(date +%s)" >"$REK_MAP/brein-jarvis-stil"   # 678/162: vanaf nu telt de geduld-klok tot de rol in JARVIS antwoordt
   "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true   # de oude llama-server van deze rol (uit /data/local/tmp) uit: geheugen
   printf '%s\n' "$ts" >"$REK_MAP/brein-jarvis"; printf '%s\n' "$keus" >"$REK_MAP/brein-keus"
@@ -9880,9 +9884,10 @@ brein_start_kern() {
   # telefoon die het niet kent negeert het. Nooit de F8 (hierboven al geweigerd).
   [ -z "${BREIN_ROLNAAM:-}" ] && { timeout 10 "$ADB" -s "$s" shell cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1 || true; }
   # 678/143: een JARVIS die het kan draagt de rol ZELF (blijvend, over Tailscale); anders de oude weg hieronder
-  if [ "${BREIN_ROLNAAM:-brein}" != bibliothecaris ] && [ "${BREIN_ROLNAAM:-brein}" != bibreserve ] && rol_jarvis_kan "$s"; then
+  if [ "${BREIN_ROLNAAM:-brein}" = bibliothecaris ] || [ "${BREIN_ROLNAAM:-brein}" = bibreserve ]; then rol_weg_zet "adb: de bibliothecaris draait bewust via adb (embeddings)"
+  elif rol_jarvis_kan "$s"; then
     brein_start_jarvis "$s" "$keus" "$ctx" "$naam" && return 0
-  fi
+  else rol_weg_zet "adb: de JARVIS op deze telefoon kan nog geen rol dragen (te oud of zonder llama-server)"; fi
   rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-keus"
   # 1. llama-server uit JARVIS (statisch) naar /data/local/tmp kopieren -- daar mag de shell hem uitvoeren
   lib="$("$ADB" -s "$s" shell pm path "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | sed -n 's#^package:\(.*\)/base\.apk$#\1#p' | head -1)"
@@ -13920,7 +13925,9 @@ uit = ['# Stand van het rek', '', 'Gemaakt %s (tijd van de Chromebook). Alleen o
 uit += ['## Welke rollen antwoorden']
 for x in E['POORTEN'].split():
     rol, poort = x.split(':')
-    uit.append('- %s: %s' % (rol, 'ja' if gezond(poort) else 'nee'))
+    # 678/165: langs welke weg (JARVIS of adb) en waarom niet via JARVIS -- een vaste zin uit de map van die rol
+    _rw = lees(os.path.join(REK, 'rol-weg') if rol == 'brein' else os.path.join(REK, {'reserve-bibliothecaris': 'bibreserve'}.get(rol, rol), 'rol-weg')).strip().split('\t')
+    uit.append('- %s: %s%s' % (rol, 'ja' if gezond(poort) else 'nee', (' -- ' + schoon(_rw[1])[:140]) if len(_rw) > 1 and _rw[1] else ''))
 w = [r.split('\t', 1)[1] for r in lees(E['WAAROM']).splitlines() if '\t' in r and r.split('\t', 1)[1].strip()]
 if w:
     uit += ['', '## Weg volgens de beheerder'] + ['- telefoon %d: %s' % (i + 1, schoon(v)) for i, v in enumerate(w[:6])]
