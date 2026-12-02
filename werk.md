@@ -6,6 +6,12 @@ zodra het schrijftoken in de console staat).
 Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
 de timing van een testserver onder volle belasting en raken deze wijziging niet.
 
+## Nu (2 december, middag)
+
+- Klaar: het standverslag zegt per rol of hij via JARVIS of via de oude weg draait, en waarom. JARVIS 1.9.108 is vrijgegeven.
+- Klaar: Stormhaven, de haven. Route van een hengel op de kade tot de jol, een kaart van tegels die per stap groeit, de camera volgt de visser. Statisch, zonder server.
+- Volgende: de jol uitbouwen (motor, ruim en koeling, meer hengels, sonar, lamp), daarna grotere boten.
+
 ## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
 
 - **Waarom de rollen uitvielen:** sinds JARVIS 114 gaf ARTEMIS bij een herstart de rol aan JARVIS, zette de werkende rol meteen uit, en JARVIS
