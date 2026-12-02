@@ -4751,7 +4751,10 @@ jarvis_vrij_nodig() {
   local c=''
   [ -s "$JAPK_PLEK/jarvis.apk" ] || return 0
   [ -s "$JAPK_PLEK/jarvis.apk.code" ] && c="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)"
-  case "$c" in ''|*[!0-9]*) return 1 ;; esac
+  # 678/156: geen codebestand = de code uit de apk zelf. Is ook die niet te lezen (een half bestand van een afgebroken download, 1 dec),
+  # dan ligt er niets bruikbaars klaar: dat is achterlopen, en dus elke tien minuten opnieuw -- niet pas over zes uur.
+  case "$c" in ''|*[!0-9]*) command -v python3 >/dev/null 2>&1 || return 1; c="$(apk_code "$JAPK_PLEK/jarvis.apk" | tr -dc 0-9)" ;; esac
+  case "$c" in ''|*[!0-9]*) return 0 ;; esac
   [ "$c" -lt "$JARVIS_VRIJ_CODE" ]
 }
 # 678/152 (1 dec, eigenaar: "de uitrol van JARVIS code 114 op het rek afmaken"). Code 114 stond al tien uur in de privé opslag en
@@ -4822,9 +4825,21 @@ jarvis_serverlink_bron() {
     503) rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de server had geen apk klaarstaan (503)"; [ "$toon" = 1 ] && zeg "  serverlink: 503 -- de server heeft (nu) geen apk klaarstaan."; return 0 ;;
     *) rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "geen apk opgehaald (HTTP ${http:-geen antwoord}, curl ${rc})"; [ "$toon" = 1 ] && zeg "  serverlink: de server antwoordde niet goed (HTTP ${http:-geen antwoord}; netwerk, of de link is verlopen/ongeldig)."; return 0 ;;
   esac
+  # 678/156: een afgebroken download (de tijdslimiet, een weggevallen verbinding) geeft WEL 200 maar curl faalt. Dat halve bestand begint
+  # gewoon met PK en is groter dan 1 MB -- het ging op 1 dec door als "nieuwe apk, code onbekend" en hield JARVIS 114 van het rek.
+  if [ "$rc" != 0 ]; then
+    rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de download brak af (curl $rc); over tien minuten opnieuw"
+    [ "$toon" = 1 ] && zeg "  serverlink: de download brak af (curl $rc) -- traag netwerk? Ik probeer het over tien minuten opnieuw."; return 0
+  fi
   # een echte apk? (ZIP begint met PK\x03\x04) en minstens ~1 MB
   if [ "$(head -c2 "$tn" 2>/dev/null)" != "PK" ] || [ "$(wc -c < "$tn" 2>/dev/null || echo 0)" -lt 1000000 ]; then
     rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de server gaf geen geldige apk (geen ZIP of te klein)"; zeg "  serverlink: gaf geen geldige apk (geen ZIP of te klein); genegeerd. Klopt de §499-link?"; return 0
+  fi
+  # 678/156: en de apk moet heel zijn: is er python3, dan moet zijn versionCode te lezen zijn (dat leest het manifest uit de ZIP-inhoud,
+  # en die staat aan het EINDE van het bestand -- een half bestand valt hier af).
+  if command -v python3 >/dev/null 2>&1 && [ -z "$(apk_code "$tn" | tr -dc 0-9)" ]; then
+    rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de opgehaalde apk is onvolledig (geen versie te lezen); over tien minuten opnieuw"
+    [ "$toon" = 1 ] && zeg "  serverlink: de opgehaalde apk is onvolledig (geen versie te lezen); genegeerd."; return 0
   fi
   mv -f "$tn" "$tmp" 2>/dev/null || { jarvis_link_uitslag "opgehaald maar niet te bewaren in het hokje"; return 0; }   # in het hokje: rename mag
   # 678/152: NIEUWER = een hogere versionCode. Alleen als geen van beide codes te lezen is, valt het terug op de bestandstijd (oud gedrag).
@@ -13905,7 +13920,8 @@ try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, gee
         x = d.get(b) or {}
         uit.append('- %s: %s, nepgeld %s (begon met 1000), val vanaf de top %s%%' % (n, 'aan' if x.get('aan') else ('NOODREM' if x.get('nood') else 'uit'), x.get('w'), x.get('val')))
     if d.get('fout'): uit.append('- let op: %s' % schoon(d.get('fout'))[:80])
-except Exception: pass
+except Exception:   # 678/156: geen stand = dat zeggen, met de reden die van hieruit te zien is (de bots zitten in JARVIS vanaf code 113)
+    uit += ['', '## Papierhandel (nepgeld, geen echte orders)', '- nog geen stand van de bots: die zitten in JARVIS vanaf code 113, en staan pas op een rektelefoon als die dat draait (zie de codes hierboven)']
 try:
     o = open(os.path.join(REK, 'brein-oordeel')).read().strip().split('\t')
     uit.append('- stand volgens het brein: %s%s (vaste regel: %s)' % (schoon(o[1]) if len(o) > 1 else '?', (' -- ' + schoon(o[2])[:160]) if len(o) > 2 and o[2] else '', schoon(o[0])))
