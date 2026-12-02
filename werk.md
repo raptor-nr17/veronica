@@ -3,7 +3,7 @@
 Bijgewerkt 02-12-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 583 van 584 groen; de rode (een brievenbustest van Veronica, los van het spel) was los twee keer groen.
+Testreeks: 584 van 584 groen.
 
 ## Nu (2 december, middag)
 
@@ -15,7 +15,8 @@ Testreeks: 583 van 584 groen; de rode (een brievenbustest van Veronica, los van 
 - Klaar: vijf soorten gasten aan de kraam (dagjesmens, fietser, gezin, fijnproever, verzamelaar), elk vanaf een eigen stap.
 - Klaar: de storm (waarschuwing, Leg alles vast, boten binnen, schade alleen bekendheid).
 - Klaar: de eerste rivaal en het eerste vak (vuurpijl laat schrikken, boei maakt het vak van jou).
-- Nu: de seinraket-toren en meer vakken met rivalen. Daarna vakken verliezen en terugkopen, een eerste baas, de restaurants en de levels. Nog niets online.
+- Klaar: de seinraket-toren, vier vakken met elk een rivaal, vakken kwijtraken en met korting terugkopen, en de eerste baas.
+- Nu: de restaurants (kibbelingtent en rokerij). Daarna als laatste de levels. Nog niets online.
 
 ## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
 
