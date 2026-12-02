@@ -3,7 +3,7 @@
 Bijgewerkt 02-12-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 584 van 584 groen.
+Testreeks: 585 van 585 groen.
 
 ## Nu (2 december, middag)
 
@@ -17,8 +17,8 @@ Testreeks: 584 van 584 groen.
 - Klaar: de eerste rivaal en het eerste vak (vuurpijl laat schrikken, boei maakt het vak van jou).
 - Klaar: de seinraket-toren, vier vakken met elk een rivaal, vakken kwijtraken en met korting terugkopen, en de eerste baas.
 - Klaar: zes restaurants (kibbelingtent, rokerij, schelpdierenhuis, visrestaurant, haringkar, Stavoren-menu), elk gerecht drie keer te verbeteren.
-- Klaar (in de testreeks): de receptenmotor voor de levels, 9600 recepten, door de proefspeler gekeurd; dertig vaste levels.
-- Nu: de levels op de pagina (kaart, reclame alleen tussen de levels, dagelijkse uitdaging). Nog niets online.
+- Klaar: de receptenmotor voor de levels (9600 recepten, door de proefspeler gekeurd), dertig vaste levels op een kaart, de uitdaging van vandaag, reclame alleen na een gehaald level. Nog niets online.
+- Klaar: het rek met minder telefoons. Met een, twee of drie rektelefoons weg dragen de overgebleven telefoons de belangrijkste rollen (het brein eerst); antwoordt geen enkel model, dan antwoordt het brein uit zijn geheugen (na een poging via de rektelefoons zelf). Het standverslag zegt hoeveel telefoons meedoen. Nog niet op Pages.
 
 ## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
 
