@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 02-12-2026 05:56 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 06:05 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -16,7 +16,7 @@ Gemaakt 02-12-2026 05:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 114; klaar op deze computer: nog geen apk met bekende code
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (02-12 05:46): de download brak af (curl 56); over tien minuten opnieuw
+- laatste poging van de serverlink (02-12 05:58): de download brak af (curl 56); over tien minuten opnieuw
 - gezien (laatste dag): code 112: 4 telefoons
 
 ## Verdeler: geheugen
@@ -34,10 +34,10 @@ Gemaakt 02-12-2026 05:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 01-12 17:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.22) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.39; klok grote kern 
 - 01-12 23:32 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.0 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.12) | eerste woord 82.9 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.55; klok grote kern 
-- opwarmen: 02-12 05:44 | 1 tokens gelezen in 0.2 s
-- opwarmen: 02-12 05:50 | 1 tokens gelezen in 0.2 s
+- 02-12 06:00 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.69 tok/s (middelste van 3, spreiding 0.16) | eerste woord 84.5 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.48; klok grote kern 
+- opwarmen: 02-12 05:57 | 397 tokens gelezen in 15.4 s (bewaard in 0.2 s)
+- opwarmen: 02-12 06:05 | 395 tokens gelezen in 15.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 02-12-2026 05:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:26:23 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 05:31:08 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 05:38:34 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 05:39:17 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 05:53:14 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
 - 05:53:16 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 06:05:35 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 02-12 05:19, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -75,8 +75,7 @@ Gemaakt 02-12-2026 05:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 02-12 05:53
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 06:03
 - 01-12 21:42:55 | de overname-ronde duurde 104 s (een telefoon antwoordt traag op adb).
 - 02-12 04:25:58 | opvolger voor verdeler overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 02-12 04:25:58 | verdeler is 361 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -89,4 +88,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 05:53:48 Het brein besloot Claude (nog) niet te een telefoonren: De code vond dat het rek moet fysiek bekeken worden, en er is geen duidelijk probleem dat alleen door een telefoondend kan worden opgelost..
+- laatste regel in het logboek: 06:05:35 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
