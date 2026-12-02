@@ -1,10 +1,27 @@
 # Wat Claude nu doet
 
-Bijgewerkt 02-12-2026, dag (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 02-12-2026, middag (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
 Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
 de timing van een testserver onder volle belasting en raken deze wijziging niet.
+
+## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
+
+- **Waarom de rollen uitvielen:** sinds JARVIS 114 gaf ARTEMIS bij een herstart de rol aan JARVIS, zette de werkende rol meteen uit, en JARVIS
+  moest het model (2,5 GB) eerst zelf downloaden. Lukte dat niet, dan bleef de rol weg. **Nu (live op Pages):** na 20 minuten zonder antwoord
+  gaat de rol terug naar de werkende weg, en 6 uur niet opnieuw via JARVIS.
+- **JARVIS 1.9.108** neemt het model over dat al op de telefoon staat (geen download). Gebouwd na deze push; de telefoons krijgen hem pas
+  als de bouw gelukt is.
+- **Wat geen code is:** een telefoon met een pincode start na een herstart niets tot iemand hem ontgrendelt. Alleen zonder pincode (en dus
+  zonder bank- of kluisapps) komt een rektelefoon echt vanzelf terug. Analyse en voorstel (minder telefoons in de keten): docs/rek-stabiel.md
+  in de projectrepo.
+- **Papierhandel:** de bots werden alleen via adb neergezet; nu eerst rechtstreeks over Tailscale. status.md zegt voortaan hoe het
+  neerzetten afliep.
+- **Bibliotheek:** zoekt ook op de Nederlandse Wikipedia als de eigen zoekmachine niet draait; een onderwerp raakt niet meer kwijt.
+- Testreeks 580 van 580 groen (-j 2).
+- **Volgende:** Stormhaven uitbreiden met een economie (vis, T-shirts, toeristen), daarna een wereld van boven met visgebied en rivalen;
+  daarna het idle-spel. Stap voor stap, elke stap met een proefspeler en een groene testreeks.
 
 ## Nieuw, 2 december (dag): JARVIS 114 in stukken, Stormhaven groot, het vissersspel (678/157-159)
 
