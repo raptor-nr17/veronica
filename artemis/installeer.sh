@@ -4074,6 +4074,12 @@ jarvis_apk_versie() {   # 678p: de versionName (1.9.xx) van JARVIS op EEN telefo
 # >>> PROEF (678, 14 nov)
 # De versionCode UIT DE APK ZELF (het binaire AndroidManifest.xml in de zip), zodat een gedownloade apk geen "onbekende code" meer is
 # en de vrijgavepoort precies weet of het een proefversie is. Alleen lezen; leeg = niet te lezen (dan geldt de voorzichtige regel).
+apk_heel() {   # 678/157: 0 als elke CRC in de ZIP klopt (de apk is heel); zonder python3 gelden de andere controles
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 -I -c 'import sys, zipfile
+try: sys.exit(0 if zipfile.ZipFile(sys.argv[1]).testzip() is None else 1)
+except Exception: sys.exit(1)' "$1" 2>/dev/null
+}
 apk_code() {
   command -v python3 >/dev/null 2>&1 || return 0
   python3 -I - "$1" <<'PY' 2>/dev/null || true
@@ -4816,7 +4822,32 @@ jarvis_serverlink_bron() {
   if [ -s "$tmp" ] && [ "$achter" = 0 ]; then
     http="$(curl -sSL --max-time 1800 -z "$tmp" -o "$tn" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
   else
-    http="$(curl -sSL --max-time 1800 -o "$tn" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
+    # 678/157 (2 dec, eigenaar: "de apk staat nog niet klaar op de computer, ARTEMIS haalt hem niet binnen"). Na 678/156 zei status.md
+    # het eerlijk: "de download brak af (curl 56)" -- de verbinding valt weg halverwege de 135 MB, en elke keer begon hij weer vanaf nul.
+    # Nu HERVATBAAR: een vast deelbestand in het hokje, curl -C - (verder waar hij stopte, ook de volgende ronde), een paar pogingen per
+    # ronde. Hoort het deelbestand bij een andere vrijgave, dan begint hij opnieuw (anders plakt hij twee apk's aan elkaar).
+    local deel="$REK_MAP/jarvis.apk.deel" i=0 voor na
+    [ "$(cat "$deel.vrij" 2>/dev/null)" = "$JARVIS_VRIJ_CODE" ] || { rm -f "$deel" 2>/dev/null; printf '%s\n' "$JARVIS_VRIJ_CODE" > "$deel.vrij" 2>/dev/null || true; }
+    tn="$deel"
+    while [ "$i" -lt "${JARVIS_POGINGEN:-6}" ]; do
+      i=$((i + 1)); rc=0
+      voor="$(wc -c < "$deel" 2>/dev/null || echo 0)"
+      http="$(curl -sSL --max-time "${JARVIS_POGING_S:-900}" -C - -o "$deel" -w '%{http_code}' "$link" 2>>"$REK_MAP/artemis.log")" || rc=$?
+      case "$http:$rc" in
+        200:0|206:0) break ;;
+        416:*) rc=0; http=200; break ;;                            # al helemaal binnen: de server heeft na deze plek niets meer
+        304:*|404:*|503:*) break ;;
+        *:33) rm -f "$deel" 2>/dev/null ;;                         # de server kan niet hervatten: de volgende poging van voren af
+      esac
+      na="$(wc -c < "$deel" 2>/dev/null || echo 0)"
+      zeg "  serverlink: poging $i brak af (curl $rc); $((na / 1048576)) MB binnen, ik ga verder waar hij stopte."
+      [ "$na" -gt "$voor" ] || sleep "${JARVIS_POGING_WACHT:-10}"
+    done
+    if [ "$rc" != 0 ] && [ "$http" != 304 ] && [ "$http" != 404 ] && [ "$http" != 503 ]; then
+      jarvis_link_uitslag "de download brak af (curl $rc); $(( $(wc -c < "$deel" 2>/dev/null || echo 0) / 1048576 )) MB binnen, de volgende ronde gaat hij verder waar hij stopte"
+      [ "$toon" = 1 ] && zeg "  serverlink: de download brak af (curl $rc); de volgende ronde gaat hij verder waar hij stopte."; return 0
+    fi
+    [ "$http" = 206 ] && http=200
   fi
   case "$http" in
     200) : ;;
@@ -4837,7 +4868,8 @@ jarvis_serverlink_bron() {
   fi
   # 678/156: en de apk moet heel zijn: is er python3, dan moet zijn versionCode te lezen zijn (dat leest het manifest uit de ZIP-inhoud,
   # en die staat aan het EINDE van het bestand -- een half bestand valt hier af).
-  if command -v python3 >/dev/null 2>&1 && [ -z "$(apk_code "$tn" | tr -dc 0-9)" ]; then
+  # 678/157: en de hele ZIP moet kloppen (elke CRC): een hervatte download die toch twee versies aan elkaar plakte valt hier af.
+  if command -v python3 >/dev/null 2>&1 && { [ -z "$(apk_code "$tn" | tr -dc 0-9)" ] || ! apk_heel "$tn"; }; then
     rm -f "$tn" 2>/dev/null; jarvis_link_uitslag "de opgehaalde apk is onvolledig (geen versie te lezen); over tien minuten opnieuw"
     [ "$toon" = 1 ] && zeg "  serverlink: de opgehaalde apk is onvolledig (geen versie te lezen); genegeerd."; return 0
   fi
