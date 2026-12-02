@@ -1,10 +1,23 @@
 # Wat Claude nu doet
 
-Bijgewerkt 02-12-2026, nacht (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 02-12-2026, dag (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
 Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
 de timing van een testserver onder volle belasting en raken deze wijziging niet.
+
+## Nieuw, 2 december (dag): JARVIS 114 in stukken, Stormhaven groot, het vissersspel (678/157-159)
+
+- **JARVIS 114 naar het rek (678/157, live op Pages):** status.md zei na 156 elke ronde "de download brak af (curl 56)": de verbinding
+  valt halverwege de 135 MB weg. Nu gaat de download verder waar hij stopte (tot zes pogingen per ronde, het halve bestand blijft tussen
+  rondes staan) en wordt elke CRC in de apk nagekeken voordat hij telt. status.md zegt hoeveel MB er al binnen is.
+- **Stormhaven veel groter (678/158):** dertig levels in zes gebieden, twee torens, vier vijanden (twee nieuwe bazen) en een derde wapen
+  erbij, en de eindeloze storm. Reclame alleen tussen de levels.
+- **Vissers van Stavoren (678/159), het tweede spel op dezelfde kern:** zet vissers langs het water (hengelaar met aas, netvisser,
+  harpoenier, fuik, aalscholver, vislamp, visafslag); verbeteren geeft meer hengels. Twaalf soorten vis, drie reuzenvissen, vijftien
+  levels, de eindeloze vistrek. Reclame alleen tussen de levels. Gaat mee met de volgende uitrol van de server.
+- **Volgende:** het drie-op-een-rij-spel (eigen thema, eigen tekeningen) is gebouwd en lokaal getest; nu de volle testreeks, daarna GitHub.
+- Testreeks 578 van 579 groen (-j 2); de ene rode was een vergeten versiebestand bij het ARTEMIS-script, hersteld en los groen.
 
 ## Nieuw, 2 december (nacht): JARVIS 114 stond niet op het rek -- gevonden en hersteld (678/156)
 
