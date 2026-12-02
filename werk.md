@@ -1,10 +1,9 @@
 # Wat Claude nu doet
 
-Bijgewerkt 02-12-2026, middag (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 02-12-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 564 van 566 groen; de twee rode (een proxy-terugval en een hartslag-roep) waren los en in een tweede ronde groen, ze hangen aan
-de timing van een testserver onder volle belasting en raken deze wijziging niet.
+Testreeks: 584 van 584 groen.
 
 ## Nu (2 december, middag)
 
@@ -13,7 +12,8 @@ de timing van een testserver onder volle belasting en raken deze wijziging niet.
 - Klaar: de jol uitgebouwd (motor, ruim en koeling, twee hengels, sonar, lamp), elke stap een nieuwe plek en vis.
 - Klaar: Havenbaas, een rustig opbouwspel met vijf havens. Statisch, zonder server.
 - Klaar: de vloot van zeven boten tot het eindschip; een boot vaart alleen met volle bemanning.
-- Volgende: wacht op de eigenaar (toeristen in vijf soorten, T-shirts, storm, rivalen staan nog op de lijst).
+- Klaar: vijf soorten gasten aan de kraam (dagjesmens, fietser, gezin, fijnproever, verzamelaar), elk vanaf een eigen stap.
+- Nu: de storm. Daarna de rivalen, de restaurants en als laatste de levels. Nog niets online.
 
 ## Nieuw, 2 december (middag): het rek stabiel, papierhandel en bibliotheek (678/161-162)
 
