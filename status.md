@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 02-12-2026 05:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 05:47 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -16,7 +16,7 @@ Gemaakt 02-12-2026 05:38 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 114; klaar op deze computer: nog geen apk met bekende code
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (02-12 03:23): de server heeft niets nieuwers (304)
+- laatste poging van de serverlink (02-12 05:46): de download brak af (curl 56); over tien minuten opnieuw
 - gezien (laatste dag): code 112: 4 telefoons
 
 ## Verdeler: geheugen
@@ -36,8 +36,8 @@ Gemaakt 02-12-2026 05:38 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 01-12 17:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.22) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.39; klok grote kern 
 - 01-12 23:32 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.0 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.12) | eerste woord 82.9 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.55; klok grote kern 
-- opwarmen: 02-12 05:20 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 17.8 s)
-- opwarmen: 02-12 05:26 | 1 tokens gelezen in 0.2 s
+- opwarmen: 02-12 05:38 | 397 tokens gelezen in 15.9 s
+- opwarmen: 02-12 05:44 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 02-12-2026 05:38 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:26:23 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 05:02:16 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 05:04:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 05:15:08 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 05:31:08 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 05:38:34 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 05:39:17 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 02-12 05:19, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -66,7 +66,7 @@ Gemaakt 02-12-2026 05:38 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
-- bibliotheek vullen: 1 onderwerpen gezocht, 0 voorstellen (0 wachten op een mens, 0 goedgekeurd), 0 afgekeurd door de code, 1 zonder resultaat
+- bibliotheek vullen: 2 onderwerpen gezocht, 0 voorstellen (0 wachten op een mens, 0 goedgekeurd), 0 afgekeurd door de code, 2 zonder resultaat
 
 ## Papierhandel (nepgeld, geen echte orders)
 - nog geen stand van de bots: die zitten in JARVIS vanaf code 113, en staan pas op een rektelefoon als die dat draait (zie de codes hierboven)
@@ -74,7 +74,7 @@ Gemaakt 02-12-2026 05:38 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en geen voorwaarden heeft voor de volgende opdrachten.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 05:35
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 05:44
 - 01-12 21:42:55 | de overname-ronde duurde 104 s (een telefoon antwoordt traag op adb).
 - 02-12 04:25:58 | opvolger voor verdeler overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 02-12 04:25:58 | verdeler is 361 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -87,4 +87,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 05:38:34 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- laatste regel in het logboek: 05:39:19 Bibliotheek: onderwerp <toestel> verwerkt.
