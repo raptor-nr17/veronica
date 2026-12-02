@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 02-12-2026 09:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 09:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -36,8 +36,8 @@ Gemaakt 02-12-2026 09:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 01-12 23:32 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.0 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.12) | eerste woord 82.9 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.55; klok grote kern 
 - 02-12 06:00 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.69 tok/s (middelste van 3, spreiding 0.16) | eerste woord 84.5 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.48; klok grote kern 
-- opwarmen: 02-12 09:10 | 397 tokens gelezen in 15.5 s
-- opwarmen: 02-12 09:16 | 1 tokens gelezen in 0.2 s
+- opwarmen: 02-12 09:22 | 397 tokens gelezen in 15.5 s (bewaard in 0.1 s)
+- opwarmen: 02-12 09:28 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -66,7 +66,7 @@ Gemaakt 02-12-2026 09:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
-- bibliotheek vullen: 3 onderwerpen gezocht, 0 voorstellen (0 wachten op een mens, 0 goedgekeurd), 0 afgekeurd door de code, 3 zonder resultaat
+- bibliotheek vullen: 4 onderwerpen gezocht, 0 voorstellen (0 wachten op een mens, 0 goedgekeurd), 0 afgekeurd door de code, 4 zonder resultaat
 
 ## Papierhandel (nepgeld, geen echte orders)
 - nog geen stand van de bots: die zitten in JARVIS vanaf code 113, en staan pas op een rektelefoon als die dat draait (zie de codes hierboven)
@@ -74,7 +74,8 @@ Gemaakt 02-12-2026 09:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en geen voorwaarden heeft voor de volgende opdrachten.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 09:16
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 02-12 09:25
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 02-12 08:40:11 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 02-12 08:40:18 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 02-12 08:40:25 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -87,4 +88,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 09:18:37 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 09:22:21 Bibliotheek: onderwerp <toestel> verwerkt.
