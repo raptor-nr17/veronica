@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 02-12-2026 01:12 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 01:22 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -36,8 +36,8 @@ Gemaakt 02-12-2026 01:12 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 01-12 17:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.22) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.39; klok grote kern 
 - 01-12 23:32 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.0 tok/s (1495 tokens) | schrijven 4.75 tok/s (middelste van 3, spreiding 0.12) | eerste woord 82.9 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.55; klok grote kern 
-- opwarmen: 02-12 01:07 | 397 tokens gelezen in 17.1 s
 - opwarmen: 02-12 01:12 | 1 tokens gelezen in 0.2 s
+- opwarmen: 02-12 01:19 | 397 tokens gelezen in 15.8 s (bewaard in 15.9 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 02-12-2026 01:12 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 00:54:47 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 00:27:03 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 00:37:22 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 00:51:27 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 01:00:57 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 01:03:41 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 01:15:32 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 02-12 00:47, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -70,7 +70,7 @@ Gemaakt 02-12-2026 01:12 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en geen voorwaarden heeft voor de volgende opdrachten.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 01:10
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 01:19
 - 01-12 16:48:46 | opvolger voor brein overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 01-12 16:48:46 | brein is 52346 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 01-12 21:42:55 | de overname-ronde duurde 104 s (een telefoon antwoordt traag op adb).
@@ -83,4 +83,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:11:09 JARVIS op de verdeler-telefoon (<toestel>) meldde zich niet bij de relay; ik heb JARVIS opnieuw geopend.
+- laatste regel in het logboek: 01:17:02 Bijgewerkt vanaf de site (http 200).
