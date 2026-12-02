@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 02-12-2026 22:44 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 22:54 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -36,8 +36,8 @@ Gemaakt 02-12-2026 22:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 02-12 12:03 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.05) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.77; klok grote kern 
 - 02-12 18:07 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.84 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.27; klok grote kern 
-- opwarmen: 02-12 22:33 | 397 tokens gelezen in 15.8 s (bewaard in 0.1 s)
-- opwarmen: 02-12 22:38 | 1 tokens gelezen in 0.2 s
+- opwarmen: 02-12 22:45 | 397 tokens gelezen in 15.7 s (bewaard in 0.1 s)
+- opwarmen: 02-12 22:50 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 02-12-2026 22:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 22:08:02 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 18:47:11 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 19:48:13 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 20:49:04 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 21:41:17 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 21:50:34 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- 22:51:43 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 02-12 22:00, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -72,11 +72,12 @@ Gemaakt 02-12-2026 22:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Papierhandel (nepgeld, geen echte orders)
 - nog geen stand van de bots in een hartslag (de bots zitten in JARVIS vanaf code 113)
 - neerzetten (02-12 11:17): de bots staan op een rektelefoon
-- stand volgens het brein: probleem -- de telefoon antwoordt niet op JARVIS (vaste regel: probleem)
+- stand volgens het brein: probleem -- JARVIS antwoordt niet op meerdere telefoons en rol brein, en een telefoon is weg. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 22:42
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 02-12 22:51
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 02-12 22:21:10 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 02-12 22:21:16 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 02-12 22:21:23 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -89,4 +90,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 22:41:53 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
+- laatste regel in het logboek: 22:51:43 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
