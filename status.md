@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 02-12-2026 05:29 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 02-12-2026 05:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -46,11 +46,11 @@ Gemaakt 02-12-2026 05:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:26:23 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 04:38:43 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
-- 04:52:36 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 05:02:16 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 05:04:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 05:15:08 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- 05:31:08 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 05:38:34 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 
 ## Laatste start van het brein
 - 02-12 05:19, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -74,7 +74,7 @@ Gemaakt 02-12-2026 05:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en geen voorwaarden heeft voor de volgende opdrachten.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 05:26
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 02-12 05:35
 - 01-12 21:42:55 | de overname-ronde duurde 104 s (een telefoon antwoordt traag op adb).
 - 02-12 04:25:58 | opvolger voor verdeler overgeslagen: de JARVIS op die telefoon heeft geen llama-server (te oud)
 - 02-12 04:25:58 | verdeler is 361 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -86,5 +86,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een les
-- laatste regel in het logboek: 05:29:30 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 05:38:34 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
