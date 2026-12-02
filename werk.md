@@ -16,8 +16,10 @@ de timing van een testserver onder volle belasting en raken deze wijziging niet.
 - **Vissers van Stavoren (678/159), het tweede spel op dezelfde kern:** zet vissers langs het water (hengelaar met aas, netvisser,
   harpoenier, fuik, aalscholver, vislamp, visafslag); verbeteren geeft meer hengels. Twaalf soorten vis, drie reuzenvissen, vijftien
   levels, de eindeloze vistrek. Reclame alleen tussen de levels. Gaat mee met de volgende uitrol van de server.
-- **Volgende:** het drie-op-een-rij-spel (eigen thema, eigen tekeningen) is gebouwd en lokaal getest; nu de volle testreeks, daarna GitHub.
-- Testreeks 578 van 579 groen (-j 2); de ene rode was een vergeten versiebestand bij het ARTEMIS-script, hersteld en los groen.
+- **Havenschat (678/160), drie op een rij met een eigen thema:** zes zelf getekende stukken uit de haven (vis, anker, schelp, zeester,
+  boei, roer), netten, vuurtorens, draaikolken, ijs en borden met gaten; twintig levels in vier gebieden. Reclame alleen tussen de levels.
+  Gaat mee met de volgende uitrol van de server.
+- Testreeks 580 van 580 groen (-j 2).
 
 ## Nieuw, 2 december (nacht): JARVIS 114 stond niet op het rek -- gevonden en hersteld (678/156)
 
