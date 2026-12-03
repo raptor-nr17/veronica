@@ -10969,8 +10969,11 @@ if v(t) <= -15 and t.get('i') != 15: regel = 'trend-voorzichtig'
 elif v(g) <= -10 and g.get('i') != 200: regel = 'grid-voorzichtig'
 elif v(t) > -5 and t.get('i') == 15: regel = 'trend-normaal'
 elif v(g) > -3 and g.get('i') == 200: regel = 'grid-normaal'
-f = 'trading bot: %s, val vanaf de top %s%%, volatiliteitsdoel %s%% | grid: %s, val %s%%, trendfilter SMA%s | range-grid: %s, val %s%%' % (
-    'aan' if t.get('aan') else ('noodrem' if t.get('nood') else 'uit'), v(t), t.get('i'), 'aan' if g.get('aan') else ('noodrem' if g.get('nood') else 'uit'), v(g), g.get('i'),
+# 678/182: zeg per bot in welke STAND hij nu staat; zonder dat koos het brein "terug naar normaal" voor een bot die al normaal stond (0% eens)
+ts = 'staat nu op VOORZICHTIG' if t.get('i') == 15 else 'staat nu op NORMAAL'
+gs = 'staat nu op VOORZICHTIG' if g.get('i') == 200 else 'staat nu op NORMAAL'
+f = 'trading bot: %s, val vanaf de top %s%%, volatiliteitsdoel %s%% (%s) | grid: %s, val %s%%, trendfilter SMA%s (%s) | range-grid: %s, val %s%%' % (
+    'aan' if t.get('aan') else ('noodrem' if t.get('nood') else 'uit'), v(t), t.get('i'), ts, 'aan' if g.get('aan') else ('noodrem' if g.get('nood') else 'uit'), v(g), g.get('i'), gs,
     'aan' if r.get('aan') else ('noodrem' if r.get('nood') else 'uit'), v(r))
 print('%s\t%s' % (regel, f))
 PY
@@ -11002,7 +11005,8 @@ Kies de kandidaat met de beste verhouding tussen breedte en aantal lijnen: breed
 Stand: $(printf '%s' "$r" | cut -f2 | tr '|' '\n')
 
 niets = laten zoals het is; trend-voorzichtig = de trading bot neemt minder risico; trend-normaal = weer het normale risico; grid-voorzichtig = de grid handelt alleen in een sterkere opgaande markt; grid-normaal = weer normaal.
-Wees voorzichtig na een grote val, en ga pas terug naar normaal als het verlies grotendeels is goedgemaakt." "niets trend-voorzichtig trend-normaal grid-voorzichtig grid-normaal" "$soort")"
+Regels: de trading bot naar voorzichtig pas bij een val van 15% of meer, en terug naar normaal pas als de val kleiner is dan 5%. De grid naar voorzichtig pas bij een val van 10% of meer, en terug naar normaal pas als de val kleiner is dan 3%.
+Een knop voor een stand waar de bot al in staat doet niets: kies dan niets. Is er niets te doen, kies niets." "niets trend-voorzichtig trend-normaal grid-voorzichtig grid-normaal" "$soort")"
   k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
   doe="$soort"; [ "$over" = ja ] && [ "$k" != geen-antwoord ] && doe="$k"
   [ "$doe" = niets ] && return 0
@@ -11121,7 +11125,7 @@ bieb_chat_rol() {   # 678/180: welke rol de zin MAAKT. De bibliothecaris draait 
 }
 bieb_zin() {   # stdin: {bron, tekst}, $1 onderwerp -> EEN korte feitzin van een pratend model op het rek (leeg = geen antwoord)
   local rol="${BIEB_ROL:-}"; [ -n "$rol" ] || rol="$(bieb_chat_rol)" || return 1
-  P="$(ov_poort "$rol")" O="$1" python3 -I -c '
+  P="$(ov_poort "$rol")" O="$1" FOUT_F="${BIEB_ZIN_FOUT_F:-}" python3 -I -c '
 import os, sys, json, re, urllib.request
 E = os.environ; j = json.load(sys.stdin)
 v = ("Schrijf EEN korte zin in het Nederlands (hoogstens 25 woorden) over: %s.\nGebruik ALLEEN wat in deze tekst staat; voeg niets toe, geen naam en geen getal dat er niet in staat.\nTEKST:\n%s\n\nAntwoord alleen met de zin." % (E["O"][:120], j["tekst"]))
@@ -11129,9 +11133,17 @@ o = {"messages": [{"role": "user", "content": v}], "max_tokens": 80, "temperatur
 try:
     r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request("http://127.0.0.1:%s/v1/chat/completions" % E["P"], data=json.dumps(o).encode(), headers={"Content-Type": "application/json"}), timeout=150)
     t = re.sub(r"(?s)<think>.*?</think>", "", json.loads(r.read(500000))["choices"][0]["message"].get("content") or "")
-except Exception: raise SystemExit(1)
+except Exception as e:
+    # 678/182: de reden vastleggen (een vaste zin, nooit de tekst) zodat het verslag zegt WAAROM er geen zin kwam
+    f = E.get("FOUT_F")
+    if f: open(f, "w").write("time-out" if "timed out" in str(e) or "timeout" in type(e).__name__.lower() else "geen verbinding of fout van het model")
+    raise SystemExit(1)
 t = re.sub(r"\s+", " ", t).strip().strip("\"").strip()
-if 20 <= len(t) <= 240 and "\n" not in t: print(t)' 2>/dev/null
+t = re.sub(r"^(zin|antwoord)\s*:\s*", "", t, flags=re.I).strip("\"").strip()
+if len(t) > 240:   # 678/182: een te lange uitleg = de eerste zin, als die op zich bruikbaar is
+    m = re.match(r"(.{20,240}?[.!?])(\s|$)", t); t = m.group(1) if m else t
+if 20 <= len(t) <= 240: print(t)
+elif E.get("FOUT_F"): open(E["FOUT_F"], "w").write("te kort" if len(t) < 20 else "te lang")' 2>/dev/null
 }
 bieb_tik() {   # EEN onderwerp per keer (lt_tik roept dit hoogstens elk half uur); 1 = niets te doen
   [ -s "$BIEB_ONDERWERP_F" ] || return 1
@@ -11161,11 +11173,17 @@ for r in open(sys.argv[1]):
   fi
   printf '%s\t%s\n' "$(date +%s)" "zoeken lukt" >"$REK_MAP/bieb-uitslag"
   if [ -n "$gevonden" ]; then
+    local BIEB_ZIN_FOUT_F="$REK_MAP/bieb-zin-fout"; : >"$BIEB_ZIN_FOUT_F"
     zin="$(printf '%s' "$gevonden" | bieb_zin "$o")"
+    if [ -z "$zin" ]; then   # 678/182: de andere pratende rol nog een keer (de eerste kan bezig zijn: een vak, -np 1)
+      local ander; for ander in verdeler controle; do
+        [ "$ander" != "$BIEB_ROL" ] && ov_gezond "$ander" >/dev/null 2>&1 && { zin="$(printf '%s' "$gevonden" | BIEB_ROL="$ander" bieb_zin "$o")"; break; }
+      done
+    fi
     if [ -n "$zin" ]; then regel="$(printf '%s' "$gevonden" | Z="$zin" python3 -I -c 'import os,sys,json; j=json.load(sys.stdin); print(json.dumps({"bron": j["tekst"], "versie": os.environ["Z"]}))' | keur_regel 1)"; else regel=""; fi
   fi
   id="$(printf '%s' "$o" | sha256sum | cut -c1-8)"
-  BIEB_F="$BIEB_F" ID="$id" O="$o" Z="${zin:-}" G="${gevonden:-}" R="${regel:-}" python3 -I -c '
+  BIEB_F="$BIEB_F" ID="$id" O="$o" Z="${zin:-}" G="${gevonden:-}" R="${regel:-}" FOUT="$(head -c 40 "$REK_MAP/bieb-zin-fout" 2>/dev/null)" python3 -I -c '
 import os, json, time
 E = os.environ; F = E["BIEB_F"]
 try: st = json.load(open(F))
@@ -11175,7 +11193,7 @@ if not E["G"]: uit = "niets gevonden"
 elif not E["Z"]: uit = "geen zin van het model"
 elif E["R"] != "ja": uit = "afgekeurd: een naam of getal staat niet in de bron"
 else: uit = "voorstel"
-st[E["ID"]] = {"onderwerp": E["O"], "t": int(time.time()), "pogingen": int((st.get(E["ID"]) or {}).get("pogingen") or 0) + 1, "uitkomst": uit, "zin": E["Z"] if uit == "voorstel" else "", "bron": g.get("bron", "") if uit == "voorstel" else "", "bevestigd": None}
+st[E["ID"]] = {"onderwerp": E["O"], "t": int(time.time()), "pogingen": int((st.get(E["ID"]) or {}).get("pogingen") or 0) + 1, "uitkomst": uit, "zin": E["Z"] if uit == "voorstel" else "", "bron": g.get("bron", "") if uit == "voorstel" else "", "bevestigd": None, "fout": E.get("FOUT", "")[:40] if uit == "geen zin van het model" else ""}
 json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)' 2>/dev/null
   logregel "Bibliotheek: onderwerp $id verwerkt."
   return 0
@@ -14084,6 +14102,8 @@ try:   # 678/147: de bibliotheek: alleen aantallen, nooit een onderwerp, zin of 
     if _bv:
         _uk = [v.get('uitkomst') for v in _bv.values()]
         uit.append('- bibliotheek vullen: %d onderwerpen gezocht, %d voorstellen (%d wachten op een mens, %d goedgekeurd), %d afgekeurd door de code, %d niets gevonden, %d zonder zin van het model' % (len(_bv), _uk.count('voorstel'), sum(1 for v in _bv.values() if v.get('uitkomst') == 'voorstel' and v.get('bevestigd') is None), sum(1 for v in _bv.values() if v.get('bevestigd') is True), sum(1 for u in _uk if str(u).startswith('afgekeurd')), _uk.count('niets gevonden'), _uk.count('geen zin van het model') + _uk.count('geen zin van de bibliothecaris')))
+        _fr = [str(v.get('fout') or '') for v in _bv.values() if v.get('uitkomst') == 'geen zin van het model' and v.get('fout') in ('time-out', 'te kort', 'te lang', 'geen verbinding of fout van het model')]
+        if _fr: uit.append('- bibliotheek, waarom geen zin (678/182): ' + ', '.join('%d %s' % (_fr.count(x), x) for x in sorted(set(_fr))))
     try:   # 678/161: of het zoeken zelf lukt (een vaste zin)
         _bu = open(os.path.join(REK, 'bieb-uitslag')).read().strip().split('\t')
         uit.append('- bibliotheek, zoeken (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_bu[0]))), schoon(_bu[1])[:120] if len(_bu) > 1 else '?'))
