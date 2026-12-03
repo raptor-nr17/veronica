@@ -7443,7 +7443,7 @@ for base in bases:
         t = (d.get('t', 0) / 1000.0) if d.get('t') else float(m.get('time') or 0)
         if t and (nu - t) > venster:
             continue
-        if os.environ.get('REK_F8') or os.environ.get('REK_F8_IPS') or os.environ.get('REK_TRADER'):   # 678/102: de hele hartslag bewaren (F8-poort en F8-adressen; 678/142 de papierhandel)
+        if os.environ.get('REK_F8') or os.environ.get('REK_F8_IPS') or os.environ.get('REK_TRADER') or os.environ.get('REK_TRADER_KAN'):   # 678/102: de hele hartslag bewaren (F8-poort en F8-adressen; 678/142 de papierhandel)
             if (i not in VOL) or (t > VOL[i][0]): VOL[i] = (t, d)
         ips = [a for a in (d.get('adressen') or []) if isinstance(a, str) and IPRE.match(a)]
         # #8: het Tailscale-adres (100.64-100.127) als EERSTE route, boven de wifi-adressen -- rek_verbind_lijst probeert de IP's
@@ -7462,6 +7462,12 @@ for base in bases:
         prev = best.get(i)
         if (prev is None) or (t > prev[0]):
             best[i] = (t, ips, poort, naam)
+if os.environ.get('REK_TRADER_KAN'):
+    # 678/181: per telefoon of JARVIS de bots kan dragen, uit zijn EIGEN hartslag: <id> <ok|uit|dagelijks> -- JARVIS neemt de roep 'trader'
+    # over /jarvis/roep altijd aan (HTTP 200), maar legt hem stil neer als hij uit staat (noodstop) of de dagelijkse telefoon is.
+    for i, (t, h) in VOL.items():
+        print('%s %s' % (i, 'dagelijks' if h.get('dagelijks') is True else ('uit' if h.get('pauze') else 'ok')))
+    sys.exit(0)
 if os.environ.get('REK_TRADER'):
     # 678/142: DE PAPIERHANDEL. De nieuwste hartslag met een trader-blok, nooit die van de dagelijkse telefoon (de F8). Alleen getallen.
     beste = None
@@ -10903,8 +10909,10 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     [ "$s" = "$oud" ] && continue
     grep -qxF "$s" "$TRADER_PLEK_F.mis" 2>/dev/null && continue   # 678/180: daar zwegen de bots al eens; eerst de andere proberen
     n=$((n + 1))
+    local kan; kan="$(trader_kan "$s")"   # 678/181: eerst kijken of JARVIS daar AAN staat; de roep zelf zegt dat niet
+    if [ "$kan" != ok ]; then reden="$kan"; continue; fi
     TRADER_REDEN=""; trader_roep "$s" '{"soort":"trader","plek":true,"van":"veronica"}' || { reden="${TRADER_REDEN:-JARVIS nam hem niet aan}"; continue; }
-    if [ -n "$stil" ]; then trader_uitslag "de bots stonden op een rektelefoon die $stil geen stand stuurde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere"
+    if [ -n "$stil" ]; then trader_uitslag "de bots stonden op een rektelefoon die $stil niets van de bots meldde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere"
     else trader_uitslag "de bots staan op een rektelefoon (neergezet)"; fi
     [ -n "$oud" ] && printf '%s\n' "$oud" >>"$TRADER_PLEK_F.oud"
     printf '%s\n' "$s" >"$TRADER_PLEK_F"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.sinds"
@@ -10914,10 +10922,22 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     return 0
   done
   if [ "$n" = 0 ] && [ -s "$TRADER_PLEK_F.mis" ]; then   # 678/180: alle andere zwegen ook al eens: de lijst leeg, de volgende ronde opnieuw
-    rm -f "${TRADER_PLEK_F:?}.mis"; trader_uitslag "de bots staan op een rektelefoon die ${stil:-lang} geen stand stuurt, en er is nu geen andere die ze aanneemt; later opnieuw"
+    rm -f "${TRADER_PLEK_F:?}.mis"; trader_uitslag "de bots staan op een rektelefoon die ${stil:-lang} niets van de bots meldt, en er is nu geen andere die ze aanneemt; later opnieuw"
   elif [ "$n" = 0 ]; then trader_uitslag "geen rektelefoon in adb om de bots op te zetten (de F8 telt niet mee)"
   else trader_uitslag "$n rektelefoon(s) geprobeerd, geen nam de bots aan: $reden"; fi
   return 0
+}
+trader_kan() {   # 678/181: $1 serie -> "ok", of de reden waarom JARVIS daar de bots niet draagt (uit zijn eigen verse hartslag)
+  local id regel
+  id="$(toestel_id_jarvis "$1" 2>/dev/null)"
+  [ -n "$id" ] || { printf 'JARVIS antwoordt daar niet (geen toestel-id)'; return 0; }
+  regel="$(REK_TRADER_KAN=1 REK_VENSTER="${TRADER_VENSTER:-3600}" rek_lijst_rauw 2>/dev/null | awk -v i="$id" '$1==i{print $2; exit}')"
+  case "$regel" in
+    ok) printf 'ok' ;;
+    uit) printf 'JARVIS staat daar uit (noodstop); dat zet alleen de eigenaar weer aan' ;;
+    dagelijks) printf 'dat is de dagelijkse telefoon' ;;
+    *) printf 'geen verse hartslag van JARVIS daar' ;;
+  esac
 }
 trader_stil() {   # 678/180: $1 nu -> "<n> uur" als de plek al TRADER_STIL_S geen stand van de bots stuurde (leeg = in orde)
   local sinds t laatst
