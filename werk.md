@@ -1,11 +1,22 @@
 # Wat Claude nu doet
 
-Bijgewerkt 03-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 587 van 587 groen (3 december, nacht).
+Testreeks: 588 van 588 groen (4 december).
 
-## Nieuw, 3 december (nacht): Vrouwezand, een open wereld (678/185)
+## Nieuw, 4 december: de wereld legt zichzelf uit, een visbedrijf, en het brein blijft bereikbaar (678/186, 678/187)
+
+- De open wereld: een hand laat zien dat je sleept om te lopen en wijst naar de gele knop; gele stippen lopen langs de weg naar het doel.
+  Bijna geen tekst meer, grote knoppen.
+- Het bedrijf: je begint met een hengel aan de kade (uitgooien, wachten op beet, ophalen), verkoopt je vis, koopt hengels erbij, neemt
+  vissers aan, koopt boten en bouwt elke boot op met eigen hengels en vissers. Een proefspeler speelt alle achttien opdrachten uit.
+- Het brein haperde ("geen doorsturing op deze computer"). Oorzaak: drie hulpopdrachten gebruikten de poort van een rol en haalden zo de
+  doorsturing weg. Ze hebben nu eigen poorten. Daarbij kijkt de console elke vijf seconden of de doorsturing er staat en zet hem terug.
+  Nagebootst getest; of het op het rek wegblijft moet status.md laten zien.
+- Op Pages (4 december).
+
+## Eerder, 3 december (nacht): Vrouwezand, een open wereld (678/185)
 
 - Geen losse spellen meer maar een wereld: je loopt door het dorp, vaart met je boot, vist, verkoopt op de afslag, bouwt een vloot,
   zoekt kisten (met de puzzel van de schatkamer), herstelt de dijk na een storm en volgt een verhaal van veertien opdrachten.
