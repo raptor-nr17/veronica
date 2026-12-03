@@ -5,6 +5,14 @@ zodra het schrijftoken in de console staat).
 
 Testreeks: 585 van 585 groen (3 december).
 
+## Nieuw, 3 december (middag): bots alleen waar JARVIS echt aan staat (678/181)
+
+- Een telefoon neemt een opdracht altijd aan, ook als JARVIS daar uit staat (noodstop) of als het de dagelijkse telefoon is. Dan doet hij er
+  alleen niets mee. ARTEMIS kijkt nu eerst in de eigen hartslag van die telefoon en zet de bots alleen neer waar JARVIS echt draait.
+- Kan het nergens, dan staat de reden in het verslag. Staat JARVIS overal uit, dan kan alleen de eigenaar hem weer aanzetten; ARTEMIS doet dat nooit.
+- Bibliotheek: de eerste voorstellen staan klaar en wachten op een "ja" van de eigenaar.
+- Op Pages (3 december, middag).
+
 ## Nieuw, 3 december: papierhandel en bibliotheek (678/180)
 
 - **Papierhandel:** de bots bleven op een rektelefoon staan die wel zichtbaar was maar geen stand stuurde (op slot na een herstart, of JARVIS
