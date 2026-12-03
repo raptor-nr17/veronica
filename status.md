@@ -1,11 +1,11 @@
 # Stand van het rek
 
-Gemaakt 03-12-2026 14:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 03-12-2026 14:33 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
 - controle: ja
-- verdeler: ja
+- verdeler: nee
 - bibliothecaris: ja
 - reserve-bibliothecaris: nee
 
@@ -36,8 +36,8 @@ Gemaakt 03-12-2026 14:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 03-12 06:16 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.70 tok/s (middelste van 3, spreiding 0.14) | eerste woord 83.9 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 16.12; klok grote kern 
 - 03-12 12:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.9 tok/s (1495 tokens) | schrijven 4.71 tok/s (middelste van 3, spreiding 0.09) | eerste woord 83.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.78; klok grote kern 
-- opwarmen: 03-12 14:18 | 397 tokens gelezen in 16.5 s (bewaard in 0.1 s)
 - opwarmen: 03-12 14:24 | 1 tokens gelezen in 0.2 s
+- opwarmen: 03-12 14:30 | 397 tokens gelezen in 16.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -70,14 +70,17 @@ Gemaakt 03-12-2026 14:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek, zoeken (03-12 14:18): zoeken lukt
 
 ## Papierhandel (nepgeld, geen echte orders)
-- nog geen stand van de bots in een hartslag (de bots zitten in JARVIS vanaf code 113)
-- neerzetten (03-12 14:17): de bots stonden op een rektelefoon die 2 uur geen een telefoon stuurde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere
-- stand volgens het brein: probleem -- JARVIS antwoordt niet op meerdere telefoons en rol brein, en een telefoon is weg. (vaste regel: probleem)
+- stand gemeten: 03-12 14:29
+- trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
+- gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
+- range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
+- stand volgens het brein: probleem -- telefoon adb:<toestel> is weg (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 14:21
-- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 03-12 14:30
+- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 03-12 10:27:43 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 03-12 10:27:49 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
