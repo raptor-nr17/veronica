@@ -1925,6 +1925,35 @@ def slaapwacht():
         if gat:
             try: threading.Thread(target=na_slaap_doen, args=(gat,), daemon=True).start()
             except Exception: pass
+# 678/186: DE POORTWACHT. Elke vijf seconden: luistert er op de poort van elke rol nog iemand? (Alleen een verbinding openen en weer sluiten.)
+# Geweigerd = de doorsturing is weg (een andere adb-opdracht haalde hem weg, of de draadloze verbinding viel even uit): meteen terugzetten.
+# Zo is een rol hoogstens een paar seconden onbereikbaar in plaats van tot de volgende ronde van de waakhond.
+POORTWACHT = [('brein', BREIN_LOK), ('controle', 18095), ('verdeler', 18096), ('bibliothecaris', 18097)]
+POORTWACHT_S = float(os.environ.get('POORTWACHT_S', '5'))
+def poort_luistert(poort):
+    k = socket.socket(socket.AF_INET, socket.SOCK_STREAM); k.settimeout(1.5)
+    try:
+        k.connect(('127.0.0.1', poort)); return True
+    except ConnectionRefusedError:
+        return False
+    except Exception:
+        return True   # traag of iets anders: geen bewijs dat de doorsturing weg is
+    finally:
+        try: k.close()
+        except Exception: pass
+POORTWACHT_RUST = {}   # een rol waar terugzetten niet hielp (de telefoon is echt weg) pas na een halve minuut opnieuw
+def poortwacht_ronde():
+    terug = []; nu = time.time()
+    for rol, poort in POORTWACHT:
+        if poort_luistert(poort) or POORTWACHT_RUST.get(rol, 0) > nu: continue
+        doe_args(['poort-herstel', rol], 30); terug.append(rol)
+        if not poort_luistert(poort): POORTWACHT_RUST[rol] = nu + 30
+    return terug
+def poortwacht():
+    while True:
+        try: poortwacht_ronde()
+        except Exception: pass
+        time.sleep(POORTWACHT_S)
 def lus():
     # elke minuut: nieuwe telefoons zoeken; en ARTEMIS aanhouden als de gewenste stand "aan" is.
     # 583: NIET meer blind 'start' aanroepen (dat startte ARTEMIS elke minuut opnieuw, en ARTEMIS opende elke keer een
@@ -1935,6 +1964,7 @@ def lus():
     global RONDE
     if os.path.exists(os.path.join(REK, 'na-update')):
         threading.Thread(target=doe, args=('na-update',), daemon=True).start()   # 678: een vanzelf geladen nieuwe versie afmaken
+    threading.Thread(target=poortwacht, daemon=True).start()   # 678/186
     while True:
         try:
             waak_zorg()   # 678: de bewaker van de console in leven houden (die houdt op zijn beurt de console in leven)
@@ -9741,7 +9771,7 @@ brein_stand() {   # $1 klaar|uit|fout, $2 zin, $3 serienummer, $4 modelnaam, $5 
 # rij-code is de sleutel). Hij onthoudt de rol: na een herstart, een wifi-wissel of een stroomstoring komt hij vanzelf terug. ARTEMIS praat
 # met die rol via een kleine BRUG op de eigen poort van de rol (127.0.0.1) naar het vaste Tailscale-adres van de telefoon:8081 -- geen
 # adb-doorsturing meer. adb blijft voor de eerste installatie en als terugval voor een oude JARVIS. Nooit de F8.
-ROL_JARVIS_CODE="${ROL_JARVIS_CODE:-112}"; ROL_WEB_POORT="${ROL_WEB_POORT:-8080}"; ROL_MOTOR_POORT="${ROL_MOTOR_POORT:-8081}"; ROL_ADB_POORT="${ROL_ADB_POORT:-18098}"
+ROL_JARVIS_CODE="${ROL_JARVIS_CODE:-112}"; ROL_WEB_POORT="${ROL_WEB_POORT:-8080}"; ROL_MOTOR_POORT="${ROL_MOTOR_POORT:-8081}"; ROL_ADB_POORT="${ROL_ADB_POORT:-18087}"   # 678/186: was 18098 = de poort van de reserve-bibliothecaris
 rol_jarvis_kan() {   # $1 serie: draait hier een JARVIS die zelf een rol kan dragen?
   local c; c="$(jarvis_apk_code "$1" 2>/dev/null | tr -cd '0-9')"
   [ -n "$c" ] && [ "$c" -ge "$ROL_JARVIS_CODE" ] || return 1
@@ -10318,9 +10348,33 @@ except Exception: print(0)' 2>/dev/null)"
   rm -rf "$REK_MAP/brein.lock"
 }
 brein_doorsturing() {
+  # 678/186: draagt JARVIS de rol, dan is de weg de brug (geen adb-doorsturing: die zou de poort van de brug afpakken)
+  if [ -s "$REK_MAP/brein-jarvis" ]; then rol_brug_zorg && echo OK; return 0; fi
   local s; s="$(brein_nu)"
   [ -n "$s" ] && ! is_f8 "$s" || return 0
-  "$ADB" -s "$s" forward tcp:"$BREIN_POORT_LOK" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1 && echo OK
+  if "$ADB" -s "$s" forward tcp:"$BREIN_POORT_LOK" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1; then echo OK; return 0; fi
+  # de verbinding met de telefoon zelf viel weg (draadloos): een keer opnieuw verbinden en nog een poging
+  case "$s" in *:*) timeout 8 "$ADB" connect "$s" >/dev/null 2>&1 || true
+    "$ADB" -s "$s" forward tcp:"$BREIN_POORT_LOK" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1 && echo OK ;; esac
+  return 0
+}
+# 678/186: DE POORTWACHT. De console kijkt elke vijf seconden of er op de poort van elke rol nog iemand luistert (alleen een verbinding openen,
+# geen vraag). Luistert er niemand, dan roept hij dit aan: de doorsturing terug, en een regel in het logboek (hoogstens eens per tien minuten
+# per rol, met een teller) zodat te zien is hoe vaak het gebeurt. Een rol die uit hoort te staan (Stoppen) blijft met rust.
+poort_herstel() {
+  [ -f "$BREIN_AAN_F" ] || [ -s "$REK_MAP/brein-jarvis" ] || return 0
+  ov_gepauzeerd && return 0
+  local u n t nu; u="$(brein_doorsturing 2>/dev/null)"
+  [ "$u" = OK ] || return 0
+  n=0; t=0; nu="$(date +%s)"; [ -s "$REK_MAP/poort-herstel" ] && read -r n t <"$REK_MAP/poort-herstel"
+  n="${n:-0}"; t="${t:-0}"
+  case "$n" in ''|*[!0-9]*) n=0 ;; esac; case "$t" in ''|*[!0-9]*) t=0 ;; esac
+  n=$((n + 1))
+  if [ $((nu - t)) -ge 600 ]; then
+    logregel "${BREIN_LABEL:-Brein}: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet ($n keer sinds de vorige melding)."
+    printf '0 %s\n' "$nu" >"$REK_MAP/poort-herstel"
+  else printf '%s %s\n' "$n" "$t" >"$REK_MAP/poort-herstel"; fi
+  echo OK
 }
 brein_stop() {
   local s; s="$(brein_nu)"
@@ -10857,7 +10911,7 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
 # range-kandidaat van de CODE de range-grid neemt, en (2) of de trading bot en de grid voorzichtiger of weer normaal moeten (bijstellen
 # binnen de vaste lijst van de kern). Naast elk antwoord de vaste regel (lt_vraag). Geen order, geen sleutel; de noodrem zit in de kern en
 # alleen de eigenaar heft hem op. Nooit de F8. Uit-knop van de eigenaar: het bestand trader-uit.
-TRADER_PLEK_F="$REK_MAP/trader-plek"; TRADER_F="$REK_MAP/trader.json"; TRADER_POORT="${TRADER_POORT:-18096}"
+TRADER_PLEK_F="$REK_MAP/trader-plek"; TRADER_F="$REK_MAP/trader.json"; TRADER_POORT="${TRADER_POORT:-18088}"   # 678/186: was 18096 = de poort van de verdeler
 trader_roep() {   # $1 serienummer, $2 json-body -> 0 als JARVIS hem aannam
   # 678/161: eerst rechtstreeks over Tailscale (zoals de rollen sinds 678/143), dan de adb-doorsturing. Op 2 december draaiden alle vier
   # rektelefoons JARVIS 114, maar kwam er geen stand van de bots: de plek ging alleen via adb, en het rek hangt sinds 678/143 niet meer aan adb.
@@ -13559,6 +13613,8 @@ ov_gezond() {
     x=0; h="$(curl -sS -m 8 -w '\n%{http_code}' "http://127.0.0.1:$p/health" 2>/dev/null)" || { x=$?; h=""; }
     c="${h##*$'\n'}"; [ "$c" = "$h" ] && c=200   # zonder codregel (alleen in een test) telt het antwoord zelf
     case "${h%$'\n'*}" in *ok*) [ "$c" = 200 ] && { ov_weg "$1.health"; return 0; } ;; esac
+    # 678/186: niemand luistert op deze computer = de doorsturing is weg. Dat is geen zieke rol: eerst terugzetten, dan de tweede poging.
+    [ "$i" = 1 ] && [ "$x" = 7 ] && ov_poort_terug "$1"
   done
   # 678/142c: WELKE soort stilte (curl-afsluitcode): 7 = niemand luistert op deze computer (de doorsturing is weg), 52/56 = de doorsturing
   # staat, maar op de telefoon luistert niets meer (het model is gestopt), 28 = de telefoon antwoordt niet binnen 8 s (vastgelopen of traag)
@@ -13570,6 +13626,9 @@ ov_gezond() {
     esac >"$OVERNAME_MAP/$1.health" 2>/dev/null
   else printf 'antwoord zonder ok (http %s)\n' "$(printf '%s' "${h##*$'\n'}" | tr -cd '0-9')" >"$OVERNAME_MAP/$1.health" 2>/dev/null; fi
   return 1
+}
+ov_poort_terug() {
+  case "$1" in brein) poort_herstel ;; controle) als_controle poort_herstel ;; verdeler) als_verdeler poort_herstel ;; bibliothecaris) als_bibliothecaris poort_herstel ;; esac >/dev/null 2>&1 || true
 }
 ov_eigen() { local a="$OVERNAME_MAP/$1.actief"; if [ -s "$a" ]; then sed -n 1p "$a" | tr -d '\r\n '; else ov_lees "$(ov_map "$1")/brein-vast"; fi; }
 ov_nu_tel() { ov_lees "$(ov_map "$1")/brein-vast"; }   # wie de rol NU draagt (de eigen telefoon, of de waarnemer)
@@ -15396,7 +15455,11 @@ verhuis_tik() {
 #      527 CODE_OVERNEMEN; 638 alleenCode = geen rolwissel, geen motor). De code reist BINNEN de versleuteling (sleutel uit het geheime onderwerp).
 # De code komt nooit in een melding, het logboek of de uitvoer. Elke foute vraag telt bij JARVIS mee (na vijf gaat hij een minuut dicht): daarom
 # hoogstens eens per tien minuten per telefoon vragen, en na het sturen twee keer kijken (na drie kwartier en na anderhalve minuut).
-RIJCODE_POORT="${RIJCODE_POORT:-18093}"
+# 678/186 (3 dec, eigenaar: "het brein haperde weer om 21:36 en 22:22 -- geen doorsturing op deze computer"): deze poort was 18093, DEZELFDE als
+# de doorsturing van het brein. Elke rij-code-vraag haalde zo de doorsturing van het brein weg (forward --remove), zette de poort even naar JARVIS
+# en haalde hem weer weg: het brein was onbereikbaar tot de waakhond hem minuten later terugzette. Elke hulppoort heeft nu een eigen nummer
+# (zie HULP_POORTEN); een test eist dat geen hulppoort gelijk is aan de poort van een rol.
+RIJCODE_POORT="${RIJCODE_POORT:-18089}"
 # 678 (20 nov): de BREIN-telefoon laat JARVIS met opzet op de achtergrond (het geheugen is voor het brein). Koppelen via de kabel opende daar
 # telkens de JARVIS-pagina (482 MB) en het brein viel stil. Wat JARVIS nodig heeft (koppelen, de rij-code) slaat de brein-telefoon dus over.
 is_brein_tel() {   # een keer per proces uitgerekend (brein_nu kan even duren)
@@ -16086,6 +16149,7 @@ case "${1:-status}" in
   brein-waak) brein_waak ;;                        # intern (de console-lus): het brein in leven houden, zonder internet                      # 678 (15 nov): het brein (llama-server + Gemma 4 E2B) op de brein-telefoon
   brein-stop) brein_stop ;;
   brein-doorsturing) brein_doorsturing ;;
+  poort-herstel) case "${2:-}" in brein|controle|verdeler|bibliothecaris) ov_poort_terug "$2" ;; esac ;;   # 678/186: de poortwacht van de console
   kanaal-tik) kanaal_tik ;;                        # intern (de console-lus): een vraag van Claude Code naar het brein, het antwoord terug          # intern (de console): de adb-doorsturing naar het brein opnieuw
   brein-status) brein_status ;;
   spraak-test) jarvis_spraak_test ;;                # 678 (15 nov): de rondgang stem -> oor op de proeftelefoon (met de rij-code van Veronica)

@@ -23,18 +23,34 @@
   #hud .rij { display: flex; gap: 6px; flex-wrap: wrap; }
   #opdracht { pointer-events: auto; text-align: left; border: 1px solid rgba(242,182,50,.55); background: rgba(10,28,40,.78); border-radius: 12px;
     padding: 6px 10px; max-width: 300px; min-height: 48px; backdrop-filter: blur(4px); }
-  #opdracht b { display: block; color: #ffd76a; font-size: 15px; }
-  #opdracht span { font-size: 13px; opacity: .9; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #opdracht { display: flex; align-items: center; gap: 10px; min-height: 60px; }
+  #opdracht #opIk { font-size: 32px; line-height: 1; }
+  #opdracht b { display: block; color: #ffd76a; font-size: 20px; line-height: 1.15; }
+  #opdracht #opTekst { display: none; }
   #rechts { position: fixed; right: 0; top: 0; padding: 8px; padding-top: max(8px, env(safe-area-inset-top)); padding-right: max(8px, env(safe-area-inset-right));
     display: flex; gap: 6px; align-items: flex-start; }
   .ikoon { min-width: 48px; min-height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(10,28,40,.78); font-size: 22px; }
   #mini { width: 112px; height: 84px; border-radius: 12px; border: 2px solid rgba(255,255,255,.35); background: #0d2a3c; image-rendering: auto; cursor: pointer; display: block; }
-  #actie { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%;
+  #actie { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%;
     border: 4px solid rgba(255,255,255,.85); background: radial-gradient(circle at 35% 30%, #ffd772, #e09a16); color: var(--knoptekst); font-weight: 900;
-    font-size: 14px; line-height: 1.1; box-shadow: 0 6px 18px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; }
-  #actie .ik { font-size: 28px; line-height: 1; margin-bottom: 2px; }
+    font-size: 16px; line-height: 1.1; box-shadow: 0 6px 18px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; }
+  #actie .ik { font-size: 36px; line-height: 1; margin-bottom: 2px; }
   #actie.uit { background: radial-gradient(circle at 35% 30%, #8aa0ad, #4d6574); color: #e8eef2; border-color: rgba(255,255,255,.4); }
   #actie.rust { opacity: .55; }
+  #actie.beet { background: radial-gradient(circle at 35% 30%, #ff9a7a, #e23b2e); color: #fff; border-color: #fff; }
+  #actie.kan { animation: klop 1s ease-in-out infinite; }
+  /* de knop zelf blijft stil (anders is hij lastig te raken); alleen de gloed eromheen klopt */
+  @keyframes klop { 50% { box-shadow: 0 0 0 16px rgba(255,215,114,.45), 0 6px 18px rgba(0,0,0,.45); } }
+  /* de les: een hand die laat zien wat je doet, bijna zonder tekst */
+  #les { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  #les[hidden] { display: none; }
+  #lesHand { position: absolute; left: 0; top: 0; font-size: 64px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); will-change: transform; }
+  #lesSpoor { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 4px solid rgba(255,255,255,.8); }
+  #lesTekst { position: absolute; left: 50%; transform: translateX(-50%); bottom: 34%; background: rgba(8,22,32,.9); border: 2px solid #ffd34d; color: #fff;
+    border-radius: 16px; padding: 10px 20px; font-size: 24px; font-weight: 800; white-space: nowrap; }
+  .hoe { display: flex; align-items: center; gap: 14px; text-align: left; font-size: 20px; font-weight: 700; padding: 8px 4px; }
+  .hoe i { font-style: normal; font-size: 40px; width: 56px; text-align: center; flex: none; }
+  #welkomStart { min-height: 68px; font-size: 24px; }
   #meldingen { position: fixed; left: 50%; bottom: max(140px, calc(env(safe-area-inset-bottom) + 130px)); transform: translateX(-50%); display: flex; flex-direction: column;
     gap: 6px; align-items: center; pointer-events: none; width: min(64vw, 420px); }
   .melding { background: rgba(8,22,32,.88); border-radius: 12px; padding: 8px 14px; font-weight: 700; text-align: center; animation: in .25s ease-out; border: 1px solid rgba(255,255,255,.12); }
@@ -54,9 +70,13 @@
   .klein { font-size: 14px; opacity: .85; }
   .regel { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
   .regel:last-child { border-bottom: 0; }
-  .regel .naam { flex: 1; }
-  .regel .naam b { display: block; }
-  .regel button { min-width: 104px; min-height: 48px; border: 0; border-radius: 10px; background: var(--knop); color: var(--knoptekst); font-weight: 800; }
+  .regel .naam { flex: 1; font-size: 15px; }
+  .regel .rijIk { font-size: 30px; width: 40px; text-align: center; flex: none; }
+  .werfKop { margin: 16px 0 2px; font-size: 20px; color: #ffd76a; }
+  .geld { font-size: 22px; font-weight: 800; }
+  .bootNaam { font-weight: 800; margin: 12px 0 0; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.18); }
+  .regel .naam b { display: block; font-size: 18px; }
+  .regel button { min-width: 104px; min-height: 56px; font-size: 18px; border: 0; border-radius: 10px; background: var(--knop); color: var(--knoptekst); font-weight: 800; }
   .regel button:disabled { background: #50606b; color: #c8d0d5; }
   #welkom .kaart { text-align: center; max-width: 520px; }
   #welkom h1 { font-size: 40px; margin: 4px 0 0; letter-spacing: .5px; text-shadow: 0 3px 14px rgba(0,0,0,.5); }
@@ -88,7 +108,7 @@
     <span class="pil" id="kasPil" title="Opbrengst van je vloot in het koelhuis" hidden><i style="background:#2f7a3a">⚓</i><span id="kas">0</span></span>
     <span class="pil" title="Schatkisten"><i style="background:#8a5a2b">🗝</i><span id="kistTel">0/20</span></span>
   </div>
-  <button id="opdracht" type="button"><b id="opTitel"></b><span id="opTekst"></span></button>
+  <button id="opdracht" type="button"><span id="opIk" aria-hidden="true"></span><span><b id="opTitel"></b><span id="opTekst"></span></span></button>
 </div>
 <div id="rechts">
   <button id="menuKnop" class="ikoon" type="button" aria-label="Menu">☰</button>
@@ -96,18 +116,16 @@
 </div>
 <button id="actie" type="button" class="uit rust" aria-label="Doe iets"><span class="ik" id="actieIk">✋</span><span id="actieTekst">Kijk rond</span></button>
 <div id="meldingen" aria-live="polite"></div>
+<div id="les" hidden aria-hidden="true"><div id="lesSpoor"></div><div id="lesHand">👆</div><div id="lesTekst"></div></div>
 
 <div id="welkom" class="scherm">
   <div class="kaart">
     <h1>Vrouwezand</h1>
     <div class="onder">Een open wereld rond Stavoren</div>
-    <p>Je bent een jonge visser in Stavoren. Loop door het dorp, vaar het meer op, vis, bouw een vloot en zoek de oude schatkisten. En ergens op het Vrouwezand ligt de ring van het Vrouwtje.</p>
-    <div class="uitleg">
-      <div><b>Lopen en varen:</b> sleep met je duim over het scherm (of gebruik de pijltjes).</div>
-      <div><b>Doen:</b> de gele knop rechtsonder (of de spatiebalk).</div>
-      <div><b>Kaart:</b> tik rechtsboven op het kaartje.</div>
-    </div>
-    <p class="klein">Gratis, zonder reclame in het spel. Je voortgang blijft op dit toestel.</p>
+    <div class="hoe"><i>👆</i><span>Sleep om te lopen</span></div>
+    <div class="hoe"><i>🟡</i><span>Druk op de gele knop</span></div>
+    <div class="hoe"><i>➡️</i><span>Volg de gele pijl</span></div>
+    <p class="klein">Gratis, zonder reclame in het spel.</p>
     <button id="welkomStart" class="groot" type="button">Begin</button>
   </div>
 </div>
@@ -482,8 +500,9 @@
     g.fillStyle = kleur; g.fillRect(-0.05, -0.15, 0.06, 0.3);
     g.restore();
   }
+  var BOOTMAAT = { sloep: 0.75, kotter: 1, trawler: 1.3 };
   function tekenKotter(g, k, t, n) {
-    g.save(); g.translate(k.x, k.y);
+    g.save(); g.translate(k.x, k.y); g.scale(k.maat || 1, k.maat || 1);
     // kielzog
     if (!k.vist) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.05; for (var i = 1; i < 4; i++) { g.beginPath(); g.arc(-Math.cos(k.richting) * 0.5 * i, -Math.sin(k.richting) * 0.5 * i, 0.18 * i, 0, 7); g.globalAlpha = 0.5 / i; g.stroke(); } g.globalAlpha = 1; }
     g.rotate(k.richting);
@@ -518,6 +537,16 @@
     g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(x + (links ? -0.05 : 0.05), y - 0.66, 0.02, 0, 7); g.fill();
     g.fillStyle = '#e8b21f'; g.beginPath(); g.ellipse(x, y - 0.74, 0.2, 0.07, 0, 0, 7); g.fill();
     g.beginPath(); g.arc(x, y - 0.76, 0.12, Math.PI, 0); g.fill();
+  }
+  // een hengel: de stok, de lijn en de dobber. Bij beet duikt de dobber en staat er een groot uitroepteken boven.
+  function tekenHengel(g, x, y, wx, wy, t, beet) {
+    var tx = x + (wx - x) * 0.35, ty = y - 1.0, dob = beet ? 0.1 + Math.abs(Math.sin(t * 14)) * 0.08 : Math.sin(t * 2.4) * 0.04;
+    g.strokeStyle = '#6b4a2a'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(x + 0.12, y - 0.4); g.lineTo(tx, ty); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 0.025; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo((tx + wx) / 2, (ty + wy) / 2 + 0.25, wx, wy + dob); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,' + (beet ? 0.9 : 0.4) + ')'; g.lineWidth = 0.04; var rr = beet ? 0.25 + ((t * 2) % 1) * 0.5 : 0.22; g.beginPath(); g.ellipse(wx, wy, rr, rr * 0.55, 0, 0, 7); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(wx, wy + dob, 0.09, 0, 7); g.fill();
+    g.fillStyle = '#e23b2e'; g.beginPath(); g.arc(wx, wy + dob - 0.03, 0.09, Math.PI, 0); g.fill();
+    if (beet) { g.fillStyle = '#ffd34d'; g.strokeStyle = 'rgba(60,40,0,.85)'; g.lineWidth = 0.06; g.font = '900 0.9px system-ui, sans-serif'; g.textAlign = 'center'; g.strokeText('!', wx, wy - 0.45); g.fillText('!', wx, wy - 0.45); }
   }
   function tekenVisplek(g, pl, n, t) {
     var x = pl.x + 0.5, y = pl.y + 0.5, vol = s.voorraad[n] / K.PLEK_MAX;
@@ -599,9 +628,13 @@
     W.kisten.forEach(function (k) { if (k.x > x0 - 2 && k.x < x1 + 2 && k.y > y0 - 2 && k.y < y1 + 2) dingen.push({ y: k.y + 0.7, f: function (g, o, t) { tekenKist(g, o, !!s.kisten[o.id], t); }, o: k }); });
     W.bressen.forEach(function (b) { if (s.bressen[b.id] && b.x > x0 - 2 && b.x < x1 + 2 && b.y > y0 - 2 && b.y < y1 + 2) dingen.push({ y: b.y + 0.5, f: tekenBres, o: b }); });
     var beeld = K.poi(W, 'beeld'); dingen.push({ y: beeld.y + 0.3, f: function (g) { tekenBeeld(g, beeld.x + 0.5, beeld.y + 0.3); } });
-    for (var n = 0; n < s.kotters; n++) { var kp = K.kotterPositie(W, s, n, s.tijd); if (kp.x > x0 - 2 && kp.x < x1 + 2 && kp.y > y0 - 2 && kp.y < y1 + 3) dingen.push({ y: kp.y, f: (function (k, nn) { return function (g, o, t) { tekenKotter(g, k, t, nn); }; })(kp, n) }); }
+    for (var n = 0; n < s.boten.length; n++) { var kp = K.kotterPositie(W, s, n, s.tijd); kp.maat = BOOTMAAT[s.boten[n].soort] || 1; if (kp.x > x0 - 2 && kp.x < x1 + 2 && kp.y > y0 - 2 && kp.y < y1 + 3) dingen.push({ y: kp.y, f: (function (k, nn) { return function (g, o, t) { tekenKotter(g, k, t, nn); }; })(kp, n) }); }
     if (!s.speler.inBoot) dingen.push({ y: s.boot.y, f: function (g, o, t) { tekenJol(g, s.boot.x, s.boot.y, s.boot.richting, '#a8743e', false, t); } });
-    dingen.push({ y: s.speler.y + 0.01, f: function (g, o, t) { tekenSpeler(g, s.speler, t); } });
+    dingen.push({ y: s.speler.y + 0.01, f: function (g, o, t) { tekenSpeler(g, s.speler, t); if (hengel) tekenHengel(g, s.speler.x, s.speler.y, hengel.x, hengel.y, t, hengel.fase === 'beet'); } });
+    // je vissers staan aan de kade, elk met een hengel
+    var stg = K.steigers(W);
+    for (var vn = 0; vn < K.walBemand(s); vn++) { var sp = stg[(vn + 1) % stg.length]; if (!sp) break;
+      dingen.push({ y: sp.y + 0.5, f: (function (q, nr) { return function (g, o, t) { tekenSpeler(g, { x: q.x + 0.5, y: q.y + 0.5, richting: 0, loopt: 0, inBoot: false }, t); tekenHengel(g, q.x + 0.5, q.y + 0.5, q.wx + 0.5, q.wy + 0.5 + (q.wy < q.y ? -0.3 : 0.3), t + nr * 1.7, false); }; })(sp, vn) }); }
     dingen.sort(function (a, b) { return a.y - b.y; });
     dingen.forEach(function (d) { d.f(ctx, d.o, klok, nacht); });
     // vonkjes en spatten
@@ -619,7 +652,27 @@
     if (doel && doel.x > x0 && doel.x < x1 && doel.y > y0 && doel.y < y1) {
       var bob = Math.sin(klok * 4) * 0.12;
       ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = 'rgba(60,40,0,.8)'; ctx.lineWidth = 0.05;
-      ctx.beginPath(); ctx.moveTo(doel.x, doel.y - 1.0 + bob); ctx.lineTo(doel.x - 0.25, doel.y - 1.45 + bob); ctx.lineTo(doel.x + 0.25, doel.y - 1.45 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+      var puls = (klok * 1.2) % 1;
+      ctx.save(); ctx.strokeStyle = 'rgba(255,211,77,' + (1 - puls) + ')'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.ellipse(doel.x, doel.y, 0.4 + puls * 0.9, (0.4 + puls * 0.9) * 0.6, 0, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.beginPath(); ctx.moveTo(doel.x, doel.y - 0.9 + bob); ctx.lineTo(doel.x - 0.45, doel.y - 1.6 + bob); ctx.lineTo(doel.x - 0.16, doel.y - 1.6 + bob); ctx.lineTo(doel.x - 0.16, doel.y - 2.2 + bob);
+      ctx.lineTo(doel.x + 0.16, doel.y - 2.2 + bob); ctx.lineTo(doel.x + 0.16, doel.y - 1.6 + bob); ctx.lineTo(doel.x + 0.45, doel.y - 1.6 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // stippen vanaf jou in de richting van het doel: je ziet altijd welke kant je op moet
+    if (doel) {
+      var pad = wegNaar(doel), fase = (klok * 1.6) % 1;
+      if (pad && pad.length > 2) {
+        for (var si = 0; si < Math.min(pad.length - 1, 14); si++) {
+          var pa = pad[si], pb = pad[si + 1], px2 = pa.x + (pb.x - pa.x) * fase, py2 = pa.y + (pb.y - pa.y) * fase;
+          ctx.fillStyle = 'rgba(255,211,77,' + Math.max(0.25, 0.95 - si * 0.05) + ')'; ctx.strokeStyle = 'rgba(60,40,0,.55)'; ctx.lineWidth = 0.04;
+          ctx.beginPath(); ctx.arc(px2, py2, 0.15, 0, 7); ctx.fill(); ctx.stroke();
+        }
+      } else {
+        var sdx = doel.x - s.speler.x, sdy = doel.y - s.speler.y, sl = Math.sqrt(sdx * sdx + sdy * sdy);
+        if (sl > 2.5) for (var sj = 0; sj < 4; sj++) {
+          var sa = 1.1 + sj * 0.6 + ((klok * 0.9) % 0.6); if (sa > sl - 0.8) break;
+          ctx.fillStyle = 'rgba(255,211,77,' + (0.9 - sj * 0.18) + ')'; ctx.beginPath(); ctx.arc(s.speler.x + sdx / sl * sa, s.speler.y + sdy / sl * sa, 0.13, 0, 7); ctx.fill();
+        }
+      }
     }
     // mist over wat je nog niet zag (zacht, in lage resolutie)
     tekenMist(tx0, ty0, tx1, ty1);
@@ -675,7 +728,7 @@
     gat(s.speler.x, s.speler.y - 0.4, 4, 0.9);
     W.gebouwen.forEach(function (b) { if (b.soort !== 'molen' && b.soort !== 'baken') gat(b.x + b.w / 2, b.y + b.h - 0.2, 1.4 + b.w * 0.3, 0.7); });
     var toren = K.poi(W, 'vuurtoren'); gat(toren.x - 0.5, toren.y - 2.8, 2.2, 1);
-    for (var n = 0; n < s.kotters; n++) { var kp = K.kotterPositie(W, s, n, s.tijd); gat(kp.x, kp.y - 0.6, 1.2, 0.6); }
+    for (var n = 0; n < s.boten.length; n++) { var kp = K.kotterPositie(W, s, n, s.tijd); gat(kp.x, kp.y - 0.6, 1.2, 0.6); }
     // de lichtbundel van de vuurtoren
     var tp = wereldNaarScherm(toren.x - 0.5, toren.y - 2.8), hoek = klok * 0.9;
     lctx.fillStyle = 'rgba(0,0,0,.75)'; lctx.beginPath(); lctx.moveTo(tp.x * sc, tp.y * sc);
@@ -695,21 +748,43 @@
   function doelPunt() {
     var p = K.opdrachtPlek(W, s); if (!p) return null;
     if (p === s.boot) return { x: s.boot.x, y: s.boot.y };
+    // ligt het doel op het water en loop je nog, dan wijst de pijl eerst naar je jol
+    if (!s.speler.inBoot && isWater(Math.floor(p.x), Math.floor(p.y))) return { x: s.boot.x, y: s.boot.y };
     return { x: p.x + 0.5, y: p.y + 0.5 };
   }
+  // de weg naar het doel: over land als je loopt, over water als je vaart (niet dwars door de haven)
+  var weg = { klok: -9, sleutel: '', pad: null };
+  function wegNaar(doel) {
+    var boot = s.speler.inBoot, sl = Math.round(doel.x * 2) + ',' + Math.round(doel.y * 2) + ',' + boot;
+    if (weg.sleutel === sl && klok - weg.klok < 0.6) return weg.pad;
+    weg.sleutel = sl; weg.klok = klok; weg.pad = null;
+    var kan = boot ? K.kanVaren : K.kanLopen, sx = Math.floor(s.speler.x), sy = Math.floor(s.speler.y), r2 = boot ? 6.5 : 3;
+    var van = new Int32Array(B * H).fill(-1), rij = [sy * B + sx], kop = 0, eind = -1; van[rij[0]] = rij[0];
+    while (kop < rij.length) {
+      var c = rij[kop++], cx = c % B, cy = (c - cx) / B, ex = cx + 0.5 - doel.x, ey = cy + 0.5 - doel.y;
+      if (ex * ex + ey * ey < r2) { eind = c; break; }
+      for (var d = 0; d < 4; d++) { var nx = cx + (d === 0) - (d === 1), ny = cy + (d === 2) - (d === 3), n = ny * B + nx; if (nx < 0 || ny < 0 || nx >= B || ny >= H || van[n] >= 0 || !kan(W, nx, ny)) continue; van[n] = c; rij.push(n); }
+    }
+    if (eind < 0) return null;
+    var pad = []; for (var q = eind; q !== van[q]; q = van[q]) pad.push({ x: q % B + 0.5, y: Math.floor(q / B) + 0.5 });
+    pad.reverse(); weg.pad = pad; return pad;
+  }
+  // het punt waar je nu heen moet: een stukje verderop langs die weg
+  function richtPunt(doel) { var pad = wegNaar(doel); if (!pad || !pad.length) return doel; return pad.length > 7 ? pad[7] : doel; }
   function tekenPijl(doel) {
-    var dx = doel.x - cam.x, dy = doel.y - cam.y, a = Math.atan2(dy, dx);
-    var rx = VW / 2 - 46, ry = VH / 2 - 70, f = Math.min(rx / Math.max(0.01, Math.abs(Math.cos(a))), ry / Math.max(0.01, Math.abs(Math.sin(a))));
+    var rp = richtPunt(doel), binnen = Math.abs(rp.x - cam.x) < VW / TS / 2 - 1 && Math.abs(rp.y - cam.y) < VH / TS / 2 - 2;
+    var dx = (binnen ? rp.x - s.speler.x : rp.x - cam.x), dy = (binnen ? rp.y - s.speler.y : rp.y - cam.y), a = Math.atan2(dy, dx);
+    var rx = VW / 2 - 60, ry = VH / 2 - 96, f = Math.min(rx / Math.max(0.01, Math.abs(Math.cos(a))), ry / Math.max(0.01, Math.abs(Math.sin(a))));
     var px = VW / 2 + Math.cos(a) * f, py = VH / 2 + 10 + Math.sin(a) * f;
-    ctx.save(); ctx.translate(px * dpr, py * dpr); ctx.scale(dpr, dpr);
+    ctx.save(); ctx.translate(px * dpr, py * dpr); var kl = 1.45 + Math.sin(klok * 5) * 0.12; ctx.scale(dpr * kl, dpr * kl);
     ctx.fillStyle = 'rgba(10,28,40,.8)'; ctx.beginPath(); ctx.arc(0, 0, 24, 0, 7); ctx.fill();
     ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2; ctx.stroke();
     ctx.rotate(a); ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-6, -9); ctx.lineTo(-2, 0); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fill();
     ctx.restore();
-    var m = Math.round(Math.sqrt(dx * dx + dy * dy) * 10);
+    var m = Math.round(Math.sqrt((doel.x - s.speler.x) * (doel.x - s.speler.x) + (doel.y - s.speler.y) * (doel.y - s.speler.y)) * 10);
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; var tekst = m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : m + ' m';
-    var ty = py + (Math.sin(a) > 0.3 ? -32 : 40); ctx.strokeText(tekst, px, ty); ctx.fillStyle = '#ffe7a3'; ctx.fillText(tekst, px, ty); ctx.restore();
+    var ty = py + (Math.sin(a) > 0.3 ? -46 : 54); ctx.strokeText(tekst, px, ty); ctx.fillStyle = '#ffe7a3'; ctx.fillText(tekst, px, ty); ctx.restore();
   }
   function tekenNamen(x0, y0, x1, y1) {
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -796,16 +871,36 @@
   }
 
   // ---------- doen ----------
-  var ICOON = { vis: '🎣', uitstappen: '⚓', instappen: '⛵', kist: '🗝', bres: '🔨', vol: '🐟', leeg: '⏳', poi: '💬' };
+  var ICOON = { hengel: '🎣', vis: '🕸', uitstappen: '⚓', instappen: '⛵', kist: '🗝', bres: '🔨', vol: '🐟', leeg: '⏳', poi: '💬' };
   var huidigeActie = null, actieSleutel = '';
+  // 678/187: hengelen. Uitgooien, wachten tot de dobber duikt (beet), en dan ophalen. Te laat = de vis is weg; dat kost niets.
+  var hengel = null, BEET_S = 3;
+  function hengelTik(dt) {
+    if (!hengel) return;
+    if (open()) { hengel = null; actieSleutel = ''; return; }
+    if (Math.abs(s.speler.x - hengel.px) + Math.abs(s.speler.y - hengel.py) > 0.3) { hengel = null; actieSleutel = ''; return; }   // weglopen = inhalen
+    hengel.t -= dt;
+    if (hengel.t > 0) return;
+    if (hengel.fase === 'wacht') { hengel.fase = 'beet'; hengel.t = BEET_S; G.speel('klik'); actieSleutel = ''; }
+    else { effect('tekst', hengel.x, hengel.y - 0.3, { tekst: 'Weg…', l: 1.1, max: 1.1 }); hengel = null; actieSleutel = ''; }
+  }
   function werkActieBij() {
     var a = open() ? null : K.watHier(W, s);
-    var k = a ? a.soort + ':' + a.label + ':' + !!a.uit : '';
+    if (hengel && (!a || a.soort !== 'hengel')) hengel = null;
+    var k = a ? a.soort + ':' + a.label + ':' + !!a.uit + ':' + (hengel ? hengel.fase : '') : '';
     huidigeActie = a;
     if (k === actieSleutel) return;
     actieSleutel = k;
     var knop = $('actie');
-    knop.classList.toggle('uit', !a || !!a.uit); knop.classList.toggle('rust', !a);
+    knop.classList.toggle('beet', !!hengel && hengel.fase === 'beet');
+    if (hengel) {
+      var beet = hengel.fase === 'beet';
+      knop.classList.toggle('uit', !beet); knop.classList.remove('rust'); knop.classList.toggle('kan', beet);
+      $('actieIk').textContent = beet ? '🐟' : '⏳'; $('actieTekst').textContent = beet ? 'Haal op!' : 'Wacht…';
+      knop.setAttribute('aria-label', beet ? 'Beet! Haal op' : 'Wacht op beet');
+      return;
+    }
+    knop.classList.toggle('uit', !a || !!a.uit); knop.classList.toggle('rust', !a); knop.classList.toggle('kan', !!a && !a.uit);
     $('actieIk').textContent = a ? (ICOON[a.soort] || '✋') : (s.speler.inBoot ? '⛵' : '✋');
     $('actieTekst').textContent = a ? a.label : (s.speler.inBoot ? 'Vaar rond' : 'Kijk rond');
     knop.setAttribute('aria-label', a ? a.label : 'Hier is niets te doen');
@@ -814,8 +909,16 @@
   function doeActie() {
     if (open()) return;
     var a = K.watHier(W, s);
-    if (!a) { melding(s.speler.inBoot ? 'Vaar naar kringen in het water om te vissen, of naar de kant om aan wal te gaan.' : 'Hier is niets te doen. Loop naar een gebouw, een kist of je jol.'); return; }
+    if (!a) { melding('Volg de gele pijl'); return; }
     if (a.uit) { melding(a.tekst); G.speel('mis'); return; }
+    if (a.soort === 'hengel') {
+      if (!hengel) { var wp = K.werp(W, s); if (wp) { hengel = { fase: 'wacht', t: wp.wacht, x: wp.x, y: wp.y, px: s.speler.x, py: s.speler.y }; G.speel('plons'); effect('plons', wp.x, wp.y); } }
+      else if (hengel.fase === 'beet') {
+        var vg = K.haalOp(W, s); hengel = null;
+        if (vg) { G.speel('vangst'); effect('tekst', s.speler.x, s.speler.y - 0.9, { tekst: '+1 ' + K.VIS[vg.soort].naam, l: 1.4, max: 1.4 }); if (les.knop < 3) { les.knop++; bewaarLes(); } }
+      } else melding('Wacht…');
+      actieSleutel = ''; return;
+    }
     if (a.soort === 'vis') {
       var pl = W.plekken[a.plek], n = K.vissen(W, s);
       if (n > 0) { G.speel('net'); setTimeout(function () { G.speel('vangst'); }, 250); effect('plons', pl.x + 0.5, pl.y + 0.5); effect('tekst', s.speler.x, s.speler.y - 0.8, { tekst: '+' + n + ' ' + K.VIS[pl.soort].naam, l: 1.4, max: 1.4 }); }
@@ -824,6 +927,7 @@
     else if (a.soort === 'kist') openKist(a.kist);
     else if (a.soort === 'bres') { if (K.herstel(W, s, a.bres)) { G.speel('dijkwerker'); effect('tekst', s.speler.x, s.speler.y - 0.8, { tekst: 'Dijk hersteld! +15', l: 1.4, max: 1.4 }); } }
     else if (a.soort === 'poi') openPoi(a.poi);
+    if (les.knop < 3) { les.knop++; bewaarLes(); }
     actieSleutel = '';
   }
   $('actie').addEventListener('click', function () { doeActie(); });
@@ -843,14 +947,50 @@
 
   // ---------- de HUD ----------
   var hudSleutel = '';
+  var OP_IK = { havenmeester: '💬', hengel: '🎣', hengel2: '🎣', visser: '🧑', boot: '🚢', bemanning: '👥', jol: '⛵', vangst: '🕸', afslag: '💰', beeld: '🗿', kist: '🗝', kotter: '🚢', vuurtoren: '🔦', eiland: '🏝', dijk: '🔨', molen: '🌾', schatten: '🗝', ring: '💍', alles: '⭐' };
+
+  // ---------- de les: een hand laat zien wat je doet ----------
+  var LES_SLEUTEL = 'wereld_les', les = { sleep: 0, knop: 0 }, lesWeg = 0, lesVorig = null, lesStand = '';
+  try { var lo = JSON.parse(localStorage.getItem(LES_SLEUTEL) || 'null'); if (lo) { les.sleep = lo.sleep ? 1 : 0; les.knop = Math.min(3, lo.knop | 0); } } catch (e) { /* geen opslag */ }
+  function bewaarLes() { try { localStorage.setItem(LES_SLEUTEL, JSON.stringify(les)); } catch (e) { /* alleen voor nu */ } }
+  function werkLesBij() {
+    var vak = $('les'), stand = '';
+    if (gestart && !open()) {
+      if (!les.sleep) {
+        if (lesVorig) lesWeg += Math.abs(s.speler.x - lesVorig.x) + Math.abs(s.speler.y - lesVorig.y);
+        lesVorig = { x: s.speler.x, y: s.speler.y };
+        if (lesWeg > 4) { les.sleep = 1; bewaarLes(); } else if (!hengel) stand = 'sleep';   // wie staat te hengelen hoeft niet te lopen
+      }
+      if (!stand && les.knop < 3 && huidigeActie && !huidigeActie.uit && (!hengel || hengel.fase === 'beet')) stand = 'knop';
+    }
+    if (stand !== lesStand) { lesStand = stand; vak.hidden = !stand; vak.dataset.stand = stand; $('lesTekst').textContent = stand === 'sleep' ? 'Sleep om te lopen' : stand === 'knop' ? 'Druk hier' : ''; $('lesSpoor').style.display = stand === 'sleep' ? '' : 'none'; }
+    if (!stand) return;
+    var hx, hy;
+    if (stand === 'sleep') {
+      // de hand sleept vanaf een vast punt in de richting van het doel
+      var d = doelPunt(), rp = d ? richtPunt(d) : null, a = rp ? Math.atan2(rp.y - s.speler.y, rp.x - s.speler.x) : 0, f = (klok % 1.8) / 1.8, uit = Math.min(1, f * 1.5) * 80;
+      var bx = VW * 0.5, by = VH * 0.74;
+      hx = bx + Math.cos(a) * uit; hy = by + Math.sin(a) * uit;
+      $('lesSpoor').style.transform = 'translate(' + bx + 'px,' + by + 'px)';
+      $('lesTekst').style.bottom = '38%';
+    } else {
+      var r = $('actie').getBoundingClientRect();
+      hx = r.left + r.width / 2; hy = r.top - 6 + Math.abs(Math.sin(klok * 5)) * -16;
+      $('lesTekst').style.bottom = (VH - r.top + 70) + 'px'; $('lesTekst').style.left = 'auto'; $('lesTekst').style.right = '12px'; $('lesTekst').style.transform = 'none';
+    }
+    if (stand === 'sleep') { $('lesTekst').style.left = '50%'; $('lesTekst').style.right = 'auto'; $('lesTekst').style.transform = 'translateX(-50%)'; }
+    // de vingertop van de hand zit bovenaan in het midden
+    $('lesHand').style.transform = 'translate(' + (hx - 32) + 'px,' + (stand === 'knop' ? hy - 64 : hy - 6) + 'px)' + (stand === 'knop' ? ' rotate(180deg)' : '');
+  }
   function werkHudBij() {
     var o = K.opdracht(s);
-    var k = [Math.floor(s.munten), K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas), s.kotters, Object.keys(s.kisten).length, s.opdracht].join('|');
+    var k = [Math.floor(s.munten), K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas), Math.round(K.vlootPerS(W, s) * 600), Object.keys(s.kisten).length, s.opdracht].join('|');
     if (k === hudSleutel) return; hudSleutel = k;
     $('munten').textContent = Math.floor(s.munten).toLocaleString('nl-NL');
     $('ruim').textContent = K.inRuim(s) + '/' + K.ruimMax(W, s);
-    $('kasPil').hidden = s.kotters < 1; $('kas').textContent = Math.floor(s.kas) + '/' + K.kasMax(W, s);
+    $('kasPil').hidden = K.vlootPerS(W, s) <= 0 && s.kas < 1; $('kas').textContent = Math.floor(s.kas) + '/' + K.kasMax(W, s);
     $('kistTel').textContent = Object.keys(s.kisten).length + '/' + W.kisten.length;
+    $('opIk').textContent = o ? (OP_IK[o.id] || '⭐') : '⭐';
     $('opTitel').textContent = o ? o.titel : 'Vrij spel';
     $('opTekst').textContent = o ? o.tekst : 'Alles is gedaan. Vaar, vis en bouw je vloot zo groot als je wilt.';
   }
@@ -865,12 +1005,11 @@
   function openPoi(id) {
     var eerst = K.bezoek(W, s, id);
     if (id === 'havenmeester') paneel('De havenmeester', function (v) {
-      p(v, eerst ? 'Welkom in Stavoren! Daar in de haven ligt je jol. Vaar uit, vis waar het water kringen maakt, en breng je vangst naar de afslag.' :
-        'Goed je weer te zien. Mijn haven, jouw vloot: wat je kotters vangen bewaar ik in het koelhuis.');
-      if (s.kotters > 0) {
-        p(v, 'Je vloot: ' + s.kotters + ' kotter' + (s.kotters > 1 ? 's' : '') + ', samen ' + Math.round(K.vlootPerS(W, s) * 60) + ' munten per minuut' + (K.openBressen(s) ? ' (minder door het lek in de dijk)' : '') + '.', 'klein');
-        p(v, 'In het koelhuis: ' + Math.floor(s.kas) + ' van ' + K.kasMax(W, s) + ' munten.');
-        knop(v, 'Haal de opbrengst op', s.kas < 1, function () { var m = K.haalKas(W, s); if (m) { G.speel('munt'); melding('+' + m + ' munten'); } openPoi('havenmeester'); });
+      p(v, eerst ? 'Welkom! Hier is je hengel. Ga aan het water staan en vang wat vis.' : 'Wat je vissers en boten vangen, ligt hier voor je klaar.');
+      if (K.vlootPerS(W, s) > 0 || s.kas >= 1) {
+        p(v, '🧑 ' + (K.walBemand(s) + s.boten.reduce(function (n, b) { return n + K.bemand(b); }, 0)) + '   ⛵ ' + s.boten.length + '   +' + Math.round(K.vlootPerS(W, s) * 60) + ' per minuut' + (K.openBressen(s) ? ' (de dijk lekt)' : ''));
+        p(v, '💰 ' + Math.floor(s.kas) + ' / ' + K.kasMax(W, s));
+        knop(v, 'Haal op', s.kas < 1, function () { var m = K.haalKas(W, s); if (m) { G.speel('munt'); melding('+' + m + ' munten'); } openPoi('havenmeester'); });
       }
       var d = Math.abs(s.boot.x - W.bootStart.x) + Math.abs(s.boot.y - W.bootStart.y);
       if (d > 4) knop(v, 'Breng mijn jol terug naar de haven', false, function () { K.haalBoot(W, s); melding('Je jol ligt weer in de haven.'); sluitAlles(); }, 'groot tweede');
@@ -901,21 +1040,40 @@
       p(v, 'Een oud baken van hout, gebouwd om schippers de weg te wijzen. Er zijn schelpen en meeuwenveren. Ergens op dit eiland liggen kisten.');
     });
   }
+  // De werf: alles in rijen met een plaatje, een getal en een grote knop met de prijs. Weinig woorden.
+  function werfRij(v, ik, titel, sub, pr, sleutel, doe, reden) {
+    var r = document.createElement('div'); r.className = 'regel';
+    var i = document.createElement('span'); i.className = 'rijIk'; i.textContent = ik; r.appendChild(i);
+    var n = document.createElement('div'); n.className = 'naam'; var b = document.createElement('b'); b.textContent = titel; n.appendChild(b);
+    if (sub) n.appendChild(document.createTextNode(sub)); r.appendChild(n);
+    var kb = document.createElement('button'); kb.type = 'button'; kb.dataset.koop = sleutel;
+    kb.textContent = pr === null ? (reden || 'Vol') : '€ ' + pr; kb.disabled = pr === null || s.munten < pr;
+    kb.onclick = function () { if (doe()) { G.speel('bouw'); openWerf(); } };
+    r.appendChild(kb); v.appendChild(r);
+  }
+  function werfKop(v, tekst) { var h = document.createElement('h3'); h.className = 'werfKop'; h.textContent = tekst; v.appendChild(h); }
   function openWerf() {
     paneel('De werf', function (v) {
-      p(v, 'Je hebt ' + Math.floor(s.munten).toLocaleString('nl-NL') + ' munten.', 'klein');
-      ['kotter', 'net', 'ruim', 'motor', 'koelhuis'].forEach(function (k) {
-        var d = K.WERF[k], pr = K.prijs(W, s, k), r = document.createElement('div'); r.className = 'regel';
-        var n = document.createElement('div'); n.className = 'naam'; var b = document.createElement('b'); b.textContent = d.naam; n.appendChild(b);
-        var nu;
-        if (k === 'kotter') nu = 'Je hebt er ' + s.kotters + ' van ' + d.max + '. Elke kotter brengt ' + Math.round(K.KOTTER_PER_S * 60) + ' munten per minuut.';
-        else { var w0 = d.waarden[s.niveau[k]], w1 = d.waarden[s.niveau[k] + 1]; nu = d.uitleg + ' Nu ' + w0 + (w1 !== undefined ? ', straks ' + w1 : ' (het hoogste)') + '.'; }
-        n.appendChild(document.createTextNode(nu)); r.appendChild(n);
-        var kb = document.createElement('button'); kb.type = 'button';
-        kb.textContent = pr === null ? 'Klaar' : pr + ' munten'; kb.disabled = pr === null || s.munten < pr;
-        kb.dataset.koop = k;
-        kb.onclick = function () { if (K.koop(W, s, k)) { G.speel('bouw'); openWerf(); } };
-        r.appendChild(kb); v.appendChild(r);
+      p(v, '€ ' + Math.floor(s.munten).toLocaleString('nl-NL') + (K.vlootPerS(W, s) > 0 ? '   (+' + Math.round(K.vlootPerS(W, s) * 60) + ' per minuut)' : ''), 'geld');
+      werfKop(v, '🎣 Aan de kade');
+      werfRij(v, '🎣', 'Hengel', s.wal.hengels + ' van ' + K.WAL.hengelMax, K.prijsWal(s, 'hengel'), 'wal-hengel', function () { return K.koopWal(W, s, 'hengel'); });
+      werfRij(v, '🧑', 'Visser', s.wal.vissers + ' van ' + (K.WAL.hengelMax - 1) + ' · vist voor jou', K.prijsWal(s, 'visser'), 'wal-visser', function () { return K.koopWal(W, s, 'visser'); },
+        s.wal.vissers >= K.WAL.hengelMax - 1 ? 'Vol' : 'Eerst hengel');
+      werfKop(v, '⛵ Boten (' + s.boten.length + ' van ' + K.BOOT_MAX + ')');
+      s.boten.forEach(function (b, i) {
+        var d = K.BOOT[b.soort];
+        p(v, d.naam + ' ' + (i + 1) + ' · +' + Math.round(K.bootPerS(b) * 60) + ' per minuut', 'bootNaam');
+        werfRij(v, '🎣', 'Hengel', b.hengels + ' van ' + d.plekken, K.prijsBootDeel(s, i, 'hengel'), 'boot' + i + '-hengel', function () { return K.koopBootDeel(W, s, i, 'hengel'); });
+        werfRij(v, '🧑', 'Visser', b.personeel + ' van ' + d.plekken, K.prijsBootDeel(s, i, 'personeel'), 'boot' + i + '-personeel', function () { return K.koopBootDeel(W, s, i, 'personeel'); });
+      });
+      K.BOOTSOORTEN.forEach(function (k) {
+        var d = K.BOOT[k];
+        werfRij(v, k === 'sloep' ? '🛶' : k === 'kotter' ? '⛵' : '🚢', 'Koop een ' + d.naam.toLowerCase(), d.plekken + ' plekken · vist vanzelf', K.prijsBoot(s, k), 'boot-' + k, function () { return K.koopBoot(W, s, k); });
+      });
+      werfKop(v, '🛶 Je eigen jol');
+      ['net', 'ruim', 'motor', 'koelhuis'].forEach(function (k) {
+        var d = K.WERF[k], w0 = d.waarden[s.niveau[k]], w1 = d.waarden[s.niveau[k] + 1];
+        werfRij(v, k === 'net' ? '🕸' : k === 'ruim' ? '🧺' : k === 'motor' ? '⚙️' : '🧊', d.naam, w1 !== undefined ? w0 + ' → ' + w1 : String(w0), K.prijs(W, s, k), k, function () { return K.koop(W, s, k); }, 'Klaar');
       });
     });
   }
@@ -943,15 +1101,15 @@
       knop(v, G.aan() ? 'Geluid uit' : 'Geluid aan', false, function () { G.zet(!G.aan()); G.zeeAan(G.aan()); $('menuKnop').click(); }, 'groot tweede');
       knop(v, 'Hoe speel je?', false, function () {
         paneel('Hoe speel je?', function (w) {
-          p(w, 'Sleep met je duim over het scherm om te lopen of te varen. Op een computer: pijltjes of WASD.');
-          p(w, 'De gele knop rechtsonder doet wat hier kan: instappen, vissen, aan wal gaan, een kist openen, praten.');
-          p(w, 'Vis verkoop je bij de afslag. Op de werf koop je een groter net, een groter ruim, een motor en kotters die vanzelf vissen.');
-          p(w, 'Er is geen haast: niets gaat verloren als je even niet speelt.', 'klein');
+          [['👆', 'Sleep om te lopen'], ['🟡', 'Druk op de gele knop'], ['➡️', 'Volg de gele pijl'], ['🗺', 'Tik op het kaartje']].forEach(function (x) {
+            var d = document.createElement('div'); d.className = 'hoe'; var i = document.createElement('i'); i.textContent = x[0]; var t = document.createElement('span'); t.textContent = x[1]; d.appendChild(i); d.appendChild(t); w.appendChild(d);
+          });
         });
       }, 'groot tweede');
       var b = knop(v, 'Opnieuw beginnen', false, function () {
         if (b.dataset.zeker !== '1') { b.dataset.zeker = '1'; b.textContent = 'Zeker weten? Tik nog een keer'; return; }
         try { localStorage.removeItem(SLEUTEL); } catch (e) { /* niets */ }
+        les.sleep = 0; les.knop = 0; lesWeg = 0; lesVorig = null; bewaarLes();
         s = K.laad(W, null); cam.x = s.speler.x; cam.y = s.speler.y; hudSleutel = ''; sluitAlles(); melding('Een nieuw begin in Stavoren.');
       }, 'groot tweede');
     });
@@ -1078,21 +1236,20 @@
     requestAnimationFrame(lus);
     var dt = Math.min(0.1, Math.max(0, (t - (laatst || t)) / 1000)); laatst = t; klok += dt;
     if (gestart) {
-      if (!open()) { leesInvoer(); K.beweeg(W, s, invoer.x, invoer.y, dt); } else { invoer.x = invoer.y = 0; s.speler.loopt = 0; }
+      if (!open()) { leesInvoer(); K.beweeg(W, s, invoer.x, invoer.y, dt); hengelTik(dt); } else { invoer.x = invoer.y = 0; s.speler.loopt = 0; }
       K.stap(W, s, dt);
     } else { s.speler.loopt = 0; }
     var vx = s.speler.x + Math.cos(s.speler.richting) * (s.speler.loopt ? 1.2 : 0), vy = s.speler.y + Math.sin(s.speler.richting) * (s.speler.loopt ? 1.2 : 0) - 0.4;
     var f = Math.min(1, dt * 4); cam.x += (vx - cam.x) * f; cam.y += (vy - cam.y) * f;
     teken(dt);
     tekenKistBord(dt);
-    verwerkMeldingen(); werkHudBij(); werkActieBij();
+    verwerkMeldingen(); werkHudBij(); werkActieBij(); werkLesBij();
     miniKlok -= dt; if (miniKlok <= 0) { miniKlok = 0.5; werkKaartMistBij(); tekenKaart($('mini'), false); }
   }
   $('welkomStart').textContent = s.tijd > 5 || s.opdracht > 0 ? 'Verder spelen' : 'Begin';
   $('welkomStart').onclick = function () {
     $('welkom').hidden = true; gestart = true; G.speel('klik'); G.zeeAan(G.aan());
     if (wegMelding) melding(wegMelding, 'opdracht');
-    else if (s.tijd < 1) melding('Nieuw: ' + K.OPDRACHTEN[0].titel, 'nieuw');
   };
   maat();
   requestAnimationFrame(lus);
@@ -1102,7 +1259,7 @@
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar }; }, kistZet: kistZet,
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
-    bewaar: bewaar, open: open,
+    bewaar: bewaar, open: open, hengel: function () { return hengel && { fase: hengel.fase, t: hengel.t }; }, hengelNu: function () { if (hengel) hengel.t = 0; }, doel: doelPunt, weg: function () { var d = doelPunt(); return d ? wegNaar(d) : null; }, les: function () { return { sleep: les.sleep, knop: les.knop, stand: lesStand }; },
   };
 })();
 </script>
