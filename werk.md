@@ -5,6 +5,14 @@ zodra het schrijftoken in de console staat).
 
 Testreeks: 585 van 585 groen (3 december).
 
+## Nieuw, 3 december (avond): het brein en de vaste regel in dezelfde taal (678/182)
+
+- Papierhandel: de bots draaien weer. Het brein antwoordde elke keer, maar was het nooit eens met de vaste regel: de vraag noemde niet in
+  welke stand elke bot staat. Nu staat er "staat nu op normaal/voorzichtig" bij, en de drempels van de regel. We meten of het brein het nu eens wordt.
+- De range-keuze blijft ongemeten zolang de markt niet zijwaarts beweegt; dan maakt de code geen kandidaten.
+- Bibliotheek: een te lange zin wordt de eerste zin, mislukt het dan probeert de andere pratende rol het, en het verslag zegt waarom er geen zin kwam.
+- Op Pages (3 december, avond). Testreeks 585 van 585 groen.
+
 ## Nieuw, 3 december (middag): bots alleen waar JARVIS echt aan staat (678/181)
 
 - Een telefoon neemt een opdracht altijd aan, ook als JARVIS daar uit staat (noodstop) of als het de dagelijkse telefoon is. Dan doet hij er
