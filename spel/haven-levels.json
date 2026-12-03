@@ -1,0 +1,441 @@
+{
+ "uitleg": "Geschreven door tools/stormhaven/vaste-levels.js -- niet met de hand bewerken.",
+ "recepten": 9600,
+ "gekeurd": {
+  "bekeken": 1200,
+  "goed": 545
+ },
+ "levels": [
+  {
+   "nr": 961,
+   "water": "kant",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: Aan de kant",
+   "tekst": "Aan de kant, herfst, overdag. Verdien 600 munten aan de kraam.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 600
+   },
+   "proefTijd": 109
+  },
+  {
+   "nr": 17,
+   "water": "kant",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: Aan de kant",
+   "tekst": "Aan de kant, lente, overdag. Verdien 600 munten aan de kraam. Je kunt geen zaken kopen of verbeteren.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 600
+   },
+   "proefTijd": 111
+  },
+  {
+   "nr": 1441,
+   "water": "kant",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: Aan de kant",
+   "tekst": "Aan de kant, winter, overdag. Verdien 600 munten aan de kraam.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 600
+   },
+   "proefTijd": 113
+  },
+  {
+   "nr": 1224,
+   "water": "kant",
+   "soort": "vangstlevel",
+   "naam": "Vangst: Aan de kant",
+   "tekst": "Aan de kant, herfst, bij nacht. Vang 30 snoekbaars. Er is storm voorspeld. De visafslag is dicht.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "snoekbaars",
+    "n": 30
+   },
+   "proefTijd": 195
+  },
+  {
+   "nr": 984,
+   "water": "kant",
+   "soort": "vangstlevel",
+   "naam": "Vangst: Aan de kant",
+   "tekst": "Aan de kant, herfst, overdag. Vang 30 snoekbaars. Er is storm voorspeld. De visafslag is dicht.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "snoekbaars",
+    "n": 30
+   },
+   "proefTijd": 211
+  },
+  {
+   "nr": 1447,
+   "water": "kant",
+   "soort": "dorpsmarkt",
+   "naam": "Dorpsmarkt: Aan de kant",
+   "tekst": "Aan de kant, winter, overdag. Verkoop 25 gerechten op de dorpsmarkt. De visafslag is dicht.",
+   "doel": {
+    "soort": "markt",
+    "n": 25
+   },
+   "proefTijd": 394
+  },
+  {
+   "nr": 1921,
+   "water": "ijsselmeer",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: Het IJsselmeer",
+   "tekst": "Het IJsselmeer, lente, overdag. Verdien 1200 munten aan de kraam.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 1200
+   },
+   "proefTijd": 119
+  },
+  {
+   "nr": 1933,
+   "water": "ijsselmeer",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: Het IJsselmeer",
+   "tekst": "Het IJsselmeer, lente, overdag. Verdien 1200 munten aan de kraam. De kraam verkoopt alleen voor de lage prijs.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 1200
+   },
+   "proefTijd": 132
+  },
+  {
+   "nr": 3128,
+   "water": "ijsselmeer",
+   "soort": "vangstlevel",
+   "naam": "Vangst: Het IJsselmeer",
+   "tekst": "Het IJsselmeer, herfst, bij nacht. Vang 60 schol. Er zijn geen vuurpijlen.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "schol",
+    "n": 60
+   },
+   "proefTijd": 157
+  },
+  {
+   "nr": 2916,
+   "water": "ijsselmeer",
+   "soort": "vangstlevel",
+   "naam": "Vangst: Het IJsselmeer",
+   "tekst": "Het IJsselmeer, herfst, overdag. Vang 60 schol. Er is storm voorspeld. Je kunt geen zaken kopen of verbeteren.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "schol",
+    "n": 60
+   },
+   "proefTijd": 186
+  },
+  {
+   "nr": 2442,
+   "water": "ijsselmeer",
+   "soort": "verdedigingslevel",
+   "naam": "Verdediging: Het IJsselmeer",
+   "tekst": "Het IJsselmeer, zomer, overdag. Jaag de rivaal 2 keer weg. Ouwe Sjoerd vist in de buurt.",
+   "doel": {
+    "soort": "verdediging",
+    "n": 2
+   },
+   "proefTijd": 270
+  },
+  {
+   "nr": 2167,
+   "water": "ijsselmeer",
+   "soort": "dorpsmarkt",
+   "naam": "Dorpsmarkt: Het IJsselmeer",
+   "tekst": "Het IJsselmeer, lente, bij nacht. Verkoop 25 gerechten op de dorpsmarkt. De visafslag is dicht.",
+   "doel": {
+    "soort": "markt",
+    "n": 25
+   },
+   "proefTijd": 289
+  },
+  {
+   "nr": 4849,
+   "water": "wad",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: De Waddenzee",
+   "tekst": "De Waddenzee, herfst, overdag. Verdien 1800 munten aan de kraam. Ouwe Sjoerd vist in de buurt. Er zijn geen vuurpijlen.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 1800
+   },
+   "proefTijd": 137
+  },
+  {
+   "nr": 5369,
+   "water": "wad",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: De Waddenzee",
+   "tekst": "De Waddenzee, winter, overdag. Verdien 1800 munten aan de kraam. Gerrit Garnaal vist in de buurt. Er zijn geen vuurpijlen.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 1800
+   },
+   "proefTijd": 137
+  },
+  {
+   "nr": 3888,
+   "water": "wad",
+   "soort": "vangstlevel",
+   "naam": "Vangst: De Waddenzee",
+   "tekst": "De Waddenzee, lente, overdag. Vang 150 garnaal. Ouwe Sjoerd vist in de buurt. Er zijn geen vuurpijlen.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "garnaal",
+    "n": 150
+   },
+   "proefTijd": 182
+  },
+  {
+   "nr": 5072,
+   "water": "wad",
+   "soort": "vangstlevel",
+   "naam": "Vangst: De Waddenzee",
+   "tekst": "De Waddenzee, herfst, bij nacht. Vang 150 garnaal. Er is storm voorspeld. De kraam verkoopt alleen voor de lage prijs.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "garnaal",
+    "n": 150
+   },
+   "proefTijd": 206
+  },
+  {
+   "nr": 3951,
+   "water": "wad",
+   "soort": "dorpsmarkt",
+   "naam": "Dorpsmarkt: De Waddenzee",
+   "tekst": "De Waddenzee, lente, overdag. Verkoop 25 gerechten op de dorpsmarkt. Gerrit Garnaal vist in de buurt. Er is storm voorspeld. Er zijn geen vuurpijlen.",
+   "doel": {
+    "soort": "markt",
+    "n": 25
+   },
+   "proefTijd": 242
+  },
+  {
+   "nr": 3894,
+   "water": "wad",
+   "soort": "verdedigingslevel",
+   "naam": "Verdediging: De Waddenzee",
+   "tekst": "De Waddenzee, lente, overdag. Jaag de rivaal 2 keer weg. Ouwe Sjoerd vist in de buurt. De kraam verkoopt alleen voor de lage prijs.",
+   "doel": {
+    "soort": "verdediging",
+    "n": 2
+   },
+   "proefTijd": 270
+  },
+  {
+   "nr": 5769,
+   "water": "kust",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: De Noordzee-kust",
+   "tekst": "De Noordzee-kust, lente, overdag. Verdien 2400 munten aan de kraam. Er zijn geen vuurpijlen.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 2400
+   },
+   "proefTijd": 108
+  },
+  {
+   "nr": 5781,
+   "water": "kust",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: De Noordzee-kust",
+   "tekst": "De Noordzee-kust, lente, overdag. Verdien 2400 munten aan de kraam. Er is storm voorspeld.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 2400
+   },
+   "proefTijd": 148
+  },
+  {
+   "nr": 7216,
+   "water": "kust",
+   "soort": "vangstlevel",
+   "naam": "Vangst: De Noordzee-kust",
+   "tekst": "De Noordzee-kust, winter, overdag. Vang 90 zeebaars. Je kunt geen zaken kopen of verbeteren.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "zeebaars",
+    "n": 90
+   },
+   "proefTijd": 151
+  },
+  {
+   "nr": 7256,
+   "water": "kust",
+   "soort": "vangstlevel",
+   "naam": "Vangst: De Noordzee-kust",
+   "tekst": "De Noordzee-kust, winter, overdag. Vang 90 zeebaars. Ouwe Sjoerd vist in de buurt. Je kunt geen zaken kopen of verbeteren.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "zeebaars",
+    "n": 90
+   },
+   "proefTijd": 151
+  },
+  {
+   "nr": 6027,
+   "water": "kust",
+   "soort": "dorpsmarkt",
+   "naam": "Dorpsmarkt: De Noordzee-kust",
+   "tekst": "De Noordzee-kust, lente, bij nacht. Verkoop 25 gerechten op de dorpsmarkt. Er is storm voorspeld. De visafslag is dicht.",
+   "doel": {
+    "soort": "markt",
+    "n": 25
+   },
+   "proefTijd": 257
+  },
+  {
+   "nr": 5838,
+   "water": "kust",
+   "soort": "verdedigingslevel",
+   "naam": "Verdediging: De Noordzee-kust",
+   "tekst": "De Noordzee-kust, lente, overdag. Jaag de rivaal 2 keer weg. Ouwe Sjoerd vist in de buurt. Er is storm voorspeld. Je kunt geen zaken kopen of verbeteren.",
+   "doel": {
+    "soort": "verdediging",
+    "n": 2
+   },
+   "proefTijd": 310
+  },
+  {
+   "nr": 7685,
+   "water": "noordzee",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: De diepe Noordzee",
+   "tekst": "De diepe Noordzee, lente, overdag. Verdien 7200 munten aan de kraam. De visafslag is dicht.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 7200
+   },
+   "proefTijd": 177
+  },
+  {
+   "nr": 7725,
+   "water": "noordzee",
+   "soort": "verkooplevel",
+   "naam": "Verkoop: De diepe Noordzee",
+   "tekst": "De diepe Noordzee, lente, overdag. Verdien 7200 munten aan de kraam. Ouwe Sjoerd vist in de buurt. De visafslag is dicht.",
+   "doel": {
+    "soort": "verkoop",
+    "n": 7200
+   },
+   "proefTijd": 177
+  },
+  {
+   "nr": 9143,
+   "water": "noordzee",
+   "soort": "dorpsmarkt",
+   "naam": "Dorpsmarkt: De diepe Noordzee",
+   "tekst": "De diepe Noordzee, winter, overdag. Verkoop 25 gerechten op de dorpsmarkt. Er is storm voorspeld.",
+   "doel": {
+    "soort": "markt",
+    "n": 25
+   },
+   "proefTijd": 241
+  },
+  {
+   "nr": 9166,
+   "water": "noordzee",
+   "soort": "verdedigingslevel",
+   "naam": "Verdediging: De diepe Noordzee",
+   "tekst": "De diepe Noordzee, winter, overdag. Jaag de rivaal 2 keer weg. Ouwe Sjoerd vist in de buurt. De visafslag is dicht.",
+   "doel": {
+    "soort": "verdediging",
+    "n": 2
+   },
+   "proefTijd": 270
+  },
+  {
+   "nr": 9326,
+   "water": "noordzee",
+   "soort": "baasgevecht",
+   "naam": "Baasgevecht: De diepe Noordzee",
+   "tekst": "De diepe Noordzee, winter, overdag. Jaag de rivaal 2 keer weg. De Visbaron vist in de buurt. De visafslag is dicht.",
+   "doel": {
+    "soort": "verdediging",
+    "n": 2
+   },
+   "proefTijd": 410
+  },
+  {
+   "nr": 7696,
+   "water": "noordzee",
+   "soort": "legendelevel",
+   "naam": "Legende: De diepe Noordzee",
+   "tekst": "De diepe Noordzee, lente, overdag. Vang de ringvis uit de sage. Je kunt geen zaken kopen of verbeteren.",
+   "doel": {
+    "soort": "vangst",
+    "goed": "ringvis",
+    "n": 1
+   },
+   "proefTijd": 480
+  }
+ ],
+ "dagelijks": [
+  7936,
+  6255,
+  2893,
+  1212,
+  9131,
+  4088,
+  2407,
+  8645,
+  6964,
+  5283,
+  240,
+  9354,
+  8868,
+  8382,
+  9577,
+  7896,
+  9091,
+  8605,
+  9314,
+  8828,
+  8342,
+  9537,
+  7856,
+  9051,
+  8565,
+  6398,
+  9274,
+  7593,
+  5912,
+  8788,
+  7107,
+  8302,
+  6621,
+  9497,
+  7816,
+  6135,
+  9011,
+  7330,
+  8525,
+  6844,
+  6358,
+  4677,
+  9234,
+  7553,
+  5872,
+  4191,
+  8748,
+  7067,
+  5386,
+  8262,
+  6581,
+  4900,
+  9457,
+  7776,
+  6095,
+  4414,
+  8971,
+  7290,
+  5609,
+  3928
+ ]
+}

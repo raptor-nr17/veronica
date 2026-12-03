@@ -3,7 +3,8 @@
 //
 // Rooster: vakjes. De vaargeul (pad) loopt van de bovenrand (het meer) naar de onderrand (de haven). Een vijand schuift langs het pad;
 // haalt hij het einde, dan kost dat ankers (levens). Torens staan op vakjes die geen pad zijn en kunnen twee keer verbeterd worden.
-// Daarnaast twee wapens met een eigen laadtijd: de bliksemslag en de zandzakken.
+// Daarnaast drie wapens met een eigen laadtijd: de bliksemslag, de zandzakken en het noodsignaal (678/158).
+// 678/158: acht torens (ook Visnetten en de Visafslag, die geld verdient), dertien vijanden waarvan vier bazen, en de eindeloze storm.
 (function (wortel, maak) {
   if (typeof module === 'object' && module.exports) module.exports = maak();
   else wortel.SpelKern = maak();
@@ -12,6 +13,8 @@
   var TICK = 0.1; // seconden per stap; vast, anders is een proefspel niet herhaalbaar
   var MAX_NIVEAU = 3;
   var VERKOOP_DEEL = 0.7;
+  // 678/159: de spelregels zijn EEN kern voor meer spellen (Stormhaven, het vissersspel): maakKern(D) krijgt de torens, vijanden en
+  // wapens van een spel. Hieronder eerst de gegevens van Stormhaven; de kern zelf staat in maakKern.
 
   // De torens. Elke waarde is een rij van drie: niveau 1, 2 en 3. kost[0] = bouwen, kost[1] en kost[2] = de verbeteringen.
   //   soort  enkel  = een doel, de verste
@@ -19,6 +22,7 @@
   //          keten  = een doel en daarna springt het naar de dichtstbijzijnde volgende (negeert pantser)
   //          duw    = iedereen in bereik een stuk terug langs het pad
   //          aura   = iedereen in bereik, elke tik een beetje (schade per seconde)
+  //          inkomen = schiet niet, verdient na elke golf munten (678/158)
   var TORENS = {
     vuurtoren: { naam: 'Vuurtoren', icoon: '🗼', soort: 'enkel', kost: [50, 60, 90], bereik: [2.6, 2.9, 3.3], schade: [7, 12, 20], herlaad: [0.8, 0.7, 0.6],
       ziet: true, uitleg: 'Een lichtbundel op de verste golf. Ziet ook golven in de mist (en laat die zien aan de andere torens).' },
@@ -32,8 +36,13 @@
       keten: [3, 4, 5], ketenBereik: 1.5, uitleg: 'Bliksem die van golf naar golf springt en dwars door pantser gaat.' },
     gemaal: { naam: 'Gemaal', icoon: '⚙️', soort: 'aura', kost: [90, 90, 130], bereik: [1.6, 1.8, 2.0], schade: [6, 10, 16], herlaad: [0, 0, 0],
       uitleg: 'Pompt het water weg: elke golf in de buurt verliest kracht, de hele tijd.' },
+    // 678/158
+    netten: { naam: 'Visnetten', icoon: '🕸️', soort: 'enkel', kost: [60, 60, 90], bereik: [1.8, 2.0, 2.3], schade: [1, 2, 3], herlaad: [1.8, 1.6, 1.4],
+      rem: [0.85, 0.9, 0.95], remDuur: 1.2, nietBaas: true, uitleg: 'Houdt een golf even bijna stil in de netten. Werkt niet op ijsschotsen en bazen.' },
+    visafslag: { naam: 'Visafslag', icoon: '🐟', soort: 'inkomen', kost: [90, 80, 110], bereik: [0, 0, 0], schade: [0, 0, 0], herlaad: [0, 0, 0],
+      inkomen: [15, 25, 40], uitleg: 'Schiet niet, maar verdient na elke gebroken golf munten. Hoe eerder gebouwd, hoe meer hij opbrengt.' },
   };
-  var TOREN_VOLGORDE = ['vuurtoren', 'dijkwerker', 'kanon', 'molen', 'bliksem', 'gemaal'];
+  var TOREN_VOLGORDE = ['vuurtoren', 'dijkwerker', 'kanon', 'molen', 'bliksem', 'gemaal', 'netten', 'visafslag'];
 
   // De vijanden. hp is een factor op de kracht van de groep; levens = wat hij kost als hij de haven haalt.
   var VIJANDEN = {
@@ -47,15 +56,44 @@
     stormkoning: { naam: 'Stormkoning', hp: 25, snelheid: 0.5, pantser: 4, beloning: 100, levens: 5, kleur: '#5b6cff', baas: true,
       roept: { soort: 'schuimkop', aantal: 2, elke: 4, hp: 0.5 } },
     springvloed: { naam: 'Springvloed', hp: 40, snelheid: 0.4, pantser: 6, beloning: 150, levens: 8, kleur: '#2f5fd0', baas: true, remImmuun: true, herstel: 0.02 },
+    // 678/158
+    windhoos: { naam: 'Windhoos', hp: 0.8, snelheid: 1.6, pantser: 0, beloning: 7, levens: 1, kleur: '#b8f0e0', ontwijk: 3 },
+    slijkstroom: { naam: 'Slijkstroom', hp: 3.5, snelheid: 0.7, pantser: 2, beloning: 14, levens: 2, kleur: '#8a7a5a', heelt: { straal: 1.3, deel: 0.03 } },
+    mistreus: { naam: 'Mistreus', hp: 30, snelheid: 0.45, pantser: 3, beloning: 120, levens: 6, kleur: '#8a93a6', baas: true, verborgen: true,
+      roept: { soort: 'mist', aantal: 2, elke: 5, hp: 0.5 } },
+    ijskoning: { naam: 'IJskoning', hp: 45, snelheid: 0.4, pantser: 7, beloning: 160, levens: 8, kleur: '#bfefff', baas: true, remImmuun: true,
+      roept: { soort: 'ijsschots', aantal: 1, elke: 6, hp: 0.4 } },
+  };
+  // De bijzonderheden in gewone taal, voor de intro van een level (678/158).
+  var VIJAND_UITLEG = {
+    golf: 'gewoon', schuimkop: 'snel', vloedgolf: 'traag, met pantser', druppels: 'kleine zwermen', ijsschots: 'pantser, laat zich niet remmen',
+    mist: 'alleen te zien in het licht van een vuurtoren', breker: 'valt uiteen in schuimkoppen', stormkoning: 'roept schuimkoppen te hulp',
+    springvloed: 'herstelt zich onderweg', windhoos: 'ontwijkt elk derde schot', slijkstroom: 'herstelt de golven om zich heen',
+    mistreus: 'onzichtbaar zonder vuurtoren, roept mistbanken', ijskoning: 'dik pantser, roept ijsschotsen',
   };
 
   // De wapens: tik op het veld waar het moet. laad = laadtijd in seconden; klaar na `eerst` seconden in een level.
   var WAPENS = {
-    bliksemslag: { naam: 'Bliksemslag', icoon: '🌩️', laad: 35, eerst: 10, straal: 1.6, schade: 60, uitleg: 'Een flinke klap op een plek naar keuze, dwars door pantser.' },
-    zandzakken: { naam: 'Zandzakken', icoon: '🛟', laad: 45, eerst: 15, straal: 1.5, rem: 0.7, duur: 6, uitleg: 'Zes seconden lang komt er bijna niets door op die plek. Werkt op alles.' },
+    bliksemslag: { naam: 'Bliksemslag', icoon: '🌩️', effect: 'klap', laad: 35, eerst: 10, straal: 1.6, schade: 60, uitleg: 'Een flinke klap op een plek naar keuze, dwars door pantser.' },
+    zandzakken: { naam: 'Zandzakken', icoon: '🛟', effect: 'rem', laad: 45, eerst: 15, straal: 1.5, rem: 0.7, duur: 6, uitleg: 'Zes seconden lang komt er bijna niets door op die plek. Werkt op alles.' },
+    noodsignaal: { naam: 'Noodsignaal', icoon: '🎆', effect: 'snel', laad: 50, eerst: 20, duur: 8, factor: 2, direct: true, uitleg: 'Acht seconden lang laden alle torens twee keer zo snel.' },
   };
 
   var BONUS_NA_GOLF = 25;
+  // 678/158: zonder de twee nieuwe torens is de volgorde precies die van 678/154 (de oude levels blijven even zwaar).
+  var BOT_VOLGORDE = ['vuurtoren', 'kanon', 'dijkwerker', 'visafslag', 'vuurtoren', 'bliksem', 'netten', 'gemaal', 'kanon', 'molen', 'vuurtoren', 'bliksem', 'kanon', 'gemaal'];
+  var EINDELOOS = { mix: ['golf', 'schuimkop', 'vloedgolf', 'druppels', 'windhoos', 'mist', 'ijsschots', 'breker', 'slijkstroom'], zwerm: 'druppels',
+    bazen: ['stormkoning', 'mistreus', 'ijskoning', 'springvloed'], gewoon: 'golf', naam: 'De eindeloze storm',
+    intro: 'De storm stopt niet meer. Elke vijfde golf komt een baas. Hoe ver kom je? Je beste score blijft op dit toestel.',
+    zinnen: ['De storm houdt aan.', 'De wind draait weer.', 'Het water stijgt verder.', 'Nog harder nu.'], baasZin: 'Een baas komt eraan. Houd stand.' };
+  var STORM = { TORENS: TORENS, TOREN_VOLGORDE: TOREN_VOLGORDE, VIJANDEN: VIJANDEN, VIJAND_UITLEG: VIJAND_UITLEG, WAPENS: WAPENS,
+    BONUS_NA_GOLF: BONUS_NA_GOLF, BOT_VOLGORDE: BOT_VOLGORDE, EINDELOOS: EINDELOOS };
+
+  function maakKern(D) {
+  var TORENS = D.TORENS, TOREN_VOLGORDE = D.TOREN_VOLGORDE, VIJANDEN = D.VIJANDEN, VIJAND_UITLEG = D.VIJAND_UITLEG || {}, WAPENS = D.WAPENS;
+  var BONUS_NA_GOLF = D.BONUS_NA_GOLF || 25, BOT_VOLGORDE = D.BOT_VOLGORDE || TOREN_VOLGORDE, AAS = D.AAS || null, AAS_BONUS = D.AAS_BONUS || 1.6;
+  var TEKST = D.TEKST || {}; // 678/159: zinnen die per spel anders heten (de standaard is Stormhaven)
+  var T_PAD = TEKST.opPad || 'daar stroomt de golf', T_BEZET = TEKST.bezet || 'daar staat al een toren', T_GOLF = TEKST.alleenTijdensGolf || 'alleen tijdens een golf';
 
   function kopie(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -75,10 +113,12 @@
       golf: 0, status: 'bouwen',          // bouwen | golf | gewonnen | verloren
       torens: [], vijanden: [], bezet: bezet, rij: [], volgnr: 0, torenNr: 0,
       tijd: 0, golfTijd: 0, gebeurtenissen: [], zand: [],
-      wapens: { bliksemslag: { klaar: WAPENS.bliksemslag.eerst }, zandzakken: { klaar: WAPENS.zandzakken.eerst } },
-      gedood: 0, gelekt: 0,
+      wapens: maakWapens(), snelTot: 0,
+      gedood: 0, gelekt: 0, verdiend: 0,
     };
   }
+
+  function maakWapens() { var w = {}; Object.keys(WAPENS).forEach(function (k) { w[k] = { klaar: WAPENS[k].eerst }; }); return w; }
 
   function torenToegestaan(s, soort) {
     var lijst = s.level.torens;
@@ -91,7 +131,7 @@
     if (!torenToegestaan(s, soort)) return 'deze toren is hier nog niet te bouwen';
     if (s.status === 'gewonnen' || s.status === 'verloren') return 'het spel is voorbij';
     if (x < 0 || y < 0 || x >= s.breedte || y >= s.hoogte || x !== Math.floor(x) || y !== Math.floor(y)) return 'buiten het veld';
-    if (s.bezet[x + ',' + y]) return s.bezet[x + ',' + y] === 'pad' ? 'daar stroomt de golf' : 'daar staat al een toren';
+    if (s.bezet[x + ',' + y]) return s.bezet[x + ',' + y] === 'pad' ? T_PAD : T_BEZET;
     if (s.munten < t.kost[0]) return 'te weinig munten';
     return null;
   }
@@ -103,6 +143,7 @@
     s.munten -= t.kost[0];
     s.bezet[x + ',' + y] = 'toren';
     var toren = { id: ++s.torenNr, x: x, y: y, soort: soort, niveau: 1, klaar: 0, besteed: t.kost[0] };
+    if (t.aas && AAS) toren.aas = AAS[0];   // 678/159: een visser met een hengel begint met het eerste aas
     s.torens.push(toren);
     s.gebeurtenissen.push({ soort: 'gebouwd', toren: soort, x: x, y: y });
     return { ok: true, toren: toren };
@@ -112,6 +153,16 @@
     for (var i = 0; i < s.torens.length; i++) if (s.torens[i].x === x && s.torens[i].y === y) return s.torens[i];
     return null;
   }
+
+  // 678/159: het aas van een visser wisselen (gratis, ook tijdens een ronde). Een vis die van dat aas houdt, bijt beter.
+  function zetAas(s, x, y, aas) {
+    var t = torenOp(s, x, y);
+    if (!t) return { ok: false, reden: 'daar staat geen visser' };
+    if (!TORENS[t.soort].aas || !AAS || AAS.indexOf(aas) < 0) return { ok: false, reden: 'dit aas past hier niet' };
+    t.aas = aas; s.gebeurtenissen.push({ soort: 'aas', x: x, y: y, aas: aas });
+    return { ok: true };
+  }
+  function aasF(t, e) { var l = VIJANDEN[e.soort].lust; return t.aas && l && l.indexOf(t.aas) >= 0 ? AAS_BONUS : 1; }
 
   function verbeterKost(t) { return t.niveau >= MAX_NIVEAU ? null : TORENS[t.soort].kost[t.niveau]; }
 
@@ -198,6 +249,7 @@
 
   function raak(s, e, schade, doorPantser) {
     var v = VIJANDEN[e.soort];
+    if (v.ontwijk) { e.raakN = (e.raakN || 0) + 1; if (e.raakN % v.ontwijk === 0) { s.gebeurtenissen.push({ soort: 'ontweken', id: e.id }); return 0; } }
     var echt = doorPantser ? schade : Math.max(1, schade - (v.pantser || 0));
     e.hp -= echt;
     return echt;
@@ -248,9 +300,19 @@
     // de posities van deze tik, een keer
     var pos = {};
     for (i = 0; i < s.vijanden.length; i++) { e = s.vijanden[i]; pos[e.id] = plek(s, e.afstand); }
-    // de torens
+    // 678/158: een slijkstroom herstelt de golven om zich heen (niet zichzelf)
+    for (i = 0; i < s.vijanden.length; i++) {
+      var hl = VIJANDEN[s.vijanden[i].soort].heelt; if (!hl) continue;
+      for (j = 0; j < s.vijanden.length; j++) {
+        e = s.vijanden[j];
+        if (j !== i && afstand2(pos[e.id], pos[s.vijanden[i].id].x, pos[s.vijanden[i].id].y) <= hl.straal * hl.straal) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * hl.deel * TICK);
+      }
+    }
+    // de torens (het noodsignaal laat ze sneller laden)
+    var laadF = s.tijd < s.snelTot ? (s.snelFactor || 2) : 1;
     for (var k = 0; k < s.torens.length; k++) {
       var t = s.torens[k], d = TORENS[t.soort], n = t.niveau - 1, br = d.bereik[n], br2 = br * br;
+      if (d.soort === 'inkomen') continue;
       if (d.soort === 'aura') {
         var raakte = false;
         for (i = 0; i < s.vijanden.length; i++) {
@@ -260,7 +322,7 @@
         t.actief = raakte;
         continue;
       }
-      t.klaar -= TICK;
+      t.klaar -= TICK * laadF;
       if (t.klaar > 1e-9) continue;
       if (d.soort === 'duw') {
         var geraakt = [];
@@ -283,14 +345,25 @@
       if (!doel) continue;
       t.klaar = d.herlaad[n];
       if (d.soort === 'enkel') {
-        raak(s, doel, d.schade[n], false);
-        if (d.rem) remAf(s, doel, d.rem[n], d.remDuur);
-        s.gebeurtenissen.push({ soort: 'schot', toren: t.soort, van: [t.x, t.y], naar: [doel.id] });
+        // 678/159: `doelen` = meer hengels tegelijk (de verste N); `doorPantser` = een harpoen
+        var doelenLijst = [doel];
+        if (d.doelen && d.doelen[n] > 1) {
+          doelenLijst = s.vijanden.filter(function (x) { return afstand2(pos[x.id], t.x, t.y) <= br2 && zichtbaar(s, x, pos[x.id]); })
+            .sort(function (a, b) { return (b.afstand - a.afstand) || (a.id - b.id); }).slice(0, d.doelen[n]);
+        }
+        doelenLijst.forEach(function (x) {
+          raak(s, x, d.schade[n] * aasF(t, x), !!d.doorPantser);
+          if (d.rem && !(d.nietBaas && VIJANDEN[x.soort].baas)) remAf(s, x, d.rem[n], d.remDuur);
+        });
+        s.gebeurtenissen.push({ soort: 'schot', toren: t.soort, van: [t.x, t.y], naar: doelenLijst.map(function (x) { return x.id; }) });
       } else if (d.soort === 'vlak') {
         var midden = pos[doel.id], st = d.straal[n], wie = [];
         for (i = 0; i < s.vijanden.length; i++) {
           e = s.vijanden[i];
-          if (afstand2(pos[e.id], midden.x, midden.y) <= st * st && zichtbaar(s, e, pos[e.id])) { raak(s, e, d.schade[n], false); wie.push(e.id); }
+          if (afstand2(pos[e.id], midden.x, midden.y) <= st * st && zichtbaar(s, e, pos[e.id])) {
+            raak(s, e, d.schade[n] * aasF(t, e), false); wie.push(e.id);
+            if (d.rem && !(d.nietBaas && VIJANDEN[e.soort].baas)) remAf(s, e, d.rem[n], d.remDuur);   // 678/159: een net houdt ook vast
+          }
         }
         s.gebeurtenissen.push({ soort: 'schot', toren: t.soort, van: [t.x, t.y], naar: wie, plek: [midden.x, midden.y], straal: st });
       } else if (d.soort === 'keten') {
@@ -306,7 +379,7 @@
           if (!volgende) break;
           keten.push(volgende); nu = volgende;
         }
-        keten.forEach(function (x) { raak(s, x, d.schade[n], true); });
+        keten.forEach(function (x) { raak(s, x, d.schade[n] * aasF(t, x), true); });
         s.gebeurtenissen.push({ soort: 'schot', toren: t.soort, van: [t.x, t.y], naar: keten.map(function (x) { return x.id; }) });
       }
     }
@@ -334,8 +407,11 @@
       s.status = 'gewonnen';
       s.gebeurtenissen.push({ soort: 'gewonnen', sterren: sterren(s) });
     } else {
-      s.status = 'bouwen'; s.munten += BONUS_NA_GOLF;
-      s.gebeurtenissen.push({ soort: 'rust', nr: s.golf, bonus: BONUS_NA_GOLF });
+      // 678/158: de Visafslag verdient na elke gebroken golf (alleen tussen twee golven: na de laatste is er niets meer te kopen)
+      var inkomen = 0;
+      s.torens.forEach(function (t) { var d = TORENS[t.soort]; if (d.inkomen) inkomen += d.inkomen[t.niveau - 1]; });
+      s.status = 'bouwen'; s.munten += BONUS_NA_GOLF + inkomen; s.verdiend += inkomen;
+      s.gebeurtenissen.push({ soort: 'rust', nr: s.golf, bonus: BONUS_NA_GOLF, inkomen: inkomen });
     }
   }
 
@@ -343,11 +419,14 @@
   function gebruik(s, wapen, x, y) {
     var w = WAPENS[wapen];
     if (!w) return { ok: false, reden: 'onbekend wapen' };
-    if (s.status !== 'golf') return { ok: false, reden: 'alleen tijdens een golf' };
+    if (s.status !== 'golf') return { ok: false, reden: T_GOLF };
     if (s.wapens[wapen].klaar > 1e-9) return { ok: false, reden: 'nog aan het laden' };
-    if (!(x >= -0.5 && y >= -0.5 && x <= s.breedte - 0.5 && y <= s.hoogte - 0.5)) return { ok: false, reden: 'buiten het veld' };
+    if (!w.direct && !(x >= -0.5 && y >= -0.5 && x <= s.breedte - 0.5 && y <= s.hoogte - 0.5)) return { ok: false, reden: 'buiten het veld' };
     s.wapens[wapen].klaar = w.laad;
-    if (wapen === 'bliksemslag') {
+    if (w.effect === 'snel') {
+      s.snelTot = s.tijd + w.duur; s.snelFactor = w.factor;
+      s.gebeurtenissen.push({ soort: 'wapen', wapen: wapen, duur: w.duur });
+    } else if (w.effect === 'klap') {
       var wie = [];
       for (var i = 0; i < s.vijanden.length; i++) {
         var e = s.vijanden[i], p = plek(s, e.afstand);
@@ -387,6 +466,14 @@
 
   function besteVak(s, soort) {
     var best = null;
+    if (TORENS[soort].soort === 'inkomen') {   // 678/158: een Visafslag schiet niet: zet hem waar hij geen goed torenvak inneemt
+      for (var yy = 0; yy < s.hoogte; yy++) for (var xx = 0; xx < s.breedte; xx++) {
+        if (s.bezet[xx + ',' + yy]) continue;
+        var dd = dekking(s, xx, yy, TOREN_VOLGORDE[0]);
+        if (!best || dd < best.d) best = { x: xx, y: yy, d: dd };
+      }
+      return best;
+    }
     for (var y = 0; y < s.hoogte; y++) for (var x = 0; x < s.breedte; x++) {
       if (s.bezet[x + ',' + y]) continue;
       var d = dekking(s, x, y, soort);
@@ -398,7 +485,6 @@
 
   // Een eenvoudige speler voor het proefspel. `maxTorens` begrenst hoeveel hij bouwt (de luie speler = 1). Hij bouwt in een vaste
   // volgorde (wat de level toestaat) en verbetert daarna de toren die het meest pad dekt.
-  var BOT_VOLGORDE = ['vuurtoren', 'kanon', 'dijkwerker', 'vuurtoren', 'bliksem', 'gemaal', 'kanon', 'molen', 'vuurtoren', 'bliksem', 'kanon', 'gemaal'];
   function botBouw(s, max) {
     for (var veilig = 0; veilig < 60; veilig++) {
       var gedaan = false;
@@ -407,7 +493,8 @@
         var soort = volg[s.torens.length % volg.length];
         if (soort && s.munten >= TORENS[soort].kost[0]) {
           var v = besteVak(s, soort);
-          if (v && bouw(s, v.x, v.y, soort).ok) gedaan = true;
+          var gb = v && bouw(s, v.x, v.y, soort);
+          if (gb && gb.ok) { gedaan = true; if (gb.toren.aas) gb.toren.aas = besteAas(s); }
         }
         if (!gedaan && soort && s.munten < TORENS[soort].kost[0] && s.torens.length < 10) break;   // sparen voor de volgende toren
       }
@@ -418,6 +505,15 @@
       }
       if (!gedaan) break;
     }
+  }
+
+  // 678/159: het aas waar de meeste vissen van dit level van houden (gewogen naar aantal)
+  function besteAas(s) {
+    var tel = {};
+    s.level.golven.forEach(function (g) { groepenVan(g).forEach(function (gr) { (VIJANDEN[gr.soort].lust || []).forEach(function (a) { tel[a] = (tel[a] || 0) + gr.aantal; }); }); });
+    var best = AAS[0];
+    AAS.forEach(function (a) { if ((tel[a] || 0) > (tel[best] || 0)) best = a; });
+    return best;
   }
 
   function speelBot(level, opties) {
@@ -435,8 +531,32 @@
     return { status: s.status, levens: s.levens, torens: s.torens.length, golf: s.golf, tijd: Math.round(s.tijd), sterren: s.status === 'gewonnen' ? sterren(s) : 0 };
   }
 
-  return { TICK: TICK, TORENS: TORENS, TOREN_VOLGORDE: TOREN_VOLGORDE, VIJANDEN: VIJANDEN, WAPENS: WAPENS, BONUS_NA_GOLF: BONUS_NA_GOLF, MAX_NIVEAU: MAX_NIVEAU,
+  // ---- 678/158: de eindeloze storm. Een vast level met golven die zonder einde zwaarder worden; geen toeval (dezelfde golf n is altijd
+  // dezelfde golf). Wie verliest heeft een score: het aantal gebroken golven. Het pad maakt de beller (level-check.js, maakPad).
+  var E = D.EINDELOOS, EINDELOOS_MIX = E.mix, EINDELOOS_BAZEN = E.bazen;
+  function eindelozeGolf(nr) {   // nr vanaf 1
+    var kracht = Math.round(10 * Math.pow(1.13, nr - 1) + nr * 2);
+    var a = EINDELOOS_MIX[(nr - 1) % EINDELOOS_MIX.length], b = EINDELOOS_MIX[(nr * 4 + 1) % EINDELOOS_MIX.length];
+    var groepen = [{ soort: E.gewoon, aantal: 8 + Math.min(16, nr), hp: kracht, tussen: Math.max(0.35, 0.9 - nr * 0.015) }];
+    if (nr >= 2) groepen.push({ soort: a, aantal: 4 + Math.min(14, Math.floor(nr / 2)) * (a === E.zwerm ? 3 : 1), hp: kracht, tussen: a === E.zwerm ? 0.18 : 0.7 });
+    if (nr >= 4 && b !== a) groepen.push({ soort: b, aantal: 3 + Math.min(10, Math.floor(nr / 3)), hp: kracht, tussen: 0.8 });
+    if (nr % 5 === 0) groepen.push({ soort: EINDELOOS_BAZEN[(nr / 5 - 1) % EINDELOOS_BAZEN.length], aantal: 1, hp: Math.round(kracht * 0.9), tussen: 1, vertraging: 2 });
+    return { tekst: nr % 5 === 0 ? E.baasZin : E.zinnen[nr % E.zinnen.length], groepen: groepen };   // geen cijfers: de poort weigert ze in tekst
+  }
+  function eindeloosLevel(pad, golven) {
+    var l = { id: 'eindeloos', naam: E.naam, eindeloos: true, breedte: 12, hoogte: 18, pad: pad, startMunten: 400, levens: 20,
+      torens: TOREN_VOLGORDE.slice(), golven: [], bron: 'vast', intro: E.intro };
+    for (var i = 1; i <= (golven || 100); i++) l.golven.push(eindelozeGolf(i));
+    return l;
+  }
+
+  return { TICK: TICK, TORENS: TORENS, VIJAND_UITLEG: VIJAND_UITLEG, eindelozeGolf: eindelozeGolf, eindeloosLevel: eindeloosLevel, AAS: AAS, zetAas: zetAas, TOREN_VOLGORDE: TOREN_VOLGORDE, VIJANDEN: VIJANDEN, WAPENS: WAPENS, BONUS_NA_GOLF: BONUS_NA_GOLF, MAX_NIVEAU: MAX_NIVEAU,
     nieuwSpel: nieuwSpel, magBouwen: magBouwen, bouw: bouw, torenOp: torenOp, verbeter: verbeter, verbeterKost: verbeterKost, verkoop: verkoop,
     verkoopWaarde: verkoopWaarde, startGolf: startGolf, stap: stap, plek: plek, gebruik: gebruik, sterren: sterren, zichtbaar: zichtbaar,
     groepenVan: groepenVan, torenToegestaan: torenToegestaan, dekking: dekking, besteVak: besteVak, speelBot: speelBot };
+  }   // einde maakKern
+
+  var kern = maakKern(STORM);
+  kern.maakKern = maakKern;
+  return kern;
 });
