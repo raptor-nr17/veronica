@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 03-12-2026 19:03 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 03-12-2026 19:12 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja
+- brein: nee
 - controle: ja
 - verdeler: ja
 - bibliothecaris: ja
@@ -36,8 +36,8 @@ Gemaakt 03-12-2026 19:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 03-12 12:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.9 tok/s (1495 tokens) | schrijven 4.71 tok/s (middelste van 3, spreiding 0.09) | eerste woord 83.7 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 14.78; klok grote kern 
 - 03-12 18:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.64 tok/s (middelste van 3, spreiding 0.06) | eerste woord 87.1 s, met cache 0.5 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 18.19; klok grote kern 
-- opwarmen: 03-12 18:52 | 1 tokens gelezen in 0.2 s
 - opwarmen: 03-12 19:00 | 1 tokens gelezen in 0.2 s
+- opwarmen: 03-12 19:07 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -79,8 +79,9 @@ Gemaakt 03-12-2026 19:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 19:01
-- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 03-12 19:10
+- rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - 03-12 18:02:31 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 03-12 18:02:38 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 03-12 18:02:46 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -93,4 +94,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - de zelfstandigheidsproef
-- laatste regel in het logboek: 19:03:46 Zelfeen telefoonigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS).
+- laatste regel in het logboek: 19:11:21 Het brein besloot Claude (nog) niet te een telefoonren: De meeste telefoons reageren wel met JARVIS, dus het probleem ligt waarschijnlijk niet bij de telefoon zelf..
