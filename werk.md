@@ -3,9 +3,16 @@
 Bijgewerkt 03-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 586 van 586 groen (3 december).
+Testreeks: 587 van 587 groen (3 december, nacht).
 
-## Nieuw, 3 december (avond): De Grote Haven (678/184)
+## Nieuw, 3 december (nacht): Vrouwezand, een open wereld (678/185)
+
+- Geen losse spellen meer maar een wereld: je loopt door het dorp, vaart met je boot, vist, verkoopt op de afslag, bouwt een vloot,
+  zoekt kisten (met de puzzel van de schatkamer), herstelt de dijk na een storm en volgt een verhaal van veertien opdrachten.
+- Geen reclame in het spel, geen verkoop, geen aftelklok; een storm neemt nooit iets af. Een proefspeler speelt het hele verhaal uit in de test.
+- Als proefversie in de speelhal op Pages, bovenaan; de eerdere spellen staan eronder. De website van de gids blijft ongemoeid.
+
+## Eerder, 3 december (avond): De Grote Haven (678/184)
 
 - Een spel in plaats van losse spellen: de haven groeit door, en de visgronden, de schatkamer, de stormdijk en het havenplein gaan in
   volgorde open. Wat je daar haalt maakt de haven sterker (begrensd en vooraf op het scherm). Elk spel heeft een weg terug.
