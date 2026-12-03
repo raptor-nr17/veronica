@@ -12,7 +12,7 @@ Testreeks: 585 van 585 groen (3 december).
 - **Bibliotheek:** 24 onderwerpen gezocht en 0 voorstellen. De zin werd gevraagd aan een model dat alleen zoekvectoren maakt en niet kan praten.
   Nu maakt de verdeler de zin, anders de controle. De onderwerpen die daarop sneuvelden komen meteen terug. Het verslag telt "niets gevonden"
   en "geen zin" apart.
-- Nog niet op Pages: het rek krijgt dit pas na de volgende publicatie van ARTEMIS.
+- Op Pages (3 december): ARTEMIS haalt dit zelf binnen bij zijn volgende start of bijwerkronde.
 
 ## Nu (2 december, middag)
 
