@@ -25,9 +25,17 @@
     ruim: { naam: 'Groter ruim', uitleg: 'Meer vis mee in je jol.', waarden: [10, 20, 35, 60, 100], prijzen: [80, 220, 600, 1600] },
     motor: { naam: 'Buitenboordmotor', uitleg: 'Je jol vaart sneller.', waarden: [4.5, 5.5, 6.5, 7.5], prijzen: [100, 300, 900] },
     koelhuis: { naam: 'Koelhuis', uitleg: 'Je vloot kan meer bewaren in de haven.', waarden: [200, 500, 1200, 3000, 8000], prijzen: [150, 400, 1100, 3000] },
-    kotter: { naam: 'Kotter', uitleg: 'Een boot met bemanning die vanzelf vist, ook als je weg bent.', max: 8 },
   };
-  var KOTTER_PER_S = 0.4;        // munten per seconde per kotter
+  // 678/187: HET BEDRIJF. Je begint met een hengel aan de kade. Meer hengels koop je erbij; een visser die je aanneemt vist met een vrije
+  // hengel voor jou (jij houdt er zelf een vast). Daarna boten: elke boot heeft eigen plekken, en per boot koop je hengels en personeel.
+  // Een hengel zonder visser vangt niets, en een visser zonder hengel ook niet: wat telt is het kleinste van de twee.
+  var WAL = { hengelMax: 4, hengelPrijzen: [25, 80, 200], visserPrijzen: [40, 110, 260], perS: 0.12 };
+  var BOOT = {
+    sloep: { naam: 'Sloep', plekken: 2, prijs: 150, factor: 1 },
+    kotter: { naam: 'Kotter', plekken: 4, prijs: 600, factor: 1.4 },
+    trawler: { naam: 'Trawler', plekken: 6, prijs: 1800, factor: 2 },
+  };
+  var BOOTSOORTEN = ['sloep', 'kotter', 'trawler'], BOOT_MAX = 8, BOOT_PER_S = 0.15;
   var WEG_MAX_S = 8 * 3600;       // wie weg was krijgt hoogstens acht uur
   var PLEK_MAX = 8, PLEK_HERSTEL_S = 6;
   var STORM_DUUR = 40, STORM_TUSSEN = 900;
@@ -262,20 +270,28 @@
 
   // ---- de opdrachten: een verhaal over het Vrouwtje van Stavoren ----
   var OPDRACHTEN = [
-    { id: 'havenmeester', titel: 'Meld je bij de havenmeester', tekst: 'Je bent net in Stavoren aangekomen. Loop over de kade naar de havenmeester; hij heeft een jol voor je.',
+    { id: 'havenmeester', titel: 'Ga naar de havenmeester', tekst: 'Je bent net in Stavoren. De havenmeester heeft een hengel voor je.',
       klaar: function (s) { return !!s.bezocht.havenmeester; }, plek: function (w) { return poi(w, 'havenmeester'); }, beloning: 10 },
-    { id: 'jol', titel: 'Stap in je jol', tekst: 'Je jol ligt in de haven, vlak bij de kade. Loop ernaartoe en stap in.',
+    { id: 'hengel', titel: 'Vang drie vissen', tekst: 'Ga aan het water staan en gooi je hengel uit. Wacht op beet en haal op.',
+      klaar: function (s) { return s.tellers.gevangen >= 3; }, plek: function (w) { return steigers(w)[0]; }, beloning: 0 },
+    { id: 'afslag', titel: 'Verkoop je vis', tekst: 'Breng je vis naar de afslag. Daar krijg je munten.',
+      klaar: function (s) { return s.tellers.verkocht >= 3; }, plek: function (w) { return poi(w, 'afslag'); }, beloning: 15 },
+    { id: 'hengel2', titel: 'Koop een hengel erbij', tekst: 'Op de werf koop je een tweede hengel.',
+      klaar: function (s) { return s.wal.hengels >= 2; }, plek: function (w) { return poi(w, 'werf'); }, beloning: 0 },
+    { id: 'visser', titel: 'Neem een visser aan', tekst: 'Een visser vist met je tweede hengel. Zijn vangst haal je op bij de havenmeester.',
+      klaar: function (s) { return s.wal.vissers >= 1; }, plek: function (w) { return poi(w, 'werf'); }, beloning: 10 },
+    { id: 'jol', titel: 'Stap in je jol', tekst: 'Je jol ligt in de haven. Loop erheen en stap in.',
       klaar: function (s) { return !!s.tellers.instappen; }, plek: function (w, s) { return s.boot; }, beloning: 0 },
-    { id: 'vangst', titel: 'Vang vijf vissen', tekst: 'Vaar de haven uit. Waar het water kringen maakt zit vis: vaar erheen en gooi je net uit.',
-      klaar: function (s) { return s.tellers.gevangen >= 5; }, plek: function (w, s) { return dichtsteBij(s, w.plekken); }, beloning: 0 },
-    { id: 'afslag', titel: 'Verkoop je vangst', tekst: 'Breng je vis naar de afslag aan de zuidkade. Leg aan bij de kade en loop erheen.',
-      klaar: function (s) { return s.tellers.verkocht >= 5; }, plek: function (w) { return poi(w, 'afslag'); }, beloning: 10 },
+    { id: 'vangst', titel: 'Vis met je net', tekst: 'Vaar naar de kringen in het water en gooi je net uit. Vang er vijf.',
+      klaar: function (s) { return s.tellers.net >= 5; }, plek: function (w, s) { return dichtsteBij(s, w.plekken); }, beloning: 10 },
+    { id: 'boot', titel: 'Koop een boot', tekst: 'Op de werf koop je een boot. Die vist vanzelf, ook als je weg bent.',
+      klaar: function (s) { return s.boten.length >= 1; }, plek: function (w) { return poi(w, 'werf'); }, beloning: 0 },
+    { id: 'bemanning', titel: 'Meer hengels op je boot', tekst: 'Koop op de werf een hengel en een visser erbij voor je boot.',
+      klaar: function (s) { return s.boten.some(function (b) { return bemand(b) >= 2; }); }, plek: function (w) { return poi(w, 'werf'); }, beloning: 20 },
     { id: 'beeld', titel: 'Groet het Vrouwtje', tekst: 'Op de noordkade staat het beeld van het Vrouwtje van Stavoren. Ga eens kijken: zij kijkt uit over het Vrouwezand.',
       klaar: function (s) { return !!s.bezocht.beeld; }, plek: function (w) { return poi(w, 'beeld'); }, beloning: 15 },
     { id: 'kist', titel: 'Open je eerste schatkist', tekst: 'Overal rond Stavoren liggen kisten van vroeger. Elke kist heeft een slot: los de puzzel op en hij gaat open.',
       klaar: function (s) { return aantal(s.kisten) >= 1; }, plek: function (w, s) { return volgendeKist(w, s); }, beloning: 0 },
-    { id: 'kotter', titel: 'Koop een kotter', tekst: 'Op de werf kun je een kotter kopen. Die vist vanzelf voor je, ook als je weg bent. Haal de opbrengst op bij de havenmeester.',
-      klaar: function (s) { return s.kotters >= 1; }, plek: function (w) { return poi(w, 'werf'); }, beloning: 0 },
     { id: 'vuurtoren', titel: 'Klim op de vuurtoren', tekst: 'Loop over het noorderhavenhoofd naar de vuurtoren. Van boven zie je het hele meer.',
       klaar: function (s) { return !!s.bezocht.vuurtoren; }, plek: function (w) { return poi(w, 'vuurtoren'); }, beloning: 25 },
     { id: 'eiland', titel: 'Vaar naar het Noordereiland', tekst: 'Vanaf de vuurtoren zag je in het noorden een eiland met een baken. Vaar erheen en leg aan.',
@@ -311,8 +327,8 @@
     w = w || wereld();
     var s = {
       versie: 1, tijd: 0, speler: { x: w.start.x, y: w.start.y, richting: 0, inBoot: false, loopt: 0 }, boot: { x: w.bootStart.x, y: w.bootStart.y, richting: Math.PI },
-      munten: 0, ruim: { spiering: 0, baars: 0, snoekbaars: 0, paling: 0 }, niveau: { net: 0, ruim: 0, motor: 0, koelhuis: 0 }, kotters: 0, kas: 0,
-      kisten: {}, bressen: {}, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0 },
+      munten: 0, ruim: { spiering: 0, baars: 0, snoekbaars: 0, paling: 0 }, niveau: { net: 0, ruim: 0, motor: 0, koelhuis: 0 }, wal: { hengels: 1, vissers: 0 }, boten: [], kas: 0,
+      kisten: {}, bressen: {}, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0 },
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
     };
@@ -337,9 +353,32 @@
     return LOOP_SNEL * (tegel(w, s.speler.x, s.speler.y) === T.BOS ? BOS_REM : 1);
   }
   function openBressen(s) { return Object.keys(s.bressen).length; }
-  function vlootPerS(w, s) { return s.kotters * KOTTER_PER_S * (1 - Math.min(0.5, 0.25 * openBressen(s))); }
+  function bemand(b) { return Math.min(b.hengels, b.personeel); }
+  function bootPerS(b) { return bemand(b) * BOOT_PER_S * BOOT[b.soort].factor; }
+  function walBemand(s) { return Math.min(s.wal.vissers, s.wal.hengels - 1); }   // een hengel houd je zelf vast
+  function walPerS(s) { return walBemand(s) * WAL.perS; }
+  function kaalPerS(s) { var n = walPerS(s); s.boten.forEach(function (b) { n += bootPerS(b); }); return n; }
+  function vlootPerS(w, s) { return kaalPerS(s) * (1 - Math.min(0.5, 0.25 * openBressen(s))); }
+  // de prijzen: null = niet (meer) te koop
+  function prijsWal(s, wat) {
+    if (wat === 'hengel') { var p = WAL.hengelPrijzen[s.wal.hengels - 1]; return p === undefined ? null : p; }
+    if (wat === 'visser') { if (s.wal.vissers >= s.wal.hengels - 1) return null; var q = WAL.visserPrijzen[s.wal.vissers]; return q === undefined ? null : q; }
+    return null;
+  }
+  function prijsBoot(s, soort) { return !BOOT[soort] || s.boten.length >= BOOT_MAX ? null : Math.round(BOOT[soort].prijs * Math.pow(1.25, s.boten.length)); }
+  function prijsBootDeel(s, i, wat) {
+    var b = s.boten[i]; if (!b) return null; var d = BOOT[b.soort];
+    if (wat === 'hengel') return b.hengels >= d.plekken ? null : Math.round(50 * b.hengels * d.factor);
+    if (wat === 'personeel') return b.personeel >= d.plekken ? null : Math.round(70 * b.personeel * d.factor);
+    return null;
+  }
+  function betaal(w, s, p) { if (p === null || s.munten < p) return false; s.munten -= p; return true; }
+  function koopWal(w, s, wat) { if (!betaal(w, s, prijsWal(s, wat))) return false; if (wat === 'hengel') s.wal.hengels++; else s.wal.vissers++; controleer(w, s); return true; }
+  // een nieuwe boot komt met een hengel en een schipper: hij vist meteen
+  function koopBoot(w, s, soort) { if (!betaal(w, s, prijsBoot(s, soort))) return false; s.boten.push({ soort: soort, hengels: 1, personeel: 1 }); controleer(w, s); return true; }
+  function koopBootDeel(w, s, i, wat) { if (!betaal(w, s, prijsBootDeel(s, i, wat))) return false; if (wat === 'hengel') s.boten[i].hengels++; else s.boten[i].personeel++; controleer(w, s); return true; }
   function prijs(w, s, k) {
-    if (k === 'kotter') return s.kotters >= WERF.kotter.max ? null : Math.round(150 * Math.pow(1.8, s.kotters));
+    if (!WERF[k]) return null;
     var p = WERF[k].prijzen[s.niveau[k]];
     return p === undefined ? null : p;
   }
@@ -386,7 +425,53 @@
     for (i = 0; i < w.pois.length; i++) { var q = w.pois[i]; if (afstand2(q, p.x, p.y) < 1.6) return { soort: 'poi', label: POI_LABEL[q.id] || q.naam, poi: q.id }; }
     d = Math.sqrt((s.boot.x - p.x) * (s.boot.x - p.x) + (s.boot.y - p.y) * (s.boot.y - p.y));
     if (d < 1.9) return { soort: 'instappen', label: 'Stap in' };
+    var hw = hengelWater(w, s);
+    if (hw) {
+      if (inRuim(s) >= ruimMax(w, s)) return { soort: 'vol', label: 'Emmer vol', uit: true, tekst: 'Vol. Verkoop je vis.' };
+      return { soort: 'hengel', label: 'Gooi hengel uit', x: hw.x, y: hw.y };
+    }
     return null;
+  }
+  // sta je aan het water, dan kun je je hengel uitgooien: het dichtste water binnen bereik
+  function isWaterTegel(w, x, y) { if (x < 0 || y < 0 || x >= B || y >= H) return false; var t = w.tegels[y * B + x]; return t === T.DIEP || t === T.ONDIEP; }
+  function hengelWater(w, s) {
+    var p = s.speler; if (p.inBoot) return null;
+    var best = null, bd = 9, px = Math.floor(p.x), py = Math.floor(p.y);
+    for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+      if (!isWaterTegel(w, px + dx, py + dy)) continue;
+      var x = px + dx + 0.5, y = py + dy + 0.5, d = (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y);
+      if (d < bd && d < 3.3) { bd = d; best = { x: x, y: y }; }
+    }
+    return best;
+  }
+  // gooi uit: het antwoord zegt hoe lang het duurt tot je beet hebt (vast uit het nummer van de worp; de kern kent geen klok en geen toeval)
+  function werp(w, s) {
+    var a = watHier(w, s); if (!a || a.soort !== 'hengel') return null;
+    s.tellers.worpen++;
+    return { wacht: 1.2 + hash(s.tellers.worpen, 7, 3) * 2.2, x: a.x, y: a.y };
+  }
+  // haal op: een vis aan de haak. Welke, hangt af van de worp.
+  function haalOp(w, s) {
+    var a = watHier(w, s); if (!a || a.soort !== 'hengel') return null;
+    var h = hash(s.tellers.worpen, 11, 5), soort = h < 0.55 ? 'spiering' : h < 0.85 ? 'baars' : h < 0.97 ? 'snoekbaars' : 'paling';
+    s.ruim[soort]++; s.tellers.gevangen++;
+    controleer(w, s); return { soort: soort, n: 1 };
+  }
+  // de plekken aan de kade waar je (en je vissers) staan te vissen: kade met water ernaast, dicht bij het begin
+  function steigers(w) {
+    if (w.steigers) return w.steigers;
+    var lijst = [], sx = Math.floor(w.start.x), sy = Math.floor(w.start.y);
+    for (var y = sy - 12; y <= sy + 12; y++) for (var x = sx - 12; x <= sx + 12; x++) {
+      if (!kanLopen(w, x, y) || tegel(w, x + 0.5, y + 0.5) !== T.KADE) continue;
+      var d = [[0, -1], [0, 1], [-1, 0], [1, 0]].filter(function (q) { return isWaterTegel(w, x + q[0], y + q[1]); })[0];
+      // niet pal naast de ligplaats van je jol: daar zegt de knop 'Stap in'
+      if (d && Math.abs(x + 0.5 - w.bootStart.x) + Math.abs(y + 0.5 - w.bootStart.y) >= 3) lijst.push({ x: x, y: y, wx: x + d[0], wy: y + d[1], a: Math.abs(x - sx) + Math.abs(y - sy) });
+    }
+    lijst.sort(function (a, b) { return a.a - b.a || a.y - b.y || a.x - b.x; });
+    var uit = [];
+    lijst.forEach(function (q) { if (uit.length < WAL.hengelMax && uit.every(function (u) { return Math.abs(u.x - q.x) + Math.abs(u.y - q.y) >= 2; })) uit.push(q); });
+    if (!uit.length) uit.push({ x: sx, y: sy, wx: sx, wy: sy - 1, a: 0 });
+    w.steigers = uit; return uit;
   }
   var POI_LABEL = { havenmeester: 'Havenmeester', afslag: 'Verkoop vis', werf: 'Werf', beeld: 'Bekijk', vuurtoren: 'Klim op', molen: 'Molenaar', eiland: 'Baken' };
   function aanWal(w, s) {
@@ -418,7 +503,7 @@
     var a = watHier(w, s); if (!a || a.soort !== 'vis') return 0;
     var pl = w.plekken[a.plek], n = Math.min(netGrootte(w, s), Math.floor(s.voorraad[a.plek]), ruimMax(w, s) - inRuim(s));
     if (n <= 0) return 0;
-    s.voorraad[a.plek] -= n; s.ruim[pl.soort] += n; s.tellers.gevangen += n;
+    s.voorraad[a.plek] -= n; s.ruim[pl.soort] += n; s.tellers.gevangen += n; s.tellers.net += n;
     controleer(w, s); return n;
   }
   function verkoop(w, s) {
@@ -434,7 +519,7 @@
     if (!WERF[k]) return false;
     var p = prijs(w, s, k); if (p === null || s.munten < p) return false;
     s.munten -= p;
-    if (k === 'kotter') s.kotters++; else s.niveau[k]++;
+    s.niveau[k]++;
     controleer(w, s); return true;
   }
   function bezoek(w, s, id) {
@@ -532,7 +617,7 @@
   }
   function bewaarbaar(w, s) {
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
-      munten: s.munten, ruim: s.ruim, niveau: s.niveau, kotters: s.kotters, kas: s.kas, kisten: s.kisten, bressen: s.bressen,
+      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, kisten: s.kisten, bressen: s.bressen,
       opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
   }
@@ -544,7 +629,13 @@
     if (!o || typeof o !== 'object' || o.versie !== 1) return s;
     s.tijd = getal(o.tijd, 0, 1e9, 0);
     s.munten = Math.floor(getal(o.munten, 0, 1e12, 0)); s.kas = getal(o.kas, 0, 1e9, 0);
-    s.kotters = Math.floor(getal(o.kotters, 0, WERF.kotter.max, 0));
+    if (o.wal && typeof o.wal === 'object') { s.wal.hengels = Math.floor(getal(o.wal.hengels, 1, WAL.hengelMax, 1)); s.wal.vissers = Math.floor(getal(o.wal.vissers, 0, s.wal.hengels - 1, 0)); }
+    if (Array.isArray(o.boten)) o.boten.slice(0, BOOT_MAX).forEach(function (b) {
+      if (!b || !BOOT[b.soort]) return; var pl = BOOT[b.soort].plekken;
+      s.boten.push({ soort: b.soort, hengels: Math.floor(getal(b.hengels, 1, pl, 1)), personeel: Math.floor(getal(b.personeel, 1, pl, 1)) });
+    });
+    // een stand van voor het bedrijf: elke kotter van toen is nu een kotter met drie hengels en drie man (ongeveer dezelfde opbrengst)
+    else if (typeof o.kotters === 'number') for (var kn = 0; kn < Math.floor(getal(o.kotters, 0, BOOT_MAX, 0)); kn++) s.boten.push({ soort: 'kotter', hengels: 3, personeel: 3 });
     if (o.niveau && typeof o.niveau === 'object') Object.keys(s.niveau).forEach(function (k) { s.niveau[k] = Math.floor(getal(o.niveau[k], 0, WERF[k].prijzen.length, 0)); });
     if (o.ruim && typeof o.ruim === 'object') VISSOORTEN.forEach(function (k) { s.ruim[k] = Math.floor(getal(o.ruim[k], 0, 1e6, 0)); });
     var over = inRuim(s) - ruimMax(w, s); if (over > 0) VISSOORTEN.forEach(function (k) { var a = Math.min(over, s.ruim[k]); s.ruim[k] -= a; over -= a; });
@@ -571,7 +662,9 @@
   }
 
   return {
-    B: B, H: H, T: T, LOOP: LOOP, VAAR: VAAR, VIS: VIS, VISSOORTEN: VISSOORTEN, WERF: WERF, OPDRACHTEN: OPDRACHTEN, KOTTER_PER_S: KOTTER_PER_S,
+    B: B, H: H, T: T, LOOP: LOOP, VAAR: VAAR, VIS: VIS, VISSOORTEN: VISSOORTEN, WERF: WERF, OPDRACHTEN: OPDRACHTEN, WAL: WAL, BOOT: BOOT, BOOTSOORTEN: BOOTSOORTEN, BOOT_MAX: BOOT_MAX,
+    bemand: bemand, bootPerS: bootPerS, walBemand: walBemand, walPerS: walPerS, prijsWal: prijsWal, prijsBoot: prijsBoot, prijsBootDeel: prijsBootDeel,
+    koopWal: koopWal, koopBoot: koopBoot, koopBootDeel: koopBootDeel, hengelWater: hengelWater, werp: werp, haalOp: haalOp, steigers: steigers,
     WEG_MAX_S: WEG_MAX_S, PLEK_MAX: PLEK_MAX, STORM_DUUR: STORM_DUUR, STORM_TUSSEN: STORM_TUSSEN,
     wereld: wereld, hoogte: hoogte, bosWaarde: bosWaarde, akkerWaarde: akkerWaarde, hash: hash, ruis: ruis, fbm: fbm,
     tegel: tegel, kanLopen: kanLopen, kanVaren: kanVaren, nieuw: nieuw, ontdek: ontdek, ontdekt: ontdekt,
