@@ -1,6 +1,108 @@
-// Voorbeeldversie: hier staat geen reclame. De echte reclamelaag draait alleen op het eigen domein van het spel.
-(function (w) {
+// Stormhaven: de reclamelaag (678/151). Reclame komt ALLEEN in de pauze TUSSEN twee levels -- nooit tijdens een golf,
+// nooit naast een knop. Drie standen, de pagina kiest zelf:
+//   crazygames  op een spelsite met hun SDK: die laat zelf een midgame-advertentie zien (wij plaatsen niets);
+//   adsense     op het eigen domein, alleen met ALLE sloten open (zelfde als de gids): reclame aan in /api/instellingen,
+//               een echt ca-pub-id, toestemming van de bezoeker ('ja' onder dezelfde sleutel als de gids) en geen koper;
+//               altijd niet-gepersonaliseerd;
+//   geen        overal anders. Dit is de standaard: als iets ontbreekt, is er gewoon geen reclame.
+(function (wortel) {
   'use strict';
-  var geen = function () { return Promise.resolve('geen'); };
-  w.SpelReclame = { stand: geen, vulPauze: geen, leegPauze: function (v) { if (v) { v.innerHTML = ''; v.hidden = true; } }, zetToestemming: function () {}, koper: function () { return false; } };
-})(window);
+  // Dezelfde sleutels als public/index.html (check_spel.js eist dat ze daar nog zo heten).
+  var TOESTEMMING = 'ontdek_stavoren_ads_toestemming';
+  var KOOP_SLEUTELS = { licentie: 'ontdek_stavoren_license_key', premium: 'ontdek_stavoren_premium',
+    groepSleutel: 'ontdek_groep_sleutel', groepModus: 'ontdek_groep_modus', deellink: 'ontdek_groep_deellink' };
+
+  function lees(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function schrijf(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  // Wie de gids of de speurtocht kocht, ziet ook hier geen reclame. Alleen LEZEN; de gids blijft eigenaar van zijn sloten.
+  function koper() {
+    if ((lees(KOOP_SLEUTELS.licentie) || '').trim() && lees(KOOP_SLEUTELS.premium) === 'true') return true;
+    if ((lees(KOOP_SLEUTELS.groepSleutel) || '').trim() && lees(KOOP_SLEUTELS.groepModus) === 'groep') return true;
+    try { var d = JSON.parse(lees(KOOP_SLEUTELS.deellink) || 'null'); if (d && d.tot && Date.now() <= Number(d.tot)) return true; } catch (e) {}
+    return false;
+  }
+
+  function crazy() {
+    try { return wortel.CrazyGames && wortel.CrazyGames.SDK && wortel.CrazyGames.SDK.ad ? wortel.CrazyGames.SDK : null; } catch (e) { return null; }
+  }
+
+  var inst = null, scriptGeladen = false;
+  function laadInstellingen() {
+    if (inst) return Promise.resolve(inst);
+    if (typeof fetch !== 'function') return Promise.resolve(inst = {});
+    return fetch('/api/instellingen', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .catch(function () { return {}; })
+      .then(function (j) { inst = j || {}; return inst; });
+  }
+
+  function adsenseClient(i) {
+    var c = i && i.adsense && typeof i.adsense.client === 'string' ? i.adsense.client.trim() : '';
+    return /^ca-pub-\d{10,20}$/.test(c) ? c : '';
+  }
+
+  // Welke stand? Zonder toestemming 'vragen' (alleen als alle andere sloten open zijn), anders 'adsense' of 'geen'.
+  function stand() {
+    if (crazy()) return Promise.resolve('crazygames');
+    return laadInstellingen().then(function (i) {
+      if (!i || i.reclame !== true || !adsenseClient(i) || koper()) return 'geen';
+      var t = lees(TOESTEMMING);
+      if (t === 'ja') return 'adsense';
+      if (t === null) return 'vragen';
+      return 'geen';
+    });
+  }
+
+  function zetToestemming(ja) { schrijf(TOESTEMMING, ja ? 'ja' : 'nee'); }
+
+  function laadAdsense(client) {
+    if (scriptGeladen) return;
+    scriptGeladen = true;
+    (wortel.adsbygoogle = wortel.adsbygoogle || []).requestNonPersonalizedAds = 1;
+    var s = document.createElement('script');
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
+    document.head.appendChild(s);
+  }
+
+  // Vul het reclamevak van het pauzescherm (een eigen vak, ver van de knoppen). Geeft terug wat er gebeurde.
+  function vulPauze(vak) {
+    return stand().then(function (st) {
+      if (!vak) return st;
+      vak.innerHTML = '';
+      vak.hidden = true;
+      if (st === 'crazygames') {
+        return new Promise(function (klaar) {
+          try {
+            crazy().ad.requestAd('midgame', { adFinished: function () { klaar(st); }, adError: function () { klaar('geen'); }, adStarted: function () {} });
+          } catch (e) { klaar('geen'); }
+        });
+      }
+      if (st !== 'adsense') return st;
+      var client = adsenseClient(inst), slot = inst.adsense && /^\d{6,20}$/.test(String(inst.adsense.slot || '')) ? String(inst.adsense.slot) : '';
+      if (!slot) return 'geen';
+      laadAdsense(client);
+      var label = document.createElement('div');
+      label.className = 'reclameLabel';
+      label.textContent = 'Advertentie';
+      var ins = document.createElement('ins');
+      ins.className = 'adsbygoogle';
+      ins.style.display = 'block';
+      ins.setAttribute('data-ad-client', client);
+      ins.setAttribute('data-ad-slot', slot);
+      ins.setAttribute('data-ad-format', 'auto');
+      ins.setAttribute('data-full-width-responsive', 'true');
+      vak.appendChild(label); vak.appendChild(ins);
+      vak.hidden = false;
+      try { (wortel.adsbygoogle = wortel.adsbygoogle || []).push({}); } catch (e) {}
+      return st;
+    });
+  }
+
+  function leegPauze(vak) { if (vak) { vak.innerHTML = ''; vak.hidden = true; } }
+
+  wortel.SpelReclame = { stand: stand, vulPauze: vulPauze, leegPauze: leegPauze, zetToestemming: zetToestemming, koper: koper,
+    TOESTEMMING: TOESTEMMING, KOOP_SLEUTELS: KOOP_SLEUTELS, _reset: function () { inst = null; scriptGeladen = false; } };
+})(typeof window !== 'undefined' ? window : this);

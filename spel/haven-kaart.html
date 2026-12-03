@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De haven: levels</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --zee: #0b2a3c; --zee2: #12394f; --zee3: #1d4b66; --tekst: #f4f1e8; --knop: #f6b93b; --knoptekst: #1b1b1b; --groen: #2ecc71; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zee); color: var(--tekst); font: 17px/1.4 system-ui, -apple-system, sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--zee2); position: sticky; top: 0; z-index: 2; }
+  header a { color: var(--tekst); text-decoration: none; font-size: 22px; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  header h1 { font-size: 20px; margin: 0; }
+  main { max-width: 560px; margin: 0 auto; padding: 12px 16px 40px; }
+  .groot { display: block; width: 100%; min-height: 56px; border: 0; border-radius: 14px; background: var(--knop); color: var(--knoptekst); font: inherit; font-weight: 700; text-align: center; text-decoration: none; padding: 14px; margin: 8px 0; }
+  .groot small { display: block; font-weight: 400; font-size: 15px; }
+  .groot.tweede { background: var(--zee3); color: var(--tekst); }
+  h2 { font-size: 18px; margin: 22px 0 6px; }
+  .rij { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .lv { min-height: 64px; border: 0; border-radius: 12px; background: var(--zee3); color: var(--tekst); font: inherit; font-weight: 700; padding: 6px; text-align: center; text-decoration: none; display: flex; flex-direction: column; justify-content: center; }
+  .lv small { font-weight: 400; font-size: 14px; }
+  .lv.af { background: #1f6f4a; }
+  .lv.dicht { opacity: .45; pointer-events: none; }
+  p.uitleg { opacity: .85; }
+</style>
+</head>
+<body>
+<header><a href="index.html" aria-label="Terug naar Stormhaven">⚓</a><h1>De haven</h1></header>
+<main>
+  <a id="vrij" class="groot" href="haven.html">🏘️ Vrije haven<small>Eindeloos: bouw je haven op, van een hengel tot De Vrouwe van Stavoren</small></a>
+  <a id="vandaag" class="groot tweede" href="#">📅 De uitdaging van vandaag<small id="vandaagTekst">Even laden…</small></a>
+  <p class="uitleg">Elk level heeft een doel en geen klok: neem de tijd. Een level gaat open als het vorige gehaald is.</p>
+  <div id="wateren"></div>
+</main>
+<script>
+// 678/178: de kaart van de levels. De levels komen uit haven-levels.json (geschreven door tools/stormhaven/vaste-levels.js, gekeurd door de
+// proefspeler); deze pagina toont ze alleen. De uitdaging van vandaag: een level uit de pool, gekozen met de dag (de klok staat HIER, niet
+// in de regels van het spel).
+(function () {
+  'use strict';
+  var GEHAALD = 'stormhaven_haven_gehaald';
+  var WATER = { kant: '🎣 Aan de kant', ijsselmeer: '⛵ Het IJsselmeer', wad: '🦐 De Waddenzee', kust: '🌊 De Noordzee-kust', noordzee: '🚢 De diepe Noordzee' };
+  var SOORT = { vangstlevel: '🐟 Vangst', verkooplevel: '🪙 Verkoop', verdedigingslevel: '🎆 Verdediging', dorpsmarkt: '🍤 Dorpsmarkt', baasgevecht: '👑 Baas', legendelevel: '💍 Legende' };
+  function gehaald() { try { return JSON.parse(localStorage.getItem(GEHAALD) || '[]'); } catch (e) { return []; } }
+  fetch('haven-levels.json').then(function (r) { return r.json(); }).then(function (d) {
+    var af = gehaald(), vak = document.getElementById('wateren'), vorigAf = true, water = null, rij = null;
+    d.levels.forEach(function (l, i) {
+      if (l.water !== water) { water = l.water; var h = document.createElement('h2'); h.textContent = WATER[water] || water; vak.appendChild(h); rij = document.createElement('div'); rij.className = 'rij'; vak.appendChild(rij); }
+      var a = document.createElement('a'), isAf = af.indexOf(l.nr) >= 0;
+      a.className = 'lv' + (isAf ? ' af' : '') + (vorigAf || isAf ? '' : ' dicht');
+      a.href = 'haven.html?level=' + l.nr;
+      a.innerHTML = (i + 1) + (isAf ? ' ✔' : '') + '<small></small>'; a.querySelector('small').textContent = SOORT[l.soort] || l.soort;
+      a.title = l.tekst; a.setAttribute('aria-label', 'Level ' + (i + 1) + ': ' + l.tekst + (isAf ? ' Gehaald.' : ''));
+      if (!(vorigAf || isAf)) a.setAttribute('aria-disabled', 'true');
+      rij.appendChild(a); vorigAf = isAf;
+    });
+    var dag = Math.floor(Date.now() / 86400000), nr = d.dagelijks[dag % d.dagelijks.length];
+    document.getElementById('vandaag').href = 'haven.html?level=' + nr + '&dag=1';
+    document.getElementById('vandaagTekst').textContent = af.indexOf(nr) >= 0 ? 'Vandaag al gehaald. Morgen is er een nieuwe.' : 'Elke dag een ander level uit de pool.';
+  }).catch(function () { document.getElementById('vandaagTekst').textContent = 'De levels zijn nu niet te laden.'; });
+})();
+</script>
+</body>
+</html>

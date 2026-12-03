@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#123a55">
+<meta name="description" content="Havenschat: een gratis drie-op-een-rij-spel uit de haven van Stavoren. Wissel vissen, ankers, schelpen, zeesterren, boeien en roeren, maak netten, vuurtorens en draaikolken, en smelt het ijs.">
+<title>Havenschat</title>
+<style>
+  :root { --zee:#123a55; --zee2:#1a4d70; --zee3:#24618a; --tekst:#f6f2e7; --knop:#f2b632; --knoptekst:#1d1606; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--zee); color: var(--tekst); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { display: flex; gap: 8px; align-items: center; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--zee2); }
+  .ikoon { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: var(--zee3); font-size: 20px; }
+  .hud { flex: 1; display: flex; gap: 12px; justify-content: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #doelen { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 6px 8px; }
+  .doel { display: flex; align-items: center; gap: 4px; background: var(--zee2); border-radius: 12px; padding: 2px 10px 2px 4px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .doel canvas { width: 34px; height: 34px; }
+  .doel.klaar { background: #2f7a3a; }
+  #sterBalk { height: 8px; margin: 0 12px; background: #0b2738; border-radius: 4px; position: relative; overflow: hidden; }
+  #sterVul { height: 100%; width: 0; background: linear-gradient(90deg, #f2b632, #ffe27a); transition: width .3s; }
+  #bordVak { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 6px; position: relative; }
+  #bord { display: block; touch-action: none; border-radius: 12px; }
+  #melding { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #000c; padding: 8px 14px; border-radius: 10px; pointer-events: none; opacity: 0; transition: opacity .2s; z-index: 5; text-align: center; font-size: 15px; max-width: 90%; }
+  #melding.aan { opacity: 1; }
+  #banner { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: 30px; font-weight: 900; text-shadow: 0 3px 10px #000; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 3; color: #ffe27a; }
+  #banner.aan { opacity: 1; }
+  .scherm { position: fixed; inset: 0; background: rgba(8,25,38,.96); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 18px 14px; z-index: 10; }
+  .scherm[hidden] { display: none; }
+  .kaart { width: 100%; max-width: 480px; background: var(--zee2); border-radius: 14px; padding: 16px; }
+  .kaart h2 { margin: 0 0 6px; font-size: 24px; }
+  .groot { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 12px; font-weight: 700; background: var(--knop); color: var(--knoptekst); padding: 8px 14px; margin-top: 10px; font-size: 18px; }
+  .groot.tweede { background: var(--zee3); color: var(--tekst); }
+  .groot[hidden] { display: none; }
+  .klein { font-size: 14px; opacity: .85; }
+  .anderSpel { color: var(--knop); font-weight: 700; display: inline-block; min-height: 44px; line-height: 44px; margin-right: 12px; }
+  #wereld { position: relative; width: 100%; max-width: 480px; aspect-ratio: 3 / 10; border-radius: 16px; overflow: hidden; background: linear-gradient(#1f6a96, #0f3e5c); margin-top: 8px; }
+  #wereld svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .kaartLevel { position: absolute; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; border: 3px solid #fff; background: var(--knop); color: var(--knoptekst); font-weight: 900; font-size: 19px; box-shadow: 0 3px 8px #0007; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .kaartLevel .st { font-size: 11px; letter-spacing: -1px; margin-top: 2px; }
+  .kaartLevel:disabled { background: #556; color: #bbb; border-color: #889; }
+  .kaartLevel.volgende { animation: puls 1.4s ease-in-out infinite; }
+  @keyframes puls { 50% { box-shadow: 0 0 0 8px rgba(242,182,50,.35); } }
+  .gebiedNaam { position: absolute; font-weight: 800; font-size: 15px; text-shadow: 0 2px 6px #000; pointer-events: none; }
+  #introDoelen { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .sterren { font-size: 34px; letter-spacing: 4px; text-align: center; margin: 6px 0; }
+  #reclameVak { width: 100%; max-width: 480px; margin-bottom: 160px; }
+  #reclameVak[hidden] { display: none; }
+  #reclameVak ins { min-height: 250px; }
+  #toestemming { margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  #toestemming[hidden] { display: none; }
+  #toestemming .rij { display: flex; gap: 8px; margin-top: 8px; }
+  #toestemming button { flex: 1; min-height: 48px; border-radius: 10px; border: 0; font-weight: 600; background: var(--zee3); }
+</style>
+</head>
+<body>
+<header>
+  <button id="naarKaart" class="ikoon" aria-label="Pauze en menu">⏸</button>
+  <div class="hud" aria-live="polite"><span id="zetten" title="Zetten over">👣 0</span><span id="score" title="Punten">⭐ 0</span></div>
+  <button id="geluidKnop" class="ikoon" aria-label="Geluid aan of uit">🔊</button>
+</header>
+<div id="doelen" aria-live="polite"></div>
+<div id="sterBalk" aria-hidden="true"><div id="sterVul"></div></div>
+<div id="bordVak">
+  <canvas id="bord" aria-label="Het bord: veeg een stuk naar een buurvakje, of tik twee buren na elkaar aan om ze te wisselen"></canvas>
+  <div id="melding" role="status"></div>
+  <div id="banner"></div>
+</div>
+
+<section id="kaartScherm" class="scherm">
+  <div class="kaart">
+    <h2>💎 Havenschat</h2>
+    <p>In de haven van Stavoren liggen vissen, ankers, schelpen en meer door elkaar. Wissel twee buren en maak drie of meer op een rij. Haal de doelen van elk level binnen de zetten, en verdien tot drie sterren.</p>
+    <p class="klein">Sterren: <span id="sterTotaal">0</span>. Gratis, zonder account; je voortgang blijft op dit toestel.</p>
+    <p class="klein"><a class="anderSpel" href="../spel/index.html">⚓ Stormhaven</a><a class="anderSpel" href="../vissen/index.html">🎣 Vissers van Stavoren</a></p>
+  </div>
+  <div id="wereld"></div>
+</section>
+
+<section id="introScherm" class="scherm" hidden>
+  <div class="kaart">
+    <h2 id="introNaam"></h2>
+    <p id="introTekst"></p>
+    <div class="klein">Doelen:</div>
+    <div id="introDoelen"></div>
+    <div class="klein" id="introZetten"></div>
+    <button id="introStart" class="groot">Start</button>
+    <button id="introTerug" class="groot tweede">Terug naar de kaart</button>
+  </div>
+</section>
+
+<section id="pauzeMenu" class="scherm" hidden>
+  <div class="kaart">
+    <h2>Pauze</h2>
+    <button id="pmDoorgaan" class="groot">Verder spelen</button>
+    <button id="pmOpnieuw" class="groot tweede">Opnieuw beginnen</button>
+    <button id="pmKaart" class="groot tweede">Naar de kaart</button>
+  </div>
+</section>
+
+<section id="pauze" class="scherm" hidden>
+  <div id="reclameVak" hidden></div>
+  <div class="kaart">
+    <h2 id="pauzeKop"></h2>
+    <div id="pauzeSterren" class="sterren" aria-live="polite"></div>
+    <p id="pauzeTekst"></p>
+    <div id="toestemming" hidden>
+      <div>Dit spel is gratis dankzij advertenties tussen de levels. Ze zijn niet op jou persoonlijk afgestemd, maar Google plaatst er wel cookies voor. Zeg je nee, dan speel je gewoon verder.</div>
+      <div class="rij"><button id="toestemmingJa">Ja, prima</button><button id="toestemmingNee">Nee</button></div>
+    </div>
+    <button id="pauzeVerder" class="groot"></button>
+    <button id="pauzeOpnieuw" class="groot tweede">Nog een keer</button>
+    <button id="pauzeMenu2" class="groot tweede">Naar de kaart</button>
+  </div>
+</section>
+
+<script>window.SPEL_GELUID_SLEUTEL = 'drie_geluid';</script>
+<script src="drie-kern.js"></script>
+<script src="drie-check.js"></script>
+<script src="tekening.js"></script>
+<script src="../spel/reclame.js"></script>
+<script src="../spel/geluid.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = window.DrieKern, DC = window.DrieCheck, T = window.DrieTekening, R = window.SpelReclame, G = window.SpelGeluid;
+  var VOORTGANG = 'drie_voortgang';
+  var $ = function (id) { return document.getElementById(id); };
+  var levels = [], gebieden = [], huidig = -1, s = null, beeld = null, rij = [], bezig = false, gekozen = null, klok = 0, laatste = 0, rustSinds = 0;
+  var cv = $('bord'), ctx = cv.getContext('2d'), vak = 40, dpr = 1, pops = [], vonken = [];
+
+  function voortgang() { try { return JSON.parse(localStorage.getItem(VOORTGANG) || '{}') || {}; } catch (e) { return {}; } }
+  function bewaarSterren(id, n) { var v = voortgang(); if (!v[id] || v[id] < n) v[id] = n; try { localStorage.setItem(VOORTGANG, JSON.stringify(v)); } catch (e) { /* alleen voor nu */ } }
+  function open(i) { if (i === 0) return true; var v = voortgang(); return !!(levels[i - 1] && v[levels[i - 1].id] >= 1); }
+  var meldT = 0;
+  function meld(t) { var m = $('melding'); m.textContent = t; m.classList.add('aan'); clearTimeout(meldT); meldT = setTimeout(function () { m.classList.remove('aan'); }, 1800); }
+  var banT = 0;
+  function banner(t) { var b = $('banner'); b.textContent = t; b.classList.add('aan'); clearTimeout(banT); banT = setTimeout(function () { b.classList.remove('aan'); }, 1400); }
+  function sterTekst(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
+  function toonScherm(id) { ['kaartScherm', 'introScherm', 'pauzeMenu', 'pauze'].forEach(function (x) { $(x).hidden = x !== id; }); if (id !== 'pauze') R.leegPauze($('reclameVak')); }
+
+  // ---- de kaart ----
+  var ZIGZAG = [22, 50, 78, 50];
+  function plekOpKaart(i) { var n = Math.max(levels.length, 2); return [ZIGZAG[i % 4], 96 - (i / (n - 1)) * 92]; }
+  function tekenKaart() {
+    var w = $('wereld'); w.textContent = '';
+    var v = voortgang(), totaal = 0;
+    Object.keys(v).forEach(function (k) { totaal += v[k]; });
+    $('sterTotaal').textContent = totaal + ' van ' + levels.length * 3;
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 233'); svg.setAttribute('preserveAspectRatio', 'none');
+    var land = document.createElementNS(ns, 'path');
+    land.setAttribute('d', 'M0 233 L0 215 Q20 206 34 216 Q52 226 70 212 Q84 204 100 210 L100 233 Z'); land.setAttribute('fill', '#c9b77e');
+    var weg = document.createElementNS(ns, 'path'), d = '';
+    for (var i = 0; i < levels.length; i++) { var p = plekOpKaart(i); d += (i ? ' L' : 'M') + p[0] + ' ' + (p[1] * 2.33); }
+    weg.setAttribute('d', d); weg.setAttribute('stroke', '#ffffffaa'); weg.setAttribute('stroke-width', '1.2'); weg.setAttribute('stroke-dasharray', '2 2'); weg.setAttribute('fill', 'none');
+    svg.appendChild(land); svg.appendChild(weg); w.appendChild(svg);
+    var gezien = {};
+    levels.forEach(function (l, i) {
+      var p = plekOpKaart(i);
+      if (l.gebied && !gezien[l.gebied]) {
+        gezien[l.gebied] = 1;
+        var gb = (gebieden.filter(function (x) { return x.id === l.gebied; })[0] || {}).naam;
+        if (gb) { var n = document.createElement('div'); n.className = 'gebiedNaam'; n.textContent = gb; n.style.left = (p[0] > 50 ? 4 : 56) + '%'; n.style.top = (p[1] - 1) + '%'; w.appendChild(n); }
+      }
+      var b = document.createElement('button'); b.className = 'kaartLevel'; b.dataset.level = l.id;
+      b.style.left = p[0] + '%'; b.style.top = p[1] + '%';
+      var st = v[l.id] || 0, kan = open(i);
+      b.disabled = !kan;
+      b.innerHTML = kan ? (i + 1) + '<span class="st">' + sterTekst(st) + '</span>' : '🔒';
+      b.setAttribute('aria-label', 'Level ' + (i + 1) + ': ' + l.naam + (kan ? ', ' + st + ' sterren' : ', nog op slot'));
+      if (kan && !st) b.classList.add('volgende');
+      b.onclick = function () { G.speel('klik'); toonIntro(i); };
+      w.appendChild(b);
+    });
+    var volg = w.querySelector('.kaartLevel.volgende');
+    if (volg && volg.scrollIntoView) setTimeout(function () { try { volg.scrollIntoView({ block: 'center' }); } catch (e) { /* oude browser */ } }, 0);
+  }
+  function naarKaart() { s = null; tekenKaart(); toonScherm('kaartScherm'); }
+
+  function doelChip(soort, tekst) {
+    var c = document.createElement('span'); c.className = 'doel'; c.dataset.doel = soort;
+    var k = document.createElement('canvas'); k.width = 68; k.height = 68; T.stuk(k.getContext('2d'), soort, 34, 34, 30, 0);
+    var t = document.createElement('span'); t.textContent = tekst;
+    c.appendChild(k); c.appendChild(t); c.title = K.NAMEN[soort] || soort;
+    return c;
+  }
+  function toonIntro(i) {
+    var l = levels[i];
+    $('introNaam').textContent = (i + 1) + '. ' + l.naam;
+    $('introTekst').textContent = l.intro;
+    var d = $('introDoelen'); d.textContent = '';
+    Object.keys(l.doelen).forEach(function (k) { d.appendChild(doelChip(k, k === 'ijs' ? 'al het ijs' : l.doelen[k] + '×')); });
+    $('introZetten').textContent = 'Je hebt ' + l.zetten + ' zetten.';
+    $('introStart').onclick = function () { G.speel('klik'); begin(i); };
+    toonScherm('introScherm');
+  }
+
+  // ---- het spel ----
+  function maat() {
+    if (!s) return;
+    var vv = $('bordVak'), bw = vv.clientWidth - 12, bh = vv.clientHeight - 12;
+    vak = Math.max(24, Math.floor(Math.min(bw / s.breedte, bh / s.hoogte)));
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = (vak * s.breedte) + 'px'; cv.style.height = (vak * s.hoogte) + 'px';
+    cv.width = Math.round(vak * s.breedte * dpr); cv.height = Math.round(vak * s.hoogte * dpr);
+  }
+  function begin(i) {
+    huidig = i;
+    s = K.nieuwSpel(JSON.parse(JSON.stringify(levels[i])));
+    s.gebeurtenissen = [];
+    beeld = { raster: JSON.parse(JSON.stringify(s.raster)), ijs: JSON.parse(JSON.stringify(s.ijs)), val: {}, weg: {}, wissel: null };
+    rij = []; bezig = false; gekozen = null; pops = []; vonken = []; rustSinds = klok;
+    toonScherm(null); maat(); hud();
+  }
+  function hud() {
+    if (!s) return;
+    $('zetten').textContent = '👣 ' + s.zetten;
+    $('score').textContent = '⭐ ' + s.score;
+    var d = K.doelStand(s), box = $('doelen');
+    box.textContent = '';
+    Object.keys(d).forEach(function (k) { var c = doelChip(k, d[k] === 0 ? '✓' : String(d[k])); if (d[k] === 0) c.classList.add('klaar'); box.appendChild(c); });
+    var g = s.level.sterren, max = g[2] || 1;
+    $('sterVul').style.width = Math.min(100, s.score / max * 100) + '%';
+  }
+
+  // Een zet: de kern rekent alles meteen uit; het scherm speelt de gebeurtenissen daarna een voor een af.
+  function doeZet(x1, y1, x2, y2) {
+    if (!s || bezig || s.status !== 'spelen') return;
+    gekozen = null;
+    var u = K.zet(s, x1, y1, x2, y2);
+    rij = s.gebeurtenissen; s.gebeurtenissen = [];
+    if (!u.ok && !rij.length) { meld(u.reden.charAt(0).toUpperCase() + u.reden.slice(1)); G.speel('fout'); return; }
+    if (!u.ok) G.speel('fout');
+    bezig = true; volgendeStap();
+  }
+  var stapTot = 0, stap = null;
+  function volgendeStap() {
+    stap = rij.shift();
+    if (!stap) { bezig = false; rustSinds = klok; beeld.raster = JSON.parse(JSON.stringify(s.raster)); beeld.ijs = JSON.parse(JSON.stringify(s.ijs)); hud(); if (s.status !== 'spelen') einde(); return; }
+    var duur = 0;
+    if (stap.soort === 'wissel' || stap.soort === 'terug') { duur = 0.16; beeld.wissel = { a: stap.van, b: stap.naar, terug: stap.soort === 'terug' }; G.speel('klik'); }
+    else if (stap.soort === 'weg') {
+      duur = 0.2; beeld.weg = {};
+      stap.vakjes.forEach(function (p) { beeld.weg[p] = 1; pops.push({ x: p[0], y: p[1], l: 0.35, t: beeld.raster[p[1]][p[0]] && beeld.raster[p[1]][p[0]].t }); });
+      G.speel(stap.combo > 0 ? 'munt' : 'vangst');
+      if (stap.combo >= 2) banner(['', '', 'Mooi!', 'Prachtig!', 'Geweldig!'][Math.min(4, stap.combo)] || 'Geweldig!');
+    }
+    else if (stap.soort === 'val') {
+      duur = 0.22;
+      // val-afstand per kolom: hoeveel vakjes daar net verdwenen
+      var tel = {}; Object.keys(beeld.weg).forEach(function (k) { var x = +k.split(',')[0]; tel[x] = (tel[x] || 0) + 1; });
+      beeld.val = tel; beeld.weg = {};
+      beeld.raster = stap.raster;
+    }
+    else if (stap.soort === 'bijzonder') { duur = 0.12; G.speel(stap.wat === 'net' ? 'net' : stap.wat === 'draaikolk' ? 'signaal' : 'baasweg'); vonken.push({ x: stap.x, y: stap.y, wat: stap.wat, l: 0.45 }); }
+    else if (stap.soort === 'nieuw-bijzonder') { G.speel('verbeter'); }
+    else if (stap.soort === 'ijs') { beeld.ijs[stap.y][stap.x] = Math.max(0, beeld.ijs[stap.y][stap.x] - 1); G.speel('mis'); }
+    else if (stap.soort === 'geschud') { duur = 0.3; meld('Geen zet meer: de stukken worden geschud.'); beeld.raster = JSON.parse(JSON.stringify(s.raster)); }
+    stapTot = klok + duur;
+    if (!duur) volgendeStap();
+  }
+
+  function einde() {
+    var l = levels[huidig], gewonnen = s.status === 'gewonnen', st = K.sterren(s);
+    G.speel(gewonnen ? 'winst' : 'verlies');
+    if (gewonnen) bewaarSterren(l.id, st);
+    var volgende = gewonnen && huidig + 1 < levels.length;
+    $('pauzeKop').textContent = gewonnen ? 'Gevonden!' : 'Geen zetten meer';
+    $('pauzeSterren').textContent = gewonnen ? sterTekst(st) : '';
+    $('pauzeTekst').textContent = gewonnen ? ('Je haalde "' + l.naam + '" met ' + s.score + ' punten.' + (st < 3 ? ' Meer sterren krijg je met meer punten: zetten die over zijn tellen mee.' : ''))
+      : 'Bijna! Maak netten, vuurtorens en draaikolken: die ruimen veel tegelijk op.';
+    var verder = $('pauzeVerder');
+    verder.textContent = volgende ? 'Volgend level ▶' : (gewonnen ? 'Naar de kaart' : 'Opnieuw');
+    verder.onclick = function () { G.speel('klik'); if (volgende) toonIntro(huidig + 1); else if (gewonnen) naarKaart(); else begin(huidig); };
+    $('pauzeOpnieuw').hidden = !gewonnen;
+    toonScherm('pauze');
+    // De reclame: alleen hier, tussen twee levels.
+    R.stand().then(function (stand) { $('toestemming').hidden = stand !== 'vragen'; if (stand !== 'vragen') R.vulPauze($('reclameVak')); });
+  }
+  $('toestemmingJa').onclick = function () { R.zetToestemming(true); $('toestemming').hidden = true; R.vulPauze($('reclameVak')); };
+  $('toestemmingNee').onclick = function () { R.zetToestemming(false); $('toestemming').hidden = true; };
+  $('pauzeOpnieuw').onclick = function () { G.speel('klik'); begin(huidig); };
+  $('pauzeMenu2').onclick = function () { G.speel('klik'); naarKaart(); };
+  $('introTerug').onclick = function () { G.speel('klik'); naarKaart(); };
+  $('naarKaart').onclick = function () { if (!s) return; G.speel('klik'); toonScherm('pauzeMenu'); };
+  $('pmDoorgaan').onclick = function () { toonScherm(null); };
+  $('pmOpnieuw').onclick = function () { begin(huidig); };
+  $('pmKaart').onclick = function () { naarKaart(); };
+  $('geluidKnop').onclick = function () { G.zet(!G.aan()); $('geluidKnop').textContent = G.aan() ? '🔊' : '🔇'; };
+  $('geluidKnop').textContent = G.aan() ? '🔊' : '🔇';
+
+  // ---- vegen of twee keer tikken ----
+  var start = null;
+  function cel(ev) { var r = cv.getBoundingClientRect(); return { x: Math.floor((ev.clientX - r.left) / vak), y: Math.floor((ev.clientY - r.top) / vak), px: ev.clientX, py: ev.clientY }; }
+  cv.addEventListener('pointerdown', function (ev) { if (!s || bezig) return; start = cel(ev); try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* oud */ } });
+  cv.addEventListener('pointermove', function (ev) {
+    if (!start || bezig) return;
+    var dx = ev.clientX - start.px, dy = ev.clientY - start.py;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < vak * 0.4) return;
+    var x2 = start.x + (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0), y2 = start.y + (Math.abs(dx) > Math.abs(dy) ? 0 : Math.sign(dy));
+    var a = start; start = null;
+    if (K.binnen(s, a.x, a.y) && K.binnen(s, x2, y2)) doeZet(a.x, a.y, x2, y2);
+  });
+  cv.addEventListener('pointerup', function (ev) {
+    if (!start) return;
+    var c = start; start = null;
+    if (!s || !K.binnen(s, c.x, c.y)) { gekozen = null; return; }
+    if (gekozen && K.buren(gekozen.x, gekozen.y, c.x, c.y)) { var g = gekozen; gekozen = null; doeZet(g.x, g.y, c.x, c.y); return; }
+    gekozen = gekozen && gekozen.x === c.x && gekozen.y === c.y ? null : c; G.speel('klik');
+  });
+  window.addEventListener('resize', maat);
+
+  // ---- tekenen ----
+  function teken(dt) {
+    if (!s) return;
+    if (bezig && klok >= stapTot) volgendeStap();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, s.breedte * vak, s.hoogte * vak);
+    var f = bezig && stap ? Math.min(1, 1 - (stapTot - klok) / 0.22) : 1;
+    for (var y = 0; y < s.hoogte; y++) for (var x = 0; x < s.breedte; x++) {
+      if (!K.binnen(s, x, y)) continue;
+      T.vakje(ctx, x * vak, y * vak, vak, (x + y) % 2, beeld.ijs[y][x]);
+    }
+    if (gekozen) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.strokeRect(gekozen.x * vak + 2, gekozen.y * vak + 2, vak - 4, vak - 4); }
+    // een hint na zes seconden niets doen
+    var hint = null;
+    if (!bezig && s.status === 'spelen' && klok - rustSinds > 6) { var z = K.geldigeZetten(s)[0]; if (z) hint = z; }
+    for (y = 0; y < s.hoogte; y++) for (x = 0; x < s.breedte; x++) {
+      var st = beeld.raster[y][x]; if (!st) continue;
+      var px = x, py = y, schaal = 1;
+      var w = beeld.wissel;
+      if (w && stap && (stap.soort === 'wissel' || stap.soort === 'terug')) {
+        var g = Math.min(1, 1 - (stapTot - klok) / 0.16), heen = w.terug ? Math.sin(g * Math.PI) : g;
+        if (x === w.a[0] && y === w.a[1]) { px = x + (w.b[0] - x) * heen; py = y + (w.b[1] - y) * heen; }
+        else if (x === w.b[0] && y === w.b[1]) { px = x + (w.a[0] - x) * heen; py = y + (w.a[1] - y) * heen; }
+      }
+      if (beeld.weg[x + ',' + y] && stap && stap.soort === 'weg') schaal = Math.max(0, 1 - Math.min(1, 1 - (stapTot - klok) / 0.2));
+      if (stap && stap.soort === 'val' && beeld.val[x]) py = y - beeld.val[x] * (1 - f);
+      if (hint && ((hint[0] === x && hint[1] === y) || (hint[2] === x && hint[3] === y))) schaal *= 1 + 0.08 * Math.sin(klok * 8);
+      if (schaal <= 0.01) continue;
+      T.stuk(ctx, st.t, (px + 0.5) * vak, (py + 0.5) * vak, vak * 0.42 * schaal, klok, st.s, st.r);
+    }
+    pops = pops.filter(function (p) { p.l -= dt; if (p.l <= 0) return false; var a = p.l / 0.35; ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc((p.x + 0.5) * vak, (p.y + 0.5) * vak, vak * (0.5 - a * 0.3), 0, 7); ctx.stroke(); return true; });
+    vonken = vonken.filter(function (v) {
+      v.l -= dt; if (v.l <= 0) return false; var a = v.l / 0.45;
+      ctx.fillStyle = 'rgba(255,240,170,' + a * 0.6 + ')';
+      if (v.wat === 'net') { ctx.fillRect(0, v.y * vak, s.breedte * vak, vak); ctx.fillRect(v.x * vak, 0, vak, s.hoogte * vak); }
+      else if (v.wat === 'vuurtoren') { ctx.beginPath(); ctx.arc((v.x + 0.5) * vak, (v.y + 0.5) * vak, vak * 1.6 * (1.2 - a * 0.2), 0, 7); ctx.fill(); }
+      else { ctx.fillRect(0, 0, s.breedte * vak, s.hoogte * vak); }
+      return true;
+    });
+  }
+  function lus(t) {
+    requestAnimationFrame(lus);
+    var dt = Math.min(0.1, (t - (laatste || t)) / 1000); laatste = t; klok += dt;
+    teken(dt);
+  }
+
+  fetch('levels.json').then(function (r) { return r.json(); }).then(function (j) {
+    gebieden = j.gebieden || [];
+    levels = (j.levels || []).filter(DC.speelbaar);
+    naarKaart();
+  }).catch(function () { $('wereld').textContent = 'De levels konden niet geladen worden. Probeer het later nog eens.'; });
+  requestAnimationFrame(lus);
+  window.__drie = { stand: function () { return s; }, levels: function () { return levels; }, begin: begin, bezig: function () { return bezig; }, naarKaart: naarKaart, zet: doeZet };
+})();
+</script>
+</body>
+</html>

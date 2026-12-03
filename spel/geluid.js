@@ -3,7 +3,7 @@
 // Per soort geluid een rem (niet vaker dan elke `rem` ms), anders wordt een drukke golf een kakofonie.
 (function (wortel) {
   'use strict';
-  var SLEUTEL = 'stormhaven_geluid';
+  var SLEUTEL = (wortel.SPEL_GELUID_SLEUTEL || 'stormhaven_geluid');   // 678/159: het vissersspel zet zijn eigen sleutel
   var ctx = null, hoofd = null, zee = null, laatst = {};
   var aan = true;
   try { aan = localStorage.getItem(SLEUTEL) !== 'uit'; } catch (e) { aan = true; }
@@ -62,6 +62,20 @@
     baasweg: { rem: 500, doe: function () { toon(120, 0.6, 'sine', 0.35, 40); geruis(0.9, 1200, 0.35, 'lowpass', 100); } },
     donder: { rem: 400, doe: function () { geruis(0.08, 6000, 0.3, 'highpass'); geruis(1.2, 500, 0.45, 'lowpass', 80, 0.05); toon(55, 0.8, 'sine', 0.3, 35, 0.05); } },
     zand: { rem: 400, doe: function () { geruis(0.35, 1200, 0.2, 'bandpass', 500); } },
+    // 678/158
+    netten: { rem: 120, doe: function () { geruis(0.1, 2200, 0.1, 'bandpass', 900); toon(520, 0.06, 'triangle', 0.05); } },
+    signaal: { rem: 600, doe: function () { toon(880, 0.12, 'square', 0.1, 1760); geruis(0.6, 3000, 0.15, 'highpass', 800, 0.1); [1047, 1319].forEach(function (f, i) { toon(f, 0.2, 'triangle', 0.1, null, 0.25 + i * 0.1); }); } },
+    mis: { rem: 120, doe: function () { geruis(0.12, 3000, 0.08, 'bandpass', 6000); } },
+    afslag: { rem: 300, doe: function () { [784, 988, 1175].forEach(function (f, i) { toon(f, 0.09, 'square', 0.06, null, i * 0.07); }); } },
+    // 678/159: het vissersspel
+    hengel: { rem: 90, doe: function () { geruis(0.1, 5000, 0.07, 'highpass', 1500); toon(1200, 0.05, 'triangle', 0.05, 700); } },
+    net: { rem: 120, doe: function () { geruis(0.25, 1400, 0.16, 'bandpass', 500); } },
+    harpoen: { rem: 120, doe: function () { geruis(0.07, 3000, 0.12, 'bandpass'); toon(320, 0.12, 'sawtooth', 0.08, 160); } },
+    aalscholver: { rem: 150, doe: function () { toon(900, 0.08, 'square', 0.05, 600); geruis(0.18, 1500, 0.12, 'lowpass', 300, 0.06); } },
+    lamp: { rem: 120, doe: function () { toon(1600, 0.06, 'sine', 0.04, 1300); } },
+    vangst: { rem: 70, doe: function () { geruis(0.16, 2200, 0.16, 'lowpass', 400); toon(620, 0.07, 'triangle', 0.07, 880); } },
+    aas: { rem: 100, doe: function () { toon(700, 0.05, 'triangle', 0.08); toon(940, 0.07, 'triangle', 0.08, null, 0.05); } },
+    bel: { rem: 600, doe: function () { [1568, 1568, 2093].forEach(function (f, i) { toon(f, 0.35, 'sine', 0.12, null, i * 0.18); }); } },
     winst: { rem: 800, doe: function () { [523, 659, 784, 1047].forEach(function (f, i) { toon(f, 0.25, 'triangle', 0.18, null, i * 0.13); }); } },
     verlies: { rem: 800, doe: function () { [392, 330, 262, 196].forEach(function (f, i) { toon(f, 0.35, 'triangle', 0.16, null, i * 0.18); }); } },
   };

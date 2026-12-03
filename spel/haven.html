@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b2a3c">
+<title>Stormhaven: de haven</title>
+<style>
+  :root { --zee:#0b2a3c; --zee2:#12405a; --zee3:#1e5576; --tekst:#f4f1e8; --knop:#f2b632; --knoptekst:#1d1606; --groen:#3fb950; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--zee); color: var(--tekst); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { display: flex; gap: 8px; align-items: center; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--zee2); }
+  header a { color: var(--tekst); text-decoration: none; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--zee3); }
+  .hud { flex: 1; display: flex; gap: 12px; justify-content: center; font-weight: 700; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+  #geluidKnop { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: var(--zee3); font-size: 20px; }
+  /* het canvas ligt los in het vak: anders telt zijn eigen maat mee en groeit het vak over de knoppen heen (678/169, zoals Havenbaas) */
+  #veldVak { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  canvas { display: block; touch-action: none; border-radius: 8px; position: absolute; left: 4px; top: 4px; }
+  #doel { padding: 4px 10px; }
+  #stormBalk { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: #3b2a5a; }
+  #stormBalk[hidden] { display: none; }
+  #stormBalk span { flex: 1; font-weight: 700; line-height: 1.2; }
+  #stormKnop { min-height: 52px; min-width: 130px; border: 0; border-radius: 12px; background: var(--knop); color: var(--knoptekst); font-weight: 700; }
+  #stormKnop:disabled { background: #3a4a55; color: var(--tekst); }
+  #rivaalBalk { display: flex; gap: 6px; align-items: center; padding: 6px 10px; background: #5a3a2a; flex-wrap: wrap; }
+  #rivaalBalk[hidden] { display: none; }
+  #rivaalBalk span { flex: 1 1 100%; font-weight: 700; line-height: 1.2; }
+  #rivaalBalk button { flex: 1; min-height: 52px; border: 0; border-radius: 12px; background: var(--knop); color: var(--knoptekst); font-weight: 700; }
+  #rivaalBalk button:disabled { background: #3a4a55; color: var(--tekst); }
+  #doelKnop { width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--knop); color: var(--knoptekst); font-weight: 700; position: relative; overflow: hidden; }
+  #doelKnop:disabled { background: #3a4a55; color: var(--tekst); cursor: default; }
+  #doelBalk { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--groen); }
+  /* 678/167: een strook die je opzij veegt; een hengel met beet staat vooraan (order), zo blijft de kaart groot */
+  #hengelRij { display: flex; gap: 6px; padding: 4px 10px; overflow-x: auto; scroll-snap-type: x proximity; }
+  #hengelRij button { flex: 0 0 118px; min-height: 60px; border: 0; border-radius: 12px; background: var(--zee3); font-weight: 700; line-height: 1.15; scroll-snap-align: start; }
+  #hengelRij button.beet { background: var(--knop); color: var(--knoptekst); order: -1; }
+  #hengelRij small { display: block; font-weight: 400; font-size: 14px; }
+  /* 678/169: de vloot, ook een strook; een boot die stil ligt staat vooraan */
+  #vlootRij { display: flex; gap: 6px; padding: 4px 10px; overflow-x: auto; }
+  #vlootRij:empty { display: none; }
+  #vlootRij button { flex: 0 0 150px; min-height: 60px; border: 0; border-radius: 12px; background: #23465c; font-weight: 700; line-height: 1.15; text-align: left; padding: 6px 8px; }
+  #vlootRij button.stil { background: var(--knop); color: var(--knoptekst); order: -1; }
+  #vlootRij small { display: block; font-weight: 400; font-size: 14px; }
+  #kraamRij { display: flex; gap: 6px; padding: 4px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: var(--zee2); flex-wrap: wrap; }
+  #zaakKnoppen { display: contents; }
+  #kraamRij button, #kraamRij select { min-height: 46px; border: 0; border-radius: 10px; background: var(--zee3); color: var(--tekst); font: inherit; padding: 0 10px; flex: 1 1 auto; }
+  /* 678/178: het scherm na een gehaald level -- de ENIGE plek in de haven waar reclame mag komen (tussen twee levels) */
+  #levelAf { position: fixed; inset: 0; background: rgba(6,20,30,.96); z-index: 6; overflow-y: auto; display: flex; justify-content: center; padding: 20px 16px; }
+  #levelAf[hidden] { display: none; }
+  .lvKaart { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 10px; }
+  .lvKnop { display: flex; align-items: center; justify-content: center; min-height: 52px; text-align: center; border: 0; border-radius: 12px; background: var(--knop); color: var(--knoptekst); text-decoration: none; font: inherit; font-weight: 700; }
+  .lvKnop.tweede { background: var(--zee3); color: var(--tekst); }
+  #reclameVak[hidden], #toestemming[hidden] { display: none; }
+  #toestemming { padding: 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  #toestemming .rij { display: flex; gap: 8px; margin-top: 8px; }
+  #toestemming button { flex: 1; min-height: 48px; border: 0; border-radius: 10px; background: var(--zee3); color: var(--tekst); font: inherit; }
+  #melding { position: fixed; left: 12px; right: 12px; top: 64px; background: rgba(10,32,46,.97); border: 1px solid #2c5a78; border-radius: 14px; padding: 14px; z-index: 5; box-shadow: 0 6px 24px #0008; }
+  #melding[hidden] { display: none; }
+  #melding button { margin-top: 8px; min-height: 46px; width: 100%; border: 0; border-radius: 10px; background: var(--knop); color: var(--knoptekst); font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <a id="terugKnop" href="index.html" aria-label="Terug naar Stormhaven">⚓</a>
+  <div class="hud"><span id="munten">🪙 0</span><span id="pop">⭐ 50</span><span id="voorraad">🐟 0</span></div>
+  <button id="geluidKnop" aria-label="Geluid aan of uit">🔊</button>
+</header>
+<div id="veldVak"><canvas id="kaart" aria-label="De haven van boven gezien: tik op een dobber, of tik op de kade om te lopen"></canvas></div>
+<div id="stormBalk" hidden role="status"><span id="stormTekst"></span><button id="stormKnop">⚓ Leg alles vast</button></div>
+<div id="rivaalBalk" hidden role="status"><span id="rivaalTekst"></span><button id="pijlKnop">🎆 Vuurpijl</button><button id="boeiKnop">🛟 Boei</button></div>
+<div id="doel"><button id="doelKnop"><span id="doelTekst"></span><span id="doelBalk"></span></button></div>
+<div id="hengelRij"></div>
+<div id="vlootRij" aria-label="Je vloot"></div>
+<div id="kraamRij">
+  <select id="prijsStand" aria-label="Prijs in de kraam"><option value="laag">Prijs: laag</option><option value="normaal" selected>Prijs: normaal</option><option value="hoog">Prijs: hoog</option></select>
+  <button id="shirtKnop">👕 Druk 5 T-shirts (10)</button>
+  <button id="boeiKraam" hidden>🛟 Boei</button>
+  <button id="torenKnop" hidden>📡 Seinraket-toren</button>
+  <span id="zaakKnoppen"></span>
+  <button id="afslagKnop">⚖️ Vis naar de afslag</button>
+</div>
+<section id="levelAf" hidden role="dialog" aria-labelledby="lvKop">
+  <div class="lvKaart">
+    <h2 id="lvKop">Level gehaald!</h2>
+    <p id="lvTekst"></p>
+    <div id="reclameVak" hidden></div>
+    <div id="toestemming" hidden>
+      <div>Dit spel is gratis dankzij advertenties tussen de levels. Ze zijn niet op jou persoonlijk afgestemd, maar Google plaatst er wel cookies voor. Zeg je nee, dan speel je gewoon verder.</div>
+      <div class="rij"><button id="toestemmingJa">Ja, prima</button><button id="toestemmingNee">Nee</button></div>
+    </div>
+    <a id="lvKaart" class="lvKnop" href="haven-kaart.html">Naar de kaart</a>
+    <button id="lvOpnieuw" class="lvKnop tweede">Nog een keer</button>
+  </div>
+</section>
+<div id="melding" role="dialog" hidden><div id="meldTekst"></div><button id="meldOk">Verder</button></div>
+
+<script src="economie.js"></script>
+<script src="kant.js"></script>
+<script src="wereld.js"></script>
+<script src="toeristen.js"></script>
+<script src="storm.js"></script>
+<script src="rivalen.js"></script>
+<script src="restaurants.js"></script>
+<script src="recepten.js"></script>
+<script src="reclame.js"></script>
+<script src="geluid.js"></script>
+<script>
+// 678/166: de haven van boven. De regels staan in economie.js, kant.js en toeristen.js (pure functies); deze pagina tekent en geeft de tijd door.
+(function () {
+  'use strict';
+  var E = window.StormEconomie, K = window.StormKant, T = window.StormToeristen, S = window.StormStorm, R = window.StormRivalen, Z = window.StormRestaurants, RC = window.StormRecepten, AD = window.SpelReclame, G = window.SpelGeluid;
+  var SLEUTEL = 'stormhaven_haven', PAUZE_NA_S = 60 * 60, GEHAALD = 'stormhaven_haven_gehaald';
+  // 678/178: een level (?level=<nummer> uit haven-levels.json, of de dagelijkse uitdaging met &dag=1). Zonder: de vrije haven, eindeloos.
+  var Q = new URLSearchParams(location.search), LEVEL_NR = Q.has('level') ? Number(Q.get('level')) : null, level = null, sta = null, levelKlaar = false;
+  var eco, v, t, st, rs, rz, speeltijd = 0, pauzeGezegd = false, spatten = [];
+  function geluid(n) { try { if (G) G.speel(n); } catch (e) { /* stil */ } }
+  function bewaar() {
+    if (level) return;   // een level wordt niet bewaard, en raakt de vrije haven nooit
+    try { localStorage.setItem(SLEUTEL, JSON.stringify({ eco: eco, v: v, t: t, st: st, rs: rs, rz: rz, speeltijd: speeltijd, wanneer: Date.now() })); } catch (e) { /* alleen voor nu */ }
+  }
+  function laad() {
+    if (LEVEL_NR != null && isFinite(LEVEL_NR)) {
+      level = RC.bouw(LEVEL_NR); sta = RC.beginStand(level);
+      eco = sta.eco; v = sta.v; t = sta.t; st = sta.st; rs = sta.rs; rz = sta.rz; Z.zetBonus(rz, eco);
+      document.getElementById('terugKnop').href = 'haven-kaart.html'; document.getElementById('terugKnop').setAttribute('aria-label', 'Terug naar de kaart van de levels');
+      meld('<b>' + (Q.get('dag') ? 'De uitdaging van vandaag — ' : '') + level.naam + '</b><br>' + level.tekst + '<br><i>Geen haast: er is geen klok. Het level is af zodra het doel gehaald is.</i>');
+      return;
+    }
+    var d = null; try { d = JSON.parse(localStorage.getItem(SLEUTEL) || 'null'); } catch (e) { d = null; }
+    if (d && d.eco && d.v && d.t) {
+      eco = d.eco; v = d.v; t = d.t; st = d.st || S.nieuw(); rs = d.rs || R.nieuw(); rz = d.rz || Z.nieuw(); Z.zetBonus(rz, eco); speeltijd = d.speeltijd || 0; eco.gebeurtenissen = [];
+      var weg = (Date.now() - (d.wanneer || Date.now())) / 1000;
+      if (weg > 120 && v.visser) {
+        var r = K.terwijlWeg(v, eco, weg);
+        if (r.munten > 0) meld('Welkom terug! Terwijl je weg was ving je visser ' + r.n + ' vissen. De afslag gaf er ' + r.munten + ' munten voor (loon al betaald).');
+      }
+    } else { eco = E.nieuw(K.START_MUNTEN); v = K.nieuw(); t = T.nieuw(); st = S.nieuw(); rs = R.nieuw(); rz = Z.nieuw(); meld('Je staat met een hengel op de kade van Stavoren. Tik op <b>Werp uit</b>, wacht op de beet, en tik dan op <b>Draai binnen</b>. Toeristen kopen je vis bij de kraam.'); }
+  }
+  var GAST_UITLEG = {
+    fietser: 'Fietsers hebben haast en weinig geld: ze nemen de goedkoopste vis.',
+    gezin: 'Een gezin neemt meer mee: T-shirts voor de kinderen en een vis voor bij het eten.',
+    fijnproever: 'Een fijnproever koopt alleen dure vis, en betaalt er graag meer voor. Probeer de prijs eens op hoog.',
+    verzamelaar: 'Een verzamelaar wil iets bijzonders: een T-shirt, en als hij er ooit een ziet, de ringvis uit de sage.',
+  };
+  // Staat er al een melding, dan komt de nieuwe erachter (na Verder), nooit eroverheen.
+  var meldRij = [];
+  function meld(html) { if (!document.getElementById('melding').hidden) { meldRij.push(html); return; } document.getElementById('meldTekst').innerHTML = html; document.getElementById('melding').hidden = false; }
+  document.getElementById('meldOk').onclick = function () { document.getElementById('melding').hidden = true; if (meldRij.length) meld(meldRij.shift()); };
+
+  // ---- tekenen (platte kleuren, alles met code). De kaart is van tegels (wereld.js) en groter dan het scherm; de camera volgt de visser.
+  var W8 = window.StormWereld, TG = W8.TEGEL;
+  var cv = document.getElementById('kaart'), cx = cv.getContext('2d'), SB = 360, SH = 440, dpr = 1;
+  var wereld = null, nieuwSinds = {}, visser = null, doelPos = null, cam = null, klokNu = 0, jolPos = null, kijk = null;
+  // 678/169: de grote boten. Lengte en kleur per soort; een boot zonder volle bemanning ligt stil (half doorzichtig, met een anker).
+  var SCHEPEN = { botter: [30, '#6d4c2f'], kwak: [32, '#7a5a3a'], garnalenkotter: [36, '#2e86de'], eurokotter: [42, '#1f6f8b'],
+    boomkor: [46, '#c0392b'], trawler: [56, '#34495e'], vrouwe: [64, '#8e44ad'] };
+  function schip(x, y, soort, vaartNu, crew, tijd) {
+    var d = SCHEPEN[soort] || [36, '#555'], L = d[0], wieg = vaartNu ? Math.sin(tijd * 1.5 + L) * 0.06 : 0;
+    cx.save(); cx.translate(x, y); cx.rotate(-0.25 + wieg); cx.globalAlpha = vaartNu ? 1 : 0.55;
+    cx.fillStyle = d[1]; cx.beginPath(); cx.moveTo(-L, -L * 0.28); cx.lineTo(L * 0.7, -L * 0.28); cx.lineTo(L, 0); cx.lineTo(L * 0.7, L * 0.28); cx.lineTo(-L, L * 0.28); cx.closePath(); cx.fill();
+    cx.fillStyle = '#f4f1e8'; cx.fillRect(-L * 0.55, -L * 0.16, L * 0.5, L * 0.32);   // de stuurhut
+    for (var i = 0; i < crew; i++) rond(L * 0.1 + (i % 4) * L * 0.15, (i < 4 ? -1 : 1) * L * 0.1, 3.2, '#f1c9a5');
+    cx.restore(); cx.globalAlpha = 1;
+    if (!vaartNu) { cx.font = 'bold 18px system-ui'; cx.textAlign = 'center'; cx.fillText('⚓', x, y - L * 0.45); }
+  }
+  function routeIds() { return K.ROUTE.slice(0, v.stap + 1).map(function (r) { return r.id; }); }
+  function bouwWereld() { wereld = W8.voorRoute(routeIds()); }
+  function rolUit(stuk) { W8.rolUit(wereld, stuk).forEach(function (t) { nieuwSinds[t[0] + ',' + t[1]] = klokNu; }); }
+  function staanVan(plek) { return W8.px(W8.PLEKKEN[plek].staan); }
+  function loopNaar(p) { doelPos = p.slice(); }
+  function rond(x, y, r, kleur) { cx.fillStyle = kleur; cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.fill(); }
+  function poppetje(x, y, kleur, groot) { var r = groot ? 11 : 8; rond(x, y, r, kleur); rond(x, y - 1, r * 0.5, '#f1c9a5'); }
+  function boot(x, y) { cx.fillStyle = '#8b5a2b'; cx.beginPath(); cx.ellipse(x, y, 30, 13, -0.3, 0, 7); cx.fill(); cx.fillStyle = '#c9a26b'; cx.beginPath(); cx.ellipse(x, y, 22, 8, -0.3, 0, 7); cx.fill(); }
+  function tegel(x, y, soort, tijd) {
+    var X = x * TG, Y = y * TG, d = W8.SOORTEN[soort];
+    cx.fillStyle = d.kleur; cx.fillRect(X, Y, TG + 0.5, TG + 0.5);
+    if (!d.land) { cx.strokeStyle = 'rgba(255,255,255,.13)'; cx.lineWidth = 1.5; var g = Y + 12 + ((tijd * 5 + x * 7) % 16); cx.beginPath(); cx.moveTo(X + 6, g); cx.quadraticCurveTo(X + 20, g - 4, X + 34, g); cx.stroke(); }
+    else if (soort === 'kade') { cx.fillStyle = '#6e7377'; cx.fillRect(X, Y, 2, TG); cx.fillRect(X, Y, TG, 2); }
+    else if (soort === 'straat') { cx.fillStyle = 'rgba(0,0,0,.08)'; for (var i = 0; i < 4; i++) cx.fillRect(X + (i * 11 + (y % 2) * 5) % TG, Y + 6 + (i % 2) * 18, 8, 8); }
+    else if (soort === 'riet') { cx.strokeStyle = '#4f9a3c'; cx.lineWidth = 2; for (var j = 0; j < 4; j++) { var rx = X + 6 + j * 9; cx.beginPath(); cx.moveTo(rx, Y + TG - 4); cx.lineTo(rx + Math.sin(tijd + j + x) * 3, Y + 8); cx.stroke(); } }
+    else if (soort === 'hout') { cx.fillStyle = 'rgba(0,0,0,.18)'; for (var k = 1; k < 4; k++) cx.fillRect(X, Y + k * 10, TG, 2); }
+    else if (soort === 'wadplaat') { cx.fillStyle = 'rgba(120,100,60,.25)'; for (var w = 0; w < 5; w++) cx.fillRect(X + 4 + (w * 13 + x * 5) % 30, Y + 5 + w * 7, 6, 2); }
+    else if (soort === 'licht') { rond(X + TG / 2, Y + TG / 2, 9, '#c0392b'); rond(X + TG / 2, Y + TG / 2, 4, Math.sin(tijd * 3) > 0 ? '#fff3a0' : '#f4f1e8'); }
+    else if (soort === 'steen') { cx.strokeStyle = 'rgba(0,0,0,.15)'; cx.lineWidth = 1; cx.strokeRect(X + 4, Y + 4, TG - 8, TG - 8); }
+  }
+  function teken(tijd, dt) {
+    // de visser loopt (alleen voor het oog: de regels in kant.js wachten nergens op)
+    if (doelPos) { var dx = doelPos[0] - visser[0], dy = doelPos[1] - visser[1], af = Math.hypot(dx, dy), stap = 170 * dt; if (af <= stap) { visser = doelPos.slice(); doelPos = null; } else { visser[0] += dx / af * stap; visser[1] += dy / af * stap; } }
+    var c = W8.camera(wereld, kijk && klokNu < kijk.tot ? kijk.pos : visser, SB, SH);   // 678/169: na een nieuwe boot even naar de boot kijken
+    cam = cam ? [cam[0] + (c[0] - cam[0]) * Math.min(1, dt * 5), cam[1] + (c[1] - cam[1]) * Math.min(1, dt * 5)] : c;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#0b2a3c'; cx.fillRect(0, 0, SB, SH);
+    cx.setTransform(dpr, 0, 0, dpr, -cam[0] * dpr, -cam[1] * dpr);
+    Object.keys(wereld.tegels).forEach(function (k) {
+      var d = k.split(','), x = +d[0], y = +d[1];
+      if ((x + 1) * TG < cam[0] || x * TG > cam[0] + SB || (y + 1) * TG < cam[1] || y * TG > cam[1] + SH) return;   // buiten beeld
+      var sinds = nieuwSinds[k], f = sinds == null ? 1 : Math.min(1, (tijd - sinds) / 0.8);
+      if (f < 1) { cx.save(); cx.globalAlpha = f; cx.translate((x + 0.5) * TG, (y + 0.5) * TG); cx.scale(0.4 + 0.6 * f, 0.4 + 0.6 * f); cx.translate(-(x + 0.5) * TG, -(y + 0.5) * TG); }
+      tegel(x, y, wereld.tegels[k], tijd);
+      if (f < 1) cx.restore(); else if (sinds != null) delete nieuwSinds[k];
+    });
+    // de kraam met de rij toeristen
+    var kr = W8.px(W8.KRAAM); cx.fillStyle = '#5b3a1e'; cx.fillRect(kr[0] - 24, kr[1] - 4, 48, 16);
+    for (var s = 0; s < 6; s++) { cx.fillStyle = s % 2 ? '#f4f1e8' : '#c0392b'; cx.fillRect(kr[0] - 24 + s * 8, kr[1] - 18, 8, 14); }
+    cx.font = '16px system-ui'; cx.textAlign = 'center';
+    t.rij.forEach(function (x, n) { var tx = kr[0] - 40 - n * 22, ty = kr[1] + 4; var sk = T.SOORTEN[x.soort] || T.SOORTEN.dagjesmens; rond(tx, ty, 9, sk.kleur); cx.font = '11px system-ui'; cx.fillText(sk.icoon, tx, ty + 4); cx.font = '16px system-ui'; cx.fillText(x.gezicht, tx, ty - 12); });
+    // de jol ligt waar de visser hem het laatst heen voer (678/167); de visser op de steiger
+    if (wereld.stukken.indexOf('jol') >= 0) { if (!jolPos) jolPos = staanVan('open'); boot(jolPos[0], jolPos[1]); }
+    if (v.visser) { var vs = staanVan('steiger'), dp = W8.px(W8.PLEKKEN.steiger.dobber); poppetje(vs[0], vs[1], '#2e86de'); for (var h = 0; h < K.VISSER.hengels; h++) lijn(vs[0], vs[1], dp[0] - 30 + h * 30, dp[1] - (h % 2) * 10, Math.sin(tijd * 2 + h) > 0.6, tijd); }
+    // de lijnen van de speler, en de speler zelf (groot, in het oranje)
+    v.hengels.forEach(function (hg) { if (hg.fase === 'klaar') return; var st = staanVan(hg.plek), dp = W8.px(W8.PLEKKEN[hg.plek].dobber); lijn(st[0], st[1], dp[0], dp[1], hg.fase === 'beet', tijd); });
+    (v.boten || []).forEach(function (b) {
+      var st = staanVan(b.plek), dp = W8.px(W8.PLEKKEN[b.plek].dobber), vt = K.vaart(b), n = 0;
+      Object.keys(b.crew || {}).forEach(function (r) { n += b.crew[r]; });
+      if (vt) { cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(st[0], st[1]); cx.lineTo(dp[0], dp[1]); cx.stroke(); cx.setLineDash([]); }
+      schip(st[0], st[1], b.soort, vt, n, tijd);
+    });
+    Object.keys(R.VAKKEN).forEach(function (k) {   // 678/172: je boei, en de rivaal als hij in je vak ligt
+      var vk = R.VAKKEN[k]; if (wereld.stukken.indexOf(vk.vanaf) < 0) return;
+      var dp = W8.px(W8.PLEKKEN[vk.plek].dobber);
+      if (rs.boeien[k]) { rond(dp[0] + 26, dp[1] - 18, 8, '#e5534b'); rond(dp[0] + 26, dp[1] - 18, 4, '#ffffff'); }
+      else if (R.vanWie(rs, k)) { rond(dp[0] + 26, dp[1] - 18, 8, '#2d2d2d'); rond(dp[0] + 26, dp[1] - 18, 4, '#9aa0a6'); }   // 678/174: de boei van een rivaal
+    });
+    R.hier(rs).forEach(function (k) { var dp = W8.px(W8.PLEKKEN[R.VAKKEN[R.RIVALEN[k].vak].plek].dobber), x = dp[0] - 40, y = dp[1] + 20 + Math.sin(tijd * 1.3) * 2;
+      cx.fillStyle = '#3d5a40'; cx.beginPath(); cx.ellipse(x, y, 26, 11, 0.3, 0, 7); cx.fill(); poppetje(x, y, '#556b2f'); cx.font = '14px system-ui'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText((R.RIVALEN[k].baas ? '👑 ' : '') + R.RIVALEN[k].naam, x, y - 16); });
+    Object.keys(rz.zaken).forEach(function (z, i) {   // 678/175: de zaken, als kraampjes op de kade achter de kraam
+      var kp3 = W8.px(W8.KRAAM), zx = kp3[0] - 4 - i * 32, zy = kp3[1] - 40;
+      cx.fillStyle = '#5b3a1e'; cx.fillRect(zx - 14, zy, 28, 14); cx.fillStyle = ({ rokerij: '#6d6d6d', kibbeling: '#f6c85f', schelpdier: '#f4a3a3', visrestaurant: '#3d7ea6', haringkar: '#2e86de', menu: '#e8b923' })[z] || '#f6c85f'; cx.fillRect(zx - 14, zy - 12, 28, 12);
+      cx.font = '14px system-ui'; cx.textAlign = 'center'; cx.fillText(Z.ZAKEN[z].icoon, zx, zy + 2);
+      if (z === 'rokerij') { cx.fillStyle = 'rgba(220,220,220,.5)'; rond(zx + 6, zy - 18 - (tijd * 8) % 12, 4, 'rgba(220,220,220,.45)'); }
+    });
+    if (rs.toren) { var kp2 = W8.px(W8.KRAAM), tx2 = kp2[0] + 44, ty2 = kp2[1] - 10; cx.fillStyle = '#8a8f94'; cx.fillRect(tx2 - 5, ty2 - 30, 10, 34); rond(tx2, ty2 - 32, 7, '#c0392b'); }   // 678/173: de toren
+    poppetje(visser[0], visser[1], '#e67e22', true);
+    spatten = spatten.filter(function (sp) { return sp.t < 1.2; });
+    spatten.forEach(function (sp) { cx.globalAlpha = 1 - sp.t / 1.2; cx.fillStyle = '#fff3a0'; cx.font = 'bold 16px system-ui'; cx.fillText(sp.tekst, sp.x, sp.y - sp.t * 30); cx.globalAlpha = 1; });
+    if (st.fase !== 'rustig') {   // 678/171: donkere lucht bij de waarschuwing, regen en wind tijdens de storm (vaste strepen, geen toeval)
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx.fillStyle = st.fase === 'storm' ? 'rgba(20,10,40,.38)' : 'rgba(20,10,40,.16)'; cx.fillRect(0, 0, SB, SH);
+      if (st.fase === 'storm') {
+        cx.strokeStyle = 'rgba(200,220,255,.45)'; cx.lineWidth = 1.5; cx.beginPath();
+        for (var r = 0; r < 60; r++) { var rx = ((r * 53 + tijd * 260) % (SB + 40)) - 20, ry = ((r * 97 + tijd * 520) % (SH + 40)) - 20; cx.moveTo(rx, ry); cx.lineTo(rx - 6, ry + 14); }
+        cx.stroke();
+      }
+    }
+  }
+  function lijn(x1, y1, x2, y2, beet, tijd) {
+    cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+    var dip = beet ? Math.sin((tijd || 0) * 18) * 3 : 0;
+    rond(x2, y2 + dip, 6, '#e5534b'); rond(x2, y2 - 2 + dip, 3, '#ffffff');
+    if (beet) { cx.strokeStyle = '#ffffff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x2, y2, 12 + Math.abs(dip) * 2, 0, 7); cx.stroke(); cx.fillStyle = '#fff3a0'; cx.font = 'bold 20px system-ui'; cx.fillText('!', x2, y2 - 15); }
+  }
+
+  // ---- knoppen
+  var rij = document.getElementById('hengelRij');
+  // 678/171: het weer van nu, uit storm.js
+  var JOL_I = K.ROUTE.findIndex(function (r) { return r.id === S.VANAF; });
+  function weer() { return level ? RC.weer(level, sta) : { storm: S.stormt(st), wacht: S.wachtFactor(st), plek: R.plekWacht(rs) }; }
+  function tikHengel(i) {
+    var r = K.tik(v, eco, i, weer()); if (!r) return;
+    if (r.soort === 'storm') { geluid('fout'); spatten.push({ x: visser[0], y: visser[1] - 24, t: 0, tekst: 'Storm: de jol blijft binnen' }); return; }
+    var plek = v.hengels[i].plek, dp = W8.px(W8.PLEKKEN[plek].dobber);
+    loopNaar(staanVan(plek));   // de visser gaat naar de hengel die je bedient; de camera loopt mee
+    if (W8.PLEKKEN[plek].boot && !W8.PLEKKEN[plek].schip) jolPos = staanVan(plek);   // vanaf de jol: de jol vaart mee
+    if (r.soort === 'uitgeworpen') { geluid('plons'); spatten.push({ x: dp[0], y: dp[1], t: 0, tekst: '💦' }); }
+    else if (r.soort === 'gevangen') { geluid('munt'); spatten.push({ x: dp[0], y: dp[1], t: 0, tekst: '+' + r.n + ' ' + E.GOEDEREN[r.goed].naam.toLowerCase() + ' (' + r.waarde + ')' }); }
+    werkKnoppenBij();
+  }
+  function stormBalk() {
+    var b = document.getElementById('stormBalk'), f = st.fase;
+    b.hidden = f === 'rustig';
+    if (f === 'rustig') return;
+    var tekst = f === 'waarschuwing' ? '⛈️ Er komt storm, over ' + Math.ceil(st.t) + ' s.' : '⛈️ Het stormt nog ' + Math.ceil(st.t) + ' s. De boten blijven binnen.';
+    if (st.vast) tekst += ' Alles ligt vast.';
+    document.getElementById('stormTekst').textContent = tekst;
+    var k = document.getElementById('stormKnop'); k.disabled = st.vast; k.textContent = st.vast ? '✔ Vastgelegd' : '⚓ Leg alles vast';
+  }
+  document.getElementById('stormKnop').onclick = function () { if (S.legVast(st)) { geluid('bouw'); stormBalk(); } };
+  // 678/172: de rivaal. De balk staat er alleen zolang hij in je vak ligt.
+  function boeiVak() { var ids = routeIds(); return Object.keys(R.VAKKEN).filter(function (k) { return ids.indexOf(R.VAKKEN[k].vanaf) >= 0 && !rs.boeien[k]; })[0] || null; }
+  function rivaalBalk() {
+    var wie = R.hier(rs), b = document.getElementById('rivaalBalk'), vak = boeiVak();
+    if (level && !RC.mag(level, 'boei')) vak = null;   // 678/178: in een verdedigingslevel jaag je hem weg, met een boei zou hij nooit meer komen
+    var bk = document.getElementById('boeiKraam'); bk.hidden = !vak || wie.length > 0;
+    var tk = document.getElementById('torenKnop'), ids = routeIds(); tk.hidden = rs.toren || ids.indexOf(R.TOREN.vanaf) < 0;
+    if (!tk.hidden) { tk.textContent = '📡 ' + R.TOREN.naam + ' (' + getal(R.TOREN.prijs) + ')'; tk.disabled = eco.munten < R.TOREN.prijs; }
+    if (vak) { var rd = R.boeiReden(rs, eco, vak, routeIds()), terug = R.vanWie(rs, vak);
+      bk.textContent = (terug ? '🛟 Koop ' + R.VAKKEN[vak].naam.toLowerCase() + ' terug (' : '🛟 Boei in ' + R.VAKKEN[vak].naam.toLowerCase() + ' (') + getal(R.boeiPrijs(rs, vak)) + ')' + (rd && rd !== 'te weinig munten' ? ': ' + rd : '');
+      bk.disabled = !!rd; }
+    b.hidden = !wie.length; if (!wie.length) return;
+    var d = R.RIVALEN[wie[0]];
+    var nog = d.schrik ? d.schrik - (rs.riv[wie[0]].schrik || 0) : 0;
+    document.getElementById('rivaalTekst').textContent = (d.baas ? '👑 ' : '⛵ ') + d.naam + ' ligt in ' + R.VAKKEN[d.vak].naam.toLowerCase() + '. ' + (R.VAKKEN[d.vak].plek && K.PLEKKEN[R.VAKKEN[d.vak].plek].schip ? 'Je boot vangt daar minder.' : 'Je vis daar bijt trager.') + (d.baas ? ' Nog ' + nog + ' keer laten schrikken.' : '');
+    var pk = document.getElementById('pijlKnop'); pk.hidden = !!(level && !RC.mag(level, 'vuurpijl')); pk.disabled = rs.pijl > 0; pk.textContent = rs.pijl > 0 ? '🎆 Laadt op (' + Math.ceil(rs.pijl) + ' s)' : '🎆 Vuurpijl';
+    var rv = d.vak, ok = document.getElementById('boeiKnop'); ok.hidden = !!rs.boeien[rv] || !!(level && !RC.mag(level, 'boei')); if (!ok.hidden) { ok.disabled = !!R.boeiReden(rs, eco, rv, routeIds()); ok.textContent = '🛟 Boei (' + getal(R.boeiPrijs(rs, rv)) + ')'; }
+  }
+  document.getElementById('pijlKnop').onclick = function () { if (level && !RC.mag(level, 'vuurpijl')) return; if (R.vuurpijl(rs, eco).ok) geluid('verbeter'); else geluid('fout'); rivaalBalk(); };
+  function koopBoei(vak) { vak = vak || boeiVak(); if (vak && R.legBoei(rs, eco, vak, routeIds()).ok) { rivaalBalk(); werkKnoppenBij(); } else geluid('fout'); }
+  document.getElementById('torenKnop').onclick = function () { if (R.bouwToren(rs, eco, routeIds()).ok) { rivaalBalk(); werkKnoppenBij(); } else geluid('fout'); };
+  document.getElementById('boeiKnop').onclick = function () { var w = R.hier(rs); koopBoei(w.length ? R.RIVALEN[w[0]].vak : null); }; document.getElementById('boeiKraam').onclick = function () { koopBoei(); };
+  // 678/175-176: de zaken aan de haven. Hoogstens twee knoppen, om de kraam rustig te houden: de eerstvolgende zaak die je kunt kopen, en
+  // de goedkoopste verbetering van een gerecht.
+  var zaakVak = document.getElementById('zaakKnoppen');
+  zaakVak.innerHTML = '<button id="zaakKoop" hidden></button><button id="zaakBeter" hidden></button>';
+  function volgendeZaak() { var ids = routeIds(); return Object.keys(Z.ZAKEN).filter(function (z) { return !rz.zaken[z] && ids.indexOf(Z.ZAKEN[z].vanaf) >= 0; })[0] || null; }
+  function goedkoopsteVerbetering() { var b = null; Object.keys(rz.zaken).forEach(function (z) { var p = Z.verbeterPrijs(rz, z); if (p != null && (!b || p < b.p)) b = { z: z, p: p }; }); return b; }
+  function zaakKnoppen() {
+    if (level && !RC.mag(level, 'zaken')) { document.getElementById('zaakKoop').hidden = true; document.getElementById('zaakBeter').hidden = true; return; }
+    var k = document.getElementById('zaakKoop'), z = volgendeZaak();
+    k.hidden = !z; if (z) { k.dataset.zaak = z; k.textContent = Z.ZAKEN[z].icoon + ' ' + Z.ZAKEN[z].naam + ' (' + getal(Z.ZAKEN[z].prijs) + ')'; k.disabled = eco.munten < Z.ZAKEN[z].prijs; }
+    var b = document.getElementById('zaakBeter'), vb = goedkoopsteVerbetering();
+    b.hidden = !vb; if (vb) { var n = (rz.zaken[vb.z].niveau || 0) + 1; b.dataset.zaak = vb.z; b.textContent = '⬆️ ' + Z.ZAKEN[vb.z].naam + ': beter gerecht ' + n + '/' + Z.VERBETER.length + ' (' + getal(vb.p) + ')'; b.disabled = eco.munten < vb.p; }
+  }
+  document.getElementById('zaakKoop').onclick = function () { if (Z.koop(rz, eco, this.dataset.zaak, routeIds()).ok) { zaakKnoppen(); werkKnoppenBij(); } else geluid('fout'); };
+  document.getElementById('zaakBeter').onclick = function () { if (Z.verbeter(rz, eco, this.dataset.zaak).ok) { zaakKnoppen(); werkKnoppenBij(); } else geluid('fout'); };
+  function werkKnoppenBij() {
+    zaakKnoppen();
+    while (rij.children.length < v.hengels.length) { (function (i) { var b = document.createElement('button'); b.onclick = function () { tikHengel(i); }; rij.appendChild(b); })(rij.children.length); }
+    v.hengels.forEach(function (hg, i) {
+      var b = rij.children[i], p = K.PLEKKEN[hg.plek];
+      var tekst = (p.boot && S.stormt(st)) ? '⛈️ Storm' : hg.fase === 'klaar' ? '🎣 Werp uit' : hg.fase === 'wacht' ? '⏳ Wacht…' : '❗ Draai binnen';
+      b.className = hg.fase === 'beet' ? 'beet' : '';
+      b.innerHTML = tekst + '<small>' + p.naam + ' · ' + E.GOEDEREN[p.vis].naam.toLowerCase() + '</small>';
+    });
+    var r = K.volgende(v), knop = document.getElementById('doelKnop');
+    if (level) {   // 678/178: in een level staat hier het doel, met hoe ver je bent
+      var dn = level.doel.n, ver = Math.min(sta.teller, dn);
+      document.getElementById('doelTekst').textContent = '🎯 ' + RC.doelTekst(level.doel) + ' ' + (level.doel.soort === 'verkoop' ? getal(ver) : ver) + ' / ' + (level.doel.soort === 'verkoop' ? getal(dn) : dn);
+      document.getElementById('doelBalk').style.width = (100 * ver / dn) + '%'; knop.disabled = true; knop.title = level.tekst;
+      document.getElementById('afslagKnop').hidden = !RC.mag(level, 'afslag');
+      document.getElementById('prijsStand').disabled = !RC.mag(level, 'prijs');
+    } else if (r) {
+      var reden = K.magKopen(v, eco), eerst = reden && reden !== 'te weinig munten';   // 678/169: een boot zonder bemanning gaat voor
+      document.getElementById('doelTekst').textContent = eerst ? 'Eerst: ' + reden : 'Volgende: ' + r.naam + ' (' + getal(r.kost) + ' 🪙)';
+      document.getElementById('doelBalk').style.width = Math.min(100, 100 * eco.munten / Math.max(1, r.kost)) + '%';
+      knop.disabled = !!reden; knop.title = r.uitleg;
+    } else { var stilB = (v.boten || []).filter(function (b) { return !K.vaart(b); })[0];
+      document.getElementById('doelTekst').textContent = stilB ? 'Laatste stap: de bemanning van ' + (stilB.soort === 'vrouwe' ? 'De Vrouwe van Stavoren' : 'de ' + K.BOTEN[stilB.soort].naam.toLowerCase()) + ' (tik op de boot hieronder)' : 'Je vloot is compleet: De Vrouwe van Stavoren vaart.'; document.getElementById('doelBalk').style.width = '100%'; knop.disabled = true; }
+    werkVlootBij();
+    document.getElementById('munten').textContent = '🪙 ' + getal(eco.munten);
+    document.getElementById('pop').textContent = '⭐ ' + Math.round(eco.populariteit);
+    var n = 0; Object.keys(E.GOEDEREN).forEach(function (g) { if (E.GOEDEREN[g].soort === 'vis') n += E.aantal(eco, g); });
+    document.getElementById('voorraad').textContent = '🐟 ' + n + ' · 👕 ' + E.aantal(eco, 'shirtVrouwtje');
+  }
+  function getal(n) { n = Math.floor(n); return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mln' : n >= 1e5 ? Math.round(n / 1e3) + 'k' : String(n); }
+  // 678/169: de vloot. Een tik op een stilliggende boot neemt het volgende bemanningslid aan dat hij nog mist; de prijs en het loon staan erbij.
+  var vloot = document.getElementById('vlootRij');
+  function volgendeRol(b) { var t = K.tekort(b); return ['schipper', 'stuurman', 'werktuigkundige', 'matroos'].filter(function (r) { return t[r]; })[0] || null; }
+  function werkVlootBij() {
+    var boten = v.boten || [];
+    while (vloot.children.length < boten.length) { (function (i) { var b = document.createElement('button'); b.onclick = function () { tikBoot(i); }; vloot.appendChild(b); })(vloot.children.length); }
+    boten.forEach(function (b, i) {
+      var knop = vloot.children[i], d = K.BOTEN[b.soort], rol = volgendeRol(b), mis = 0;
+      Object.keys(K.tekort(b)).forEach(function (r) { mis += K.tekort(b)[r]; });
+      knop.className = rol ? 'stil' : '';
+      knop.innerHTML = '⛵ ' + d.naam + (rol ? '<small>Ligt stil: nog ' + mis + ' aan boord nodig. Neem een ' + K.PERSONEEL[rol].naam.toLowerCase() + ' aan (' + getal(K.PERSONEEL[rol].kost) + ' 🪙, loon ' + K.PERSONEEL[rol].loon + ' per minuut)</small>'
+        : '<small>' + (b.stil ? 'Ligt stil: het loon kan niet betaald worden' : 'Vaart · ' + E.GOEDEREN[K.PLEKKEN[b.plek].vis].naam.toLowerCase() + ' · loon ' + K.loonPerMinuut(b) + ' per minuut') + '</small>');
+    });
+  }
+  function tikBoot(i) {
+    var b = v.boten[i], rol = volgendeRol(b); if (!rol) return;
+    var u = K.neemAan(v, eco, i, rol);
+    if (!u.ok) { geluid('fout'); meld(K.BOTEN[b.soort].naam + ': ' + u.reden + '.'); }
+    else { geluid('bouw'); if (u.vaart) { geluid('verbeter'); kijk = { pos: staanVan(b.plek), tot: klokNu + 4 }; } bewaar(); }
+    werkKnoppenBij();
+  }
+  document.getElementById('doelKnop').onclick = function () {
+    if (level) return;   // in een level koop je de route niet verder
+    var r = K.volgende(v), u = K.koopVolgende(v, eco);
+    if (u.ok && r.boot) { geluid('verbeter'); rolUit(r.id); kijk = { pos: staanVan(r.opent), tot: klokNu + 5 }; meld('<b>' + r.naam + '</b><br>' + r.uitleg + '<br><i>Neem eerst de bemanning aan: tik op de boot in de rij "Vloot".</i>'); bewaar(); }
+    else if (u.ok) { geluid('verbeter'); rolUit(r.id); loopNaar(staanVan(r.opent)); if (W8.PLEKKEN[r.opent].boot) jolPos = staanVan(r.opent); meld('<b>' + r.naam + '</b><br>' + r.uitleg + '<br><i>Er is een stuk kaart bijgekomen.</i>'); bewaar(); } else geluid('fout');
+    werkKnoppenBij();
+  };
+  document.getElementById('shirtKnop').onclick = function () { if (T.drukShirts(eco, 5)) geluid('bouw'); else geluid('fout'); werkKnoppenBij(); };
+  document.getElementById('afslagKnop').onclick = function () {
+    if (level && !RC.mag(level, 'afslag')) return;
+    var tot = 0; Object.keys(E.GOEDEREN).forEach(function (g) { if (E.GOEDEREN[g].soort === 'vis') tot += K.afslag(eco, g).munten; });
+    if (tot) geluid('munt'); werkKnoppenBij();
+  };
+  document.getElementById('prijsStand').onchange = function (e) { if (level && !RC.mag(level, 'prijs')) { e.target.value = t.stand; return; } T.zetStand(t, e.target.value); };
+  // 678/178: het level is gehaald. Alleen HIER, tussen twee levels, mag reclame komen; nooit tijdens het spelen.
+  function levelGehaald() {
+    levelKlaar = true; geluid('verbeter');
+    var lijst = []; try { lijst = JSON.parse(localStorage.getItem(GEHAALD) || '[]'); } catch (e) { lijst = []; }
+    if (lijst.indexOf(level.nr) < 0) lijst.push(level.nr); try { localStorage.setItem(GEHAALD, JSON.stringify(lijst)); } catch (e) { /* alleen voor nu */ }
+    document.getElementById('lvKop').textContent = Q.get('dag') ? 'De uitdaging van vandaag is gehaald!' : 'Level gehaald!';
+    document.getElementById('lvTekst').textContent = level.naam + '. ' + RC.doelTekst(level.doel).replace(/\.$/, '') + ': gelukt!';
+    document.getElementById('levelAf').hidden = false;
+    if (AD) AD.stand().then(function (stnd) { document.getElementById('toestemming').hidden = stnd !== 'vragen'; if (stnd !== 'vragen') AD.vulPauze(document.getElementById('reclameVak')); });
+  }
+  document.getElementById('toestemmingJa').onclick = function () { AD.zetToestemming(true); document.getElementById('toestemming').hidden = true; AD.vulPauze(document.getElementById('reclameVak')); };
+  document.getElementById('toestemmingNee').onclick = function () { AD.zetToestemming(false); document.getElementById('toestemming').hidden = true; };
+  document.getElementById('lvOpnieuw').onclick = function () { location.reload(); };
+  var gk = document.getElementById('geluidKnop');
+  function geluidIcoon() { gk.textContent = G && G.aan() ? '🔊' : '🔇'; }
+  gk.onclick = function () { if (G) G.zet(!G.aan()); geluidIcoon(); };
+  // tikken op de kaart: een dobber bedienen, of de visser laten lopen (alleen over land)
+  cv.addEventListener('pointerdown', function (e) {
+    var b = cv.getBoundingClientRect(), wx = cam[0] + (e.clientX - b.left), wy = cam[1] + (e.clientY - b.top), best = -1, bd = 32 * 32;
+    v.hengels.forEach(function (hg, i) { var dp = W8.px(W8.PLEKKEN[hg.plek].dobber), d = Math.pow(dp[0] - wx, 2) + Math.pow(dp[1] - wy, 2); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) return tikHengel(best);
+    var tx = Math.floor(wx / TG), ty = Math.floor(wy / TG);
+    if (W8.begaanbaar(wereld, tx, ty)) loopNaar(W8.px([tx, ty]));
+  });
+  function schaal() {
+    var vak = document.getElementById('veldVak'); dpr = window.devicePixelRatio || 1;
+    SB = Math.max(200, vak.clientWidth - 8); SH = Math.max(200, vak.clientHeight - 8);
+    cv.width = Math.round(SB * dpr); cv.height = Math.round(SH * dpr); cv.style.width = SB + 'px'; cv.style.height = SH + 'px';
+  }
+  window.addEventListener('resize', schaal);
+  if (window.ResizeObserver) new ResizeObserver(schaal).observe(document.getElementById('veldVak'));   // 678/169: de vlootrij maakt het vak kleiner
+
+  // ---- de tijd
+  laad(); bouwWereld(); visser = W8.px(W8.BEGIN); geluidIcoon(); schaal(); werkKnoppenBij();
+  var vorige = null, sinds = 0, klok = 0;
+  function tik(nu) {
+    var dt = vorige == null ? 0 : Math.min(0.25, (nu - vorige) / 1000); vorige = nu; klok += dt;
+    if (!level) { t.drukte = 1 + 0.4 * v.stap; t.stap = v.stap; }
+    var voor = eco.munten;
+    if (level) { if (!levelKlaar) { RC.stap(level, sta, dt); if (RC.af(level, sta)) levelGehaald(); } }   // 678/178: een level loopt door dezelfde regels
+    else { var w = weer(); K.stap(v, eco, dt, w); T.stap(t, eco, dt, w); S.stap(st, eco, dt, v.stap >= JOL_I); if (!w.storm) R.stap(rs, eco, dt, routeIds()); Z.stap(rz, eco, dt); E.stap(eco, dt); }   // 678/172: met storm ligt ook de rivaal binnen
+    eco.gebeurtenissen.forEach(function (g) {
+      if (g.soort === 'binnen') { var bp = staanVan(K.ROUTE.filter(function (r) { return r.boot === g.boot; })[0].opent); spatten.push({ x: bp[0], y: bp[1] - 30, t: 0, tekst: '+' + g.munten }); }
+      if (g.soort === 'ringvis') { geluid('verbeter'); meld('💍 De Vrouwe van Stavoren ving een vis met een ring in zijn buik, net als in de sage. Hij ligt bij de kraam: een toerist betaalt er goed voor.'); }
+      if (g.soort === 'nieuwe-gast') { var ns = T.SOORTEN[g.gast]; meld(ns.icoon + ' Er komt een nieuw soort gast naar je kraam: <b>' + ns.naam + '</b>. ' + GAST_UITLEG[g.gast]); }
+      if (g.soort === 'storm-op-komst') { geluid('fout'); }
+      if (g.soort === 'storm-voorbij') { geluid('verbeter'); meld('🌤️ De storm is voorbij. ' + (g.vast ? 'Je had alles vastgelegd: ' : '') + (g.verlies > 0 ? 'je haven is ' + Math.round(g.verlies) + ' sterren minder bekend (dat komt vanzelf terug).' : 'er is niets beschadigd.') + ' Na de storm bijt de vis een minuut lang sneller.'); }
+      if (g.soort === 'rivaal') { geluid('fout'); kijk = { pos: W8.px(W8.PLEKKEN[R.VAKKEN[g.vak].plek].dobber), tot: klok + 5 }; meld('⛵ ' + g.zin + ' Een <b>vuurpijl</b> laat hem schrikken (hij vaart weg, verder gebeurt er niets); met een <b>boei</b> is het vak voorgoed van jou.'); }
+      if (g.soort === 'rivaal-weg' && g.door === 'vuurpijl') { var rp = W8.px(W8.PLEKKEN[R.VAKKEN[R.RIVALEN[g.rivaal].vak].plek].dobber); spatten.push({ x: rp[0], y: rp[1] - 30, t: 0, tekst: '🎆 weg!' }); }
+      if (g.soort === 'rivaal-weg' && g.door === 'toren') { var tp = W8.px(W8.PLEKKEN[R.VAKKEN[R.RIVALEN[g.rivaal].vak].plek].dobber); spatten.push({ x: tp[0], y: tp[1] - 30, t: 0, tekst: '📡🎆 weg!' }); }
+      if (g.soort === 'rivaal-schrik') { var sp2 = W8.px(W8.PLEKKEN[R.VAKKEN[R.RIVALEN[g.rivaal].vak].plek].dobber); spatten.push({ x: sp2[0], y: sp2[1] - 30, t: 0, tekst: '🎆 nog ' + g.nog + '!' }); }
+      if (g.soort === 'vak-kwijt') { geluid('fout'); meld('🏴 ' + R.RIVALEN[g.rivaal].naam + ' heeft een eigen boei gelegd in ' + R.VAKKEN[g.vak].naam.toLowerCase() + ': je liet hem steeds ongestoord vissen. De vis daar bijt nu wat trager. Je kunt het vak altijd terugkopen, met korting (' + getal(R.boeiPrijs(rs, g.vak)) + ').'); }
+      if (g.soort === 'verbeterd') { geluid('verbeter'); var vz = Z.ZAKEN[g.zaak]; spatten.push({ x: visser[0], y: visser[1] - 30, t: 0, tekst: vz.icoon + ' beter gerecht ' + g.niveau + '/' + Z.VERBETER.length }); }
+      if (g.soort === 'zaak') { geluid('bouw'); var zd = Z.ZAKEN[g.zaak]; meld(zd.icoon + ' <b>' + zd.naam + '</b> staat aan de haven. ' + zd.uitleg + ' Hij werkt vanzelf, met de vis uit je voorraad.'); }
+      if (g.soort === 'toren') { geluid('bouw'); meld('📡 De seinraket-toren staat. Vaart er een rivaal een van je vakken in, dan schiet de toren na ' + R.TOREN.na + ' seconden zelf een seinraket: hij schrikt en vaart weg. Alleen schrik, verder niets.'); }
+      if (g.soort === 'boei') { geluid('bouw'); meld('🛟 ' + (g.terug ? 'Teruggekocht met korting! ' : '') + 'Je boei ligt in ' + R.VAKKEN[g.vak].naam.toLowerCase() + '. Dit vak is van jou: ' + R.RIVALEN[Object.keys(R.RIVALEN).filter(function (k) { return R.RIVALEN[k].vak === g.vak; })[0]].naam + ' laat het voortaan met rust.'); }
+      if (g.soort === 'beet') geluid('klik'); if (g.soort === 'klant') { var kp = W8.px(W8.KRAAM); spatten.push({ x: kp[0], y: kp[1] - 20, t: 0, tekst: '+' + g.munten }); }; });
+    eco.gebeurtenissen.length = 0;
+    spatten.forEach(function (sp) { sp.t += dt; });
+    speeltijd += dt; sinds += dt;
+    if (!pauzeGezegd && speeltijd > PAUZE_NA_S) { pauzeGezegd = true; meld('Je speelt nu een uur. Even pauze? Je haven blijft staan, en je visser vist rustig door.'); }
+    if (sinds > 0.2 || eco.munten !== voor) { werkKnoppenBij(); sinds = 0; }
+    stormBalk(); rivaalBalk(); klokNu = klok; teken(klok, dt);
+    requestAnimationFrame(tik);
+  }
+  setInterval(bewaar, 5000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) bewaar(); else vorige = null; });
+  requestAnimationFrame(tik);
+  window.__haven = { eco: function () { return eco; }, v: function () { return v; }, t: function () { return t; }, level: function () { return level; }, sta: function () { return sta; }, st: function () { return st; }, rs: function () { return rs; }, rz: function () { return rz; }, wereld: function () { return wereld; },
+    visser: function () { return visser.slice(); }, camera: function () { return cam ? cam.slice() : null; }, scherm: function () { return [SB, SH]; } };
+})();
+</script>
+</body>
+</html>

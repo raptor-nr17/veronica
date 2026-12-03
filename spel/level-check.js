@@ -2,8 +2,9 @@
 // rek -- gaat hier doorheen voordat het speelbaar is. Hier staat ook hoe de CODE een level bouwt uit wat het model levert (naam,
 // inleiding, golfzinnen, moeilijkheid): het model schrijft tekst, de code maakt de vaargeul, de golven en kiest de torens.
 (function (wortel, maak) {
-  if (typeof module === 'object' && module.exports) module.exports = maak(require('./spel-kern.js'));
-  else wortel.LevelCheck = maak(wortel.SpelKern);
+  // 678/159: maak(Kern) voor elk spel op de kern; de standaard is Stormhaven
+  if (typeof module === 'object' && module.exports) { module.exports = maak(require('./spel-kern.js')); module.exports.maak = maak; }
+  else { wortel.LevelCheck = maak(wortel.SpelKern); wortel.LevelCheck.maak = maak; }
 })(typeof self !== 'undefined' ? self : this, function (Kern) {
   'use strict';
   var BREEDTE = 10, HOOGTE = 15;
@@ -123,7 +124,7 @@
     if (!isGetal(l.levens, 1, 30)) f.push('levens: 1-30');
     if (l.torens !== undefined) {
       if (!Array.isArray(l.torens) || !l.torens.length || l.torens.some(function (t) { return !Kern.TORENS[t]; })) f.push('torens: een lijst van bestaande torens');
-      else if (l.torens.indexOf('vuurtoren') < 0) f.push('torens: de vuurtoren hoort er altijd bij');
+      else if (l.torens.indexOf(Kern.TOREN_VOLGORDE[0]) < 0) f.push('torens: de ' + Kern.TORENS[Kern.TOREN_VOLGORDE[0]].naam.toLowerCase() + ' hoort er altijd bij');
     }
     if (!Array.isArray(l.pad) || l.pad.length < MIN_PAD) f.push('pad: minstens ' + MIN_PAD + ' vakjes');
     else {

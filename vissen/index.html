@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b3a3c">
+<meta name="description" content="Vissers van Stavoren: een gratis vis-strategiespel. Scholen vis zwemmen van het IJsselmeer naar de haven. Zet vissers langs het water met hengels, netten, harpoenen en fuiken, kies het goede aas, en vang de grote snoek, de reuzenmeerval en de oude karper.">
+<title>Vissers van Stavoren</title>
+<style>
+  :root { --zee:#0b3a3c; --zee2:#12524f; --zee3:#1e6a66; --tekst:#f4f1e8; --knop:#f2b632; --knoptekst:#1d1606; --rood:#e5534b; --groen:#3fb950; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--zee); color: var(--tekst); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { display: flex; gap: 8px; align-items: center; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--zee2); }
+  .ikoon { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: var(--zee3); font-size: 20px; }
+  .hud { flex: 1; display: flex; gap: 10px; justify-content: center; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 16px; flex-wrap: wrap; }
+  .hud span { white-space: nowrap; }
+  #veldVak { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 4px; position: relative; }
+  canvas { display: block; touch-action: none; border-radius: 8px; }
+  #golfTekst { min-height: 24px; padding: 0 12px; text-align: center; font-style: italic; opacity: .9; font-size: 15px; }
+  #actieRij { display: flex; gap: 6px; padding: 4px 8px; }
+  #actieRij button { min-height: 48px; border: 0; border-radius: 12px; background: var(--zee3); font-weight: 700; position: relative; overflow: hidden; }
+  .wapen { flex: 0 0 54px; font-size: 22px; }
+  .wapen[aria-pressed="true"] { outline: 3px solid var(--knop); }
+  .wapen .laad { position: absolute; left: 0; bottom: 0; height: 100%; background: rgba(0,0,0,.55); pointer-events: none; }
+  .wapen .tijd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; pointer-events: none; }
+  #snelheid { flex: 0 0 56px; }
+  #startGolf { flex: 1; background: var(--knop) !important; color: var(--knoptekst); font-size: 17px; }
+  #startGolf:disabled { opacity: .5; }
+  #torenBalk { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(48px, 1fr); overflow-x: auto; gap: 5px; padding: 4px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: var(--zee2); }
+  .torenKnop { min-height: 58px; border: 2px solid transparent; border-radius: 12px; background: var(--zee3); padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  .torenKnop .ti { font-size: 22px; }
+  .torenKnop .tk { font-size: 13px; font-weight: 700; }
+  .torenKnop[aria-pressed="true"] { border-color: var(--knop); background: #2a6c93; }
+  .torenKnop.duur { opacity: .45; }
+  .torenKnop[hidden] { display: none; }
+  #torenPaneel { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(10,32,46,.97); border: 1px solid #2c5a78; border-radius: 14px; padding: 12px; z-index: 4; box-shadow: 0 6px 24px #0008; }
+  #torenPaneel[hidden] { display: none; }
+  #torenPaneel h3 { margin: 0 0 4px; font-size: 18px; }
+  #torenPaneel p { margin: 0 0 8px; font-size: 14px; opacity: .9; }
+  #torenPaneel .rij { display: flex; gap: 8px; }
+  #torenPaneel .rij button { flex: 1; min-height: 50px; border: 0; border-radius: 10px; font-weight: 700; }
+  #verbeterKnop { background: var(--knop); color: var(--knoptekst); }
+  #verbeterKnop:disabled { opacity: .5; }
+  #verkoopKnop { background: #7a3b2e; }
+  #paneelSluit { flex: 0 0 56px !important; background: var(--zee3); }
+  #aasRij { margin-bottom: 8px; }
+  #aasRij[hidden] { display: none; }
+  #aasRij button { background: var(--zee3); border: 2px solid transparent !important; }
+  #aasRij button[aria-pressed="true"] { border-color: var(--knop) !important; background: #2a8c86; }
+  #melding { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #000c; padding: 8px 14px; border-radius: 10px; pointer-events: none; opacity: 0; transition: opacity .2s; z-index: 5; max-width: 90%; text-align: center; font-size: 15px; }
+  #melding.aan { opacity: 1; }
+  #banner { position: absolute; left: 0; right: 0; top: 38%; text-align: center; font-size: 26px; font-weight: 900; text-shadow: 0 3px 10px #000; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 3; color: #ffe27a; }
+  #banner.aan { opacity: 1; }
+  .scherm { position: fixed; inset: 0; background: rgba(5,20,30,.96); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 18px 14px; z-index: 10; }
+  .scherm[hidden] { display: none; }
+  .kaart { width: 100%; max-width: 480px; background: var(--zee2); border-radius: 14px; padding: 16px; }
+  .kaart h2 { margin: 0 0 6px; font-size: 24px; }
+  .groot { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 12px; font-weight: 700; background: var(--knop); color: var(--knoptekst); padding: 8px 14px; margin-top: 10px; font-size: 18px; }
+  .groot.tweede { background: var(--zee3); color: var(--tekst); }
+  .groot[hidden] { display: none; }   /* anders gaan #pauzeOpnieuw en de eindeloze vistrek nooit weg */
+  .klein { font-size: 14px; opacity: .85; }
+  .anderSpel { color: var(--knop); font-weight: 700; display: inline-block; min-height: 44px; line-height: 44px; }
+  /* de wereldkaart */
+  #wereld { position: relative; width: 100%; max-width: 480px; aspect-ratio: 3 / 6; /* vijftien levels */ border-radius: 16px; overflow: hidden; background: linear-gradient(#1a5a80, #0e3b56); margin-top: 8px; }
+  #wereld svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .kaartLevel { position: absolute; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; border: 3px solid #fff; background: var(--knop); color: var(--knoptekst); font-weight: 900; font-size: 19px; box-shadow: 0 3px 8px #0007; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .kaartLevel .st { font-size: 11px; letter-spacing: -1px; margin-top: 2px; }
+  .kaartLevel:disabled { background: #556; color: #bbb; border-color: #889; }
+  .kaartLevel.volgende { animation: puls 1.4s ease-in-out infinite; }
+  @keyframes puls { 50% { box-shadow: 0 0 0 8px rgba(242,182,50,.35); } }
+  .gebiedNaam { position: absolute; font-weight: 800; font-size: 15px; text-shadow: 0 2px 6px #000; pointer-events: none; }
+  #sterTotaal { font-weight: 700; }
+  /* intro */
+  #introVijanden { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .vijandChip { background: var(--zee3); border-radius: 10px; padding: 4px 8px; font-size: 14px; }
+  .sterren { font-size: 34px; letter-spacing: 4px; text-align: center; margin: 6px 0; }
+  /* reclame: bovenaan de pauzekaart, de knoppen onderaan, met ruimte ertussen -- geen verkeerde tikken */
+  #reclameVak { width: 100%; max-width: 480px; margin-bottom: 160px; }
+  #reclameVak[hidden] { display: none; }
+  #reclameVak ins { min-height: 250px; }
+  .reclameLabel { font-size: 14px; opacity: .8; margin-bottom: 4px; }
+  #toestemming { margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  #toestemming[hidden] { display: none; }
+  #toestemming .rij { display: flex; gap: 8px; margin-top: 8px; }
+  #toestemming button { flex: 1; min-height: 48px; border-radius: 10px; border: 0; font-weight: 600; background: var(--zee3); }
+</style>
+</head>
+<body>
+<header>
+  <button id="naarKaart" class="ikoon" aria-label="Pauze en menu">⏸</button>
+  <div class="hud" aria-live="polite"><span id="munten" title="Munten">🪙 0</span><span id="levens" title="Kansen">🛟 0</span><span id="golfNr" title="Ronde">🐟 0/0</span></div>
+  <button id="geluidKnop" class="ikoon" aria-label="Geluid aan of uit">🔊</button>
+</header>
+<div id="veldVak">
+  <canvas id="veld" aria-label="Speelveld: kies onderaan een visser en tik op een vrij vakje naast het water; tik op een visser om hem te verbeteren of zijn aas te kiezen"></canvas>
+  <div id="melding" role="status"></div>
+  <div id="banner"></div>
+  <div id="torenPaneel" role="dialog" aria-labelledby="paneelNaam" hidden>
+    <h3 id="paneelNaam"></h3>
+    <p id="paneelTekst"></p>
+    <div class="rij" id="aasRij" hidden></div>
+    <div class="rij"><button id="verbeterKnop"></button><button id="verkoopKnop"></button><button id="paneelSluit" aria-label="Sluiten">✕</button></div>
+  </div>
+</div>
+<div id="golfTekst" aria-live="polite"></div>
+<div id="actieRij">
+  <button class="wapen" id="wapen-sleepnet" data-wapen="sleepnet" aria-pressed="false" aria-label="Sleepnet"><span>🕸️</span><span class="laad"></span><span class="tijd"></span></button>
+  <button class="wapen" id="wapen-voerbal" data-wapen="voerbal" aria-pressed="false" aria-label="Voerbal"><span>🍞</span><span class="laad"></span><span class="tijd"></span></button>
+  <button class="wapen" id="wapen-bel" data-wapen="bel" aria-pressed="false" aria-label="Vissersbel"><span>🔔</span><span class="laad"></span><span class="tijd"></span></button>
+  <button id="snelheid" aria-label="Snelheid">1×</button>
+  <button id="startGolf">Ronde ▶</button>
+</div>
+<div id="torenBalk"></div>
+
+<section id="kaartScherm" class="scherm">
+  <div class="kaart">
+    <h2>🎣 Vissers van Stavoren</h2>
+    <p>Scholen vis zwemmen van het IJsselmeer naar de haven. Zet vissers langs het water, kies hun aas, verbeter ze tot meer hengels, een harpoen of een net, en laat geen vis ontsnappen. Elk level verdient tot drie sterren.</p>
+    <p class="klein">Sterren: <span id="sterTotaal">0</span>. Gratis, zonder account; je voortgang blijft op dit toestel.</p>
+    <button id="eindeloosKnop" class="groot tweede" hidden>🌀 De eindeloze vistrek</button>
+    <p class="klein" id="eindeloosStand" hidden></p>
+    <p class="klein"><a class="anderSpel" href="../spel/index.html">⚓ Ook gratis: Stormhaven</a></p>
+  </div>
+  <div id="wereld"></div>
+</section>
+
+<section id="introScherm" class="scherm" hidden>
+  <div class="kaart">
+    <h2 id="introNaam"></h2>
+    <p id="introTekst"></p>
+    <div class="klein">Wat er aankomt:</div>
+    <div id="introVijanden"></div>
+    <div class="klein" id="introTorens"></div>
+    <button id="introStart" class="groot">Start</button>
+    <button id="introTerug" class="groot tweede">Terug naar de kaart</button>
+  </div>
+</section>
+
+<section id="pauzeMenu" class="scherm" hidden>
+  <div class="kaart">
+    <h2>Pauze</h2>
+    <button id="pmDoorgaan" class="groot">Verder spelen</button>
+    <button id="pmOpnieuw" class="groot tweede">Opnieuw beginnen</button>
+    <button id="pmKaart" class="groot tweede">Naar de kaart</button>
+  </div>
+</section>
+
+<section id="pauze" class="scherm" hidden>
+  <div id="reclameVak" hidden></div>
+  <div class="kaart">
+    <h2 id="pauzeKop"></h2>
+    <div id="pauzeSterren" class="sterren" aria-live="polite"></div>
+    <p id="pauzeTekst"></p>
+    <div id="toestemming" hidden>
+      <div>Dit spel is gratis dankzij advertenties tussen de levels. Ze zijn niet op jou persoonlijk afgestemd, maar Google plaatst er wel cookies voor. Zeg je nee, dan speel je gewoon verder.</div>
+      <div class="rij"><button id="toestemmingJa">Ja, prima</button><button id="toestemmingNee">Nee</button></div>
+    </div>
+    <button id="pauzeVerder" class="groot"></button>
+    <button id="pauzeOpnieuw" class="groot tweede">Nog een keer</button>
+    <button id="pauzeMenu2" class="groot tweede">Naar de kaart</button>
+  </div>
+</section>
+
+<script>window.SPEL_GELUID_SLEUTEL = 'vissen_geluid';</script>
+<script src="../spel/spel-kern.js"></script>
+<script src="../spel/level-check.js"></script>
+<script src="vis-kern.js"></script>
+<script src="../spel/reclame.js"></script>
+<script src="../spel/geluid.js"></script>
+<script>
+(function () {
+  'use strict';
+  var K = window.VisKern, LC = window.LevelCheck.maak(window.VisKern), R = window.SpelReclame, G = window.SpelGeluid;
+  var VOORTGANG = 'vissen_voortgang';
+  var $ = function (id) { return document.getElementById(id); };
+  var levels = [], gebieden = [], huidig = -1, s = null, gekozen = null, wapenKeus = null, snel = 1, gepauzeerd = false, laatste = 0, opgebouwd = 0, gekozenToren = null;
+  var cv = $('veld'), ctx = cv.getContext('2d'), vak = 32, dpr = 1;
+  var fx = { deeltjes: [], ringen: [], stralen: [], ketens: [], kogels: [], teksten: [], lijnen: [], duiken: [], netten: [], flits: 0, schud: 0 }, laatstePos = {}, klok = 0;
+
+  // ---- voortgang op dit toestel: { levelId: sterren } ----
+  function voortgang() {
+    var v = {};
+    try { v = JSON.parse(localStorage.getItem(VOORTGANG) || '{}') || {}; } catch (e) { v = {}; }
+    return v;
+  }
+  function bewaarSterren(id, n) { var v = voortgang(); if (!v[id] || v[id] < n) v[id] = n; try { localStorage.setItem(VOORTGANG, JSON.stringify(v)); } catch (e) { /* alleen voor nu */ } }
+  function open(i) { if (i === 0) return true; var v = voortgang(); return !!(levels[i - 1] && v[levels[i - 1].id] >= 1); }
+
+  var meldT = 0;
+  function meld(t) { var m = $('melding'); m.textContent = t; m.classList.add('aan'); clearTimeout(meldT); meldT = setTimeout(function () { m.classList.remove('aan'); }, 1800); }
+  var banT = 0;
+  function banner(t) { var b = $('banner'); b.textContent = t; b.classList.add('aan'); clearTimeout(banT); banT = setTimeout(function () { b.classList.remove('aan'); }, 2200); }
+  function sterTekst(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
+  function toonScherm(id) { ['kaartScherm', 'introScherm', 'pauzeMenu', 'pauze'].forEach(function (x) { $(x).hidden = x !== id; }); if (id !== 'pauze') R.leegPauze($('reclameVak')); }
+
+  // ---- de wereldkaart ----
+  // 678/158 (Stormhaven): levels op een hoge kaart (van onder naar boven), slingerend; percentages van de breedte en de hoogte.
+  // Een vaste zigzag (links, midden, rechts, midden): twee levels na elkaar liggen altijd ruim een knop uit elkaar, ook op een smalle telefoon.
+  var ZIGZAG = [22, 50, 78, 50];
+  function plekOpKaart(i) { var n = Math.max(levels.length, 2); return [ZIGZAG[i % 4], 97 - (i / (n - 1)) * 94]; }
+  function tekenKaart() {
+    var w = $('wereld'); w.textContent = '';
+    var v = voortgang(), totaal = 0;
+    Object.keys(v).forEach(function (k) { totaal += v[k]; });
+    $('sterTotaal').textContent = totaal + ' van ' + levels.length * 3;
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 333'); svg.setAttribute('preserveAspectRatio', 'none');
+    var land = document.createElementNS(ns, 'path');
+    land.setAttribute('d', 'M0 333 L0 310 Q18 302 30 314 Q46 324 60 310 Q74 298 100 306 L100 333 Z'); land.setAttribute('fill', '#c9b77e');
+    var land2 = document.createElementNS(ns, 'path');
+    land2.setAttribute('d', 'M0 120 Q10 110 6 96 Q2 84 0 80 Z M100 200 Q86 196 84 180 Q82 166 100 160 Z M100 0 L100 52 Q88 56 82 46 Q76 34 88 22 Q94 12 100 0 Z'); land2.setAttribute('fill', '#a9b86a');
+    var weg = document.createElementNS(ns, 'path'), d = '';
+    for (var i = 0; i < levels.length; i++) { var p = plekOpKaart(i); d += (i ? ' L' : 'M') + p[0] + ' ' + (p[1] * 3.33); }
+    weg.setAttribute('d', d); weg.setAttribute('stroke', '#ffffffaa'); weg.setAttribute('stroke-width', '1.2'); weg.setAttribute('stroke-dasharray', '2 2'); weg.setAttribute('fill', 'none');
+    svg.appendChild(land); svg.appendChild(land2); svg.appendChild(weg);
+    w.appendChild(svg);
+    var gezienGebied = {};
+    levels.forEach(function (l, i) {
+      var p = plekOpKaart(i);
+      if (l.gebied && !gezienGebied[l.gebied]) {
+        gezienGebied[l.gebied] = 1;
+        var gb = (gebieden.filter(function (x) { return x.id === l.gebied; })[0] || {}).naam;
+        if (gb) { var n = document.createElement('div'); n.className = 'gebiedNaam'; n.textContent = gb; n.style.left = Math.min(62, Math.max(3, p[0] - 30)) + '%'; n.style.top = Math.max(0.5, p[1] - 3.6) + '%'; w.appendChild(n); }
+      }
+      if (!l.gebied && l.bron === 'rek' && !gezienGebied.rek) { gezienGebied.rek = 1; }
+      var b = document.createElement('button'); b.className = 'kaartLevel'; b.dataset.level = l.id;
+      b.style.left = p[0] + '%'; b.style.top = p[1] + '%';
+      var st = v[l.id] || 0, kan = open(i);
+      b.innerHTML = '<span>' + (kan ? (i + 1) : '🔒') + '</span><span class="st">' + (kan ? sterTekst(st) : '') + '</span>';
+      b.disabled = !kan; b.setAttribute('aria-label', 'Level ' + (i + 1) + ': ' + l.naam + (kan ? ', ' + st + ' sterren' : ', nog op slot'));
+      if (kan && !st) b.classList.add('volgende');
+      b.onclick = function () { G.speel('klik'); toonIntro(i); };
+      w.appendChild(b);
+    });
+    // het volgende open level in beeld, en de eindeloze vistrek na de eerste vijf levels
+    var volg = w.querySelector('.kaartLevel.volgende');
+    if (volg && volg.scrollIntoView) setTimeout(function () { try { volg.scrollIntoView({ block: 'center' }); } catch (e) { /* oude browser */ } }, 0);
+    var kanEindeloos = levels.length >= 5 && levels.slice(0, 5).every(function (l) { return (v[l.id] || 0) >= 1; });
+    $('eindeloosKnop').hidden = !kanEindeloos; $('eindeloosStand').hidden = !kanEindeloos;
+    $('eindeloosStand').textContent = 'Je beste eindeloze vistrek: ' + besteEindeloos() + (besteEindeloos() === 1 ? ' ronde.' : ' rondes.');
+  }
+  var EINDELOOS_BEST = 'vissen_eindeloos';
+  function besteEindeloos() { var b = 0; try { b = parseInt(localStorage.getItem(EINDELOOS_BEST) || '0', 10) || 0; } catch (e) { b = 0; } return b; }
+  function eindeloosLevel() { return K.eindeloosLevel(LC.maakPad(777, 12, 18), 100); }
+  function naarKaart() { s = null; G.zeeAan(false); tekenKaart(); toonScherm('kaartScherm'); }
+
+  // ---- de intro van een level ----
+  function toonIntro(i, eigen) {
+    var l = eigen || levels[i];
+    $('introNaam').textContent = l.eindeloos ? l.naam : (i + 1) + '. ' + l.naam;
+    $('introTekst').textContent = l.intro;
+    var soorten = {}, iv = $('introVijanden'); iv.textContent = '';
+    l.golven.forEach(function (g) { K.groepenVan(g).forEach(function (gr) { soorten[gr.soort] = 1; }); });
+    Object.keys(soorten).forEach(function (k) { var c = document.createElement('span'); c.className = 'vijandChip'; var v = K.VIJANDEN[k]; c.textContent = (v.baas ? '👑 ' : '') + v.naam + (K.VIJAND_UITLEG[k] ? ' — ' + K.VIJAND_UITLEG[k] : ''); iv.appendChild(c); });
+    var tor = (l.torens || K.TOREN_VOLGORDE);
+    $('introTorens').textContent = 'Vissers: ' + tor.map(function (t) { return K.TORENS[t].icoon + ' ' + K.TORENS[t].naam; }).join(', ') + '.';
+    $('introStart').onclick = function () { G.speel('klik'); begin(i, l); };
+    toonScherm('introScherm');
+  }
+
+  // ---- het veld ----
+  function maat() {
+    if (!s) return;
+    var vv = $('veldVak'), bw = vv.clientWidth - 8, bh = vv.clientHeight - 8;
+    vak = Math.max(16, Math.floor(Math.min(bw / s.breedte, bh / s.hoogte)));
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = (vak * s.breedte) + 'px'; cv.style.height = (vak * s.hoogte) + 'px';
+    cv.width = Math.round(vak * s.breedte * dpr); cv.height = Math.round(vak * s.hoogte * dpr);
+    achtergrond = null;
+  }
+
+  function torenBalk() {
+    var balk = $('torenBalk'); balk.textContent = '';
+    K.TOREN_VOLGORDE.forEach(function (t) {
+      var d = K.TORENS[t], b = document.createElement('button');
+      b.className = 'torenKnop'; b.dataset.toren = t; b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-label', d.naam + ', ' + d.kost[0] + ' munten');
+      b.innerHTML = '<span class="ti">' + d.icoon + '</span><span class="tk">' + d.kost[0] + '</span>';
+      b.onclick = function () { G.speel('klik'); kiesToren(gekozen === t ? null : t); if (gekozen) meld(d.naam + ': ' + d.uitleg); };
+      balk.appendChild(b);
+    });
+  }
+  function kiesToren(t) { gekozen = t; wapenKeus = null; sluitPaneel(); hud(); }
+
+  function begin(i, eigen) {
+    huidig = i;
+    var lv = eigen || (i === -2 ? eindeloosLevel() : levels[i]);
+    s = K.nieuwSpel(JSON.parse(JSON.stringify(lv)));
+    fx = { deeltjes: [], ringen: [], stralen: [], ketens: [], kogels: [], teksten: [], lijnen: [], duiken: [], netten: [], flits: 0, schud: 0 }; laatstePos = {};
+    opgebouwd = 0; snel = 1; gepauzeerd = false; wapenKeus = null; gekozenToren = null;
+    gekozen = (lv.torens || K.TOREN_VOLGORDE)[0];
+    toonScherm(null); sluitPaneel();
+    $('golfTekst').textContent = 'Zet je eerste vissers neer en tik dan op Ronde ▶.';
+    maat(); hud(); G.zeeAan(true);
+  }
+
+  function hud() {
+    if (!s) return;
+    $('munten').textContent = '🪙 ' + s.munten;
+    $('levens').textContent = '🛟 ' + s.levens;
+    $('golfNr').textContent = '🐟 ' + s.golf + (s.level.eindeloos ? '' : '/' + s.level.golven.length);
+    var sg = $('startGolf');
+    sg.disabled = s.status !== 'bouwen';
+    sg.textContent = s.status === 'golf' ? 'Ronde ' + s.golf + ' loopt' : (s.golf === 0 ? 'Ronde ▶' : 'Volgende ronde ▶');
+    $('snelheid').textContent = snel + '×';
+    Array.prototype.forEach.call(document.querySelectorAll('.torenKnop'), function (b) {
+      var t = b.dataset.toren;
+      b.hidden = !K.torenToegestaan(s, t);
+      b.setAttribute('aria-pressed', gekozen === t ? 'true' : 'false');
+      b.classList.toggle('duur', s.munten < K.TORENS[t].kost[0]);
+    });
+    Object.keys(K.WAPENS).forEach(function (w) {
+      var b = $('wapen-' + w), st = s.wapens[w], max = K.WAPENS[w].laad;
+      b.setAttribute('aria-pressed', wapenKeus === w || (w === 'bel' && s.tijd < s.snelTot) ? 'true' : 'false');
+      b.querySelector('.laad').style.width = Math.min(100, (st.klaar / max) * 100) + '%';
+      b.querySelector('.tijd').textContent = st.klaar > 0 ? Math.ceil(st.klaar) : '';
+    });
+    if (gekozenToren) vulPaneel();
+  }
+
+  // ---- het paneel van een gebouwde toren ----
+  function vulPaneel() {
+    var t = gekozenToren; if (!t || s.torens.indexOf(t) < 0) { sluitPaneel(); return; }
+    var d = K.TORENS[t.soort], n = t.niveau - 1, k = K.verbeterKost(t);
+    $('paneelNaam').textContent = d.icoon + ' ' + d.naam + ' — niveau ' + t.niveau;
+    var regel = 'Bereik ' + d.bereik[n].toString().replace('.', ',') + (d.soort === 'aura' ? ' · ' + d.schade[n] + ' per seconde' : ' · vangkracht ' + d.schade[n]);
+    if (d.doelen && d.doelen[n] > 1) regel += ' · ' + d.doelen[n] + ' hengels';
+    if (d.doorPantser) regel += ' · door de schubben';   // 678/158: de Visafslag zegt zijn inkomen
+    if (d.rem) regel += ' · houdt vast ' + Math.round(d.rem[n] * 100) + '%';
+    if (d.keten) regel += ' · duikt naar ' + d.keten[n] + ' vissen';
+    if (d.duw) regel += ' · blaast terug';
+    if (d.inkomen) regel = '+' + d.inkomen[n] + ' munten na elke ronde';
+    $('paneelTekst').textContent = regel + '. ' + d.uitleg;
+    var vb = $('verbeterKnop');
+    vb.textContent = k === null ? 'Hoogste niveau' : 'Verbeter: ' + k + ' 🪙';
+    vb.disabled = k === null || s.munten < k;
+    $('verkoopKnop').textContent = 'Naar huis: +' + K.verkoopWaarde(t);
+    var ar = $('aasRij');
+    if (d.aas && K.AAS) {
+      ar.hidden = false; ar.textContent = '';
+      K.AAS.forEach(function (a) {
+        var b = document.createElement('button'); b.dataset.aas = a; b.setAttribute('aria-pressed', t.aas === a ? 'true' : 'false');
+        b.textContent = K.AAS_ICOON[a] + ' ' + K.AAS_NAAM[a];
+        b.onclick = function () { var u = K.zetAas(s, t.x, t.y, a); if (!u.ok) meld(hoofd(u.reden)); else G.speel('aas'); verwerk(); hud(); };
+        ar.appendChild(b);
+      });
+    } else ar.hidden = true;
+  }
+  function openPaneel(t) { gekozenToren = t; gekozen = null; wapenKeus = null; $('torenPaneel').hidden = false; vulPaneel(); hud(); }
+  function sluitPaneel() { gekozenToren = null; $('torenPaneel').hidden = true; }
+  $('verbeterKnop').onclick = function () { if (!gekozenToren) return; var u = K.verbeter(s, gekozenToren.x, gekozenToren.y); if (!u.ok) { meld(hoofd(u.reden)); G.speel('fout'); } verwerk(); hud(); };
+  $('verkoopKnop').onclick = function () { if (!gekozenToren) return; var u = K.verkoop(s, gekozenToren.x, gekozenToren.y); if (!u.ok) meld(hoofd(u.reden)); sluitPaneel(); verwerk(); hud(); };
+  $('paneelSluit').onclick = function () { sluitPaneel(); hud(); };
+  function hoofd(t) { t = String(t).replace(/torens?/g, function (w) { return w === 'torens' ? 'vissers' : 'visser'; }).replace(/golf/g, 'ronde'); return t.charAt(0).toUpperCase() + t.slice(1); }
+
+  // ---- gebeurtenissen van de kern -> effecten en geluid ----
+  function posVan(id) { return laatstePos[id] || null; }
+  function cx(x) { return (x + 0.5) * vak; }
+  function spat(x, y, kleur, n, kracht) {
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2 + klok * 3, v = (0.6 + ((i * 37) % 10) / 10) * (kracht || 1);
+      fx.deeltjes.push({ x: cx(x), y: cx(y), vx: Math.cos(a) * v * vak * 1.8, vy: Math.sin(a) * v * vak * 1.8 - vak, l: 0.6, max: 0.6, k: kleur, r: vak * (0.06 + ((i * 13) % 5) / 60) });
+    }
+  }
+  function verwerk() {
+    var ev = s.gebeurtenissen; s.gebeurtenissen = [];
+    ev.forEach(function (e) {
+      if (e.soort === 'golf') { $('golfTekst').textContent = e.tekst; G.speel('hoorn'); banner('Ronde ' + e.nr); }
+      else if (e.soort === 'baas') { G.speel('baas'); banner('👑 ' + K.VIJANDEN[e.vijand].naam + '!'); fx.schud = Math.max(fx.schud, 8); }
+      else if (e.soort === 'schot') {
+        var van = { x: cx(e.van[0]), y: cx(e.van[1]) }, doelen = (e.naar || []).map(posVan).filter(Boolean);
+        G.speel(e.toren);
+        var naar = doelen.map(function (p) { return { x: cx(p.x), y: cx(p.y) }; });
+        if (e.toren === 'hengel') naar.forEach(function (b) { fx.lijnen.push({ a: van, b: b, l: 0.35, max: 0.35 }); });
+        else if (e.toren === 'harpoen' && naar[0]) fx.kogels.push({ a: van, b: naar[0], t: 0, duur: 0.16, harpoen: true });
+        else if (e.toren === 'net' && e.plek) fx.kogels.push({ a: van, b: { x: cx(e.plek[0]), y: cx(e.plek[1]) }, t: 0, duur: 0.25, straal: e.straal, net: true });
+        else if (e.toren === 'aalscholver' && naar.length) fx.duiken.push({ punten: [van].concat(naar), t: 0, duur: 0.45 });
+        else if (e.toren === 'lamp' && naar[0]) fx.stralen.push({ a: van, b: naar[0], l: 0.15, k: '#fff3a8', w: 3 });
+      }
+      else if (e.soort === 'gebroken') {
+        spat(e.x, e.y, e.baas ? '#ffe27a' : '#cfeffa', e.baas ? 40 : 10, e.baas ? 1.6 : 0.8);
+        fx.teksten.push({ x: cx(e.x), y: cx(e.y), t: '+' + e.munten, l: 0.9 });
+        G.speel(e.baas ? 'baasweg' : 'vangst');
+        if (e.baas) { fx.schud = Math.max(fx.schud, 12); fx.ringen.push({ x: cx(e.x), y: cx(e.y), r: vak * 0.5, groei: vak * 8, l: 0.7, max: 0.7, k: '#ffe27a', w: 5 }); banner('Gevangen!'); }
+      }
+      else if (e.soort === 'lek') { G.speel('lek'); fx.flits = 0.35; fx.schud = Math.max(fx.schud, 6); meld('Er zwom een vis de haven in!'); }
+      else if (e.soort === 'rust') { $('golfTekst').textContent = 'De ronde is voorbij (+' + e.bonus + ' 🪙' + (e.inkomen ? ', en +' + e.inkomen + ' 🪙 van de visafslag' : '') + '). Zet vissers bij, verbeter, kies aas, en start de volgende.'; G.speel('munt'); }
+      else if (e.soort === 'ontweken') { var po = posVan(e.id); if (po) fx.teksten.push({ x: cx(po.x), y: cx(po.y), t: 'mis!', l: 0.6 }); G.speel('mis'); }
+      else if (e.soort === 'wapen') {
+        if (e.wapen === 'sleepnet') {
+          G.speel('net'); fx.schud = Math.max(fx.schud, 6);
+          fx.ringen.push({ x: cx(e.x), y: cx(e.y), r: vak * 0.3, groei: e.straal * vak * 2.2, l: 0.6, max: 0.6, k: '#e8e0c8', w: 5 });
+          fx.netten.push({ x: cx(e.x), y: cx(e.y), r: e.straal * vak, l: 0.6, max: 0.6 });
+        } else if (e.wapen === 'bel') { G.speel('bel'); banner('🔔 De vissersbel!'); fx.ringen.push({ x: s.breedte * vak / 2, y: s.hoogte * vak / 2, r: vak, groei: s.hoogte * vak, l: 0.8, max: 0.8, k: '#ffd54a', w: 6 }); }
+        else { G.speel('aas'); }
+      }
+      else if (e.soort === 'gebouwd') { G.speel('bouw'); fx.ringen.push({ x: cx(e.x), y: cx(e.y), r: vak * 0.2, groei: vak * 1.2, l: 0.3, max: 0.3, k: '#f2b632', w: 3 }); }
+      else if (e.soort === 'verbeterd') { G.speel('verbeter'); spat(e.x, e.y, '#f2b632', 14, 0.6); }
+      else if (e.soort === 'verkocht') { G.speel('munt'); fx.teksten.push({ x: cx(e.x), y: cx(e.y), t: '+' + e.munten, l: 0.9 }); }
+      else if (e.soort === 'gewonnen') einde(true, e.sterren);
+      else if (e.soort === 'verloren') einde(false, 0);
+    });
+  }
+
+  function einde(gewonnen, sterren) {
+    if (s && s.level.eindeloos) return eindeEindeloos();
+    var l = levels[huidig];
+    G.zeeAan(false); G.speel(gewonnen ? 'winst' : 'verlies');
+    if (gewonnen) bewaarSterren(l.id, sterren);
+    var volgende = gewonnen && huidig + 1 < levels.length;
+    $('pauzeKop').textContent = gewonnen ? 'Een volle vangst!' : 'Te veel vis ontsnapt';
+    $('pauzeSterren').textContent = gewonnen ? sterTekst(sterren) : '';
+    $('pauzeTekst').textContent = gewonnen ? ('Je ving de vis van "' + l.naam + '" met ' + s.levens + ' van de ' + s.maxLevens + ' kansen over.' + (sterren < 3 ? ' Drie sterren krijg je met bijna alle kansen nog over.' : ''))
+      : 'Probeer het nog eens: zet vissers in de bochten, kies het aas waar de vis van houdt, en bewaar het sleepnet voor als het spannend wordt.';
+    var verder = $('pauzeVerder');
+    verder.textContent = volgende ? 'Volgend level ▶' : (gewonnen ? 'Naar de kaart' : 'Opnieuw');
+    verder.onclick = function () { G.speel('klik'); if (volgende) toonIntro(huidig + 1); else if (gewonnen) naarKaart(); else begin(huidig); };
+    $('pauzeOpnieuw').hidden = !gewonnen;
+    toonScherm('pauze');
+    // De reclame: alleen hier, tussen twee levels.
+    R.stand().then(function (st) {
+      $('toestemming').hidden = st !== 'vragen';
+      if (st !== 'vragen') R.vulPauze($('reclameVak'));
+    });
+  }
+  // het einde van een eindeloze vistrek: de score, en ook hier de reclame (tussen twee spellen, nooit tijdens)
+  function eindeEindeloos() {
+    var gebroken = s.status === 'gewonnen' ? s.golf : Math.max(0, s.golf - 1), oud = besteEindeloos();
+    if (gebroken > oud) { try { localStorage.setItem(EINDELOOS_BEST, String(gebroken)); } catch (e) { /* alleen voor nu */ } }
+    G.zeeAan(false); G.speel(gebroken > oud ? 'winst' : 'verlies');
+    var gw = function (n) { return n + (n === 1 ? ' ronde' : ' rondes'); };
+    $('pauzeKop').textContent = 'De vis won het, na ' + gw(gebroken);
+    $('pauzeSterren').textContent = '';
+    $('pauzeTekst').textContent = gebroken > oud ? 'Een nieuw record! Je vorige beste was ' + gw(oud) + '.' : 'Je beste is ' + gw(Math.max(oud, gebroken)) + '. Elke vijfde ronde zwemt er een reuzenvis mee.';
+    var verder = $('pauzeVerder'); verder.textContent = 'Nog een keer';
+    verder.onclick = function () { G.speel('klik'); begin(-2); };
+    $('pauzeOpnieuw').hidden = true;
+    toonScherm('pauze');
+    R.stand().then(function (st) { $('toestemming').hidden = st !== 'vragen'; if (st !== 'vragen') R.vulPauze($('reclameVak')); });
+  }
+  $('eindeloosKnop').onclick = function () { G.speel('klik'); toonIntro(-2, eindeloosLevel()); };
+  $('toestemmingJa').onclick = function () { R.zetToestemming(true); $('toestemming').hidden = true; R.vulPauze($('reclameVak')); };
+  $('toestemmingNee').onclick = function () { R.zetToestemming(false); $('toestemming').hidden = true; };
+  $('pauzeOpnieuw').onclick = function () { G.speel('klik'); begin(huidig); };
+  $('pauzeMenu2').onclick = function () { G.speel('klik'); naarKaart(); };
+  $('introTerug').onclick = function () { G.speel('klik'); naarKaart(); };
+  $('naarKaart').onclick = function () { if (!s) return; G.speel('klik'); gepauzeerd = true; toonScherm('pauzeMenu'); };
+  $('pmDoorgaan').onclick = function () { gepauzeerd = false; toonScherm(null); };
+  $('pmOpnieuw').onclick = function () { begin(huidig); };   // huidig = -2 bij de eindeloze storm: begin() maakt hem opnieuw
+  $('pmKaart').onclick = function () { naarKaart(); };
+  $('geluidKnop').onclick = function () { G.zet(!G.aan()); $('geluidKnop').textContent = G.aan() ? '🔊' : '🔇'; if (G.aan() && s) G.zeeAan(true); };
+  $('geluidKnop').textContent = G.aan() ? '🔊' : '🔇';
+  $('snelheid').onclick = function () { snel = snel === 1 ? 2 : snel === 2 ? 3 : 1; G.speel('klik'); hud(); };
+  $('startGolf').onclick = function () { if (s && K.startGolf(s)) { sluitPaneel(); verwerk(); hud(); } };
+  Object.keys(K.WAPENS).forEach(function (w) {
+    $('wapen-' + w).onclick = function () {
+      if (!s) return;
+      if (s.status !== 'golf') { meld(K.WAPENS[w].naam + ': alleen tijdens een ronde.'); return; }
+      if (s.wapens[w].klaar > 0) { meld(K.WAPENS[w].naam + ' laadt nog (' + Math.ceil(s.wapens[w].klaar) + ' s).'); return; }
+      if (K.WAPENS[w].direct) { var u0 = K.gebruik(s, w, 0, 0); if (!u0.ok) { meld(hoofd(u0.reden)); G.speel('fout'); } verwerk(); hud(); return; }   // de vissersbel heeft geen plek nodig
+      wapenKeus = wapenKeus === w ? null : w; gekozen = null; sluitPaneel();
+      if (wapenKeus) meld(K.WAPENS[w].naam + ': tik op het water. ' + K.WAPENS[w].uitleg);
+      hud();
+    };
+  });
+
+  // ---- tikken op het veld ----
+  cv.addEventListener('click', function (ev) {
+    if (!s || gepauzeerd) return;
+    var r = cv.getBoundingClientRect(), fx_ = (ev.clientX - r.left) / vak - 0.5, fy = (ev.clientY - r.top) / vak - 0.5;
+    var x = Math.round(fx_), y = Math.round(fy);
+    if (wapenKeus) {
+      var u = K.gebruik(s, wapenKeus, fx_, fy);
+      if (!u.ok) { meld(hoofd(u.reden)); G.speel('fout'); }
+      wapenKeus = null; verwerk(); hud(); return;
+    }
+    var t = K.torenOp(s, x, y);
+    if (t) { G.speel('klik'); openPaneel(t); return; }
+    if (!gekozen) { sluitPaneel(); hud(); return; }
+    var b = K.bouw(s, x, y, gekozen);
+    if (!b.ok) { meld(hoofd(b.reden)); G.speel('fout'); }
+    verwerk(); hud();
+  });
+  window.addEventListener('resize', function () { maat(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && s && s.status === 'golf' && !gepauzeerd) { gepauzeerd = true; toonScherm('pauzeMenu'); } if (document.hidden) G.zeeAan(false); });
+
+  // ---- tekenen ----
+  var achtergrond = null;
+  function hash(x, y) { var v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }
+  function tekenAchtergrond() {
+    var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (var y = 0; y < s.hoogte; y++) for (var x = 0; x < s.breedte; x++) {
+      var h = hash(x, y);
+      g.fillStyle = h < 0.33 ? '#b9c987' : h < 0.66 ? '#aebf7b' : '#c4d293';
+      g.fillRect(x * vak, y * vak, vak + 1, vak + 1);
+      if (h > 0.86) { g.strokeStyle = '#7f9a4f'; g.lineWidth = 1.5; for (var k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x * vak + vak * (0.3 + k * 0.18), y * vak + vak * 0.85); g.lineTo(x * vak + vak * (0.25 + k * 0.2), y * vak + vak * 0.5); g.stroke(); } }
+      else if (h < 0.04) { g.fillStyle = '#9c8f6a'; g.beginPath(); g.ellipse(x * vak + vak * 0.5, y * vak + vak * 0.65, vak * 0.1, vak * 0.07, 0, 0, 7); g.fill(); }
+    }
+    // het pad: oever en water
+    g.fillStyle = '#d9c98e';
+    s.pad.forEach(function (p) { g.fillRect(p[0] * vak - vak * 0.08, p[1] * vak - vak * 0.08, vak * 1.16, vak * 1.16); });
+    g.fillStyle = '#2e7fb0';
+    s.pad.forEach(function (p) { g.fillRect(p[0] * vak, p[1] * vak, vak, vak); });
+    // het meer bovenaan en de kade onderaan
+    var p0 = s.pad[0], e = s.pad[s.pad.length - 1];
+    var gr = g.createLinearGradient(0, 0, 0, vak); gr.addColorStop(0, '#1a5a80'); gr.addColorStop(1, '#2e7fb0');
+    g.fillStyle = gr; g.fillRect(p0[0] * vak, 0, vak, vak);
+    g.fillStyle = '#5b4a2a'; g.fillRect(e[0] * vak - vak * 0.3, e[1] * vak + vak * 0.72, vak * 1.6, vak * 0.28);
+    g.font = Math.floor(vak * 0.55) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('⛵', e[0] * vak + vak * 0.5, e[1] * vak + vak * 0.45);
+    achtergrond = c;
+  }
+  // Een vis: een lijf met een staart, de kop in zijn zwemrichting (langs de geul). Baasvissen groot, met een kroon.
+  function tekenVis(e, p, v, verborgen) {
+    var x = cx(p.x), y = cx(p.y), groot = v.baas ? 0.6 : v.klein ? 0.2 : 0.32, r = vak * groot;
+    var vooruit = K.plek(s, Math.min(s.lengte, e.afstand + 0.3)), hoek = Math.atan2(vooruit.y - p.y, vooruit.x - p.x);
+    if (!isFinite(hoek) || (vooruit.x === p.x && vooruit.y === p.y)) hoek = Math.PI / 2;
+    var zwaai = Math.sin(klok * 10 + e.id) * 0.35;
+    ctx.save(); ctx.globalAlpha = verborgen ? 0.28 : 1; ctx.translate(x, y); ctx.rotate(hoek);
+    if (v.baas) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, r * 0.5, r * 1.1, r * 0.4, 0, 0, 7); ctx.fill(); }
+    // staart
+    ctx.fillStyle = v.kleur; ctx.beginPath(); ctx.moveTo(-r * 0.8, 0); ctx.lineTo(-r * 1.45, -r * 0.55 + zwaai * r * 0.3); ctx.lineTo(-r * 1.45, r * 0.55 + zwaai * r * 0.3); ctx.closePath(); ctx.fill();
+    // lijf
+    var lang = e.soort === 'paling' ? 1.35 : 1, hoog = e.soort === 'paling' ? 0.32 : e.soort === 'brasem' || e.soort === 'oudekarper' ? 0.72 : 0.55;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * lang, r * hoog, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = s.tijd < e.remTot ? '#e8e0c8' : 'rgba(10,40,40,.7)'; ctx.lineWidth = s.tijd < e.remTot ? 3 : 1.4; ctx.stroke();
+    if (v.pantser) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; for (var k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(k * r * 0.3, 0, r * 0.28, -1, 1); ctx.stroke(); } }
+    if (e.soort === 'baars' || e.soort === 'snoek' || e.soort === 'grotesnoek') { ctx.strokeStyle = 'rgba(30,50,20,.6)'; ctx.lineWidth = 2; for (var b = -1; b <= 1; b++) { ctx.beginPath(); ctx.moveTo(b * r * 0.3, -r * hoog * 0.8); ctx.lineTo(b * r * 0.3, r * hoog * 0.6); ctx.stroke(); } }
+    // oog
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(r * lang * 0.55, -r * hoog * 0.25, r * 0.16, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(r * lang * 0.6, -r * hoog * 0.25, r * 0.08, 0, 7); ctx.fill();
+    if (e.soort === 'meerval' || e.soort === 'reuzenmeerval') { ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(r * lang * 0.9, r * 0.1); ctx.quadraticCurveTo(r * lang * 1.3, r * 0.5, r * lang * 1.1, r * 0.7); ctx.stroke(); }
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = verborgen ? 0.3 : 1;
+    if (v.baas) { ctx.font = Math.floor(r * 0.8) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👑', x, y - r * 1.1); }
+    ctx.globalAlpha = 1;
+    if (!v.baas && e.hp < e.maxHp) {
+      ctx.fillStyle = '#e5534b'; ctx.fillRect(x - r, y - r - 6, r * 2, 3);
+      ctx.fillStyle = '#3fb950'; ctx.fillRect(x - r, y - r - 6, r * 2 * Math.max(0, e.hp / e.maxHp), 3);
+    }
+    ctx.restore();
+  }
+  function teken(dt) {
+    if (!s) return;
+    if (!achtergrond) tekenAchtergrond();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var sx = 0, sy = 0;
+    if (fx.schud > 0.2) { sx = Math.sin(klok * 90) * fx.schud * dpr; sy = Math.cos(klok * 77) * fx.schud * dpr; fx.schud *= Math.pow(0.02, dt); } else fx.schud = 0;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(achtergrond, sx, sy);
+    ctx.setTransform(dpr, 0, 0, dpr, sx, sy);
+    // golfjes op het water
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.5;
+    s.pad.forEach(function (p, i) { var o = ((klok * 0.6 + i * 0.37) % 1) * vak; ctx.beginPath(); ctx.moveTo(p[0] * vak + vak * 0.15, p[1] * vak + o); ctx.lineTo(p[0] * vak + vak * 0.45, p[1] * vak + o - 2); ctx.stroke(); });
+    // voerballen
+    s.zand.forEach(function (z) { ctx.fillStyle = 'rgba(230,200,140,.4)'; ctx.beginPath(); ctx.arc(cx(z.x), cx(z.y), z.straal * vak, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a7a55'; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); });
+    // bereik van de gekozen toren
+    if (gekozenToren) { var d0 = K.TORENS[gekozenToren.soort]; ctx.fillStyle = 'rgba(242,182,50,.13)'; ctx.strokeStyle = 'rgba(242,182,50,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx(gekozenToren.x), cx(gekozenToren.y), d0.bereik[gekozenToren.niveau - 1] * vak, 0, 7); ctx.fill(); ctx.stroke(); }
+    // torens
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    s.torens.forEach(function (t) {
+      var x = cx(t.x), y = cx(t.y), d = K.TORENS[t.soort];
+      var kleur = { hengel: '#7a4a2a', net: '#5c5a3b', harpoen: '#3d3d46', fuik: '#4f6b3a', aalscholver: '#2f2f3f', lamp: '#8b6a1a', afslag: '#2b6b5a' }[t.soort];
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + vak * 0.32, vak * 0.38, vak * 0.12, 0, 0, 7); ctx.fill();
+      if (s.tijd < s.snelTot && d.soort !== 'inkomen') { ctx.fillStyle = 'rgba(255,138,92,' + (0.25 + 0.2 * Math.sin(klok * 12)) + ')'; ctx.beginPath(); ctx.arc(x, y, vak * 0.55, 0, 7); ctx.fill(); }   // de vissersbel
+      ctx.fillStyle = kleur; ctx.beginPath(); ctx.arc(x, y, vak * 0.42, 0, 7); ctx.fill();
+      ctx.strokeStyle = t.niveau === 3 ? '#ffd54a' : t.niveau === 2 ? '#d0d6dc' : 'rgba(255,255,255,.35)'; ctx.lineWidth = t.niveau > 1 ? 3 : 1.5; ctx.stroke();
+      ctx.font = Math.floor(vak * 0.56) + 'px system-ui';
+      ctx.fillText(d.icoon, x, y + 1);
+      if (t.aas && K.AAS_ICOON[t.aas]) { ctx.font = Math.floor(vak * 0.3) + 'px system-ui'; ctx.fillText(K.AAS_ICOON[t.aas], x + vak * 0.32, y - vak * 0.3); ctx.font = Math.floor(vak * 0.56) + 'px system-ui'; }
+      for (var i = 0; i < t.niveau; i++) { ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.arc(x - vak * 0.16 + i * vak * 0.16, y + vak * 0.42, vak * 0.06, 0, 7); ctx.fill(); }
+      if (t.soort === 'fuik' && t.actief) { var rr = ((klok * 1.2) % 1); ctx.strokeStyle = 'rgba(120,220,255,' + (1 - rr) * 0.6 + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rr * d.bereik[t.niveau - 1] * vak, 0, 7); ctx.stroke(); }
+    });
+    // vijanden
+    laatstePos = {};
+    var baas = null;
+    s.vijanden.forEach(function (e) {
+      var p = K.plek(s, e.afstand); laatstePos[e.id] = p;
+      var v = K.VIJANDEN[e.soort];
+      tekenVis(e, p, v, v.verborgen && !K.zichtbaar(s, e, p));
+      if (v.baas && (!baas || e.hp > baas.hp)) baas = e;
+    });
+    // effecten
+    fx.stralen = fx.stralen.filter(function (b) { b.l -= dt; if (b.l <= 0) return false; ctx.strokeStyle = b.k; ctx.globalAlpha = Math.min(1, b.l * 8); ctx.lineWidth = b.w; ctx.beginPath(); ctx.moveTo(b.a.x, b.a.y); ctx.lineTo(b.b.x, b.b.y); ctx.stroke(); ctx.globalAlpha = 1; return true; });
+    fx.ketens = fx.ketens.filter(function (k) {
+      k.l -= dt; if (k.l <= 0) return false;
+      ctx.strokeStyle = '#d7ecff'; ctx.shadowColor = '#7fc4ff'; ctx.shadowBlur = 12; ctx.lineWidth = k.dik || 3; ctx.globalAlpha = Math.min(1, k.l * 6);
+      ctx.beginPath(); ctx.moveTo(k.punten[0].x, k.punten[0].y);
+      for (var i = 1; i < k.punten.length; i++) { var a = k.punten[i - 1], b = k.punten[i]; for (var j = 1; j <= 4; j++) { var f = j / 5; ctx.lineTo(a.x + (b.x - a.x) * f + Math.sin(klok * 80 + i * 7 + j) * vak * 0.18, a.y + (b.y - a.y) * f + Math.cos(klok * 70 + j) * vak * 0.18); } ctx.lineTo(b.x, b.y); }
+      ctx.stroke(); ctx.shadowBlur = 0; ctx.globalAlpha = 1; return true;
+    });
+    // werphengels: een lijn met een dobber die meedeint
+    fx.lijnen = fx.lijnen.filter(function (h) {
+      h.l -= dt; if (h.l <= 0) return false; var f = h.l / h.max;
+      ctx.strokeStyle = 'rgba(240,240,230,' + f + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(h.a.x, h.a.y - vak * 0.3);
+      ctx.quadraticCurveTo((h.a.x + h.b.x) / 2, Math.min(h.a.y, h.b.y) - vak * 0.6, h.b.x, h.b.y); ctx.stroke();
+      ctx.fillStyle = '#e5534b'; ctx.beginPath(); ctx.arc(h.b.x, h.b.y + Math.sin(klok * 20) * 2, vak * 0.08, 0, 7); ctx.fill();
+      return true;
+    });
+    // harpoenen en geworpen netten
+    fx.kogels = fx.kogels.filter(function (k) {
+      k.t += dt; var f = Math.min(1, k.t / k.duur);
+      var x = k.a.x + (k.b.x - k.a.x) * f, y = k.a.y + (k.b.y - k.a.y) * f - (k.net ? Math.sin(f * Math.PI) * vak * 0.6 : 0);
+      if (k.harpoen) { var hk = Math.atan2(k.b.y - k.a.y, k.b.x - k.a.x); ctx.save(); ctx.translate(x, y); ctx.rotate(hk); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-vak * 0.4, 0); ctx.lineTo(vak * 0.15, 0); ctx.stroke(); ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.moveTo(vak * 0.25, 0); ctx.lineTo(vak * 0.1, -vak * 0.08); ctx.lineTo(vak * 0.1, vak * 0.08); ctx.fill(); ctx.restore(); }
+      else { ctx.strokeStyle = '#e8e0c8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, vak * 0.2 + f * vak * 0.3, 0, 7); ctx.stroke(); }
+      if (f >= 1) {
+        if (k.net) fx.netten.push({ x: k.b.x, y: k.b.y, r: (k.straal || 1) * vak, l: 0.4, max: 0.4 });
+        spat(k.b.x / vak - 0.5, k.b.y / vak - 0.5, '#cfeffa', 6, 0.6); return false;
+      }
+      return true;
+    });
+    // een net op het water: een cirkel met mazen
+    fx.netten = fx.netten.filter(function (n) {
+      n.l -= dt; if (n.l <= 0) return false; ctx.save(); ctx.globalAlpha = n.l / n.max; ctx.strokeStyle = '#e8e0c8'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.stroke(); ctx.clip();
+      for (var m = -n.r; m <= n.r; m += vak * 0.22) { ctx.beginPath(); ctx.moveTo(n.x + m, n.y - n.r); ctx.lineTo(n.x + m, n.y + n.r); ctx.moveTo(n.x - n.r, n.y + m); ctx.lineTo(n.x + n.r, n.y + m); ctx.stroke(); }
+      ctx.restore(); return true;
+    });
+    // de aalscholver duikt van vis naar vis
+    fx.duiken = fx.duiken.filter(function (d) {
+      d.t += dt; var f = Math.min(1, d.t / d.duur), seg = (d.punten.length - 1) * f, i = Math.min(d.punten.length - 2, Math.floor(seg)), g = seg - i;
+      var a = d.punten[i], b = d.punten[i + 1]; if (!a || !b) return false;
+      ctx.font = Math.floor(vak * 0.45) + 'px system-ui'; ctx.fillText('🐦', a.x + (b.x - a.x) * g, a.y + (b.y - a.y) * g - Math.sin(g * Math.PI) * vak * 0.4);
+      if (f >= 1) { spat(b.x / vak - 0.5, b.y / vak - 0.5, '#cfeffa', 6, 0.5); return false; }
+      return true;
+    });
+    fx.ringen = fx.ringen.filter(function (r) { r.l -= dt; if (r.l <= 0) return false; var f = 1 - r.l / r.max; ctx.strokeStyle = r.k; ctx.globalAlpha = r.l / r.max; ctx.lineWidth = r.w; ctx.beginPath(); ctx.arc(r.x, r.y, r.r + r.groei * f / 2, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; return true; });
+    if (fx.deeltjes.length > 400) fx.deeltjes.splice(0, fx.deeltjes.length - 400);
+    fx.deeltjes = fx.deeltjes.filter(function (d) { d.l -= dt; if (d.l <= 0) return false; d.vy += vak * 6 * dt; d.x += d.vx * dt; d.y += d.vy * dt; ctx.globalAlpha = d.l / d.max; ctx.fillStyle = d.k; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; return true; });
+    ctx.font = 'bold ' + Math.floor(vak * 0.4) + 'px system-ui';
+    fx.teksten = fx.teksten.filter(function (t) { t.l -= dt; if (t.l <= 0) return false; ctx.globalAlpha = Math.min(1, t.l * 2); ctx.fillStyle = '#ffe27a'; ctx.fillText(t.t, t.x, t.y - (0.9 - t.l) * vak); ctx.globalAlpha = 1; return true; });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (fx.flits > 0) { fx.flits -= dt; ctx.fillStyle = 'rgba(255,60,60,' + Math.max(0, fx.flits) * 0.6 + ')'; ctx.fillRect(0, 0, s.breedte * vak, s.hoogte * vak); }
+    // de levensbalk van de baas
+    if (baas) {
+      var bw = s.breedte * vak - 20;
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(10, 6, bw, 18);
+      ctx.fillStyle = '#e5534b'; ctx.fillRect(12, 8, (bw - 4) * Math.max(0, baas.hp / baas.maxHp), 14);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('👑 ' + K.VIJANDEN[baas.soort].naam, 10 + bw / 2, 15);
+    }
+  }
+
+  function lus(t) {
+    requestAnimationFrame(lus);
+    var dt = Math.min(0.1, (t - (laatste || t)) / 1000); laatste = t; klok += dt;
+    if (!s) return;
+    if (s.status === 'golf' && !gepauzeerd) {
+      opgebouwd += dt * snel;
+      var n = 0;
+      while (opgebouwd >= K.TICK && s.status === 'golf' && n++ < 30) { K.stap(s, K.TICK); opgebouwd -= K.TICK; if (s.gebeurtenissen.length) verwerk(); }
+      hud();
+    }
+    if (s.gebeurtenissen.length) { verwerk(); hud(); }
+    teken(gepauzeerd ? 0 : dt);
+  }
+
+  torenBalk();
+  fetch('levels.json').then(function (r) { return r.json(); }).then(function (j) {
+    gebieden = j.gebieden || [];
+    levels = (j.levels || []).filter(LC.speelbaar);
+    naarKaart();
+  }).catch(function () { $('wereld').textContent = 'De levels konden niet geladen worden. Probeer het later nog eens.'; });
+  requestAnimationFrame(lus);
+  window.__vissen = { stand: function () { return s; }, levels: function () { return levels; }, begin: begin, toonIntro: toonIntro, naarKaart: naarKaart, fx: function () { return fx; }, eindeloosLevel: eindeloosLevel };
+})();
+</script>
+</body>
+</html>
