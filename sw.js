@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;   // telefoons: niet aankomen
   // 678/183: de speelhal (proefversies van de spellen) gaat NOOIT door deze cache: die ververst pas bij een nieuwe Veronica, en dan
   // speelt de eigenaar een oude versie van een spel. Gewoon het netwerk, zoals elke andere site.
-  if (/\/(spel|vissen|drie|havenbaas|grotehaven)\/|\/speelhal\.html$/.test(url.pathname)) return;
+  if (/\/(spel|vissen|drie|havenbaas|grotehaven|wereld)\/|\/speelhal\.html$/.test(url.pathname)) return;
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((r) => {
     if (r.ok) { const kopie = r.clone(); caches.open(VERSIE).then((c) => c.put(e.request, kopie)); }
     return r;
