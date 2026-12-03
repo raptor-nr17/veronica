@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 03-12-2026 02:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 03-12-2026 02:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
@@ -46,11 +46,11 @@ Gemaakt 03-12-2026 02:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 22:08:02 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 01:18:58 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 01:28:30 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 01:31:11 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 01:43:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 01:53:28 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- 02:07:21 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 02-12 22:00, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -76,7 +76,7 @@ Gemaakt 03-12-2026 02:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 02:01
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 02:10
 - 02-12 22:21:10 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 02-12 22:21:16 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 02-12 22:21:23 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -89,4 +89,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 02:04:50 Vaste les: lesrij 5 vanzelf (elke nacht).
+- laatste regel in het logboek: 02:13:56 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
