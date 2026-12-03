@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b2a3c">
+<title>De Grote Haven</title>
+<style>
+  :root { --zee:#0b2a3c; --zee2:#12405a; --zee3:#1e5576; --tekst:#f4f1e8; --knop:#f2b632; --knoptekst:#1d1606; --groen:#3fb950; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--zee); color: var(--tekst); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { display: flex; gap: 8px; align-items: center; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--zee2); }
+  .hud { flex: 1; display: flex; gap: 12px; justify-content: center; font-weight: 700; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+  #geluidKnop { min-width: 48px; min-height: 48px; border: 0; border-radius: 10px; background: var(--zee3); font-size: 20px; }
+  #doel { padding: 4px 10px; font-size: 15px; }
+  #doelBalk { height: 8px; border-radius: 4px; background: var(--zee3); overflow: hidden; margin-top: 3px; }
+  #doelBalk > div { height: 100%; background: var(--groen); width: 0; }
+  /* het canvas ligt los in het vak: anders telt zijn eigen maat mee en groeit het vak over de knoppen heen */
+  #veldVak { flex: 1; min-height: 140px; position: relative; overflow: hidden; }
+  canvas { display: block; touch-action: none; border-radius: 8px; position: absolute; left: 4px; top: 4px; }
+  #actie { display: flex; gap: 6px; padding: 4px 10px; }
+  #actie button { flex: 1; min-height: 64px; border: 0; border-radius: 14px; font-weight: 700; font-size: 19px; }
+  #visKnop { background: var(--knop); color: var(--knoptekst); }
+  #verkoopKnop { background: var(--zee3); }
+  #winkel { display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: var(--zee2); scroll-snap-type: x proximity; }
+  .ding { flex: 0 0 140px; min-height: 92px; border: 0; border-radius: 12px; background: var(--zee3); padding: 6px; text-align: left; line-height: 1.2; scroll-snap-align: start; }
+  .ding b { display: block; }
+  .ding small { display: block; font-size: 14px; opacity: .9; }
+  .ding.duur { opacity: .55; }
+  .ding[hidden] { display: none; }
+  .scherm { position: fixed; inset: 0; background: rgba(6,20,30,.9); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+  .scherm[hidden] { display: none; }
+  .kaart { background: var(--zee2); border: 1px solid #2c5a78; border-radius: 16px; padding: 16px; max-width: 440px; width: 100%; }
+  .kaart h2 { margin: 0 0 6px; }
+  .rij { display: flex; gap: 8px; margin-top: 10px; }
+  .rij button, .kaart > button { flex: 1; min-height: 52px; border: 0; border-radius: 12px; background: var(--knop); color: var(--knoptekst); font-weight: 700; width: 100%; }
+  .rij button.tweede { background: var(--zee3); color: var(--tekst); }
+  #reclameVak { margin-top: 12px; }
+  #reclameVak[hidden] { display: none; }
+  .reclameLabel { font-size: 14px; opacity: .8; }
+  /* 678/184: de onderdelen van de grote haven (de andere spellen), als een rij tegels onder het doel */
+  #onderdelen { display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px; }
+  .deel { flex: 1 0 120px; min-height: 60px; border: 0; border-radius: 12px; background: var(--zee3); padding: 6px 8px; text-align: left; line-height: 1.2; }
+  .deel b { display: block; font-size: 16px; }
+  .deel small { display: block; font-size: 14px; opacity: .9; }
+  .deel.dicht { opacity: .6; }
+  .deel.nieuw { outline: 3px solid var(--knop); }
+  #deelBonus { font-weight: 700; color: var(--knop); }
+  #deelSpeel { display: block; text-align: center; text-decoration: none; min-height: 52px; line-height: 52px; border-radius: 12px; background: var(--knop); color: var(--knoptekst); font-weight: 700; margin-top: 10px; }
+  #deelSpeel[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="hud"><span id="munten">🪙 0</span><span id="vis">🐟 0 / 200 kg</span><span id="tempo">⏱ 0 kg/s</span></div>
+  <button id="geluidKnop" aria-label="Geluid aan of uit">🔊</button>
+</header>
+<div id="doel"><span id="doelTekst"></span><div id="doelBalk"><div></div></div></div>
+<div id="onderdelen" aria-label="De onderdelen van je haven"></div>
+<div id="veldVak"><canvas id="haven" aria-label="Je haven van boven gezien: tik op het water om te vissen"></canvas></div>
+<div id="actie"><button id="visKnop">🎣 Vis!</button><button id="verkoopKnop">⚖️ Verkoop</button></div>
+<div id="winkel" aria-label="Bouwen"></div>
+
+<section id="rust" class="scherm" hidden>
+  <div class="kaart">
+    <h2 id="rustKop"></h2>
+    <p id="rustTekst"></p>
+    <div id="toestemming" hidden>
+      <p>Mag hier tussen twee havens een advertentie staan? Dat is niet-gepersonaliseerd. Je kunt ook nee kiezen; het spel werkt precies hetzelfde.</p>
+      <div class="rij"><button id="toestemmingJa">Ja, dat mag</button><button id="toestemmingNee" class="tweede">Nee, liever niet</button></div>
+    </div>
+    <div id="boostVraag" hidden>
+      <p>Wil je een filmpje kijken? Dan vangen je boten vijf minuten lang twee keer zoveel. Het hoeft niet: het spel gaat net zo goed zonder.</p>
+      <div class="rij"><button id="boostJa">Ja, kijk een filmpje</button><button id="boostNee" class="tweede">Nee, dank je</button></div>
+    </div>
+    <div id="reclameVak" hidden></div>
+    <button id="rustVerder">Verder</button>
+  </div>
+</section>
+<section id="deel" class="scherm" hidden>
+  <div class="kaart">
+    <h2 id="deelKop"></h2>
+    <p id="deelUitleg"></p>
+    <p id="deelStand"></p>
+    <p id="deelBonus"></p>
+    <a id="deelSpeel" href="#"></a>
+    <button id="deelDicht" class="tweede" style="margin-top:8px;background:var(--zee3);color:var(--tekst)">Terug naar de haven</button>
+  </div>
+</section>
+<section id="melding" class="scherm" hidden>
+  <div class="kaart"><p id="meldTekst"></p><button id="meldOk">Verder</button></div>
+</section>
+
+<script src="../havenbaas/havenbaas-kern.js"></script>
+<script src="grotehaven-kern.js"></script>
+<script>window.SPEL_GELUID_SLEUTEL = 'grotehaven_geluid';</script>
+<script src="../spel/reclame.js"></script>
+<script src="../spel/geluid.js"></script>
+<script>
+// 678/184: De Grote Haven. De haven van Havenbaas is de kern (havenbaas-kern.js); de andere spellen zijn onderdelen die openen terwijl
+// je haven groeit, en wat je daar haalt maakt de haven blijvend sterker (grotehaven-kern.js). Deze pagina tekent en geeft de tijd door.
+(function () {
+  'use strict';
+  var H = window.HavenbaasKern, GH = window.GroteHavenKern, R = window.SpelReclame, G = window.SpelGeluid;
+  var SLEUTEL = 'grotehaven_stand', PAUZE_NA_S = 60 * 60;
+  var $ = function (id) { return document.getElementById(id); };
+  var s, speeltijd = 0, pauzeGezegd = false, spatten = [], klok = 0;
+  function geluid(n) { try { if (G) G.speel(n); } catch (e) { /* stil */ } }
+  function bewaar() { try { localStorage.setItem(SLEUTEL, JSON.stringify({ s: H.bewaarbaar(s), speeltijd: speeltijd, wanneer: Date.now() })); } catch (e) { /* alleen voor nu */ } }
+  function meld(tekst) { $('meldTekst').textContent = tekst; $('melding').hidden = false; }
+  $('meldOk').onclick = function () { $('melding').hidden = true; };
+  function lees(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // de bonus uit de andere spellen: elke keer opnieuw uit hun eigen voortgang, nooit bewaard
+  var odCache = [];
+  function zetExtra() { s.extra = GH.extra(s.haven, lees); odCache = GH.overzicht(s.haven, lees); }
+  function laad() {
+    var d = null; try { d = JSON.parse(localStorage.getItem(SLEUTEL) || 'null'); } catch (e) { d = null; }
+    s = H.laad(d && d.s); speeltijd = (d && d.speeltijd) || 0;
+    zetExtra(); if (d && d.s && typeof d.s.vis === 'number' && isFinite(d.s.vis) && d.s.vis > 0) s.vis = Math.min(d.s.vis, H.opslag(s));
+    if (d && d.wanneer) {
+      var weg = (Date.now() - d.wanneer) / 1000;
+      if (weg > 120 && H.vangstPerS(s) > 0) {
+        var r = H.wegGeweest(s, weg);
+        meld('Welkom terug! Terwijl je weg was vingen je boten ' + r.vis + ' kg vis en de afslag verdiende ' + r.munten + ' munten.' +
+          (r.afgekapt ? ' (Je boten werken hoogstens acht uur door zonder jou.)' : ''));
+      }
+    } else meld('Welkom in De Grote Haven. Begin met een hengel: tik op het water (of op "Vis!"), verkoop je vis en bouw je haven op. Hoe groter je haven, hoe meer onderdelen er opengaan: de visgronden, de schatkamer, de stormdijk en het havenplein. Elk is een eigen spel, en wat je daar haalt maakt je haven sterker.');
+  }
+
+  // ---- de haven van boven, met code getekend. Hoe meer je bouwt, hoe voller de haven.
+  var cv = $('haven'), cx = cv.getContext('2d'), B = 360, Ht = 300, dpr = 1;
+  function schaal() {
+    var v = $('veldVak'); dpr = window.devicePixelRatio || 1;
+    B = Math.max(200, v.clientWidth - 8); Ht = Math.max(140, v.clientHeight - 8);
+    cv.width = Math.round(B * dpr); cv.height = Math.round(Ht * dpr); cv.style.width = B + 'px'; cv.style.height = Ht + 'px';
+  }
+  function rond(x, y, r, k) { cx.fillStyle = k; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
+  function blok(x, y, w, h, k) { cx.fillStyle = k; cx.fillRect(x, y, w, h); }
+  function boot(x, y, groot, kleur) { cx.fillStyle = kleur; cx.beginPath(); cx.ellipse(x, y, groot, groot * 0.42, 0, 0, 7); cx.fill(); rond(x, y, groot * 0.25, '#f4f1e8'); }
+  function teken(dt) {
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var kade = Ht * 0.72;
+    blok(0, 0, B, kade, '#1c6a94');
+    cx.strokeStyle = 'rgba(255,255,255,.12)'; cx.lineWidth = 1.5;
+    for (var i = 0; i < 8; i++) { var gy = (i * 37 + klok * 8) % kade; cx.beginPath(); cx.moveTo(0, gy); cx.quadraticCurveTo(B / 2, gy + 5, B, gy); cx.stroke(); }
+    blok(0, kade, B, Ht - kade, '#8a8f93');
+    for (var k = 0; k < B; k += 22) blok(k, kade, 2, Ht - kade, '#6e7377');
+    // steigers: een eerste altijd, daarna een per gebouwde steiger (hoogstens acht te zien)
+    var steigers = Math.min(8, 1 + s.aantal.steiger), sx = B / (steigers + 1);
+    for (var j = 0; j < steigers; j++) blok(sx * (j + 1) - 4, kade - Ht * 0.28, 8, Ht * 0.28, '#7b5a3a');
+    // boten: liggen aan de steigers of varen uit (een vaste baan, geen toeval)
+    var soorten = [['trawler', 18, '#34495e'], ['kotter', 13, '#c0392b'], ['roeiboot', 8, '#8b5a2b']], nr = 0;
+    soorten.forEach(function (sd) {
+      var n = Math.min(12, s.aantal[sd[0]]);
+      for (var b = 0; b < n; b++, nr++) {
+        var fase = (klok / (12 + nr % 5) + nr * 0.37) % 1, uit = Math.sin(fase * Math.PI);
+        var st = sx * ((nr % steigers) + 1), x = st + 14 + (nr % 3) * 4, y = kade - 10 - uit * (kade - 30) * (0.4 + (nr % 4) * 0.15);
+        boot(x + Math.sin(fase * 6.3) * 10 * uit, y, sd[1], sd[2]);
+      }
+    });
+    // op de kade: afslagkramen, koelhuis (met hoe vol hij is), visveiling
+    var kr = Math.min(6, s.aantal.afslag);
+    for (var a = 0; a < kr; a++) { var ax = 8 + a * 30; for (var st2 = 0; st2 < 3; st2++) blok(ax + st2 * 8, kade + 8, 8, 10, st2 % 2 ? '#f4f1e8' : '#c0392b'); blok(ax, kade + 18, 24, 8, '#5b3a1e'); }
+    {   // het koelhuis staat er altijd; de blauwe vulling is hoe vol hij is
+      var kx = B - 70, ky = kade + 8, kw = 60, kh = Ht - kade - 16, vol = Math.min(1, s.vis / H.opslag(s));
+      blok(kx, ky, kw, kh, '#d9e7ef'); blok(kx + 4, ky + 4 + (kh - 8) * (1 - vol), kw - 8, (kh - 8) * vol, '#5dade2');
+    }
+    if (s.aantal.visveiling > 0) { blok(B / 2 - 30, kade + 6, 60, Ht - kade - 12, '#a0522d'); blok(B / 2 - 24, kade + 10, 48, 6, '#f2b632'); }
+    // 678/184: de open onderdelen staan in de haven zelf
+    var od = odCache, plek = { visgronden: [B * 0.82, kade * 0.25], schatkamer: [B * 0.30, kade + (Ht - kade) * 0.5], stormdijk: [14, kade * 0.45], havenplein: [B * 0.62, kade + (Ht - kade) * 0.5] };
+    if (od[2] && od[2].open) { blok(0, 0, 10, kade, '#6b5b45'); }
+    cx.font = '22px system-ui'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    od.forEach(function (o) { if (o.open) { var pl = plek[o.id]; cx.fillText(o.icoon, pl[0] + (o.id === 'stormdijk' ? 8 : 0), pl[1]); } });
+    cx.textBaseline = 'alphabetic';
+    // de visser op het eind van de eerste steiger
+    rond(sx, kade - Ht * 0.28, 7, '#e67e22'); rond(sx, kade - Ht * 0.28 - 1, 3.5, '#f1c9a5');
+    spatten = spatten.filter(function (p) { return p.t < 1; });
+    spatten.forEach(function (p) { p.t += dt; cx.globalAlpha = 1 - p.t; cx.fillStyle = '#fff3a0'; cx.font = 'bold 16px system-ui'; cx.textAlign = 'center'; cx.fillText(p.tekst, p.x, p.y - p.t * 30); cx.globalAlpha = 1; });
+  }
+
+  // ---- bediening
+  function vis(x, y) {
+    var n = H.tik(s); geluid(n ? 'plons' : 'fout');
+    spatten.push({ x: x == null ? B / 2 : x, y: y == null ? Ht * 0.5 : y, t: 0, tekst: n ? '+' + n + ' kg' : 'koelhuis vol' });
+    werkBij();
+  }
+  $('visKnop').onclick = function () { vis(); };
+  cv.addEventListener('pointerdown', function (e) { var b = cv.getBoundingClientRect(); vis(e.clientX - b.left, e.clientY - b.top); });
+  $('verkoopKnop').onclick = function () { var m = H.verkoop(s); if (m) { geluid('munt'); spatten.push({ x: B - 40, y: Ht * 0.7, t: 0, tekst: '+' + m }); } werkBij(); };
+  var winkel = $('winkel');
+  H.VOLGORDE.forEach(function (k) {
+    var d = H.DINGEN[k], b = document.createElement('button'); b.className = 'ding'; b.id = 'koop-' + k;
+    b.onclick = function () { var r = H.koop(s, k); geluid(r.ok ? 'bouw' : 'fout'); if (!r.ok) meld(d.naam + ': ' + r.reden + '.'); werkBij(); bewaar(); };
+    winkel.appendChild(b);
+  });
+  // ---- de onderdelen (678/184)
+  var deelRij = $('onderdelen'), nieuwOpen = {};
+  GH.ONDERDELEN.forEach(function (o) {
+    var b = document.createElement('button'); b.className = 'deel'; b.id = 'deel-' + o.id;
+    b.onclick = function () { toonDeel(o.id); };
+    deelRij.appendChild(b);
+  });
+  function bonusTekst(r) { return '+' + String(GH.procent(r.bonus)).replace('.', ',') + '% ' + r.statNaam; }
+  function puntTekst(r) { return r.soort === 'levels' ? r.punten + ' van ' + r.max + ' levels' : r.punten + ' van ' + r.max + ' sterren'; }
+  function werkDelenBij() {
+    GH.overzicht(s.haven, lees).forEach(function (r) {
+      var b = $('deel-' + r.id);
+      b.className = 'deel' + (r.open ? '' : ' dicht') + (nieuwOpen[r.id] ? ' nieuw' : '');
+      b.innerHTML = '<b>' + (r.open ? r.icoon : '🔒') + ' ' + r.naam + '</b><small>' + (r.open ? bonusTekst(r) : 'Opent bij ' + H.HAVENS[r.opent].naam) + '</small>';
+    });
+  }
+  function toonDeel(id) {
+    var r = GH.overzicht(s.haven, lees).filter(function (x) { return x.id === id; })[0];
+    delete nieuwOpen[id];
+    $('deelKop').textContent = (r.open ? r.icoon : '🔒') + ' ' + r.naam;
+    $('deelUitleg').textContent = r.uitleg;
+    $('deelStand').textContent = r.spel + ': ' + puntTekst(r) + '.';
+    $('deelBonus').textContent = r.open ? 'Je haven krijgt nu ' + bonusTekst(r) + '.' :
+      'Dit onderdeel opent bij ' + H.HAVENS[r.opent].naam + '.' + (r.wachtend > 0 ? ' Wat je al haalde telt dan meteen mee: ' + bonusTekst({ bonus: r.wachtend, statNaam: r.statNaam }) + '.' : '');
+    var a = $('deelSpeel'); a.hidden = !r.open; a.href = r.pad + '?vanuit=grotehaven'; a.textContent = 'Speel ' + r.spel;
+    a.onclick = function () { bewaar(); };
+    $('deel').hidden = false; werkDelenBij();
+  }
+  $('deelDicht').onclick = function () { $('deel').hidden = true; };
+  // terug uit een onderdeel: de bonus opnieuw uitrekenen
+  function verversExtra() { zetExtra(); werkBij(); }
+  window.addEventListener('pageshow', verversExtra);
+  window.addEventListener('storage', verversExtra);
+  function getal(n) { n = Math.floor(n); return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mln' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : String(n); }
+  function werkBij() {
+    $('munten').textContent = '🪙 ' + getal(s.munten);
+    $('vis').textContent = '🐟 ' + getal(s.vis) + ' / ' + getal(H.opslag(s)) + ' kg';
+    $('tempo').textContent = '⏱ ' + (Math.round(H.vangstPerS(s) * 10) / 10).toString().replace('.', ',') + ' kg/s';
+    H.VOLGORDE.forEach(function (k) {
+      var d = H.DINGEN[k], b = $('koop-' + k), p = H.prijs(s, k);
+      b.hidden = !H.zichtbaar(s, k);
+      b.className = 'ding' + (s.munten < p ? ' duur' : '');
+      b.innerHTML = '<b>' + d.icoon + ' ' + d.naam + ' (' + s.aantal[k] + ')</b><small>' + d.uitleg + '</small><small>🪙 ' + getal(p) + '</small>';
+    });
+    var h = H.HAVENS[s.haven], dl = h.doel, tekst, deel;
+    if (dl.verdiend != null) { tekst = 'Verdien ' + getal(dl.verdiend) + ' munten'; deel = s.verdiend / dl.verdiend; }
+    else { tekst = 'Heb ' + dl.boten + ' boten'; deel = H.boten(s) / dl.boten; }
+    $('doelTekst').textContent = h.naam + ' · ' + tekst + (s.havenKlaar ? ' ✓' : '');
+    $('doelBalk').firstChild.style.width = Math.min(100, deel * 100) + '%';
+    werkDelenBij();
+  }
+  // ---- het rustpunt tussen twee havens: alleen hier mag reclame, en de boost is altijd een eigen keuze
+  function rustpunt() {
+    var laatste = s.haven >= H.HAVENS.length - 1;
+    $('rustKop').textContent = laatste ? 'Je haven is af!' : 'Doel gehaald: ' + H.HAVENS[s.haven].naam;
+    var opent = laatste ? null : GH.ONDERDELEN.filter(function (o) { return o.opent === s.haven + 1; })[0];
+    $('rustTekst').textContent = laatste ? 'Je bent de baas van de grootste haven aan het meer. Je kunt gewoon verder bouwen.' : 'Hierna: ' + H.HAVENS[s.haven + 1].naam + '. ' + H.HAVENS[s.haven + 1].zin + (opent ? ' Daar opent een nieuw onderdeel: ' + opent.naam + ' ' + opent.icoon + '.' : '');
+    $('boostVraag').hidden = true; $('toestemming').hidden = true;
+    $('rust').hidden = false; geluid('verbeter');
+    if (R) R.stand().then(function (st) {
+      $('toestemming').hidden = st !== 'vragen';
+      $('boostVraag').hidden = st !== 'crazygames';   // alleen waar echt een filmpje kan komen
+      if (st === 'adsense') R.vulPauze($('reclameVak'));
+    });
+  }
+  $('toestemmingJa').onclick = function () { R.zetToestemming(true); $('toestemming').hidden = true; R.vulPauze($('reclameVak')); };
+  $('toestemmingNee').onclick = function () { R.zetToestemming(false); $('toestemming').hidden = true; };
+  $('boostJa').onclick = function () { $('boostVraag').hidden = true; R.vulPauze($('reclameVak')).then(function (st) { if (st === 'crazygames') { H.boost(s); meld('Vijf minuten lang vangen je boten dubbel.'); werkBij(); } }); };
+  $('boostNee').onclick = function () { $('boostVraag').hidden = true; };
+  $('rustVerder').onclick = function () {
+    if (R) R.leegPauze($('reclameVak')); $('rust').hidden = true; H.volgendeHaven(s);
+    var nu = GH.ONDERDELEN.filter(function (o) { return o.opent === s.haven; })[0];
+    zetExtra(); bewaar(); werkBij();
+    if (nu) { nieuwOpen[nu.id] = 1; werkDelenBij(); meld('Nieuw in je haven: ' + nu.naam + ' ' + nu.icoon + '. ' + nu.uitleg + ' Tik erop om te spelen.'); }
+  };
+  var gk = $('geluidKnop');
+  function geluidIcoon() { gk.textContent = G && G.aan() ? '🔊' : '🔇'; }
+  gk.onclick = function () { if (G) G.zet(!G.aan()); geluidIcoon(); };
+  window.addEventListener('resize', schaal);
+  if (window.ResizeObserver) new ResizeObserver(schaal).observe($('veldVak'));   // de maat van het vak ligt pas vast na de lay-out
+
+  // ---- de tijd
+  laad(); schaal(); geluidIcoon(); werkBij();
+  var vorige = null, sinds = 0, rustGezien = -1;
+  function tik(nu) {
+    var dt = vorige == null ? 0 : Math.min(0.25, (nu - vorige) / 1000); vorige = nu; klok += dt;
+    H.stap(s, dt); speeltijd += dt; sinds += dt;
+    if (s.havenKlaar && rustGezien !== s.haven && $('rust').hidden) { rustGezien = s.haven; rustpunt(); }
+    if (!pauzeGezegd && speeltijd > PAUZE_NA_S) { pauzeGezegd = true; meld('Je speelt nu een uur. Even pauze? Je boten vissen rustig door.'); }
+    if (sinds > 0.25) { werkBij(); sinds = 0; }
+    teken(dt);
+    requestAnimationFrame(tik);
+  }
+  setInterval(bewaar, 5000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) bewaar(); else vorige = null; });
+  requestAnimationFrame(tik);
+  window.__groteHaven = { stand: function () { return s; }, ververs: verversExtra };
+})();
+</script>
+</body>
+</html>

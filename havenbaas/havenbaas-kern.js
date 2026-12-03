@@ -52,10 +52,14 @@
   function som(s, veld) { var t = 0; VOLGORDE.forEach(function (k) { t += (DINGEN[k][veld] || 0) * s.aantal[k]; }); return t; }
   function boten(s) { var t = 0; VOLGORDE.forEach(function (k) { if (DINGEN[k].boot) t += s.aantal[k]; }); return t; }
   function ligplaatsen(s) { return START_LIGPLAATS + som(s, 'ligplaats'); }
-  function opslag(s) { return START_OPSLAG + som(s, 'opslag'); }
-  function vangstPerS(s) { return som(s, 'vangst') * (1 + som(s, 'netBonus')) * (s.boostOver > 0 ? BOOST_FACTOR : 1); }
-  function marktPerS(s) { return som(s, 'markt'); }
-  function visPrijs(s) { return VIS_PRIJS * (1 + som(s, 'prijsBonus')); }
+  // 678/184: `s.extra` is de bonus die De Grote Haven uit de andere spellen meegeeft ({vangst, prijs, opslag, markt}, elk 0..1).
+  // Zonder extra (Havenbaas los) verandert er niets. Hij wordt nooit bewaard en nooit uit een bewaarde stand gelezen: de grote
+  // haven rekent hem elke keer opnieuw uit de voortgang van de andere spellen.
+  function ex(s, k) { var v = s.extra && s.extra[k]; return typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; }
+  function opslag(s) { return Math.floor((START_OPSLAG + som(s, 'opslag')) * (1 + ex(s, 'opslag'))); }
+  function vangstPerS(s) { return som(s, 'vangst') * (1 + som(s, 'netBonus')) * (1 + ex(s, 'vangst')) * (s.boostOver > 0 ? BOOST_FACTOR : 1); }
+  function marktPerS(s) { return som(s, 'markt') * (1 + ex(s, 'markt')); }
+  function visPrijs(s) { return VIS_PRIJS * (1 + som(s, 'prijsBonus')) * (1 + ex(s, 'prijs')); }
   function perTik(s) { return TIK_BASIS + som(s, 'tik'); }
 
   function magKopen(s, ding) {
@@ -121,7 +125,7 @@
   // De vrijwillige boost (na een filmpje dat de speler zelf koos): vijf minuten dubbele vangst. Stapelt niet op tot iets oneindigs.
   function boost(s) { s.boostOver = BOOST_S; s.gebeurtenissen.push({ soort: 'boost', duur: BOOST_S }); return true; }
 
-  function bewaarbaar(s) { var c = JSON.parse(JSON.stringify(s)); c.gebeurtenissen = []; return c; }
+  function bewaarbaar(s) { var c = JSON.parse(JSON.stringify(s)); c.gebeurtenissen = []; delete c.extra; return c; }
   function laad(o) {
     var s = nieuw(); if (!o || typeof o !== 'object') return s;
     ['vis', 'munten', 'verdiend', 'gevangen', 'haven', 'boostOver', 'tikken'].forEach(function (k) { if (typeof o[k] === 'number' && isFinite(o[k]) && o[k] >= 0) s[k] = o[k]; });
