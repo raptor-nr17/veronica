@@ -3,9 +3,15 @@
 Bijgewerkt 03-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 585 van 585 groen (3 december).
+Testreeks: 586 van 586 groen (3 december).
 
-## Nieuw, 3 december (avond): het brein en de vaste regel in dezelfde taal (678/182)
+## Nieuw, 3 december (avond): De Grote Haven (678/184)
+
+- Een spel in plaats van losse spellen: de haven groeit door, en de visgronden, de schatkamer, de stormdijk en het havenplein gaan in
+  volgorde open. Wat je daar haalt maakt de haven sterker (begrensd en vooraf op het scherm). Elk spel heeft een weg terug.
+- Als proefversie in de speelhal op Pages, bovenaan. De website van de gids blijft ongemoeid.
+
+## Eerder, 3 december (avond): het brein en de vaste regel in dezelfde taal (678/182)
 
 - Papierhandel: de bots draaien weer. Het brein antwoordde elke keer, maar was het nooit eens met de vaste regel: de vraag noemde niet in
   welke stand elke bot staat. Nu staat er "staat nu op normaal/voorzichtig" bij, en de drempels van de regel. We meten of het brein het nu eens wordt.
