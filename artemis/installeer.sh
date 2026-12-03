@@ -1749,6 +1749,19 @@ def rol_lokaal(rol=''):
     except Exception:
         return False
     return rt in ('kabel', 'draadloos (wifi)')
+# 678/179 (eigenaar, 2 dec: "het brein dat met mij communiceert blijft antwoorden en werken, ook als er telefoons wegvallen"): antwoordt
+# GEEN ENKEL model (het brein niet, en de controle en de verdeler vallen ook niet in), dan antwoordt het brein uit zijn GEHEUGEN: de regels
+# van de kennisbank op deze computer die het best bij de vraag passen. Geen model, geen netwerk, niets verzonnen -- alleen wat er staat, en
+# eerlijk erbij dat er nu geen model antwoordt. Het gaat MEE met de 503 (veld "geheugen"), zodat Veronica eerst de trap (de rektelefoons
+# zelf, echte rekenkracht) probeert en dit alleen laat zien als ook dat niets oplevert.
+def geheugen_antwoord(vraag, hoeveel=3):
+    k = brein_kennis(); vw = kennis_woorden(vraag)
+    regels = [r for r in k.splitlines() if r.startswith('-') and not any(x in r for x in KENNIS_KERN)] if k else []
+    gescoord = sorted(((len(vw & kennis_woorden(r)), i, r) for i, r in enumerate(regels)), key=lambda x: (-x[0], x[1]))
+    gekozen = [r.lstrip('- ').strip() for n, i, r in gescoord if n > 0][:hoeveel]
+    kop = 'Er antwoordt nu geen enkel model (het brein niet, en de telefoons die invallen ook niet); ARTEMIS start ze vanzelf opnieuw. '
+    if not gekozen: return kop + 'Over deze vraag staat niets in mijn geheugen, dus ik verzin niets.'
+    return kop + 'Wat ik erover in mijn geheugen heb: ' + ' '.join(re.sub(r'\s+', ' ', g)[:400] for g in gekozen)
 def invaller_vraag(msgs, mt, prive=False):
     # -> (tekst, tps, bron, model) of (None, None, None, None). Eerst de controle (groter model), dan de verdeler.
     # 678 (19 nov): een privé-vraag alleen naar een invaller aan de kabel of op het eigen wifi
@@ -3055,7 +3068,7 @@ class H(BaseHTTPRequestHandler):
                     self._cors_json(200, json.dumps({'tekst': t, 'tps': round(tps_i, 2) if isinstance(tps_i, (int, float)) else None, 'ms': int((time.time() - t0) * 1000),
                                                      'bron': bron_i, 'model': model_i, 'invaller': waarom, 'controle_id': None})); return
                 if waarom == 'weg':
-                    self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.'})); return
+                    self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': geheugen_antwoord(laatste)})); return
             with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] += 1
             try:
               if denk:   # 678 (17 nov): eerst nadenken, met een tijdslimiet; leeg of te laat = alsnog direct
@@ -3084,7 +3097,7 @@ class H(BaseHTTPRequestHandler):
                     self._cors_json(200, json.dumps({'tekst': t, 'tps': round(tps_i, 2) if isinstance(tps_i, (int, float)) else None, 'ms': int((time.time() - t0) * 1000),
                                                      'bron': bron_i, 'model': model_i, 'invaller': 'weg', 'controle_id': None})); return
             if r is None:
-                self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.'})); return
+                self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': '' if les else geheugen_antwoord(laatste)})); return
             try:
                 tekst = brein_tekst(r['choices'][0]['message'])
                 tps = (r.get('timings') or {}).get('predicted_per_second')
@@ -10869,8 +10882,18 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     verbonden | grep -qxF "$s" || continue
     trader_roep "$s" '{"soort":"trader","plek":false,"van":"veronica"}' && { grep -vxF "$s" "$TRADER_PLEK_F.oud" >"$TRADER_PLEK_F.oud.t"; mv -f "$TRADER_PLEK_F.oud.t" "$TRADER_PLEK_F.oud"; }
   done
-  if [ -n "$oud" ] && verbonden | grep -qxF "$oud"; then printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"; [ -s "$REK_MAP/trader-uitslag" ] || trader_uitslag "de bots staan op een rektelefoon"; return 0; fi
-  if [ -n "$oud" ]; then
+  # 678/180: de stand uit de hartslagen ook hier bijhouden (hoogstens elke tien minuten), zodat een plek die zwijgt opvalt
+  [ -n "${TRADER_LEES_NIET:-}" ] || { lt_moet traderlees 600 && trader_lees; } >/dev/null 2>&1 || true
+  local stil=""
+  if [ -n "$oud" ] && verbonden | grep -qxF "$oud"; then
+    printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"
+    # 678/180 (status 3 december: neergezet op 2 december, daarna NOOIT een stand). In adb zichtbaar is niet hetzelfde als werkend: een
+    # rektelefoon die na een herstart op slot staat, of waar JARVIS uit staat, blijft in adb maar rekent niet en stuurt geen hartslag. Komt er
+    # TRADER_STIL_S geen stand van de bots, dan verhuizen ze naar een andere rektelefoon; de oude plek wordt opgeruimd zodra hij weer antwoordt.
+    stil="$(trader_stil "$nu")"
+    if [ -z "$stil" ]; then [ -s "$REK_MAP/trader-uitslag" ] || trader_uitslag "de bots staan op een rektelefoon"; return 0; fi
+    printf '%s\n' "$oud" >>"$TRADER_PLEK_F.mis"
+  elif [ -n "$oud" ]; then
     gez="$(head -1 "$TRADER_PLEK_F.gezien" 2>/dev/null | tr -cd '0-9')"
     [ $((nu - ${gez:-$nu})) -lt "${TRADER_VERHUIS_S:-86400}" ] && return 0
   fi
@@ -10878,18 +10901,31 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
   for s in $(verbonden | sort); do
     is_f8 "$s" && continue
     [ "$s" = "$oud" ] && continue
+    grep -qxF "$s" "$TRADER_PLEK_F.mis" 2>/dev/null && continue   # 678/180: daar zwegen de bots al eens; eerst de andere proberen
     n=$((n + 1))
     TRADER_REDEN=""; trader_roep "$s" '{"soort":"trader","plek":true,"van":"veronica"}' || { reden="${TRADER_REDEN:-JARVIS nam hem niet aan}"; continue; }
-    trader_uitslag "de bots staan op een rektelefoon (neergezet)"
+    if [ -n "$stil" ]; then trader_uitslag "de bots stonden op een rektelefoon die $stil geen stand stuurde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere"
+    else trader_uitslag "de bots staan op een rektelefoon (neergezet)"; fi
     [ -n "$oud" ] && printf '%s\n' "$oud" >>"$TRADER_PLEK_F.oud"
-    printf '%s\n' "$s" >"$TRADER_PLEK_F"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"
+    printf '%s\n' "$s" >"$TRADER_PLEK_F"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.sinds"
     local b; for b in trend grid range; do trader_roep "$s" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || true; done
     if [ -n "$oud" ]; then logregel "De papierhandel (nepgeld) verhuist: de vorige rektelefoon is al een dag weg. Op de nieuwe plek begint hij met een eigen boek."
     else logregel "De papierhandel (nepgeld) staat nu op een rektelefoon; de drie bots zijn gestart (papier, geen order)."; fi
     return 0
   done
-  if [ "$n" = 0 ]; then trader_uitslag "geen rektelefoon in adb om de bots op te zetten (de F8 telt niet mee)"
+  if [ "$n" = 0 ] && [ -s "$TRADER_PLEK_F.mis" ]; then   # 678/180: alle andere zwegen ook al eens: de lijst leeg, de volgende ronde opnieuw
+    rm -f "${TRADER_PLEK_F:?}.mis"; trader_uitslag "de bots staan op een rektelefoon die ${stil:-lang} geen stand stuurt, en er is nu geen andere die ze aanneemt; later opnieuw"
+  elif [ "$n" = 0 ]; then trader_uitslag "geen rektelefoon in adb om de bots op te zetten (de F8 telt niet mee)"
   else trader_uitslag "$n rektelefoon(s) geprobeerd, geen nam de bots aan: $reden"; fi
+  return 0
+}
+trader_stil() {   # 678/180: $1 nu -> "<n> uur" als de plek al TRADER_STIL_S geen stand van de bots stuurde (leeg = in orde)
+  local sinds t laatst
+  sinds="$(head -1 "$TRADER_PLEK_F.sinds" 2>/dev/null | tr -cd '0-9')"
+  [ -n "$sinds" ] || { printf '%s\n' "$1" >"$TRADER_PLEK_F.sinds"; return 0; }   # een plek van voor 678/180: de klok begint nu
+  t="$(python3 -I -c 'import json,sys; print(int(json.load(open(sys.argv[1])).get("t") or 0))' "$TRADER_F" 2>/dev/null | tr -cd '0-9')"
+  laatst="$sinds"; [ "${t:-0}" -gt "$laatst" ] && laatst="$t"
+  [ $(($1 - laatst)) -ge "${TRADER_STIL_S:-7200}" ] && printf '%s uur' "$(( ($1 - laatst) / 3600 ))"
   return 0
 }
 trader_lees() {   # de nieuwste trader-stand uit de hartslagen -> $TRADER_F (alleen getallen)
@@ -11059,8 +11095,13 @@ except SystemExit: raise
 except Exception: pass
 raise SystemExit(1 if bereikt else 2)' 2>/dev/null
 }
-bieb_zin() {   # stdin: {bron, tekst}, $1 onderwerp -> EEN korte feitzin van de bibliothecaris (leeg = geen antwoord)
-  P="$(ov_poort bibliothecaris)" O="$1" python3 -I -c '
+bieb_chat_rol() {   # 678/180: welke rol de zin MAAKT. De bibliothecaris draait een embeddingmodel en kan niet praten (0 voorstellen
+  # in 24 onderwerpen); de zin komt van de verdeler, anders de controle. Leeg = geen pratend model gezond.
+  local r; for r in verdeler controle; do ov_gezond "$r" >/dev/null 2>&1 && { printf '%s\n' "$r"; return 0; }; done; return 1
+}
+bieb_zin() {   # stdin: {bron, tekst}, $1 onderwerp -> EEN korte feitzin van een pratend model op het rek (leeg = geen antwoord)
+  local rol="${BIEB_ROL:-}"; [ -n "$rol" ] || rol="$(bieb_chat_rol)" || return 1
+  P="$(ov_poort "$rol")" O="$1" python3 -I -c '
 import os, sys, json, re, urllib.request
 E = os.environ; j = json.load(sys.stdin)
 v = ("Schrijf EEN korte zin in het Nederlands (hoogstens 25 woorden) over: %s.\nGebruik ALLEEN wat in deze tekst staat; voeg niets toe, geen naam en geen getal dat er niet in staat.\nTEKST:\n%s\n\nAntwoord alleen met de zin." % (E["O"][:120], j["tekst"]))
@@ -11074,7 +11115,7 @@ if 20 <= len(t) <= 240 and "\n" not in t: print(t)' 2>/dev/null
 }
 bieb_tik() {   # EEN onderwerp per keer (lt_tik roept dit hoogstens elk half uur); 1 = niets te doen
   [ -s "$BIEB_ONDERWERP_F" ] || return 1
-  ov_gezond bibliothecaris || return 1
+  local BIEB_ROL; BIEB_ROL="$(bieb_chat_rol)" || return 1
   local o z gevonden zin regel id
   o="$(BIEB_F="$BIEB_F" python3 -I -c '
 import os, sys, json
@@ -11082,7 +11123,13 @@ try: st = json.load(open(os.environ["BIEB_F"]))
 except Exception: st = {}
 import time
 # 678/161: "niets gevonden" is geen eindpunt meer: na een dag nog eens, hoogstens drie pogingen
-gedaan = {v.get("onderwerp") for v in st.values() if not (v.get("uitkomst") == "niets gevonden" and int(v.get("pogingen") or 1) < 3 and time.time() - int(v.get("t") or 0) > 86400)}
+# 678/180: "geen zin van de bibliothecaris" was de fout van het embeddingmodel, niet van het onderwerp: meteen opnieuw; "geen zin van het
+# model" krijgt dezelfde kans als niets gevonden
+def opnieuw(v):
+    u = v.get("uitkomst")
+    if u == "geen zin van de bibliothecaris": return True
+    return u in ("niets gevonden", "geen zin van het model") and int(v.get("pogingen") or 1) < 3 and time.time() - int(v.get("t") or 0) > 86400
+gedaan = {v.get("onderwerp") for v in st.values() if not opnieuw(v)}
 for r in open(sys.argv[1]):
     r = r.strip()
     if r and r not in gedaan: print(r); break' "$BIEB_ONDERWERP_F" 2>/dev/null)"
@@ -11105,7 +11152,7 @@ try: st = json.load(open(F))
 except Exception: st = {}
 g = json.loads(E["G"]) if E["G"] else {}
 if not E["G"]: uit = "niets gevonden"
-elif not E["Z"]: uit = "geen zin van de bibliothecaris"
+elif not E["Z"]: uit = "geen zin van het model"
 elif E["R"] != "ja": uit = "afgekeurd: een naam of getal staat niet in de bron"
 else: uit = "voorstel"
 st[E["ID"]] = {"onderwerp": E["O"], "t": int(time.time()), "pogingen": int((st.get(E["ID"]) or {}).get("pogingen") or 0) + 1, "uitkomst": uit, "zin": E["Z"] if uit == "voorstel" else "", "bron": g.get("bron", "") if uit == "voorstel" else "", "bevestigd": None}
@@ -13728,7 +13775,15 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
     diag="$diag$r	$(ov_gezond "$r" && echo ja || echo nee)	$([ -n "$(brein_adb "$e")" ] && echo ja || echo nee)	$(ov_waarom "$r" | tr '\t\n' '  ')	$(head -1 "$OVERNAME_MAP/$r.health" 2>/dev/null | tr '\t' ' ')
 "
   done
-  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" python3 -I - <<'PY' 2>/dev/null
+  # 678/179: met hoeveel rektelefoons draait het rek nu -- de eigen telefoons van de vier rollen (elk een keer), en hoeveel daarvan bereikbaar
+  # zijn (brein_adb, nooit de F8) -- en hoeveel van de drie rollen antwoorden
+  local tel=0 alle=0 mee=0 gezien=" " id
+  for r in brein controle verdeler bibliothecaris; do
+    id="$(ov_eigen "$r")"; [ -n "$id" ] || continue; case "$gezien" in *" $id "*) continue ;; esac; gezien="$gezien$id "
+    alle=$((alle + 1)); [ -n "$(brein_adb "$id")" ] && tel=$((tel + 1))
+  done
+  for r in $OVERNAME_ROLLEN; do ov_gezond "$r" && mee=$((mee + 1)); done
+  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" TEL="$tel" ALLE="$alle" MEE="$mee" python3 -I - <<'PY' 2>/dev/null
 import os, json, time
 om = os.environ['OM']; rollen = {}
 for r in os.environ['ROLLEN'].split():
@@ -13740,7 +13795,8 @@ for x in (os.environ.get('DIAG') or '').splitlines():   # 678/138f: per waargeno
     if len(d0) >= 4 and d0[0] in rollen:
         rollen[d0[0]].update({'antwoordt': d0[1] == 'ja', 'eigen_bereikbaar': d0[2] == 'ja', 'reden': d0[3][:200]})
         if len(d0) >= 5 and d0[4].strip(): rollen[d0[0]]['poort'] = d0[4].strip()[:80]   # 678/140: waarom de eigen poort nee zei
-d = {'niveau': os.environ['NIV'], 'zin': os.environ['ZIN'], 't': int(time.time() * 1000), 'rollen': rollen}
+d = {'niveau': os.environ['NIV'], 'zin': os.environ['ZIN'], 't': int(time.time() * 1000), 'rollen': rollen,
+     'telefoons': int(os.environ.get('TEL') or 0), 'telefoons_alle': int(os.environ.get('ALLE') or 0), 'rollen_aan': int(os.environ.get('MEE') or 0)}   # 678/179
 open(os.path.join(om, 'niveau.json.t'), 'w').write(json.dumps(d)); os.replace(os.path.join(om, 'niveau.json.t'), os.path.join(om, 'niveau.json'))
 PY
   printf '%s' "$niv"
@@ -14007,7 +14063,7 @@ try:   # 678/147: de bibliotheek: alleen aantallen, nooit een onderwerp, zin of 
     _bv = json.load(open(os.path.join(REK, 'bieb-voorstellen.json'))) if os.path.exists(os.path.join(REK, 'bieb-voorstellen.json')) else {}
     if _bv:
         _uk = [v.get('uitkomst') for v in _bv.values()]
-        uit.append('- bibliotheek vullen: %d onderwerpen gezocht, %d voorstellen (%d wachten op een mens, %d goedgekeurd), %d afgekeurd door de code, %d zonder resultaat' % (len(_bv), _uk.count('voorstel'), sum(1 for v in _bv.values() if v.get('uitkomst') == 'voorstel' and v.get('bevestigd') is None), sum(1 for v in _bv.values() if v.get('bevestigd') is True), sum(1 for u in _uk if str(u).startswith('afgekeurd')), _uk.count('niets gevonden') + _uk.count('geen zin van de bibliothecaris')))
+        uit.append('- bibliotheek vullen: %d onderwerpen gezocht, %d voorstellen (%d wachten op een mens, %d goedgekeurd), %d afgekeurd door de code, %d niets gevonden, %d zonder zin van het model' % (len(_bv), _uk.count('voorstel'), sum(1 for v in _bv.values() if v.get('uitkomst') == 'voorstel' and v.get('bevestigd') is None), sum(1 for v in _bv.values() if v.get('bevestigd') is True), sum(1 for u in _uk if str(u).startswith('afgekeurd')), _uk.count('niets gevonden'), _uk.count('geen zin van het model') + _uk.count('geen zin van de bibliothecaris')))
     try:   # 678/161: of het zoeken zelf lukt (een vaste zin)
         _bu = open(os.path.join(REK, 'bieb-uitslag')).read().strip().split('\t')
         uit.append('- bibliotheek, zoeken (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_bu[0]))), schoon(_bu[1])[:120] if len(_bu) > 1 else '?'))
@@ -14050,6 +14106,7 @@ try:
     ov = json.load(open(os.path.join(REK, 'overname', 'niveau.json')))
     oud = (time.time() - (ov.get('t') or 0) / 1000.0) > 900   # 678/139: een niveau van langer dan een kwartier geleden zegt dat er bij
     uit.append('- niveau: %s (%s) -- gemeten %s%s' % (ov.get('niveau', '?'), schoon(ov.get('zin', '')), time.strftime('%d-%m %H:%M', time.localtime((ov.get('t') or 0) / 1000.0)), '; VEROUDERD: de overname-ronde kwam er niet aan toe' if oud else ''))
+    if 'telefoons' in ov: uit.append('- rektelefoons bereikbaar: %d van %d; rollen die antwoorden: %d van 3 (brein, controle, verdeler)' % (int(ov.get('telefoons') or 0), int(ov.get('telefoons_alle') or 0), int(ov.get('rollen_aan') or 0)))   # 678/179
     for r, v in sorted((ov.get('rollen') or {}).items()):
         if (v or {}).get('stand') != 'waargenomen' and 'antwoordt' in v:   # 678/138i: een rol die niet antwoordt op zijn eigen telefoon
             uit.append('- %s antwoordt niet op de eigen telefoon; telefoon bereikbaar: %s; laatste start: %s%s' % (r, 'ja' if v.get('eigen_bereikbaar') else 'nee', schoon(v.get('reden', ''))[:200], ('; poort: ' + schoon(v['poort'])) if v.get('poort') else ''))
