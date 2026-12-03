@@ -1,9 +1,18 @@
 # Wat Claude nu doet
 
-Bijgewerkt 02-12-2026, avond (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 03-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 585 van 585 groen.
+Testreeks: 585 van 585 groen (3 december).
+
+## Nieuw, 3 december: papierhandel en bibliotheek (678/180)
+
+- **Papierhandel:** de bots bleven op een rektelefoon staan die wel zichtbaar was maar geen stand stuurde (op slot na een herstart, of JARVIS
+  uit). Nu verhuizen ze na twee uur zonder stand naar een andere rektelefoon. Is er geen andere, dan zegt het verslag dat eerlijk.
+- **Bibliotheek:** 24 onderwerpen gezocht en 0 voorstellen. De zin werd gevraagd aan een model dat alleen zoekvectoren maakt en niet kan praten.
+  Nu maakt de verdeler de zin, anders de controle. De onderwerpen die daarop sneuvelden komen meteen terug. Het verslag telt "niets gevonden"
+  en "geen zin" apart.
+- Nog niet op Pages: het rek krijgt dit pas na de volgende publicatie van ARTEMIS.
 
 ## Nu (2 december, middag)
 
