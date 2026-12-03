@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 03-12-2026 06:55 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 03-12-2026 07:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja
+- brein: nee
 - controle: ja
 - verdeler: ja
 - bibliothecaris: ja
@@ -46,11 +46,11 @@ Gemaakt 03-12-2026 06:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:41:10 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 06:09:35 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
 - 06:09:35 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 06:21:59 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 06:33:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 06:45:56 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 06:56:15 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 03-12 02:33, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -60,7 +60,7 @@ Gemaakt 03-12-2026 06:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 100% beantwoord, 20% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 20 keer 100% beantwoord, 15% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 20 keer 100% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 20 keer 95% beantwoord, 95% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
 - de papierhandel bijstellen: nog niet gemeten
@@ -77,7 +77,8 @@ Gemaakt 03-12-2026 06:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 06:52
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 03-12 07:02
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - 03-12 04:24:36 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 03-12 04:24:43 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 03-12 04:24:50 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -90,4 +91,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - de zelfstandigheidsproef
-- laatste regel in het logboek: 06:55:38 Zelfeen telefoonigheidsproef: vanzelf (elke vier uur).
+- laatste regel in het logboek: 06:59:49 JARVIS op de verdeler-telefoon (<toestel>) meldde zich niet bij de relay; ik heb JARVIS opnieuw geopend.
