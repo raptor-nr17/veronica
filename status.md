@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 03-12-2026 09:48 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 03-12-2026 09:59 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja
 - controle: ja
-- verdeler: ja
-- bibliothecaris: ja
+- verdeler: nee
+- bibliothecaris: nee
 - reserve-bibliothecaris: nee
 
 ## Weg volgens de beheerder
@@ -36,8 +36,8 @@ Gemaakt 03-12-2026 09:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 03-12 00:13 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.04) | eerste woord 82.4 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 15.69; klok grote kern 
 - 03-12 06:16 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.70 tok/s (middelste van 3, spreiding 0.14) | eerste woord 83.9 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 16.12; klok grote kern 
-- opwarmen: 03-12 09:36 | 397 tokens gelezen in 16.0 s (bewaard in 0.2 s)
-- opwarmen: 03-12 09:42 | 1 tokens gelezen in 0.2 s
+- opwarmen: 03-12 09:48 | 397 tokens gelezen in 16.3 s (bewaard in 0.1 s)
+- opwarmen: 03-12 09:54 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 03-12-2026 09:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 07:13:59 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 09:24:04 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 09:33:36 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 09:36:09 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 09:45:40 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 09:48:12 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 09:59:55 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 
 ## Laatste start van het brein
 - 03-12 07:06, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -66,7 +66,7 @@ Gemaakt 03-12-2026 09:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: nog niet gemeten
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
-- bibliotheek vullen: 24 onderwerpen gezocht, 0 voorstellen (0 wachten op een mens, 0 goedgekeurd), 0 afgekeurd door de code, 24 zonder resultaat
+- bibliotheek vullen: 24 onderwerpen gezocht, 0 voorstellen (0 wachten op een mens, 0 goedgekeurd), 0 afgekeurd door de code, 0 niets gevonden, 24 zonder zin van het model
 - bibliotheek, zoeken (03-12 01:35): zoeken lukt
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -76,7 +76,8 @@ Gemaakt 03-12-2026 09:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en geen voorwaarden heeft voor de volgende opdrachten.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 09:45
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 03-12 09:54
+- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 03-12 04:24:36 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 03-12 04:24:43 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 03-12 04:24:50 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -89,4 +90,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 09:48:47 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
+- laatste regel in het logboek: 09:59:55 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
