@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 03:54 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 04:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -46,11 +46,11 @@ Gemaakt 04-12-2026 03:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:22:26 Controle: de stand zegt fout, maar er antwoordt een oude server; de rol wordt opnieuw opgezet.
 
 ## Laatste regels over de rollen
-- 03:34:04 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:41:02 Controle: de rol in JARVIS antwoordt niet; de rol opnieuw doorgegeven over Tailscale (JARVIS start hem zelf).
 - 03:42:48 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 03:45:21 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 - 03:47:03 Controle: de rol in JARVIS kwam in 23 minuten niet op gang; terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS.
+- 03:58:02 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 04-12 03:37, klaar: Het brein draait op een telefoon (context 4096; 5021 MB vrij bij het starten).
@@ -84,7 +84,7 @@ Gemaakt 04-12-2026 03:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 03:51
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 04:00
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 03:21:17 | de overname-ronde duurde 131 s (een telefoon antwoordt traag op adb).
 - 04-12 03:27:35 | brein was 324 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
@@ -98,4 +98,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 03:54:53 Vaste les: lesrij 5 vanzelf (elke nacht).
+- laatste regel in het logboek: 04:03:59 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
