@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 01:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 01:20 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- JARVIS: de rol draait in JARVIS zelf (blijvend, over Tailscale)
@@ -46,11 +46,11 @@ Gemaakt 04-12-2026 01:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 19:22:04 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 01:05:44 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
-- 01:06:39 Beheerder (het brein) koos rol-herstart, de vaste regel zegt fysiek; niets gedaan.
-- 01:07:05 Brein: de rol in JARVIS antwoordt niet; de rol opnieuw doorgegeven over Tailscale (JARVIS start hem zelf).
 - 01:08:44 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 - 01:11:51 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 01:14:52 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 01:17:53 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 01:20:56 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 
 ## Laatste start van het brein
 - 04-12 01:05, laadt: Het brein is aan JARVIS op een telefoon gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).
@@ -93,4 +93,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:11:51 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- laatste regel in het logboek: 01:20:56 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
