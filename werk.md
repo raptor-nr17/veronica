@@ -3,9 +3,69 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (4 december).
+Testreeks: 588 van 588 groen (4 december, 11:15, over 192 t/m 195). Dat staat live op de proefplek.
 
-## Nieuw, 4 december (middag): het brein blijft, en arbeiders in Vrouwezand (678/190 en 678/191)
+## Nieuw, 4 december (eind van de ochtend): waarom viel het brein weg, antwoorden op tijd, en Vrouwezand met vakjes, wolkjes en een filmpje (678/192 t/m 678/195)
+
+**Het brein, vanochtend 08:57.** De versie met het oplopende geduld (190) stond toen nog NIET op de computer: die kwam pas om 09:25
+op de site. En het was ook niet het heen en weer geven van de rol dat in 190 is opgelost. Het was dezelfde soort als de eerste hik
+van vannacht 00:42: de server op de eigen telefoon van het brein was er ineens niet meer, ongeveer twee minuten nadat hij nog een
+vraag had beantwoord. De bewaker heeft hem om 09:05 teruggezet; rond 09:16 stond alles weer op vol.
+
+Waarom de server wegviel wist niemand, omdat elke nieuwe start het logboek van de server leegmaakte. Dat is nu anders (192): VOOR
+elke herstart legt de bewaker vast hoe de vorige server eindigde, en zet een van vijf vaste zinnen in het standverslag onder
+"Oorzaak volgens de telefoon": de telefoon is zelf opnieuw opgestart, te weinig geheugen, de server brak zelf af, adb op de telefoon
+is opnieuw gestart, of van buiten gestopt zonder foutregel. Alleen getallen en vaste zinnen, nooit een regel uit het logboek.
+**Eerlijk:** dit is nog geen oplossing van de oorzaak. Het maakt hem bij de volgende keer zichtbaar, en dan kan de echte reparatie
+gericht gebeuren.
+
+**Vrouwezand (193), op wens van de eigenaar:**
+- Elke taak heeft nu een vakje voor een arbeider: ook je eerste hengel (hulpvisser), je jol (schipper), de dijk (dijkwerker) en de
+  kisten (schatzoeker, behalve de kist met de ring: die hoort bij het verhaal).
+- Tik op een werkplek, de havenmeester, de afslag of de werf en er komt daar een wolkje omhoog met grote knoppen: arbeider zetten,
+  sneller, ophalen, verkopen, werf openen. Je hoeft er niet heen te lopen.
+- Een filmpje voor munten, alleen als de speler er zelf op tikt (de knop linksboven, of de blauwe knop in een wolkje als je te weinig
+  munten hebt). Vijftig munten, of twee minuten opbrengst als dat meer is. Wie stopt krijgt niets. Er komt nooit iets vanzelf.
+
+**Wat er nodig is om ECHTE reclame te koppelen (nu speelt een proef-filmpje van vijf seconden):**
+1. Een keuze van de eigenaar voor een advertentienetwerk dat beloonde filmpjes in een webspel levert, en een account daar. Een
+   gewoon advertentievak (zoals op de leespagina's) kan geen "uitgekeken = beloning" melden; daarvoor is een netwerk voor webspellen
+   nodig, of een spelportaal dat de filmpjes zelf levert. Dat is een account bij een derde partij: een besluit van de eigenaar.
+2. Een eigen adres voor het spel dat het netwerk goedkeurt (de proefplek waar het nu staat is daar niet voor bedoeld), met een
+   privacytekst en een toestemmingsvraag voor bezoekers uit Europa.
+3. In de code is het daarna EEN aansluiting: het script van het netwerk laden en een haak invullen die zegt "het filmpje is uit".
+   De rest (de knoppen, de beloning, nooit ongevraagd) staat er al en is getest.
+4. Als het spel later ook als app verschijnt: daar gelden de regels van de appwinkel voor beloonde advertenties; dat is een aparte stap.
+
+**Het brein antwoordde elke nakijkronde te laat: oorzaak gevonden (194).** Het brein onthoudt het vaste begin van een vraag, zodat het
+dat niet steeds opnieuw hoeft te lezen (lezen kost ruim een minuut). Drie soorten vragen begonnen anders: de nakijkvraag (elke tien
+minuten), de taakvragen (porren, klus kiezen, stand nakijken, papierhandel, keuren) en de alinea van het verslag. Elk van die vragen
+gooide het onthouden begin weg; daarna moest alles weer opnieuw gelezen worden en kwam het volgende antwoord net te laat. De meting
+van 06:41 liet het ook zien: "met cache 88,4 s" in plaats van onder een seconde. Nu beginnen ook die drie vragen met precies hetzelfde
+vaste begin. **Waar je het aan ziet** in het standverslag: "met cache" hoort weer onder een seconde te komen, en de regel "het brein
+antwoordde niet op tijd" hoort te verdwijnen; de taken krijgen dan ook echte antwoorden om te meten.
+**Eerlijk:** dit is niet aantoonbaar de reden dat de server zelf wegvalt; dat legt 192 bij de volgende keer vast.
+
+**Vrouwezand, erbij (194):** een hand wijst een keer "Tik hier" bij een leeg vakje, en ook een lek in de dijk of een kist die je al
+zag tik je aan om daar de dijkwerker of de schatzoeker aan het werk te zetten.
+
+**Vrouwezand, erbij (195):** elke plek op de kaart is nu aan te tikken (ook het beeld, de vuurtoren, de molen en het baken). Bij een
+plek waar je zelf heen moet staat de knop "Wijs de weg": de gele pijl gaat daarheen tot je er bent.
+
+**Klaar voor de uitrol naar de site (nog NIET uitgerold; dat gebeurt pas als de eigenaar "uitrollen" zegt):**
+- De verbeteringen voor de advertentie-aanvraag van 24 november staan op de ontwikkeltak maar nog niet op de site: de Over-pagina
+  met de maker als auteur, en het kader met de persoonlijke tip op de dorpspagina's.
+- De uitrol is sinds 30 november vier keer gestopt op de stap "tests". Per keer was er iets anders rood. Uitgezocht en hersteld (196,
+  de testreeks loopt nog; dit gaat pas naar de ontwikkeltak als hij groen is):
+  - een test van Stormhaven: een ECHTE fout. De levelkaart werd in elkaar gedrukt, waardoor de level-knoppen half over elkaar lagen.
+    Hersteld in Stormhaven, het vissersspel en het drie-op-een-rij-spel; de tests meten nu de vorm van de kaart.
+  - twee tests van het beheerscherm keken naar "het laatste bericht" of "wat er nu in de meldregel staat"; op een trage machine stond
+    daar al iets anders. De tests kijken nu naar alles sinds de aanroep.
+- Nog open: drie andere tests waren op 1 december een of twee keer rood op de testmachine en daarna weer groen; hier zijn ze steeds
+  groen. Worden ze bij de uitrol weer rood, dan is de reden uit het logboek van de uitrol te lezen en gericht te herstellen.
+- Bij de uitrol gaat ook mee: alles van het rek en de spellen sinds 24 november (dat staat al op de proefplek).
+
+## Eerder, 4 december (middag): het brein blijft, en arbeiders in Vrouwezand (678/190 en 678/191)
 
 Live op Pages; testreeks 588 van 588 groen.
 - **Het brein was vannacht 2 uur 45 weg.** Uit de standverslagen: na een eerste hapering (oorzaak van hieruit niet te zien) gaf de
