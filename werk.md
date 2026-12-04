@@ -5,6 +5,21 @@ zodra het schrijftoken in de console staat).
 
 Testreeks: 588 van 588 groen (4 december).
 
+## Nieuw, 4 december (nacht): papierhandel, keuren en rondes die zichzelf afmaken (678/188)
+
+- **Papierhandel (nepgeld, geen order, geen sleutel):** het brein antwoordde vijftien keer op de bijstelvraag en was het nul keer eens
+  met de vaste regel. Het kreeg ook knoppen te zien die op dat moment niets doen. Nu krijgt het alleen de knoppen die iets doen.
+  In status.md staan voortaan per taak de laatste drie verschillen (brein tegenover regel), zodat te lezen is waar het misgaat.
+- **Range-grid:** de vaste regel was "altijd de eerste", en daar valt niets aan te meten. Nu is de regel de kandidaat met de grootste
+  afstand tussen de lijnen, en de vraag zegt hetzelfde. Meten kan pas als de markt zijwaarts beweegt.
+- **T7, verhalen keuren:** er waren geen verhalen om te keuren. Nu schrijft de verdeler (anders de controle) op het rek zelf een
+  proefversie van een bestaand verhaal, en het brein keurt die op de drie vragen die de code kan narekenen. De proefversie blijft op de
+  computer van het rek. De eerste acht verhalen zijn via het kanaal gestuurd (76).
+- **Rondes die werden afgebroken:** status.md toonde elke ronde "een verweesd slot opgeruimd". De console brak de overname-ronde na 120 s
+  af en de waakhond van het brein na 330 s, terwijl die langer konden wachten. Het slot bleef dan achter en de ronde begon opnieuw. Nu
+  stoppen beide zelf, ruim binnen hun grens, en het logboek noemt welk slot het was. Nagebootst getest; het rek moet het laten zien.
+- Op Pages (4 december, nacht). Testreeks 588 van 588 groen.
+
 ## Nieuw, 4 december: de wereld legt zichzelf uit, een visbedrijf, en het brein blijft bereikbaar (678/186, 678/187)
 
 - De open wereld: een hand laat zien dat je sleept om te lopen en wijst naar de gele knop; gele stippen lopen langs de weg naar het doel.
