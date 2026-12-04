@@ -1,10 +1,10 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 03:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 03:27 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
-- controle: nee
+- controle: nee -- JARVIS: de rol draait in JARVIS zelf (blijvend, over Tailscale)
 - verdeler: ja
 - bibliothecaris: ja
 - reserve-bibliothecaris: nee
@@ -43,19 +43,19 @@ Gemaakt 04-12-2026 03:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 19:22:04 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
+- 03:22:26 Controle: de stand zegt fout, maar er antwoordt een oude server; de rol wordt opnieuw opgezet.
 
 ## Laatste regels over de rollen
-- 03:03:07 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 03:03:39 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
-- 03:03:41 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 03:07:04 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
 - 03:08:00 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 03:21:09 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 03:21:56 Beheerder (het brein) koos fysiek, de vaste regel zegt rol-herstart; niets gedaan.
+- 03:22:26 Controle: de stand zegt fout, maar er antwoordt een oude server; de rol wordt opnieuw opgezet.
 
 ## Laatste start van het brein
 - 04-12 02:48, fout: De server kwam niet op (zie Log).
 - laatste stap bij het zoeken van de telefoon: 03:03:08 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
-- herstart brein (log van 04-12 03:07):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod | Brein: er loopt al een poging (zie Brein: status).
+- herstart brein (log van 04-12 03:22): Brein: er loopt al een poging (zie Brein: status). | Brein: er loopt al een poging (zie Brein: status). | Brein: er loopt al een poging (zie Brein: status).
 - herstart controle (log van 30-11 03:26):   gekozen: ggml-org/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, 806 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server:  |   deze JARVIS heeft geen llama-server (libllamaserver.so); werk JARVIS bij.
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 
@@ -78,18 +78,17 @@ Gemaakt 04-12-2026 03:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
-- stand volgens het brein: in-orde -- Alle rijcodes zijn goed en JARVIS antwoordt op alle rijcodes, wat betekent dat het systeem werkt en geen probleem is. (vaste regel: probleem)
+- stand volgens het brein: probleem -- JARVIS antwoordt niet op meerdere apparaten en rol brein antwoordt niet. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 04-12 03:13
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 04-12 03:24
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
-- brein wordt waargenomen door een opvolger, sinds 04-12 03:07
-  - antwoordt nu: nee; eigen telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).
-- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De controle draait op <toestel> (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
-- 04-12 02:48:13 | brein was 384 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
-- 04-12 02:56:49 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
+- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De controle lag stil en kwam bij het herstarten niet op (zie Log).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - 04-12 03:07:10 | brein was 259 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
+- 04-12 03:16:09 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
+- 04-12 03:21:17 | de overname-ronde duurde 131 s (een telefoon antwoordt traag op adb).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -99,4 +98,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 03:11:43 Bibliotheek: onderwerp <toestel> verwerkt.
+- laatste regel in het logboek: 03:22:29 Bijgewerkt vanaf de site (http 200).
