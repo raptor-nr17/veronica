@@ -1012,7 +1012,10 @@
           if (kd.stappen[p.stap].bederf) uit.push({ k: 'klaar', ik: ks.v[p.stap] > 0.6 ? '🟢' : ks.v[p.stap] > 0.3 ? '🟡' : '🟤', label: 'Vers · ' + Math.round(ks.v[p.stap] * 100) + '%', uit: true });
           else if (kd.stappen[p.stap].koud) uit.push({ k: 'klaar', ik: '❄', label: 'Koud', uit: true });
         } else {
-          uit.push({ k: 'klaar', ik: kd.wagen.ik, label: { thuis: 'Wacht op lading', laden: 'Laden', heen: 'Onderweg', lossen: 'Lossen', terug: 'Terug' }[ks.w.fase], uit: true });
+          // 678/212: rijdt de wagen, dan is dit vakje een knop "Kijk": de camera rijdt mee tot hij thuis is (of jij loopt)
+          var wfase = { thuis: 'Wacht op lading', laden: 'Laden', heen: 'Onderweg', lossen: 'Lossen', terug: 'Terug' }[ks.w.fase];
+          if (ks.w.fase === 'heen' || ks.w.fase === 'lossen' || ks.w.fase === 'terug') uit.push({ k: 'kijk', ik: '👀', label: wfase + ' · Kijk', uit: false });
+          else uit.push({ k: 'klaar', ik: kd.wagen.ik, label: wfase, uit: true });
           if (ks.best) { var kb = klantDef(ks.best.klant); uit.push({ k: 'klaar', ik: kb.ik, label: (ks.best.n - ks.best.geleverd) + ' ' + kd.ik + ' · ' + tijdTekst(ks.best.tot - s.tijd), uit: true }); }
         }
       }
@@ -1074,6 +1077,7 @@
     if (k.indexOf('reis-') === 0) return { ok: stuurSchip(w, s, k.slice(5)) };
     if (k === 'werf' || k === 'reclame' || k === 'seizoen') return { ok: true, pagina: k };
     if (k === 'methode') { var pm = werkplek(w, s, id); return { ok: true, pagina: 'methode', boot: pm.boot }; }
+    if (k === 'kijk') { var pk = werkplek(w, s, id); return pk && pk.soort === 'keten' && pk.wagen && wagenPositie(w, s, pk.keten) ? { ok: true, pagina: 'kijk', keten: pk.keten } : { ok: false }; }   // 678/212
     if (k === 'weg') { var dw = doel(w, s, id); return { ok: true, pagina: 'weg', x: dw.x, y: dw.y }; }
     return { ok: false };
   }
