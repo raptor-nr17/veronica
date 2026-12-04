@@ -631,12 +631,16 @@
   }
   function plaats(w, s, id) {   // een arbeider in een leeg vakje: betalen en hij werkt
     var p = werkplek(w, s, id); if (!p || p.prijs === null || s.munten < p.prijs) return false;
+    var dichtVoor = KETENS.filter(function (d) { return !s.ketens[d.id].n[0] && !d.open(s); });   // 678/214
     if (p.soort === 'kade') { var k = +id.slice(5); if (s.wal.hengels <= k) s.wal.hengels++; s.wal.vissers++; }
     else if (p.soort === 'handel') s.handel.schip = 1;
     else if (p.soort === 'boot') { var b = s.boten[p.boot]; if (b.personeel < b.hengels) b.personeel++; else { b.hengels++; b.personeel = b.hengels; } }
     else if (p.soort === 'keten') { s.ketens[p.keten].n[p.stap] = 1; if (p.wagen) s.ketens[p.keten].bestKlok = s.tijd + 10; }
     else s.werk[id] = 1;
-    s.munten -= p.prijs; controleer(w, s); return true;
+    s.munten -= p.prijs; controleer(w, s);
+    // 678/214: gaat er door deze plaatsing een nieuwe keten open, dan zegt het spel dat (een keer: daarna is hij open)
+    dichtVoor.forEach(function (d) { if (d.open(s)) meld(s, d.ik + ' Nieuw: ' + d.naam.toLowerCase() + '!', 'nieuw'); });
+    return true;
   }
   function verbeter(w, s, id) {   // de drager of de verkoper een niveau sneller
     var p = werkplek(w, s, id); if (!p || p.beter === null || s.munten < p.beter) return false;
