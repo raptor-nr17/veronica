@@ -35,6 +35,16 @@
     kotter: { naam: 'Kotter', plekken: 4, prijs: 600, factor: 1.4 },
     trawler: { naam: 'Trawler', plekken: 6, prijs: 1800, factor: 2 },
   };
+  // 678/191 (eigenaar, 4 dec: "bij ieder dingetje moet je een vakje zien waar je een arbeider kan plaatsen; ik koop een visser maar die doet
+  // niks"). DE KETEN: vangen (kade en boten) -> brengen (de drager) -> verkopen (de verkoper op de afslag). De visser ving wel, maar zijn
+  // vangst lag onzichtbaar in het koelhuis tot je hem ophaalde. Nu ligt de vangst in een krat aan de kade (s.kas), brengt een drager hem naar
+  // de afslag (s.markt) en maakt een verkoper er munten van -- elk met een eigen vakje op de plek zelf, en een eigen niveau. Zonder drager
+  // of verkoper doe je dat stuk zelf (ophalen bij de havenmeester). De traagste plek bepaalt hoeveel je verdient.
+  var WERK = {
+    drager: { naam: 'Drager', prijs: 30, perS: [0.5, 1, 2, 4, 8, 16, 32], prijzen: [90, 250, 700, 1900, 5000, 13000] },
+    verkoper: { naam: 'Verkoper', prijs: 45, perS: [0.5, 1, 2, 4, 8, 16, 32], prijzen: [90, 250, 700, 1900, 5000, 13000] },
+    timmerman: { naam: 'Timmerman', prijs: 250, bonus: 0.25 },
+  };
   var BOOTSOORTEN = ['sloep', 'kotter', 'trawler'], BOOT_MAX = 8, BOOT_PER_S = 0.15;
   var WEG_MAX_S = 8 * 3600;       // wie weg was krijgt hoogstens acht uur
   var PLEK_MAX = 8, PLEK_HERSTEL_S = 6;
@@ -276,10 +286,12 @@
       klaar: function (s) { return s.tellers.gevangen >= 3; }, plek: function (w) { return steigers(w)[0]; }, beloning: 0 },
     { id: 'afslag', titel: 'Verkoop je vis', tekst: 'Breng je vis naar de afslag. Daar krijg je munten.',
       klaar: function (s) { return s.tellers.verkocht >= 3; }, plek: function (w) { return poi(w, 'afslag'); }, beloning: 15 },
-    { id: 'hengel2', titel: 'Koop een hengel erbij', tekst: 'Op de werf koop je een tweede hengel.',
-      klaar: function (s) { return s.wal.hengels >= 2; }, plek: function (w) { return poi(w, 'werf'); }, beloning: 0 },
-    { id: 'visser', titel: 'Neem een visser aan', tekst: 'Een visser vist met je tweede hengel. Zijn vangst haal je op bij de havenmeester.',
-      klaar: function (s) { return s.wal.vissers >= 1; }, plek: function (w) { return poi(w, 'werf'); }, beloning: 10 },
+    { id: 'visser', titel: 'Zet een visser aan de kade', tekst: 'Loop naar het lege vakje aan de kade. Zet er een arbeider in.',
+      klaar: function (s) { return s.wal.vissers >= 1; }, plek: function (w) { return werkplekPos(w, 'kade-1'); }, beloning: 10 },
+    { id: 'drager', titel: 'Zet een drager neer', tekst: 'De drager brengt de vis naar de afslag.',
+      klaar: function (s) { return s.werk.drager >= 1; }, plek: function (w) { return werkplekPos(w, 'drager'); }, beloning: 0 },
+    { id: 'verkoper', titel: 'Zet een verkoper neer', tekst: 'De verkoper maakt er munten van. Vanzelf.',
+      klaar: function (s) { return s.werk.verkoper >= 1; }, plek: function (w) { return werkplekPos(w, 'verkoper'); }, beloning: 20 },
     { id: 'jol', titel: 'Stap in je jol', tekst: 'Je jol ligt in de haven. Loop erheen en stap in.',
       klaar: function (s) { return !!s.tellers.instappen; }, plek: function (w, s) { return s.boot; }, beloning: 0 },
     { id: 'vangst', titel: 'Vis met je net', tekst: 'Vaar naar de kringen in het water en gooi je net uit. Vang er vijf.',
@@ -328,7 +340,8 @@
     var s = {
       versie: 1, tijd: 0, speler: { x: w.start.x, y: w.start.y, richting: 0, inBoot: false, loopt: 0 }, boot: { x: w.bootStart.x, y: w.bootStart.y, richting: Math.PI },
       munten: 0, ruim: { spiering: 0, baars: 0, snoekbaars: 0, paling: 0 }, niveau: { net: 0, ruim: 0, motor: 0, koelhuis: 0 }, wal: { hengels: 1, vissers: 0 }, boten: [], kas: 0,
-      kisten: {}, bressen: {}, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0 },
+      werk: { drager: 0, verkoper: 0, timmerman: 0 }, markt: 0, rest: 0,
+      kisten: {}, bressen: {}, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
     };
@@ -357,7 +370,93 @@
   function bootPerS(b) { return bemand(b) * BOOT_PER_S * BOOT[b.soort].factor; }
   function walBemand(s) { return Math.min(s.wal.vissers, s.wal.hengels - 1); }   // een hengel houd je zelf vast
   function walPerS(s) { return walBemand(s) * WAL.perS; }
-  function kaalPerS(s) { var n = walPerS(s); s.boten.forEach(function (b) { n += bootPerS(b); }); return n; }
+  function kaalPerS(s) { var n = 0; s.boten.forEach(function (b) { n += bootPerS(b); }); return walPerS(s) + n * (s.werk.timmerman ? 1 + WERK.timmerman.bonus : 1); }
+  // ---- 678/191: de werkplekken (vakjes) ----
+  function werkplekkenVast(w) {   // waar de vakjes liggen: vast uit de kaart, een keer uitgerekend
+    if (w.werkplek) return w.werkplek;
+    var st = steigers(w), bezet = st.map(function (q) { return { x: q.x, y: q.y }; });
+    function vrij(x, y, min) {
+      if (!kanLopen(w, x, y)) return false; var t = tegel(w, x + 0.5, y + 0.5); if (t === T.HUIS) return false;
+      for (var i = 0; i < w.pois.length; i++) if (afstand2(w.pois[i], x + 0.5, y + 0.5) < 2.2) return false;
+      for (var k = 0; k < w.kisten.length; k++) if (afstand2(w.kisten[k], x + 0.5, y + 0.5) < 2) return false;
+      if (Math.abs(x + 0.5 - w.bootStart.x) + Math.abs(y + 0.5 - w.bootStart.y) < 3) return false;
+      return bezet.every(function (b) { return Math.abs(b.x - x) + Math.abs(b.y - y) >= (min || 2); });
+    }
+    function bij(px, py) {   // de dichtste vrije tegel rond een punt
+      for (var r = 2; r <= 9; r++) { var beste = null, bd = 1e9;
+        for (var y = py - r; y <= py + r; y++) for (var x = px - r; x <= px + r; x++) {
+          if (Math.max(Math.abs(x - px), Math.abs(y - py)) !== r || !vrij(x, y)) continue;
+          var d = Math.abs(x - px) + Math.abs(y - py) + Math.abs(x - st[0].x) * 0.01 + Math.abs(y - st[0].y) * 0.011; if (d < bd) { bd = d; beste = { x: x, y: y }; } }
+        if (beste) { bezet.push(beste); return beste; } }
+      var nood = { x: px, y: py }; bezet.push(nood); return nood;
+    }
+    var af = poi(w, 'afslag'), wf = poi(w, 'werf'), uit = { kade: st.slice(1) };
+    uit.verkoper = bij(af.x, af.y); uit.drager = bij(Math.round((af.x + st[0].x) / 2), Math.round((af.y + st[0].y) / 2)); uit.timmerman = bij(wf.x, wf.y);
+    // een ligplaats per boot: kade met water ernaast, weg van de vakjes hierboven
+    var sx = st[0].x, sy = st[0].y, lijst = [];
+    for (var y = sy - 24; y <= sy + 24; y++) for (var x = sx - 24; x <= sx + 24; x++) {
+      if (tegel(w, x + 0.5, y + 0.5) !== T.KADE || !vrij(x, y, 2)) continue;
+      if (![[0, -1], [0, 1], [-1, 0], [1, 0]].some(function (q) { return isWaterTegel(w, x + q[0], y + q[1]); })) continue;
+      lijst.push({ x: x, y: y, a: Math.abs(x - sx) + Math.abs(y - sy) });
+    }
+    lijst.sort(function (a, b) { return a.a - b.a || a.y - b.y || a.x - b.x; });
+    uit.boten = [];
+    lijst.forEach(function (q) { if (uit.boten.length < BOOT_MAX && vrij(q.x, q.y, 2)) { uit.boten.push({ x: q.x, y: q.y }); bezet.push(q); } });
+    w.werkplek = uit; return uit;
+  }
+  function kostKade(s, k) {   // wat het kost om vakje k aan de kade te vullen (hengel erbij als die er nog niet is), of null
+    if (s.wal.vissers !== k - 1 || k > WAL.hengelMax - 1) return null;
+    var pv = WAL.visserPrijzen[s.wal.vissers]; if (pv === undefined) return null;
+    if (s.wal.hengels > k) return pv;
+    var ph = WAL.hengelPrijzen[s.wal.hengels - 1]; return ph === undefined ? null : ph + pv;
+  }
+  function kostBoot(s, i) {   // de volgende arbeider op boot i (met zijn hengel als die er nog niet is), of null als de boot vol is
+    var b = s.boten[i]; if (!b) return null; var d = BOOT[b.soort];
+    if (b.personeel < b.hengels) return prijsBootDeel(s, i, 'personeel');
+    if (b.hengels >= d.plekken) return null;
+    return Math.round(50 * b.hengels * d.factor) + Math.round(70 * b.personeel * d.factor);
+  }
+  function werkplekken(w, s) {
+    var v = werkplekkenVast(w), uit = [];
+    v.kade.forEach(function (q, n) { var k = n + 1; uit.push({ id: 'kade-' + k, soort: 'kade', naam: 'Visser', x: q.x, y: q.y, vakken: 1, bezet: s.wal.vissers >= k && s.wal.hengels > k ? 1 : 0, prijs: kostKade(s, k), beter: null, niveau: 0 }); });
+    ['drager', 'verkoper'].forEach(function (k) { var n = s.werk[k];
+      uit.push({ id: k, soort: k, naam: WERK[k].naam, x: v[k].x, y: v[k].y, vakken: 1, bezet: n ? 1 : 0, prijs: n ? null : WERK[k].prijs, niveau: n, beter: n && WERK[k].prijzen[n - 1] !== undefined ? WERK[k].prijzen[n - 1] : null, perS: n ? WERK[k].perS[n - 1] : 0 }); });
+    uit.push({ id: 'timmerman', soort: 'timmerman', naam: WERK.timmerman.naam, x: v.timmerman.x, y: v.timmerman.y, vakken: 1, bezet: s.werk.timmerman ? 1 : 0, prijs: s.werk.timmerman ? null : WERK.timmerman.prijs, beter: null, niveau: 0 });
+    s.boten.forEach(function (b, i) { var q = v.boten[i]; if (!q) return;
+      uit.push({ id: 'boot-' + i, soort: 'boot', naam: BOOT[b.soort].naam, x: q.x, y: q.y, vakken: BOOT[b.soort].plekken, bezet: bemand(b), prijs: kostBoot(s, i), beter: null, niveau: 0, boot: i }); });
+    return uit;
+  }
+  function werkplek(w, s, id) { var l = werkplekken(w, s); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function werkplekPos(w, id) {
+    var v = werkplekkenVast(w), m = /^kade-(\d)$/.exec(id);
+    if (m) return v.kade[+m[1] - 1] || steigers(w)[0];
+    return v[id] || null;
+  }
+  function plaats(w, s, id) {   // een arbeider in een leeg vakje: betalen en hij werkt
+    var p = werkplek(w, s, id); if (!p || p.prijs === null || s.munten < p.prijs) return false;
+    if (p.soort === 'kade') { var k = +id.slice(5); if (s.wal.hengels <= k) s.wal.hengels++; s.wal.vissers++; }
+    else if (p.soort === 'boot') { var b = s.boten[p.boot]; if (b.personeel < b.hengels) b.personeel++; else { b.hengels++; b.personeel = b.hengels; } }
+    else s.werk[id] = 1;
+    s.munten -= p.prijs; controleer(w, s); return true;
+  }
+  function verbeter(w, s, id) {   // de drager of de verkoper een niveau sneller
+    var p = werkplek(w, s, id); if (!p || p.beter === null || s.munten < p.beter) return false;
+    s.munten -= p.beter; s.werk[id]++; controleer(w, s); return true;
+  }
+  function ketenPerS(w, s) {   // wat de keten per seconde oplevert, en welke plek de traagste is
+    var v = vlootPerS(w, s), d = s.werk.drager ? WERK.drager.perS[s.werk.drager - 1] : 0, k = s.werk.verkoper ? WERK.verkoper.perS[s.werk.verkoper - 1] : 0;
+    var m = Math.min(v, d, k);
+    return { vangen: v, brengen: d, verkopen: k, perS: m, traagste: v <= 0 ? 'vangen' : d <= m ? 'drager' : k <= m ? 'verkoper' : 'vangen' };
+  }
+  function keten(w, s, dt) {
+    var max = kasMax(w, s), m, g;
+    s.kas = Math.min(max, s.kas + vlootPerS(w, s) * dt);
+    if (s.werk.drager) { m = Math.max(0, Math.min(s.kas, WERK.drager.perS[s.werk.drager - 1] * dt, max - s.markt)); s.kas -= m; s.markt += m; }
+    if (s.werk.verkoper) {
+      m = Math.min(s.markt, WERK.verkoper.perS[s.werk.verkoper - 1] * dt); s.markt -= m; s.rest += m; g = Math.floor(s.rest);
+      if (g > 0) { s.rest -= g; s.munten += g; s.tellers.verdiend += g; s.tellers.keten += g; }
+    }
+  }
   function vlootPerS(w, s) { return kaalPerS(s) * (1 - Math.min(0.5, 0.25 * openBressen(s))); }
   // de prijzen: null = niet (meer) te koop
   function prijsWal(s, wat) {
@@ -422,6 +521,11 @@
     }
     for (i = 0; i < w.kisten.length; i++) { var k = w.kisten[i]; if (!s.kisten[k.id] && afstand2(k, p.x, p.y) < 1.5) return { soort: 'kist', label: k.ring ? 'Open de kist' : 'Open de kist', kist: k.id }; }
     for (i = 0; i < w.bressen.length; i++) { var b = w.bressen[i]; if (s.bressen[b.id] && afstand2(b, p.x, p.y) < 1.7) return { soort: 'bres', label: 'Herstel de dijk', bres: b.id }; }
+    // 678/191: sta je bij een vakje, dan zet de gele knop er een arbeider in (of maakt hem sneller)
+    var wp = werkplekken(w, s), wb = null, wd = 1.05;
+    for (i = 0; i < wp.length; i++) { if (wp[i].prijs === null && wp[i].beter === null) continue; var ad = afstand2(wp[i], p.x, p.y); if (ad < wd) { wd = ad; wb = wp[i]; } }
+    if (wb && wb.prijs !== null) return { soort: 'werkplek', label: 'Zet arbeider · ' + wb.prijs, plek: wb.id, uit: s.munten < wb.prijs, tekst: 'Nog ' + (wb.prijs - Math.floor(s.munten)) + ' munten sparen.' };
+    if (wb) return { soort: 'werkbeter', label: 'Sneller · ' + wb.beter, plek: wb.id, uit: s.munten < wb.beter, tekst: 'Nog ' + (wb.beter - Math.floor(s.munten)) + ' munten sparen.' };
     for (i = 0; i < w.pois.length; i++) { var q = w.pois[i]; if (afstand2(q, p.x, p.y) < 1.6) return { soort: 'poi', label: POI_LABEL[q.id] || q.naam, poi: q.id }; }
     d = Math.sqrt((s.boot.x - p.x) * (s.boot.x - p.x) + (s.boot.y - p.y) * (s.boot.y - p.y));
     if (d < 1.9) return { soort: 'instappen', label: 'Stap in' };
@@ -513,7 +617,7 @@
     s.munten += m; s.tellers.verkocht += n; s.tellers.verdiend += m;
     controleer(w, s); return m;
   }
-  function haalKas(w, s) { var m = Math.floor(s.kas); if (m <= 0) return 0; s.kas -= m; s.munten += m; s.tellers.verdiend += m; controleer(w, s); return m; }
+  function haalKas(w, s) { var m = Math.floor(s.kas + s.markt); if (m <= 0) return 0; var uitKas = Math.min(s.kas, m); s.kas -= uitKas; s.markt = Math.max(0, s.markt - (m - uitKas)); s.munten += m; s.tellers.verdiend += m; controleer(w, s); return m; }
   function haalBoot(w, s) { if (s.speler.inBoot) return false; s.boot.x = w.bootStart.x; s.boot.y = w.bootStart.y; return true; }
   function koop(w, s, k) {
     if (!WERF[k]) return false;
@@ -570,7 +674,7 @@
     dt = Math.min(dt, 5);
     s.tijd += dt;
     for (var i = 0; i < w.plekken.length; i++) if (s.voorraad[i] < PLEK_MAX) s.voorraad[i] = Math.min(PLEK_MAX, s.voorraad[i] + dt / PLEK_HERSTEL_S);
-    s.kas = Math.min(kasMax(w, s), s.kas + vlootPerS(w, s) * dt);
+    var mv = s.munten; keten(w, s, dt); if (s.munten !== mv) controleer(w, s);
     if (s.stormTot === null && s.volgendeStorm !== null && s.tijd >= s.volgendeStorm) {
       s.stormTot = s.tijd + STORM_DUUR; s.volgendeStorm = null; meld(s, 'Er steekt een storm op!', 'storm');
     } else if (s.stormTot !== null && s.tijd >= s.stormTot) {
@@ -589,10 +693,11 @@
   // Wie weg was: de vloot heeft doorgevist (in het koelhuis, tot het vol is), de vis komt terug. Geen storm terwijl je weg bent.
   function wegGeweest(w, s, sec) {
     sec = Math.max(0, Math.min(WEG_MAX_S, +sec || 0));
-    var voor = s.kas;
-    s.kas = Math.min(kasMax(w, s), s.kas + vlootPerS(w, s) * sec);
+    var voor = s.kas + s.markt, mv = s.munten, over = sec;
+    while (over > 0) { var st = Math.min(30, over); keten(w, s, st); over -= st; }   // de hele keten werkt door: vangen, brengen, verkopen
+    if (s.munten !== mv) controleer(w, s);
     for (var i = 0; i < s.voorraad.length; i++) s.voorraad[i] = Math.min(PLEK_MAX, s.voorraad[i] + sec / PLEK_HERSTEL_S);
-    return { seconden: sec, kas: Math.floor(s.kas) - Math.floor(voor) };
+    return { seconden: sec, kas: Math.floor(s.kas + s.markt) - Math.floor(voor), munten: s.munten - mv };
   }
   // Waar een kotter nu is (alleen voor het oog): heen naar zijn plek, even vissen, en terug. t = de speeltijd.
   function kotterPositie(w, s, n, t) {
@@ -617,7 +722,7 @@
   }
   function bewaarbaar(w, s) {
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
-      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, kisten: s.kisten, bressen: s.bressen,
+      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, kisten: s.kisten, bressen: s.bressen,
       opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
   }
@@ -640,6 +745,8 @@
     if (o.ruim && typeof o.ruim === 'object') VISSOORTEN.forEach(function (k) { s.ruim[k] = Math.floor(getal(o.ruim[k], 0, 1e6, 0)); });
     var over = inRuim(s) - ruimMax(w, s); if (over > 0) VISSOORTEN.forEach(function (k) { var a = Math.min(over, s.ruim[k]); s.ruim[k] -= a; over -= a; });
     s.kas = Math.min(s.kas, kasMax(w, s));
+    if (o.werk && typeof o.werk === 'object') { ['drager', 'verkoper'].forEach(function (k) { s.werk[k] = Math.floor(getal(o.werk[k], 0, WERK[k].perS.length, 0)); }); s.werk.timmerman = o.werk.timmerman ? 1 : 0; }
+    s.markt = getal(o.markt, 0, kasMax(w, s), 0); s.rest = getal(o.rest, 0, 1, 0);
     if (o.kisten && typeof o.kisten === 'object') w.kisten.forEach(function (k) { var v = o.kisten[k.id]; if (typeof v === 'number' && v >= 1) s.kisten[k.id] = Math.min(3, Math.floor(v)); });
     if (o.bressen && typeof o.bressen === 'object') w.bressen.forEach(function (b) { var v = o.bressen[b.id]; if (typeof v === 'number') s.bressen[b.id] = v; });
     if (o.bezocht && typeof o.bezocht === 'object') w.pois.forEach(function (q) { if (o.bezocht[q.id] === true) s.bezocht[q.id] = true; });
@@ -672,6 +779,7 @@
     vlootPerS: vlootPerS, prijs: prijs, beweeg: beweeg, watHier: watHier, instappen: instappen, uitstappen: uitstappen, vissen: vissen,
     verkoop: verkoop, haalKas: haalKas, haalBoot: haalBoot, koop: koop, bezoek: bezoek, kistOpen: kistOpen, kistBeloning: kistBeloning,
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
+    WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS,
     wegGeweest: wegGeweest, kotterPositie: kotterPositie, openBressen: openBressen, bewaarbaar: bewaarbaar, laad: laad, poi: poi, kist: kist,
   };
 });
