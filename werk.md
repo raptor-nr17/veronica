@@ -5,7 +5,22 @@ zodra het schrijftoken in de console staat).
 
 Testreeks: 588 van 588 groen (4 december).
 
-## Nieuw, 4 december (ochtend): de grens naast de stand, en een nakijkronde die in zijn tijd past (678/189)
+## Nieuw, 4 december (middag): het brein blijft, en arbeiders in Vrouwezand (678/190 en 678/191)
+
+Live op Pages; testreeks 588 van 588 groen.
+- **Het brein was vannacht 2 uur 45 weg.** Uit de standverslagen: na een eerste hapering (oorzaak van hieruit niet te zien) gaf de
+  overname de rol elke vijf minuten terug aan de eigen telefoon, alleen omdat die bereikbaar was. Daar kwam de server niet op, dus vijf
+  keer heen en weer, en elke keer ging het werkende brein van de opvolger uit. Daarnaast werd na zes uur opnieuw de weg via de app
+  geprobeerd, en die zette een werkende server uit en wachtte twintig minuten. De poortwacht en het opruimen van sloten stoppen niets.
+- **Wat er nu anders is:** teruggeven gaat met oplopend geduld (5 min, 20 min, 1 uur, 3 uur); een opvolger draagt een rol nooit via
+  de app; de weg via de app stopt na twee mislukkingen tot er een nieuwere app op die telefoon staat; en bij een volgende hapering
+  staat in het logboek wat er op de eigen telefoon te zien was (aantal servers, vrij geheugen).
+- **Vrouwezand:** de gekochte visser ving wel, maar je zag het niet. Nu staat bij elke werkplek een vakje (kade, drager, verkoper,
+  timmerman, elke boot). Zet er een arbeider in en je ziet hem werken: vangen, naar de afslag brengen, verkopen, en het geld loopt op.
+  Drager en verkoper kunnen sneller; de traagste plek bepaalt het tempo. Een oud opgeslagen spel werkt gewoon door.
+- Nog open: kijken of het brein vannacht blijft staan; de eerste oorzaak van een hapering pas te zien bij de volgende keer.
+
+## Eerder, 4 december (ochtend): de grens naast de stand, en een nakijkronde die in zijn tijd past (678/189)
 
 Uit het verslag van het rek (05:25 en 07:33), en wat eraan gedaan is. Live op Pages; testreeks 588 van 588 groen.
 - **Bijstellen van de papierhandel**: het brein koos "voorzichtig" terwijl de bot 0% gezakt was (15-30% eens). Nu staat per knop EEN
