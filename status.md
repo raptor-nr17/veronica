@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 00:45 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 00:54 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -46,11 +46,11 @@ Gemaakt 05-12-2026 00:45 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 22:09:53 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 5288 min; adb op de telefoon gestart 2 min geleden; 4563 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 00:23:19 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 00:27:05 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 00:29:53 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 00:39:08 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 00:41:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 00:51:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 04-12 22:10, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -86,7 +86,7 @@ Gemaakt 05-12-2026 00:45 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 00:42
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 00:51
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 19:28:00 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 04-12 19:28:03 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -99,5 +99,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 00:41:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- de snelheidsmeting
+- laatste regel in het logboek: 00:51:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
