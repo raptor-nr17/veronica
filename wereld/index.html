@@ -1887,14 +1887,18 @@
     if (levels) return Promise.resolve(levels);
     return fetch('../drie/levels.json').then(function (r) { return r.json(); }).then(function (j) { levels = j.levels || []; return levels; });
   }
-  function openKist(id) {
+  // 678/207: de kist speelt een MAKKELIJKERE versie van het level (K.kistPuzzel); elke poging een ander bord
+  function openKist(id, poging) {
     var k = K.kist(W, id); if (!k) return;
+    poging = poging | 0;
     laadLevels().then(function (lv) {
-      var level = lv[Math.min(k.level, lv.length - 1)];
-      if (!level) { melding('Deze kist zit vast. Probeer het later nog eens.'); return; }
-      KB = { kist: k, level: level, spel: DK.nieuwSpel(JSON.parse(JSON.stringify(level))), sel: null, anim: [], wissel: null, klaar: false };
+      var bron = lv[Math.min(k.level, lv.length - 1)];
+      if (!bron) { melding('Deze kist zit vast. Probeer het later nog eens.'); return; }
+      var level = K.kistPuzzel(bron, k, poging);
+      KB = { kist: k, level: level, poging: poging, spel: DK.nieuwSpel(level), sel: null, anim: [], wissel: null, klaar: false };
       $('kistTitel').textContent = k.ring ? 'De kist op het Vrouwezand' : 'Een oude schatkist';
       $('kistUitleg').textContent = (k.ring ? 'Deze kist is zwaar en heel oud. ' : '') + 'Het slot is een puzzel: wissel twee stukken die naast elkaar liggen; drie of meer op een rij verdwijnen. Haal de doelen voor je zetten op zijn.';
+      if (poging) $('kistUitleg').textContent = 'Nieuw bord. Nog een keer!';
       $('kistSpel').hidden = false; $('kistEind').hidden = true; $('kist').hidden = false; joy = null; toetsen = {};
       maatKist(); kistHud(); G.speel('klik');
     }).catch(function () { melding('De kist gaat niet open: de puzzel kon niet geladen worden.'); });
@@ -1902,7 +1906,7 @@
   function sluitKist() { $('kist').hidden = true; KB = null; actieSleutel = ''; }
   $('kistWeg').onclick = function () { G.speel('klik'); sluitKist(); };
   $('kistKlaar').onclick = function () { G.speel('klik'); sluitKist(); };
-  $('kistOpnieuw').onclick = function () { if (KB) openKist(KB.kist.id); };
+  $('kistOpnieuw').onclick = function () { if (KB) openKist(KB.kist.id, KB.poging + 1); };
   function maatKist() {
     if (!KB) return;
     var sp = KB.spel, kdpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1944,6 +1948,8 @@
     if (!KB) return;
     KB.klaar = true;
     var sp = KB.spel, gewonnen = sp.status === 'gewonnen', ster = DK.sterren(sp);
+    // mislukt = meteen een nieuw bord, geen eindscherm ertussen
+    if (!gewonnen) { G.speel('fout'); openKist(KB.kist.id, KB.poging + 1); return; }
     $('kistSpel').hidden = true; $('kistEind').hidden = false;
     $('kistOpnieuw').hidden = gewonnen;
     if (gewonnen) {
@@ -1951,9 +1957,6 @@
       $('kistSterren').textContent = '★★★'.slice(0, ster) + '☆☆☆'.slice(0, 3 - ster);
       $('kistEindTekst').textContent = KB.kist.ring ? 'Het slot springt open. Tussen het oude zand glinstert een gouden ring: de ring van het Vrouwtje! Je krijgt ' + m + ' munten.' : 'Het slot springt open! In de kist liggen oude munten: ' + m + '.';
       G.speel('verbeter'); for (var i = 0; i < 8; i++) effect('munt', s.speler.x, s.speler.y - 0.5);
-    } else {
-      $('kistSterren').textContent = '';
-      $('kistEindTekst').textContent = 'De zetten zijn op en het slot zit nog dicht. Geen probleem: probeer het opnieuw, zo vaak je wilt.';
     }
   }
   function cel(e) { var r = kv.getBoundingClientRect(); return { x: Math.floor((e.clientX - r.left) / vak), y: Math.floor((e.clientY - r.top) / vak), px: e.clientX, py: e.clientY }; }
@@ -2030,7 +2033,7 @@
   window.__wereld = {
     stand: function () { return s; }, wereld: function () { return W; }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
-    kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar }; }, kistZet: kistZet,
+    kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level }; }, kistZet: kistZet,
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
     drager: function () { return dragerStand && { x: dragerStand.x, y: dragerStand.y, loopt: dragerStand.loopt }; },
     pop: function () { return pop && pop.id; }, openPop: openPop, sluitPop: sluitPop, naarScherm: function (x, y) { return wereldNaarScherm(x, y); }, film: function () { return !!filmAf; },

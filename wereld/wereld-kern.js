@@ -996,6 +996,26 @@
     if (id === 'molen' && eerst) w.kisten.forEach(function (k) { if (!k.ring) ontdek(w, s, k.x + 0.5, k.y + 0.5, 2.5); });
     controleer(w, s); return eerst;
   }
+  // 678/207: een kist is MAKKELIJKER dan het level van Havenschat waar hij uit komt (een goede puzzelaar kreeg hem niet open).
+  // Lagere doelen, veel meer zetten, minder ijs, en de eerste kisten met een kleur minder. Elke poging een ander bord (ander zaad).
+  // Gemeten met drie proefspelers (check_wereld): de eerste kisten haalt zelfs wie zomaar schuift.
+  function kistPuzzel(level, k, poging) {
+    var l = JSON.parse(JSON.stringify(level)), ring = !!(k && k.ring), n = ring ? 19 : Math.max(0, (k && k.level) | 0);
+    var t = Math.min(1, n / 18), d = ring ? 0.4 : 0.2 + 0.2 * t, ijsElke = ring ? 2 : 4, i = 0;
+    Object.keys(l.doelen || {}).forEach(function (s) { if (s !== 'ijs') l.doelen[s] = Math.max(3, Math.round(l.doelen[s] * d)); });
+    if (l.ijs) {   // minder ijs, een laag, en liefst niet op de rand (daar komt een rij het moeilijkst)
+      var H = l.ijs.length, Bq = l.hoogte && l.ijs[0] ? l.ijs[0].length : 0, binnen = 0;
+      var rand = function (x, y) { return x === 0 || y === 0 || x === Bq - 1 || y === H - 1; };
+      l.ijs.forEach(function (r, y) { r.forEach(function (v, x) { if (v > 0 && !rand(x, y)) binnen++; }); });
+      l.ijs = l.ijs.map(function (r, y) { return r.map(function (v, x) { return v > 0 && (!binnen || !rand(x, y)) ? ((i++ % ijsElke) === 0 ? 1 : 0) : 0; }); });
+    }
+    l.zetten = Math.round(l.zetten * (ring ? 2 : 2.5 - 0.5 * t)) + (n < 5 ? 15 : 10) + (l.ijs ? 20 : 0);
+    l.zetten = Math.max(l.zetten, l.ijs ? (n >= 12 ? 70 : 55) : 35);
+    if (n < 5) l.soorten = Math.min(l.soorten || 5, 4);
+    if (Array.isArray(l.sterren)) l.sterren = l.sterren.map(function (g) { return Math.round(g * d); });
+    l.zaad = ((l.zaad | 0) + (Math.max(0, poging | 0)) * 7919) | 0;
+    return l;
+  }
   function kistBeloning(k, sterren) { return Math.round((40 + 20 * k.level) * (0.75 + 0.25 * Math.max(1, Math.min(3, sterren)))); }
   // De pagina speelt de puzzel; is hij gehaald, dan gaat de kist open. Een kist gaat maar een keer open.
   function kistOpen(w, s, id, sterren) {
@@ -1198,7 +1218,7 @@
     tegel: tegel, kanLopen: kanLopen, kanVaren: kanVaren, nieuw: nieuw, ontdek: ontdek, ontdekt: ontdekt,
     netGrootte: netGrootte, ruimMax: ruimMax, kasMax: kasMax, inRuim: inRuim, ruimWaarde: ruimWaarde, snelheid: snelheid,
     vlootPerS: vlootPerS, prijs: prijs, beweeg: beweeg, watHier: watHier, instappen: instappen, uitstappen: uitstappen, vissen: vissen,
-    verkoop: verkoop, haalKas: haalKas, haalBoot: haalBoot, koop: koop, bezoek: bezoek, kistOpen: kistOpen, kistBeloning: kistBeloning, GEBIEDEN: GEBIEDEN, gebiedPerS: gebiedPerS, SEIZOEN: SEIZOEN, seizoenNodig: seizoenNodig, seizoenVoortgang: seizoenVoortgang, seizoenKan: seizoenKan, seizoenFactor: seizoenFactor, nieuwSeizoen: nieuwSeizoen, FEESTEN: FEESTEN, FEEST_PRIJS: FEEST_PRIJS, feest: feest, feestIs: feestIs, feestHaal: feestHaal, HELDEN: HELDEN, HELD_S: HELD_S, HELD_MAX: HELD_MAX, heldVanKist: heldVanKist, heldActief: heldActief, heldOver: heldOver, heldInzet: heldInzet,
+    verkoop: verkoop, haalKas: haalKas, haalBoot: haalBoot, koop: koop, bezoek: bezoek, kistOpen: kistOpen, kistPuzzel: kistPuzzel, kistBeloning: kistBeloning, GEBIEDEN: GEBIEDEN, gebiedPerS: gebiedPerS, SEIZOEN: SEIZOEN, seizoenNodig: seizoenNodig, seizoenVoortgang: seizoenVoortgang, seizoenKan: seizoenKan, seizoenFactor: seizoenFactor, nieuwSeizoen: nieuwSeizoen, FEESTEN: FEESTEN, FEEST_PRIJS: FEEST_PRIJS, feest: feest, feestIs: feestIs, feestHaal: feestHaal, HELDEN: HELDEN, HELD_S: HELD_S, HELD_MAX: HELD_MAX, heldVanKist: heldVanKist, heldActief: heldActief, heldOver: heldOver, heldInzet: heldInzet,
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
     WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
