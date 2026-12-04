@@ -75,6 +75,67 @@
   var GEBIEDEN = ['fuik', 'buis'];   // de volgorde: Enkhuizen pas na de Morra
   var PONT = { elkeS: 90, toeristen: [3, 5, 8, 12, 18, 26, 40], max: 60 };   // 678/200: elke anderhalve minuut de pont
   var SLUIS = { elkeS: 60, max: 5, geld: 25, wachterS: 15 };              // 678/200: elke minuut een jacht, hoogstens vijf wachten   // de plekken met niveaus (sneller maken)
+  // 678/209 (eigenaar, 4 dec: "het moet gedetailleerder, je ziet het verwerkingsproces niet; mijn ogen moeten het proces langer kunnen
+  // volgen, met vrachtwagens die het naar de klanten brengen" -- en daarna: "ook een boerderij of een stad"). DE KETENS. Elke keten is een
+  // rij stapjes, elk met een eigen plek, een eigen poppetje en een eigen niveau, en aan het eind een wagen die echt over de weg naar een
+  // klant rijdt. Zo gaat het in het echt (FAO, visveiling Urk): aanlanden, sorteren op soort en maat, schoonmaken en ontweien, fileren,
+  // op ijs, inpakken, de koelcel, en een koelwagen naar de klant. De koude keten mag niet breken: wat nog niet op ijs ligt BEDERFT, en
+  // bedorven vis is alleen nog de afslagprijs waard -- nooit minder, je verliest nooit iets wat je zonder de keten ook had.
+  // Spanning zonder straf: een trage plek laat een rij wachten (en die bederft), een warme dag laat sneller bederven, een bestelling heeft
+  // een tijd (op tijd = fooi, te laat = de gewone prijs), en een storm laat de wagens langzamer rijden. Alles uit de speltijd, geen toeval.
+  var KETEN_PERS = [0.5, 1, 2, 4, 8, 16, 32], KETEN_PRIJS = [1.2, 3, 8, 20, 55, 150];
+  var OPSLAG_MAX = [40, 100, 250, 600, 1500, 4000, 10000], RIJ_MAX = 120, BEDERF_S = 240, LAAD_S = 3, LOS_S = 3;
+  var KETENS = [
+    { id: 'vis', naam: 'Visfabriek', product: 'vis', ik: '🐟', nodig: 'Eerst een verkoper', open: function (s) { return s.werk.verkoper > 0; },
+      stappen: [
+        { id: 'sorteer', naam: 'Sorteerder', wat: 'Op soort en maat', ik: '🗂', prijs: 800, waarde: 1.2, bederf: 1, plek: [14, 1] },
+        { id: 'spoel', naam: 'Spoeler', wat: 'Schoon en ontweid', ik: '💧', prijs: 1300, waarde: 1.5, bederf: 1, plek: [16, 1] },
+        { id: 'fileer', naam: 'Fileerder', wat: 'Fileren', ik: '🔪', prijs: 2000, waarde: 2.2, bederf: 1, plek: [18, 1] },
+        { id: 'ijs', naam: 'IJsmeester', wat: 'Op ijs: koud', ik: '🧊', prijs: 3000, waarde: 2.5, bederf: 0, koud: true, plek: [20, 1] },
+        { id: 'inpak', naam: 'Inpakker', wat: 'In dozen', ik: '📦', prijs: 4200, waarde: 2.9, bederf: 0, koud: true, plek: [23, 1] },
+        { id: 'koelcel', naam: 'Koelcel', wat: 'Koud bewaren', ik: '❄', prijs: 5500, waarde: 3, bederf: 0, koud: true, opslag: true, woord: 'Bouw', plek: [26, 1] },
+      ],
+      wagen: { naam: 'Koelwagen', ik: '🚚', prijs: 7500, waarde: 4, bederf: 0, koud: true, plek: [29, 1], depot: [29, 0], cap: [8, 16, 32, 64, 128, 256, 512], snel: [3, 3.5, 4, 4.5, 5, 5.5, 6] } },
+    { id: 'zuivel', naam: 'Boerderij', product: 'kaas', ik: '🧀', nodig: 'Eerst een sorteerder', open: function (s) { return s.ketens.vis.n[0] > 0; },
+      stappen: [
+        { id: 'melk', naam: 'Melker', wat: 'Melkt de koeien', ik: '🐄', prijs: 1500, waarde: 1.5, bederf: 1.5, bron: 0.6, plek: [42, 3] },
+        { id: 'koeler', naam: 'Melkkoeler', wat: 'Melk koud', ik: '🥛', prijs: 2200, waarde: 1.8, bederf: 0, koud: true, woord: 'Bouw', plek: [40, 3] },
+        { id: 'kaas', naam: 'Kaasmaker', wat: 'Melk wordt kaas', ik: '🧀', prijs: 3200, waarde: 3, bederf: 0, plek: [38, 3] },
+        { id: 'pakhuis', naam: 'Kaaspakhuis', wat: 'Kaas rijpt', ik: '🏚', prijs: 4500, waarde: 3.5, bederf: 0, opslag: true, woord: 'Bouw', plek: [35, 3] },
+      ],
+      wagen: { naam: 'Melkwagen', ik: '🚛', prijs: 6500, waarde: 5, bederf: 0, plek: [32, 3], depot: [30, 3], cap: [6, 12, 24, 48, 96, 192, 384], snel: [3, 3.5, 4, 4.5, 5, 5.5, 6] } },
+    { id: 'graan', naam: 'Akker en molen', product: 'brood', ik: '🍞', nodig: 'Eerst een melker', open: function (s) { return s.ketens.zuivel.n[0] > 0; },
+      stappen: [
+        { id: 'maai', naam: 'Maaier', wat: 'Oogst het graan', ik: '🌾', prijs: 2500, waarde: 1.2, bederf: 0, bron: 0.6, plek: [26, -6] },
+        { id: 'molen', naam: 'Molenaar', wat: 'Graan wordt meel', ik: '⚙', prijs: 3500, waarde: 1.8, bederf: 0, plek: [37, -17] },
+        { id: 'bak', naam: 'Bakker', wat: 'Meel wordt brood', ik: '🍞', prijs: 5000, waarde: 3.5, bederf: 0.5, plek: [32, -12] },
+      ],
+      // brood is vers: ook in de kar bederft het een beetje. Haast!
+      wagen: { naam: 'Broodkar', ik: '🛒', prijs: 7000, waarde: 4.5, bederf: 0.5, plek: [32, -10], depot: [30, -10], cap: [8, 16, 32, 64, 128, 256, 512], snel: [3, 3.5, 4, 4.5, 5, 5.5, 6] } },
+  ];
+  // de klanten langs de weg: ze plaatsen bestellingen. weg = het punt op de weg waar de wagen stopt (vanaf het dorp gerekend)
+  var KLANTEN = [
+    { id: 'restaurant', naam: 'Het restaurant', ik: '🍽', wil: ['vis', 'kaas'], weg: [21, 8] },
+    { id: 'herberg', naam: 'De herberg', ik: '🍺', wil: ['brood', 'kaas', 'vis'], weg: [12, -10] },
+    { id: 'groothandel', naam: 'De groothandel', ik: '🏭', wil: ['vis', 'kaas', 'brood'], weg: [30, -44] },
+  ];
+  // DE STAD. Stavoren groeit als de inwoners krijgen wat ze willen: eerst alleen vis, later brood, dan kaas. Elk product heeft een wijk
+  // waar de wagen het brengt. Tevreden inwoners worden er meer, en meer inwoners betalen meer huur. Ontevreden = de stad groeit niet;
+  // er gaat nooit iemand weg.
+  var WIJKEN = [
+    { id: 'haven', naam: 'De havenbuurt', wil: 'vis', weg: [8, 4] },
+    { id: 'markt', naam: 'Het marktplein', wil: 'brood', weg: [12, 0] },
+    { id: 'kerk', naam: 'De kerkbuurt', wil: 'kaas', weg: [16, -4] },
+  ];
+  var STAD = { start: 30, max: 2000, eet: 0.004, voorraadMax: 300, groei: 0.0015, tevredenS: 30,
+    niveaus: [
+      { naam: 'Vissersdorp', wil: ['vis'], vanaf: 0, huur: 0.01 },
+      { naam: 'Marktstad', wil: ['vis', 'brood'], vanaf: 80, huur: 0.015 },
+      { naam: 'Handelsstad', wil: ['vis', 'brood', 'kaas'], vanaf: 200, huur: 0.02 },
+      { naam: 'Hanzestad', wil: ['vis', 'brood', 'kaas'], vanaf: 450, huur: 0.03 },
+    ] };
+  var WARM = { elkeS: 1500, vanaf: 900, duur: 200 }, MARKTDAG = { elkeS: 1200, vanaf: 800, duur: 150 };
+  var BESTEL = { tussenS: 40, naFout: 30, tijd: 90, fooi: 0.5, bonus: 1.5 };
   var EXTRA_WERK = ['eigen', 'schipper', 'dijkwerker', 'schatzoeker'];
   // 678/193: de beloonde reclame. De speler KIEST er zelf voor (een knop), en krijgt dan munten: vijftig, of twee minuten opbrengst van
   // zijn keten als dat meer is. Daarna even niet (speltijd, geen klok). De kern toont niets: hij beloont alleen als de pagina zegt dat
@@ -400,7 +461,7 @@
       munten: 0, ruim: { spiering: 0, baars: 0, snoekbaars: 0, paling: 0 }, niveau: { net: 0, ruim: 0, motor: 0, koelhuis: 0 }, wal: { hengels: 1, vissers: 0 }, boten: [], kas: 0,
       werk: { drager: 0, verkoper: 0, timmerman: 0, eigen: 0, schipper: 0, dijkwerker: 0, schatzoeker: 0, roker: 0, kraam: 0, sluis: 0, fuik: 0, buis: 0 }, markt: 0, rest: 0, gerookt: 0,
       wegBonus: 0, dubbelTot: 0, sage: { stap: 0, vanaf: 0 }, kraam: { toeristen: 0, klok: 0 }, sluis: { wacht: 0, klok: 0, schut: 0 }, helden: { kaart: { schipper: 0, sjouwer: 0, koopvrouw: 0 }, tot: { schipper: 0, sjouwer: 0, koopvrouw: 0 } }, handel: { schip: 0, reis: null, rest: 0 }, dag: { nr: -1, start: {}, klaar: false }, feestGehaald: null, seizoen: { n: 0, start: 0 },
-      werkKlok: { dijk: 0, schat: 0 }, reclame: { n: 0, vanaf: 0 },
+      werkKlok: { dijk: 0, schat: 0 }, reclame: { n: 0, vanaf: 0 }, ketens: nieuweKetens(), stad: nieuweStad(),
       kisten: {}, bressen: {}, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
@@ -508,6 +569,15 @@
     }
     uit.fuik = aanWater(MEER.x, MEER.y, 14, 1) || bij(MEER.x, MEER.y);
     uit.buis = aanWater(mx, my, 24, 3) || bij(mx, my);
+    // 678/209: de ketens, na alle andere vakjes (er verschuift niets). Precies op hun plek als die vrij is, anders er vlak naast.
+    var dp = dorpXY(w);
+    KETENS.forEach(function (d) {
+      d.stappen.concat([d.wagen]).forEach(function (sd, i) {
+        var px = dp.x + sd.plek[0], py = dp.y + sd.plek[1], q = vrij(px, py, 2) ? { x: px, y: py } : null;
+        if (q) bezet.push(q); else q = bij(px, py);
+        uit[d.id + '-' + (i < d.stappen.length ? sd.id : 'wagen')] = q;
+      });
+    });
     w.werkplek = uit; return uit;
   }
   function kostKade(s, k) {   // wat het kost om vakje k aan de kade te vullen (hengel erbij als die er nog niet is), of null
@@ -541,6 +611,15 @@
       var n = s.werk[k], open = i === 0 || s.werk[GEBIEDEN[i - 1]] > 0;
       uit.push({ id: k, soort: k, naam: WERK[k].naam, x: v[k].x, y: v[k].y, water: v[k].water || null, vakken: 1, bezet: n ? 1 : 0, prijs: n || !open ? null : WERK[k].prijs, dicht: !open, niveau: n, beter: n && WERK[k].prijzen[n - 1] !== undefined ? WERK[k].prijzen[n - 1] : null, perS: n ? WERK[k].perS[n - 1] : 0 });
     });
+    KETENS.forEach(function (d) {   // 678/209: elke stap van elke keten een vakje, in volgorde open
+      var st = s.ketens[d.id];
+      d.stappen.concat([d.wagen]).forEach(function (sd, i) {
+        var id = d.id + '-' + (i < d.stappen.length ? sd.id : 'wagen'), n = st.n[i], open = stapOpen(s, d, i), pz = stapPrijzen(sd.prijs);
+        uit.push({ id: id, soort: 'keten', keten: d.id, stap: i, wagen: i === d.stappen.length, naam: sd.naam, wat: sd.wat || 'Naar de klant', ik: sd.ik, woord: sd.woord || (i === d.stappen.length ? 'Koop wagen' : null),
+          x: v[id].x, y: v[id].y, vakken: 1, bezet: n ? 1 : 0, prijs: n || !open ? null : sd.prijs, dicht: !open, nodig: i === 0 ? d.nodig : 'Eerst: ' + d.stappen[i - 1].naam.toLowerCase(),
+          niveau: n, beter: n && pz[n - 1] !== undefined ? pz[n - 1] : null, perS: i < d.stappen.length ? stapPerS(d, i, n) : 0 });
+      });
+    });
     return uit;
   }
   function gebiedPerS(s) { var m = 0; GEBIEDEN.forEach(function (k) { if (s.werk[k]) m += WERK[k].perS[s.werk[k] - 1] * WERK[k].waarde; }); return m; }   // munten per seconde, zonder factor
@@ -555,12 +634,13 @@
     if (p.soort === 'kade') { var k = +id.slice(5); if (s.wal.hengels <= k) s.wal.hengels++; s.wal.vissers++; }
     else if (p.soort === 'handel') s.handel.schip = 1;
     else if (p.soort === 'boot') { var b = s.boten[p.boot]; if (b.personeel < b.hengels) b.personeel++; else { b.hengels++; b.personeel = b.hengels; } }
+    else if (p.soort === 'keten') { s.ketens[p.keten].n[p.stap] = 1; if (p.wagen) s.ketens[p.keten].bestKlok = s.tijd + 10; }
     else s.werk[id] = 1;
     s.munten -= p.prijs; controleer(w, s); return true;
   }
   function verbeter(w, s, id) {   // de drager of de verkoper een niveau sneller
     var p = werkplek(w, s, id); if (!p || p.beter === null || s.munten < p.beter) return false;
-    s.munten -= p.beter; s.werk[id]++; controleer(w, s); return true;
+    s.munten -= p.beter; if (p.soort === 'keten') s.ketens[p.keten].n[p.stap]++; else s.werk[id]++; controleer(w, s); return true;
   }
   // 678/198: wat een munt waard is: dubbel tijdens een uur na het filmpje, een tiende meer met de ring van het Vrouwtje terug
   function factor(s, metDubbel) { return (metDubbel && s.tijd < s.dubbelTot ? 2 : 1) * (sageKlaar(s) ? RING_BONUS : 1) * (feestIs(s, 'haring') ? 1.5 : 1) * seizoenFactor(s); }
@@ -568,6 +648,7 @@
     var v = vlootPerS(w, s), d = dragerPerS(s), k = verkoperPerS(s);
     var r = s.werk.roker ? WERK.roker.perS[s.werk.roker - 1] : 0, u = Math.min(v, d, k), m = (u + Math.min(u, r) * (WERK.roker.waarde - 1)) * factor(s, true);
     m += gebiedPerS(s) * factor(s, true);   // 678/204
+    m += ketenPerSExtra(s) * factor(s, true);   // 678/209
     return { vangen: v, brengen: d, verkopen: k, roken: r, gebied: gebiedPerS(s), perS: m, traagste: v <= 0 ? 'vangen' : d <= u ? 'drager' : k <= u ? 'verkoper' : 'vangen' };
   }
   function keten(w, s, dt, f) {
@@ -586,6 +667,7 @@
     if (s.werk.sluis && s.sluis.wacht >= 1) { s.sluis.schut += dt; while (s.sluis.schut >= SLUIS.wachterS && s.sluis.wacht >= 1) { s.sluis.schut -= SLUIS.wachterS; s.sluis.wacht--; s.rest += SLUIS.geld * (f || 1); } }
     else s.sluis.schut = 0;
     s.rest += gebiedPerS(s) * dt * (f || 1);   // 678/204: de Morra en Enkhuizen verkopen zelf
+    ketensTik(w, s, dt, f || 1);   // 678/209: de ketens en de stad
     if (!s.werk.verkoper) { g = Math.floor(s.rest); if (g > 0) { s.rest -= g; s.munten += g; s.tellers.verdiend += g; s.tellers.keten += g; } }
     if (s.werk.verkoper) {
       var kan = verkoperPerS(s) * dt;
@@ -594,6 +676,164 @@
       if (g > 0) { s.rest -= g; s.munten += g; s.tellers.verdiend += g; s.tellers.keten += g; }
     }
   }
+  // ---- 678/209: de ketens rekenen ----
+  function ketenDef(id) { for (var i = 0; i < KETENS.length; i++) if (KETENS[i].id === id) return KETENS[i]; return null; }
+  function nieuweKeten(d) { var n = d.stappen.length; return { n: new Array(n + 1).fill(0), b: new Array(n).fill(0), v: new Array(n).fill(1), w: { fase: 'thuis', t: 0, lading: 0, v: 1, naar: null, rit: 0 }, best: null, bestKlok: 0, nr: 0, op: 0, laat: 0, dozen: 0 }; }
+  function nieuweKetens() { var o = {}; KETENS.forEach(function (d) { o[d.id] = nieuweKeten(d); }); return o; }
+  function nieuweStad() { return { inwoners: STAD.start, niveau: 0, voorraad: { vis: 0, brood: 0, kaas: 0 }, tevreden: 0 }; }
+  function warmIs(s) { var t = s.tijd % WARM.elkeS; return s.tijd >= WARM.elkeS && t >= WARM.vanaf && t < WARM.vanaf + WARM.duur; }
+  function marktdagIs(s) { var t = s.tijd % MARKTDAG.elkeS; return t >= MARKTDAG.vanaf && t < MARKTDAG.vanaf + MARKTDAG.duur; }
+  function stapPerS(d, i, lvl) { if (!lvl) return 0; var sd = d.stappen[i], p = KETEN_PERS[lvl - 1] * (sd.bron || 1); return sd.opslag ? p * 4 : p; }
+  function rijMax(d, i, lvl) { return d.stappen[i].opslag ? OPSLAG_MAX[Math.max(0, lvl - 1)] : RIJ_MAX; }
+  function waardeVan(waarde, v) { return 1 + (waarde - 1) * Math.max(0, Math.min(1, v)); }   // bedorven = de gewone prijs, nooit minder
+  function stapOpen(s, d, i) { var st = s.ketens[d.id]; return i === 0 ? d.open(s) : st.n[i - 1] > 0; }
+  function stapPrijzen(p) { return KETEN_PRIJS.map(function (f) { return Math.round(p * f / 10) * 10; }); }
+  function dorpXY(w) { var af = poi(w, 'afslag'); return { x: af.x - 5, y: af.y - 4 }; }
+  // de wegpunten: klanten en wijken. Een punt dat niet op de weg ligt schuift naar de dichtste weg.
+  function opWeg(w, px, py) {
+    for (var r = 0; r <= 8; r++) for (var y = py - r; y <= py + r; y++) for (var x = px - r; x <= px + r; x++) {
+      if (Math.max(Math.abs(x - px), Math.abs(y - py)) !== r) continue; if (tegel(w, x + 0.5, y + 0.5) === T.WEG) return { x: x, y: y };
+    }
+    return { x: px, y: py };
+  }
+  function bestemmingen(w) {
+    if (w._best) return w._best;
+    var o = dorpXY(w), uit = {};
+    KLANTEN.forEach(function (k) { var p = opWeg(w, o.x + k.weg[0], o.y + k.weg[1]); uit[k.id] = { id: k.id, soort: 'klant', naam: k.naam, ik: k.ik, x: p.x, y: p.y }; });
+    WIJKEN.forEach(function (k) { var p = opWeg(w, o.x + k.weg[0], o.y + k.weg[1]); uit['wijk-' + k.id] = { id: 'wijk-' + k.id, soort: 'wijk', naam: k.naam, wil: k.wil, x: p.x, y: p.y }; });
+    KETENS.forEach(function (d) { var p = opWeg(w, o.x + d.wagen.depot[0], o.y + d.wagen.depot[1]); uit['depot-' + d.id] = { id: 'depot-' + d.id, soort: 'depot', x: p.x, y: p.y }; });
+    Object.defineProperty(w, '_best', { value: uit, enumerable: false }); return uit;
+  }
+  // het pad van de wagen over de weg (en de kade), van zijn depot naar een bestemming: een keer uitgerekend per wereld
+  function wagenPad(w, keten, naar) {
+    if (!w._paden) Object.defineProperty(w, '_paden', { value: {}, enumerable: false });
+    var sl = keten + '>' + naar; if (w._paden[sl]) return w._paden[sl];
+    var b = bestemmingen(w), a = b['depot-' + keten], z = b[naar], van = new Int32Array(B * H).fill(-1), rij = [a.y * B + a.x], eind = -1;
+    van[rij[0]] = rij[0];
+    for (var k = 0; k < rij.length; k++) {
+      var c = rij[k], cx = c % B, cy = (c - cx) / B; if (cx === z.x && cy === z.y) { eind = c; break; }
+      for (var d = 0; d < 4; d++) { var nx = cx + (d === 0) - (d === 1), ny = cy + (d === 2) - (d === 3), n = ny * B + nx;
+        if (nx < 0 || ny < 0 || nx >= B || ny >= H || van[n] >= 0) continue; var t = w.tegels[n]; if (t !== T.WEG && t !== T.KADE) continue; van[n] = c; rij.push(n); }
+    }
+    var pad = [];
+    if (eind < 0) pad = [{ x: a.x + 0.5, y: a.y + 0.5 }, { x: z.x + 0.5, y: z.y + 0.5 }];
+    else { for (var q = eind; q !== van[q]; q = van[q]) pad.push({ x: q % B + 0.5, y: Math.floor(q / B) + 0.5 }); pad.push({ x: a.x + 0.5, y: a.y + 0.5 }); pad.reverse(); }
+    w._paden[sl] = pad; return pad;
+  }
+  function padLengte(pad) { var l = 0; for (var i = 1; i < pad.length; i++) l += Math.hypot(pad[i].x - pad[i - 1].x, pad[i].y - pad[i - 1].y); return l; }
+  function ritS(w, s, d, naar) { var st = s.ketens[d.id], lvl = Math.max(1, st.n[d.stappen.length]); return padLengte(wagenPad(w, d.id, naar)) / d.wagen.snel[lvl - 1] * (s.stormTot !== null ? 1.6 : 1); }
+  function klantPlek(w, id) {   // het winkeltje naast het stoppunt: een tegel naast de weg die geen weg, water of huis is
+    var b = bestemmingen(w)[id], bestT = null;
+    [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]].some(function (q) { var t = tegel(w, b.x + q[0] + 0.5, b.y + q[1] + 0.5); if (LOOP[t] && t !== T.WEG && t !== T.KADE) { bestT = { x: b.x + q[0], y: b.y + q[1] }; return true; } return false; });
+    return bestT || { x: b.x, y: b.y };
+  }
+  function wijkVoor(product) { for (var i = 0; i < WIJKEN.length; i++) if (WIJKEN[i].wil === product) return 'wijk-' + WIJKEN[i].id; return 'wijk-haven'; }
+  function klantDef(id) { for (var i = 0; i < KLANTEN.length; i++) if (KLANTEN[i].id === id) return KLANTEN[i]; return null; }
+  // waar de wagen naartoe gaat: een open bestelling eerst, anders de wijk in de stad die dit product wil
+  function kiesDoel(s, d) { var st = s.ketens[d.id]; return st.best ? st.best.klant : wijkVoor(d.product); }
+  function bestelling(w, s, d) {   // een nieuwe bestelling, of de oude die verloopt
+    var st = s.ketens[d.id], n = d.stappen.length, lvl = st.n[n];
+    if (!lvl) { st.best = null; return; }
+    if (st.best && s.tijd > st.best.tot) {
+      if (!(st.w.naar === st.best.klant && st.w.fase !== 'thuis' && st.w.fase !== 'laden' && st.w.fase !== 'terug')) {   // een wagen die onderweg is mag hem nog halen
+        meld(s, klantDef(st.best.klant).naam + ' kon niet langer wachten. Volgende keer beter!', 'info'); st.laat++; st.best = null; st.bestKlok = s.tijd + BESTEL.naFout;
+      }
+    }
+    if (!st.best && s.tijd >= st.bestKlok) {
+      st.nr++; var kl = KLANTEN.filter(function (k) { return k.wil.indexOf(d.product) >= 0; }), kk = kl[Math.floor(hash(st.nr, d.id.length * 7, 3) * kl.length) % kl.length];
+      var aantal = Math.max(3, Math.round(d.wagen.cap[lvl - 1] * (0.5 + hash(st.nr, 11, d.id.length) * 0.8))) * (marktdagIs(s) ? 2 : 1);
+      st.best = { klant: kk.id, n: aantal, geleverd: 0, tot: Math.round(s.tijd + BESTEL.tijd + 2.5 * ritS(w, s, d, kk.id) + aantal / Math.max(0.1, stapPerS(d, n - 1, st.n[n - 1]))), nr: st.nr };
+      meld(s, kk.ik + ' ' + kk.naam + ' wil ' + aantal + ' ' + d.ik, 'nieuw');
+    }
+  }
+  function lever(w, s, d, f) {   // de wagen is bij zijn doel: betalen, en de stad krijgt zijn voorraad
+    var st = s.ketens[d.id], wg = st.w, m = wg.lading, pr = waardeVan(d.wagen.waarde, wg.v), geld = 0;
+    if (m <= 0) return;
+    if (st.best && wg.naar === st.best.klant) {
+      var a = Math.min(m, st.best.n - st.best.geleverd); geld += a * pr * BESTEL.bonus; m -= a; st.best.geleverd += a;
+      if (st.best.geleverd >= st.best.n) {
+        var fooi = Math.round(st.best.n * d.wagen.waarde * BESTEL.fooi * (marktdagIs(s) ? 2 : 1));
+        if (s.tijd <= st.best.tot) { geld += fooi; st.op++; meld(s, 'Op tijd bij ' + klantDef(st.best.klant).naam.toLowerCase() + '! Fooi +' + Math.round(fooi * f), 'opdracht'); }
+        else { st.laat++; meld(s, 'Te laat, maar ' + klantDef(st.best.klant).naam.toLowerCase() + ' betaalt gewoon.', 'info'); }
+        st.best = null; st.bestKlok = s.tijd + BESTEL.tussenS * (marktdagIs(s) ? 0.4 : 1);
+      }
+    }
+    if (m > 0 && wg.naar.indexOf('wijk-') === 0) { s.stad.voorraad[d.product] = Math.min(STAD.voorraadMax, s.stad.voorraad[d.product] + m); }
+    geld += m * pr; s.rest += geld * f; st.dozen += wg.lading; wg.lading = 0;
+  }
+  function wagenTik(w, s, d, dt, f) {
+    var st = s.ketens[d.id], wg = st.w, n = d.stappen.length, last = n - 1, lvl = st.n[n], veilig = 0;
+    while (dt > 1e-9 && veilig++ < 20) {
+      if (wg.fase === 'thuis') { if (st.b[last] < 1) return; wg.fase = 'laden'; wg.t = LAAD_S; wg.naar = kiesDoel(s, d); }
+      var h = Math.min(dt, wg.t); wg.t -= h; dt -= h;
+      if (d.wagen.bederf && wg.lading > 0) wg.v = Math.max(0, wg.v - d.wagen.bederf * (warmIs(s) ? 2 : 1) * h / BEDERF_S);
+      if (wg.t > 1e-9) return;
+      if (wg.fase === 'laden') { var m = Math.min(d.wagen.cap[lvl - 1], Math.floor(st.b[last])); if (m < 1) { wg.fase = 'thuis'; continue; }
+        st.b[last] -= m; wg.lading = m; wg.v = st.v[last]; wg.naar = kiesDoel(s, d); wg.rit = ritS(w, s, d, wg.naar); wg.fase = 'heen'; wg.t = wg.rit; }
+      else if (wg.fase === 'heen') { wg.fase = 'lossen'; wg.t = LOS_S; }
+      else if (wg.fase === 'lossen') { lever(w, s, d, f); wg.fase = 'terug'; wg.t = wg.rit; }
+      else { wg.fase = 'thuis'; wg.t = 0; wg.naar = null; }
+    }
+  }
+  function ketenTik(w, s, d, dt, f) {
+    var st = s.ketens[d.id], n = d.stappen.length, warm = warmIs(s) ? 2 : 1, i, sd;
+    if (st.n[n]) { bestelling(w, s, d); wagenTik(w, s, d, dt, f); }
+    for (i = n - 1; i >= 0; i--) {
+      if (!st.n[i]) continue; sd = d.stappen[i];
+      var bron = i === 0 ? (sd.bron ? 1e9 : s.markt) : st.b[i - 1], m = Math.max(0, Math.min(stapPerS(d, i, st.n[i]) * dt, rijMax(d, i, st.n[i]) - st.b[i], bron));
+      if (m <= 0) continue;
+      var vin = i === 0 ? 1 : st.v[i - 1];
+      if (i === 0) { if (!sd.bron) s.markt -= m; } else st.b[i - 1] -= m;
+      st.v[i] = (st.b[i] * st.v[i] + m * vin) / (st.b[i] + m); st.b[i] += m;
+    }
+    for (i = 0; i < n; i++) { sd = d.stappen[i]; if (sd.bederf && st.b[i] > 0) st.v[i] = Math.max(0, st.v[i] - sd.bederf * warm * dt / BEDERF_S); if (st.b[i] < 1e-6) { st.b[i] = 0; st.v[i] = 1; } }
+    if (!st.n[n]) {   // nog geen wagen: de laatste plek verkoopt aan de deur
+      var last = -1; for (i = 0; i < n; i++) if (st.n[i]) last = i;
+      if (last >= 0) { var e = Math.min(st.b[last], stapPerS(d, last, st.n[last]) * dt); st.b[last] -= e; s.rest += e * waardeVan(d.stappen[last].waarde, st.v[last]) * f; }
+    }
+  }
+  function stadTik(s, dt, f) {
+    var sd = s.stad, nv = STAD.niveaus[sd.niveau], som = 0;
+    nv.wil.forEach(function (p) { var nodig = sd.inwoners * STAD.eet * dt, a = Math.min(sd.voorraad[p], nodig); sd.voorraad[p] -= a; som += nodig > 0 ? a / nodig : 1; });
+    sd.tevreden += (som / nv.wil.length - sd.tevreden) * Math.min(1, dt / STAD.tevredenS);
+    s.rest += sd.inwoners * nv.huur * sd.tevreden * dt * f;
+    if (sd.tevreden > 0.75 && sd.inwoners < STAD.max) sd.inwoners = Math.min(STAD.max, sd.inwoners + sd.inwoners * STAD.groei * dt);
+    var volgend = STAD.niveaus[sd.niveau + 1];
+    if (volgend && sd.inwoners >= volgend.vanaf) {
+      sd.niveau++; var nieuw = volgend.wil.filter(function (p) { return nv.wil.indexOf(p) < 0; });
+      meld(s, 'Stavoren groeit: nu een ' + volgend.naam.toLowerCase() + '!' + (nieuw.length ? ' De inwoners willen ook ' + nieuw.join(' en ') + '.' : ''), 'opdracht');
+    }
+  }
+  function ketensTik(w, s, dt, f) {
+    var warmVoor = warmIs(s), marktVoor = marktdagIs(s), actief = KETENS.some(function (d) { return s.ketens[d.id].n[0] > 0; });
+    while (dt > 1e-9) { var h = Math.min(1, dt); dt -= h; KETENS.forEach(function (d) { ketenTik(w, s, d, h, f); }); stadTik(s, h, f); }
+    if (actief && !warmVoor && warmIs(s)) meld(s, '☀ Een warme dag: wat niet koel ligt bederft twee keer zo snel.', 'storm');
+    if (actief && !marktVoor && marktdagIs(s)) meld(s, '🎪 Marktdag! Grote bestellingen, dubbele fooi.', 'nieuw');
+  }
+  function ketenPerSExtra(s) {   // wat de ketens en de stad ongeveer per seconde opleveren (voor de beloning van een filmpje)
+    var m = 0;
+    KETENS.forEach(function (d) { var st = s.ketens[d.id], n = d.stappen.length, u = 1e9, laatst = -1;
+      for (var i = 0; i < n; i++) if (st.n[i]) { u = Math.min(u, stapPerS(d, i, st.n[i])); laatst = i; }
+      if (laatst >= 0) m += u * ((st.n[n] ? d.wagen.waarde : d.stappen[laatst].waarde) - (d.stappen[0].bron ? 0 : 1)); });
+    return m + s.stad.inwoners * STAD.niveaus[s.stad.niveau].huur * s.stad.tevreden;
+  }
+  // waar wagen k nu is (alleen voor het oog), langs zijn pad
+  function wagenPositie(w, s, id) {
+    var d = ketenDef(id), st = s.ketens[id], wg = st.w, b = bestemmingen(w), dep = b['depot-' + id];
+    if (!st.n[d.stappen.length]) return null;
+    if (wg.fase === 'thuis' || wg.fase === 'laden' || !wg.naar) return { x: dep.x + 0.5, y: dep.y + 0.5, richting: 0, lading: wg.fase === 'laden' ? 1 - wg.t / LAAD_S : 0, fase: wg.fase, naar: wg.naar };
+    var pad = wagenPad(w, id, wg.naar), L = padLengte(pad), g;
+    if (wg.fase === 'lossen') g = 1; else if (wg.fase === 'heen') g = 1 - wg.t / Math.max(0.01, wg.rit); else g = wg.t / Math.max(0.01, wg.rit);
+    var doel = g * L, i = 1;
+    for (; i < pad.length; i++) { var l = Math.hypot(pad[i].x - pad[i - 1].x, pad[i].y - pad[i - 1].y); if (doel <= l || i === pad.length - 1) break; doel -= l; }
+    var p = pad[Math.max(0, i - 1)], q = pad[Math.min(pad.length - 1, i)], ll = Math.max(0.001, Math.hypot(q.x - p.x, q.y - p.y)), a = Math.min(1, doel / ll), r = Math.atan2(q.y - p.y, q.x - p.x);
+    return { x: p.x + (q.x - p.x) * a, y: p.y + (q.y - p.y) * a, richting: wg.fase === 'terug' ? r + Math.PI : r, lading: wg.fase === 'terug' ? 0 : wg.lading, fase: wg.fase, naar: wg.naar };
+  }
+  function ketenStand(s, id) {   // voor de pagina en de wolkjes: per stap wat er wacht en hoe vers het is
+    var d = ketenDef(id), st = s.ketens[id];
+    return { keten: d, n: st.n.slice(), b: st.b.slice(), v: st.v.slice(), wagen: Object.assign({}, st.w), best: st.best ? Object.assign({}, st.best, { over: Math.max(0, st.best.tot - s.tijd) }) : null, op: st.op, laat: st.laat };
+  }
+  function stadStand(s) { var sd = s.stad, nv = STAD.niveaus[sd.niveau]; return { naam: nv.naam, niveau: sd.niveau, inwoners: Math.floor(sd.inwoners), tevreden: sd.tevreden, wil: nv.wil.slice(), voorraad: Object.assign({}, sd.voorraad), volgende: STAD.niveaus[sd.niveau + 1] || null }; }
   // ---- 678/201: bijzondere arbeiders uit de schatkisten. Een kaart zet je zelf in; tien minuten werkt hij twee keer zo hard. ----
   var HELDEN = [
     { id: 'schipper', naam: 'Oude schipper', icoon: '🧓', wat: 'Boten x2' },
@@ -635,7 +875,7 @@
     var st = SAGE[s.sage.stap].id; if (st !== 'beeld' && st !== 'terug') return false;
     sageVerder(w, s); return true;
   }
-  function plaatsWoord(soort) { return soort === 'handel' ? 'Koop schip' : soort === 'buis' ? 'Koop buis' : soort === 'sluis' ? 'Zet wachter' : 'Zet arbeider'; }
+  function plaatsWoord(soort, p) { if (p && p.woord) return p.woord; return soort === 'handel' ? 'Koop schip' : soort === 'buis' ? 'Koop buis' : soort === 'sluis' ? 'Zet wachter' : 'Zet arbeider'; }
   // ---- 678/200: zelf schutten ----
   function schut(w, s) {
     var n = Math.floor(s.sluis.wacht); if (n < 1) return 0;
@@ -698,7 +938,7 @@
     s.munten = 0; s.wal = { hengels: 1, vissers: 0 }; s.boten = []; s.kas = 0; s.markt = 0; s.gerookt = 0; s.rest = 0;
     Object.keys(s.werk).forEach(function (k) { s.werk[k] = 0; }); Object.keys(s.niveau).forEach(function (k) { s.niveau[k] = 0; });
     var over = inRuim(s) - ruimMax(w, s); if (over > 0) VISSOORTEN.forEach(function (k) { var a = Math.min(over, s.ruim[k]); s.ruim[k] -= a; over -= a; });
-    s.handel = { schip: 0, reis: null, rest: 0 }; s.kraam = { toeristen: 0, klok: 0 }; s.sluis = { wacht: 0, klok: 0, schut: 0 }; s.werkKlok = { dijk: 0, schat: 0 };
+    s.handel = { schip: 0, reis: null, rest: 0 }; s.kraam = { toeristen: 0, klok: 0 }; s.sluis = { wacht: 0, klok: 0, schut: 0 }; s.werkKlok = { dijk: 0, schat: 0 }; s.ketens = nieuweKetens();   // 678/209: de stad blijft staan
     meld(s, 'Seizoen ' + (s.seizoen.n + 1) + '! Alles x' + String(seizoenFactor(s)).replace('.', ','), 'opdracht'); return true;
   }
   // ---- 678/198: de filmpjes voor wie terugkomt en voor een dubbel uur ----
@@ -734,12 +974,18 @@
   // 678/193 (eigenaar: "alle taken en plekken moet je op de plek zelf kunnen aantikken, dan komt er een pop-up op het punt omhoog met
   // opties"). De kern zegt WAT je kunt aantikken en WELKE opties daar horen; je hoeft er niet te staan.
   var TIK_POIS = ['havenmeester', 'afslag', 'werf'];
+  var PRODUCT_IK = { vis: '🐟', brood: '🍞', kaas: '🧀' };
+  function tijdTekst(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }
   function doelen(w, s) {
     var uit = werkplekken(w, s).map(function (p) { return { id: p.id, soort: 'werkplek', naam: p.naam, x: p.x + 0.5, y: p.y + 0.5 }; });
     w.pois.forEach(function (q) { uit.push({ id: 'poi-' + q.id, soort: 'poi', naam: q.naam, x: q.x + 0.5, y: q.y + 0.5 }); });   // 678/195: elke plek, niet alleen de drie van 193
     // 678/194: ook een lek in de dijk en een kist die je al zag tik je aan: daar zet je de dijkwerker of de schatzoeker aan het werk
     w.bressen.forEach(function (b) { if (s.bressen[b.id]) uit.push({ id: 'bres-' + b.id, soort: 'klus', werk: 'dijkwerker', naam: 'Lek in de dijk', x: b.x + 0.5, y: b.y + 0.5 }); });
     w.kisten.forEach(function (k) { if (!k.ring && !s.kisten[k.id] && s.gezien[k.y * B + k.x]) uit.push({ id: 'kist-' + k.id, soort: 'klus', werk: 'schatzoeker', naam: 'Schatkist', x: k.x + 0.5, y: k.y + 0.5 }); });
+    // 678/209: de stad (op het marktplein) en de klanten langs de weg
+    var bs = bestemmingen(w), mk = bs['wijk-markt'];
+    uit.push({ id: 'stad', soort: 'stad', naam: 'Stavoren', x: mk.x + 0.5, y: mk.y + 0.5 });
+    KLANTEN.forEach(function (k) { var q = klantPlek(w, k.id); uit.push({ id: 'klant-' + k.id, soort: 'klant', klantId: k.id, naam: k.naam, x: q.x + 0.5, y: q.y + 0.5 }); });
     return uit;
   }
   function doel(w, s, id) { var l = doelen(w, s); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
@@ -754,11 +1000,22 @@
     function haal() { if (ligt >= 1) uit.push({ k: 'haal', ik: '💰', label: 'Haal op · ' + ligt, uit: false }); }
     if (d.soort === 'werkplek') {
       var p = werkplek(w, s, id);
-      if (p.prijs !== null) { uit.push({ k: 'plaats', ik: p.soort === 'handel' || p.soort === 'buis' ? '⛵' : '🧑', label: plaatsWoord(p.soort) + ' · ' + p.prijs, uit: s.munten < p.prijs }); krap = krap || s.munten < p.prijs; }
+      if (p.prijs !== null) { uit.push({ k: 'plaats', ik: p.soort === 'handel' || p.soort === 'buis' ? '⛵' : '🧑', label: plaatsWoord(p.soort, p) + ' · ' + p.prijs, uit: s.munten < p.prijs }); krap = krap || s.munten < p.prijs; }
       if (p.beter !== null) { uit.push({ k: 'beter', ik: '⬆', label: 'Sneller · ' + p.beter, uit: s.munten < p.beter }); krap = krap || s.munten < p.beter; }
       if (['kade', 'boot', 'drager', 'verkoper', 'eigen', 'schipper', 'roker'].indexOf(p.soort) >= 0) haal();
       if (p.soort === 'sluis' && Math.floor(s.sluis.wacht) >= 1 && !s.werk.sluis) uit.unshift({ k: 'schut', ik: '⛵', label: 'Schut · +' + Math.round(Math.floor(s.sluis.wacht) * SLUIS.geld * factor(s, true)), uit: false });   // 678/200
-      if (p.dicht) uit.push({ k: 'klaar', ik: '🔒', label: 'Eerst de Morra', uit: true });   // 678/204
+      if (p.dicht) uit.push({ k: 'klaar', ik: '🔒', label: p.soort === 'keten' ? p.nodig : 'Eerst de Morra', uit: true });   // 678/204
+      if (p.soort === 'keten' && p.bezet) {   // 678/209: wat er wacht, hoe vers het is, en waar de wagen is
+        var kd = ketenDef(p.keten), ks = s.ketens[p.keten];
+        if (!p.wagen) {
+          uit.push({ k: 'klaar', ik: '⏳', label: 'Wacht · ' + Math.floor(ks.b[p.stap]), uit: true });
+          if (kd.stappen[p.stap].bederf) uit.push({ k: 'klaar', ik: ks.v[p.stap] > 0.6 ? '🟢' : ks.v[p.stap] > 0.3 ? '🟡' : '🟤', label: 'Vers · ' + Math.round(ks.v[p.stap] * 100) + '%', uit: true });
+          else if (kd.stappen[p.stap].koud) uit.push({ k: 'klaar', ik: '❄', label: 'Koud', uit: true });
+        } else {
+          uit.push({ k: 'klaar', ik: kd.wagen.ik, label: { thuis: 'Wacht op lading', laden: 'Laden', heen: 'Onderweg', lossen: 'Lossen', terug: 'Terug' }[ks.w.fase], uit: true });
+          if (ks.best) { var kb = klantDef(ks.best.klant); uit.push({ k: 'klaar', ik: kb.ik, label: (ks.best.n - ks.best.geleverd) + ' ' + kd.ik + ' · ' + tijdTekst(ks.best.tot - s.tijd), uit: true }); }
+        }
+      }
       if (p.soort === 'boot') { var bm = METHODEN[methodeVan(s.boten[p.boot])]; uit.push({ k: 'methode', ik: bm.ik, label: 'Vismanier · ' + bm.naam, uit: false }); }   // 678/205
       if (p.soort === 'kraam' && s.werk.kraam) uit.push({ k: 'klaar', ik: '🧳', label: 'Toeristen · ' + Math.floor(s.kraam.toeristen), uit: true });
       if (p.soort === 'handel' && s.handel.schip) {   // 678/199
@@ -781,6 +1038,14 @@
       if (!uit.some(function (x) { return !x.uit; })) uit.push({ k: 'klaar', ik: '✓', label: 'Niets te halen', uit: true });
     } else if (id === 'poi-afslag') {
       uit.push({ k: 'verkoop', ik: '🐟', label: 'Verkoop · ' + ruimWaarde(s), uit: inRuim(s) < 1 }); haal();
+    } else if (d.soort === 'stad') {   // 678/209: hoe het met de stad gaat
+      var sd = stadStand(s);
+      uit.push({ k: 'klaar', ik: '🏘', label: sd.naam + ' · ' + sd.inwoners, uit: true });
+      uit.push({ k: 'klaar', ik: sd.tevreden > 0.75 ? '😊' : sd.tevreden > 0.3 ? '😐' : '😟', label: 'Tevreden · ' + Math.round(sd.tevreden * 100) + '%', uit: true });
+      uit.push({ k: 'klaar', ik: '📦', label: sd.wil.map(function (pr) { return PRODUCT_IK[pr] + Math.floor(sd.voorraad[pr]); }).join(' '), uit: true });
+    } else if (d.soort === 'klant') {
+      var kn = []; KETENS.forEach(function (kd2) { var b2 = s.ketens[kd2.id].best; if (b2 && b2.klant === d.klantId) kn.push({ k: 'klaar', ik: kd2.ik, label: (b2.n - b2.geleverd) + ' · ' + tijdTekst(b2.tot - s.tijd), uit: true }); });
+      uit = uit.concat(kn.length ? kn : [{ k: 'klaar', ik: '💤', label: 'Geen bestelling', uit: true }]);
     } else if (id === 'poi-werf') {
       uit.push({ k: 'werf', ik: '🔨', label: 'Open de werf', uit: false });
       var sv = seizoenVoortgang(s);   // 678/203
@@ -879,7 +1144,7 @@
     // 678/191: sta je bij een vakje, dan zet de gele knop er een arbeider in (of maakt hem sneller)
     var wp = werkplekken(w, s), wb = null, wd = 1.05;
     for (i = 0; i < wp.length; i++) { if (wp[i].prijs === null && wp[i].beter === null) continue; var ad = afstand2(wp[i], p.x, p.y); if (ad < wd) { wd = ad; wb = wp[i]; } }
-    if (wb && wb.prijs !== null) return { soort: 'werkplek', label: plaatsWoord(wb.soort) + ' · ' + wb.prijs, plek: wb.id, uit: s.munten < wb.prijs, tekst: 'Nog ' + (wb.prijs - Math.floor(s.munten)) + ' munten sparen.' };
+    if (wb && wb.prijs !== null) return { soort: 'werkplek', label: plaatsWoord(wb.soort, wb) + ' · ' + wb.prijs, plek: wb.id, uit: s.munten < wb.prijs, tekst: 'Nog ' + (wb.prijs - Math.floor(s.munten)) + ' munten sparen.' };
     if (wb) return { soort: 'werkbeter', label: 'Sneller · ' + wb.beter, plek: wb.id, uit: s.munten < wb.beter, tekst: 'Nog ' + (wb.beter - Math.floor(s.munten)) + ' munten sparen.' };
     for (i = 0; i < w.pois.length; i++) { var q = w.pois[i]; if (afstand2(q, p.x, p.y) < 1.6) return { soort: 'poi', label: POI_LABEL[q.id] || q.naam, poi: q.id }; }
     d = Math.sqrt((s.boot.x - p.x) * (s.boot.x - p.x) + (s.boot.y - p.y) * (s.boot.y - p.y));
@@ -1145,7 +1410,7 @@
   function bewaarbaar(w, s) {
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
       munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen,
-      gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden,
+      gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, stad: s.stad,
       opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
   }
@@ -1185,6 +1450,26 @@
     }
     if (typeof o.feestGehaald === 'number' && isFinite(o.feestGehaald)) s.feestGehaald = Math.floor(o.feestGehaald);
     if (o.helden && typeof o.helden === 'object') HELDEN.forEach(function (h) { s.helden.kaart[h.id] = Math.floor(getal(o.helden.kaart && o.helden.kaart[h.id], 0, HELD_MAX, 0)); s.helden.tot[h.id] = getal(o.helden.tot && o.helden.tot[h.id], 0, s.tijd + HELD_S, 0); });
+    if (o.ketens && typeof o.ketens === 'object') KETENS.forEach(function (d) {   // 678/209: alles nagekeken, de stappen alleen op volgorde
+      var k = o.ketens[d.id], st = s.ketens[d.id], n = d.stappen.length; if (!k || typeof k !== 'object') return;
+      for (var i = 0; i <= n; i++) { var lv = Math.floor(getal(k.n && k.n[i], 0, KETEN_PERS.length, 0)); if (i > 0 && !st.n[i - 1]) lv = 0; st.n[i] = lv; }
+      for (i = 0; i < n; i++) { st.b[i] = getal(k.b && k.b[i], 0, rijMax(d, i, st.n[i] || 1), 0); st.v[i] = getal(k.v && k.v[i], 0, 1, 1); }
+      var kw = k.w || {};
+      if (st.n[n] && ['thuis', 'laden', 'heen', 'lossen', 'terug'].indexOf(kw.fase) >= 0 && (kw.naar === null || bestemmingen(w)[kw.naar])) {
+        st.w = { fase: kw.fase, t: getal(kw.t, 0, 1e4, 0), lading: Math.floor(getal(kw.lading, 0, d.wagen.cap[st.n[n] - 1], 0)), v: getal(kw.v, 0, 1, 1), naar: kw.naar || null, rit: getal(kw.rit, 0, 1e4, 0) };
+        if (st.w.fase !== 'thuis' && !st.w.naar) st.w = nieuweKeten(d).w;
+      }
+      var kb = k.best;
+      if (st.n[n] && kb && typeof kb === 'object' && klantDef(kb.klant) && klantDef(kb.klant).wil.indexOf(d.product) >= 0)
+        st.best = { klant: kb.klant, n: Math.floor(getal(kb.n, 1, 1e5, 1)), geleverd: Math.floor(getal(kb.geleverd, 0, 1e5, 0)), tot: getal(kb.tot, 0, s.tijd + 1e4, s.tijd), nr: Math.floor(getal(kb.nr, 0, 1e9, 0)) };
+      st.bestKlok = getal(k.bestKlok, 0, s.tijd + 1e4, 0); st.nr = Math.floor(getal(k.nr, 0, 1e9, 0));
+      ['op', 'laat', 'dozen'].forEach(function (x) { st[x] = Math.floor(getal(k[x], 0, 1e12, 0)); });
+    });
+    if (o.stad && typeof o.stad === 'object') {
+      s.stad.inwoners = getal(o.stad.inwoners, STAD.start, STAD.max, STAD.start); s.stad.tevreden = getal(o.stad.tevreden, 0, 1, 0);
+      s.stad.niveau = 0; while (STAD.niveaus[s.stad.niveau + 1] && s.stad.inwoners >= STAD.niveaus[s.stad.niveau + 1].vanaf) s.stad.niveau++;
+      Object.keys(s.stad.voorraad).forEach(function (p) { s.stad.voorraad[p] = getal(o.stad.voorraad && o.stad.voorraad[p], 0, STAD.voorraadMax, 0); });
+    }
     if (o.sage && typeof o.sage === 'object') { s.sage.stap = Math.floor(getal(o.sage.stap, 0, SAGE.length, 0)); s.sage.vanaf = Math.floor(getal(o.sage.vanaf, 0, 1e12, 0)); }
     if (o.kisten && typeof o.kisten === 'object') w.kisten.forEach(function (k) { var v = o.kisten[k.id]; if (typeof v === 'number' && v >= 1) s.kisten[k.id] = Math.min(3, Math.floor(v)); });
     if (o.bressen && typeof o.bressen === 'object') w.bressen.forEach(function (b) { var v = o.bressen[b.id]; if (typeof v === 'number') s.bressen[b.id] = v; });
@@ -1227,6 +1512,8 @@
     sage: sage, sageKlaar: sageKlaar, ringvisNa: ringvisNa, factor: factor,
     PONT: PONT, SLUIS: SLUIS, schut: schut,
     HANDEL: HANDEL, handelStand: handelStand, stuurSchip: stuurSchip, haalLading: haalLading, DAGKLUSSEN: DAGKLUSSEN, DAG_BELONING: DAG_BELONING, dagBegin: dagBegin, dagKlus: dagKlus, dagHaal: dagHaal,
+    KETENS: KETENS, KLANTEN: KLANTEN, WIJKEN: WIJKEN, STAD: STAD, WARM: WARM, MARKTDAG: MARKTDAG, BESTEL: BESTEL, BEDERF_S: BEDERF_S, PRODUCT_IK: PRODUCT_IK,
+    ketenStand: ketenStand, stadStand: stadStand, wagenPositie: wagenPositie, wagenPad: wagenPad, bestemmingen: bestemmingen, klantPlek: klantPlek, warmIs: warmIs, marktdagIs: marktdagIs, waardeVan: waardeVan, stapPerS: stapPerS, ritS: ritS, tijdTekst: tijdTekst,
     wegGeweest: wegGeweest, kotterPositie: kotterPositie, openBressen: openBressen, bewaarbaar: bewaarbaar, laad: laad, poi: poi, kist: kist,
   };
 });
