@@ -34,6 +34,9 @@ de klant. Op de proefplek.
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
 
+**00:18 -- de waakhond-wijziging (678/210) staat nu ook voor ARTEMIS klaar op de proefplek.** ARTEMIS haalt hem zelf binnen. Het rek
+bevestigde de oorzaak nog een keer: 22:09 weg, 22:10 de zelfstandigheidsproef. Vanaf nu staat er dan "bewust gestopt".
+
 Niets op de server of op de eigen site: dat wacht op "uitrollen".
 
 ## Nieuw, 4 december (avond): wat het rek als eerste keus voor de AI-gids scheelt (678/208)
