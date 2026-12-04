@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 05:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 05:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 04-12-2026 05:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 03-12 18:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.64 tok/s (middelste van 3, spreiding 0.06) | eerste woord 87.1 s, met cache 0.5 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 18.19; klok grote kern 
 - 04-12 00:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.23 tok/s (middelste van 3, spreiding 0.70) | eerste woord 87.1 s, met cache 0.4 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 14.89; klok grote kern 
-- opwarmen: 04-12 05:01 | 397 tokens gelezen in 16.9 s (bewaard in 0.1 s)
 - opwarmen: 04-12 05:07 | 1 tokens gelezen in 0.2 s
+- opwarmen: 04-12 05:14 | 397 tokens gelezen in 16.0 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 04-12-2026 05:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:22:26 Controle: de stand zegt fout, maar er antwoordt een oude server; de rol wordt opnieuw opgezet.
 
 ## Laatste regels over de rollen
-- 04:33:48 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 04:43:23 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 04:45:58 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 04:55:29 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 04:58:02 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 05:10:20 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 04-12 04:23, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -73,10 +73,10 @@ Gemaakt 04-12-2026 05:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek vullen: 24 onderwerpen gezocht, 15 voorstellen (15 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 5 zonder zin van het model
 - bibliotheek, zoeken (04-12 03:11): zoeken lukt
 - verhalen keuren: 8 wachten, 0 nagekeken (0 vragen, 0 eens met de vaste regel); alleen advies, niets gaat vanzelf live
-  - 8 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
+  - 7 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 04-12 05:01
+- stand gemeten: 04-12 05:14
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
@@ -84,7 +84,7 @@ Gemaakt 04-12-2026 05:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 05:04
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 05:13
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 03:21:17 | de overname-ronde duurde 131 s (een telefoon antwoordt traag op adb).
 - 04-12 03:27:35 | brein was 324 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
@@ -98,4 +98,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 05:04:41 Koppelen via de kabel: <toestel> kreeg het onderwerp van Veronica.
+- laatste regel in het logboek: 05:14:32 Keuren: het rek schreef een proefversie van verhaal w001; het brein een telefoont hem de volgende rondes.
