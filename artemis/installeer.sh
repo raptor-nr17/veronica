@@ -9845,8 +9845,18 @@ brein_start_jarvis() {   # $1 serie, $2 keus (repo naam sha groot [ctx]), $3 ctx
   local repo bestand sha groot; read -r repo bestand sha groot _ <<<"$keus"
   rol="${BREIN_ROLNAAM:-brein}"; dr="$BREIN_DRADEN"; case "$dr" in ''|*[!0-9]*) dr=4 ;; esac; [ "$dr" -gt 4 ] && dr=4; [ "$dr" -lt 1 ] && dr=1
   # 678/162: kwam de rol in JARVIS hier kort geleden niet op gang, dan eerst de oude weg (adb) -- liever een rol die werkt dan een die wacht
-  local mis; mis="$(head -1 "$REK_MAP/rol-jarvis-mis" 2>/dev/null | tr -cd '0-9')"
-  if [ -n "$mis" ] && [ $(( $(date +%s) - mis )) -lt "${ROL_JARVIS_MIS_S:-21600}" ]; then zeg "  de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb)."; rol_weg_zet "adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)"; return 1; fi
+  # 678/190 (nacht van 4 dec: het brein 2 uur 45 weg): na zes uur ging ELKE herstart weer via JARVIS, zette de werkende server van de oude weg
+  # uit en wachtte twintig minuten op een rol die daar nog nooit op gang kwam. Nu: twee keer mislukt met dezelfde JARVIS = niet meer
+  # proberen tot er een NIEUWERE JARVIS op die telefoon staat (alleen die kan het verhelpen). Een merkteken van voor deze regel telt als twee.
+  local mis="" mn="" mc="" cn=""; [ -s "$REK_MAP/rol-jarvis-mis" ] && read -r mis mn mc _ <"$REK_MAP/rol-jarvis-mis"
+  mis="$(printf '%s' "${mis:-}" | tr -cd '0-9')"; mn="$(printf '%s' "${mn:-}" | tr -cd '0-9')"; mc="$(printf '%s' "${mc:-}" | tr -cd '0-9')"
+  if [ -n "$mis" ]; then
+    cn="$(jarvis_apk_code "$s" 2>/dev/null | tr -cd '0-9')"
+    [ -n "$mn" ] || { mn=2; mc="$cn"; printf '%s %s %s\n' "$mis" "$mn" "$mc" >"$REK_MAP/rol-jarvis-mis"; }
+    if [ -n "$mc" ] && [ -n "$cn" ] && [ "$cn" -gt "$mc" ]; then rm -f "$REK_MAP/rol-jarvis-mis"   # een nieuwere JARVIS: een nieuwe kans
+    elif [ "$mn" -ge "${ROL_JARVIS_MIS_MAX:-2}" ]; then zeg "  de rol in JARVIS kwam hier al $mn keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat."; rol_weg_zet "adb: de rol in JARVIS kwam hier al $mn keer niet op gang (pas opnieuw met een nieuwere JARVIS)"; return 1
+    elif [ $(( $(date +%s) - mis )) -lt "${ROL_JARVIS_MIS_S:-21600}" ]; then zeg "  de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb)."; rol_weg_zet "adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)"; return 1; fi
+  fi
   [ -n "$(rol_tok)" ] || { zeg "  ARTEMIS kent de rij-code nog niet; de oude weg (adb)."; rol_weg_zet "adb: ARTEMIS kent de rij-code nog niet"; return 1; }
   ts="$(rol_ts_adres "$s")"; [ -n "$ts" ] || { zeg "  geen Tailscale-adres op deze telefoon; de oude weg (adb). Zet Tailscale aan op de telefoon (Altijd-aan VPN)."; rol_weg_zet "adb: geen Tailscale-adres op de telefoon"; return 1; }
   # 678/162: staat het model al op de telefoon (in de map van de oude weg), dan neemt JARVIS het daar over in plaats van 2,5 GB opnieuw te
@@ -9856,6 +9866,7 @@ brein_start_jarvis() {   # $1 serie, $2 keus (repo naam sha groot [ctx]), $3 ctx
     "$ADB" -s "$s" shell "chmod 0755 $BREIN_MAP_TEL; chmod 0644 $BREIN_MAP_TEL/$bestand" >/dev/null 2>&1 || true
     lok=",\"lokaal\":\"$BREIN_MAP_TEL/$bestand\""
   fi
+  if [ -n "$lok" ]; then : >"$REK_MAP/brein-jarvis-lokaal"; else rm -f "$REK_MAP/brein-jarvis-lokaal"; fi   # 678/190: zonder download is het geduld korter
   body="$(printf '{"soort":"rol","van":"veronica","rol":{"rol":"%s","repo":"%s","bestand":"%s","sha":"%s","bytes":%s,"ctx":%s,"draden":%s%s}}' "$rol" "$repo" "$bestand" "$sha" "$groot" "$ctx" "$dr" "$lok")"
   rol_roep "$ts" "$body" "$s" || { zeg "  JARVIS nam de rol niet aan; de oude weg (adb)."; rol_weg_zet "adb: JARVIS nam de rol niet aan (niet bereikbaar, of de dagelijkse telefoon)"; return 1; }
   rol_weg_zet "JARVIS: de rol draait in JARVIS zelf (blijvend, over Tailscale)"
@@ -9873,22 +9884,41 @@ brein_start_jarvis() {   # $1 serie, $2 keus (repo naam sha groot [ctx]), $3 ctx
   else brein_stand laadt "${BREIN_HET:-Het brein} is aan JARVIS op $naam gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren)." "$s" "$bestand"; fi
   return 0
 }
+brein_jarvis_rol_weg() {   # 678/190: $1 serie -- deze rol gaat hier de oude weg: een rol die JARVIS op deze telefoon nog vasthoudt eruit
+  # (anders laadt JARVIS zijn model NAAST de llama-server van de oude weg: twee modellen in het geheugen, en dan valt er een om).
+  # Niet als een ANDERE rol op deze telefoon wel in JARVIS draait (die hoort daar).
+  local s="$1" ts r m; is_f8 "$s" && return 0
+  [ -n "$(rol_tok)" ] || return 0
+  ts="$(rol_ts_adres "$s" 2>/dev/null)"
+  if [ -n "$ts" ] && command -v ov_map >/dev/null 2>&1; then
+    for r in brein controle verdeler; do
+      [ "$r" = "${BREIN_ROLNAAM:-brein}" ] && continue
+      m="$(ov_map "$r" 2>/dev/null)"; [ -n "$m" ] && [ "$(head -1 "$m/brein-jarvis" 2>/dev/null | tr -d '\r\n ')" = "$ts" ] && return 0
+    done
+  fi
+  rol_roep "$ts" '{"soort":"rol","van":"veronica","rol":null}' "$s" >/dev/null 2>&1 || true
+}
 brein_waak_jarvis() {   # de waakhond als JARVIS de rol draagt: alleen de brug, en de rol opnieuw doorgeven als hij lang zwijgt -- geen adb
   rol_brug_zorg
   local h; h="$(curl -fsS -m 8 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null)"
   # gezond EN de goede rol (een telefoon die net een andere rol waarnam kan nog die andere rol dragen: dan opnieuw doorgeven)
-  if printf '%s' "$h" | grep -q '"ok"' && printf '%s' "$h" | grep -q "\"rol\":\"${BREIN_ROLNAAM:-brein}\""; then rm -f "$REK_MAP/brein-stil.t" "$REK_MAP/brein-jarvis-stil"; return 0; fi
+  if printf '%s' "$h" | grep -q '"ok"' && printf '%s' "$h" | grep -q "\"rol\":\"${BREIN_ROLNAAM:-brein}\""; then rm -f "$REK_MAP/brein-stil.t" "$REK_MAP/brein-jarvis-stil" "$REK_MAP/rol-jarvis-mis"; return 0; fi
   local nu t ts keus repo bestand sha groot ctx dr; nu="$(date +%s)"; t="$(head -1 "$REK_MAP/brein-poging.t" 2>/dev/null | tr -cd '0-9')"
   # 678/162 (eigenaar, 2 dec: "ik heb niks aan een brein dat constant uitvalt"): GEDULD, EN DAN TERUG. Zwijgt de rol in JARVIS langer dan
   # ROL_JARVIS_GEDULD_S (20 min: model downloaden of laden), dan de rol daar weghalen en terug naar de oude weg (adb), en hier 6 uur niet
   # opnieuw proberen. Vroeger gaf de waakhond de rol alleen elk kwartier opnieuw door, en bleef een rol zo uren weg.
   local st0; st0="$(head -1 "$REK_MAP/brein-jarvis-stil" 2>/dev/null | tr -cd '0-9')"
   [ -n "$st0" ] || { printf '%s\n' "$nu" >"$REK_MAP/brein-jarvis-stil"; st0="$nu"; }
-  if [ $((nu - st0)) -ge "${ROL_JARVIS_GEDULD_S:-1200}" ] && ! les_loopt; then
+  # 678/190: staat het model al op de telefoon (geen download), dan is acht minuten genoeg om te laden; twintig alleen met een download
+  local geduld=1200; [ -f "$REK_MAP/brein-jarvis-lokaal" ] && geduld=480
+  if [ $((nu - st0)) -ge "${ROL_JARVIS_GEDULD_S:-$geduld}" ] && ! les_loopt; then
     ts="$(head -1 "$REK_MAP/brein-jarvis" 2>/dev/null | tr -d '\r\n ')"
     [ -n "$ts" ] && rol_roep "$ts" '{"soort":"rol","van":"veronica","rol":null}' "$(brein_nu 2>/dev/null)" >/dev/null 2>&1 || true   # anders laadt JARVIS hem later naast de oude weg
-    printf '%s\n' "$nu" >"$REK_MAP/rol-jarvis-mis"
-    rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-jarvis-stil" "$REK_MAP/brein-keus"
+    local mn0="" mc0="" cn0=""; [ -s "$REK_MAP/rol-jarvis-mis" ] && read -r _ mn0 mc0 _ <"$REK_MAP/rol-jarvis-mis"
+    mn0="$(printf '%s' "${mn0:-}" | tr -cd '0-9')"; mc0="$(printf '%s' "${mc0:-}" | tr -cd '0-9')"; cn0="$(jarvis_apk_code "$(brein_nu 2>/dev/null)" 2>/dev/null | tr -cd '0-9')"
+    [ -n "$mc0" ] && [ -n "$cn0" ] && [ "$cn0" != "$mc0" ] && mn0=0
+    printf '%s %s %s\n' "$nu" "$(( ${mn0:-0} + 1 ))" "$cn0" >"$REK_MAP/rol-jarvis-mis"
+    rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-jarvis-stil" "$REK_MAP/brein-keus" "$REK_MAP/brein-jarvis-lokaal"
     logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS kwam in $(( (nu - st0) / 60 )) minuten niet op gang; terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS."
     ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" "${BREIN_CMD_ROL:-brein-rol}" </dev/null >>"${REK_MAP_BASIS:-$REK_MAP}/console-${BREIN_CMD_ROL:-brein-rol}.log" 2>&1 & ) 2>/dev/null
     return 0
@@ -9934,10 +9964,15 @@ brein_start_kern() {
   [ -z "${BREIN_ROLNAAM:-}" ] && { timeout 10 "$ADB" -s "$s" shell cmd power set-fixed-performance-mode-enabled true >/dev/null 2>&1 || true; }
   # 678/143: een JARVIS die het kan draagt de rol ZELF (blijvend, over Tailscale); anders de oude weg hieronder
   if [ "${BREIN_ROLNAAM:-brein}" = bibliothecaris ] || [ "${BREIN_ROLNAAM:-brein}" = bibreserve ]; then rol_weg_zet "adb: de bibliothecaris draait bewust via adb (embeddings)"
+  # 678/190: een OPVOLGER draagt de rol nooit in JARVIS. Dat is "blijvend" op een telefoon waar de rol maar even hoort, en in de nacht van
+  # 4 dec kwam het brein zo op de opvolger nooit op (en bleef die rol daar in JARVIS hangen naast de eigen rol van die telefoon).
+  elif [ -n "$ovw" ]; then rol_weg_zet "adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)"
   elif rol_jarvis_kan "$s"; then
     brein_start_jarvis "$s" "$keus" "$ctx" "$naam" && return 0
+    brein_jarvis_rol_weg "$s"
   else rol_weg_zet "adb: de JARVIS op deze telefoon kan nog geen rol dragen (te oud of zonder llama-server)"; fi
-  rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-keus"
+  [ -n "$ovw" ] && brein_jarvis_rol_weg "$s"
+  rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-keus" "$REK_MAP/brein-jarvis-lokaal"
   # 1. llama-server uit JARVIS (statisch) naar /data/local/tmp kopieren -- daar mag de shell hem uitvoeren
   lib="$("$ADB" -s "$s" shell pm path "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | sed -n 's#^package:\(.*\)/base\.apk$#\1#p' | head -1)"
   if [ -z "$lib" ] && ! "$ADB" -s "$s" shell echo ok 2>/dev/null | tr -d '\r' | grep -qx ok; then   # 678/138g: geen antwoord is niet hetzelfde als geen JARVIS
@@ -13870,8 +13905,24 @@ ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was 
   ov_weg "$rol.laad"
   printf '%s\n' "$nieuw" >"$map/brein-vast"; chmod 600 "$map/brein-vast" 2>/dev/null || true
   ov_weg "$rol.weg" "$rol.terug" "$rol.gezien"
+  [ "$oud" = "$eigen" ] && ov_bewijs "$rol" "$eigen"   # 678/190: alleen bij de eerste overname (de eigen telefoon viel weg)
   ov_log "$rol was $weg s weg; de opvolger $(toestel_naam "${s:-$nieuw}" 2>/dev/null || printf '%s' "$nieuw") neemt het over (met het model dat daar klaar staat)."
   ov_start "$rol"
+}
+# 678/190 (nacht van 4 dec, 00:49-03:37: vijf keer "de opvolger neemt het over" en vijf keer "de rol gaat terug"): TERUGGEVEN MET OPLOPEND
+# GEDULD. "De eigen telefoon is weer gezond" betekende alleen: hij is vijf minuten bereikbaar over adb. Maar de telefoon WAS al die tijd
+# bereikbaar -- zijn server kwam niet op. Dus ging de rol na vijf minuten terug, werd het werkende brein van de opvolger gestopt, kwam de
+# eigen server weer niet op, en begon het opnieuw. Nu: mislukt het teruggeven (de rol moet binnen een uur weer worden overgenomen), dan
+# wacht de volgende keer langer: 5 minuten, 20 minuten, 1 uur, 3 uur. De opvolger blijft in die tijd gewoon antwoorden.
+ov_terug_wacht() {   # $1 rol -> seconden wachten voor het teruggeven
+  local n; n="$(sed -n 1p "$OVERNAME_MAP/$1.terug-n" 2>/dev/null | tr -cd '0-9')"
+  case "${n:-0}" in 0) echo "$OVERNAME_TERUG_S" ;; 1) echo $((OVERNAME_TERUG_S * 4)) ;; 2) echo $((OVERNAME_TERUG_S * 12)) ;; *) echo $((OVERNAME_TERUG_S * 36)) ;; esac
+}
+ov_bewijs() {   # 678/190: $1 rol, $2 de eigen telefoon -- wat er op het moment van wegvallen op die telefoon te zien is (alleen getallen)
+  local s n m; s="$(brein_adb "$2" 2>/dev/null)"; [ -n "$s" ] && ! is_f8 "$s" || return 0
+  n="$(timeout 8 "$ADB" -s "$s" shell 'pidof llama-server | wc -w' 2>/dev/null | tr -cd '0-9')"
+  m="$(timeout 8 "$ADB" -s "$s" shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | awk '/^MemAvailable:/ {print int($2 / 1024)}' | tr -cd '0-9')"
+  ov_log "bij het wegvallen van $1 op de eigen telefoon: ${n:-onbekend} llama-server(s), ${m:-onbekend} MB vrij."
 }
 ov_terug() {   # $1 rol: de eigen telefoon is weer gezond -> de rol terug, de opvolger krijgt zijn eigen rol weer
   local rol="$1" map eigen waar s
@@ -13884,7 +13935,8 @@ ov_terug() {   # $1 rol: de eigen telefoon is weer gezond -> de rol terug, de op
   printf '%s\n' "$(( $(date +%s) + OVERNAME_START_S - OVERNAME_NA_S ))" >"$OVERNAME_MAP/$rol.weg"   # de eigen telefoon krijgt de starttijd
   [ "$pw" = "$rol" ] && ov_ontpauzeer "$waar" "$rol"   # 678/138f: alleen een pauze van DEZE rol
   [ "$rol" = brein ] && [ -f "$OVERNAME_MAP/brein-tid.bewaar" ] && mv -f "$OVERNAME_MAP/brein-tid.bewaar" "$REK_MAP/brein-tid"
-  ov_log "de eigen telefoon van $rol is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer."
+  local tn; tn="$(sed -n 1p "$OVERNAME_MAP/$rol.terug-n" 2>/dev/null | tr -cd '0-9')"; printf '%s\n%s\n' "$(( ${tn:-0} + 1 ))" "$(date +%s)" >"$OVERNAME_MAP/$rol.terug-n"   # 678/190
+  ov_log "de eigen telefoon van $rol is weer bereikbaar; de rol gaat terug (poging $(( ${tn:-0} + 1 ))), en de opvolger krijgt zijn eigen rol weer."
   ov_start "$rol"
 }
 ov_tik_rol() {   # $1 rol
@@ -13903,10 +13955,13 @@ ov_tik_rol() {   # $1 rol
     s="$(brein_adb "$eigen")"
     if [ -n "$s" ] && ! is_f8 "$s" && [ ! -f "$OVERNAME_MAP/proef-uit.$rol.$eigen" ]; then
       t="$(ov_lees "$OVERNAME_MAP/$rol.terug")"; [ -n "$t" ] || { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.terug"; t="$nu"; }
-      [ $((nu - t)) -ge "$OVERNAME_TERUG_S" ] && { ov_terug "$rol"; return 0; }
+      [ $((nu - t)) -ge "$(ov_terug_wacht "$rol")" ] && { ov_terug "$rol"; return 0; }
     else ov_weg "$rol.terug"; fi
   fi
-  if ov_gezond "$rol"; then ov_weg "$rol.weg"; [ -s "$a" ] && : >"$OVERNAME_MAP/$rol.gezien"; return 0; fi
+  if ov_gezond "$rol"; then ov_weg "$rol.weg"; [ -s "$a" ] && : >"$OVERNAME_MAP/$rol.gezien"
+    # 678/190: draait de rol een uur gezond op zijn EIGEN telefoon, dan is het teruggeven gelukt: het geduld begint weer bij vijf minuten
+    if [ ! -s "$a" ] && [ -s "$OVERNAME_MAP/$rol.terug-n" ]; then t="$(sed -n 2p "$OVERNAME_MAP/$rol.terug-n" | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "${OVERNAME_TERUG_RUST_S:-3600}" ] && ov_weg "$rol.terug-n"; fi
+    return 0; fi
   # 678/138 (status 29 nov: elke ~18 min "het brein was 361 s weg, een opvolger neemt het over"): DE START DIE NOG LOOPT TELDE ALS WEG. Een
   # opvolger zonder het model op zijn eigen opslag zet het eerst over (over Tailscale langer dan tien minuten); na OVERNAME_START_S telde dat
   # als weg en ging de rol al door naar de volgende -- wiens start dan op het slot van de eerste stuitte, zodat er nergens een brein opkwam.

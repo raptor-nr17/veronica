@@ -189,7 +189,7 @@
     s = K.laad(W, o);
     if (o && typeof o.bewaard === 'number') {
       var sec = (Date.now() - o.bewaard) / 1000;
-      if (sec > 60) { var r = K.wegGeweest(W, s, sec); if (r.kas > 0) wegMelding = 'Je vloot heeft doorgevist terwijl je weg was: ' + r.kas + ' munten in het koelhuis.'; }
+      if (sec > 60) { var r = K.wegGeweest(W, s, sec); if (r.munten > 0) wegMelding = 'Terwijl je weg was: +' + r.munten + ' munten verdiend.'; else if (r.kas > 0) wegMelding = 'Terwijl je weg was: ' + r.kas + ' vis in het krat.'; }
     }
   })();
   var gestart = false;
@@ -548,6 +548,44 @@
     g.fillStyle = '#e23b2e'; g.beginPath(); g.arc(wx, wy + dob - 0.03, 0.09, Math.PI, 0); g.fill();
     if (beet) { g.fillStyle = '#ffd34d'; g.strokeStyle = 'rgba(60,40,0,.85)'; g.lineWidth = 0.06; g.font = '900 0.9px system-ui, sans-serif'; g.textAlign = 'center'; g.strokeText('!', wx, wy - 0.45); g.fillText('!', wx, wy - 0.45); }
   }
+  // 678/191: een vakje op de grond. Leeg = een wit silhouet in een gestippeld kader; bezet = de arbeider aan het werk.
+  function silhouet(g, x, y, m, kleur) {
+    g.fillStyle = kleur; g.beginPath(); g.arc(x, y - 0.62 * m, 0.13 * m, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(x - 0.17 * m, y); g.lineTo(x + 0.17 * m, y); g.lineTo(x + 0.13 * m, y - 0.46 * m); g.lineTo(x - 0.13 * m, y - 0.46 * m); g.closePath(); g.fill();
+  }
+  function tekenVakje(g, wp, t) {
+    var x = wp.x + 0.5, y = wp.y + 0.5, kan = wp.prijs !== null && s.munten >= wp.prijs, puls = kan ? 0.6 + Math.sin(t * 5) * 0.4 : 0.55;
+    g.save();
+    g.fillStyle = 'rgba(255,255,255,' + (wp.bezet >= wp.vakken ? 0.1 : 0.18) + ')'; g.strokeStyle = 'rgba(255,255,255,' + puls + ')'; g.lineWidth = 0.05; g.setLineDash([0.14, 0.1]);
+    g.beginPath(); g.rect(x - 0.42, y - 0.3, 0.84, 0.6); g.fill(); g.stroke(); g.setLineDash([]);
+    if (wp.soort === 'boot') {   // een bordje met de boot, en een rij plekken: wie er werkt en wie er nog bij kan
+      g.fillStyle = '#6b4a2a'; g.fillRect(x - 0.03, y - 0.95, 0.06, 0.95); g.fillStyle = '#f4ecd8'; g.fillRect(x - 0.45, y - 1.25, 0.9, 0.4);
+      g.fillStyle = '#2f5d7a'; g.beginPath(); g.moveTo(x - 0.3, y - 0.98); g.lineTo(x + 0.3, y - 0.98); g.lineTo(x + 0.2, y - 0.9); g.lineTo(x - 0.2, y - 0.9); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x, y - 1.2); g.lineTo(x + 0.2, y - 1.0); g.lineTo(x, y - 1.0); g.closePath(); g.fill();
+      for (var i = 0; i < wp.vakken; i++) { var bx = x - (wp.vakken - 1) * 0.11 + i * 0.22; silhouet(g, bx, y + 0.16 + (i < wp.bezet ? Math.sin(t * 3 + i) * 0.02 : 0), 0.42, i < wp.bezet ? '#f2c230' : 'rgba(255,255,255,.85)'); }
+    } else if (!wp.bezet) silhouet(g, x, y + 0.12, 1, 'rgba(255,255,255,' + (0.55 + puls * 0.35) + ')');
+    else if (wp.soort === 'verkoper') {   // achter zijn tafel met vis; een munt springt op als er verkocht wordt
+      tekenSpeler(g, { x: x, y: y + 0.05, richting: 0, loopt: 0, inBoot: false }, t);
+      g.fillStyle = '#7a5534'; g.fillRect(x - 0.45, y + 0.02, 0.9, 0.16); g.fillStyle = '#9fd0e8'; g.fillRect(x - 0.36, y - 0.04, 0.3, 0.07); g.fillRect(x + 0.06, y - 0.04, 0.3, 0.07);
+      if (s.markt > 0.05 || K.ketenPerS(W, s).perS > 0) { var mh = (t * 1.3) % 1; g.fillStyle = 'rgba(242,182,50,' + (1 - mh) + ')'; ster(g, x + 0.3, y - 0.4 - mh * 0.5, 0.1); }
+    } else if (wp.soort === 'timmerman') {   // hij timmert
+      tekenSpeler(g, { x: x, y: y + 0.05, richting: 0, loopt: 0, inBoot: false }, t);
+      var hk = Math.abs(Math.sin(t * 6)) * 0.9; g.strokeStyle = '#6b4a2a'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(x + 0.18, y - 0.4); g.lineTo(x + 0.18 + Math.cos(hk) * 0.3, y - 0.4 - Math.sin(hk) * 0.3); g.stroke();
+      g.fillStyle = '#555'; g.fillRect(x + 0.14 + Math.cos(hk) * 0.3, y - 0.47 - Math.sin(hk) * 0.3, 0.12, 0.09);
+    }
+    g.restore();
+  }
+  function tekenKrat(g, x, y, n) {
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 0.03, 0.3, 0.09, 0, 0, 7); g.fill();
+    g.fillStyle = '#a8743e'; g.fillRect(x - 0.26, y - 0.3, 0.52, 0.32); g.strokeStyle = '#6b4a2a'; g.lineWidth = 0.03; g.strokeRect(x - 0.26, y - 0.3, 0.52, 0.32);
+    if (n > 0) { g.fillStyle = '#9fd0e8'; for (var i = 0; i < Math.min(4, 1 + Math.floor(n / 15)); i++) g.fillRect(x - 0.2 + i * 0.1, y - 0.36 - (i % 2) * 0.03, 0.14, 0.07); }
+    schermTekst(x, y - 0.45, '🐟 ' + n, '#ffffff');
+  }
+  function schermTekst(x, y, tekst, kleur) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); var sp = wereldNaarScherm(x, y);
+    ctx.font = '800 ' + Math.round(14 * dpr) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(0,0,0,.65)';
+    ctx.strokeText(tekst, sp.x * dpr, sp.y * dpr); ctx.fillStyle = kleur; ctx.fillText(tekst, sp.x * dpr, sp.y * dpr); ctx.restore();
+  }
   function tekenVisplek(g, pl, n, t) {
     var x = pl.x + 0.5, y = pl.y + 0.5, vol = s.voorraad[n] / K.PLEK_MAX;
     for (var i = 0; i < 3; i++) {
@@ -635,8 +673,28 @@
     var stg = K.steigers(W);
     for (var vn = 0; vn < K.walBemand(s); vn++) { var sp = stg[(vn + 1) % stg.length]; if (!sp) break;
       dingen.push({ y: sp.y + 0.5, f: (function (q, nr) { return function (g, o, t) { tekenSpeler(g, { x: q.x + 0.5, y: q.y + 0.5, richting: 0, loopt: 0, inBoot: false }, t); tekenHengel(g, q.x + 0.5, q.y + 0.5, q.wx + 0.5, q.wy + 0.5 + (q.wy < q.y ? -0.3 : 0.3), t + nr * 1.7, false); }; })(sp, vn) }); }
+    // 678/191: de vakjes en de arbeiders -- bij elke werkplek zie je wie er werkt, of een wit silhouet waar nog iemand in kan
+    K.werkplekken(W, s).forEach(function (wp) {
+      if (wp.x < x0 - 3 || wp.x > x1 + 3 || wp.y < y0 - 3 || wp.y > y1 + 3) return;
+      dingen.push({ y: wp.y + 0.45, f: function (g, o, t) { tekenVakje(g, wp, t); } });
+    });
+    (function () {   // het krat aan de kade, de stapel op de afslag en de drager die ertussen loopt
+      var st0 = stg[0], vk = K.werkplekPos(W, 'verkoper'), kx = st0.x + 1.5, ky = st0.y + 0.9;
+      if (s.kas >= 1 || K.vlootPerS(W, s) > 0) dingen.push({ y: ky, f: function (g) { tekenKrat(g, kx, ky, Math.floor(s.kas)); } });
+      if (s.markt >= 1 || s.werk.verkoper) dingen.push({ y: vk.y + 0.5, f: function (g) { tekenKrat(g, vk.x + 1.35, vk.y + 0.6, Math.floor(s.markt)); } });
+      if (s.werk.drager) {
+        var per = 6 / Math.sqrt(s.werk.drager), f = (klok % per) / per, heen = f < 0.5, g2 = heen ? f * 2 : 2 - f * 2, dx = kx + (vk.x + 0.9 - kx) * g2, dy = ky + 0.25 + (vk.y + 0.75 - ky - 0.25) * g2, draagt = heen && (s.kas >= 0.2 || K.vlootPerS(W, s) > 0);
+        dingen.push({ y: dy, f: function (g, o, t) { tekenSpeler(g, { x: dx, y: dy, richting: heen ? 0 : Math.PI, loopt: 1, inBoot: false }, t); if (draagt) { g.fillStyle = '#a8743e'; g.fillRect(dx - 0.16, dy - 1.02, 0.32, 0.2); g.fillStyle = '#9fd0e8'; g.fillRect(dx - 0.12, dy - 1.06, 0.24, 0.06); } } });
+      }
+    })();
     dingen.sort(function (a, b) { return a.y - b.y; });
     dingen.forEach(function (d) { d.f(ctx, d.o, klok, nacht); });
+    // de prijs boven een leeg vakje, en wat de keten oplevert
+    K.werkplekken(W, s).forEach(function (wp) {
+      if (wp.x < x0 - 1 || wp.x > x1 + 1 || wp.y < y0 - 1 || wp.y > y1 + 1) return;
+      if (wp.prijs !== null) schermTekst(wp.x + 0.5, wp.y - 0.75, '＋ ' + wp.prijs, s.munten >= wp.prijs ? '#ffe9a8' : '#e6e6e6');
+      else if (wp.beter !== null) schermTekst(wp.x + 0.5, wp.y - 0.95, '⬆ ' + wp.beter, s.munten >= wp.beter ? '#ffe9a8' : '#e6e6e6');
+    });
     // vonkjes en spatten
     effecten = effecten.filter(function (e) {
       e.l -= dt; if (e.l <= 0) return false;
@@ -871,7 +929,7 @@
   }
 
   // ---------- doen ----------
-  var ICOON = { hengel: '🎣', vis: '🕸', uitstappen: '⚓', instappen: '⛵', kist: '🗝', bres: '🔨', vol: '🐟', leeg: '⏳', poi: '💬' };
+  var ICOON = { hengel: '🎣', vis: '🕸', uitstappen: '⚓', instappen: '⛵', kist: '🗝', bres: '🔨', vol: '🐟', leeg: '⏳', poi: '💬', werkplek: '🧑', werkbeter: '⬆' };
   var huidigeActie = null, actieSleutel = '';
   // 678/187: hengelen. Uitgooien, wachten tot de dobber duikt (beet), en dan ophalen. Te laat = de vis is weg; dat kost niets.
   var hengel = null, BEET_S = 3;
@@ -927,6 +985,8 @@
     else if (a.soort === 'kist') openKist(a.kist);
     else if (a.soort === 'bres') { if (K.herstel(W, s, a.bres)) { G.speel('dijkwerker'); effect('tekst', s.speler.x, s.speler.y - 0.8, { tekst: 'Dijk hersteld! +15', l: 1.4, max: 1.4 }); } }
     else if (a.soort === 'poi') openPoi(a.poi);
+    else if (a.soort === 'werkplek') { if (K.plaats(W, s, a.plek)) { G.speel('bouw'); effect('tekst', s.speler.x, s.speler.y - 0.9, { tekst: 'Hij werkt!', l: 1.6, max: 1.6 }); hudSleutel = ''; } }
+    else if (a.soort === 'werkbeter') { if (K.verbeter(W, s, a.plek)) { G.speel('verbeter'); effect('tekst', s.speler.x, s.speler.y - 0.9, { tekst: 'Sneller!', l: 1.4, max: 1.4 }); hudSleutel = ''; } }
     if (les.knop < 3) { les.knop++; bewaarLes(); }
     actieSleutel = '';
   }
@@ -947,7 +1007,7 @@
 
   // ---------- de HUD ----------
   var hudSleutel = '';
-  var OP_IK = { havenmeester: '💬', hengel: '🎣', hengel2: '🎣', visser: '🧑', boot: '🚢', bemanning: '👥', jol: '⛵', vangst: '🕸', afslag: '💰', beeld: '🗿', kist: '🗝', kotter: '🚢', vuurtoren: '🔦', eiland: '🏝', dijk: '🔨', molen: '🌾', schatten: '🗝', ring: '💍', alles: '⭐' };
+  var OP_IK = { havenmeester: '💬', hengel: '🎣', hengel2: '🎣', visser: '🧑', drager: '📦', verkoper: '💰', boot: '🚢', bemanning: '👥', jol: '⛵', vangst: '🕸', afslag: '💰', beeld: '🗿', kist: '🗝', kotter: '🚢', vuurtoren: '🔦', eiland: '🏝', dijk: '🔨', molen: '🌾', schatten: '🗝', ring: '💍', alles: '⭐' };
 
   // ---------- de les: een hand laat zien wat je doet ----------
   var LES_SLEUTEL = 'wereld_les', les = { sleep: 0, knop: 0 }, lesWeg = 0, lesVorig = null, lesStand = '';
@@ -984,11 +1044,11 @@
   }
   function werkHudBij() {
     var o = K.opdracht(s);
-    var k = [Math.floor(s.munten), K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas), Math.round(K.vlootPerS(W, s) * 600), Object.keys(s.kisten).length, s.opdracht].join('|');
+    var k = [Math.floor(s.munten), K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas + s.markt), Math.round(K.vlootPerS(W, s) * 600), Object.keys(s.kisten).length, s.opdracht].join('|');
     if (k === hudSleutel) return; hudSleutel = k;
     $('munten').textContent = Math.floor(s.munten).toLocaleString('nl-NL');
     $('ruim').textContent = K.inRuim(s) + '/' + K.ruimMax(W, s);
-    $('kasPil').hidden = K.vlootPerS(W, s) <= 0 && s.kas < 1; $('kas').textContent = Math.floor(s.kas) + '/' + K.kasMax(W, s);
+    $('kasPil').hidden = K.vlootPerS(W, s) <= 0 && s.kas < 1; $('kas').textContent = Math.floor(s.kas + s.markt) + '/' + K.kasMax(W, s);
     $('kistTel').textContent = Object.keys(s.kisten).length + '/' + W.kisten.length;
     $('opIk').textContent = o ? (OP_IK[o.id] || '⭐') : '⭐';
     $('opTitel').textContent = o ? o.titel : 'Vrij spel';
@@ -1006,10 +1066,10 @@
     var eerst = K.bezoek(W, s, id);
     if (id === 'havenmeester') paneel('De havenmeester', function (v) {
       p(v, eerst ? 'Welkom! Hier is je hengel. Ga aan het water staan en vang wat vis.' : 'Wat je vissers en boten vangen, ligt hier voor je klaar.');
-      if (K.vlootPerS(W, s) > 0 || s.kas >= 1) {
+      if (K.vlootPerS(W, s) > 0 || s.kas + s.markt >= 1) {
         p(v, '🧑 ' + (K.walBemand(s) + s.boten.reduce(function (n, b) { return n + K.bemand(b); }, 0)) + '   ⛵ ' + s.boten.length + '   +' + Math.round(K.vlootPerS(W, s) * 60) + ' per minuut' + (K.openBressen(s) ? ' (de dijk lekt)' : ''));
-        p(v, '💰 ' + Math.floor(s.kas) + ' / ' + K.kasMax(W, s));
-        knop(v, 'Haal op', s.kas < 1, function () { var m = K.haalKas(W, s); if (m) { G.speel('munt'); melding('+' + m + ' munten'); } openPoi('havenmeester'); });
+        p(v, '🐟 ' + Math.floor(s.kas + s.markt) + ' / ' + K.kasMax(W, s));
+        knop(v, 'Haal op', s.kas + s.markt < 1, function () { var m = K.haalKas(W, s); if (m) { G.speel('munt'); melding('+' + m + ' munten'); } openPoi('havenmeester'); });
       }
       var d = Math.abs(s.boot.x - W.bootStart.x) + Math.abs(s.boot.y - W.bootStart.y);
       if (d > 4) knop(v, 'Breng mijn jol terug naar de haven', false, function () { K.haalBoot(W, s); melding('Je jol ligt weer in de haven.'); sluitAlles(); }, 'groot tweede');
@@ -1232,12 +1292,16 @@
 
   // ---------- de lus ----------
   var miniKlok = 0;
+  var ketenVorig = (s.tellers && s.tellers.keten) || 0, ketenBij = 0, ketenKlok = 0;
   function lus(t) {
     requestAnimationFrame(lus);
     var dt = Math.min(0.1, Math.max(0, (t - (laatst || t)) / 1000)); laatst = t; klok += dt;
     if (gestart) {
       if (!open()) { leesInvoer(); K.beweeg(W, s, invoer.x, invoer.y, dt); hengelTik(dt); } else { invoer.x = invoer.y = 0; s.speler.loopt = 0; }
       K.stap(W, s, dt);
+      // 678/191: wat de verkoper verdient zie je bij hem opspringen
+      var kt = s.tellers.keten || 0; ketenBij += kt - ketenVorig; ketenVorig = kt; ketenKlok -= dt;
+      if (ketenBij >= 1 && ketenKlok <= 0) { var vkp = K.werkplekPos(W, 'verkoper'); effect('tekst', vkp.x + 0.5, vkp.y - 0.6, { tekst: '+' + Math.floor(ketenBij), l: 1.5, max: 1.5 }); effect('munt', vkp.x + 0.5, vkp.y); ketenBij -= Math.floor(ketenBij); ketenKlok = 2.5; }
     } else { s.speler.loopt = 0; }
     var vx = s.speler.x + Math.cos(s.speler.richting) * (s.speler.loopt ? 1.2 : 0), vy = s.speler.y + Math.sin(s.speler.richting) * (s.speler.loopt ? 1.2 : 0) - 0.4;
     var f = Math.min(1, dt * 4); cam.x += (vx - cam.x) * f; cam.y += (vy - cam.y) * f;
