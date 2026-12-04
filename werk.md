@@ -6,7 +6,20 @@ zodra het schrijftoken in de console staat).
 Testreeks: 588 van 588 groen (4 december, middag, over 196 en 197). Dat staat op de ontwikkeltak en op de proefplek. De testreeks over
 198 t/m 204 loopt; die gaan pas naar de ontwikkeltak en de proefplek als hij groen is.
 
-## Nieuw, 4 december (middag): Vrouwezand, alle twaalf ideeen gebouwd (678/196 t/m 678/204)
+## Nieuw, 4 december (namiddag): boten in Vrouwezand, en de AI-gids met een reserve (678/205 en 678/206)
+
+- Vrouwezand (678/205): grotere boten met een plekje per visser en de kapitein in het stuurhuis; per boot een vismanier (hengel,
+  beug, sleepnet); elke boot een eigen ligplaats, en hij lost, vaart uit, vist en komt terug met de vis zichtbaar aan dek; de knop
+  met het bootje laat zien waar je boten zijn, met "Kijk". Op GitHub en op de speelhal.
+- De AI-gids op het rek (678/206): stuurt het rek 24 uur niets terug terwijl er verhalen wachten, dan springt de nachtronde met het
+  betaalde model bij; zodra het rek weer iets stuurt, niet meer. Op GitHub, NIET op de server: dat wacht op "uitrollen". De
+  schakelaar gaat pas na die uitrol aan.
+- Testreeks: 587 van 588 groen; de ene rode (een check die naar een stuk broncode zocht dat door 206 veranderde) is aangepast en
+  daarna los groen. Rode checks worden voortaan los opnieuw gedraaid tot ze groen zijn.
+- Rek (14:58): brein en controle antwoorden weer. Nog open: een telefoon staat op slot na een herstart (een keer ontgrendelen),
+  en een telefoon is offline op Tailscale.
+
+## Eerder, 4 december (middag): Vrouwezand, alle twaalf ideeen gebouwd (678/196 t/m 678/204)
 
 **Op de ontwikkeltak en de proefplek (196, 197):**
 - De levelkaarten van Stormhaven, het vissersspel en drie-op-een-rij worden niet meer in elkaar gedrukt.
