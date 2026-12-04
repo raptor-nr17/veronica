@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 19:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 19:33 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 04-12-2026 19:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 04-12 12:46 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.6 tok/s (1495 tokens) | schrijven 4.67 tok/s (middelste van 3, spreiding 0.04) | eerste woord 85.0 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 15.58; klok grote kern 
 - 04-12 18:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.5 tok/s (1495 tokens) | schrijven 4.27 tok/s (middelste van 3, spreiding 0.65) | eerste woord 85.2 s, met cache 0.3 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.38; klok grote kern 
-- opwarmen: 04-12 19:18 | 10 tokens gelezen in 0.7 s
 - opwarmen: 04-12 19:24 | 1 tokens gelezen in 0.2 s
+- opwarmen: 04-12 19:30 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -69,16 +69,16 @@ Gemaakt 04-12-2026 19:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 70% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein trend-voorzichtig, regel niets; brein trend-voorzichtig, regel niets; brein trend-voorzichtig, regel niets
 - de range-grid kiezen: nog niet gemeten
-- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 7 keer 100% beantwoord, 42% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 8 keer 100% beantwoord, 37% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (20 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 6 wachten, 3 nagekeken (7 vragen, 3 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+- verhalen keuren: 6 wachten, 3 nagekeken (8 vragen, 3 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - vraag 1: 3 keer gevraagd, 1 keer eens; de vaste regel zei 3 keer ja
-  - vraag 5: 2 keer gevraagd, 2 keer eens; de vaste regel zei 0 keer ja
+  - vraag 5: 3 keer gevraagd, 2 keer eens; de vaste regel zei 0 keer ja
   - vraag 8: 2 keer gevraagd, 0 keer eens; de vaste regel zei 2 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 04-12 19:17
+- stand gemeten: 04-12 19:29
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
@@ -86,11 +86,11 @@ Gemaakt 04-12-2026 19:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 19:21
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 19:30
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
-- 04-12 12:22:56 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
-- 04-12 12:23:06 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
-- 04-12 14:31:00 | de overname-ronde duurde 143 s (een telefoon antwoordt traag op adb).
+- 04-12 19:28:00 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
+- 04-12 19:28:03 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
+- 04-12 19:28:11 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -100,4 +100,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 19:19:28 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
+- laatste regel in het logboek: 19:30:53 Keuren: verhaal w003 vraag 5 -- vaste regel nee, het brein zei ja.
