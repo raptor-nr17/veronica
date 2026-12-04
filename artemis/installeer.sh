@@ -2032,7 +2032,7 @@ def lus():
                 threading.Thread(target=doe_args, args=(['nieuwsrem-tik'], 120), daemon=True).start()   # 678 (21 nov): de nieuwsrem, elk uur
             if RONDE % 30 == 12:
                 threading.Thread(target=doe_args, args=(['searxng-auto'], 900), daemon=True).start()   # 678 (21 nov): SearXNG zelf starten (eigenaar: ja)
-            threading.Thread(target=doe_args, args=(['brein-beheer'], 420), daemon=True).start()   # 678/138: de nakijkronde door de lokale AI; brein_beheer_tijd kijkt zelf op de klok (elke tien minuten)
+            threading.Thread(target=doe_args, args=(['brein-beheer'], 600), daemon=True).start()   # 678/138: de nakijkronde door de lokale AI; brein_beheer_tijd kijkt zelf op de klok (elke tien minuten)
             # 678 (22 nov, punt 5): na een (her)start van het brein het vaste begin een keer inlezen (elke minuut kijken kost niets: hij doet alleen iets na een start)
             threading.Thread(target=opwarm_brein, daemon=True).start()
             if RONDE % 30 == 14:
@@ -10505,6 +10505,12 @@ BEHEER_ACTIES="niets meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel
 # meld-herstart (het meldkanaal opnieuw) en fysiek (de eigenaar vragen de telefoon te bekijken). Dezelfde poort als stap 1: alleen uitvoeren als
 # de vaste regel het eens is, en zonder antwoord beslist de vaste regel. Alleen "fysiek" bereikt de eigenaar.
 BEHEER_ELKE_S="${BEHEER_ELKE_S:-600}"
+# 678/189 (status 4 dec: elke ronde "het brein antwoordde niet op tijd" en daarna "een verweesd slot opgeruimd: beheer"): de nakijkvraag kreeg
+# 90 s terwijl het brein 60-85 s nodig heeft om alleen te LEZEN (678/144), en vraag + herstel + taak + proefversie paste niet in de 420 s van
+# de console -- die brak de ronde af. Nu: de nakijkvraag 150 s, de console 600 s, en de ronde kijkt ZELF op de klok (BEHEER_MAX_S): een
+# taak of een proefversie begint alleen als hij er nog in past.
+BEHEER_MAX_S="${BEHEER_MAX_S:-540}"
+beheer_over() { [ -n "${BEHEER_BEGIN:-}" ] || { echo 9999; return 0; }; echo $(( ${BEHEER_MAX_S:-540} - ($(date +%s) - BEHEER_BEGIN) )); }
 BEHEER_FYSIEK_RONDES="${BEHEER_FYSIEK_RONDES:-6}"
 BEHEER_FYSIEK_RUST_S="${BEHEER_FYSIEK_RUST_S:-21600}"
 brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER_ELKE_S en nooit twee tegelijk
@@ -10513,6 +10519,7 @@ brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER
   slot_neem "$REK_MAP/beheer.lock" || return 0
   printf '%s
 ' "$nu" >"$REK_MAP/beheer.t"
+  BEHEER_BEGIN="$nu"   # 678/189: de ronde heeft een eigen tijdsbudget (BEHEER_MAX_S) binnen de 600 s van de console
   brein_beheer_tik
   rm -rf "${REK_MAP:?}/beheer.lock"
 }
@@ -10707,7 +10714,7 @@ if not t:
     lijf = json.dumps(o).encode()
     try:
         # 678 (22 nov, punt 3): een TIJDSLIMIET; daarna geldt de vaste regel (zie de terugval hieronder)
-        r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(os.environ['BREIN'] + '/v1/chat/completions', data=lijf, headers={'Content-Type': 'application/json'}), timeout=int(os.environ.get('BEHEER_TIJD') or (360 if denk else 90)))
+        r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(os.environ['BREIN'] + '/v1/chat/completions', data=lijf, headers={'Content-Type': 'application/json'}), timeout=int(os.environ.get('BEHEER_TIJD') or (360 if denk else 150)))
         t = re.sub(r'(?s)<think>.*?</think>', '', json.loads(r.read(500000))['choices'][0]['message'].get('content') or '')
         fout = ''
     except Exception as e: t = ''; fout = type(e).__name__
@@ -10768,6 +10775,7 @@ st['laatste'] = (st['laatste'] + [{'t': int(time.time()), 'brein': os.environ['A
 json.dump(st, open(os.environ['F'], 'w'))
 PY
   lt_tik >/dev/null 2>&1 || true   # 678/139
+  keur_maak_extra >/dev/null 2>&1 || true   # 678/189: een proefversie kost het brein niets (een andere rol schrijft); elke ronde een, als de tijd het toelaat
   printf '%s|%s|%s\n' "$actie" "$verw" "$uitv"
 }
 # 678/139 (30 nov, eigenaar: "ik wil dat het lokale brein uiteindelijk zo veel mogelijk overneemt zodat we zo min mogelijk token kosten hebben
@@ -10901,6 +10909,8 @@ in-orde = alles werkt; let-op = het werkt, maar minder (een opvolger of een klei
 }
 lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, dan de stand (elk half uur), dan de klus (elk uur)
   [ "${LT_UIT:-}" = 1 ] && return 0
+  # 678/189: een vraag aan het brein duurt tot 150 s; past die niet meer in de ronde, dan deze ronde geen taak (de volgende wel)
+  [ -n "${BEHEER_BEGIN:-}" ] && [ $(( ${BEHEER_MAX_S:-540} - ($(date +%s) - BEHEER_BEGIN) )) -lt 170 ] && return 0
   trader_plek_tik >/dev/null 2>&1 || true   # 678/142: de plek van de papierhandel (adb; ook als het brein weg is)
   lt_porbesluit && return 0
   lt_moet trader 1800 && trader_tik && return 0   # 678/142: alleen een ronde kwijt als er echt iets te beslissen was
@@ -11039,7 +11049,17 @@ f = 'trading bot: %s, val vanaf de top %s%%, volatiliteitsdoel %s%% (%s) | grid:
     'aan' if r.get('aan') else ('noodrem' if r.get('nood') else 'uit'), v(r))
 # 678/188: alleen de knoppen die NU iets doen (een bot die normaal staat heeft geen knop "terug naar normaal"); de vaste regel valt er altijd in
 knoppen = ['niets', 'trend-normaal' if t.get('i') == 15 else 'trend-voorzichtig', 'grid-normaal' if g.get('i') == 200 else 'grid-voorzichtig']
-print('%s\t%s\t%s' % (regel, f, ' '.join(knoppen)))
+# 678/189 (status 4 dec: 19 keer beantwoord, 15% eens -- het brein koos "trend-voorzichtig" bij een val van 0%): de val is in de stand een
+# negatief getal en de grens stond verderop in een lange zin. Nu per knop EEN regel met de twee getallen naast elkaar, allebei als "gezakt",
+# met dezelfde drempels als de regel hierboven. Vergelijken doet het brein zelf.
+z = lambda x: ('%g' % abs(min(v(x), 0)))
+def uitleg(k):
+    if k == 'trend-voorzichtig': return 'trend-voorzichtig: alleen als de trading bot 15%% of meer gezakt is. De trading bot is nu %s%% gezakt.' % z(t)
+    if k == 'trend-normaal': return 'trend-normaal: alleen als de trading bot minder dan 5%% gezakt is. De trading bot is nu %s%% gezakt.' % z(t)
+    if k == 'grid-voorzichtig': return 'grid-voorzichtig: alleen als de grid 10%% of meer gezakt is. De grid is nu %s%% gezakt.' % z(g)
+    if k == 'grid-normaal': return 'grid-normaal: alleen als de grid minder dan 3%% gezakt is. De grid is nu %s%% gezakt.' % z(g)
+    return 'niets: als geen van de andere twee nu mag. Dat is meestal het goede antwoord.'
+print('%s\t%s\t%s\t%s' % (regel, f, ' '.join(knoppen), ' | '.join(uitleg(k) for k in knoppen[1:] + ['niets'])))
 PY
 }
 TRADER_KNOP_trend_voorzichtig='{"bot":"trend","soort":"bijstel","veld":"voltarget","waarde":0.15}'
@@ -11068,12 +11088,12 @@ Elke ronde van de grid heeft handelskosten. Kies de kandidaat met de GROOTSTE af
   # 678/188 (status 4 dec: 15 keer beantwoord, 0 keer eens): het brein koos telkens een knop die niets doet. De keuzelijst bevat nu alleen
   # de knoppen die in DEZE stand iets doen; de vaste regel valt daar altijd in.
   local knoppen; knoppen="$(printf '%s' "$r" | cut -f3)"; [ -n "$knoppen" ] || knoppen="niets trend-voorzichtig trend-normaal grid-voorzichtig grid-normaal"
-  keus="$(lt_vraag trader "Drie bots handelen op papier (nepgeld). Je mag alleen de voorzichtigheid bijstellen; de noodrem bij 30% val zit vast in de code.
-Stand: $(printf '%s' "$r" | cut -f2 | tr '|' '\n')
+  local uitleg; uitleg="$(printf '%s' "$r" | cut -f4 | tr '|' '\n' | sed 's/^ *//')"
+  keus="$(lt_vraag trader "Drie bots handelen op papier (nepgeld). Je mag alleen de voorzichtigheid bijstellen; de noodrem bij 30% zakken zit vast in de code.
+Er zijn nu drie knoppen. Bij elke knop staat wanneer hij mag, en hoe het er nu voor staat:
+$uitleg
 
-niets = laten zoals het is; trend-voorzichtig = de trading bot neemt minder risico; trend-normaal = weer het normale risico; grid-voorzichtig = de grid handelt alleen in een sterkere opgaande markt; grid-normaal = weer normaal.
-Regels: de trading bot naar voorzichtig pas bij een val van 15% of meer, en terug naar normaal pas als de val kleiner is dan 5%. De grid naar voorzichtig pas bij een val van 10% of meer, en terug naar normaal pas als de val kleiner is dan 3%.
-Vergelijk de val van elke bot met zijn grens. Haalt geen van beide zijn grens, kies dan niets: dat is het gewone antwoord." "$knoppen" "$soort")"
+Kijk per knop of het getal van nu de grens haalt. 0% gezakt haalt nooit een grens van 10% of 15%. Mag een knop, kies die. Mag er geen, kies niets." "$knoppen" "$soort")"
   k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
   doe="$soort"; [ "$over" = ja ] && [ "$k" != geen-antwoord ] && doe="$k"
   [ "$doe" = niets ] && return 0
@@ -11143,6 +11163,21 @@ json.dump(j, open(f + '.t', 'w')); os.replace(f + '.t', f)
 sys.exit(0 if j.get('versie') else 1)
 PY
 }
+keur_maak_extra() {   # 678/189: los van de taak van het brein EEN proefversie per nakijkronde (was: alleen als keuren aan de beurt was, ~3 per uur samen met de vragen)
+  [ "${LT_UIT:-}" = 1 ] && return 0
+  [ -d "$KEUR_IN" ] || return 0
+  [ -n "${KEUR_GEMAAKT_NU:-}" ] && return 0   # keur_tik schreef er deze ronde al een
+  [ "$(beheer_over)" -ge 215 ] || return 0   # de schrijver krijgt 200 s
+  local f id
+  for f in "$KEUR_IN"/*.json; do
+    [ -f "$f" ] || continue; id="$(basename "$f" .json)"
+    python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if not str(d.get("versie") or "").strip() and int(d.get("mis") or 0) < 3 else 1)' "$f" 2>/dev/null || continue
+    if keur_maak "$f"; then logregel "Keuren: het rek schreef een proefversie van verhaal $id; het brein keurt hem de volgende rondes."
+    else logregel "Keuren: nog geen proefversie van verhaal $id (geen pratende rol, of geen bruikbaar antwoord)."; fi
+    return 0
+  done
+  return 0
+}
 keur_tik() {   # EEN vraag over EEN verhaal aan het brein (lt_tik roept dit hoogstens elk kwartier); 1 = niets te keuren
   [ -d "$KEUR_IN" ] || return 1
   local f id q regel tekst keus k z
@@ -11153,7 +11188,7 @@ keur_tik() {   # EEN vraag over EEN verhaal aan het brein (lt_tik roept dit hoog
       if python3 -I -c 'import json,sys; sys.exit(0 if int(json.load(open(sys.argv[1])).get("mis") or 0) >= 3 else 1)' "$f" 2>/dev/null; then
         mkdir -p "$REK_MAP/keur-klaar"; mv -f "$f" "$REK_MAP/keur-klaar/"; logregel "Keuren: voor verhaal $id kwam drie keer geen proefversie van het rek; opzij gezet."; continue
       fi
-      if keur_maak "$f"; then logregel "Keuren: het rek schreef een proefversie van verhaal $id; het brein keurt hem de volgende rondes."; return 0; fi
+      if keur_maak "$f"; then KEUR_GEMAAKT_NU=1; logregel "Keuren: het rek schreef een proefversie van verhaal $id; het brein keurt hem de volgende rondes."; return 0; fi
       logregel "Keuren: nog geen proefversie van verhaal $id (geen pratende rol, of geen bruikbaar antwoord)."; continue
     fi
     q=""; for k in $KEUR_VRAGEN; do
