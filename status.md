@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 04:22 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 04:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
+- brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - verdeler: ja
 - bibliothecaris: ja
@@ -26,18 +26,18 @@ Gemaakt 04-12-2026 04:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedaan
 
 ## Zelfstandigheidsproef
-- Zelfstandigheidsproef 03-12 19:15: 8 van 8 goed (zonder Claude, het internet uit voor de console).
+- Zelfstandigheidsproef 04-12 04:23: 8 van 8 goed (zonder Claude, het internet uit voor de console).
   - ✓ **offline**: de console weigert nu elke verbinding naar buiten deze computer
   - ✓ **rollen**: antwoorden op hun poort: brein ja, controle ja, verdeler ja, bibliothecaris ja
-  - ✓ **gewone vraag**: HTTP 200 in 51.6 s, bron brein, kennis op betekenis, 5.14 tok/s: De controle-telefoon kijkt de antwoorden van het brein na met een ander taalmodel en zegt of ze kloppen.
+  - ✓ **gewone vraag**: HTTP 200 in 40.4 s, bron brein, kennis op betekenis, 5.19 tok/s: De controle-telefoon controleert de antwoorden van het brein met een ander taalmodel en zegt of ze kloppen.
   - ✓ **controle**: oordeel van de controle-telefoon: klopt
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
 - 03-12 18:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.64 tok/s (middelste van 3, spreiding 0.06) | eerste woord 87.1 s, met cache 0.5 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 18.19; klok grote kern 
 - 04-12 00:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.23 tok/s (middelste van 3, spreiding 0.70) | eerste woord 87.1 s, met cache 0.4 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 14.89; klok grote kern 
-- opwarmen: 04-12 04:13 | 397 tokens gelezen in 15.9 s (bewaard in 25.1 s)
-- opwarmen: 04-12 04:19 | 10 tokens gelezen in 0.7 s
+- opwarmen: 04-12 04:25 | 10 tokens gelezen in 0.7 s (teruggezet uit het bestand in 0.4 s)
+- opwarmen: 04-12 04:31 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -53,7 +53,7 @@ Gemaakt 04-12-2026 04:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 04:20:31 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
-- 04-12 03:37, klaar: Het brein draait op een telefoon (context 4096; 5021 MB vrij bij het starten).
+- 04-12 04:23, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 03:36:49 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
 - herstart brein (log van 04-12 03:37):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 - herstart controle (log van 04-12 03:48):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
@@ -84,7 +84,7 @@ Gemaakt 04-12-2026 04:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 04:19
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 04:28
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 03:21:17 | de overname-ronde duurde 131 s (een telefoon antwoordt traag op adb).
 - 04-12 03:27:35 | brein was 324 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
@@ -97,5 +97,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de zelfstandigheidsproef
-- laatste regel in het logboek: 04:20:31 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 04:23:08 Bijgewerkt vanaf de site (http 200).
