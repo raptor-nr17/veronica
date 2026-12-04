@@ -3,8 +3,13 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (4 december, middag, over 196 en 197). Dat staat op de ontwikkeltak en op de proefplek. De testreeks over
-198 t/m 204 loopt; die gaan pas naar de ontwikkeltak en de proefplek als hij groen is.
+Testreeks: 588 van 588 groen (4 december, avond, t/m 207). Dat staat op de ontwikkeltak en op de proefplek.
+
+## Nieuw, 4 december (avond): de schatkisten veel makkelijker (678/207)
+
+- Lagere doelen, veel meer zetten, minder ijs (niet op de rand), de eerste vijf kisten een kleur minder.
+- Mislukt = meteen een nieuw bord, zonder eindscherm. De kist blijft dicht, er gaat niets af.
+- Gemeten: zelfs wie zomaar schuift haalt de eerste kisten altijd en de rest bijna altijd. Staat op de proefplek.
 
 ## Nieuw, 4 december (namiddag): boten in Vrouwezand, en de AI-gids met een reserve (678/205 en 678/206)
 
