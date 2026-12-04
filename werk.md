@@ -5,7 +5,19 @@ zodra het schrijftoken in de console staat).
 
 Testreeks: 588 van 588 groen (4 december).
 
-## Nieuw, 4 december (nacht): papierhandel, keuren en rondes die zichzelf afmaken (678/188)
+## Nieuw, 4 december (ochtend): de grens naast de stand, en een nakijkronde die in zijn tijd past (678/189)
+
+Uit het verslag van het rek (05:25 en 07:33), en wat eraan gedaan is. Live op Pages; testreeks 588 van 588 groen.
+- **Bijstellen van de papierhandel**: het brein koos "voorzichtig" terwijl de bot 0% gezakt was (15-30% eens). Nu staat per knop EEN
+  regel met de grens en de stand naast elkaar ("alleen als de trading bot 15% of meer gezakt is. De trading bot is nu 0% gezakt.").
+  De drempels zijn die van de vaste regel zelf. De vaste regel geldt tot het brein het aantoonbaar kan.
+- **De nakijkronde werd afgebroken** (elke ronde "het brein antwoordde niet op tijd", daarna een verweesd slot). De nakijkvraag krijgt
+  150 s (was 90), de ronde 600 s (was 420), en de ronde kijkt zelf op de klok: een taak of een proefversie begint alleen als hij past.
+- **Keuren**: elke nakijkronde schrijft het rek een proefversie, los van de taak van het brein (zeven van de acht wachtten nog).
+- Nog open: de papieren bots staan op 0% (er valt nog niets bij te stellen behalve "niets"); de range-grid wacht op een zijwaartse
+  markt; 15 bibliotheekvoorstellen wachten op een mens; de volgende set verhalen gaat mee zodra de eerste acht nagekeken zijn.
+
+## Eerder, 4 december (nacht): papierhandel, keuren en rondes die zichzelf afmaken (678/188)
 
 - **Papierhandel (nepgeld, geen order, geen sleutel):** het brein antwoordde vijftien keer op de bijstelvraag en was het nul keer eens
   met de vaste regel. Het kreeg ook knoppen te zien die op dat moment niets doen. Nu krijgt het alleen de knoppen die iets doen.
