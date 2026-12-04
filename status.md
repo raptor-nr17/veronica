@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 15:35 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 15:46 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 04-12-2026 15:35 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 04-12 06:41 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.9 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.19) | eerste woord 88.7 s, met cache 88.4 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 20.95; klok grote kern
 - 04-12 12:46 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.6 tok/s (1495 tokens) | schrijven 4.67 tok/s (middelste van 3, spreiding 0.04) | eerste woord 85.0 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 15.58; klok grote kern 
-- opwarmen: 04-12 15:29 | 10 tokens gelezen in 0.7 s
 - opwarmen: 04-12 15:35 | 1 tokens gelezen in 0.2 s
+- opwarmen: 04-12 15:41 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -77,7 +77,7 @@ Gemaakt 04-12-2026 15:35 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 5: 1 keer gevraagd, 1 keer eens; de vaste regel zei 0 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 04-12 15:28
+- stand gemeten: 04-12 15:40
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
@@ -86,7 +86,7 @@ Gemaakt 04-12-2026 15:35 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 15:32
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 15:41
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 12:22:56 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 04-12 12:23:06 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -100,4 +100,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 15:33:15 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 15:41:29 Het brein besloot Claude (nog) niet te een telefoonren: De telefoon <toestel> werkt normaal en de code is correct..
