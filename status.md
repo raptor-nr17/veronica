@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 02:37 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 02:46 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -46,11 +46,11 @@ Gemaakt 04-12-2026 02:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 19:22:04 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 02:28:26 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
-- 02:31:26 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
-- 02:32:39 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
-- 02:32:41 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 02:34:40 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 02:40:41 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 02:43:41 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 02:44:43 Beheerder (het brein) koos fysiek, de vaste regel zegt rol-herstart; niets gedaan.
+- 02:46:48 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 
 ## Laatste start van het brein
 - 04-12 02:27, fout: De server kwam niet op (zie Log).
@@ -60,7 +60,7 @@ Gemaakt 04-12-2026 02:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 100% beantwoord, 10% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 20 keer 100% beantwoord, 15% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de volgende klus kiezen: laatste 20 keer 100% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de stand nakijken: laatste 20 keer 100% beantwoord, 85% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de papierhandel bijstellen: laatste 15 keer 100% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -70,16 +70,15 @@ Gemaakt 04-12-2026 02:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek, zoeken (04-12 01:55): zoeken lukt
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 04-12 02:32
+- stand gemeten: 04-12 02:44
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - stand volgens het brein: in-orde -- Alle rijcodes zijn goed en JARVIS antwoordt op alle rijcodes, wat betekent dat het systeem werkt en geen probleem is. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
-- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 04-12 02:36
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 04-12 02:44
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - 04-12 02:15:12 | de overname-ronde duurde 120 s (een telefoon antwoordt traag op adb).
@@ -94,4 +93,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 02:35:31 Overname: de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
+- laatste regel in het logboek: 02:46:48 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
