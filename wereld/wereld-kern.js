@@ -1046,6 +1046,8 @@
       uit.push({ k: 'klaar', ik: '🏘', label: sd.naam + ' · ' + sd.inwoners, uit: true });
       uit.push({ k: 'klaar', ik: sd.tevreden > 0.75 ? '😊' : sd.tevreden > 0.3 ? '😐' : '😟', label: 'Tevreden · ' + Math.round(sd.tevreden * 100) + '%', uit: true });
       uit.push({ k: 'klaar', ik: '📦', label: sd.wil.map(function (pr) { return PRODUCT_IK[pr] + Math.floor(sd.voorraad[pr]); }).join(' '), uit: true });
+      // 678/213: het volgende doel van de stad (naam en inwoners), en wat hij er dan NIEUW bij wil; boven de Hanzestad niets meer
+      if (sd.volgende) uit.push({ k: 'klaar', ik: '🎯', label: sd.volgende.naam + ' · ' + sd.volgende.vanaf + sd.volgende.wil.filter(function (pr) { return sd.wil.indexOf(pr) < 0; }).map(function (pr) { return ' ' + PRODUCT_IK[pr]; }).join(''), uit: true });
     } else if (d.soort === 'klant') {
       var kn = []; KETENS.forEach(function (kd2) { var b2 = s.ketens[kd2.id].best; if (b2 && b2.klant === d.klantId) kn.push({ k: 'klaar', ik: kd2.ik, label: (b2.n - b2.geleverd) + ' · ' + tijdTekst(b2.tot - s.tijd), uit: true }); });
       uit = uit.concat(kn.length ? kn : [{ k: 'klaar', ik: '💤', label: 'Geen bestelling', uit: true }]);
