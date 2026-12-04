@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 04:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 04:22 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
+- brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - verdeler: ja
 - bibliothecaris: ja
@@ -36,8 +36,8 @@ Gemaakt 04-12-2026 04:13 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 03-12 18:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.64 tok/s (middelste van 3, spreiding 0.06) | eerste woord 87.1 s, met cache 0.5 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 18.19; klok grote kern 
 - 04-12 00:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.23 tok/s (middelste van 3, spreiding 0.70) | eerste woord 87.1 s, met cache 0.4 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 14.89; klok grote kern 
-- opwarmen: 04-12 03:51 | 1 tokens gelezen in 0.2 s
-- opwarmen: 04-12 04:09 | 397 tokens gelezen in 16.2 s
+- opwarmen: 04-12 04:13 | 397 tokens gelezen in 15.9 s (bewaard in 25.1 s)
+- opwarmen: 04-12 04:19 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 04-12-2026 04:13 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:22:26 Controle: de stand zegt fout, maar er antwoordt een oude server; de rol wordt opnieuw opgezet.
 
 ## Laatste regels over de rollen
-- 03:45:21 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
-- 03:47:03 Controle: de rol in JARVIS kwam in 23 minuten niet op gang; terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS.
 - 03:58:02 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 04:07:02 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 04:09:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 04:19:05 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 04:20:31 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 04-12 03:37, klaar: Het brein draait op een telefoon (context 4096; 5021 MB vrij bij het starten).
@@ -66,7 +66,7 @@ Gemaakt 04-12-2026 04:13 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - laatste verschillen: brein 6, regel l4; brein 6, regel l4; brein 6, regel l4
 - de stand nakijken: laatste 20 keer 100% beantwoord, 85% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein let-op, regel probleem; brein let-op, regel probleem; brein in-orde, regel probleem
-- de papierhandel bijstellen: laatste 17 keer 100% beantwoord, 5% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de papierhandel bijstellen: laatste 18 keer 100% beantwoord, 11% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein trend-voorzichtig, regel niets; brein trend-voorzichtig, regel niets; brein trend-voorzichtig, regel niets
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
@@ -76,7 +76,7 @@ Gemaakt 04-12-2026 04:13 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - 8 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 04-12 03:45
+- stand gemeten: 04-12 04:20
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
@@ -84,7 +84,7 @@ Gemaakt 04-12-2026 04:13 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 04:10
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 04:19
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 03:21:17 | de overname-ronde duurde 131 s (een telefoon antwoordt traag op adb).
 - 04-12 03:27:35 | brein was 324 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
@@ -98,4 +98,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - de zelfstandigheidsproef
-- laatste regel in het logboek: 04:13:03 Zelfeen telefoonigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS).
+- laatste regel in het logboek: 04:20:31 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
