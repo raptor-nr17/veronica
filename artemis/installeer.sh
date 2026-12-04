@@ -10415,8 +10415,11 @@ except Exception: print(0)' 2>/dev/null)"
 #  - staat er een geheugenfout of een afbreekregel in het logboek van de server?
 #  - anders: van buiten gestopt, zonder foutregel.
 # Het oude logboek blijft op de telefoon staan als server-vorig.log (een stuk, het vorige wordt overschreven).
-waak_oordeel() {   # $1 nu, $2 aan-sinds (s), $3 laatste regel van de server (epoch), $4 start van adb op de telefoon (epoch), $5 geheugenfouten, $6 afbreekregels
-  local nu="$1" up="$2" lt="$3" ad="$4" oom="$5" cr="$6"
+waak_oordeel() {   # $1 nu, $2 aan-sinds (s), $3 laatste regel van de server (epoch), $4 start van adb op de telefoon (epoch), $5 geheugenfouten, $6 afbreekregels, $7 bewust gestopt (epoch, 678/210)
+  local nu="$1" up="$2" lt="$3" ad="$4" oom="$5" cr="$6" bw="$7"
+  # 678/210 (4 dec: het brein viel om 14:36 en 17:36 weg, beide keren in de minuut van de zelfstandigheidsproef, die het brein in stap 3 BEWUST
+  # stopt). Een bewuste stop van minder dan een kwartier geleden is geen raadsel en geen fout.
+  case "$bw" in ''|*[!0-9]*) : ;; *) case "$nu" in ''|*[!0-9]*) : ;; *) [ $((nu - bw)) -ge 0 ] && [ $((nu - bw)) -le 900 ] && { printf 'bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout'; return; } ;; esac ;; esac
   case "$nu" in ''|*[!0-9]*) nu='' ;; esac; case "$lt" in ''|*[!0-9]*) lt='' ;; esac
   [ -n "$nu" ] && [ -n "$lt" ] || { printf 'onbekend (het logboek van de server was niet te lezen)'; return; }
   case "$up" in ''|*[!0-9]*) : ;; *) [ "$up" -lt $((nu - lt)) ] && { printf 'de telefoon is zelf opnieuw opgestart'; return; } ;; esac
@@ -10434,7 +10437,7 @@ waak_bewijs() {   # $1 serienummer
   set -- $r; nu="$1"; up="$2"; lt="$3"; ad="$4"; mem="$5"; oom="$6"; cr="$7"
   case "$nu" in ''|*[!0-9]*) return 0 ;; esac; case "$lt" in ''|*[!0-9]*) return 0 ;; esac
   min() { case "$1" in ''|*[!0-9]*) printf 'onbekend' ;; *) printf '%s min' "$(( $1 / 60 ))" ;; esac; }
-  logregel "${BREIN_LABEL:-Brein}: de server was weg op de telefoon. Laatste teken van de server $(min $((nu - lt))) geleden; telefoon aan sinds $(min "$up"); adb op de telefoon gestart $(case "$ad" in ''|*[!0-9]*) printf onbekend ;; *) min $((nu - ad)) ;; esac) geleden; $(printf '%s' "$mem" | tr -cd '0-9' | grep . || echo onbekend) MB vrij. Oorzaak volgens de telefoon: $(waak_oordeel "$nu" "$up" "$lt" "$ad" "$oom" "$cr")."
+  logregel "${BREIN_LABEL:-Brein}: de server was weg op de telefoon. Laatste teken van de server $(min $((nu - lt))) geleden; telefoon aan sinds $(min "$up"); adb op de telefoon gestart $(case "$ad" in ''|*[!0-9]*) printf onbekend ;; *) min $((nu - ad)) ;; esac) geleden; $(printf '%s' "$mem" | tr -cd '0-9' | grep . || echo onbekend) MB vrij. Oorzaak volgens de telefoon: $(waak_oordeel "$nu" "$up" "$lt" "$ad" "$oom" "$cr" "$(case "${BREIN_LABEL:-Brein}" in Brein) sed -n 1p "$REK_MAP/brein-onderbroken.t" 2>/dev/null | tr -cd '0-9' ;; esac)")."
 }
 brein_doorsturing() {
   # 678/186: draagt JARVIS de rol, dan is de weg de brug (geen adb-doorsturing: die zou de poort van de brug afpakken)
@@ -12712,6 +12715,8 @@ PY
 }
 brein_onderbreek() {   # de llama-server op de brein-telefoon stoppen ZONDER "stoppen" (de waakhond start hem weer) -- alleen voor de proef
   local s; s="$(brein_nu)"; [ -n "$s" ] && ! is_f8 "$s" || return 1
+  # 678/210: een merkteken, zodat de waakhond deze bewuste stop niet als een raadselachtige uitval meldt (waak_oordeel, $7)
+  date +%s >"$REK_MAP/brein-onderbroken.t" 2>/dev/null || true
   "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 && echo OK
 }
 zelfstandig_proef() {   # [kanaal-id]
