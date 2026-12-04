@@ -3,7 +3,7 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (4 december, 22:15, t/m 211). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (4 december, 22:54, t/m 212; een check over de meetknoppen was een keer rood onder belasting en daarna los groen). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -23,6 +23,10 @@ adb op die telefoon zelf opnieuw startte; dat is een andere oorzaak.
 
 **22:15 -- 5: een hint in de kistpuzzel (678/211).** Na zes seconden zonder zet lichten de twee stukken van de beste zet op. Geen
 tekst. Op de proefplek.
+
+**22:54 -- zelf bedacht: meerijden met een wagen (678/212).** Rijdt een koelwagen, melkwagen of broodkar, dan staat in zijn wolkje
+"Onderweg · Kijk". Een tik en het beeld rijdt mee tot de wagen weer thuis is (of je zelf loopt). Zo volg je de vis van de kade tot bij
+de klant. Op de proefplek.
 
 Niets op de server of op de eigen site: dat wacht op "uitrollen".
 
