@@ -3,7 +3,28 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (4 december, avond, t/m 208). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (4 december, 22:15, t/m 211). Dat staat op de ontwikkeltak en op de proefplek.
+
+## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
+
+**22:15 -- 1, 2 en 3: Vrouwezand kreeg drie lange, zichtbare ketens (678/209).** Op de ontwikkeltak en de proefplek.
+- Vis: aanlanden, sorteren, spoelen, fileren, op ijs, inpakken, koelcel, en een koelwagen die over de weg naar de klant rijdt.
+  Elke stap een eigen plek, een eigen poppetje en een band of handkar ertussen.
+- Boerderij: koeien, melkkoeler, kaasmakerij, pakhuis en een melkwagen; graanveld, molen, bakkerij en een broodkar met paard.
+- Stad: Stavoren groeit van vissersdorp naar handelsstad op wat je levert (haven wil vis, markt brood, kerk kaas), betaalt huur en
+  krijgt er huisjes bij. Krimpen doet hij nooit.
+- Spanning: vers bederft (koud gaat langzamer, op een warme dag twee keer zo snel), klanten bestellen met een tijd (op tijd = meer
+  en een fooi, te laat = gewoon betaald, er gaat nooit iets af), marktdagen met dubbele bestellingen.
+
+**22:15 -- 4: waarom viel het brein weg? (678/210).** Twee keer vandaag (14:36 en 17:36) op precies de minuut van de eigen
+zelfstandigheidsproef, die het brein in stap 3 met opzet stopt om de herstart te testen. Dat wordt nu gemeld als "bewust gestopt
+door de zelfstandigheidsproef", niet meer als raadsel. Nog NIET verklaard: de verdeler viel drie keer weg (14:50, 14:56, 15:15) omdat
+adb op die telefoon zelf opnieuw startte; dat is een andere oorzaak.
+
+**22:15 -- 5: een hint in de kistpuzzel (678/211).** Na zes seconden zonder zet lichten de twee stukken van de beste zet op. Geen
+tekst. Op de proefplek.
+
+Niets op de server of op de eigen site: dat wacht op "uitrollen".
 
 ## Nieuw, 4 december (avond): wat het rek als eerste keus voor de AI-gids scheelt (678/208)
 
