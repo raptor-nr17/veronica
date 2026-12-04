@@ -3,7 +3,15 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (4 december, avond, t/m 207). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (4 december, avond, t/m 208). Dat staat op de ontwikkeltak en op de proefplek.
+
+## Nieuw, 4 december (avond): wat het rek als eerste keus voor de AI-gids scheelt (678/208)
+
+- Een gidsaanroep kost bij het betaalde model ongeveer EUR 0,0002. De hele voorraad (146 verhalen in drie talen) past in een maand
+  van het gratis tegoed, en zou betaald ongeveer EUR 0,09 kosten. In euro's scheelt het rek nu dus vrijwel niets.
+- De winst is ruimte: het gratis tegoed blijft vrij voor het meekijken tijdens een routebouw, en de batch heeft geen maandgrens meer.
+  Pas boven ongeveer 730 aanroepen per maand gaat het rek echt geld schelen (EUR 0,21 per duizend).
+- Op de server staat nog niets: dat wacht op "uitrollen".
 
 ## Nieuw, 4 december (avond): de schatkisten veel makkelijker (678/207)
 
