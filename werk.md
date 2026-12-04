@@ -3,7 +3,7 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (4 december, 23:32, t/m 213; een check was een keer rood onder belasting en daarna los groen). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (00:14, t/m 214). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -30,6 +30,9 @@ de klant. Op de proefplek.
 
 **23:32 -- zelf bedacht: het volgende doel van de stad (678/213).** Tik op de stad: onder de voorraad staat nu het doel, bijvoorbeeld
 "Marktstad · 80" met een broodje erbij (dat wil hij dan ook). Op de proefplek.
+
+**00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
+"Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
 
 Niets op de server of op de eigen site: dat wacht op "uitrollen".
 
