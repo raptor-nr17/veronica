@@ -1653,6 +1653,7 @@
     if (r.pagina === 'werf') { sluitPop(); G.speel('klik'); openWerf(); return; }
     if (r.pagina === 'seizoen') { sluitPop(); G.speel('klik'); vraagSeizoen(); return; }
     if (r.pagina === 'methode') { sluitPop(); G.speel('klik'); toonMethode(r.boot); return; }
+    if (r.pagina === 'kijk') { volgBoot = null; volgWagen = r.keten; sluitPop(); G.speel('klik'); $('volgUit').hidden = false; return; }   // 678/212
     if (r.pagina === 'weg') { wegDoel = { x: r.x, y: r.y }; sluitPop(); G.speel('klik'); melding('Volg de gele pijl'); return; }
     if (k === 'plaats') { G.speel('bouw'); effect('tekst', d.x, d.y - 1.1, { tekst: pop.id === 'handel' ? 'Jouw schip!' : 'Hij werkt!', l: 1.6, max: 1.6 }); }
     else if (k.indexOf('reis-') === 0) { G.speel('plons'); effect('tekst', d.x, d.y - 1.1, { tekst: 'Goede reis!', l: 1.6, max: 1.6 }); }
@@ -2004,7 +2005,7 @@
     });
   }
   // 678/205 (eigenaar: "ik wil ook in de wereld kunnen kijken waar mijn boten zijn"): de lijst van je vloot, met "Kijk".
-  var volgBoot = null;
+  var volgBoot = null, volgWagen = null;   // 678/212: ook met een wagen meerijden
   function toonVloot() {
     paneel('Je boten', function (v) {
       s.boten.forEach(function (b, i) {
@@ -2017,7 +2018,7 @@
       p(v, 'Tik op een boot om te kijken.', 'klein');
     });
   }
-  function stopVolgen() { volgBoot = null; $('volgUit').hidden = true; }
+  function stopVolgen() { volgBoot = null; volgWagen = null; $('volgUit').hidden = true; }
   $('volgUit').onclick = function () { G.speel('klik'); stopVolgen(); };
   // 678/203: een nieuw seizoen gaat pas na een "ja"; "nee" is even groot
   function vraagSeizoen() {
@@ -2214,6 +2215,10 @@
     var vx = s.speler.x + Math.cos(s.speler.richting) * (s.speler.loopt ? 1.2 : 0), vy = s.speler.y + Math.sin(s.speler.richting) * (s.speler.loopt ? 1.2 : 0) - 0.4;
     if (volgBoot !== null && (invoer.x || invoer.y || !s.boten[volgBoot])) stopVolgen();   // zelf lopen = terug naar jou
     if (volgBoot !== null) { var vb = K.kotterPositie(W, s, volgBoot, s.tijd); vx = vb.x; vy = vb.y - 0.4; }
+    if (volgWagen !== null) {   // 678/212: meerijden tot de wagen weer thuis staat, of tot je zelf loopt
+      var vw = K.wagenPositie(W, s, volgWagen);
+      if (invoer.x || invoer.y || !vw || vw.fase === 'thuis') stopVolgen(); else { vx = vw.x; vy = vw.y - 0.4; }
+    }
     var f = Math.min(1, dt * 4); cam.x += (vx - cam.x) * f; cam.y += (vy - cam.y) * f;
     teken(dt);
     tekenKistBord(dt);
@@ -2230,7 +2235,7 @@
   requestAnimationFrame(lus);
   // voor de proef
   window.__wereld = {
-    stand: function () { return s; }, wereld: function () { return W; }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
+    stand: function () { return s; }, wereld: function () { return W; }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
