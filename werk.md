@@ -3,7 +3,7 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (4 december, 22:54, t/m 212; een check over de meetknoppen was een keer rood onder belasting en daarna los groen). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (4 december, 23:32, t/m 213; een check was een keer rood onder belasting en daarna los groen). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -27,6 +27,9 @@ tekst. Op de proefplek.
 **22:54 -- zelf bedacht: meerijden met een wagen (678/212).** Rijdt een koelwagen, melkwagen of broodkar, dan staat in zijn wolkje
 "Onderweg · Kijk". Een tik en het beeld rijdt mee tot de wagen weer thuis is (of je zelf loopt). Zo volg je de vis van de kade tot bij
 de klant. Op de proefplek.
+
+**23:32 -- zelf bedacht: het volgende doel van de stad (678/213).** Tik op de stad: onder de voorraad staat nu het doel, bijvoorbeeld
+"Marktstad · 80" met een broodje erbij (dat wil hij dan ook). Op de proefplek.
 
 Niets op de server of op de eigen site: dat wacht op "uitrollen".
 
