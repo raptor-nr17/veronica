@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 21:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 04-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 04-12 12:46 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.6 tok/s (1495 tokens) | schrijven 4.67 tok/s (middelste van 3, spreiding 0.04) | eerste woord 85.0 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 15.58; klok grote kern 
 - 04-12 18:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.5 tok/s (1495 tokens) | schrijven 4.27 tok/s (middelste van 3, spreiding 0.65) | eerste woord 85.2 s, met cache 0.3 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.38; klok grote kern 
-- opwarmen: 04-12 20:55 | 10 tokens gelezen in 0.8 s
-- opwarmen: 04-12 21:01 | 1 tokens gelezen in 0.2 s
+- opwarmen: 04-12 21:07 | 10 tokens gelezen in 0.7 s
+- opwarmen: 04-12 21:13 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 04-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 17:36:17 Brein: de server was weg op de telefoon. Laatste teken van de server 1 min geleden; telefoon aan sinds 5014 min; adb op de telefoon gestart 37 min geleden; 4370 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 15:15:10 Verdeler: de server was weg op de telefoon. Laatste teken van de server 9 min geleden; telefoon aan sinds 31439 min; adb op de telefoon gestart 1 min geleden; 1367 MB vrij. Oorzaak volgens de telefoon: adb op de telefoon is opnieuw gestart na het laatste teken van de server (dan stopt de te
-- 15:15:28 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
 - 15:25:39 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
 - 16:01:24 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 17:36:17 Brein: de server was weg op de telefoon. Laatste teken van de server 1 min geleden; telefoon aan sinds 5014 min; adb op de telefoon gestart 37 min geleden; 4370 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
+- 21:07:01 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 21:07:01 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 
 ## Laatste start van het brein
 - 04-12 17:36, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -78,15 +78,16 @@ Gemaakt 04-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 3 keer gevraagd, 1 keer eens; de vaste regel zei 3 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 04-12 20:54
+- stand gemeten: 04-12 21:06
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - stand volgens het brein: in-orde -- Alle gegeven apparaten werken correct, inclusief de telefoon <toestel> en SearXNG. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
+- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 21:01
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 21:10
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 19:28:00 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 04-12 19:28:03 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -100,4 +101,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 20:50:15 Zelfronde: 6 punten nagekeken, aandacht voor: melden, claude.
+- laatste regel in het logboek: 21:08:19 Bijgewerkt vanaf de site (http 200).
