@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 06:47 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 06:56 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 04-12-2026 06:47 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 04-12 00:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.23 tok/s (middelste van 3, spreiding 0.70) | eerste woord 87.1 s, met cache 0.4 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 14.89; klok grote kern 
 - 04-12 06:41 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.9 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.19) | eerste woord 88.7 s, met cache 88.4 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 20.95; klok grote kern
-- opwarmen: 04-12 06:32 | 1 tokens gelezen in 0.2 s
-- opwarmen: 04-12 06:42 | 395 tokens gelezen in 17.3 s (bewaard in 0.3 s)
+- opwarmen: 04-12 06:48 | 397 tokens gelezen in 16.8 s (bewaard in 0.1 s)
+- opwarmen: 04-12 06:54 | 397 tokens gelezen in 15.7 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -69,14 +69,15 @@ Gemaakt 04-12-2026 06:47 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 25% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein trend-voorzichtig, regel niets; brein trend-voorzichtig, regel niets; brein trend-voorzichtig, regel niets
 - de range-grid kiezen: nog niet gemeten
-- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
+- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 1 keer 100% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - bibliotheek vullen: 24 onderwerpen gezocht, 15 voorstellen (15 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 5 zonder zin van het model
 - bibliotheek, zoeken (04-12 03:11): zoeken lukt
-- verhalen keuren: 8 wachten, 0 nagekeken (0 vragen, 0 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+- verhalen keuren: 8 wachten, 1 nagekeken (1 vragen, 0 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - 7 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
+  - vraag 1: 1 keer gevraagd, 0 keer eens; de vaste regel zei 1 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 04-12 06:38
+- stand gemeten: 04-12 06:50
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
@@ -84,7 +85,7 @@ Gemaakt 04-12-2026 06:47 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 06:44
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 06:53
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 06:14:53 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 04-12 06:15:00 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -98,4 +99,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 06:47:23 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 06:54:54 Bijgewerkt vanaf de site (http 200).
