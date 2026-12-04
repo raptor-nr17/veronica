@@ -1,16 +1,13 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 01:50 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 01:59 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
-- controle: nee
+- controle: ja
 - verdeler: ja
 - bibliothecaris: ja
 - reserve-bibliothecaris: nee
-
-## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
@@ -23,7 +20,7 @@ Gemaakt 04-12-2026 01:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 1394 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 30-11 15:23)
 
 ## Leesproef
-- 02:49:25 Leesproef: met alle kernen kwam er geen meting; niet gekozen.
+- nog niet gedaan
 
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 03-12 19:15: 8 van 8 goed (zonder Claude, het internet uit voor de console).
@@ -46,16 +43,16 @@ Gemaakt 04-12-2026 01:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 19:22:04 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 01:40:59 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
-- 01:41:00 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
-- 01:44:00 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
-- 01:47:00 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
-- 01:50:00 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 01:53:03 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 01:53:04 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 01:55:11 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
+- 01:56:04 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- 01:59:05 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
 
 ## Laatste start van het brein
 - 04-12 01:35, fout: De server kwam niet op (zie Log).
-- laatste stap bij het zoeken van de telefoon: 01:39:12 Poging: de brein-telefoon zoeken. Gekozen serienummer: <toestel>. Rol brein in Veronica: <toestel>.
-- herstart brein (log van 04-12 01:45):   de server kwam niet op binnen 4 minuten. Laatste regels van de telefoon: <adres> W srv          init: --cache-idle-slots requires --cache- |   Poging: de brein-telefoon zoeken. Gekozen serienummer: <toestel>. Rol brein in Veronica: <toestel>. | Brein: er loopt al een poging (zie Brein: status).
+- laatste stap bij het zoeken van de telefoon: 01:53:56 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
+- herstart brein (log van 04-12 01:57):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod | Brein: er loopt al een poging (zie Brein: status).
 - herstart controle (log van 30-11 03:26):   gekozen: ggml-org/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, 806 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server:  |   deze JARVIS heeft geen llama-server (libllamaserver.so); werk JARVIS bij.
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 
@@ -66,8 +63,8 @@ Gemaakt 04-12-2026 01:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: laatste 15 keer 100% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): nog niet gemeten
-- bibliotheek vullen: 24 onderwerpen gezocht, 13 voorstellen (13 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 7 zonder zin van het model
-- bibliotheek, zoeken (04-12 00:35): zoeken lukt
+- bibliotheek vullen: 24 onderwerpen gezocht, 14 voorstellen (14 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 6 zonder zin van het model
+- bibliotheek, zoeken (04-12 01:55): zoeken lukt
 
 ## Papierhandel (nepgeld, geen echte orders)
 - stand gemeten: 04-12 01:06
@@ -78,14 +75,12 @@ Gemaakt 04-12-2026 01:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- L4 moet als volgende gedaan worden omdat het de eerste opdracht in de gegeven volgorde is en er is geen aanduiding dat een andere opdracht eerst moet worden uit
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 04-12 01:47
-- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
-- brein wordt waargenomen door een opvolger, sinds 04-12 01:45
-  - antwoordt nu: nee; eigen telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).
-- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De controle draait op <toestel> (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
-- 04-12 01:25:29 | brein was 1305 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
-- 04-12 01:32:57 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 04-12 01:57
+- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - 04-12 01:45:33 | brein was 377 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
+- 04-12 01:54:08 | de eigen telefoon van brein is weer gezond; de rol gaat terug, en de opvolger krijgt zijn eigen rol weer.
+- 04-12 01:56:14 | een achtergebleven pauze opgeruimd (de overname van brein loopt niet meer); de eigen rol van die telefoon mag weer.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -95,4 +90,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:50:00 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
+- laatste regel in het logboek: 01:59:05 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd.
