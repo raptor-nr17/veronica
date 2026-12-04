@@ -48,6 +48,30 @@
   #lesSpoor { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 4px solid rgba(255,255,255,.8); }
   #lesTekst { position: absolute; left: 50%; transform: translateX(-50%); bottom: 34%; background: rgba(8,22,32,.9); border: 2px solid #ffd34d; color: #fff;
     border-radius: 16px; padding: 10px 20px; font-size: 24px; font-weight: 800; white-space: nowrap; }
+  /* 678/193: tik op een plek of een arbeider en er komt daar een wolkje met grote knoppen omhoog */
+  #pop { position: fixed; left: 0; top: 0; z-index: 6; min-width: 230px; max-width: min(92vw, 320px); background: rgba(8,22,32,.94); border: 2px solid #ffd34d;
+    border-radius: 18px; padding: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.55); }
+  #pop[hidden] { display: none; }
+  #pop::after { content: ''; position: absolute; left: var(--punt, 50%); bottom: -12px; margin-left: -12px; border: 12px solid transparent; border-bottom: 0; border-top-color: #ffd34d; }
+  #pop.onder::after { bottom: auto; top: -12px; border: 12px solid transparent; border-top: 0; border-bottom-color: #ffd34d; }
+  #popKop { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: #ffd76a; padding: 0 2px 4px; }
+  #popKop span { flex: 1; }
+  #popWeg { min-width: 48px; min-height: 48px; border: 0; border-radius: 12px; background: rgba(255,255,255,.14); font-size: 22px; }
+  .popKnop { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin-top: 8px; border: 0; border-radius: 14px; background: var(--knop);
+    color: var(--knoptekst); font-size: 21px; font-weight: 800; text-align: left; padding: 6px 14px; }
+  .popKnop i { font-style: normal; font-size: 32px; width: 40px; text-align: center; flex: none; }
+  .popKnop:disabled { background: #50606b; color: #dfe6ea; }
+  .popKnop.film { background: #7fd0ff; color: #06283a; }
+  /* het filmpje voor munten: alleen als je er zelf om vraagt */
+  #filmKnop { pointer-events: auto; align-self: flex-start; min-height: 56px; border: 2px solid #7fd0ff; border-radius: 14px; background: rgba(10,28,40,.82); color: #fff;
+    font-size: 20px; font-weight: 800; padding: 4px 14px; display: flex; align-items: center; gap: 8px; }
+  #filmKnop:disabled { opacity: .5; }
+  #filmKnop i { font-style: normal; font-size: 28px; }
+  #film .kaart { text-align: center; max-width: 420px; }
+  #filmVak { min-height: 190px; border-radius: 14px; background: #0d2a3c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; }
+  #filmVak .groot1 { font-size: 64px; line-height: 1; }
+  #filmVak .balk { width: 100%; height: 14px; border-radius: 7px; background: rgba(255,255,255,.18); overflow: hidden; }
+  #filmVak .balk b { display: block; height: 100%; width: 0; background: #ffd34d; }
   .hoe { display: flex; align-items: center; gap: 14px; text-align: left; font-size: 20px; font-weight: 700; padding: 8px 4px; }
   .hoe i { font-style: normal; font-size: 40px; width: 56px; text-align: center; flex: none; }
   #welkomStart { min-height: 68px; font-size: 24px; }
@@ -109,6 +133,7 @@
     <span class="pil" title="Schatkisten"><i style="background:#8a5a2b">🗝</i><span id="kistTel">0/20</span></span>
   </div>
   <button id="opdracht" type="button"><span id="opIk" aria-hidden="true"></span><span><b id="opTitel"></b><span id="opTekst"></span></span></button>
+  <button id="filmKnop" type="button" aria-label="Kijk een filmpje en krijg munten"><i aria-hidden="true">🎬</i><span id="filmPlus">+50</span></button>
 </div>
 <div id="rechts">
   <button id="menuKnop" class="ikoon" type="button" aria-label="Menu">☰</button>
@@ -116,6 +141,7 @@
 </div>
 <button id="actie" type="button" class="uit rust" aria-label="Doe iets"><span class="ik" id="actieIk">✋</span><span id="actieTekst">Kijk rond</span></button>
 <div id="meldingen" aria-live="polite"></div>
+<div id="pop" hidden role="dialog" aria-label="Wat wil je hier doen?"><div id="popKop"><span id="popNaam"></span><button id="popWeg" type="button" aria-label="Sluit">✕</button></div><div id="popKnoppen"></div></div>
 <div id="les" hidden aria-hidden="true"><div id="lesSpoor"></div><div id="lesHand">👆</div><div id="lesTekst"></div></div>
 
 <div id="welkom" class="scherm">
@@ -125,7 +151,8 @@
     <div class="hoe"><i>👆</i><span>Sleep om te lopen</span></div>
     <div class="hoe"><i>🟡</i><span>Druk op de gele knop</span></div>
     <div class="hoe"><i>➡️</i><span>Volg de gele pijl</span></div>
-    <p class="klein">Gratis, zonder reclame in het spel.</p>
+    <div class="hoe"><i>🎬</i><span>Filmpje = munten</span></div>
+    <p class="klein">Gratis. Filmpje alleen als jij kiest.</p>
     <button id="welkomStart" class="groot" type="button">Begin</button>
   </div>
 </div>
@@ -135,6 +162,13 @@
     <h2 id="paneelTitel"></h2>
     <div id="paneelInhoud"></div>
     <button id="paneelSluit" class="groot tweede" type="button">Terug de wereld in</button>
+  </div>
+</div>
+
+<div id="film" class="scherm" hidden>
+  <div class="kaart">
+    <div id="filmVak"></div>
+    <button id="filmStop" class="groot tweede" type="button">Stop</button>
   </div>
 </div>
 
@@ -553,6 +587,7 @@
     g.fillStyle = kleur; g.beginPath(); g.arc(x, y - 0.62 * m, 0.13 * m, 0, 7); g.fill();
     g.beginPath(); g.moveTo(x - 0.17 * m, y); g.lineTo(x + 0.17 * m, y); g.lineTo(x + 0.13 * m, y - 0.46 * m); g.lineTo(x - 0.13 * m, y - 0.46 * m); g.closePath(); g.fill();
   }
+  var WERK_IK = { eigen: '🎣', schipper: '⛵', dijkwerker: '🔨', schatzoeker: '🗝' };
   function tekenVakje(g, wp, t) {
     var x = wp.x + 0.5, y = wp.y + 0.5, kan = wp.prijs !== null && s.munten >= wp.prijs, puls = kan ? 0.6 + Math.sin(t * 5) * 0.4 : 0.55;
     g.save();
@@ -572,6 +607,8 @@
       tekenSpeler(g, { x: x, y: y + 0.05, richting: 0, loopt: 0, inBoot: false }, t);
       var hk = Math.abs(Math.sin(t * 6)) * 0.9; g.strokeStyle = '#6b4a2a'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(x + 0.18, y - 0.4); g.lineTo(x + 0.18 + Math.cos(hk) * 0.3, y - 0.4 - Math.sin(hk) * 0.3); g.stroke();
       g.fillStyle = '#555'; g.fillRect(x + 0.14 + Math.cos(hk) * 0.3, y - 0.47 - Math.sin(hk) * 0.3, 0.12, 0.09);
+    } else if (WERK_IK[wp.soort]) {   // 678/193: de hulpvisser, de schipper, de dijkwerker en de schatzoeker staan op hun plek
+      tekenSpeler(g, { x: x, y: y + 0.05, richting: 0, loopt: 0, inBoot: false }, t);
     }
     g.restore();
   }
@@ -692,7 +729,8 @@
     // de prijs boven een leeg vakje, en wat de keten oplevert
     K.werkplekken(W, s).forEach(function (wp) {
       if (wp.x < x0 - 1 || wp.x > x1 + 1 || wp.y < y0 - 1 || wp.y > y1 + 1) return;
-      if (wp.prijs !== null) schermTekst(wp.x + 0.5, wp.y - 0.75, '＋ ' + wp.prijs, s.munten >= wp.prijs ? '#ffe9a8' : '#e6e6e6');
+      if (wp.prijs !== null) schermTekst(wp.x + 0.5, wp.y - 0.75, (WERK_IK[wp.soort] ? WERK_IK[wp.soort] + ' ' : '') + '＋ ' + wp.prijs, s.munten >= wp.prijs ? '#ffe9a8' : '#e6e6e6');
+      else if (WERK_IK[wp.soort]) schermTekst(wp.x + 0.5, wp.y - 1.05, WERK_IK[wp.soort], '#ffffff');
       else if (wp.beter !== null) schermTekst(wp.x + 0.5, wp.y - 0.95, '⬆ ' + wp.beter, s.munten >= wp.beter ? '#ffe9a8' : '#e6e6e6');
     });
     // vonkjes en spatten
@@ -803,8 +841,11 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
+  var wegDoel = null;
   function doelPunt() {
-    var p = K.opdrachtPlek(W, s); if (!p) return null;
+    // 678/195: wees je zelf een plek aan ("Wijs de weg"), dan gaat de pijl daarheen tot je er bent
+    if (wegDoel && Math.abs(wegDoel.x - s.speler.x) + Math.abs(wegDoel.y - s.speler.y) < 2.2) wegDoel = null;
+    var p = wegDoel ? { x: wegDoel.x - 0.5, y: wegDoel.y - 0.5 } : K.opdrachtPlek(W, s); if (!p) return null;
     if (p === s.boot) return { x: s.boot.x, y: s.boot.y };
     // ligt het doel op het water en loop je nog, dan wijst de pijl eerst naar je jol
     if (!s.speler.inBoot && isWater(Math.floor(p.x), Math.floor(p.y))) return { x: s.boot.x, y: s.boot.y };
@@ -911,11 +952,86 @@
   window.addEventListener('blur', function () { toetsen = {}; joy = null; });
   cv.addEventListener('pointerdown', function (e) {
     if (open()) return;
-    joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+    joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: klok, ver: 0 };
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* oud */ }
   });
-  cv.addEventListener('pointermove', function (e) { if (joy && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY; } });
-  function los(e) { if (joy && e.pointerId === joy.id) joy = null; }
+  cv.addEventListener('pointermove', function (e) { if (joy && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY; joy.ver = Math.max(joy.ver, Math.abs(joy.x - joy.x0) + Math.abs(joy.y - joy.y0)); if (joy.ver > 12 && pop) sluitPop(); } });
+  function los(e) {
+    if (!joy || e.pointerId !== joy.id) return;
+    var tik = e.type === 'pointerup' && joy.ver <= 12 && klok - joy.t0 < 0.5, x = joy.x0, y = joy.y0; joy = null;
+    if (tik) tikOp(x, y);
+  }
+  // 678/193: een tik op de kaart. Raak je een werkplek of een personage, dan komt daar het wolkje met de opties; anders gaat het dicht.
+  function tikOp(sx, sy) {
+    var d = K.doelBij(W, s, (sx - VW / 2) / TS + cam.x, (sy - VH / 2) / TS + cam.y);
+    if (d) { openPop(d.id); if (!les.tik) { les.tik = 1; bewaarLes(); } } else sluitPop();
+  }
+  var pop = null;
+  function openPop(id) { pop = { id: id, sleutel: '' }; G.speel('klik'); werkPopBij(); }
+  function sluitPop() { pop = null; $('pop').hidden = true; }
+  function werkPopBij() {
+    var el = $('pop');
+    if (!pop) return;
+    if (open()) { el.hidden = true; return; }
+    var d = K.doel(W, s, pop.id); if (!d) { sluitPop(); return; }
+    var o = K.opties(W, s, pop.id), k = JSON.stringify(o);
+    if (k !== pop.sleutel) {
+      pop.sleutel = k; $('popNaam').textContent = d.naam; var v = $('popKnoppen'); v.textContent = '';
+      o.forEach(function (x) {
+        var b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span');
+        b.type = 'button'; b.className = 'popKnop' + (x.k === 'reclame' ? ' film' : ''); b.disabled = !!x.uit; b.setAttribute('data-k', x.k);
+        i.textContent = x.ik; i.setAttribute('aria-hidden', 'true'); t.textContent = x.label; b.appendChild(i); b.appendChild(t);
+        b.onclick = function () { kiesPop(x.k); }; v.appendChild(b);
+      });
+    }
+    el.hidden = false;
+    var sp = wereldNaarScherm(d.x, d.y - 1.25), bw = el.offsetWidth, bh = el.offsetHeight, links = Math.max(8, Math.min(VW - bw - 8, sp.x - bw / 2)), boven = sp.y - bh - 14, onder = boven < 8;
+    if (onder) boven = Math.min(VH - bh - 8, wereldNaarScherm(d.x, d.y + 0.7).y + 14);
+    el.classList.toggle('onder', onder);
+    el.style.transform = 'translate(' + Math.round(links) + 'px,' + Math.round(Math.max(8, boven)) + 'px)';
+    el.style.setProperty('--punt', Math.max(24, Math.min(bw - 24, sp.x - links)) + 'px');
+  }
+  function kiesPop(k) {
+    if (!pop) return;
+    if (k === 'reclame') { toonFilm(); return; }
+    var d = K.doel(W, s, pop.id), r = K.kies(W, s, pop.id, k);
+    if (!r.ok) { G.speel('mis'); return; }
+    if (r.pagina === 'werf') { sluitPop(); G.speel('klik'); openWerf(); return; }
+    if (r.pagina === 'weg') { wegDoel = { x: r.x, y: r.y }; sluitPop(); G.speel('klik'); melding('Volg de gele pijl'); return; }
+    if (k === 'plaats') { G.speel('bouw'); effect('tekst', d.x, d.y - 1.1, { tekst: 'Hij werkt!', l: 1.6, max: 1.6 }); }
+    else if (k === 'beter') { G.speel('verbeter'); effect('tekst', d.x, d.y - 1.1, { tekst: 'Sneller!', l: 1.4, max: 1.4 }); }
+    else if (k === 'haal' || k === 'verkoop') { G.speel('munt'); effect('tekst', d.x, d.y - 1.1, { tekst: '+' + r.munten, l: 1.5, max: 1.5 }); effect('munt', d.x, d.y - 0.5); }
+    else G.speel('klik');
+    hudSleutel = ''; actieSleutel = ''; pop.sleutel = '';
+  }
+  $('popWeg').onclick = function () { G.speel('klik'); sluitPop(); };
+  // 678/193: HET FILMPJE VOOR MUNTEN. Alleen na een tik van de speler zelf (de knop linksboven of de knop in een wolkje); nooit vanzelf.
+  // Er is nog geen advertentienetwerk gekoppeld: dan speelt de proefvulling hieronder (vijf seconden, geen netwerk). Een echt netwerk
+  // sluit aan op EEN haak: window.VrouwezandReclame = { toon: function (vak, klaar) { ... klaar(true) als het filmpje UIT gekeken is } }.
+  var filmAf = null, FILM_S = 5;
+  function proefFilm(vak, klaar) {
+    var a = document.createElement('div'), b = document.createElement('div'), c = document.createElement('div'), d = document.createElement('b'), t0 = null, weg = false;
+    a.className = 'groot1'; a.textContent = '🎬'; b.textContent = 'Proef-filmpje'; b.style.fontSize = '22px'; b.style.fontWeight = '800'; c.className = 'balk'; c.appendChild(d);
+    vak.appendChild(a); vak.appendChild(b); vak.appendChild(c);
+    function tik(t) { if (weg) return; if (t0 === null) t0 = t; var f = Math.min(1, (t - t0) / (FILM_S * 1000)); d.style.width = Math.round(f * 100) + '%'; if (f >= 1) klaar(true); else requestAnimationFrame(tik); }
+    requestAnimationFrame(tik);
+    return function () { weg = true; };
+  }
+  function toonFilm() {
+    if (filmAf) return;
+    if (!K.reclameKan(s)) { melding('Even wachten'); G.speel('mis'); return; }
+    var vak = $('filmVak'), stop = null, klaar = false; vak.textContent = ''; $('film').hidden = false; joy = null; toetsen = {};
+    filmAf = function (gekeken) {
+      if (klaar) return; klaar = true; filmAf = null; if (stop) stop(); $('film').hidden = true; vak.textContent = '';
+      if (gekeken === true) { var m = K.reclameBeloon(W, s); if (m) { G.speel('munt'); melding('+' + m + ' munten', 'opdracht'); effect('munt', s.speler.x, s.speler.y - 0.6); } }
+      hudSleutel = ''; actieSleutel = ''; if (pop) pop.sleutel = '';
+    };
+    var bron = window.VrouwezandReclame;
+    try { stop = bron && typeof bron.toon === 'function' ? bron.toon(vak, filmAf) : proefFilm(vak, filmAf); if (typeof stop !== 'function') stop = null; }
+    catch (e) { filmAf(false); }
+  }
+  $('filmKnop').onclick = function () { toonFilm(); };
+  $('filmStop').onclick = function () { G.speel('klik'); if (filmAf) filmAf(false); };
   cv.addEventListener('pointerup', los); cv.addEventListener('pointercancel', los);
   function leesInvoer() {
     var x = 0, y = 0;
@@ -1010,8 +1126,8 @@
   var OP_IK = { havenmeester: '💬', hengel: '🎣', hengel2: '🎣', visser: '🧑', drager: '📦', verkoper: '💰', boot: '🚢', bemanning: '👥', jol: '⛵', vangst: '🕸', afslag: '💰', beeld: '🗿', kist: '🗝', kotter: '🚢', vuurtoren: '🔦', eiland: '🏝', dijk: '🔨', molen: '🌾', schatten: '🗝', ring: '💍', alles: '⭐' };
 
   // ---------- de les: een hand laat zien wat je doet ----------
-  var LES_SLEUTEL = 'wereld_les', les = { sleep: 0, knop: 0 }, lesWeg = 0, lesVorig = null, lesStand = '';
-  try { var lo = JSON.parse(localStorage.getItem(LES_SLEUTEL) || 'null'); if (lo) { les.sleep = lo.sleep ? 1 : 0; les.knop = Math.min(3, lo.knop | 0); } } catch (e) { /* geen opslag */ }
+  var LES_SLEUTEL = 'wereld_les', les = { sleep: 0, knop: 0, tik: 0 }, lesWeg = 0, lesTikDoel = null, lesTikKlok = 0, lesVorig = null, lesStand = '';
+  try { var lo = JSON.parse(localStorage.getItem(LES_SLEUTEL) || 'null'); if (lo) { les.sleep = lo.sleep ? 1 : 0; les.knop = Math.min(3, lo.knop | 0); les.tik = lo.tik ? 1 : 0; } } catch (e) { /* geen opslag */ }
   function bewaarLes() { try { localStorage.setItem(LES_SLEUTEL, JSON.stringify(les)); } catch (e) { /* alleen voor nu */ } }
   function werkLesBij() {
     var vak = $('les'), stand = '';
@@ -1022,8 +1138,21 @@
         if (lesWeg > 4) { les.sleep = 1; bewaarLes(); } else if (!hengel) stand = 'sleep';   // wie staat te hengelen hoeft niet te lopen
       }
       if (!stand && les.knop < 3 && huidigeActie && !huidigeActie.uit && (!hengel || hengel.fase === 'beet')) stand = 'knop';
+      // 678/194: daarna een keer laten zien dat je een plek kunt aantikken: de hand wijst een leeg vakje aan dat vrij in beeld ligt
+      if (!stand && les.sleep && les.knop >= 3 && !les.tik && !pop && !hengel) {
+        if (klok - lesTikKlok > 0.5) {
+          lesTikKlok = klok; lesTikDoel = null;
+          K.werkplekken(W, s).some(function (wp) {
+            if (wp.prijs === null) return false;
+            var q = wereldNaarScherm(wp.x + 0.5, wp.y + 0.25); if (q.x < 40 || q.x > VW - 40 || q.y < 150 || q.y > VH - 170) return false;
+            var e = document.elementFromPoint(q.x, q.y); if (!e || e.id !== 'spel') return false;
+            lesTikDoel = { x: wp.x + 0.5, y: wp.y + 0.25 }; return true;
+          });
+        }
+        if (lesTikDoel) stand = 'tik';
+      }
     }
-    if (stand !== lesStand) { lesStand = stand; vak.hidden = !stand; vak.dataset.stand = stand; $('lesTekst').textContent = stand === 'sleep' ? 'Sleep om te lopen' : stand === 'knop' ? 'Druk hier' : ''; $('lesSpoor').style.display = stand === 'sleep' ? '' : 'none'; }
+    if (stand !== lesStand) { lesStand = stand; vak.hidden = !stand; vak.dataset.stand = stand; $('lesTekst').textContent = stand === 'sleep' ? 'Sleep om te lopen' : stand === 'knop' ? 'Druk hier' : stand === 'tik' ? 'Tik hier' : ''; $('lesSpoor').style.display = stand === 'sleep' ? '' : 'none'; }
     if (!stand) return;
     var hx, hy;
     if (stand === 'sleep') {
@@ -1033,6 +1162,10 @@
       hx = bx + Math.cos(a) * uit; hy = by + Math.sin(a) * uit;
       $('lesSpoor').style.transform = 'translate(' + bx + 'px,' + by + 'px)';
       $('lesTekst').style.bottom = '38%';
+    } else if (stand === 'tik') {
+      var tq = wereldNaarScherm(lesTikDoel.x, lesTikDoel.y);
+      hx = tq.x; hy = tq.y + 10 + Math.abs(Math.sin(klok * 5)) * 14;
+      $('lesTekst').style.bottom = Math.max(8, VH - tq.y + 60) + 'px'; $('lesTekst').style.left = Math.max(70, Math.min(VW - 70, tq.x)) + 'px'; $('lesTekst').style.right = 'auto'; $('lesTekst').style.transform = 'translateX(-50%)';
     } else {
       var r = $('actie').getBoundingClientRect();
       hx = r.left + r.width / 2; hy = r.top - 6 + Math.abs(Math.sin(klok * 5)) * -16;
@@ -1044,20 +1177,21 @@
   }
   function werkHudBij() {
     var o = K.opdracht(s);
-    var k = [Math.floor(s.munten), K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas + s.markt), Math.round(K.vlootPerS(W, s) * 600), Object.keys(s.kisten).length, s.opdracht].join('|');
+    var k = [Math.floor(s.munten), K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas + s.markt), Math.round(K.vlootPerS(W, s) * 600), Object.keys(s.kisten).length, s.opdracht, K.reclameKan(s), K.reclameBeloning(W, s)].join('|');
     if (k === hudSleutel) return; hudSleutel = k;
     $('munten').textContent = Math.floor(s.munten).toLocaleString('nl-NL');
     $('ruim').textContent = K.inRuim(s) + '/' + K.ruimMax(W, s);
     $('kasPil').hidden = K.vlootPerS(W, s) <= 0 && s.kas < 1; $('kas').textContent = Math.floor(s.kas + s.markt) + '/' + K.kasMax(W, s);
     $('kistTel').textContent = Object.keys(s.kisten).length + '/' + W.kisten.length;
+    $('filmPlus').textContent = '+' + K.reclameBeloning(W, s); $('filmKnop').disabled = !K.reclameKan(s);
     $('opIk').textContent = o ? (OP_IK[o.id] || '⭐') : '⭐';
     $('opTitel').textContent = o ? o.titel : 'Vrij spel';
     $('opTekst').textContent = o ? o.tekst : 'Alles is gedaan. Vaar, vis en bouw je vloot zo groot als je wilt.';
   }
 
   // ---------- panelen ----------
-  function open() { return !$('paneel').hidden || !$('kist').hidden || !$('kaartScherm').hidden || !$('welkom').hidden; }
-  function sluitAlles() { $('paneel').hidden = true; $('kaartScherm').hidden = true; if (!$('kist').hidden) sluitKist(); actieSleutel = ''; }
+  function open() { return !$('paneel').hidden || !$('kist').hidden || !$('kaartScherm').hidden || !$('welkom').hidden || !$('film').hidden; }
+  function sluitAlles() { if (filmAf) filmAf(false); $('paneel').hidden = true; $('kaartScherm').hidden = true; if (!$('kist').hidden) sluitKist(); actieSleutel = ''; }
   $('paneelSluit').onclick = function () { G.speel('klik'); sluitAlles(); };
   function paneel(titel, vul) { $('paneelTitel').textContent = titel; var v = $('paneelInhoud'); v.textContent = ''; vul(v); $('paneel').hidden = false; joy = null; toetsen = {}; }
   function p(v, tekst, klas) { var e = document.createElement('p'); e.textContent = tekst; if (klas) e.className = klas; v.appendChild(e); return e; }
@@ -1161,7 +1295,7 @@
       knop(v, G.aan() ? 'Geluid uit' : 'Geluid aan', false, function () { G.zet(!G.aan()); G.zeeAan(G.aan()); $('menuKnop').click(); }, 'groot tweede');
       knop(v, 'Hoe speel je?', false, function () {
         paneel('Hoe speel je?', function (w) {
-          [['👆', 'Sleep om te lopen'], ['🟡', 'Druk op de gele knop'], ['➡️', 'Volg de gele pijl'], ['🗺', 'Tik op het kaartje']].forEach(function (x) {
+          [['👆', 'Sleep om te lopen'], ['🟡', 'Druk op de gele knop'], ['➡️', 'Volg de gele pijl'], ['🗺', 'Tik op het kaartje'], ['👉', 'Tik op een plek'], ['🎬', 'Filmpje = munten']].forEach(function (x) {
             var d = document.createElement('div'); d.className = 'hoe'; var i = document.createElement('i'); i.textContent = x[0]; var t = document.createElement('span'); t.textContent = x[1]; d.appendChild(i); d.appendChild(t); w.appendChild(d);
           });
         });
@@ -1307,7 +1441,7 @@
     var f = Math.min(1, dt * 4); cam.x += (vx - cam.x) * f; cam.y += (vy - cam.y) * f;
     teken(dt);
     tekenKistBord(dt);
-    verwerkMeldingen(); werkHudBij(); werkActieBij(); werkLesBij();
+    verwerkMeldingen(); werkHudBij(); werkActieBij(); werkLesBij(); werkPopBij();
     miniKlok -= dt; if (miniKlok <= 0) { miniKlok = 0.5; werkKaartMistBij(); tekenKaart($('mini'), false); }
   }
   $('welkomStart').textContent = s.tijd > 5 || s.opdracht > 0 ? 'Verder spelen' : 'Begin';
@@ -1323,7 +1457,8 @@
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar }; }, kistZet: kistZet,
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
-    bewaar: bewaar, open: open, hengel: function () { return hengel && { fase: hengel.fase, t: hengel.t }; }, hengelNu: function () { if (hengel) hengel.t = 0; }, doel: doelPunt, weg: function () { var d = doelPunt(); return d ? wegNaar(d) : null; }, les: function () { return { sleep: les.sleep, knop: les.knop, stand: lesStand }; },
+    pop: function () { return pop && pop.id; }, openPop: openPop, sluitPop: sluitPop, naarScherm: function (x, y) { return wereldNaarScherm(x, y); }, film: function () { return !!filmAf; },
+    bewaar: bewaar, open: open, hengel: function () { return hengel && { fase: hengel.fase, t: hengel.t }; }, hengelNu: function () { if (hengel) hengel.t = 0; }, doel: doelPunt, weg: function () { var d = doelPunt(); return d ? wegNaar(d) : null; }, les: function () { return { sleep: les.sleep, knop: les.knop, tik: les.tik, stand: lesStand }; },
   };
 })();
 </script>

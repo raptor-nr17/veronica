@@ -1465,10 +1465,28 @@ def _slot_actie(actie, timeout=120):
             j = json.loads(r.read(100000).decode('utf-8', 'replace'))
         return j if isinstance(j, dict) and not j.get('error') else None
     except Exception: return None
+# 678/194 (4 dec, status: elke nakijkronde "het brein antwoordde niet op tijd", en de vaste meting "eerste woord 88,7 s, met cache 88,4 s").
+# De nakijkvraag, de taakvragen (lt_vraag) en de alinea van het verslag gaan vanuit de schil RECHTSTREEKS naar de server, met een eigen begin.
+# Het brein heeft een vak: elke tien minuten gooiden zij dus het vaste begin weg, las het opwarmen het weer in (ruim een minuut, het vak bezet),
+# en kwam de volgende vraag net te laat. Het vaste begin staat daarom nu ook in een bestand; de schil zet precies die tekst vooraan (schil_begin).
+def _begin_bestand(b):
+    pad = os.path.join(REK, 'vastbegin.txt')
+    try:
+        try: oud = open(pad, encoding='utf-8').read()
+        except Exception: oud = None
+        if oud != b:
+            with open(pad + '.n', 'w', encoding='utf-8') as fh: fh.write(b)
+            os.replace(pad + '.n', pad)
+    except Exception: pass
 def opwarm_brein():
     # na elke serverstart meteen, en daarna elke OPWARM_ELKE_S: het vaste begin inlezen, een token antwoord, niets bewaard
     try: merk = os.path.getmtime(os.path.join(REK, 'brein-stand.json'))
     except Exception: return False
+    if OPWARM[0] != merk:   # het brein is net (opnieuw) gestart of gewisseld: het bestand meteen bij, ook als het opwarmen nog even niet kan
+        try:
+            b0 = begintekst()
+            if b0: _begin_bestand(b0)
+        except Exception: pass
     if OPWARM[0] == merk and time.time() - OPWARM[1] < OPWARM_ELKE_S: return False
     if any(_slot_leeft(n) for n in ('brein-les.lock', 'brein.lock', 'brein-meet.lock')): return False
     if not OPWARM_SLOT.acquire(blocking=False): return False
@@ -1476,6 +1494,7 @@ def opwarm_brein():
         if not brein_gezond(): return False
         b = begintekst()
         if not b: return False
+        _begin_bestand(b)
         sleutel = _slot_sleutel(b); sp = os.path.join(REK, 'opwarm-slot.sig'); terug = ''
         try: bewaard = open(sp).read().strip()
         except Exception: bewaard = ''
@@ -10346,6 +10365,7 @@ except Exception: print(0)' 2>/dev/null)"
     rm -rf "$REK_MAP/brein.lock"; return 0
   fi
   "$ADB" -s "$s" shell "[ -x $bin ] && [ -s $BREIN_MAP_TEL/$m ] && echo ja" 2>/dev/null | tr -d '\r' | grep -q ja || { rm -rf "$REK_MAP/brein.lock"; return 0; }
+  waak_bewijs "$s" || true   # 678/192: EERST vastleggen hoe de vorige server eindigde (de start hierna maakt server.log leeg)
   mem="$(brein_vrijmaken "$s" 2>/dev/null)"
   # 678/130 (28 nov, de verdeler: 690 MB vrij, 1,5 GB nodig -- hij startte, kwam niet op en de waakhond probeerde het elke vijf minuten opnieuw).
   # PAST HET? Na het vrijmaken: het modelbestand + de context + een marge, tegen wat er vrij is. Past het niet, dan eerst een kleinere context
@@ -10386,6 +10406,35 @@ except Exception: print(0)' 2>/dev/null)"
   elif [ -n "$("$ADB" -s "$s" shell "$(brein_pids_cmd)" 2>/dev/null | tr -d '\r\n ')" ]; then logregel "${BREIN_LABEL:-Brein}: de server is gestart maar antwoordt nog niet (het model laadt); de volgende ronde kijkt opnieuw."
   else brein_stand fout "${BREIN_HET:-Het brein} lag stil en kwam bij het herstarten niet op (zie Log)." "$s" "$m" "$mem"; fi
   rm -rf "$REK_MAP/brein.lock"
+}
+# 678/192 (4 dec, 08:57: "op de telefoon luistert niets (het model draait niet)", alle telefoons bereikbaar; de waakhond zette de server na
+# acht minuten terug -- en niemand wist waarom hij weg was: de start maakt server.log leeg). VOOR elke herstart legt de waakhond nu vast wat er
+# op de telefoon te zien is, als getallen en vaste zinnen (nooit een regel uit het logboek: dat verslag is openbaar):
+#  - is de telefoon zelf opnieuw opgestart (aan sinds korter dan het laatste teken van de server)?
+#  - is adb op de telefoon opnieuw gestart na het laatste teken van de server (dan stopt Android wat via adb gestart is)?
+#  - staat er een geheugenfout of een afbreekregel in het logboek van de server?
+#  - anders: van buiten gestopt, zonder foutregel.
+# Het oude logboek blijft op de telefoon staan als server-vorig.log (een stuk, het vorige wordt overschreven).
+waak_oordeel() {   # $1 nu, $2 aan-sinds (s), $3 laatste regel van de server (epoch), $4 start van adb op de telefoon (epoch), $5 geheugenfouten, $6 afbreekregels
+  local nu="$1" up="$2" lt="$3" ad="$4" oom="$5" cr="$6"
+  case "$nu" in ''|*[!0-9]*) nu='' ;; esac; case "$lt" in ''|*[!0-9]*) lt='' ;; esac
+  [ -n "$nu" ] && [ -n "$lt" ] || { printf 'onbekend (het logboek van de server was niet te lezen)'; return; }
+  case "$up" in ''|*[!0-9]*) : ;; *) [ "$up" -lt $((nu - lt)) ] && { printf 'de telefoon is zelf opnieuw opgestart'; return; } ;; esac
+  [ "${oom:-0}" -gt 0 ] 2>/dev/null && { printf 'te weinig geheugen (een geheugenfout in het logboek van de server)'; return; }
+  [ "${cr:-0}" -gt 0 ] 2>/dev/null && { printf 'de server brak zelf af (een afbreekregel in zijn logboek)'; return; }
+  case "$ad" in ''|*[!0-9]*) : ;; *) [ "$ad" -ge "$lt" ] && { printf 'adb op de telefoon is opnieuw gestart na het laatste teken van de server (dan stopt de telefoon wat via adb gestart is)'; return; } ;; esac
+  printf 'van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap)'
+}
+waak_bewijs() {   # $1 serienummer
+  local s="$1" r nu up lt ad mem oom cr min
+  is_f8 "$s" && return 0
+  r="$(timeout 12 "$ADB" -s "$s" shell "cd $BREIN_MAP_TEL 2>/dev/null || exit 0; [ -s server.log ] || exit 0; a=\$(pidof adbd 2>/dev/null); a=\${a%% *}; echo \"\$(date +%s) \$(cut -d. -f1 /proc/uptime) \$(stat -c %Y server.log 2>/dev/null) \$([ -n \"\$a\" ] && stat -c %Y /proc/\$a 2>/dev/null || echo x) \$(awk '/^MemAvailable:/ {print int(\$2 / 1024)}' /proc/meminfo) \$(grep -ciE 'out of memory|failed to allocate|bad_alloc|cannot allocate' server.log) \$(grep -ciE 'abort|terminate called|segmentation|assert|fatal' server.log)\"; cp -f server.log server-vorig.log 2>/dev/null" 2>/dev/null | tr -d '\r' | sed -n '$p')"
+  [ -n "$r" ] || return 0
+  # shellcheck disable=SC2086
+  set -- $r; nu="$1"; up="$2"; lt="$3"; ad="$4"; mem="$5"; oom="$6"; cr="$7"
+  case "$nu" in ''|*[!0-9]*) return 0 ;; esac; case "$lt" in ''|*[!0-9]*) return 0 ;; esac
+  min() { case "$1" in ''|*[!0-9]*) printf 'onbekend' ;; *) printf '%s min' "$(( $1 / 60 ))" ;; esac; }
+  logregel "${BREIN_LABEL:-Brein}: de server was weg op de telefoon. Laatste teken van de server $(min $((nu - lt))) geleden; telefoon aan sinds $(min "$up"); adb op de telefoon gestart $(case "$ad" in ''|*[!0-9]*) printf onbekend ;; *) min $((nu - ad)) ;; esac) geleden; $(printf '%s' "$mem" | tr -cd '0-9' | grep . || echo onbekend) MB vrij. Oorzaak volgens de telefoon: $(waak_oordeel "$nu" "$up" "$lt" "$ad" "$oom" "$cr")."
 }
 brein_doorsturing() {
   # 678/186: draagt JARVIS de rol, dan is de weg de brug (geen adb-doorsturing: die zou de poort van de brug afpakken)
@@ -10718,8 +10767,15 @@ brein_beheer_tik() {
   # (lesrij 10, brein-redeneer) laat zien dat het brein MET nadenken beter scoort dan zonder. Gemeten, niet gegokt; tijd speelt hier geen rol.
   local denk=uit; [ "$(redeneer_winst)" = ja ] && denk=aan
   local burl; [ -n "${BEHEER_ANTWOORD:-}" ] && burl="http://127.0.0.1:$BREIN_POORT_LOK" || burl="$(beheer_model_url)"   # 678/138: wie er antwoordt
-  keus="$(DENK="$denk" FEITEN="$fe" ACTIES="$BEHEER_ACTIES" BREIN="$burl" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
+  keus="$(DENK="$denk" FEITEN="$fe" ACTIES="$BEHEER_ACTIES" BREIN="$burl" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
 import os, json, re, urllib.request
+def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de console (vast_begin), zodat het ene vak zijn cache houdt
+    try:
+        if (os.environ.get('BREIN') or '').rstrip('/') != (os.environ.get('EIGEN') or '-'): return o
+        b = open(os.environ.get('BEGIN_F') or '', encoding='utf-8').read().strip()
+    except Exception: return o
+    if b: o['messages'] = [{'role': 'system', 'content': b}] + list(o['messages']); o['cache_prompt'] = True
+    return o
 acties = os.environ['ACTIES'].split()
 v = ('Je bent de BEHEERDER van een rek telefoons. Hieronder staan de feiten. Kies precies EEN actie uit deze lijst:\n'
      '- meld-herstart: als het meldkanaal stil staat (dit gaat voor alles);\n'
@@ -10746,7 +10802,7 @@ if not t:
     if not denk:
         o['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'beheer', 'schema': {'type': 'object', 'properties': {
             'actie': {'type': 'string', 'enum': acties}, 'reden': {'type': 'string', 'maxLength': 160}}, 'required': ['actie', 'reden']}}}
-    lijf = json.dumps(o).encode()
+    lijf = json.dumps(schil_begin(o)).encode()
     try:
         # 678 (22 nov, punt 3): een TIJDSLIMIET; daarna geldt de vaste regel (zie de terugval hieronder)
         r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(os.environ['BREIN'] + '/v1/chat/completions', data=lijf, headers={'Content-Type': 'application/json'}), timeout=int(os.environ.get('BEHEER_TIJD') or (360 if denk else 150)))
@@ -10824,8 +10880,15 @@ POR_VOORSTEL_F="$REK_MAP/por-voorstel"; POR_VANGNET_S="${POR_VANGNET_S:-3600}"
 lt_vraag() {   # $1 taak, $2 vraag, $3 keuzes (spaties), $4 de vaste regel -> "keuze<TAB>reden<TAB>overgedragen(ja/nee)"
   # 678/144: 150 s (was 90): een verse vraag kost het brein ~60-85 s alleen om te lezen (status 30 nov: 6-40% beantwoord), dan kwam het antwoord net te laat
   local burl=""; [ -n "${LT_ANTWOORD:-}" ] || burl="$(beheer_model_url)"
-  TAAK="$1" VRAAG="$2" KEUZES="$3" VERW="$4" BREIN="$burl" ANTW="${LT_ANTWOORD:-}" F="$LT_F" N="$LT_OVER_N" PCT="$LT_OVER_PCT" TIJD="${LT_TIJD:-150}" python3 -I - <<'PY' 2>/dev/null || printf 'geen-antwoord\t\tnee\n'
+  TAAK="$1" VRAAG="$2" KEUZES="$3" VERW="$4" BREIN="$burl" ANTW="${LT_ANTWOORD:-}" F="$LT_F" N="$LT_OVER_N" PCT="$LT_OVER_PCT" TIJD="${LT_TIJD:-150}" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" python3 -I - <<'PY' 2>/dev/null || printf 'geen-antwoord\t\tnee\n'
 import os, json, re, time, urllib.request
+def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de console (vast_begin), zodat het ene vak zijn cache houdt
+    try:
+        if (os.environ.get('BREIN') or '').rstrip('/') != (os.environ.get('EIGEN') or '-'): return o
+        b = open(os.environ.get('BEGIN_F') or '', encoding='utf-8').read().strip()
+    except Exception: return o
+    if b: o['messages'] = [{'role': 'system', 'content': b}] + list(o['messages']); o['cache_prompt'] = True
+    return o
 E = os.environ; keuzes = E['KEUZES'].split(); t = E.get('ANTW') or ''; fout = ''
 v = (E['VRAAG'][:2500] + '\n\nKies precies EEN uit: ' + ', '.join(keuzes) + '.\nAntwoord ALLEEN met JSON: {"keuze": "...", "reden": "een korte zin"}.')
 if not t and E.get('BREIN'):
@@ -10833,7 +10896,7 @@ if not t and E.get('BREIN'):
          'response_format': {'type': 'json_schema', 'json_schema': {'name': 'taak', 'schema': {'type': 'object', 'properties': {
              'keuze': {'type': 'string', 'enum': keuzes}, 'reden': {'type': 'string', 'maxLength': 160}}, 'required': ['keuze', 'reden']}}}}
     try:
-        r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(E['BREIN'] + '/v1/chat/completions', data=json.dumps(o).encode(), headers={'Content-Type': 'application/json'}), timeout=int(E['TIJD']))
+        r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(E['BREIN'] + '/v1/chat/completions', data=json.dumps(schil_begin(o)).encode(), headers={'Content-Type': 'application/json'}), timeout=int(E['TIJD']))
         t = re.sub(r'(?s)<think>.*?</think>', '', json.loads(r.read(500000))['choices'][0]['message'].get('content') or '')
     except Exception as e: t = ''; fout = type(e).__name__
 k, z = 'geen-antwoord', fout
@@ -11385,8 +11448,15 @@ PY
 # zin uit de code. Komt bovenaan het standverslag en in Veronica (via /besluiten.json). Zonder internet: het brein draait op het rek.
 KORT_F="$REK_MAP/kort-verslag.json"
 kort_verslag() {
-  REK="$REK_MAP" LES="$BREIN_LES_F" BEH="$BEHEER_F" NR="$NIEUWSREM_F" BES="$BESLUIT_F" UIT="$KORT_F" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" ANTW="${KORT_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
+  REK="$REK_MAP" LES="$BREIN_LES_F" BEH="$BEHEER_F" NR="$NIEUWSREM_F" BES="$BESLUIT_F" UIT="$KORT_F" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" ANTW="${KORT_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
 import os, json, re, glob, time, urllib.request
+def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de console (vast_begin), zodat het ene vak zijn cache houdt
+    try:
+        if (os.environ.get('BREIN') or '').rstrip('/') != (os.environ.get('EIGEN') or '-'): return o
+        b = open(os.environ.get('BEGIN_F') or '', encoding='utf-8').read().strip()
+    except Exception: return o
+    if b: o['messages'] = [{'role': 'system', 'content': b}] + list(o['messages']); o['cache_prompt'] = True
+    return o
 def lees(f):
     try: return json.load(open(f))
     except Exception: return {}
@@ -11414,7 +11484,7 @@ if not t:
          'op pauze; {besluiten} = aantal besluiten dat op de eigenaar wacht. Voorbeeld van de vorm: "{rijcodeGoed} van de {telefoons} '
          'rektelefoons nemen de rij-code aan. De laatste les haalde {lesGoed} van de {lesVan}." '
          'Ter informatie (niet zelf overnemen): ' + json.dumps(c) + '\nGeef alleen de alinea.')
-    lijf = json.dumps({'messages': [{'role': 'user', 'content': v}], 'max_tokens': 160, 'temperature': 0.2, 'stream': False, 'chat_template_kwargs': {'enable_thinking': False}}).encode()
+    lijf = json.dumps(schil_begin({'messages': [{'role': 'user', 'content': v}], 'max_tokens': 160, 'temperature': 0.2, 'stream': False, 'chat_template_kwargs': {'enable_thinking': False}})).encode()
     try:
         r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(os.environ['BREIN'] + '/v1/chat/completions', data=lijf, headers={'Content-Type': 'application/json'}), timeout=150)
         t = re.sub(r'(?s)<think>.*?</think>', '', json.loads(r.read(500000))['choices'][0]['message'].get('content') or '').strip()
