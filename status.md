@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 04-12-2026 10:06 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 04-12-2026 10:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
+- brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - verdeler: ja
 - bibliothecaris: ja
@@ -36,8 +36,8 @@ Gemaakt 04-12-2026 10:06 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 04-12 00:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.23 tok/s (middelste van 3, spreiding 0.70) | eerste woord 87.1 s, met cache 0.4 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 14.89; klok grote kern 
 - 04-12 06:41 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.9 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.19) | eerste woord 88.7 s, met cache 88.4 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 20.95; klok grote kern
-- opwarmen: 04-12 09:57 | 1 tokens gelezen in 0.2 s
 - opwarmen: 04-12 10:03 | 397 tokens gelezen in 15.8 s (bewaard in 0.1 s)
+- opwarmen: 04-12 10:13 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,14 +46,14 @@ Gemaakt 04-12-2026 10:06 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 09:06:50 Fout-dagboek: 2 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 09:33:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 09:36:08 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 09:45:26 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 09:47:57 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 10:00:11 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 10:06:53 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 10:09:52 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 10:10:33 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
-- 04-12 09:05, klaar: Het brein draait op een telefoon (vanzelf herstart).
+- 04-12 10:11, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 09:29:27   Rek via Tailscale: 4 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 04-12 03:37):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 - herstart controle (log van 04-12 03:48):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
@@ -73,20 +73,19 @@ Gemaakt 04-12-2026 10:06 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek vullen: 24 onderwerpen gezocht, 15 voorstellen (15 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 5 zonder zin van het model
 - bibliotheek, zoeken (04-12 03:11): zoeken lukt
 - verhalen keuren: 8 wachten, 1 nagekeken (1 vragen, 0 eens met de vaste regel); alleen advies, niets gaat vanzelf live
-  - 5 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
+  - 4 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
   - vraag 1: 1 keer gevraagd, 0 keer eens; de vaste regel zei 1 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 04-12 08:58
+- stand gemeten: 04-12 10:10
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - stand volgens het brein: probleem -- JARVIS antwoordt niet op meerdere apparaten en rol brein antwoordt niet. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
-- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 10:03
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 04-12 10:13
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 04-12 06:14:53 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 04-12 06:15:00 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -100,4 +99,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 10:00:11 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 10:11:20 Keuren: het rek schreef een proefversie van verhaal w004; het brein een telefoont hem de volgende rondes.
