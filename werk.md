@@ -3,9 +3,37 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (4 december, 11:15, over 192 t/m 195). Dat staat live op de proefplek.
+Testreeks: 588 van 588 groen (4 december, middag, over 196 en 197). Dat staat op de ontwikkeltak en op de proefplek. De testreeks over
+198 t/m 204 loopt; die gaan pas naar de ontwikkeltak en de proefplek als hij groen is.
 
-## Nieuw, 4 december (eind van de ochtend): waarom viel het brein weg, antwoorden op tijd, en Vrouwezand met vakjes, wolkjes en een filmpje (678/192 t/m 678/195)
+## Nieuw, 4 december (middag): Vrouwezand, alle twaalf ideeen gebouwd (678/196 t/m 678/204)
+
+**Op de ontwikkeltak en de proefplek (196, 197):**
+- De levelkaarten van Stormhaven, het vissersspel en drie-op-een-rij worden niet meer in elkaar gedrukt.
+- Vrouwezand: poppetjes lopen alleen als er iets te dragen is; zonder vis blijven ze staan. En alles is gedetailleerder getekend
+  (klinkers, dakpannen, kozijnen, de oever, laarzen en zuidwester).
+
+**Gebouwd en getest, wacht op de testreeks (198 t/m 204), de twaalf ideeen van 11:56:**
+1. Terugkomen: wat je verdiende terwijl je weg was, verdubbelen met een filmpje (zelf kiezen).
+2. Een uur dubbele opbrengst na een filmpje (zelf kiezen).
+3. De rokerij: gerookte vis is twee keer zoveel waard.
+4. De viskraam: de pont brengt toeristen die vis kopen voor meer.
+5. De sluis: jachten betalen sluisgeld; een sluiswachter doet het vanzelf.
+6. Het handelsschip: een korte of een lange reis, terug met lading.
+7. Nieuwe gebieden: een palingvisser aan de Morra, daarna een haringbuis naar Enkhuizen.
+8. Het verhaal van de ring van het Vrouwtje: een reeks stappen, de ring zit in een vis; daarna verdient alles een tiende meer.
+9. Een nieuw seizoen: na genoeg verdiend opnieuw beginnen (eerst een vraag, "ja" en "nee" even groot); daarna verdient alles meer.
+   Kisten, verhaal en arbeiders blijven.
+10. Bijzondere arbeiders uit de schatkisten: een oude schipper, een sterke sjouwer en een koopvrouw, tien minuten twee keer zo hard.
+11. Weekendfeesten van vrijdag tot en met zondag: haringweek, skutsjerace en stormnacht om de beurt, met een prijs bij de havenmeester.
+12. Een dagklus van de havenmeester.
+
+Nooit een filmpje vanzelf, geen aftelklok, geen verkoop voor echt geld, een storm neemt niets af.
+
+Onderweg gevonden: twee testen hingen af van toeval in de tijd (vandaag is het haringweek; en een oude testpagina overschreef de
+bewaarde stand). Allebei hersteld.
+
+## Eerder, 4 december (eind van de ochtend): waarom viel het brein weg, antwoorden op tijd, en Vrouwezand met vakjes, wolkjes en een filmpje (678/192 t/m 678/195)
 
 **Het brein, vanochtend 08:57.** De versie met het oplopende geduld (190) stond toen nog NIET op de computer: die kwam pas om 09:25
 op de site. En het was ook niet het heen en weer geven van de rol dat in 190 is opgelost. Het was dezelfde soort als de eerste hik
@@ -56,7 +84,7 @@ plek waar je zelf heen moet staat de knop "Wijs de weg": de gele pijl gaat daarh
 - De verbeteringen voor de advertentie-aanvraag van 24 november staan op de ontwikkeltak maar nog niet op de site: de Over-pagina
   met de maker als auteur, en het kader met de persoonlijke tip op de dorpspagina's.
 - De uitrol is sinds 30 november vier keer gestopt op de stap "tests". Per keer was er iets anders rood. Uitgezocht en hersteld (196,
-  de testreeks loopt nog; dit gaat pas naar de ontwikkeltak als hij groen is):
+  testreeks groen, staat op de ontwikkeltak):
   - een test van Stormhaven: een ECHTE fout. De levelkaart werd in elkaar gedrukt, waardoor de level-knoppen half over elkaar lagen.
     Hersteld in Stormhaven, het vissersspel en het drie-op-een-rij-spel; de tests meten nu de vorm van de kaart.
   - twee tests van het beheerscherm keken naar "het laatste bericht" of "wat er nu in de meldregel staat"; op een trage machine stond
