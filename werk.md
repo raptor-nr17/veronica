@@ -3,7 +3,7 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (12:23, t/m 225). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (13:03, t/m 226; twee losse rode checks buiten het spel waren alleen gedraaid groen). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -33,6 +33,9 @@ de klant. Op de proefplek.
 
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
+
+**13:03 -- zelf bedacht: de knop Sneller licht op bij het knelpunt (678/226).** Tik op het station met de oranje pijl: in het wolkje is
+de knop Sneller dan ook oranje. Pijl en knop horen zo bij elkaar. Staat op de proefplek.
 
 **12:23 -- zelf gevonden in de stand van het rek: een zwijgende rol bleef liggen (678/225).** Elke twaalf minuten stond er "het brein koos
 geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan", en de bibliothecaris bleef weg. Gaf het brein geen bruikbaar antwoord,
