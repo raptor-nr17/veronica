@@ -3,7 +3,7 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (00:14, t/m 214). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (01:19, t/m 215). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -33,6 +33,9 @@ de klant. Op de proefplek.
 
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
+
+**01:19 -- zelf bedacht: een tik op de bestelling (678/215).** De pil bovenin met de bestelling die het eerst af moet doet nu iets: rijdt
+de wagen, dan rijd je mee; staat hij thuis, dan wijst de gele pijl naar de wagen. Op de proefplek.
 
 **00:18 -- de waakhond-wijziging (678/210) staat nu ook voor ARTEMIS klaar op de proefplek.** ARTEMIS haalt hem zelf binnen. Het rek
 bevestigde de oorzaak nog een keer: 22:09 weg, 22:10 de zelfstandigheidsproef. Vanaf nu staat er dan "bewust gestopt".
