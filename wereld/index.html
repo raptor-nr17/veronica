@@ -1562,7 +1562,7 @@
     g.putImageData(img, 0, 0);
   }
   var KAARTNAAM = { vuurtoren: 'De vuurtoren', molen: 'De molen', eiland: 'Het baken', havenmeester: 'Stavoren' };
-  var kaartWagens = [], WAGEN_CAB = { vis: '#2f6fb0', zuivel: '#c0392b', graan: '#6b4422' };
+  var kaartKlanten = [], kaartWagens = [], WAGEN_CAB = { vis: '#2f6fb0', zuivel: '#c0392b', graan: '#6b4422' };
   function tekenKaart(c, groot) {
     var g = c.getContext('2d'), w = c.width, h = c.height, vw = groot ? B : 64, vh = groot ? H : 48;
     var ox = groot ? 0 : Math.max(0, Math.min(B - vw, s.speler.x - vw / 2)), oy = groot ? 0 : Math.max(0, Math.min(H - vh, s.speler.y - vh / 2));
@@ -1591,6 +1591,14 @@
       var wx = pos.x * sx, wy = pos.y * sy, wr = groot ? 6 : 3.5; kaartWagens.push({ id: d.id, x: pos.x, y: pos.y, fase: pos.fase });
       g.fillStyle = WAGEN_CAB[d.id]; g.strokeStyle = '#fff'; g.lineWidth = groot ? 2 : 1.2;
       g.fillRect(wx - wr, wy - wr * 0.6, wr * 2, wr * 1.2); g.strokeRect(wx - wr, wy - wr * 0.6, wr * 2, wr * 1.2);
+    });
+    // 678/218: een klant die op een bestelling wacht krijgt een oranje rondje, zo zie je waar je wagen heen moet
+    kaartKlanten = [];
+    K.KETENS.forEach(function (d) {
+      var b = s.ketens[d.id].best; if (!b) return; var q = K.bestemmingen(W)[b.klant]; if (!q) return;
+      if (kaartKlanten.indexOf(b.klant) < 0) kaartKlanten.push(b.klant);
+      var kx = (q.x + 0.5) * sx, ky = (q.y + 0.5) * sy, kr = groot ? 6 : 3.5;
+      g.fillStyle = '#ff9a2e'; g.strokeStyle = '#3b2a00'; g.lineWidth = groot ? 2 : 1; g.beginPath(); g.arc(kx, ky, kr, 0, 7); g.fill(); g.stroke();
     });
     if (groot) {
       g.font = '700 12px system-ui, sans-serif'; g.textAlign = 'center';
@@ -2265,7 +2273,7 @@
   requestAnimationFrame(lus);
   // voor de proef
   window.__wereld = {
-    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartWagens: function () { return kaartWagens.slice(); }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
+    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
