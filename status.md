@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 15:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 05-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 06:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.71 tok/s (middelste van 3, spreiding 0.35) | eerste woord 84.1 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.79; klok grote kern 
 - 05-12 13:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.58 tok/s (middelste van 3, spreiding 0.40) | eerste woord 85.9 s, met cache 0.2 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.99; klok grote kern 
-- opwarmen: 05-12 15:23 | 10 tokens gelezen in 0.6 s
-- opwarmen: 05-12 15:29 | 1 tokens gelezen in 0.2 s
+- opwarmen: 05-12 15:35 | 10 tokens gelezen in 0.7 s
+- opwarmen: 05-12 15:41 | 1 tokens gelezen in 0.3 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 05-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 15:27:06 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 
 ## Laatste regels over de rollen
-- 14:35:24 Beheerder: bibliothecaris antwoordt al 27 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
-- 14:56:52 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 - 14:59:19 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 14:59:25 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 15:27:06 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
+- 15:34:54 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 15:34:54 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 
 ## Laatste start van het brein
 - 05-12 13:16, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -62,7 +62,7 @@ Gemaakt 05-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart reserve-bibliothecaris (log van 05-12 15:27): Bibliothecaris (reserve): deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Bibliothecaris (reserve): deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Bibliothecaris (reserve): deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 95% beantwoord, 5% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 20 keer 95% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein nee, regel ja; brein nee, regel ja; brein nee, regel ja
 - de volgende klus kiezen: laatste 20 keer 100% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein 6, regel l4; brein 6, regel l4; brein 6, regel l4
@@ -86,9 +86,10 @@ Gemaakt 05-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - stand volgens het brein: in-orde -- Alle gegeven telefoons zijn in orde en JARVIS antwoordt correct op de meeste apparaten. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is前
+- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 15:29
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 15:38
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 05-12 10:21
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3455 MB vrij bij het starten).
@@ -104,4 +105,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 15:27:06 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
+- laatste regel in het logboek: 15:35:18 Het brein besloot Claude (nog) niet te een telefoonren: De telefoon <toestel> werkt normaal en de code is correct..
