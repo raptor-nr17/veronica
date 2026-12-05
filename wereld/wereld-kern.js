@@ -1353,8 +1353,12 @@
     var dijkNr = indexVan('dijk');
     if (s.opdracht >= dijkNr && s.volgendeStorm === null && s.stormTot === null) s.volgendeStorm = s.tijd + 20;
   }
+  // 678/235: meer bekers in een stap (na een lange tijd weg, of een grote verkoop) = EEN melding en EEN geluid, niet een stapel
   function bekersNa(s) {
-    for (var i = 0; i < BEKERS.length; i++) { var b = BEKERS[i]; if (s.bekers.indexOf(b.id) < 0 && b.klaar(s)) { s.bekers.push(b.id); meld(s, b.ik + ' ' + b.label, 'beker'); } }
+    var nieuw = [];
+    for (var i = 0; i < BEKERS.length; i++) { var b = BEKERS[i]; if (s.bekers.indexOf(b.id) < 0 && b.klaar(s)) { s.bekers.push(b.id); nieuw.push(b); } }
+    if (nieuw.length === 1) meld(s, nieuw[0].ik + ' ' + nieuw[0].label, 'beker');
+    else if (nieuw.length > 1) meld(s, '🏆 ' + nieuw.length + ' bekers', 'beker');
   }
   function bekers(s) { return BEKERS.map(function (b) { return { id: b.id, ik: b.ik, label: b.label, gehaald: s.bekers.indexOf(b.id) >= 0 }; }); }
   function indexVan(id) { for (var i = 0; i < OPDRACHTEN.length; i++) if (OPDRACHTEN[i].id === id) return i; return -1; }
