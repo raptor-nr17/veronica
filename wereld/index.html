@@ -130,7 +130,7 @@
   #welkom h1 { font-size: 40px; margin: 4px 0 0; letter-spacing: .5px; text-shadow: 0 3px 14px rgba(0,0,0,.5); }
   #welkom .onder { color: #ffd76a; font-weight: 700; margin-bottom: 8px; }
   .uitleg { text-align: left; background: rgba(0,0,0,.18); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
-  #grootKaart { width: 100%; border-radius: 12px; display: block; background: #0d2a3c; }
+  #grootKaart { width: 100%; border-radius: 12px; display: block; background: #0d2a3c; cursor: pointer; }
   .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-top: 8px; }
   /* de schatkist: de puzzel van Havenschat, in de wereld */
   #kist .kaart { max-width: 560px; padding: 12px; }
@@ -225,7 +225,7 @@
     <h2>De kaart</h2>
     <canvas id="grootKaart" width="640" height="480"></canvas>
     <div class="legenda">
-      <span>🟡 jij</span><span>⭐ je opdracht</span><span>🟫 schatkist</span><span>🔵 visplek</span><span>🔴 lek in de dijk</span>
+      <span>🟡 jij</span><span>⭐ je opdracht</span><span>🟫 schatkist</span><span>🔵 visplek</span><span>🔴 lek in de dijk</span><span>🟠 klant wacht</span><span>🚚 wagen</span>
     </div>
     <p class="klein" id="kaartOntdekt"></p>
     <button id="kaartSluit" class="groot tweede" type="button">Terug</button>
@@ -1992,6 +1992,14 @@
   }
   $('mini').addEventListener('click', function () { G.speel('klik'); toonKaart(); });
   $('kaartSluit').onclick = function () { G.speel('klik'); sluitAlles(); };
+  // 678/219: tik op de grote kaart = de gele pijl wijst je daarheen (alleen waar je al geweest bent)
+  function kaartTik(cx, cy) {
+    var c = $('grootKaart'), tx = Math.floor(cx / c.clientWidth * B), ty = Math.floor(cy / c.clientHeight * H);
+    if (tx < 0 || ty < 0 || tx >= B || ty >= H) return false;
+    if (!s.gezien[ty * B + tx]) { melding('Nog niet gezien'); return false; }
+    wegDoel = { x: tx + 0.5, y: ty + 0.5 }; G.speel('klik'); sluitAlles(); melding('Volg de gele pijl'); return true;
+  }
+  $('grootKaart').addEventListener('click', function (e) { var r = this.getBoundingClientRect(); kaartTik(e.clientX - r.left, e.clientY - r.top); });
   // 678/201: de arbeiders uit de kisten. Een kaart = tien minuten twee keer zo hard; jij kiest wanneer.
   function heldenTekst() {
     var t = [];
@@ -2273,7 +2281,7 @@
   requestAnimationFrame(lus);
   // voor de proef
   window.__wereld = {
-    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
+    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
