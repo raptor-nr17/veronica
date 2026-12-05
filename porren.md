@@ -1,5 +1,5 @@
 # Por van de waakhond
 
-Gemaakt 05-12-2026 16:38. Kijk in status.md voor de hele stand.
+Gemaakt 05-12-2026 22:42. Kijk in status.md voor de hele stand.
 
-- 05-12 16:37 een rektelefoon moet fysiek bekeken worden
+- 05-12 22:41 een rektelefoon moet fysiek bekeken worden
