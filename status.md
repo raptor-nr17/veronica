@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 14:46 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 14:55 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 05-12-2026 14:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 06:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.71 tok/s (middelste van 3, spreiding 0.35) | eerste woord 84.1 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.79; klok grote kern 
 - 05-12 13:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.58 tok/s (middelste van 3, spreiding 0.40) | eerste woord 85.9 s, met cache 0.2 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.99; klok grote kern 
-- opwarmen: 05-12 14:40 | 1 tokens gelezen in 0.3 s (teruggezet uit het bestand in 4.4 s)
 - opwarmen: 05-12 14:46 | 10 tokens gelezen in 0.6 s
+- opwarmen: 05-12 14:52 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -74,9 +74,9 @@ Gemaakt 05-12-2026 14:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 95% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (20 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 1 wachten, 8 nagekeken (22 vragen, 12 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+- verhalen keuren: 1 wachten, 8 nagekeken (23 vragen, 12 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - vraag 1: 8 keer gevraagd, 4 keer eens; de vaste regel zei 8 keer ja
-  - vraag 5: 7 keer gevraagd, 4 keer eens; de vaste regel zei 1 keer ja
+  - vraag 5: 8 keer gevraagd, 4 keer eens; de vaste regel zei 1 keer ja
   - vraag 8: 7 keer gevraagd, 4 keer eens; de vaste regel zei 7 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -88,7 +88,7 @@ Gemaakt 05-12-2026 14:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is前
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 14:43
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 14:52
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 05-12 10:21
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3455 MB vrij bij het starten).
@@ -104,4 +104,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 14:44:42 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 14:47:38 Keuren: verhaal w008 vraag 5 -- vaste regel nee, het brein zei ja.
