@@ -3,9 +3,11 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (20:10, t/m 678/234). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (23:25, t/m 678/235; een losse rode check bleek bij herhalen groen). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
+
+**23:25 678/235:** gevonden bij het bekijken op telefoonformaat: kwamen er in Vrouwezand meer bekers tegelijk, dan stapelden de meldingen en feestgeluiden zich op. Nu een melding met het aantal. Op de proefplek.
 
 **20:10 678/234:** de stemrenderer maakt bij een tweede ronde alleen de verhalen opnieuw waarvan de tekst veranderde; de rest blijft precies staan. Getest, testreeks groen, op beide takken.
 
