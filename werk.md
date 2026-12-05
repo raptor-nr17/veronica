@@ -3,9 +3,13 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (16:42, t/m 231). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (17:20, t/m 232). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
+
+**17:20 -- zelf bedacht: bekers (678/232).** Vrouwezand heeft nu twaalf bekers voor mijlpalen (honderd vis, eerste boot, eerste
+keten, Hanzestad, vijf schatten, storm doorstaan en meer). In het menu staan ze als iconen; grijs = nog niet. Een nieuwe beker klinkt
+een keer. Op de proefplek.
 
 **22:15 -- 1, 2 en 3: Vrouwezand kreeg drie lange, zichtbare ketens (678/209).** Op de ontwikkeltak en de proefplek.
 - Vis: aanlanden, sorteren, spoelen, fileren, op ijs, inpakken, koelcel, en een koelwagen die over de weg naar de klant rijdt.
