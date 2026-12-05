@@ -11944,6 +11944,10 @@ bibreserve_tik() {   # de console-lus: de Cat weg (>= BIBRES_NA_S) = de reserve 
   t0="$(head -1 "$REK_MAP/bibliothecaris-weg.t" | tr -cd '0-9')"; t0="${t0:-$nu}"
   [ $((nu - t0)) -ge "$BIBRES_NA_S" ] || return 0
   bibreserve_kies || return 0
+  # 678/230 (status 5 dec: "Bibliothecaris (reserve): deze telefoon neemt nu een hogere rol waar; deze rol wacht" -- en elk half uur een
+  # nieuwe poging): neemt de telefoon van de reserve zelf een hogere rol waar (overname/pauze.<id>), dan wacht de reserve ook; geen poging.
+  local rid rp; rid="$(ov_lees "$BIBRES_MAP/brein-vast")"; rp="$( [ -n "$rid" ] && ov_lees "$OVERNAME_MAP/pauze.$rid")"
+  [ -n "$rp" ] && [ "$rp" != bibliothecaris ] && return 0
   if curl -fsS -m 6 "http://127.0.0.1:$BIBRES_POORT_LOK/health" 2>/dev/null | grep -q '"ok"'; then return 0; fi
   if [ ! -f "$BIBRES_MAP/brein-aan" ]; then
     # 678/116 (28 nov): de reserve startte elke zes minuten opnieuw, ook als hij al bezig was. "brein-aan" komt pas als de rol HELEMAAL
