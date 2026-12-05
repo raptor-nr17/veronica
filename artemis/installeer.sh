@@ -14358,12 +14358,14 @@ try:
 except Exception: uit.append('- onbekend')
 rr = [x for x in lees(os.path.join(REK, 'brein-route.log')).splitlines() if x.strip()]
 if rr: uit.append('- laatste stap bij het zoeken van de telefoon: ' + schoon(rr[-1])[:240])
-for r in ('brein', 'controle', 'verdeler'):   # 678/142c: wat een (her)start door de nakijkronde zelf zei -- zijn eigen log
+# 678/227 (status 5 dec: de bibliothecaris bleef weg en de herstart lukte niet, maar zijn eigen log stond er niet bij): ook de
+# bibliothecaris en zijn reserve
+for r, rn in (('brein', 'brein'), ('controle', 'controle'), ('verdeler', 'verdeler'), ('bibliothecaris', 'bibliothecaris'), ('bibreserve', 'reserve-bibliothecaris')):   # 678/142c: wat een (her)start door de nakijkronde zelf zei -- zijn eigen log
     rl = [x for x in lees(os.path.join(REK, 'console-%s-rol.log' % r)).splitlines() if x.strip()]
     if rl:
         try: tt = time.strftime('%d-%m %H:%M', time.localtime(os.path.getmtime(os.path.join(REK, 'console-%s-rol.log' % r))))
         except Exception: tt = '?'
-        uit.append('- herstart %s (log van %s): %s' % (r, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
+        uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
 NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)'}
 try:
