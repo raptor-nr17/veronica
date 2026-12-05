@@ -740,14 +740,14 @@
     if (!lvl) { st.best = null; return; }
     if (st.best && s.tijd > st.best.tot) {
       if (!(st.w.naar === st.best.klant && st.w.fase !== 'thuis' && st.w.fase !== 'laden' && st.w.fase !== 'terug')) {   // een wagen die onderweg is mag hem nog halen
-        meld(s, klantDef(st.best.klant).naam + ' kon niet langer wachten. Volgende keer beter!', 'info'); st.laat++; st.best = null; st.bestKlok = s.tijd + BESTEL.naFout;
+        meld(s, klantDef(st.best.klant).naam + ' kon niet langer wachten. Volgende keer beter!', 'gemist'); st.laat++; st.best = null; st.bestKlok = s.tijd + BESTEL.naFout;
       }
     }
     if (!st.best && s.tijd >= st.bestKlok) {
       st.nr++; var kl = KLANTEN.filter(function (k) { return k.wil.indexOf(d.product) >= 0; }), kk = kl[Math.floor(hash(st.nr, d.id.length * 7, 3) * kl.length) % kl.length];
       var aantal = Math.max(3, Math.round(d.wagen.cap[lvl - 1] * (0.5 + hash(st.nr, 11, d.id.length) * 0.8))) * (marktdagIs(s) ? 2 : 1);
       st.best = { klant: kk.id, n: aantal, geleverd: 0, tot: Math.round(s.tijd + BESTEL.tijd + 2.5 * ritS(w, s, d, kk.id) + aantal / Math.max(0.1, stapPerS(d, n - 1, st.n[n - 1]))), nr: st.nr };
-      meld(s, kk.ik + ' ' + kk.naam + ' wil ' + aantal + ' ' + d.ik, 'nieuw');
+      meld(s, kk.ik + ' ' + kk.naam + ' wil ' + aantal + ' ' + d.ik, 'bestel');   // 678/223: eigen soort, de pagina laat een belletje horen
     }
   }
   function lever(w, s, d, f) {   // de wagen is bij zijn doel: betalen, en de stad krijgt zijn voorraad
