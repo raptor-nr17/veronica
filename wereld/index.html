@@ -1389,6 +1389,7 @@
       e.l -= dt; if (e.l <= 0) return false;
       var a = e.l / e.max;
       if (e.soort === 'plons') { ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(e.x, e.y, (1 - a) * 1.4 + 0.2, ((1 - a) * 1.4 + 0.2) * 0.55, 0, 0, 7); ctx.stroke(); }
+      else if (e.soort === 'vuurwerk') { if (a <= 1) { var vr = (1 - a) * 1.3 + 0.1; ctx.fillStyle = e.kleur; ctx.globalAlpha = Math.max(0, a); for (var vi = 0; vi < 10; vi++) { var va = vi / 10 * Math.PI * 2; ctx.beginPath(); ctx.arc(e.x + Math.cos(va) * vr, e.y + Math.sin(va) * vr + (1 - a) * 0.4, 0.07, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } }   // 678/231
       else if (e.soort === 'munt') { ctx.fillStyle = 'rgba(242,182,50,' + a + ')'; ster(ctx, e.x + (1 - a) * e.vx, e.y - (1 - a) * 1.2, 0.12); }
       else if (e.soort === 'tekst') { e.y -= dt * 0.8; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); var sp = wereldNaarScherm(e.x, e.y); ctx.font = '800 ' + Math.round(16 * dpr) + 'px system-ui, sans-serif';
         ctx.textAlign = 'center'; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(0,0,0,' + a * 0.7 + ')'; ctx.strokeText(e.tekst, sp.x * dpr, sp.y * dpr); ctx.fillStyle = 'rgba(255,236,170,' + a + ')'; ctx.fillText(e.tekst, sp.x * dpr, sp.y * dpr); ctx.restore(); }
@@ -1830,8 +1831,17 @@
       effect('tekst', q.x + 0.5, q.y - 0.9, { tekst: '+' + st.levGeld, l: 1.8, max: 1.8 }); effect('munt', q.x + 0.5, q.y - 0.4); G.speel('munt');
     });
   }
+  var stadNivGezien = null, vuurwerkTel = 0;
+  function stadFeest() {   // 678/231: groeit de stad een niveau, dan vuurwerk boven het marktplein (en een feestgeluid); niet bij het laden
+    var n = s.stad.niveau; if (stadNivGezien === null) { stadNivGezien = n; return; }
+    if (n <= stadNivGezien) { stadNivGezien = n; return; }
+    stadNivGezien = n; vuurwerkTel++;
+    var d = K.doel(W, s, 'stad'), KL = ['#ff9a2e', '#ffd34d', '#7fd0ff', '#ff5a8c', '#9cff7a'];
+    for (var i = 0; i < 6; i++) effect('vuurwerk', d.x + (i % 3 - 1) * 1.4, d.y - 2.2 - (i % 2) * 0.9, { l: 1.4 + i * 0.25, max: 1.4, kleur: KL[i % KL.length] });
+    G.speel('winst');
+  }
   function verwerkMeldingen() {
-    ketenLeveringen();
+    ketenLeveringen(); stadFeest();
     while (s.meldingen.length) {
       var m = s.meldingen.shift(); melding(m.tekst, m.soort);
       if (m.soort === 'opdracht') G.speel('verbeter'); else if (m.soort === 'storm') G.speel('donder');
@@ -2310,7 +2320,7 @@
   requestAnimationFrame(lus);
   // voor de proef
   window.__wereld = {
-    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, kaartKnel: function () { return kaartKnel.slice(); }, haast: function () { return ketenHaast; }, knel: function () { return knelIds.slice(); }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
+    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, kaartKnel: function () { return kaartKnel.slice(); }, haast: function () { return ketenHaast; }, knel: function () { return knelIds.slice(); }, vuurwerk: function () { return vuurwerkTel; }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
