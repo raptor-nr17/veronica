@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 11:02 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 11:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,21 +36,21 @@ Gemaakt 05-12-2026 11:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 00:56 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.62 tok/s (middelste van 3, spreiding 0.36) | eerste woord 83.9 s, met cache 0.2 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 15.13; klok grote kern 
 - 05-12 06:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.71 tok/s (middelste van 3, spreiding 0.35) | eerste woord 84.1 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.79; klok grote kern 
-- opwarmen: 05-12 10:56 | 1 tokens gelezen in 0.2 s
 - opwarmen: 05-12 11:02 | 10 tokens gelezen in 0.6 s
+- opwarmen: 05-12 11:08 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 08:52:25 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
+- 11:09:44 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 
 ## Laatste regels over de rollen
-- 10:32:23 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 10:35:12 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 - 10:39:27 Bibliothecaris: de Cat antwoordt al 12 minuten niet; de reserve start op de controle-telefoon (eigen map en poort, de controle blijft draaien).
 - 10:47:16 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 - 10:59:22 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
+- 11:09:44 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
+- 11:11:29 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 
 ## Laatste start van het brein
 - 05-12 05:43, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -86,7 +86,7 @@ Gemaakt 05-12-2026 11:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos 6 -- Klus 6 (Daarna de rest van de te-doe-lijst) kan pas uitgevoerd worden nadat een telefoon 5 (De overname-proef op het rek) is afgerond.
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 10:59
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 11:08
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 05-12 10:21
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3455 MB vrij bij het starten).
@@ -102,4 +102,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 10:59:22 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
+- laatste regel in het logboek: 11:11:29 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
