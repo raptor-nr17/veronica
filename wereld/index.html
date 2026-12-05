@@ -17,6 +17,7 @@
   .pil { display: inline-flex; align-items: center; gap: 6px; background: rgba(10,28,40,.72); border: 1px solid rgba(255,255,255,.12);
     border-radius: 20px; padding: 4px 12px 4px 6px; font-weight: 800; font-variant-numeric: tabular-nums; backdrop-filter: blur(4px); }
   .pil[hidden] { display: none; }
+  .pil.haast { border-color: #ff5a3c; background: rgba(120,24,10,.82); }   /* 678/220: minder dan een minuut over */
   .pil i { font-style: normal; display: inline-flex; width: 28px; height: 28px; border-radius: 50%; align-items: center; justify-content: center; font-size: 16px; }
   #hud { position: fixed; left: 0; top: 0; padding: 8px; padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left));
     display: flex; flex-direction: column; gap: 6px; pointer-events: none; max-width: calc(100% - 170px); }
@@ -1598,7 +1599,7 @@
       var b = s.ketens[d.id].best; if (!b) return; var q = K.bestemmingen(W)[b.klant]; if (!q) return;
       if (kaartKlanten.indexOf(b.klant) < 0) kaartKlanten.push(b.klant);
       var kx = (q.x + 0.5) * sx, ky = (q.y + 0.5) * sy, kr = groot ? 6 : 3.5;
-      g.fillStyle = '#ff9a2e'; g.strokeStyle = '#3b2a00'; g.lineWidth = groot ? 2 : 1; g.beginPath(); g.arc(kx, ky, kr, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = b.tot - s.tijd < HAAST_S ? '#ff3b2a' : '#ff9a2e'; g.strokeStyle = '#3b2a00'; g.lineWidth = groot ? 2 : 1; g.beginPath(); g.arc(kx, ky, kr, 0, 7); g.fill(); g.stroke();
     });
     if (groot) {
       g.font = '700 12px system-ui, sans-serif'; g.textAlign = 'center';
@@ -1874,9 +1875,11 @@
     // de vingertop van de hand zit bovenaan in het midden
     $('lesHand').style.transform = 'translate(' + (hx - 32) + 'px,' + (stand === 'knop' ? hy - 64 : hy - 6) + 'px)' + (stand === 'knop' ? ' rotate(180deg)' : '');
   }
+  var HAAST_S = 60, ketenHaast = false;   // 678/220: onder een minuut kleurt de pil rood
   function ketenHudTekst() {   // 678/209: de bestelling die het eerst af moet, de stad, en het weer
     var beste = null, uit = [];
     K.KETENS.forEach(function (d) { var b = s.ketens[d.id].best; if (b && (!beste || b.tot < beste.b.tot)) beste = { b: b, d: d }; });
+    ketenHaast = !!(beste && beste.b.tot - s.tijd < HAAST_S);
     if (beste) uit.push(K.KLANTEN.filter(function (k) { return k.id === beste.b.klant; })[0].ik + ' ' + (beste.b.n - beste.b.geleverd) + beste.d.ik + ' ' + K.tijdTekst(beste.b.tot - s.tijd));
     if (K.KETENS.some(function (d) { return s.ketens[d.id].n[0] > 0; })) { var sd = K.stadStand(s); uit.push('🏘 ' + sd.inwoners); if (K.warmIs(s)) uit.push('☀'); if (K.marktdagIs(s)) uit.push('🎪'); }
     return uit.join(' · ');
@@ -1887,7 +1890,7 @@
     var k = [Math.floor(s.munten), s.boten.length, K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas + s.markt + s.gerookt * 2), Math.round(K.vlootPerS(W, s) * 600), Object.keys(s.kisten).length, s.opdracht, K.reclameKan(s), K.reclameBeloning(W, s), sg ? sg.stap : -1, dub, heldenTekst(), JSON.stringify(K.feest(s))].join('|');
     k += '|' + ketenHudTekst();
     if (k === hudSleutel) return; hudSleutel = k;
-    var kt = ketenHudTekst(); $('ketenPil').hidden = !kt; $('ketenTekst').textContent = kt;
+    var kt = ketenHudTekst(); $('ketenPil').hidden = !kt; $('ketenTekst').textContent = kt; $('ketenPil').classList.toggle('haast', ketenHaast);
     $('munten').textContent = Math.floor(s.munten).toLocaleString('nl-NL');
     $('ruim').textContent = K.inRuim(s) + '/' + K.ruimMax(W, s);
     $('kasPil').hidden = K.vlootPerS(W, s) <= 0 && s.kas < 1; $('kas').textContent = Math.floor(s.kas + s.markt + s.gerookt) + '/' + K.kasMax(W, s);
@@ -2281,7 +2284,7 @@
   requestAnimationFrame(lus);
   // voor de proef
   window.__wereld = {
-    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
+    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, haast: function () { return ketenHaast; }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
