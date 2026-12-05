@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 11:29 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 11:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 05-12-2026 11:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 00:56 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.62 tok/s (middelste van 3, spreiding 0.36) | eerste woord 83.9 s, met cache 0.2 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 15.13; klok grote kern 
 - 05-12 06:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.71 tok/s (middelste van 3, spreiding 0.35) | eerste woord 84.1 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.79; klok grote kern 
-- opwarmen: 05-12 11:20 | 1 tokens gelezen in 0.2 s
-- opwarmen: 05-12 11:26 | 10 tokens gelezen in 0.6 s
+- opwarmen: 05-12 11:32 | 1 tokens gelezen in 0.2 s
+- opwarmen: 05-12 11:38 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 05-12-2026 11:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 11:09:44 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 
 ## Laatste regels over de rollen
-- 10:47:16 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 - 10:59:22 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 - 11:09:44 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 - 11:11:29 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 - 11:23:36 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
+- 11:35:43 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
 
 ## Laatste start van het brein
 - 05-12 05:43, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -69,11 +69,11 @@ Gemaakt 05-12-2026 11:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 95% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
   - laatste verschillen: brein trend-voorzichtig, regel niets
 - de range-grid kiezen: nog niet gemeten
-- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 15 keer 100% beantwoord, 46% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 16 keer 100% beantwoord, 50% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (20 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 4 wachten, 5 nagekeken (15 vragen, 7 eens met de vaste regel); alleen advies, niets gaat vanzelf live
-  - vraag 1: 5 keer gevraagd, 2 keer eens; de vaste regel zei 5 keer ja
+- verhalen keuren: 3 wachten, 6 nagekeken (16 vragen, 8 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+  - vraag 1: 6 keer gevraagd, 3 keer eens; de vaste regel zei 6 keer ja
   - vraag 5: 5 keer gevraagd, 3 keer eens; de vaste regel zei 0 keer ja
   - vraag 8: 5 keer gevraagd, 2 keer eens; de vaste regel zei 5 keer ja
 
@@ -86,7 +86,7 @@ Gemaakt 05-12-2026 11:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is前
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 11:26
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 11:35
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 05-12 10:21
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3455 MB vrij bij het starten).
@@ -102,4 +102,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 11:23:36 Beheerder (het brein) koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan.
+- laatste regel in het logboek: 11:36:14 Keuren: verhaal w006 vraag 1 -- vaste regel ja, het brein zei ja.
