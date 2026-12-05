@@ -1999,6 +1999,14 @@
   function kaartTik(cx, cy) {
     var c = $('grootKaart'), tx = Math.floor(cx / c.clientWidth * B), ty = Math.floor(cy / c.clientHeight * H);
     if (tx < 0 || ty < 0 || tx >= B || ty >= H) return false;
+    // 678/221: een tik op een rijdende wagen = meerijden (binnen een vingerbreedte, 20 px)
+    var raak = null, best = 20;
+    kaartWagens.forEach(function (wg) {
+      if (wg.fase !== 'heen' && wg.fase !== 'lossen' && wg.fase !== 'terug') return;
+      var dx = wg.x / B * c.clientWidth - cx, dy = wg.y / H * c.clientHeight - cy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < best) { best = d; raak = wg; }
+    });
+    if (raak) { G.speel('klik'); sluitAlles(); wegDoel = null; volgBoot = null; volgWagen = raak.id; $('volgUit').hidden = false; return true; }
     if (!s.gezien[ty * B + tx]) { melding('Nog niet gezien'); return false; }
     wegDoel = { x: tx + 0.5, y: ty + 0.5 }; G.speel('klik'); sluitAlles(); melding('Volg de gele pijl'); return true;
   }
