@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 11:48 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 11:57 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 05-12-2026 11:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 00:56 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.62 tok/s (middelste van 3, spreiding 0.36) | eerste woord 83.9 s, met cache 0.2 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 15.13; klok grote kern 
 - 05-12 06:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.71 tok/s (middelste van 3, spreiding 0.35) | eerste woord 84.1 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.79; klok grote kern 
-- opwarmen: 05-12 11:38 | 10 tokens gelezen in 0.7 s
-- opwarmen: 05-12 11:44 | 1 tokens gelezen in 0.2 s
+- opwarmen: 05-12 11:51 | 10 tokens gelezen in 0.6 s
+- opwarmen: 05-12 11:57 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -64,7 +64,7 @@ Gemaakt 05-12-2026 11:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - laatste verschillen: brein nee, regel ja; brein nee, regel ja; brein nee, regel ja
 - de volgende klus kiezen: laatste 20 keer 100% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein 6, regel l4; brein 6, regel l4; brein 6, regel l4
-- de stand nakijken: laatste 20 keer 100% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de stand nakijken: laatste 20 keer 100% beantwoord, 50% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein in-orde, regel probleem; brein in-orde, regel probleem; brein in-orde, regel probleem
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 95% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
   - laatste verschillen: brein trend-voorzichtig, regel niets
@@ -82,11 +82,11 @@ Gemaakt 05-12-2026 11:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
-- stand volgens het brein: in-orde -- Alle gegeven apparaten werken correct, inclusief de telefoon <toestel> en de SearXNG. (vaste regel: probleem)
+- stand volgens het brein: in-orde -- Alle gegeven apparaten antwoorden correct, inclusief de telefoons die niet antwoorden, en er zijn geen aanduidingen voor problemen. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is前
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 11:45
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 11:54
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 05-12 10:21
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3455 MB vrij bij het starten).
