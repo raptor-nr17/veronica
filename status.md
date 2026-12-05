@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 20:52 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 21:01 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -16,7 +16,7 @@ Gemaakt 05-12-2026 20:52 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 115; klaar op deze computer: code 115
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (05-12 14:55): de server heeft niets nieuwers (304)
+- laatste poging van de serverlink (05-12 20:58): de server heeft niets nieuwers (304)
 - gezien (laatste dag): code 115: 4 telefoons
 
 ## Verdeler: geheugen
@@ -36,14 +36,14 @@ Gemaakt 05-12-2026 20:52 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 13:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.58 tok/s (middelste van 3, spreiding 0.40) | eerste woord 85.9 s, met cache 0.2 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.99; klok grote kern 
 - 05-12 18:57 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.7 tok/s (1495 tokens) | schrijven 4.31 tok/s (middelste van 3, spreiding 0.12) | eerste woord 89.4 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 15.30; klok grote kern 
-- opwarmen: 05-12 20:43 | 10 tokens gelezen in 0.8 s
 - opwarmen: 05-12 20:49 | 1 tokens gelezen in 0.4 s (teruggezet uit het bestand in 25.6 s)
+- opwarmen: 05-12 20:55 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 20:47:09 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 6645 min; adb op de telefoon gestart 42 min geleden; 4472 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
+- 20:55:10 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
 - 17:51:21 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
@@ -79,7 +79,7 @@ Gemaakt 05-12-2026 20:52 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 8 keer gevraagd, 5 keer eens; de vaste regel zei 8 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 05-12 20:40
+- stand gemeten: 05-12 20:52
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
@@ -87,7 +87,7 @@ Gemaakt 05-12-2026 20:52 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is前
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 20:49
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 20:58
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 05-12 19:36:37 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 - 05-12 19:36:46 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
@@ -100,5 +100,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 20:47:52 JARVIS op de verdeler-telefoon (<toestel>) meldde zich niet bij de relay; ik heb JARVIS opnieuw geopend.
+- een les
+- laatste regel in het logboek: 20:59:24 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
