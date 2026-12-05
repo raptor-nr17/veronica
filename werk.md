@@ -34,6 +34,9 @@ de klant. Op de proefplek.
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
 
+**02:33 -- bevestigd: de waakhond-wijziging (678/210) draait op het rek.** De zelfstandigheidsproef van 01:10 ging 8 van 8 goed, en de
+stop van het brein in stap 3 staat nu in het verslag als "bewust gestopt door de zelfstandigheidsproef", niet meer als raadsel.
+
 **01:19 -- zelf bedacht: een tik op de bestelling (678/215).** De pil bovenin met de bestelling die het eerst af moet doet nu iets: rijdt
 de wagen, dan rijd je mee; staat hij thuis, dan wijst de gele pijl naar de wagen. Op de proefplek.
 
