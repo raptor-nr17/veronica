@@ -34,12 +34,12 @@ de klant. Op de proefplek.
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
 
-**06:15 -- zelf bedacht: wie op een bestelling wacht, zie je op de kaart (678/218).** Een klant die op een bestelling wacht krijgt een
-oranje rondje op het kaartje en op de grote kaart. Zo zie je meteen waar je wagens heen moeten. Testreeks groen; staat op de proefplek.
-
 **06:52 -- zelf bedacht: tik op de grote kaart en de pijl wijst de weg (678/219).** Tik op een plek op de grote kaart, bijvoorbeeld een
 klant met een oranje rondje: de kaart gaat dicht en de gele pijl wijst je erheen. Waar je nog niet was, gebeurt niets. De uitleg onder de kaart
 noemt nu ook de wachtende klant en de wagen. Getest en op de proefplek.
+
+**06:15 -- zelf bedacht: wie op een bestelling wacht, zie je op de kaart (678/218).** Een klant die op een bestelling wacht krijgt een
+oranje rondje op het kaartje en op de grote kaart. Zo zie je meteen waar je wagens heen moeten. Testreeks groen; staat op de proefplek.
 
 **05:10 -- zelf bedacht: de wagens staan op de kaart (678/217).** Op het kaartje en de grote kaart stonden alleen je boten. Nu staat
 ook elke wagen van een keten erop, als een blokje in de kleur van zijn cabine, op de plek waar hij rijdt. Getest en op Pages.
