@@ -3,7 +3,7 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (13:40, t/m 227; een losse rode check was alleen gedraaid groen). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (14:31, t/m 228). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -33,6 +33,12 @@ de klant. Op de proefplek.
 
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
+
+**14:31 -- waarom de bibliothecaris weg is (678/228).** Zijn eigen startlog zegt het: zijn telefoon neemt nu de controle waar (de
+controle-telefoon is weg) en legt zijn eigen rol bewust stil. Dat is de overname zoals bedoeld. De beheerder telde die rol toch als
+zwijgend en zette hem elk half uur opnieuw op; dat doet hij nu niet meer. Ook: een logregel noemde de bijnaam van een telefoon in deze
+openbare stand; dat wordt nu weggefilterd. Wat wel nodig is: de rektelefoon die op slot staat met een code een keer ontgrendelen,
+dan komt de controle terug en de bibliothecaris vanzelf ook. Staat op de proefplek.
 
 **13:40 -- de bibliothecaris (678/227).** De oplossing van 225 werkt: om 12:35 zette de beheerder de zwijgende bibliothecaris zelf
 opnieuw op. Hij kwam alleen niet terug, en waarom stond nergens. Nu staat ook zijn eigen startlog in de stand van het rek (zonder
