@@ -63,6 +63,7 @@
   .popKnop i { font-style: normal; font-size: 32px; width: 40px; text-align: center; flex: none; }
   .popKnop:disabled { background: #50606b; color: #dfe6ea; }
   .popKnop.film { background: #7fd0ff; color: #06283a; }
+  .popKnop.knel:not(:disabled) { background: #ff9a2e; color: #2a1500; box-shadow: 0 0 0 3px #fff3, 0 0 14px #ff9a2e; }   /* 678/226: hier loopt de keten vast */
   /* het filmpje voor munten: alleen als je er zelf om vraagt */
   #filmKnop { pointer-events: auto; align-self: flex-start; min-height: 56px; border: 2px solid #7fd0ff; border-radius: 14px; background: rgba(10,28,40,.82); color: #fff;
     font-size: 20px; font-weight: 800; padding: 4px 14px; display: flex; align-items: center; gap: 8px; }
@@ -1655,12 +1656,12 @@
     if (!pop) return;
     if (open()) { el.hidden = true; return; }
     var d = K.doel(W, s, pop.id); if (!d) { sluitPop(); return; }
-    var o = K.opties(W, s, pop.id), k = JSON.stringify(o);
+    var knel = knelIds.indexOf(pop.id) >= 0, o = K.opties(W, s, pop.id), k = JSON.stringify(o) + knel;   // 678/226
     if (k !== pop.sleutel) {
       pop.sleutel = k; $('popNaam').textContent = d.naam; var v = $('popKnoppen'); v.textContent = '';
       o.forEach(function (x) {
         var b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span');
-        b.type = 'button'; b.className = 'popKnop' + (x.k === 'reclame' ? ' film' : ''); b.disabled = !!x.uit; b.setAttribute('data-k', x.k);
+        b.type = 'button'; b.className = 'popKnop' + (x.k === 'reclame' ? ' film' : '') + (knel && x.k === 'beter' ? ' knel' : ''); b.disabled = !!x.uit; b.setAttribute('data-k', x.k);
         i.textContent = x.ik; i.setAttribute('aria-hidden', 'true'); t.textContent = x.label; b.appendChild(i); b.appendChild(t);
         b.onclick = function () { kiesPop(x.k); }; v.appendChild(b);
       });
