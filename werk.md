@@ -3,9 +3,12 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (10:59, t/m 223; dertien checks vielen om door een volle schijf, na opruimen allemaal groen). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (11:37, t/m 224). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
+
+**11:37 -- zelf bedacht: een pijl waar de keten vastloopt (678/224).** Staat de opslag van een stap vol, dan springt er een oranje
+pijl boven het station erna: maak dit sneller. Zo zie je zonder te lezen wat je moet verbeteren. Testreeks groen; staat op de proefplek.
 
 **22:15 -- 1, 2 en 3: Vrouwezand kreeg drie lange, zichtbare ketens (678/209).** Op de ontwikkeltak en de proefplek.
 - Vis: aanlanden, sorteren, spoelen, fileren, op ijs, inpakken, koelcel, en een koelwagen die over de weg naar de klant rijdt.
