@@ -3,9 +3,14 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (17:20, t/m 232). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (19:33, t/m 233). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
+
+**19:33 -- uit de te-doe-lijst: de gidsversie zegt eerlijk dat AI hem schreef (678/233).** De schakelaar voor de verhalen "zoals de
+gids ze vertelt" zei dat een ervaren reisgids ze had herschreven. Dat is een computerprogramma; nu staat er in drie talen "door AI
+herschreven" (verplicht onder de Europese AI-regels). Niemand zag het al: die versies staan nog uit. Op de ontwikkeltak; de app op de
+server krijgt het pas bij "uitrollen".
 
 **17:20 -- zelf bedacht: bekers (678/232).** Vrouwezand heeft nu twaalf bekers voor mijlpalen (honderd vis, eerste boot, eerste
 keten, Hanzestad, vijf schatten, storm doorstaan en meer). In het menu staan ze als iconen; grijs = nog niet. Een nieuwe beker klinkt
