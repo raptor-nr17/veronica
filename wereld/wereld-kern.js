@@ -815,6 +815,18 @@
     if (actief && !warmVoor && warmIs(s)) meld(s, '☀ Een warme dag: wat niet koel ligt bederft twee keer zo snel.', 'storm');
     if (actief && !marktVoor && marktdagIs(s)) meld(s, '🎪 Marktdag! Grote bestellingen, dubbele fooi.', 'nieuw');
   }
+  function knelpunten(w, s) {   // 678/224: staat de opslag van een stap vol, dan is de stap erna te traag -- dat vakje moet sneller
+    var uit = [];
+    KETENS.forEach(function (d) {
+      var st = s.ketens[d.id], n = d.stappen.length;
+      for (var i = 0; i < n; i++) {
+        if (!st.n[i] || !st.n[i + 1] || st.b[i] < rijMax(d, i, st.n[i]) - 0.5) continue;
+        var id = d.id + '-' + (i + 1 < n ? d.stappen[i + 1].id : 'wagen'), p = werkplek(w, s, id);
+        if (p && p.beter !== null) { uit.push(id); break; }   // een per keten: de eerste die vastloopt
+      }
+    });
+    return uit;
+  }
   function ketenPerSExtra(s) {   // wat de ketens en de stad ongeveer per seconde opleveren (voor de beloning van een filmpje)
     var m = 0;
     KETENS.forEach(function (d) { var st = s.ketens[d.id], n = d.stappen.length, u = 1e9, laatst = -1;
@@ -1517,7 +1529,7 @@
     vlootPerS: vlootPerS, prijs: prijs, beweeg: beweeg, watHier: watHier, instappen: instappen, uitstappen: uitstappen, vissen: vissen,
     verkoop: verkoop, haalKas: haalKas, haalBoot: haalBoot, koop: koop, bezoek: bezoek, kistOpen: kistOpen, kistPuzzel: kistPuzzel, kistBeloning: kistBeloning, GEBIEDEN: GEBIEDEN, gebiedPerS: gebiedPerS, SEIZOEN: SEIZOEN, seizoenNodig: seizoenNodig, seizoenVoortgang: seizoenVoortgang, seizoenKan: seizoenKan, seizoenFactor: seizoenFactor, nieuwSeizoen: nieuwSeizoen, FEESTEN: FEESTEN, FEEST_PRIJS: FEEST_PRIJS, feest: feest, feestIs: feestIs, feestHaal: feestHaal, HELDEN: HELDEN, HELD_S: HELD_S, HELD_MAX: HELD_MAX, heldVanKist: heldVanKist, heldActief: heldActief, heldOver: heldOver, heldInzet: heldInzet,
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
-    WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS,
+    WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
     doelen: doelen, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
     DUBBEL_S: DUBBEL_S, SAGE: SAGE, RING_BONUS: RING_BONUS, wegVerdubbel: wegVerdubbel, dubbelKan: dubbelKan, dubbelOver: dubbelOver, dubbelStart: dubbelStart,
