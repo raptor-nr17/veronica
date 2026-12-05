@@ -3,7 +3,7 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (08:55, t/m 220; een Veronica-check was even rood en los weer groen). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (09:32, t/m 221). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -33,6 +33,9 @@ de klant. Op de proefplek.
 
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
+
+**09:32 -- zelf bedacht: op de kaart een wagen aantikken = meerijden (678/221).** Tik op de grote kaart op een rijdende wagen en
+de kaart gaat dicht en je rijdt mee. Een wagen die thuis staat telt niet: daar wijst de pijl gewoon de weg. Getest en op de proefplek.
 
 **08:55 -- zelf bedacht: haast zie je zonder te lezen (678/220).** Heeft een bestelling minder dan een minuut, dan wordt de pil bovenin
 rood en het rondje van die klant op de kaart ook. Een vaste kleur, geen knipperen. Getest en op de proefplek.
