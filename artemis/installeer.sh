@@ -10616,6 +10616,11 @@ beheer_rek_feiten() {   # test: BEHEER_REK = de regels zelf ('-' = geen)
   for r in brein controle verdeler bibliothecaris; do
     m="$(ov_map "$r")"; [ -n "$m" ] && [ -s "$m/brein-vast" ] || continue
     grep -q '"stand":"uit"' "$m/brein-stand.json" 2>/dev/null && continue   # een mens drukte op Stoppen
+    # 678/228 (status 5 dec: "bibliothecaris antwoordt al 19 rondes niet ... de rol wordt opnieuw opgezet", en zijn eigen log zei steeds
+    # "deze telefoon neemt nu een hogere rol waar; deze rol wacht"): een rol die BEWUST stilligt omdat zijn telefoon een hogere rol
+    # waarneemt (overname/pauze.<id>, 678/136) zwijgt niet -- geen feit "antwoordt niet", dus ook geen zinloze herstart elke half uur.
+    id="$(ov_lees "$m/brein-vast")"; t="$( [ -n "$id" ] && ov_lees "$OVERNAME_MAP/pauze.$id")"
+    if [ -n "$t" ] && [ "$t" != "$r" ]; then rm -f "${REK_MAP:?}/rol-stil.$r" 2>/dev/null; printf 'rol %s: wacht (de telefoon neemt %s waar)\n' "$r" "$t"; continue; fi
     # 678/141: dezelfde gezondheidsvraag als de overname (ov_gezond), en hoeveel nakijkrondes de rol al zwijgt
     if ov_gezond "$r"; then rm -f "${REK_MAP:?}/rol-stil.$r" 2>/dev/null
     else g="$(head -1 "$REK_MAP/rol-stil.$r" 2>/dev/null | tr -cd '0-9')"; g=$(( ${g:-0} + 1 )); printf '%s\n' "$g" >"$REK_MAP/rol-stil.$r"
@@ -14274,6 +14279,7 @@ def schoon(t):
     t = re.sub(r'\b[A-Z]{2,4}-[A-Z]{0,2}\d{2,5}[A-Z0-9]{0,4}\b', '<toestel>', t)   # 678/140: een modelcode met een streepje (twee hoofdletters, streepje, cijfers)
     t = re.sub(r'\b\d{6}\b', '<code>', t)
     t = re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '<adres>', t)
+    t = re.sub(r'\b(?:de )?Cat\b', 'de bibliothecaris-telefoon', t)   # 678/228: de bijnaam van een telefoon hoort niet in het openbare verslag
     return t.replace('\r', '')[:300]
 def gezond(poort):
     try:
