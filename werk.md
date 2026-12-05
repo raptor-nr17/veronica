@@ -1,15 +1,11 @@
 # Wat Claude nu doet
 
-Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
 Testreeks: 588 van 588 groen (06:52, t/m 219; een check was even rood en los weer groen). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
-
-**06:52 -- zelf bedacht: tik op de grote kaart en de pijl wijst de weg (678/219).** Tik op een plek op de grote kaart, bijvoorbeeld een
-klant met een oranje rondje: de kaart gaat dicht en de gele pijl wijst je erheen. Waar je nog niet was, gebeurt niets. De uitleg onder de kaart
-noemt nu ook de wachtende klant en de wagen. Getest en op de proefplek.
 
 **22:15 -- 1, 2 en 3: Vrouwezand kreeg drie lange, zichtbare ketens (678/209).** Op de ontwikkeltak en de proefplek.
 - Vis: aanlanden, sorteren, spoelen, fileren, op ijs, inpakken, koelcel, en een koelwagen die over de weg naar de klant rijdt.
@@ -40,6 +36,10 @@ de klant. Op de proefplek.
 
 **06:15 -- zelf bedacht: wie op een bestelling wacht, zie je op de kaart (678/218).** Een klant die op een bestelling wacht krijgt een
 oranje rondje op het kaartje en op de grote kaart. Zo zie je meteen waar je wagens heen moeten. Testreeks groen; staat op de proefplek.
+
+**06:52 -- zelf bedacht: tik op de grote kaart en de pijl wijst de weg (678/219).** Tik op een plek op de grote kaart, bijvoorbeeld een
+klant met een oranje rondje: de kaart gaat dicht en de gele pijl wijst je erheen. Waar je nog niet was, gebeurt niets. De uitleg onder de kaart
+noemt nu ook de wachtende klant en de wagen. Getest en op de proefplek.
 
 **05:10 -- zelf bedacht: de wagens staan op de kaart (678/217).** Op het kaartje en de grote kaart stonden alleen je boten. Nu staat
 ook elke wagen van een keten erop, als een blokje in de kleur van zijn cabine, op de plek waar hij rijdt. Getest en op Pages.
