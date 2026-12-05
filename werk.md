@@ -3,9 +3,11 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (19:33, t/m 233). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (20:10, t/m 678/234). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
+
+**20:10 678/234:** de stemrenderer maakt bij een tweede ronde alleen de verhalen opnieuw waarvan de tekst veranderde; de rest blijft precies staan. Getest, testreeks groen, op beide takken.
 
 **19:33 -- uit de te-doe-lijst: de gidsversie zegt eerlijk dat AI hem schreef (678/233).** De schakelaar voor de verhalen "zoals de
 gids ze vertelt" zei dat een ervaren reisgids ze had herschreven. Dat is een computerprogramma; nu staat er in drie talen "door AI
