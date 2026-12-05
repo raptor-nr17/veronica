@@ -164,6 +164,23 @@
     { id: 'net', titel: 'Vis met het net', teller: 'net', n: [10, 25, 45] },
   ];
   var DAG_BELONING = [150, 300, 600];
+  // 678/232: de bekers. Een mijlpaal die je haalt licht op als icoon; hoogstens vier woorden erbij. Alles komt uit de stand zelf, er
+  // telt niets extra mee. Alleen welke bekers al GEMELD zijn wordt bewaard, zodat elke beker een keer klinkt.
+  function heeftKeten(s) { return KETENS.some(function (d) { var st = s.ketens[d.id]; return st && st.n.some(function (x) { return x > 0; }); }); }
+  var BEKERS = [
+    { id: 'vis100', ik: '🐟', label: 'Honderd vis', klaar: function (s) { return s.tellers.gevangen >= 100; } },
+    { id: 'vis1000', ik: '🐠', label: 'Duizend vis', klaar: function (s) { return s.tellers.gevangen >= 1000; } },
+    { id: 'munt1k', ik: '🪙', label: 'Duizend munten', klaar: function (s) { return s.tellers.verdiend >= 1000; } },
+    { id: 'munt10k', ik: '💰', label: 'Tienduizend munten', klaar: function (s) { return s.tellers.verdiend >= 10000; } },
+    { id: 'munt100k', ik: '👑', label: 'Honderdduizend munten', klaar: function (s) { return s.tellers.verdiend >= 100000; } },
+    { id: 'boot1', ik: '⛵', label: 'Eerste boot', klaar: function (s) { return s.boten.length >= 1; } },
+    { id: 'boot5', ik: '🚢', label: 'Vijf boten', klaar: function (s) { return s.boten.length >= 5; } },
+    { id: 'keten', ik: '🏭', label: 'Eerste keten', klaar: heeftKeten },
+    { id: 'stad1', ik: '🏘️', label: 'Marktstad', klaar: function (s) { return s.stad.niveau >= 1; } },
+    { id: 'stad3', ik: '🏰', label: 'Hanzestad', klaar: function (s) { return s.stad.niveau >= 3; } },
+    { id: 'kist5', ik: '🧰', label: 'Vijf schatten', klaar: function (s) { return Object.keys(s.kisten).length >= 5; } },
+    { id: 'storm', ik: '⛈️', label: 'Storm doorstaan', klaar: function (s) { return s.stormen >= 1; } },
+  ];
   var BOOTSOORTEN = ['sloep', 'kotter', 'trawler'], BOOT_MAX = 8, BOOT_PER_S = 0.15;
   var WEG_MAX_S = 8 * 3600;       // wie weg was krijgt hoogstens acht uur
   var PLEK_MAX = 8, PLEK_HERSTEL_S = 6;
@@ -462,7 +479,7 @@
       werk: { drager: 0, verkoper: 0, timmerman: 0, eigen: 0, schipper: 0, dijkwerker: 0, schatzoeker: 0, roker: 0, kraam: 0, sluis: 0, fuik: 0, buis: 0 }, markt: 0, rest: 0, gerookt: 0,
       wegBonus: 0, dubbelTot: 0, sage: { stap: 0, vanaf: 0 }, kraam: { toeristen: 0, klok: 0 }, sluis: { wacht: 0, klok: 0, schut: 0 }, helden: { kaart: { schipper: 0, sjouwer: 0, koopvrouw: 0 }, tot: { schipper: 0, sjouwer: 0, koopvrouw: 0 } }, handel: { schip: 0, reis: null, rest: 0 }, dag: { nr: -1, start: {}, klaar: false }, feestGehaald: null, seizoen: { n: 0, start: 0 },
       werkKlok: { dijk: 0, schat: 0 }, reclame: { n: 0, vanaf: 0 }, ketens: nieuweKetens(), stad: nieuweStad(),
-      kisten: {}, bressen: {}, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
+      kisten: {}, bressen: {}, bekers: [], opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
     };
@@ -1336,6 +1353,10 @@
     var dijkNr = indexVan('dijk');
     if (s.opdracht >= dijkNr && s.volgendeStorm === null && s.stormTot === null) s.volgendeStorm = s.tijd + 20;
   }
+  function bekersNa(s) {
+    for (var i = 0; i < BEKERS.length; i++) { var b = BEKERS[i]; if (s.bekers.indexOf(b.id) < 0 && b.klaar(s)) { s.bekers.push(b.id); meld(s, b.ik + ' ' + b.label, 'beker'); } }
+  }
+  function bekers(s) { return BEKERS.map(function (b) { return { id: b.id, ik: b.ik, label: b.label, gehaald: s.bekers.indexOf(b.id) >= 0 }; }); }
   function indexVan(id) { for (var i = 0; i < OPDRACHTEN.length; i++) if (OPDRACHTEN[i].id === id) return i; return -1; }
   function opdracht(s) { return OPDRACHTEN[s.opdracht] || null; }
   function opdrachtPlek(w, s) { var o = opdracht(s); return o ? o.plek(w, s) : null; }
@@ -1345,6 +1366,7 @@
     if (!(dt > 0)) return;
     dt = Math.min(dt, 5);
     s.tijd += dt;
+    bekersNa(s);
     for (var i = 0; i < w.plekken.length; i++) if (s.voorraad[i] < PLEK_MAX) s.voorraad[i] = Math.min(PLEK_MAX, s.voorraad[i] + dt / PLEK_HERSTEL_S);
     var mv = s.munten; keten(w, s, dt, factor(s, true)); managers(w, s, dt); handelTijd(s, dt); if (s.munten !== mv) controleer(w, s);
     if (s.stormTot === null && s.volgendeStorm !== null && s.tijd >= s.volgendeStorm) {
@@ -1433,7 +1455,7 @@
   }
   function bewaarbaar(w, s) {
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
-      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen,
+      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen, bekers: s.bekers,
       gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, stad: s.stad,
       opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
@@ -1506,6 +1528,9 @@
     s.volgendeStorm = typeof o.volgendeStorm === 'number' && isFinite(o.volgendeStorm) ? o.volgendeStorm : null;
     s.stormTot = typeof o.stormTot === 'number' && isFinite(o.stormTot) ? o.stormTot : null;
     uitHex(o.gezien, s.gezien);
+    // 678/232: een oude stand zonder bekers krijgt alles wat al gehaald is stil mee, anders klinken er bij het laden tien tegelijk
+    if (Array.isArray(o.bekers)) o.bekers.forEach(function (id) { if (BEKERS.some(function (b) { return b.id === id; }) && s.bekers.indexOf(id) < 0) s.bekers.push(id); });
+    else BEKERS.forEach(function (b) { if (b.klaar(s)) s.bekers.push(b.id); });
     if (o.boot && kanVaren(w, o.boot.x, o.boot.y)) { s.boot.x = o.boot.x; s.boot.y = o.boot.y; }
     if (o.speler) {
       var inBoot = o.speler.inBoot === true;
@@ -1529,7 +1554,7 @@
     vlootPerS: vlootPerS, prijs: prijs, beweeg: beweeg, watHier: watHier, instappen: instappen, uitstappen: uitstappen, vissen: vissen,
     verkoop: verkoop, haalKas: haalKas, haalBoot: haalBoot, koop: koop, bezoek: bezoek, kistOpen: kistOpen, kistPuzzel: kistPuzzel, kistBeloning: kistBeloning, GEBIEDEN: GEBIEDEN, gebiedPerS: gebiedPerS, SEIZOEN: SEIZOEN, seizoenNodig: seizoenNodig, seizoenVoortgang: seizoenVoortgang, seizoenKan: seizoenKan, seizoenFactor: seizoenFactor, nieuwSeizoen: nieuwSeizoen, FEESTEN: FEESTEN, FEEST_PRIJS: FEEST_PRIJS, feest: feest, feestIs: feestIs, feestHaal: feestHaal, HELDEN: HELDEN, HELD_S: HELD_S, HELD_MAX: HELD_MAX, heldVanKist: heldVanKist, heldActief: heldActief, heldOver: heldOver, heldInzet: heldInzet,
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
-    WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten,
+    WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten, BEKERS: BEKERS, bekers: bekers, bekersNa: bekersNa,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
     doelen: doelen, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
     DUBBEL_S: DUBBEL_S, SAGE: SAGE, RING_BONUS: RING_BONUS, wegVerdubbel: wegVerdubbel, dubbelKan: dubbelKan, dubbelOver: dubbelOver, dubbelStart: dubbelStart,
