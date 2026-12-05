@@ -764,6 +764,7 @@
     }
     if (m > 0 && wg.naar.indexOf('wijk-') === 0) { s.stad.voorraad[d.product] = Math.min(STAD.voorraadMax, s.stad.voorraad[d.product] + m); }
     geld += m * pr; s.rest += geld * f; st.dozen += wg.lading; wg.lading = 0;
+    st.lev = (st.lev || 0) + 1; st.levGeld = Math.round(geld * f); st.levNaar = wg.naar;   // 678/216: alleen voor het oog, de pagina zet "+N" boven de klant
   }
   function wagenTik(w, s, d, dt, f) {
     var st = s.ketens[d.id], wg = st.w, n = d.stappen.length, last = n - 1, lvl = st.n[n], veilig = 0;
