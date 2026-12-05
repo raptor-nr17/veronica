@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 13:30 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 13:39 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 05-12-2026 13:30 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 06:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.8 tok/s (1495 tokens) | schrijven 4.71 tok/s (middelste van 3, spreiding 0.35) | eerste woord 84.1 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.79; klok grote kern 
 - 05-12 13:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.58 tok/s (middelste van 3, spreiding 0.40) | eerste woord 85.9 s, met cache 0.2 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.99; klok grote kern 
-- opwarmen: 05-12 13:23 | 10 tokens gelezen in 0.9 s
 - opwarmen: 05-12 13:30 | 1 tokens gelezen in 0.2 s
+- opwarmen: 05-12 13:36 | 10 tokens gelezen in 0.8 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 05-12-2026 13:30 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:15:55 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 6194 min; adb op de telefoon gestart 0 min geleden; 4831 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 13:12:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
 - 13:12:50 Beheerder: bibliothecaris antwoordt al 19 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 13:15:51 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 - 13:15:55 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 6194 min; adb op de telefoon gestart 0 min geleden; 4831 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 - 13:23:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 13:33:01 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 05-12 13:16, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -69,12 +69,12 @@ Gemaakt 05-12-2026 13:30 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 95% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
   - laatste verschillen: brein trend-voorzichtig, regel niets
 - de range-grid kiezen: nog niet gemeten
-- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 19 keer 94% beantwoord, 52% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 95% beantwoord, 50% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (20 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 2 wachten, 7 nagekeken (19 vragen, 10 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+- verhalen keuren: 2 wachten, 7 nagekeken (20 vragen, 10 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - vraag 1: 7 keer gevraagd, 3 keer eens; de vaste regel zei 7 keer ja
-  - vraag 5: 6 keer gevraagd, 4 keer eens; de vaste regel zei 1 keer ja
+  - vraag 5: 7 keer gevraagd, 4 keer eens; de vaste regel zei 1 keer ja
   - vraag 8: 6 keer gevraagd, 3 keer eens; de vaste regel zei 6 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -86,13 +86,13 @@ Gemaakt 05-12-2026 13:30 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is前
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 13:27
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 13:36
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 05-12 10:21
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3455 MB vrij bij het starten).
-- 05-12 07:34:11 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
-- 05-12 10:10:32 | de overname-ronde duurde 141 s (een telefoon antwoordt traag op adb).
-- 05-12 10:21:49 | controle was 364 s weg; de opvolger S75 neemt het over (met het model dat daar klaar staat).
+- 05-12 13:36:19 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
+- 05-12 13:36:24 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
+- 05-12 13:36:30 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -102,4 +102,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 13:28:07 Zelfronde: 6 punten nagekeken, niets dat aandacht vraagt.
+- laatste regel in het logboek: 13:36:30 Keuren: verhaal w007 vraag 5 -- vaste regel nee, het brein zei ja.
