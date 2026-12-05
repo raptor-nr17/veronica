@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 22:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 22:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 05-12-2026 22:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 13:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.58 tok/s (middelste van 3, spreiding 0.40) | eerste woord 85.9 s, met cache 0.2 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 14.99; klok grote kern 
 - 05-12 18:57 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.7 tok/s (1495 tokens) | schrijven 4.31 tok/s (middelste van 3, spreiding 0.12) | eerste woord 89.4 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 15.30; klok grote kern 
-- opwarmen: 05-12 21:55 | 10 tokens gelezen in 0.6 s
-- opwarmen: 05-12 22:01 | 1 tokens gelezen in 0.2 s
+- opwarmen: 05-12 22:07 | 10 tokens gelezen in 0.6 s
+- opwarmen: 05-12 22:13 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -88,7 +88,7 @@ Gemaakt 05-12-2026 22:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 22:01
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 22:10
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 05-12 19:36:37 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 - 05-12 19:36:46 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
@@ -102,4 +102,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:53:01 Het brein besloot Claude (nog) niet te een telefoonren: De telefoon <toestel> werkt normaal en de code is correct..
+- laatste regel in het logboek: 22:05:08 Het brein besloot Claude (nog) niet te een telefoonren: De telefoon <toestel> werkt normaal en de code is correct..
