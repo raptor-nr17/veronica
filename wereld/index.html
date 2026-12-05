@@ -911,6 +911,7 @@
     g.beginPath(); g.moveTo(x - 0.17 * m, y); g.lineTo(x + 0.17 * m, y); g.lineTo(x + 0.13 * m, y - 0.46 * m); g.lineTo(x - 0.13 * m, y - 0.46 * m); g.closePath(); g.fill();
   }
   var WERK_IK = { eigen: '🎣', schipper: '⛵', dijkwerker: '🔨', schatzoeker: '🗝' };
+  var knelIds = [];
   function tekenVakje(g, wp, t) {
     var x = wp.x + 0.5, y = wp.y + 0.5, kan = wp.prijs !== null && s.munten >= wp.prijs, puls = kan ? 0.6 + Math.sin(t * 5) * 0.4 : 0.55;
     g.save();
@@ -925,7 +926,12 @@
     else if (wp.soort === 'fuik') tekenFuik(g, wp, t);   // 678/204
     else if (wp.soort === 'buis') tekenBuis(g, wp, t);
     else if (!wp.bezet && wp.soort === 'handel') { g.globalAlpha = 0.45 + puls * 0.3; tekenHandelsschip(g, wp, t, true); g.globalAlpha = 1; }
-    else if (wp.soort === 'keten' && wp.bezet) tekenStation(g, wp, t);   // 678/209
+    else if (wp.soort === 'keten' && wp.bezet) { tekenStation(g, wp, t);   // 678/209
+      if (knelIds.indexOf(wp.id) >= 0) {   // 678/224: hier loopt het vast -- een oranje pijl omhoog: maak dit sneller
+      var ky = y - 1.15 - Math.abs(Math.sin(t * 4)) * 0.18; g.fillStyle = '#ff9a2e'; g.strokeStyle = '#3a2208'; g.lineWidth = 0.04;
+      g.beginPath(); g.moveTo(x, ky - 0.3); g.lineTo(x + 0.24, ky); g.lineTo(x + 0.09, ky); g.lineTo(x + 0.09, ky + 0.24); g.lineTo(x - 0.09, ky + 0.24); g.lineTo(x - 0.09, ky); g.lineTo(x - 0.24, ky); g.closePath(); g.fill(); g.stroke();
+      }
+    }
     else if (wp.soort === 'keten' && wp.dicht) silhouet(g, x, y + 0.12, 1, 'rgba(255,255,255,.28)');
     else if (!wp.bezet) silhouet(g, x, y + 0.12, 1, 'rgba(255,255,255,' + (0.55 + puls * 0.35) + ')');
     else if (wp.soort === 'verkoper') {   // achter zijn tafel met vis; een munt springt op als er verkocht wordt
@@ -1343,6 +1349,7 @@
     for (var vn = 0; vn < K.walBemand(s); vn++) { var sp = stg[(vn + 1) % stg.length]; if (!sp) break;
       dingen.push({ y: sp.y + 0.5, f: (function (q, nr) { return function (g, o, t) { tekenSpeler(g, { x: q.x + 0.5, y: q.y + 0.5, richting: 0, loopt: 0, inBoot: false }, t); tekenHengel(g, q.x + 0.5, q.y + 0.5, q.wx + 0.5, q.wy + 0.5 + (q.wy < q.y ? -0.3 : 0.3), t + nr * 1.7, false); }; })(sp, vn) }); }
     // 678/191: de vakjes en de arbeiders -- bij elke werkplek zie je wie er werkt, of een wit silhouet waar nog iemand in kan
+    knelIds = K.knelpunten(W, s);   // 678/224
     K.werkplekken(W, s).forEach(function (wp) {
       if (wp.x < x0 - 3 || wp.x > x1 + 3 || wp.y < y0 - 3 || wp.y > y1 + 3) return;
       dingen.push({ y: wp.y + 0.45, f: function (g, o, t) { tekenVakje(g, wp, t); } });
@@ -2294,7 +2301,7 @@
   requestAnimationFrame(lus);
   // voor de proef
   window.__wereld = {
-    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, haast: function () { return ketenHaast; }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
+    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, haast: function () { return ketenHaast; }, knel: function () { return knelIds.slice(); }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
