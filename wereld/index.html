@@ -104,6 +104,10 @@
   .melding.opdracht { border-color: #f2b632; color: #ffe7a3; }
   .melding.storm { border-color: #8fb3ff; }
   .melding.bestel { border-color: #ff9a2e; }
+  .melding.beker { border-color: #ffd76a; }
+  .bekers { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .bekers button { width: 64px; height: 64px; font-size: 34px; border-radius: 14px; border: 2px solid #ffd76a; background: rgba(255,215,106,.15); }
+  .bekers button.nog { filter: grayscale(1); opacity: .35; border-color: #556; background: transparent; }
   @keyframes in { from { transform: translateY(-8px); opacity: 0; } }
   .scherm { position: fixed; inset: 0; background: rgba(6,18,28,.72); display: flex; align-items: center; justify-content: center; padding: 14px;
     padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); z-index: 10; backdrop-filter: blur(3px); }
@@ -1845,7 +1849,7 @@
     while (s.meldingen.length) {
       var m = s.meldingen.shift(); melding(m.tekst, m.soort);
       if (m.soort === 'opdracht') G.speel('verbeter'); else if (m.soort === 'storm') G.speel('donder');
-      else if (m.soort === 'bestel') G.speel('bel'); else if (m.soort === 'gemist') G.speel('mis');   // 678/223: een bestelling hoor je, ook zonder te lezen
+      else if (m.soort === 'bestel') G.speel('bel'); else if (m.soort === 'gemist') G.speel('mis'); else if (m.soort === 'beker') G.speel('winst');   // 678/223: een bestelling hoor je, ook zonder te lezen
     }
   }
 
@@ -2137,6 +2141,15 @@
   $('menuKnop').onclick = function () {
     paneel('Menu', function (v) {
       p(v, 'Ontdekt: ' + Math.round(K.ontdekt(s) * 100) + '% van de wereld. Kisten: ' + Object.keys(s.kisten).length + ' van ' + W.kisten.length + '. Verdiend: ' + s.tellers.verdiend.toLocaleString('nl-NL') + ' munten.', 'klein');
+      // 678/232: de bekers als iconen; grijs = nog niet. Een tik zegt wat het is (vier woorden).
+      var rij = document.createElement('div'); rij.className = 'bekers'; rij.id = 'bekerRij';
+      K.bekers(s).forEach(function (b) {
+        var k = document.createElement('button'); k.type = 'button'; k.textContent = b.ik; k.className = b.gehaald ? 'gehaald' : 'nog';
+        k.setAttribute('aria-label', b.label + (b.gehaald ? '' : ' (nog niet)')); k.dataset.beker = b.id;
+        k.onclick = function () { G.speel('klik'); melding((b.gehaald ? '' : '🔒 ') + b.label, b.gehaald ? 'beker' : 'info'); };
+        rij.appendChild(k);
+      });
+      v.appendChild(rij);
       knop(v, G.aan() ? 'Geluid uit' : 'Geluid aan', false, function () { G.zet(!G.aan()); G.zeeAan(G.aan()); $('menuKnop').click(); }, 'groot tweede');
       knop(v, 'Hoe speel je?', false, function () {
         paneel('Hoe speel je?', function (w) {
