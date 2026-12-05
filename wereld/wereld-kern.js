@@ -1023,6 +1023,7 @@
           else uit.push({ k: 'klaar', ik: kd.wagen.ik, label: wfase, uit: true });
           if (ks.best) { var kb = klantDef(ks.best.klant); uit.push({ k: 'klaar', ik: kb.ik, label: (ks.best.n - ks.best.geleverd) + ' ' + kd.ik + ' · ' + tijdTekst(ks.best.tot - s.tijd), uit: true }); }
         }
+        if (ks.op + ks.laat > 0 && uit.length + (krap ? 1 : 0) < 4) uit.push({ k: 'klaar', ik: '✅', label: ks.op + ' · ⏰ ' + ks.laat, uit: true });   // 678/222: op tijd en te laat, alleen cijfers; nooit een vijfde regel
       }
       if (p.soort === 'boot') { var bm = METHODEN[methodeVan(s.boten[p.boot])]; uit.push({ k: 'methode', ik: bm.ik, label: 'Vismanier · ' + bm.naam, uit: false }); }   // 678/205
       if (p.soort === 'kraam' && s.werk.kraam) uit.push({ k: 'klaar', ik: '🧳', label: 'Toeristen · ' + Math.floor(s.kraam.toeristen), uit: true });
