@@ -2039,6 +2039,14 @@
     var sg = K.sage(W, s); if (!sg) return; G.speel('klik');
     if (sg.plek) { wegDoel = { x: sg.plek.x, y: sg.plek.y }; melding('Volg de gele pijl'); } else melding('Vis zelf. Een vis heeft de ring.');
   };
+  $('ketenPil').onclick = function () {   // 678/215: de bestelling die het eerst af moet -- rijdt zijn wagen, dan rij je mee; anders wijst de pijl naar de wagen
+    var beste = null; K.KETENS.forEach(function (d) { var b = s.ketens[d.id].best; if (b && (!beste || b.tot < beste.b.tot)) beste = { b: b, d: d }; });
+    G.speel('klik');
+    if (!beste) { var mk = K.bestemmingen(W)['wijk-markt']; wegDoel = { x: mk.x + 0.5, y: mk.y + 0.5 }; melding('Volg de gele pijl'); return; }
+    var pos = K.wagenPositie(W, s, beste.d.id);
+    if (pos && (pos.fase === 'heen' || pos.fase === 'lossen' || pos.fase === 'terug')) { volgBoot = null; volgWagen = beste.d.id; $('volgUit').hidden = false; return; }
+    var wp = K.werkplekPos(W, beste.d.id + '-wagen'); wegDoel = { x: wp.x + 0.5, y: wp.y + 0.5 }; melding('Volg de gele pijl');
+  };
   $('opdracht').onclick = function () {
     var o = K.opdracht(s);
     paneel(o ? o.titel : 'Vrij spel', function (v) {
@@ -2235,7 +2243,7 @@
   requestAnimationFrame(lus);
   // voor de proef
   window.__wereld = {
-    stand: function () { return s; }, wereld: function () { return W; }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
+    stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
