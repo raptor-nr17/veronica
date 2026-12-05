@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 05-12-2026 21:01 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 05-12-2026 21:10 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -87,7 +87,7 @@ Gemaakt 05-12-2026 21:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is前
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 20:58
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 05-12 21:07
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 05-12 19:36:37 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 - 05-12 19:36:46 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
