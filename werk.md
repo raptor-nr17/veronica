@@ -3,7 +3,7 @@
 Bijgewerkt 04-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (03:11, t/m 216). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (05:10, t/m 217). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -33,6 +33,10 @@ de klant. Op de proefplek.
 
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
+
+**05:10 -- zelf bedacht: de wagens staan op de kaart (678/217).** Op het kaartje en de grote kaart stonden alleen je boten. Nu staat
+ook elke wagen van een keten erop, als een blokje in de kleur van zijn cabine, op de plek waar hij rijdt. Getest en op Pages.
+De container herstartte twee keer tijdens de testreeks; de derde keer liep hij helemaal door.
 
 **03:11 -- zelf bedacht: je ziet wat een levering opbrengt (678/216).** Levert een wagen af terwijl je kijkt, dan staat er even "+N" en
 een munt boven die klant of wijk. Op de proefplek.
