@@ -10833,7 +10833,9 @@ PY
   # REK (veilig, met een eigen rem) beslist ook bij een onbruikbaar antwoord (leeg, geen JSON, onleesbaar) de vaste regel -- anders ligt het rek
   # stil zodra het model wankelt. Een ANDERE geldige keuze van het model blijft "oneens = niets"; voor de oudere acties verandert er niets.
   if [ -z "$terug" ] && { [ "$actie" = geen-antwoord ] || [ "$actie" = onleesbaar ]; }; then
-    case " meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel " in *" $verw "*) terug=1; reden="terugval: het brein gaf geen bruikbaar antwoord ($reden), de vaste regel beslist"; actie="$verw" ;; esac
+    # 678/225 (status 5 dec: elke twaalf minuten "het brein koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan", en de
+    # bibliothecaris bleef weg): rol-herstart hoort hier ook bij -- hij heeft een eigen rem (een half uur per rol) en raakt alleen de zwijgende rol.
+    case " meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel rol-herstart " in *" $verw "*) terug=1; reden="terugval: het brein gaf geen bruikbaar antwoord ($reden), de vaste regel beslist"; actie="$verw" ;; esac
   fi
   if [ "$actie" = "$verw" ] && [ "$actie" != niets ]; then
     local dag tel; dag="$(date +%Y%m%d)"; tel="$(grep -c "^$dag $actie\$" "$REK_MAP/beheer-uitgevoerd" 2>/dev/null)"
