@@ -7,9 +7,6 @@ Testreeks: 588 van 588 groen (11:37, t/m 224). Dat staat op de ontwikkeltak en o
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
-**11:37 -- zelf bedacht: een pijl waar de keten vastloopt (678/224).** Staat de opslag van een stap vol, dan springt er een oranje
-pijl boven het station erna: maak dit sneller. Zo zie je zonder te lezen wat je moet verbeteren. Testreeks groen; staat op de proefplek.
-
 **22:15 -- 1, 2 en 3: Vrouwezand kreeg drie lange, zichtbare ketens (678/209).** Op de ontwikkeltak en de proefplek.
 - Vis: aanlanden, sorteren, spoelen, fileren, op ijs, inpakken, koelcel, en een koelwagen die over de weg naar de klant rijdt.
   Elke stap een eigen plek, een eigen poppetje en een band of handkar ertussen.
@@ -36,6 +33,9 @@ de klant. Op de proefplek.
 
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
+
+**11:37 -- zelf bedacht: een pijl waar de keten vastloopt (678/224).** Staat de opslag van een stap vol, dan springt er een oranje
+pijl boven het station erna: maak dit sneller. Zo zie je zonder te lezen wat je moet verbeteren. Testreeks groen; staat op de proefplek.
 
 **10:59 -- zelf bedacht: een bestelling hoor je (678/223).** Komt er een nieuwe bestelling, dan klinkt een belletje; haakt een klant af,
 dan een zacht geluid. De bestelmelding heeft de oranje kleur van het klantrondje. Zo merk je het zonder te lezen. Staat op de proefplek.
