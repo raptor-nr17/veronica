@@ -3,7 +3,7 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (16:01, t/m 230). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (16:42, t/m 231). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -33,6 +33,9 @@ de klant. Op de proefplek.
 
 **00:14 -- zelf bedacht: een nieuwe keten meldt zich (678/214).** Wie de eerste verkoper, sorteerder of melker neerzet, ziet nu kort
 "Nieuw: visfabriek!" (of boerderij, akker en molen). Op de proefplek.
+
+**16:42 -- zelf bedacht: vuurwerk als de stad groeit (678/231).** Wordt de stad een niveau groter, dan gaat er vuurwerk af boven de
+stad, met een feestgeluid. Geen tekst nodig. Op de proefplek.
 
 **16:01 -- de rest van de middag (678/229 en 230).** Vrouwezand: het knelpunt van een keten staat nu ook als oranje pijltje op het
 kaartje en de grote kaart. Het rek: na 228 is de bibliothecaris niet meer voor niets opnieuw opgezet (gecontroleerd in de stand van
