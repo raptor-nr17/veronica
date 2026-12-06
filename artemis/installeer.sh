@@ -14288,6 +14288,7 @@ def schoon(t):
     t = re.sub(r'\b[A-Z]{2,4}-[A-Z]{0,2}\d{2,5}[A-Z0-9]{0,4}\b', '<toestel>', t)   # 678/140: een modelcode met een streepje (twee hoofdletters, streepje, cijfers)
     t = re.sub(r'\b\d{6}\b', '<code>', t)
     t = re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '<adres>', t)
+    t = re.sub('[\u0370-\u1fff\u2e80-\uffff\U00010000-\U0010ffff]+', '', t)   # 678/237: een taalmodel lekt soms een Chinees teken (status 6 dec: "...vereist is" + een Chinees teken); weg, Latijnse letters met accent blijven
     t = re.sub(r'\b(?:de )?Cat\b', 'de bibliothecaris-telefoon', t)   # 678/228: de bijnaam van een telefoon hoort niet in het openbare verslag
     return t.replace('\r', '')[:300]
 def gezond(poort):
