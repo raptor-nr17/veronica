@@ -8,17 +8,51 @@
   var aan = true;
   try { aan = localStorage.getItem(SLEUTEL) !== 'uit'; } catch (e) { aan = true; }
 
+  // 678/252: EEN ECHTE KLANK. Eerst waren het kale piepjes (blokgolven, zonder ruimte). Nu loopt alles door een kleine "kamer":
+  // een galm die we zelf uitrekenen (geen bestand), en een compressor die harde pieken afvlakt zodat niets schel wordt. De tonen
+  // zijn gemaakt uit boventonen zoals een echt instrument: een bel (boventonen die NIET netjes op elkaar passen), hout (marimba:
+  // korte, hoge boventonen), en een zachte snaar. Geluiden die bij elkaar horen staan in dezelfde toonladder (C-groot pentatonisch),
+  // zodat twee geluiden tegelijk nooit vals klinken.
+  var galm = null, droog = null;
   function maak() {
     if (ctx) return ctx;
     var AC = wortel.AudioContext || wortel.webkitAudioContext;
     if (!AC) return null;
     try { ctx = new AC(); } catch (e) { ctx = null; return null; }
-    hoofd = ctx.createGain(); hoofd.gain.value = aan ? 0.55 : 0; hoofd.connect(ctx.destination);
+    bouwKeten(ctx);
     return ctx;
+  }
+  function bouwKeten(c) {
+    hoofd = c.createGain(); hoofd.gain.value = aan ? 0.9 : 0;
+    var comp = c.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+    var warm = c.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 9000; warm.Q.value = 0.5;   // haalt het schelle eraf
+    hoofd.connect(warm); warm.connect(comp); comp.connect(c.destination);
+    droog = c.createGain(); droog.gain.value = 1; droog.connect(hoofd);
+    galm = c.createGain(); galm.gain.value = 0.22;
+    var conv = c.createConvolver(); conv.buffer = kamer(c, 1.7, 2.6);
+    galm.connect(conv); conv.connect(hoofd);
+  }
+  // Een galm uitgerekend uit ruis die uitsterft, links en rechts net anders: zo klinkt het ruimtelijk. Vast zaad, geen toeval.
+  function kamer(c, sec, verval) {
+    var n = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
+    for (var k = 0; k < 2; k++) {
+      var d = b.getChannelData(k), x = 777 + k * 4321, vorig = 0;
+      for (var i = 0; i < n; i++) {
+        x = (x * 1103515245 + 12345) & 0x7fffffff;
+        var r = (x / 0x3fffffff) - 1; vorig = vorig * 0.55 + r * 0.45;   // iets donkerder dan witte ruis
+        d[i] = vorig * Math.pow(1 - i / n, verval) * (i < c.sampleRate * 0.012 ? i / (c.sampleRate * 0.012) : 1);
+      }
+    }
+    return b;
+  }
+  function uit(knoop, nat) {   // naar de luidsprekers, met zoveel galm als dit geluid hoort te hebben
+    knoop.connect(droog);
+    if (nat) { var s = ctx.createGain(); s.gain.value = nat; knoop.connect(s); s.connect(galm); }
   }
 
   // ruis (voor plons, wind, zee, explosie)
-  var ruisBuf = null;
+  var ruisBuf = null, bruinBuf = null;
   function ruis() {
     if (ruisBuf) return ruisBuf;
     ruisBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate);
@@ -26,61 +60,123 @@
     for (var i = 0; i < d.length; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; d[i] = (x / 0x3fffffff) - 1; }
     return ruisBuf;
   }
+  function bruin() {   // "bruine" ruis: zacht en rond, zoals de zee of verre donder
+    if (bruinBuf) return bruinBuf;
+    bruinBuf = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+    var d = bruinBuf.getChannelData(0), x = 999, v = 0;
+    for (var i = 0; i < d.length; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; v = (v + 0.02 * ((x / 0x3fffffff) - 1)) / 1.02; d[i] = v * 3.5; }
+    return bruinBuf;
+  }
 
-  function toon(freq, duur, vorm, vol, glijNaar, wacht) {
+  // Een omhulling: snel aan, rustig uitsterven. Nooit een klik aan het begin of eind.
+  function omhul(g, t0, vol, aanval, duur) {
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + aanval);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duur);
+  }
+  // De oude enkele toon, maar rond (gefilterd) en met een beetje galm.
+  function toon(freq, duur, vorm, vol, glijNaar, wacht, nat) {
     var t0 = ctx.currentTime + (wacht || 0);
-    var o = ctx.createOscillator(), g = ctx.createGain();
+    var o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     o.type = vorm || 'sine'; o.frequency.setValueAtTime(freq, t0);
     if (glijNaar) o.frequency.exponentialRampToValueAtTime(Math.max(20, glijNaar), t0 + duur);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duur);
-    o.connect(g); g.connect(hoofd); o.start(t0); o.stop(t0 + duur + 0.02);
+    f.type = 'lowpass'; f.frequency.value = Math.min(12000, freq * 6); f.Q.value = 0.3;
+    omhul(g, t0, vol || 0.2, 0.008, duur);
+    o.connect(f); f.connect(g); uit(g, nat === undefined ? 0.3 : nat); o.start(t0); o.stop(t0 + duur + 0.05);
   }
-  function geruis(duur, filterFreq, vol, type, glijNaar, wacht) {
+  // Een instrumenttoon uit boventonen. soort: 'bel' (glazig, lang), 'hout' (marimba, kort), 'snaar' (zacht getokkeld), 'fluit'.
+  var KLANK = {
+    bel: [[1, 1, 1], [2.01, 0.45, 0.7], [2.76, 0.3, 0.55], [5.4, 0.12, 0.3], [8.93, 0.05, 0.18]],
+    hout: [[1, 1, 1], [3.99, 0.28, 0.25], [9.9, 0.07, 0.1]],
+    snaar: [[1, 1, 1], [2, 0.5, 0.7], [3, 0.25, 0.5], [4, 0.12, 0.35], [5, 0.06, 0.25]],
+    fluit: [[1, 1, 1], [2, 0.12, 0.9], [3, 0.04, 0.8]]
+  };
+  function noot(freq, duur, soort, vol, wacht, nat) {
+    var t0 = ctx.currentTime + (wacht || 0), delen = KLANK[soort] || KLANK.bel;
+    var aanval = soort === 'fluit' ? 0.04 : soort === 'snaar' ? 0.004 : 0.002;
+    delen.forEach(function (p, i) {
+      if (freq * p[0] > 16000) return;
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(freq * p[0], t0); o.detune.setValueAtTime(i ? (i % 2 ? 4 : -3) : 0, t0);
+      if (soort === 'fluit') { var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.2; lg.gain.value = freq * 0.006; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t0); lfo.stop(t0 + duur + 0.05); }
+      omhul(g, t0, (vol || 0.15) * p[1], aanval, Math.max(0.03, duur * p[2]));
+      o.connect(g); uit(g, nat === undefined ? 0.35 : nat); o.start(t0); o.stop(t0 + duur + 0.05);
+    });
+  }
+  function geruis(duur, filterFreq, vol, type, glijNaar, wacht, nat, q) {
     var t0 = ctx.currentTime + (wacht || 0);
     var b = ctx.createBufferSource(); b.buffer = ruis();
-    var f = ctx.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.setValueAtTime(filterFreq, t0);
+    var f = ctx.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.setValueAtTime(filterFreq, t0); if (q) f.Q.value = q;
     if (glijNaar) f.frequency.exponentialRampToValueAtTime(glijNaar, t0 + duur);
-    var g = ctx.createGain(); g.gain.setValueAtTime(vol || 0.3, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duur);
-    b.connect(f); f.connect(g); g.connect(hoofd); b.start(t0, Math.random() * 0.5); b.stop(t0 + duur + 0.02);
+    var g = ctx.createGain(); omhul(g, t0, vol || 0.3, Math.min(0.01, duur / 4), duur);
+    b.connect(f); f.connect(g); uit(g, nat === undefined ? 0.2 : nat); b.start(t0, Math.random() * 0.5); b.stop(t0 + duur + 0.05);
+  }
+  // Belletjes onder water: korte sinustjes die snel omhoog glijden (zo klinkt een luchtbel echt).
+  function bellen(aantal, wacht, vol) {
+    for (var i = 0; i < aantal; i++) {
+      var f = 380 + ((i * 137) % 5) * 90;
+      toon(f, 0.06 + (i % 3) * 0.02, 'sine', (vol || 0.05) * (1 - i / (aantal + 2)), f * 2.4, (wacht || 0) + i * 0.045 + (i % 2) * 0.02, 0.15);
+    }
+  }
+  // Een rommel: bruine ruis, laag gefilterd, lang uitstervend.
+  function rommel(duur, freq, vol, wacht) {
+    var t0 = ctx.currentTime + (wacht || 0);
+    var b = ctx.createBufferSource(); b.buffer = bruin();
+    var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t0); f.frequency.exponentialRampToValueAtTime(Math.max(40, freq / 4), t0 + duur);
+    var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duur);
+    b.connect(f); f.connect(g); uit(g, 0.35); b.start(t0, 0.3); b.stop(t0 + duur + 0.05);
+  }
+  // Een vogelroep: een zaagtand door een smal filter, met een toonhoogte die stijgt en zakt (de "kie-auw" van een meeuw).
+  function roep(van, top, naar, duur, vol, wacht) {
+    var t0 = ctx.currentTime + (wacht || 0);
+    var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(van, t0); o.frequency.exponentialRampToValueAtTime(top, t0 + duur * 0.3); o.frequency.exponentialRampToValueAtTime(naar, t0 + duur);
+    var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 28; lg.gain.value = top * 0.03; lfo.connect(lg); lg.connect(o.frequency);
+    f.type = 'bandpass'; f.frequency.setValueAtTime(top * 2.1, t0); f.Q.value = 2.2;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + duur * 0.15); g.gain.exponentialRampToValueAtTime(vol * 0.6, t0 + duur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duur);
+    o.connect(f); f.connect(g); uit(g, 0.45); o.start(t0); lfo.start(t0); o.stop(t0 + duur + 0.05); lfo.stop(t0 + duur + 0.05);
   }
 
+  // Toonladder: C-groot pentatonisch (C D E G A). Alles wat vrolijk is komt hieruit.
+  var C5 = 523.25, D5 = 587.33, E5 = 659.26, G5 = 783.99, A5 = 880, C6 = 1046.5, E6 = 1318.5, G6 = 1568, C7 = 2093;
+
   var GELUIDEN = {
-    klik: { rem: 40, doe: function () { toon(660, 0.06, 'triangle', 0.12); } },
-    bouw: { rem: 60, doe: function () { toon(330, 0.08, 'square', 0.1); toon(495, 0.12, 'square', 0.08, null, 0.07); } },
-    verbeter: { rem: 60, doe: function () { toon(523, 0.1, 'triangle', 0.15); toon(659, 0.1, 'triangle', 0.15, null, 0.08); toon(784, 0.18, 'triangle', 0.15, null, 0.16); } },
-    munt: { rem: 60, doe: function () { toon(988, 0.07, 'square', 0.07); toon(1319, 0.12, 'square', 0.07, null, 0.06); } },
-    fout: { rem: 150, doe: function () { toon(180, 0.18, 'sawtooth', 0.1, 120); } },
-    vuurtoren: { rem: 90, doe: function () { toon(1400, 0.09, 'sine', 0.06, 900); } },
-    dijkwerker: { rem: 110, doe: function () { geruis(0.08, 900, 0.12, 'bandpass'); } },
-    kanon: { rem: 120, doe: function () { toon(140, 0.18, 'sine', 0.35, 50); geruis(0.25, 600, 0.25); } },
-    molen: { rem: 200, doe: function () { geruis(0.5, 400, 0.18, 'bandpass', 1500); } },
-    bliksem: { rem: 120, doe: function () { geruis(0.12, 4000, 0.18, 'highpass'); toon(90, 0.12, 'sawtooth', 0.12, 60); } },
-    plons: { rem: 70, doe: function () { geruis(0.22, 1800, 0.2, 'lowpass', 300); toon(380, 0.08, 'sine', 0.06, 220); } },
-    lek: { rem: 300, doe: function () { toon(440, 0.15, 'square', 0.12); toon(330, 0.25, 'square', 0.12, null, 0.15); } },
-    hoorn: { rem: 500, doe: function () { toon(196, 0.6, 'sawtooth', 0.12); toon(294, 0.6, 'sawtooth', 0.08); } },
-    baas: { rem: 800, doe: function () { toon(73, 1.2, 'sawtooth', 0.22, 55); toon(110, 1.0, 'square', 0.08, 82); geruis(1.0, 300, 0.2); } },
-    baasweg: { rem: 500, doe: function () { toon(120, 0.6, 'sine', 0.35, 40); geruis(0.9, 1200, 0.35, 'lowpass', 100); } },
-    donder: { rem: 400, doe: function () { geruis(0.08, 6000, 0.3, 'highpass'); geruis(1.2, 500, 0.45, 'lowpass', 80, 0.05); toon(55, 0.8, 'sine', 0.3, 35, 0.05); } },
-    zand: { rem: 400, doe: function () { geruis(0.35, 1200, 0.2, 'bandpass', 500); } },
+    klik: { rem: 40, doe: function () { toon(1700, 0.035, 'sine', 0.16, 900, 0, 0.05); geruis(0.018, 4500, 0.08, 'bandpass', null, 0, 0.02, 1.2); } },
+    bouw: { rem: 60, doe: function () { noot(196, 0.25, 'hout', 0.22, 0, 0.25); geruis(0.06, 1200, 0.1, 'lowpass'); noot(262, 0.3, 'hout', 0.2, 0.12, 0.25); geruis(0.06, 1400, 0.08, 'lowpass', null, 0.12); } },
+    verbeter: { rem: 60, doe: function () { [C5, E5, G5, C6].forEach(function (f, i) { noot(f, 0.5, 'hout', 0.14, i * 0.075); }); noot(C7, 0.9, 'bel', 0.04, 0.3, 0.5); } },
+    munt: { rem: 60, doe: function () { noot(G6, 0.35, 'bel', 0.07, 0, 0.3); noot(C7, 0.55, 'bel', 0.07, 0.065, 0.4); } },
+    fout: { rem: 150, doe: function () { noot(220, 0.3, 'hout', 0.16); noot(185, 0.4, 'hout', 0.16, 0.12); } },
+    vuurtoren: { rem: 90, doe: function () { noot(1400, 0.4, 'bel', 0.1, 0, 0.5); } },
+    dijkwerker: { rem: 110, doe: function () { geruis(0.14, 900, 0.24, 'bandpass', 500, 0, 0.1, 1.5); geruis(0.05, 300, 0.24, 'lowpass', null, 0.1); } },
+    kanon: { rem: 120, doe: function () { toon(110, 0.3, 'sine', 0.4, 40, 0, 0.2); geruis(0.08, 5000, 0.2, 'lowpass', 800); rommel(1.0, 400, 0.4, 0.02); } },
+    molen: { rem: 200, doe: function () { geruis(0.6, 500, 0.12, 'bandpass', 1400, 0, 0.3, 0.8); noot(98, 0.4, 'hout', 0.08, 0.1, 0.2); } },
+    bliksem: { rem: 120, doe: function () { geruis(0.1, 6000, 0.2, 'highpass', null, 0, 0.6); geruis(0.35, 3000, 0.14, 'bandpass', 600, 0.04, 0.5); } },
+    plons: { rem: 70, doe: function () { geruis(0.06, 3000, 0.14, 'bandpass', 1200, 0, 0.2, 0.9); geruis(0.35, 1600, 0.16, 'lowpass', 250, 0.02, 0.3); bellen(5, 0.08, 0.05); } },
+    lek: { rem: 300, doe: function () { noot(A5, 0.3, 'bel', 0.1); noot(E5, 0.45, 'bel', 0.1, 0.18); } },
+    hoorn: { rem: 500, doe: function () { [98, 98.6, 147].forEach(function (f, i) { var t0 = ctx.currentTime, o = ctx.createOscillator(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = 700; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(i < 2 ? 0.08 : 0.05, t0 + 0.25); g.gain.setValueAtTime(i < 2 ? 0.08 : 0.05, t0 + 1.1); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6); o.connect(fl); fl.connect(g); uit(g, 0.6); o.start(t0); o.stop(t0 + 1.7); }); } },
+    baas: { rem: 800, doe: function () { toon(73, 1.2, 'sawtooth', 0.14, 55, 0, 0.5); rommel(1.4, 300, 0.35); noot(110, 1.0, 'snaar', 0.1, 0.1, 0.5); } },
+    baasweg: { rem: 500, doe: function () { toon(120, 0.6, 'sine', 0.3, 40, 0, 0.3); rommel(1.2, 900, 0.4); [C5, E5, G5].forEach(function (f, i) { noot(f, 0.6, 'bel', 0.06, 0.4 + i * 0.1); }); } },
+    donder: { rem: 400, doe: function () { geruis(0.08, 6000, 0.22, 'highpass', null, 0, 0.6); rommel(2.4, 700, 0.55, 0.05); rommel(1.6, 300, 0.4, 0.6); } },
+    zand: { rem: 400, doe: function () { geruis(0.4, 1500, 0.14, 'bandpass', 600, 0, 0.2, 0.7); } },
     // 678/158
-    netten: { rem: 120, doe: function () { geruis(0.1, 2200, 0.1, 'bandpass', 900); toon(520, 0.06, 'triangle', 0.05); } },
-    signaal: { rem: 600, doe: function () { toon(880, 0.12, 'square', 0.1, 1760); geruis(0.6, 3000, 0.15, 'highpass', 800, 0.1); [1047, 1319].forEach(function (f, i) { toon(f, 0.2, 'triangle', 0.1, null, 0.25 + i * 0.1); }); } },
-    mis: { rem: 120, doe: function () { geruis(0.12, 3000, 0.08, 'bandpass', 6000); } },
-    afslag: { rem: 300, doe: function () { [784, 988, 1175].forEach(function (f, i) { toon(f, 0.09, 'square', 0.06, null, i * 0.07); }); } },
+    netten: { rem: 120, doe: function () { geruis(0.16, 2200, 0.09, 'bandpass', 900, 0, 0.2, 1); noot(E5, 0.2, 'snaar', 0.05, 0.05); } },
+    signaal: { rem: 600, doe: function () { toon(880, 0.15, 'sine', 0.08, 1760, 0, 0.4); geruis(0.6, 3000, 0.1, 'highpass', 800, 0.1, 0.6); [C6, E6, G6].forEach(function (f, i) { noot(f, 0.5, 'bel', 0.07, 0.3 + i * 0.09); }); } },
+    mis: { rem: 120, doe: function () { geruis(0.16, 1400, 0.3, 'bandpass', 4000, 0, 0.15, 1.2); } },
+    afslag: { rem: 300, doe: function () { [G5, C6, E6].forEach(function (f, i) { noot(f, 0.3, 'bel', 0.07, i * 0.07); }); } },
     // 678/159: het vissersspel
-    hengel: { rem: 90, doe: function () { geruis(0.1, 5000, 0.07, 'highpass', 1500); toon(1200, 0.05, 'triangle', 0.05, 700); } },
-    net: { rem: 120, doe: function () { geruis(0.25, 1400, 0.16, 'bandpass', 500); } },
-    harpoen: { rem: 120, doe: function () { geruis(0.07, 3000, 0.12, 'bandpass'); toon(320, 0.12, 'sawtooth', 0.08, 160); } },
-    aalscholver: { rem: 150, doe: function () { toon(900, 0.08, 'square', 0.05, 600); geruis(0.18, 1500, 0.12, 'lowpass', 300, 0.06); } },
-    lamp: { rem: 120, doe: function () { toon(1600, 0.06, 'sine', 0.04, 1300); } },
-    vangst: { rem: 70, doe: function () { geruis(0.16, 2200, 0.16, 'lowpass', 400); toon(620, 0.07, 'triangle', 0.07, 880); } },
-    aas: { rem: 100, doe: function () { toon(700, 0.05, 'triangle', 0.08); toon(940, 0.07, 'triangle', 0.08, null, 0.05); } },
-    bel: { rem: 600, doe: function () { [1568, 1568, 2093].forEach(function (f, i) { toon(f, 0.35, 'sine', 0.12, null, i * 0.18); }); } },
-    // 678/247: Vrouwezand leeft ook in het geluid: een meeuw die roept, vleugels van opvliegende mussen
-    meeuw: { rem: 4000, doe: function () { toon(1250, 0.22, 'triangle', 0.05, 820); toon(1350, 0.18, 'triangle', 0.045, 900, 0.26); toon(1300, 0.3, 'triangle', 0.04, 760, 0.5); } },
-    vleugels: { rem: 1500, doe: function () { for (var i = 0; i < 5; i++) geruis(0.05, 2600, 0.06, 'bandpass', 1200, i * 0.06); } },
-    winst: { rem: 800, doe: function () { [523, 659, 784, 1047].forEach(function (f, i) { toon(f, 0.25, 'triangle', 0.18, null, i * 0.13); }); } },
-    verlies: { rem: 800, doe: function () { [392, 330, 262, 196].forEach(function (f, i) { toon(f, 0.35, 'triangle', 0.16, null, i * 0.18); }); } },
+    hengel: { rem: 90, doe: function () { geruis(0.18, 5000, 0.12, 'bandpass', 1800, 0, 0.1, 2); toon(2200, 0.12, 'sine', 0.05, 3800, 0.03, 0.2); } },
+    net: { rem: 120, doe: function () { geruis(0.3, 1600, 0.12, 'bandpass', 500, 0, 0.2, 0.9); geruis(0.3, 1200, 0.1, 'lowpass', 250, 0.18, 0.3); bellen(3, 0.25, 0.035); } },
+    harpoen: { rem: 120, doe: function () { geruis(0.1, 3000, 0.1, 'bandpass', 900, 0, 0.2, 1.5); noot(330, 0.2, 'snaar', 0.08, 0.06); } },
+    aalscholver: { rem: 150, doe: function () { roep(500, 700, 420, 0.25, 0.05); geruis(0.18, 1500, 0.1, 'lowpass', 300, 0.1); } },
+    lamp: { rem: 120, doe: function () { noot(1760, 0.3, 'bel', 0.07); } },
+    vangst: { rem: 70, doe: function () { geruis(0.2, 2000, 0.12, 'lowpass', 400, 0, 0.3); bellen(3, 0.05, 0.04); noot(G5, 0.3, 'hout', 0.1, 0.08); noot(C6, 0.4, 'hout', 0.1, 0.16); } },
+    aas: { rem: 100, doe: function () { noot(D5, 0.2, 'snaar', 0.07); noot(A5, 0.25, 'snaar', 0.07, 0.06); } },
+    bel: { rem: 600, doe: function () { noot(G6 / 2, 1.6, 'bel', 0.13, 0, 0.6); noot(G6 / 2, 1.6, 'bel', 0.11, 0.35, 0.6); } },
+    // 678/247: Vrouwezand leeft ook in het geluid: een meeuw die roept, vleugels van opvliegende mussen.
+    // 678/252: de meeuw lacht nu echt ("kie-auw, ha-ha"), en de vleugels fladderen (ruis die snel aan en uit gaat).
+    meeuw: { rem: 4000, doe: function () { roep(700, 1150, 620, 0.42, 0.08); roep(760, 1050, 700, 0.14, 0.062, 0.5); roep(760, 1050, 700, 0.14, 0.056, 0.68); roep(740, 1000, 680, 0.14, 0.05, 0.86); } },
+    vleugels: { rem: 1500, doe: function () { for (var i = 0; i < 9; i++) geruis(0.035, 1500 + (i % 3) * 400, 0.09 * (1 - i / 11), 'bandpass', 800, i * 0.055, 0.1, 0.8); } },
+    winst: { rem: 800, doe: function () { [C5, E5, G5, C6].forEach(function (f, i) { noot(f, 0.6, 'hout', 0.15, i * 0.11); }); [C6, E6, G6].forEach(function (f) { noot(f, 1.4, 'bel', 0.06, 0.5, 0.6); }); } },
+    verlies: { rem: 800, doe: function () { [G5, E5, D5, C5].forEach(function (f, i) { noot(f / 2, 0.7, 'snaar', 0.13, i * 0.2, 0.5); }); } },
   };
 
   function speel(naam) {
@@ -90,21 +186,23 @@
     var nu = Date.now();
     if (laatst[naam] && nu - laatst[naam] < g.rem) return;
     laatst[naam] = nu;
-    try { if (ctx.state === 'suspended') ctx.resume(); g.doe(); } catch (e) { /* geen geluid is geen fout */ }
+    try { if (ctx.state === 'suspended' && !ctx.startRendering) ctx.resume(); g.doe(); } catch (e) { /* geen geluid is geen fout */ }
   }
 
   // De zee op de achtergrond: zachte, golvende ruis. Alleen tijdens het spelen.
   function zeeAan(ja) {
     if (!maak()) return;
     if (ja && !zee && aan) {
-      var b = ctx.createBufferSource(); b.buffer = ruis(); b.loop = true;
-      var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
-      var g = ctx.createGain(); g.gain.value = 0.05;
-      var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.12; lg.gain.value = 0.035; lfo.connect(lg); lg.connect(g.gain);
-      b.connect(f); f.connect(g); g.connect(hoofd); b.start(); lfo.start();
-      zee = { b: b, lfo: lfo };
+      // 678/252: bruine ruis (rond, niet sissend) met twee golven die elkaar niet bijhouden: zo rolt het water aan.
+      var b = ctx.createBufferSource(); b.buffer = bruin(); b.loop = true;
+      var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 650;
+      var g = ctx.createGain(); g.gain.value = 0.07;
+      var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 0.045; lfo.connect(lg); lg.connect(g.gain);
+      var lfo2 = ctx.createOscillator(), lg2 = ctx.createGain(); lfo2.frequency.value = 0.07; lg2.gain.value = 250; lfo2.connect(lg2); lg2.connect(f.frequency);
+      b.connect(f); f.connect(g); uit(g, 0.25); b.start(); lfo.start(); lfo2.start();
+      zee = { b: b, lfo: lfo, lfo2: lfo2 };
     } else if (!ja && zee) {
-      try { zee.b.stop(); zee.lfo.stop(); } catch (e) { /* al gestopt */ }
+      try { zee.b.stop(); zee.lfo.stop(); zee.lfo2.stop(); } catch (e) { /* al gestopt */ }
       zee = null;
     }
   }
@@ -112,7 +210,7 @@
   function zet(ja) {
     aan = !!ja;
     try { localStorage.setItem(SLEUTEL, aan ? 'aan' : 'uit'); } catch (e) { /* alleen voor nu */ }
-    if (hoofd) hoofd.gain.value = aan ? 0.55 : 0;
+    if (hoofd) hoofd.gain.value = aan ? 0.9 : 0;
     if (!aan) zeeAan(false);
   }
 
@@ -120,5 +218,5 @@
   function wek() { if (maak() && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* later */ } } }
   if (wortel.document) wortel.document.addEventListener('pointerdown', wek, { passive: true });
 
-  wortel.SpelGeluid = { speel: speel, zet: zet, aan: function () { return aan; }, zeeAan: zeeAan, GELUIDEN: Object.keys(GELUIDEN) };
+  wortel.SpelGeluid = { _proef: function (c) { ctx = c; ruisBuf = null; bruinBuf = null; bouwKeten(c); laatst = {}; }, speel: speel, zet: zet, aan: function () { return aan; }, zeeAan: zeeAan, GELUIDEN: Object.keys(GELUIDEN) };
 })(typeof window !== 'undefined' ? window : this);
