@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 06-12-2026 12:45 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 06-12-2026 12:55 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 06-12-2026 12:45 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 06-12 01:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.9 tok/s (1495 tokens) | schrijven 4.42 tok/s (middelste van 3, spreiding 0.28) | eerste woord 88.3 s, met cache 0.3 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 15.92; klok grote kern 
 - 06-12 07:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.1 tok/s (1495 tokens) | schrijven 4.64 tok/s (middelste van 3, spreiding 0.20) | eerste woord 87.3 s, met cache 0.3 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 16.73; klok grote kern 
-- opwarmen: 06-12 12:36 | 1 tokens gelezen in 0.2 s
-- opwarmen: 06-12 12:42 | 10 tokens gelezen in 0.6 s
+- opwarmen: 06-12 12:48 | 1 tokens gelezen in 0.2 s
+- opwarmen: 06-12 12:55 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -73,15 +73,13 @@ Gemaakt 06-12-2026 12:45 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 95% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (20 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 8 wachten, 9 nagekeken (26 vragen, 14 eens met de vaste regel); alleen advies, niets gaat vanzelf live
-  - 1 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
-  - proefversie, laatste poging (06-12 12:40): geschreven door de verdeler
+- verhalen keuren: 8 wachten, 9 nagekeken (27 vragen, 15 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - vraag 1: 9 keer gevraagd, 5 keer eens; de vaste regel zei 9 keer ja
   - vraag 5: 9 keer gevraagd, 4 keer eens; de vaste regel zei 1 keer ja
-  - vraag 8: 8 keer gevraagd, 5 keer eens; de vaste regel zei 8 keer ja
+  - vraag 8: 9 keer gevraagd, 6 keer eens; de vaste regel zei 9 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 06-12 12:39
+- stand gemeten: 06-12 12:51
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
@@ -92,7 +90,7 @@ Gemaakt 06-12-2026 12:45 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 06-12 12:43
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 06-12 12:52
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 06-12 07:41:40 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 06-12 07:41:47 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -106,4 +104,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 12:40:39 Keuren: het rek schreef een proefversie van verhaal w015; het brein een telefoont hem de volgende rondes.
+- laatste regel in het logboek: 12:53:02 Bijgewerkt vanaf de site (http 200).
