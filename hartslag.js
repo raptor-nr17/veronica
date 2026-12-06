@@ -264,7 +264,10 @@
   }
   function traderBlok(x) {
     if (!x || typeof x !== 'object') return null;
-    const bot = (b) => (b && typeof b === 'object' ? { aan: b.aan === true, nood: b.nood === true, w: getal(b.w, 0, 1e9), val: getal(b.val, -100, 0), i: getal(b.i, 0, 1000) } : null);
+    // 678/236: r = waarom de bot stilstaat (alleen een code uit een vaste lijst), z = inzet van de trading bot, adx = trendsterkte voor de range
+    const STIL = ['btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen'];
+    const bot = (b) => (b && typeof b === 'object' ? { aan: b.aan === true, nood: b.nood === true, w: getal(b.w, 0, 1e9), val: getal(b.val, -100, 0), i: getal(b.i, 0, 1000),
+      r: STIL.includes(b.r) ? b.r : null, z: getal(b.z, 0, 100), adx: getal(b.adx, 0, 100) } : null);
     return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range),
       rk: (Array.isArray(x.rk) ? x.rk : []).slice(0, 3).map((k) => (Array.isArray(k) ? [getal(k[0], 0, 1e9), getal(k[1], 0, 1e9), getal(k[2], 1, 60)] : null))
         .filter((k) => k && k.every((v) => v !== null)),
