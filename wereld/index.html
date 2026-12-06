@@ -1648,6 +1648,25 @@
       } });
     });
   }
+  // 678/260: de schepen van je andere havens varen af en aan: elk schip vertrekt uit de havenmond naar zijn haven en komt terug
+  function havenSchepen(dingen, x0, y0, x1, y1) {
+    var hm = W.havenMond; if (!hm) return;
+    K.HAVENS.forEach(function (h, k) { var st = s.havens[h.id]; if (!st.open) return;
+      var f = ((klok + k * 17) / 120) % 1, a = f < 0.5 ? f * 2 : 2 - f * 2, x = hm.x - 4 - a * 36, y = hm.y + 3 + k * 1.3, terug = f >= 0.5;
+      if (!isWater(Math.floor(x), Math.floor(y)) || x < x0 - 3 || x > x1 + 3 || y < y0 - 3 || y > y1 + 3) return;
+      var m = 0.7 + k * 0.08;   // hoe verder de haven, hoe groter het schip
+      dingen.push({ y: y + 0.3, f: function (g, o, t) {
+        g.save(); g.translate(x, y + Math.sin(t + k) * 0.03); g.scale(terug ? m : -m, m);
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0.08, 0.16, 1.1, 0.34, 0, 0, 7); g.fill();
+        g.fillStyle = ['#7a2e1e', '#1f4e79', '#2e5e3e', '#4a3a6a', '#22333f', '#6b4a1e', '#1b2f4a'][k % 7];
+        g.beginPath(); g.moveTo(1.1, 0); g.quadraticCurveTo(0.9, -0.36, -0.95, -0.32); g.lineTo(-1.0, 0.32); g.quadraticCurveTo(0.9, 0.36, 1.1, 0); g.fill();
+        g.fillStyle = '#f4f1ea'; g.fillRect(-0.7, -0.5, 0.6, 0.32); g.fillStyle = '#9fd6ea'; g.fillRect(-0.62, -0.44, 0.44, 0.12);
+        g.strokeStyle = '#3b2a1a'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(0.3, -0.25); g.lineTo(0.3, -1.1); g.stroke();
+        g.fillStyle = '#e0ae20'; g.fillRect(0.3, -1.1, 0.3, 0.16);   // wimpel
+        g.restore();
+      } });
+    });
+  }
   function stavorenLabels(x0, y0, x1, y1) {
     var PIJL = { oost: '→', west: '←', noord: '↑', zuid: '↓' };
     (W.wegwijzers || []).forEach(function (ww) { if (ww.x < x0 - 2 || ww.x > x1 + 2 || ww.y < y0 - 2 || ww.y > y1 + 2) return;
@@ -1893,6 +1912,7 @@
 
   // ---------- de grote lus ----------
   var dragerFase = 0, dragerStand = null;   // 678/197: de tocht van de drager, alleen voor het oog
+  var havenGemeld = null;   // 678/260
   var klok = 0, laatst = 0, invoer = { x: 0, y: 0 }, toetsen = {}, joy = null, voorlopig = 0;
   function nachtFactor() {
     var f = (s.tijd % 600) / 600;       // een dag van tien minuten speeltijd, alleen voor het oog
@@ -2172,6 +2192,7 @@
     ketenDingen(dingen, x0, y0, x1, y1);   // 678/209
     bedrijfDingen(dingen, x0, y0, x1, y1);   // 678/253
     stavorenDingen(dingen, x0, y0, x1, y1);   // 678/256
+    havenSchepen(dingen, x0, y0, x1, y1);   // 678/260
     if (pop) { var pd = K.doel(W, s, pop.id); if (pd) dingen.push({ y: pd.y - 0.26, f: function (g, o, t) {   // 678/240: een ring onder wat je aantikte
       var r = pd.klein ? 0.17 : 0.55, a2 = 0.55 + Math.sin(t * 6) * 0.35; g.strokeStyle = 'rgba(255,211,77,' + a2 + ')'; g.lineWidth = pd.klein ? 0.03 : 0.07;
       g.beginPath(); g.ellipse(pd.x, pd.y - 0.25 + (pd.klein ? 0.03 : 0.2), r, r * 0.55, 0, 0, 7); g.stroke(); } }); }
@@ -2999,6 +3020,30 @@
       v.appendChild(lijst);
     });
   };
+  // 678/260: de havens. Per haven een regel: de haven zelf, of schepen erbij en een havenmeester. Onderaan de havenster. Korte woorden.
+  function kort(n) { return n >= 1e12 ? (n / 1e12).toFixed(1).replace('.', ',') + ' bln' : n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' mld' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mln' : Math.round(n).toLocaleString('nl-NL'); }
+  function havenPaneel() {
+    paneel('⚓ Havens', function (v) {
+      var hs = K.havenStand(s);
+      p(v, '🪙 ' + kort(s.munten) + ' · ⚓ ' + kort(hs.perS * K.factor(s, true)) + '/s', 'klein');
+      hs.havens.forEach(function (h) {
+        if (!h.open && h.prijs === null) return;   // pas te zien als de vorige haven van jou is
+        var d = document.createElement('div'); d.className = 'havenRij'; d.dataset.haven = h.id; v.appendChild(d);
+        p(d, h.ik + ' ' + h.naam + (h.open ? ' · ' + h.schepen + ' ' + h.schip.toLowerCase() + (h.maal > 1 ? ' · x' + h.maal : '') : ''));
+        function doe(f) { return function () { if (f(W, s, h.id)) { G.speel('munt'); hudSleutel = ''; havenPaneel(); } else melding('Te weinig munten'); }; }
+        if (!h.open) knop(d, 'Koop haven · ' + kort(h.prijs) + ' 🪙', s.munten < h.prijs, doe(K.koopHaven), 'groot').dataset.koop = 'haven';
+        else {
+          if (h.schipPrijs !== null) knop(d, '+ ' + h.schip + ' · ' + kort(h.schipPrijs) + ' 🪙', s.munten < h.schipPrijs, doe(K.koopSchip), 'groot tweede').dataset.koop = 'schip';
+          if (h.meesterPrijs !== null) knop(d, 'Havenmeester · ' + kort(h.meesterPrijs) + ' 🪙', s.munten < h.meesterPrijs, doe(K.koopMeester), 'groot tweede').dataset.koop = 'meester';
+          else if (h.meester) p(d, '🧑‍✈️ Havenmeester koopt zelf', 'klein');
+        }
+      });
+      if (hs.sterPrijs !== null) {
+        p(v, '🌟 ' + hs.sterren + ' sterren · +' + Math.round((hs.sterFactor - 1) * 100) + '%', 'klein');
+        knop(v, 'Havenster · ' + kort(hs.sterPrijs) + ' 🪙', s.munten < hs.sterPrijs, function () { if (K.koopSter(W, s)) { G.speel('munt'); hudSleutel = ''; havenPaneel(); } }, 'groot').dataset.koop = 'ster';
+      }
+    });
+  }
   $('menuKnop').onclick = function () {
     paneel('Menu', function (v) {
       p(v, 'Ontdekt: ' + Math.round(K.ontdekt(s) * 100) + '% van de wereld. Kisten: ' + Object.keys(s.kisten).length + ' van ' + W.kisten.length + '. Verdiend: ' + s.tellers.verdiend.toLocaleString('nl-NL') + ' munten.', 'klein');
@@ -3011,6 +3056,7 @@
         rij.appendChild(k);
       });
       v.appendChild(rij);
+      knop(v, '⚓ Havens ' + K.havenStand(s).havens.filter(function (h) { return h.open; }).length + '/' + K.HAVENS.length, false, havenPaneel, 'groot').id = 'havensKnop';   // 678/260
       knop(v, G.aan() ? 'Geluid uit' : 'Geluid aan', false, function () { G.zet(!G.aan()); G.zeeAan(G.aan()); geluidKnopStand(); $('menuKnop').click(); }, 'groot tweede');
       // 678/258: de andere kaart. Je stand van deze kaart blijft bewaard; elke kaart heeft zijn eigen spel.
       K.KAARTEN.filter(function (k) { return k !== KAART; }).forEach(function (k) {
@@ -3176,6 +3222,8 @@
         if (autoN !== null && s.auto.laatst) { var ap = K.werkplek(W, s, s.auto.laatst.id); if (ap) { effect('tekst', ap.x + 0.5, ap.y - 0.9, { tekst: '🤖 ' + (s.auto.laatst.wat === 'speel' ? '+' + (s.auto.laatst.munten || 0) + ' 🪙' : (s.auto.laatst.wat === 'beter' ? '⬆ ' : '＋ ') + s.auto.laatst.prijs), l: 1.8, max: 1.8 }); G.speel(s.auto.laatst.wat === 'speel' ? 'munt' : 'bouw'); } hudSleutel = ''; }
         autoN = s.auto.n;
       }
+      var vh = K.volgendeHaven(s);   // 678/260: een keer melden als de volgende haven binnen bereik is
+      if (vh && havenGemeld !== vh.id && K.havenPrijs(s, vh.id) !== null && s.munten >= K.havenPrijs(s, vh.id)) { havenGemeld = vh.id; melding('⚓ ' + vh.naam + ' te koop!', 'beker'); }
       if (s.leider.n !== leiderN) {   // 678/241: wat de bedrijfsleider koopt zie je op die plek opspringen
         if (leiderN !== null && s.leider.laatst) { var lp = K.werkplek(W, s, s.leider.laatst.id); if (lp) { effect('tekst', lp.x + 0.5, lp.y - 0.9, { tekst: '📒 ⬆ ' + s.leider.laatst.prijs, l: 1.8, max: 1.8 }); G.speel('verbeter'); } }
         leiderN = s.leider.n;
