@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 06-12-2026 03:35 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 06-12-2026 03:44 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 06-12-2026 03:35 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 05-12 18:57 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.7 tok/s (1495 tokens) | schrijven 4.31 tok/s (middelste van 3, spreiding 0.12) | eerste woord 89.4 s, met cache 0.5 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 15.30; klok grote kern 
 - 06-12 01:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.9 tok/s (1495 tokens) | schrijven 4.42 tok/s (middelste van 3, spreiding 0.28) | eerste woord 88.3 s, met cache 0.3 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 15.92; klok grote kern 
-- opwarmen: 06-12 03:29 | 1 tokens gelezen in 0.2 s
 - opwarmen: 06-12 03:35 | 10 tokens gelezen in 0.6 s
+- opwarmen: 06-12 03:41 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 06-12-2026 03:35 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:50:27 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 7008 min; adb op de telefoon gestart 6 min geleden; 4895 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 03:08:18 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 03:17:31 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 03:20:19 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:29:38 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 03:32:26 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 03:41:46 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 03:44:32 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 03:44:33 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 
 ## Laatste start van het brein
 - 06-12 02:50, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -79,15 +79,19 @@ Gemaakt 06-12-2026 03:35 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 8 keer gevraagd, 5 keer eens; de vaste regel zei 8 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 05-12 23:53
+- stand gemeten: 06-12 03:44
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
+  - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
+  - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
+  - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 60.1, een range vraagt onder 20)
 - stand volgens het brein: in-orde -- Alle gegeven apparaten antwoorden correct en het systeem lijkt in orde te zijn. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is前
+- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 06-12 03:32
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 06-12 03:41
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 06-12 01:39:57 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 - 06-12 01:40:07 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
@@ -101,4 +105,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 03:32:26 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 03:44:33 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
