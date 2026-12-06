@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 06-12-2026 13:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 06-12-2026 13:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -34,10 +34,10 @@ Gemaakt 06-12-2026 13:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 06-12 01:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.9 tok/s (1495 tokens) | schrijven 4.42 tok/s (middelste van 3, spreiding 0.28) | eerste woord 88.3 s, met cache 0.3 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 15.92; klok grote kern 
 - 06-12 07:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.1 tok/s (1495 tokens) | schrijven 4.64 tok/s (middelste van 3, spreiding 0.20) | eerste woord 87.3 s, met cache 0.3 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 16.73; klok grote kern 
-- opwarmen: 06-12 12:55 | 10 tokens gelezen in 0.6 s
+- 06-12 13:09 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 15.1 tok/s (1495 tokens) | schrijven 4.06 tok/s (middelste van 3, spreiding 0.52) | eerste woord 98.9 s, met cache 0.3 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 17.74; klok grote kern 
 - opwarmen: 06-12 13:01 | 1 tokens gelezen in 0.2 s
+- opwarmen: 06-12 13:10 | 395 tokens gelezen in 16.8 s (bewaard in 1.0 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -66,8 +66,8 @@ Gemaakt 06-12-2026 13:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - laatste verschillen: brein nee, regel ja; brein nee, regel ja; brein nee, regel ja
 - de volgende klus kiezen: laatste 20 keer 100% beantwoord, 70% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: brein 6, regel l4; brein 6, regel l4; brein 6, regel l4
-- de stand nakijken: laatste 20 keer 100% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: brein in-orde, regel probleem; brein in-orde, regel probleem; brein in-orde, regel probleem
+- de stand nakijken: laatste 20 keer 95% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: brein in-orde, regel probleem; brein in-orde, regel probleem; brein geen-antwoord, regel probleem
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 100% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
 - de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 95% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -86,11 +86,11 @@ Gemaakt 06-12-2026 13:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 60.1, een range vraagt onder 20)
-- stand volgens het brein: in-orde -- Alle gegeven apparaten antwoorden correct en het systeem lijkt in orde te zijn. (vaste regel: probleem)
+- stand volgens het brein: geen-antwoord -- TimeoutError (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 06-12 13:01
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 06-12 13:11
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 06-12 07:41:40 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 06-12 07:41:47 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -103,5 +103,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
+- niets bijzonders (de gewone ronde)
 - laatste regel in het logboek: 12:53:02 Bijgewerkt vanaf de site (http 200).
