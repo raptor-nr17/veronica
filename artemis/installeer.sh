@@ -14436,6 +14436,13 @@ try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, gee
         if _r and x.get('aan'): uit.append('  - staat stil: %s%s' % (_r, (' (ADX %s, een range vraagt onder 20)' % x.get('adx')) if x.get('r') == 'geen-range' and isinstance(x.get('adx'), (int, float)) else ''))
         elif b == 'trend' and x.get('aan') and isinstance(x.get('z'), (int, float)): uit.append('  - belegd: %s%% van het nepgeld' % x.get('z'))
     if d.get('fout'): uit.append('- let op: %s' % schoon(d.get('fout'))[:80])
+    _oud = int(time.time()) - int(tr.get('t') or 0)   # 678/238 (status 6 dec: om 07:13 nog de stand van 04:18, zonder te zeggen dat hij oud was)
+    if _oud >= 5400:
+        uit.append('- let op: deze stand is %s uur oud; de telefoon met de bots meldt niets (op slot na een herstart, of JARVIS uit). Na twee uur zet ARTEMIS de bots op een andere rektelefoon.' % (_oud // 3600 if _oud >= 7200 else '1,5'))
+        try:
+            tu = open(os.path.join(REK, 'trader-uitslag')).read().strip().split('\t')
+            uit.append('- neerzetten (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(tu[0]))), schoon(tu[1])[:160] if len(tu) > 1 else '?'))
+        except Exception: pass
 except Exception:   # 678/156: geen stand = dat zeggen, met de reden die van hieruit te zien is (de bots zitten in JARVIS vanaf code 113)
     uit += ['', '## Papierhandel (nepgeld, geen echte orders)', '- nog geen stand van de bots in een hartslag (de bots zitten in JARVIS vanaf code 113)']
     try:   # 678/161: hoe liep de laatste poging om de bots neer te zetten (een vaste zin, nooit een adres)
