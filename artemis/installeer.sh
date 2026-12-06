@@ -11232,17 +11232,21 @@ def namen(t):
         for x in W.findall(z)[1:]:
             if x[:1].isupper(): uit.add(x)
     return uit
+F = os.environ.get("FEITEN") == "1"   # 678/236: met FEITEN=1 de getelde feiten als een korte zin (voor de vraag aan het brein), anders ja/nee
 if q == "1":
-    kb = kaal(b); nieuw = [n for n in namen(v) if kaal(n) not in kb] + [d for d in re.findall(r"\d+", v) if d not in b]
-    print("nee" if nieuw else "ja")
+    kb = kaal(b); nieuw = sorted(set([n for n in namen(v) if kaal(n) not in kb] + [d for d in re.findall(r"\d+", v) if d not in b]))
+    print(("namen of getallen in de gidsversie die niet in de brontekst staan: %s" % (", ".join(nieuw[:8]) if nieuw else "geen")) if F else ("nee" if nieuw else "ja"))
 elif q == "5":
-    n = len(W.findall(v)); lang = any(len(W.findall(z)) > 15 for z in zinnen(v))
+    n = len(W.findall(v)); zl = [len(W.findall(z)) for z in zinnen(v)] or [0]; lang = max(zl) > 15
     afk = re.search(r"(?i)(?<![^\W\d_])(o\.a|bijv|ca|enz|etc|m\.b\.t|i\.p\.v|t\.o\.v|z\.g\.a\.n)\.", v)
-    print("ja" if 60 <= n <= 120 and not lang and not re.search(r"[\d()\[\]]", v) and not afk else "nee")
+    cijfer = bool(re.search(r"\d", v)); haak = bool(re.search(r"[()\[\]]", v))
+    if F: print("%d woorden (moet 60 tot 120 zijn); langste zin %d woorden (hoogstens 15); cijfers: %s; haakjes: %s; afkortingen: %s" % (n, max(zl), "ja" if cijfer else "nee", "ja" if haak else "nee", "ja" if afk else "nee"))
+    else: print("ja" if 60 <= n <= 120 and not lang and not cijfer and not haak and not afk else "nee")
 elif q == "8":
     vw = set(W.findall(v)); vk = {kaal(x) for x in vw}
-    fout = [w for w in set(W.findall(b)) if re.search("[âêôûúÂÊÔÛÚ]", w) and kaal(w) in vk and w not in vw]
-    print("nee" if fout else "ja")
+    fout = sorted(w for w in set(W.findall(b)) if re.search("[âêôûúÂÊÔÛÚ]", w) and kaal(w) in vk and w not in vw)
+    acc = sorted(w for w in set(W.findall(b)) if re.search("[âêôûúÂÊÔÛÚ]", w))
+    print(("Friese namen met een accent in de brontekst: %s; zonder dat accent in de gidsversie: %s" % (", ".join(acc[:8]) or "geen", ", ".join(fout[:8]) or "geen")) if F else ("nee" if fout else "ja"))
 '
 }
 keur_maak() {   # 678/188: $1 bestand zonder gidsversie -> een pratende rol van het rek schrijft een PROEFVERSIE uit de brontekst. 0 = geschreven
@@ -11304,12 +11308,13 @@ keur_tik() {   # EEN vraag over EEN verhaal aan het brein (lt_tik roept dit hoog
     done
     if [ -z "$q" ]; then mkdir -p "$REK_MAP/keur-klaar"; mv -f "$f" "$REK_MAP/keur-klaar/" 2>/dev/null || true; continue; fi
     regel="$(keur_regel "$q" <"$f" 2>/dev/null)"; case "$regel" in ja|nee) ;; *) mkdir -p "$REK_MAP/keur-klaar"; mv -f "$f" "$REK_MAP/keur-klaar/"; logregel "Keuren: verhaal $id is onleesbaar; opzij gezet."; continue ;; esac
+    local feiten; feiten="$(FEITEN=1 keur_regel "$q" <"$f" 2>/dev/null | head -c 400)"   # 678/236: wat de code telde, mee in de vraag
     tekst="$(python3 -I -c '
 import json, sys
 j = json.load(open(sys.argv[1])); Q = {"1": "Staat er geen enkel feit in de gidsversie dat niet in de brontekst staat? (namen, jaartallen, getallen, plaatsen)",
   "5": "Is de gidsversie te volgen als hij wordt voorgelezen terwijl iemand beweegt? (60 tot 120 woorden, zinnen van hoogstens vijftien woorden, getallen in letters, geen afkortingen of haakjes)",
   "8": "Staan Friese namen er precies zoals in de brontekst, onvertaald en niet vernederlandst?"}
-print("Je bent de keurmeester van een audioreisgids.\nBRONTEKST:\n%s\n\nGIDSVERSIE:\n%s\n\nVraag: %s\nja = in orde; nee = niet in orde." % (str(j.get("bron"))[:1400], str(j.get("versie"))[:900], Q[sys.argv[2]]))' "$f" "$q")"
+print("Je bent de keurmeester van een audioreisgids.\nBRONTEKST:\n%s\n\nGIDSVERSIE:\n%s\n\nVraag: %s\nGETELD DOOR DE CODE: %s\nja = in orde; nee = niet in orde." % (str(j.get("bron"))[:1400], str(j.get("versie"))[:900], Q[sys.argv[2]], sys.argv[3] or "niets"))' "$f" "$q" "$feiten")"
     keus="$(lt_vraag keur "$tekst" "ja nee" "$regel")"
     k="$(printf '%s' "$keus" | cut -f1)"; z="$(printf '%s' "$keus" | cut -f2)"
     F="$KEUR_F" ID="$id" Q="$q" R="$regel" K="$k" Z="$z" python3 -I -c '
@@ -14415,6 +14420,10 @@ try:   # 678/144: de verhalen-keuring: alleen aantallen, nooit een tekst, een na
         _pq = [d['q'][_q] for d in _kl.values() if _q in (d.get('q') or {})]
         if _pq: uit.append('  - vraag %s: %d keer gevraagd, %d keer eens; de vaste regel zei %d keer ja' % (_q, len(_pq), sum(1 for x in _pq if x.get('eens')), sum(1 for x in _pq if x.get('regel') == 'ja')))
 except Exception: pass
+TRADER_STIL = {'btc-onder-200': 'BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)',
+               'geen-munt': 'nog geen munt met genoeg dagen geschiedenis', 'filter': 'het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas',
+               'geen-range': 'de markt beweegt niet zijwaarts, dus de code maakt geen range', 'na-uitbraak': 'na een uitbraak omlaag drie dagen wachten',
+               'te-weinig-dagen': 'nog te weinig dagen om een range te zien'}
 try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, geen adres
     tr = json.load(open(os.path.join(REK, 'trader.json')))
     d = tr.get('trader') or {}
@@ -14422,6 +14431,9 @@ try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, gee
     for b, n in (('trend', 'trading bot'), ('grid', 'gridbot'), ('range', 'range-grid (proef)')):
         x = d.get(b) or {}
         uit.append('- %s: %s, nepgeld %s (begon met 1000), val vanaf de top %s%%' % (n, 'aan' if x.get('aan') else ('NOODREM' if x.get('nood') else 'uit'), x.get('w'), x.get('val')))
+        _r = TRADER_STIL.get(x.get('r') or '')   # 678/236: waarom hij stilstaat (een vaste zin per code; de code komt uit de hartslag)
+        if _r and x.get('aan'): uit.append('  - staat stil: %s%s' % (_r, (' (ADX %s, een range vraagt onder 20)' % x.get('adx')) if x.get('r') == 'geen-range' and isinstance(x.get('adx'), (int, float)) else ''))
+        elif b == 'trend' and x.get('aan') and isinstance(x.get('z'), (int, float)): uit.append('  - belegd: %s%% van het nepgeld' % x.get('z'))
     if d.get('fout'): uit.append('- let op: %s' % schoon(d.get('fout'))[:80])
 except Exception:   # 678/156: geen stand = dat zeggen, met de reden die van hieruit te zien is (de bots zitten in JARVIS vanaf code 113)
     uit += ['', '## Papierhandel (nepgeld, geen echte orders)', '- nog geen stand van de bots in een hartslag (de bots zitten in JARVIS vanaf code 113)']
