@@ -11249,10 +11249,18 @@ elif q == "8":
     print(("Friese namen met een accent in de brontekst: %s; zonder dat accent in de gidsversie: %s" % (", ".join(acc[:8]) or "geen", ", ".join(fout[:8]) or "geen")) if F else ("nee" if fout else "ja"))
 '
 }
+keur_uitslag() {   # 678/239: hoe de laatste poging om een proefversie te laten schrijven afliep -- een vaste CODE (de status kiest de zin), nooit een tekst of id
+  printf '%s\t%s\n' "$(date +%s)" "$1" >"$REK_MAP/keur-uitslag.t" 2>/dev/null && mv -f "$REK_MAP/keur-uitslag.t" "$REK_MAP/keur-uitslag"
+}
 keur_maak() {   # 678/188: $1 bestand zonder gidsversie -> een pratende rol van het rek schrijft een PROEFVERSIE uit de brontekst. 0 = geschreven
   # Niet het brein: wie schrijft keurt niet (de keurmeester is het brein, de schrijver de verdeler of de controle -- een ander model).
   # De proefversie blijft in keur-in/ op deze computer en gaat nergens heen; hij is er om het keuren te kunnen meten met echte modeltekst.
-  local rol="${KEUR_ROL:-}"; [ -n "$rol" ] || rol="$(bieb_chat_rol)" || return 1
+  local rol="${KEUR_ROL:-}"; [ -n "$rol" ] || rol="$(bieb_chat_rol)" || { keur_uitslag geen-rol; return 1; }
+  keur_maak_py "$1" "$rol" && { keur_uitslag "geschreven-$rol"; return 0; }
+  keur_uitslag "onbruikbaar-$rol"; return 1
+}
+keur_maak_py() {   # 678/239: het schrijven zelf ($1 bestand, $2 rol); los van keur_maak zodat die de uitslag kan vastleggen
+  local rol="$2"
   P="$(ov_poort "$rol")" ROL="$rol" ANTW="${KEUR_MAAK_ANTWOORD:-}" python3 -I - "$1" <<'PY' 2>/dev/null
 import os, sys, json, re, urllib.request
 E = os.environ; f = sys.argv[1]; j = json.load(open(f)); t = E.get('ANTW') or ''
@@ -11279,8 +11287,14 @@ keur_maak_extra() {   # 678/189: los van de taak van het brein EEN proefversie p
   [ "${LT_UIT:-}" = 1 ] && return 0
   [ -d "$KEUR_IN" ] || return 0
   [ -n "${KEUR_GEMAAKT_NU:-}" ] && return 0   # keur_tik schreef er deze ronde al een
-  [ "$(beheer_over)" -ge 215 ] || return 0   # de schrijver krijgt 200 s
   local f id
+  if [ "$(beheer_over)" -lt 215 ]; then   # de schrijver krijgt 200 s; 678/239: wacht er een, zeg dan waarom hij deze ronde niet aan de beurt kwam
+    for f in "$KEUR_IN"/*.json; do [ -f "$f" ] || continue
+      python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if not str(d.get("versie") or "").strip() and int(d.get("mis") or 0) < 3 else 1)' "$f" 2>/dev/null || continue
+      keur_uitslag tijd; return 0
+    done
+    return 0
+  fi
   for f in "$KEUR_IN"/*.json; do
     [ -f "$f" ] || continue; id="$(basename "$f" .json)"
     python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if not str(d.get("versie") or "").strip() and int(d.get("mis") or 0) < 3 else 1)' "$f" 2>/dev/null || continue
@@ -14417,6 +14431,13 @@ try:   # 678/144: de verhalen-keuring: alleen aantallen, nooit een tekst, een na
         try: _kz += 0 if str(json.load(open(os.path.join(REK, 'keur-in', _x))).get('versie') or '').strip() else 1
         except Exception: pass
     if _kz: uit.append('  - %d daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)' % _kz)
+    try:   # 678/239: hoe de laatste poging om een proefversie te laten schrijven afliep (een vaste zin)
+        _ku = open(os.path.join(REK, 'keur-uitslag')).read().strip().split('\t')
+        _kc = {'tijd': 'niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)', 'geen-rol': 'geen pratende rol gezond (de verdeler en de controle antwoorden niet)',
+               'geschreven-verdeler': 'geschreven door de verdeler', 'geschreven-controle': 'geschreven door de controle',
+               'onbruikbaar-verdeler': 'de verdeler gaf geen bruikbaar antwoord (te kort, te lang of niet op tijd)', 'onbruikbaar-controle': 'de controle gaf geen bruikbaar antwoord (te kort, te lang of niet op tijd)'}
+        if _kz and len(_ku) > 1 and _ku[1] in _kc: uit.append('  - proefversie, laatste poging (' + time.strftime('%d-%m %H:%M', time.localtime(int(_ku[0]))) + '): ' + _kc[_ku[1]])
+    except Exception: pass
     for _q in ('1', '5', '8'):   # 678/188: per vraag, alleen aantallen
         _pq = [d['q'][_q] for d in _kl.values() if _q in (d.get('q') or {})]
         if _pq: uit.append('  - vraag %s: %d keer gevraagd, %d keer eens; de vaste regel zei %d keer ja' % (_q, len(_pq), sum(1 for x in _pq if x.get('eens')), sum(1 for x in _pq if x.get('regel') == 'ja')))
