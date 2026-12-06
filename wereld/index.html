@@ -15,6 +15,7 @@
   button { font: inherit; color: inherit; cursor: pointer; }
   #spel { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   .pil { display: inline-flex; align-items: center; gap: 6px; background: rgba(10,28,40,.72); border: 1px solid rgba(255,255,255,.12);
+  .pil .perMin { font-size: 13px; font-weight: 700; color: #a8e6a1; margin-left: 2px; }   /* 678/241: wat er per minuut bijkomt */
     border-radius: 20px; padding: 4px 12px 4px 6px; font-weight: 800; font-variant-numeric: tabular-nums; backdrop-filter: blur(4px); }
   .pil[hidden] { display: none; }
   .pil.haast { border-color: #ff5a3c; background: rgba(120,24,10,.82); }   /* 678/220: minder dan een minuut over */
@@ -158,7 +159,7 @@
 
 <div id="hud">
   <div class="rij">
-    <span class="pil" title="Munten"><i style="background:#f2b632;color:#3b2a00">€</i><span id="munten">0</span></span>
+    <span class="pil" title="Munten"><i style="background:#f2b632;color:#3b2a00">€</i><span id="munten">0</span><small id="muntPerMin" class="perMin"></small></span>
     <span class="pil" title="Vis in je ruim"><i style="background:#3a8fd6">🐟</i><span id="ruim">0/10</span></span>
     <span class="pil" id="kasPil" title="Opbrengst van je vloot in het koelhuis" hidden><i style="background:#2f7a3a">⚓</i><span id="kas">0</span></span>
     <span class="pil" id="ketenPil" title="Bestellingen en de stad" hidden><i style="background:#2f6fb0">🚚</i><span id="ketenTekst"></span></span>
@@ -771,7 +772,7 @@
     g.restore();
   }
   var ROMPEN = ['#2a5d8a', '#2f7a3a', '#8a2a2a', '#3a3a6a'];
-  var BOOTMAAT = { sloep: 1.5, kotter: 2.1, trawler: 2.7 };   // 678/205: groter, zodat elke visser zijn eigen plekje heeft
+  var BOOTMAAT = K.BOOTMAAT;   // 678/205 groter; 678/240: de maat staat in de kern, zodat aantikken en tekenen dezelfde plek gebruiken
   function tekenKotter(g, k, t, n) {
     g.save(); g.translate(k.x, k.y); g.scale(k.maat || 1, k.maat || 1);
     // kielzog
@@ -794,6 +795,11 @@
       var hb = k.y - 1.15 * (k.maat || 1), bob = Math.sin(t * 3 + n) * 0.04;
       g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(k.x + 0.45, hb + bob, 0.34, 0.2, 0, 0, 7); g.fill();
       g.font = '0.28px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🐟', k.x + 0.45, hb + bob + 0.01);
+    }
+    if (k.lading > 0.3 && (k.fase === 'terug' || k.fase === 'vist')) {   // 678/240: meeuwen cirkelen boven een boot met vis
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 0.035;
+      for (var mw = 0; mw < 3; mw++) { var ma = t * (0.9 + mw * 0.2) + mw * 2.1 + n, mx = k.x + Math.cos(ma) * 0.9, my = k.y - 1.4 * (k.maat || 1) + Math.sin(ma) * 0.35, fl = Math.sin(t * 9 + mw) * 0.06;
+        g.beginPath(); g.moveTo(mx - 0.14, my - fl); g.quadraticCurveTo(mx - 0.06, my - 0.08, mx, my); g.quadraticCurveTo(mx + 0.06, my - 0.08, mx + 0.14, my - fl); g.stroke(); }
     }
     // de mast staat rechtop, met een giek, een vlag en een lamp
     var m = k.maat || 1;
@@ -824,7 +830,14 @@
       if (i < b.hengels) {
         var uit = k.vist && i < bemand && m === 'hengel';
         g.strokeStyle = '#5b3a1e'; g.lineWidth = 0.016; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (uit ? 0.04 : 0.15), y + kant * (uit ? 0.32 : 0.02)); g.stroke();
-        if (uit) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.007; g.beginPath(); g.moveTo(x + 0.04, y + kant * 0.32); g.lineTo(x + 0.04 + Math.sin(t * 2 + i) * 0.04, y + kant * 0.5); g.stroke(); }
+        if (uit) {   // 678/240: elke visser vangt echt: de lijn trekt, er spat water op, en de vis vliegt aan boord in een krat
+          var vc = ((t + i * 1.9 + n * 0.7) % 6) / 6, ex = x + 0.04 + Math.sin(t * 2 + i) * 0.04, ey = y + kant * 0.5, trek = vc > 0.7 && vc < 0.85;
+          g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.007; g.beginPath(); g.moveTo(x + 0.04, y + kant * 0.32); g.lineTo(ex, ey + (trek ? kant * 0.04 * Math.sin(t * 30) : 0)); g.stroke();
+          if (trek) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.008; var sr = 0.03 + (vc - 0.7) * 0.6; g.beginPath(); g.ellipse(ex, ey, sr, sr * 0.6, 0, 0, 7); g.stroke(); }
+          if (vc >= 0.85) { var vg = (vc - 0.85) / 0.15, kc = Math.min(pl - 1, Math.floor(i / 2) * 2), kx2 = pl === 1 ? 0.25 : kc * (0.52 / (pl - 1));
+            var fx = ex + (kx2 - ex) * vg, fy = ey + (0 - ey) * vg - Math.sin(vg * Math.PI) * 0.18 * kant;
+            g.fillStyle = '#cfe3ee'; g.beginPath(); g.ellipse(fx, fy, 0.035, 0.016, t * 8, 0, 7); g.fill(); g.fillStyle = '#9db8c8'; g.beginPath(); g.arc(fx - 0.03 * Math.cos(t * 8), fy - 0.03 * Math.sin(t * 8), 0.012, 0, 7); g.fill(); }
+        }
       }
       if (i < bemand) {
         var jas = ['#f2c230', '#ef8a2e', '#d2493c', '#3f78b5'][(i + n) % 4];
@@ -832,6 +845,9 @@
         g.fillStyle = '#f1c9a5'; g.beginPath(); g.arc(x + 0.045, y, 0.022, 0, 7); g.fill();
         g.fillStyle = '#e0b52a'; g.beginPath(); g.arc(x + 0.005, y, 0.042, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 0.008; g.stroke();
       }
+    }
+    if (k.fase === 'lossen' && bemand > 0) {   // 678/240: lossen: kratten gaan van hand tot hand over de reling
+      var lv = (t * 0.8 + n) % 1; g.fillStyle = '#9a6430'; g.fillRect(0.1 - 0.045, -0.04 + lv * 0.42, 0.09, 0.08); g.strokeStyle = '#5a3a18'; g.lineWidth = 0.01; g.strokeRect(0.1 - 0.045, -0.04 + lv * 0.42, 0.09, 0.08);
     }
     // de kapitein in het stuurhuis, met zijn pet
     if (bemand > 0) {
@@ -910,12 +926,36 @@
     g.fillStyle = '#e23b2e'; g.beginPath(); g.arc(wx, wy + dob - 0.03, 0.09, Math.PI, 0); g.fill();
     if (beet) { g.fillStyle = '#ffd34d'; g.strokeStyle = 'rgba(60,40,0,.85)'; g.lineWidth = 0.06; g.font = '900 0.9px system-ui, sans-serif'; g.textAlign = 'center'; g.strokeText('!', wx, wy - 0.45); g.fillText('!', wx, wy - 0.45); }
   }
+  // 678/240 (eigenaar, 6 dec: "de visser zie je echt vissen en echt vangen"): een visser aan de kade wacht, krijgt beet, haalt binnen
+  // en gooit de vis in zijn emmer -- steeds opnieuw, elke visser op zijn eigen tijd. Alleen voor het oog: de opbrengst rekent de kern.
+  var WALVIS_S = 7;
+  function tekenWalVisser(g, q, nr, t) {
+    var x = q.x + 0.5, y = q.y + 0.5, wx = q.wx + 0.5, wy = q.wy + 0.5 + (q.wy < q.y ? -0.3 : 0.3), tt = t + nr * 2.3, c = (tt % WALVIS_S) / WALVIS_S, rond = Math.floor(tt / WALVIS_S);
+    var ex = x - 0.32, ey = y + 0.05;   // de emmer aan zijn voeten
+    tekenSpeler(g, { x: x, y: y, richting: wx < x ? Math.PI : 0, loopt: 0, inBoot: false, jas: ['geel', 'oranje', 'groen', 'rood'][nr % 4] }, t);
+    g.fillStyle = '#6f8796'; g.beginPath(); g.moveTo(ex - 0.12, ey - 0.2); g.lineTo(ex + 0.12, ey - 0.2); g.lineTo(ex + 0.09, ey); g.lineTo(ex - 0.09, ey); g.closePath(); g.fill();
+    g.fillStyle = '#3a5566'; g.beginPath(); g.ellipse(ex, ey - 0.2, 0.12, 0.04, 0, 0, 7); g.fill();
+    for (var v = 0; v < Math.min(3, rond % 4); v++) { g.fillStyle = '#cfe3ee'; g.beginPath(); g.ellipse(ex - 0.05 + v * 0.05, ey - 0.23, 0.05, 0.02, 0.6 - v * 0.6, 0, 7); g.fill(); }
+    if (c < 0.62) { tekenHengel(g, x, y, wx, wy, tt, false); return; }   // wachten: de dobber deint
+    if (c < 0.74) { tekenHengel(g, x, y, wx, wy, tt, true); return; }   // beet!
+    var tx = x + 0.15, ty = y - 1.25;   // de stok staat rechtop: binnenhalen
+    g.strokeStyle = '#6b4a2a'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(x + 0.12, y - 0.4); g.lineTo(tx, ty); g.stroke();
+    var fx, fy;
+    if (c < 0.88) { var h = (c - 0.74) / 0.14; fx = wx + (tx - wx) * h; fy = wy + (ty + 0.45 - wy) * h + Math.sin(tt * 25) * 0.04;
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 0.05; var sr = 0.2 + h * 0.3; g.globalAlpha = 1 - h; g.beginPath(); g.ellipse(wx, wy, sr, sr * 0.5, 0, 0, 7); g.stroke(); g.globalAlpha = 1;
+      for (var d = 0; d < 4; d++) { g.fillStyle = 'rgba(200,235,255,' + (1 - h) + ')'; g.beginPath(); g.arc(wx + Math.cos(d * 1.6) * h * 0.4, wy - Math.sin(h * Math.PI) * 0.35 - d * 0.05, 0.04, 0, 7); g.fill(); } }
+    else { var h2 = (c - 0.88) / 0.12; fx = tx + (ex - tx) * h2; fy = ty + 0.45 + (ey - 0.25 - ty - 0.45) * h2 - Math.sin(h2 * Math.PI) * 0.4; }
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.022; g.beginPath(); g.moveTo(tx, ty); g.lineTo(fx, fy - 0.08); g.stroke();
+    g.save(); g.translate(fx, fy); g.rotate(Math.PI / 2 + Math.sin(tt * 20) * 0.5);   // de vis spartelt aan de lijn
+    g.fillStyle = '#cfe3ee'; g.beginPath(); g.ellipse(0, 0, 0.16, 0.07, 0, 0, 7); g.fill(); g.fillStyle = '#8fb0c2'; g.beginPath(); g.moveTo(-0.14, 0); g.lineTo(-0.24, -0.07); g.lineTo(-0.24, 0.07); g.closePath(); g.fill();
+    g.fillStyle = '#222'; g.beginPath(); g.arc(0.1, -0.02, 0.016, 0, 7); g.fill(); g.restore();
+  }
   // 678/191: een vakje op de grond. Leeg = een wit silhouet in een gestippeld kader; bezet = de arbeider aan het werk.
   function silhouet(g, x, y, m, kleur) {
     g.fillStyle = kleur; g.beginPath(); g.arc(x, y - 0.62 * m, 0.13 * m, 0, 7); g.fill();
     g.beginPath(); g.moveTo(x - 0.17 * m, y); g.lineTo(x + 0.17 * m, y); g.lineTo(x + 0.13 * m, y - 0.46 * m); g.lineTo(x - 0.13 * m, y - 0.46 * m); g.closePath(); g.fill();
   }
-  var WERK_IK = { eigen: '🎣', schipper: '⛵', dijkwerker: '🔨', schatzoeker: '🗝' };
+  var WERK_IK = { eigen: '🎣', schipper: '⛵', dijkwerker: '🔨', schatzoeker: '🗝', stuurman: '🧭', bedrijfsleider: '📒' };   // 678/241: twee erbij
   var knelIds = [];
   function tekenVakje(g, wp, t) {
     var x = wp.x + 0.5, y = wp.y + 0.5, kan = wp.prijs !== null && s.munten >= wp.prijs, puls = kan ? 0.6 + Math.sin(t * 5) * 0.4 : 0.55;
@@ -957,7 +997,11 @@
       tekenRookhok(g, x - 0.55, y - 0.15, t, s.gerookt > 0.05 || s.markt > 0.05);
       tekenSpeler(g, { x: x + 0.18, y: y + 0.05, richting: Math.PI, loopt: 0, inBoot: false, jas: 'bruin' }, t);
     } else if (WERK_IK[wp.soort]) {   // 678/193: de hulpvisser, de schipper, de dijkwerker en de schatzoeker staan op hun plek
-      tekenSpeler(g, { x: x, y: y + 0.05, richting: 0, loopt: 0, inBoot: false, jas: { eigen: 'geel', schipper: 'blauw', dijkwerker: 'oranje', schatzoeker: 'rood' }[wp.soort] }, t);
+      tekenSpeler(g, { x: x, y: y + 0.05, richting: 0, loopt: 0, inBoot: false, jas: { eigen: 'geel', schipper: 'blauw', dijkwerker: 'oranje', schatzoeker: 'rood', stuurman: 'blauw', bedrijfsleider: 'groen' }[wp.soort] }, t);
+      if (wp.soort === 'bedrijfsleider' && wp.bezet) {   // 678/241: een lessenaar met een kasboek; de pen gaat als hij koopt
+        g.fillStyle = '#7a5534'; g.fillRect(x + 0.18, y - 0.32, 0.3, 0.05); g.fillRect(x + 0.3, y - 0.27, 0.05, 0.3); g.fillStyle = '#f4ecd8'; g.fillRect(x + 0.2, y - 0.38, 0.26, 0.07);
+        if (!s.leider.uit) { g.strokeStyle = '#2a2a2a'; g.lineWidth = 0.02; g.beginPath(); g.moveTo(x + 0.25 + Math.sin(t * 6) * 0.06, y - 0.36); g.lineTo(x + 0.3 + Math.sin(t * 6) * 0.06, y - 0.5); g.stroke(); }
+      }
     }
     g.restore();
   }
@@ -1167,7 +1211,17 @@
       if (bezig) { g.strokeStyle = '#c0c6cc'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(x + 0.18, y - 0.3); g.lineTo(x + 0.18 + a * 0.15, y - 0.08); g.stroke(); tekenProduct(g, 'vis', x + 0.25, y - 0.08); } }
     else if (sid === 'ijs') { for (var q2 = 0; q2 < 5; q2++) { g.fillStyle = q2 % 2 ? '#d8f1ff' : '#bfe6fb'; g.fillRect(x - 0.45 + (q2 % 3) * 0.16, y - 0.05 - Math.floor(q2 / 3) * 0.14, 0.15, 0.13); } ik('blauw', 0.2);
       if (bezig) { g.strokeStyle = '#6b4a2a'; g.lineWidth = 0.04; g.beginPath(); g.moveTo(x + 0.35, y - 0.4); g.lineTo(x - 0.05, y - 0.1 - a * 0.08); g.stroke(); } }
-    else if (sid === 'inpak') { var dozen = Math.min(6, Math.ceil(st.b[i] / 10)); for (var q3 = 0; q3 < dozen; q3++) { g.fillStyle = '#c99a5b'; g.fillRect(x - 0.45 + (q3 % 3) * 0.17, y - 0.02 - Math.floor(q3 / 3) * 0.15, 0.16, 0.14); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x - 0.45 + (q3 % 3) * 0.17, y + 0.04 - Math.floor(q3 / 3) * 0.15, 0.16, 0.015); } ik('wit', 0.25); }
+    else if (sid === 'inpak') { var dozen = Math.min(6, Math.ceil(st.b[i] / 10)); for (var q3 = 0; q3 < dozen; q3++) { g.fillStyle = '#c99a5b'; g.fillRect(x - 0.45 + (q3 % 3) * 0.17, y - 0.02 - Math.floor(q3 / 3) * 0.15, 0.16, 0.14); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x - 0.45 + (q3 % 3) * 0.17, y + 0.04 - Math.floor(q3 / 3) * 0.15, 0.16, 0.015); } ik('wit', 0.25);
+      if (bezig) {   // 678/240: de inpakker pakt echt in: vis in een open doos, de flappen dicht, de doos schuift op de stapel
+        var pc = (t / 3) % 1, bx2 = x + 0.05, by2 = y - 0.42; g.fillStyle = '#7a5534'; g.fillRect(x - 0.12, y - 0.3, 0.42, 0.07);
+        var schuif = pc > 0.8 ? (pc - 0.8) / 0.2 : 0; bx2 -= schuif * 0.35; by2 += schuif * 0.25;
+        g.fillStyle = '#c99a5b'; g.fillRect(bx2 - 0.1, by2, 0.2, 0.12); g.strokeStyle = '#8a6334'; g.lineWidth = 0.012; g.strokeRect(bx2 - 0.1, by2, 0.2, 0.12);
+        var dicht = pc < 0.45 ? 0 : Math.min(1, (pc - 0.45) / 0.25);
+        g.strokeStyle = '#b8884c'; g.lineWidth = 0.03; g.beginPath(); g.moveTo(bx2 - 0.1, by2); g.lineTo(bx2 - 0.1 + Math.cos(-2.4 + dicht * 2.4) * 0.1, by2 + Math.sin(-2.4 + dicht * 2.4) * 0.1);
+        g.moveTo(bx2 + 0.1, by2); g.lineTo(bx2 + 0.1 - Math.cos(-2.4 + dicht * 2.4) * 0.1, by2 + Math.sin(-2.4 + dicht * 2.4) * 0.1); g.stroke();
+        if (pc < 0.4) { var vv = pc / 0.4; tekenProduct(g, 'vis', x + 0.55 - vv * 0.5, by2 - 0.05 - Math.sin(vv * Math.PI) * 0.3); }
+        g.fillStyle = '#f1c9a5'; var hand = pc < 0.4 ? 0.5 - (pc / 0.4) * 0.4 : 0.1 + Math.sin(t * 9) * 0.03; g.beginPath(); g.arc(x + hand, by2 - 0.02, 0.04, 0, 7); g.fill();
+      } }
     else if (sid === 'koelcel' || sid === 'pakhuis') { var koel = sid === 'koelcel';
       huisje(g, x, y + 0.2, 1.0, 0.75, koel ? '#e9eef2' : '#a6794b', koel ? '#3f78b5' : '#6b3b2b');
       g.fillStyle = koel ? '#9fb5c4' : '#4a3020'; g.fillRect(x - 0.15, y - 0.25, 0.3, 0.45);
@@ -1186,21 +1240,62 @@
       g.fillStyle = '#6b4a2a'; g.fillRect(x - 0.03, y - 0.7, 0.06, 0.7); g.fillStyle = '#2f5d7a'; g.fillRect(x - 0.3, y - 0.95, 0.6, 0.3); g.fillStyle = '#fff'; g.fillRect(x - 0.2, y - 0.88, 0.26, 0.14); g.fillRect(x + 0.08, y - 0.84, 0.1, 0.1); g.fillStyle = '#2f5d7a'; g.beginPath(); g.arc(x - 0.12, y - 0.73, 0.035, 0, 7); g.arc(x + 0.12, y - 0.73, 0.035, 0, 7); g.fill(); }
   }
   // de wagens zelf, over de weg
+  // 678/241 (eigenaar: "vrachtwagens schuiven opzij, dat ziet er niet uit, laat hem echt rijden"): een wagen heeft nu drie aanzichten.
+  // Rijdt hij vooral naar links of rechts, dan zie je hem van opzij; rijdt hij naar je toe of van je af, dan zie je zijn voor- of achterkant.
+  // De wielen draaien, de bak wiebelt een beetje, en in de bocht draait hij mee (wagenPositie in de kern).
+  function wiel(g, x, y, r, draai) {
+    g.fillStyle = '#1c1c1c'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#9aa0a6'; g.beginPath(); g.arc(x, y, r * 0.45, 0, 7); g.fill();
+    g.strokeStyle = '#555'; g.lineWidth = r * 0.18; g.beginPath(); for (var a = 0; a < 3; a++) { var h = draai + a * Math.PI / 3; g.moveTo(x - Math.cos(h) * r * 0.42, y - Math.sin(h) * r * 0.42); g.lineTo(x + Math.cos(h) * r * 0.42, y + Math.sin(h) * r * 0.42); } g.stroke();
+  }
   function tekenWagenOp(g, d, pos, t) {
     var lang = d.id === 'graan' ? 1.0 : 1.3, kleur = { vis: '#eef2f5', zuivel: '#f4f4f0', graan: '#9b6b3a' }[d.id], cab = { vis: '#2f6fb0', zuivel: '#c0392b', graan: '#6b4422' }[d.id];
-    g.save(); g.translate(pos.x, pos.y); var r = pos.richting, links = Math.cos(r) < 0; g.scale(links ? -1 : 1, 1);
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0.15, lang * 0.55, 0.14, 0, 0, 7); g.fill();
-    if (d.id === 'graan') {   // de broodkar met een paard ervoor
-      g.fillStyle = '#5b3a20'; g.beginPath(); g.ellipse(0.6, -0.25, 0.28, 0.13, 0, 0, 7); g.fill(); g.fillRect(0.78, -0.48, 0.09, 0.25); g.fillRect(0.45, -0.18, 0.05, 0.25); g.fillRect(0.7, -0.18, 0.05, 0.25 + Math.sin(t * 10) * 0.03);
-      g.fillStyle = kleur; g.fillRect(-0.5, -0.45, 0.85, 0.32); g.fillStyle = '#e8d6a8'; g.beginPath(); g.ellipse(-0.08, -0.45, 0.42, 0.14, 0, Math.PI, 0); g.fill();
-    } else {
-      g.fillStyle = kleur; g.fillRect(-lang / 2, -0.6, lang * 0.7, 0.5); g.fillStyle = cab; g.fillRect(lang * 0.2, -0.45, lang * 0.3, 0.35); g.fillStyle = '#bfe3f5'; g.fillRect(lang * 0.3, -0.42, lang * 0.15, 0.13);
-      if (d.id === 'vis') { g.fillStyle = '#3f78b5'; ster(g, -lang * 0.15, -0.35, 0.11); } else { g.fillStyle = cab; g.fillRect(-lang / 2, -0.4, lang * 0.7, 0.06); }
+    var rijdt = pos.fase === 'heen' || pos.fase === 'terug', r = pos.richting, dx = Math.cos(r), dy = Math.sin(r), draai = rijdt ? -t * 9 : 0, wieb = rijdt ? Math.sin(t * 13) * 0.012 : 0;
+    var opzij = Math.abs(dx) >= Math.abs(dy) * 0.9;
+    g.save(); g.translate(pos.x, pos.y);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0.15, opzij ? lang * 0.55 : 0.4, opzij ? 0.14 : 0.2, 0, 0, 7); g.fill();
+    if (opzij) {
+      var links = dx < 0; g.scale(links ? -1 : 1, 1);
+      g.rotate(Math.max(-0.25, Math.min(0.25, dy * 0.3)) * (links ? -1 : 1));   // de weg loopt een beetje schuin: de wagen volgt hem
+      if (d.id === 'graan') {   // de broodkar met een paard ervoor; het paard stapt
+        var st = rijdt ? Math.sin(t * 10) * 0.05 : 0;
+        g.fillStyle = '#5b3a20'; g.beginPath(); g.ellipse(0.6, -0.27 + wieb, 0.28, 0.13, 0, 0, 7); g.fill(); g.fillRect(0.78, -0.5 + wieb, 0.09, 0.25);
+        g.fillRect(0.45 + st, -0.18, 0.05, 0.25); g.fillRect(0.7 - st, -0.18, 0.05, 0.25);
+        g.strokeStyle = '#3b2a1a'; g.lineWidth = 0.03; g.beginPath(); g.moveTo(0.35, -0.3); g.lineTo(0.5, -0.3 + wieb); g.stroke();
+        g.fillStyle = kleur; g.fillRect(-0.5, -0.45 + wieb, 0.85, 0.32); g.fillStyle = '#e8d6a8'; g.beginPath(); g.ellipse(-0.08, -0.45 + wieb, 0.42, 0.14, 0, Math.PI, 0); g.fill();
+        wiel(g, -0.3, -0.08, 0.12, draai); wiel(g, 0.2, -0.08, 0.12, draai);
+      } else {
+        g.fillStyle = kleur; g.fillRect(-lang / 2, -0.62 + wieb, lang * 0.7, 0.5); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 0.015; g.strokeRect(-lang / 2, -0.62 + wieb, lang * 0.7, 0.5);
+        g.fillStyle = cab; g.beginPath(); g.moveTo(lang * 0.2, -0.1); g.lineTo(lang * 0.2, -0.47); g.lineTo(lang * 0.4, -0.47); g.lineTo(lang * 0.5, -0.3); g.lineTo(lang * 0.5, -0.1); g.closePath(); g.fill();
+        g.fillStyle = '#bfe3f5'; g.beginPath(); g.moveTo(lang * 0.31, -0.43); g.lineTo(lang * 0.39, -0.43); g.lineTo(lang * 0.46, -0.31); g.lineTo(lang * 0.31, -0.31); g.closePath(); g.fill();
+        g.fillStyle = '#ffe9a8'; g.fillRect(lang * 0.48, -0.2, 0.03, 0.05);
+        if (d.id === 'vis') { g.fillStyle = '#3f78b5'; ster(g, -lang * 0.15, -0.37 + wieb, 0.11); } else { g.fillStyle = cab; g.fillRect(-lang / 2, -0.42 + wieb, lang * 0.7, 0.06); }
+        wiel(g, -lang * 0.3, -0.08, 0.1, draai); wiel(g, -lang * 0.12, -0.08, 0.1, draai); wiel(g, lang * 0.36, -0.08, 0.1, draai);
+      }
+    } else if (d.id === 'graan') {   // de broodkar van voren of van achteren
+      var voor = dy > 0, st2 = rijdt ? Math.sin(t * 10) * 0.04 : 0;
+      if (!voor) { g.fillStyle = '#5b3a20'; g.beginPath(); g.ellipse(0, -0.75, 0.13, 0.2, 0, 0, 7); g.fill(); }   // het paard loopt voor de kar uit, van je af
+      g.fillStyle = kleur; g.fillRect(-0.34, -0.55 + wieb, 0.68, 0.42); g.fillStyle = '#e8d6a8'; g.beginPath(); g.ellipse(0, -0.55 + wieb, 0.34, 0.16, 0, Math.PI, 0); g.fill();
+      wiel(g, -0.38, -0.1, 0.12, draai); wiel(g, 0.38, -0.1, 0.12, draai);
+      if (voor) { g.fillStyle = '#5b3a20'; g.beginPath(); g.ellipse(0, 0.02, 0.15, 0.22, 0, 0, 7); g.fill(); g.fillRect(-0.09 + st2, 0.1, 0.05, 0.18); g.fillRect(0.04 - st2, 0.1, 0.05, 0.18);
+        g.beginPath(); g.ellipse(0, -0.15, 0.08, 0.12, 0, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(-0.035, -0.17, 0.015, 0, 7); g.arc(0.035, -0.17, 0.015, 0, 7); g.fill(); }
+    } else {   // de koel- of melkwagen van voren (naar je toe) of van achteren (van je af)
+      var naar = dy > 0, b2 = 0.36;
+      g.fillStyle = kleur; g.fillRect(-b2, -0.78 + wieb, b2 * 2, 0.62); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 0.015; g.strokeRect(-b2, -0.78 + wieb, b2 * 2, 0.62);
+      if (naar) {
+        g.fillStyle = cab; g.fillRect(-b2 + 0.03, -0.4, b2 * 2 - 0.06, 0.3); g.fillStyle = '#bfe3f5'; g.fillRect(-b2 + 0.08, -0.37, b2 * 2 - 0.16, 0.12);
+        g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(-b2 + 0.1, -0.16, 0.035, 0, 7); g.arc(b2 - 0.1, -0.16, 0.035, 0, 7); g.fill();
+        g.fillStyle = '#333'; g.fillRect(-0.12, -0.18, 0.24, 0.05);
+      } else {
+        g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 0.015; g.beginPath(); g.moveTo(0, -0.76 + wieb); g.lineTo(0, -0.18 + wieb); g.stroke();
+        g.fillStyle = '#666'; g.fillRect(-0.06, -0.48 + wieb, 0.03, 0.08); g.fillRect(0.03, -0.48 + wieb, 0.03, 0.08);
+        g.fillStyle = '#d23a2e'; g.fillRect(-b2 + 0.03, -0.24, 0.07, 0.05); g.fillRect(b2 - 0.1, -0.24, 0.07, 0.05);
+        if (d.id === 'vis') { g.fillStyle = '#3f78b5'; ster(g, 0, -0.62 + wieb, 0.08); }
+      }
+      g.fillStyle = '#1c1c1c'; g.fillRect(-b2 - 0.04, -0.2, 0.08, 0.16); g.fillRect(b2 - 0.04, -0.2, 0.08, 0.16);   // de wielen van voren: alleen de banden
     }
-    g.fillStyle = '#222'; g.beginPath(); g.arc(-lang * 0.3, -0.08, 0.09, 0, 7); g.arc(lang * 0.32, -0.08, 0.09, 0, 7); g.fill();
     g.restore();
-    if (pos.lading > 0 && (pos.fase === 'heen' || pos.fase === 'laden')) schermTekst(pos.x, pos.y - 0.85, d.wagen.ik + ' ' + Math.floor(pos.lading || s.ketens[d.id].w.lading), '#ffffff');
-    if (pos.fase === 'heen' || pos.fase === 'terug') for (var q = 0; q < 2; q++) { var f = (t * 2 + q / 2) % 1; g.fillStyle = 'rgba(180,180,180,' + 0.4 * (1 - f) + ')'; g.beginPath(); g.arc(pos.x - Math.cos(pos.richting) * (0.7 + f * 0.3), pos.y - 0.1 - f * 0.2, 0.05 + f * 0.08, 0, 7); g.fill(); }
+    if (pos.lading > 0 && (pos.fase === 'heen' || pos.fase === 'laden')) schermTekst(pos.x, pos.y - 0.95, d.wagen.ik + ' ' + Math.floor(pos.lading || s.ketens[d.id].w.lading), '#ffffff');
+    if (rijdt) for (var q = 0; q < 2; q++) { var f = (t * 2 + q / 2) % 1; g.fillStyle = 'rgba(180,180,180,' + 0.4 * (1 - f) + ')'; g.beginPath(); g.arc(pos.x - dx * (0.7 + f * 0.3), pos.y - 0.1 - f * 0.2 - dy * (0.5 + f * 0.3), 0.05 + f * 0.08, 0, 7); g.fill(); }
   }
   function tekenKlant(g, k, q, t) {   // het winkeltje langs de weg, met een wolkje als er een bestelling is
     var x = q.x + 0.5, y = q.y + 0.5;
@@ -1352,7 +1447,7 @@
     // je vissers staan aan de kade, elk met een hengel
     var stg = K.steigers(W);
     for (var vn = 0; vn < K.walBemand(s); vn++) { var sp = stg[(vn + 1) % stg.length]; if (!sp) break;
-      dingen.push({ y: sp.y + 0.5, f: (function (q, nr) { return function (g, o, t) { tekenSpeler(g, { x: q.x + 0.5, y: q.y + 0.5, richting: 0, loopt: 0, inBoot: false }, t); tekenHengel(g, q.x + 0.5, q.y + 0.5, q.wx + 0.5, q.wy + 0.5 + (q.wy < q.y ? -0.3 : 0.3), t + nr * 1.7, false); }; })(sp, vn) }); }
+      dingen.push({ y: sp.y + 0.5, f: (function (q, nr) { return function (g, o, t) { tekenWalVisser(g, q, nr, t); }; })(sp, vn) }); }
     // 678/191: de vakjes en de arbeiders -- bij elke werkplek zie je wie er werkt, of een wit silhouet waar nog iemand in kan
     knelIds = K.knelpunten(W, s);   // 678/224
     K.werkplekken(W, s).forEach(function (wp) {
@@ -1375,6 +1470,9 @@
       } else { dragerFase = 0; dragerStand = null; }
     })();
     ketenDingen(dingen, x0, y0, x1, y1);   // 678/209
+    if (pop) { var pd = K.doel(W, s, pop.id); if (pd) dingen.push({ y: pd.y - 0.26, f: function (g, o, t) {   // 678/240: een ring onder wat je aantikte
+      var r = pd.klein ? 0.17 : 0.55, a2 = 0.55 + Math.sin(t * 6) * 0.35; g.strokeStyle = 'rgba(255,211,77,' + a2 + ')'; g.lineWidth = pd.klein ? 0.03 : 0.07;
+      g.beginPath(); g.ellipse(pd.x, pd.y - 0.25 + (pd.klein ? 0.03 : 0.2), r, r * 0.55, 0, 0, 7); g.stroke(); } }); }
     dingen.sort(function (a, b) { return a.y - b.y; });
     dingen.forEach(function (d) { d.f(ctx, d.o, klok, nacht); });
     // de prijs boven een leeg vakje, en wat de keten oplevert
@@ -1694,6 +1792,7 @@
     if (r.pagina === 'werf') { sluitPop(); G.speel('klik'); openWerf(); return; }
     if (r.pagina === 'seizoen') { sluitPop(); G.speel('klik'); vraagSeizoen(); return; }
     if (r.pagina === 'methode') { sluitPop(); G.speel('klik'); toonMethode(r.boot); return; }
+    if (r.pagina === 'volg') { volgWagen = null; volgBoot = r.boot; sluitPop(); G.speel('klik'); $('volgUit').hidden = false; return; }   // 678/240: vaar mee met deze boot
     if (r.pagina === 'kijk') { volgBoot = null; volgWagen = r.keten; sluitPop(); G.speel('klik'); $('volgUit').hidden = false; return; }   // 678/212
     if (r.pagina === 'weg') { wegDoel = { x: r.x, y: r.y }; sluitPop(); G.speel('klik'); melding('Volg de gele pijl'); return; }
     if (k === 'plaats') { G.speel('bouw'); effect('tekst', d.x, d.y - 1.1, { tekst: pop.id === 'handel' ? 'Jouw schip!' : 'Hij werkt!', l: 1.6, max: 1.6 }); }
@@ -1924,6 +2023,7 @@
     if (k === hudSleutel) return; hudSleutel = k;
     var kt = ketenHudTekst(); $('ketenPil').hidden = !kt; $('ketenTekst').textContent = kt; $('ketenPil').classList.toggle('haast', ketenHaast);
     $('munten').textContent = Math.floor(s.munten).toLocaleString('nl-NL');
+    var pm = Math.round(K.ketenPerS(W, s).perS * 60); $('muntPerMin').textContent = pm > 0 ? '+' + pm.toLocaleString('nl-NL') + '/m' : '';   // 678/241: wat er per minuut vanzelf bijkomt
     $('ruim').textContent = K.inRuim(s) + '/' + K.ruimMax(W, s);
     $('kasPil').hidden = K.vlootPerS(W, s) <= 0 && s.kas < 1; $('kas').textContent = Math.floor(s.kas + s.markt + s.gerookt) + '/' + K.kasMax(W, s);
     $('kistTel').textContent = Object.keys(s.kisten).length + '/' + W.kisten.length;
@@ -2299,13 +2399,17 @@
 
   // ---------- de lus ----------
   var miniKlok = 0;
-  var ketenVorig = (s.tellers && s.tellers.keten) || 0, ketenBij = 0, ketenKlok = 0;
+  var ketenVorig = (s.tellers && s.tellers.keten) || 0, ketenBij = 0, ketenKlok = 0, leiderN = null;
   function lus(t) {
     requestAnimationFrame(lus);
     var dt = Math.min(0.1, Math.max(0, (t - (laatst || t)) / 1000)); laatst = t; klok += dt;
     if (gestart) {
       if (!open()) { leesInvoer(); K.beweeg(W, s, invoer.x, invoer.y, dt); hengelTik(dt); } else { invoer.x = invoer.y = 0; s.speler.loopt = 0; }
       K.stap(W, s, dt);
+      if (s.leider.n !== leiderN) {   // 678/241: wat de bedrijfsleider koopt zie je op die plek opspringen
+        if (leiderN !== null && s.leider.laatst) { var lp = K.werkplek(W, s, s.leider.laatst.id); if (lp) { effect('tekst', lp.x + 0.5, lp.y - 0.9, { tekst: '📒 ⬆ ' + s.leider.laatst.prijs, l: 1.8, max: 1.8 }); G.speel('verbeter'); } }
+        leiderN = s.leider.n;
+      }
       // 678/191: wat de verkoper verdient zie je bij hem opspringen
       var kt = s.tellers.keten || 0; ketenBij += kt - ketenVorig; ketenVorig = kt; ketenKlok -= dt;
       if (ketenBij >= 1 && ketenKlok <= 0) { var vkp = K.werkplekPos(W, 'verkoper'); effect('tekst', vkp.x + 0.5, vkp.y - 0.6, { tekst: '+' + Math.floor(ketenBij), l: 1.5, max: 1.5 }); effect('munt', vkp.x + 0.5, vkp.y); ketenBij -= Math.floor(ketenBij); ketenKlok = 2.5; }
