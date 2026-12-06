@@ -3,9 +3,14 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (23:25, t/m 678/235; een losse rode check bleek bij herhalen groen). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 van 588 groen (01:50, t/m 678/236). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
+
+**01:50 -- papierhandel en keuren (678/236).** De drie bots stonden al dagen op 1000 nepgeld zonder uitleg. Nu zegt het verslag
+waarom een bot stilstaat (bijvoorbeeld: BTC onder zijn 200-daags gemiddelde, dus alles in kas; trendfilter dicht; geen range), of
+hoeveel er belegd is. Dat komt met JARVIS 1.9.109 (code 116), die nu gebouwd wordt. Keuren van verhalen: het brein krijgt bij elke
+vraag ook wat de code telde (woorden, langste zin, cijfers, nieuwe namen, accenten). We meten of het daardoor vaker eens wordt.
 
 **23:25 678/235:** gevonden bij het bekijken op telefoonformaat: kwamen er in Vrouwezand meer bekers tegelijk, dan stapelden de meldingen en feestgeluiden zich op. Nu een melding met het aantal. Op de proefplek.
 
