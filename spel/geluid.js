@@ -76,6 +76,9 @@
     vangst: { rem: 70, doe: function () { geruis(0.16, 2200, 0.16, 'lowpass', 400); toon(620, 0.07, 'triangle', 0.07, 880); } },
     aas: { rem: 100, doe: function () { toon(700, 0.05, 'triangle', 0.08); toon(940, 0.07, 'triangle', 0.08, null, 0.05); } },
     bel: { rem: 600, doe: function () { [1568, 1568, 2093].forEach(function (f, i) { toon(f, 0.35, 'sine', 0.12, null, i * 0.18); }); } },
+    // 678/247: Vrouwezand leeft ook in het geluid: een meeuw die roept, vleugels van opvliegende mussen
+    meeuw: { rem: 4000, doe: function () { toon(1250, 0.22, 'triangle', 0.05, 820); toon(1350, 0.18, 'triangle', 0.045, 900, 0.26); toon(1300, 0.3, 'triangle', 0.04, 760, 0.5); } },
+    vleugels: { rem: 1500, doe: function () { for (var i = 0; i < 5; i++) geruis(0.05, 2600, 0.06, 'bandpass', 1200, i * 0.06); } },
     winst: { rem: 800, doe: function () { [523, 659, 784, 1047].forEach(function (f, i) { toon(f, 0.25, 'triangle', 0.18, null, i * 0.13); }); } },
     verlies: { rem: 800, doe: function () { [392, 330, 262, 196].forEach(function (f, i) { toon(f, 0.35, 'triangle', 0.16, null, i * 0.18); }); } },
   };
