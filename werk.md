@@ -7,6 +7,9 @@ Testreeks: 588 van 588 groen (01:50, t/m 678/236). Dat staat op de ontwikkeltak 
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
+**02:47 -- JARVIS 1.9.109 vrijgegeven.** Gebouwd en klaargezet voor alle rektelefoons; ARTEMIS haalt hem binnen tien minuten op.
+Daarna staat in de stand bij elke bot waarom hij stilstaat of hoeveel er belegd is.
+
 **01:50 -- papierhandel en keuren (678/236).** De drie bots stonden al dagen op 1000 nepgeld zonder uitleg. Nu zegt het verslag
 waarom een bot stilstaat (bijvoorbeeld: BTC onder zijn 200-daags gemiddelde, dus alles in kas; trendfilter dicht; geen range), of
 hoeveel er belegd is. Dat komt met JARVIS 1.9.109 (code 116), die nu gebouwd wordt. Keuren van verhalen: het brein krijgt bij elke
