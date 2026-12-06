@@ -3,11 +3,13 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 groen (10:09, t/m 678/239). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 groen (11:29, t/m 678/241). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
 - 10:09, 678/239: keuren -- het verslag zegt nu waarom er geen proefversie komt (te weinig tijd in de nakijkronde, geen pratende rol, of een onbruikbaar antwoord). Zeven verhalen wachten al dagen; de volgende status laat zien welke van de drie het is.
+**678/240-241 Vrouwezand (11:29):** elke boot en elke opvarende apart aan te tikken (naam, wat hij doet, vangst, meevaren); vissers aan de kade vangen zichtbaar, de inpakker pakt in; wagens met voor-, achter- en zijaanzicht die de bocht nemen; stuurman (handelsschip) en bedrijfsleider (investeert vanzelf, koopt nooit iets nieuws); geld per minuut in beeld.
+
 **678/238 (6 dec):** is de stand van de papierhandel ouder dan anderhalf uur, dan zegt het verslag dat nu zelf, met de laatste poging om de bots naar een andere rektelefoon te zetten. Keuren: de tweede set van acht verhalen staat klaar op het rek.
 
 **678/237 (6 dec):** het openbare verslag laat geen gelekt Chinees teken van een taalmodel meer door; accenten blijven. Keuren: de tweede set van acht verhalen gaat naar het rek, om te meten of de getelde feiten (678/236) de keuring beter laten aansluiten (was 13 van 24 eens).
