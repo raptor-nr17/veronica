@@ -3,9 +3,11 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 van 588 groen (01:50, t/m 678/236). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 groen (05:51, t/m 678/237). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
+
+**678/237 (6 dec):** het openbare verslag laat geen gelekt Chinees teken van een taalmodel meer door; accenten blijven. Keuren: de tweede set van acht verhalen gaat naar het rek, om te meten of de getelde feiten (678/236) de keuring beter laten aansluiten (was 13 van 24 eens).
 
 **02:47 -- JARVIS 1.9.109 vrijgegeven.** Gebouwd en klaargezet voor alle rektelefoons; ARTEMIS haalt hem binnen tien minuten op.
 Daarna staat in de stand bij elke bot waarom hij stilstaat of hoeveel er belegd is.
