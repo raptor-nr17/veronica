@@ -3,12 +3,13 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 groen (14:01, t/m 678/242). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 groen (16:57, t/m 678/243). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
 - 10:09, 678/239: keuren -- het verslag zegt nu waarom er geen proefversie komt (te weinig tijd in de nakijkronde, geen pratende rol, of een onbruikbaar antwoord). Zeven verhalen wachten al dagen; de volgende status laat zien welke van de drie het is.
-- **678/242 (14:01)**: Vrouwezand: elk vak een eigen vakman. Werkpakken per beroep (hoed, schort, laarzen of klompen, gereedschap) en een eigen werkbeweging per station; een zwartbonte koe; huid en haar per poppetje uit een vast nummer.
+- - 16:57 -- Vrouwezand: elke klus kun je nu zelf doen (Doe het zelf bij elk vakje zonder arbeider), zodat je vanaf de start geld verdient.
+**678/242 (14:01)**: Vrouwezand: elk vak een eigen vakman. Werkpakken per beroep (hoed, schort, laarzen of klompen, gereedschap) en een eigen werkbeweging per station; een zwartbonte koe; huid en haar per poppetje uit een vast nummer.
 **678/240-241 Vrouwezand (11:29):** elke boot en elke opvarende apart aan te tikken (naam, wat hij doet, vangst, meevaren); vissers aan de kade vangen zichtbaar, de inpakker pakt in; wagens met voor-, achter- en zijaanzicht die de bocht nemen; stuurman (handelsschip) en bedrijfsleider (investeert vanzelf, koopt nooit iets nieuws); geld per minuut in beeld.
 
 **678/238 (6 dec):** is de stand van de papierhandel ouder dan anderhalf uur, dan zegt het verslag dat nu zelf, met de laatste poging om de bots naar een andere rektelefoon te zetten. Keuren: de tweede set van acht verhalen staat klaar op het rek.
