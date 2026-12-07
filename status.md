@@ -1,11 +1,11 @@
 # Stand van het rek
 
-Gemaakt 07-12-2026 23:36 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 07-12-2026 23:45 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
-- verdeler: nee
+- verdeler: ja
 - bibliothecaris: ja
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
@@ -87,11 +87,13 @@ Gemaakt 07-12-2026 23:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 57, een range vraagt onder 20)
+- let op: deze stand is 1,5 uur oud; de telefoon met de bots meldt niets (op slot na een herstart, of JARVIS uit). Na twee uur zet ARTEMIS de bots op een andere rektelefoon.
+- neerzetten (07-12 20:27): de bots staan op een rektelefoon (neergezet)
 - stand volgens het brein: geen-antwoord -- TimeoutError (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 07-12 23:33
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 07-12 23:42
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 07-12 20:30:55 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 07-12 20:31:10 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -105,4 +107,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 23:25:17 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
+- laatste regel in het logboek: 23:43:12 Bijgewerkt vanaf de site (http 200).
