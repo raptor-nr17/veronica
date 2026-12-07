@@ -14465,6 +14465,10 @@ try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, gee
         uit.append('- %s: %s, nepgeld %s (begon met 1000), val vanaf de top %s%%' % (n, 'aan' if x.get('aan') else ('NOODREM' if x.get('nood') else 'uit'), x.get('w'), x.get('val')))
         _r = TRADER_STIL.get(x.get('r') or '')   # 678/236: waarom hij stilstaat (een vaste zin per code; de code komt uit de hartslag)
         if _r and x.get('aan'): uit.append('  - staat stil: %s%s' % (_r, (' (ADX %s, een range vraagt onder 20)' % x.get('adx')) if x.get('r') == 'geen-range' and isinstance(x.get('adx'), (int, float)) else ''))
+        _ma = x.get('ma')   # 678/262: hoe ver BTC van het gemiddelde staat waarboven de bot weer belegt (alleen een getal uit de hartslag)
+        if _r and x.get('aan') and b in ('trend', 'grid') and isinstance(_ma, (int, float)) and not isinstance(_ma, bool) and -100 <= _ma <= 1000:
+            _gem = '200-daags' if b == 'trend' else ('%s-daags' % (x.get('i') if x.get('i') in (100, 200) else 100))
+            uit.append('  - BTC staat %s%% %s zijn %s gemiddelde%s' % (str(abs(_ma)).replace('.', ','), 'onder' if _ma < 0 else 'boven', _gem, ('; komt hij erboven, dan gaat de bot weer kopen' if _ma < 0 else '')))
         elif b == 'trend' and x.get('aan') and isinstance(x.get('z'), (int, float)): uit.append('  - belegd: %s%% van het nepgeld' % x.get('z'))
     if d.get('fout'): uit.append('- let op: %s' % schoon(d.get('fout'))[:80])
     _oud = int(time.time()) - int(tr.get('t') or 0)   # 678/238 (status 6 dec: om 07:13 nog de stand van 04:18, zonder te zeggen dat hij oud was)
