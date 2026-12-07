@@ -130,6 +130,11 @@
     fuik: { naam: 'Palingvisser', prijs: 1500, perS: [0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4], prijzen: [2000, 5000, 13000, 34000, 90000, 240000], waarde: 7 },
     buis: { naam: 'Haringbuis', prijs: 8000, perS: [0.5, 1, 2, 4, 8, 16, 32], prijzen: [10000, 26000, 68000, 180000, 470000, 1200000], waarde: 5 },
   };
+  // 678/263: wat iemand DOET, in hoogstens vier woorden; staat bovenaan het wolkje als je hem aantikt (ketens en bedrijven hebben hun eigen 'wat')
+  var WAT = { kade: 'Vist aan de kade', boot: 'Vist op het meer', drager: 'Brengt vis naar afslag', verkoper: 'Verkoopt de vis', timmerman: 'Repareert de boten',
+    eigen: 'Vist met jouw hengel', schipper: 'Vist met een jol', dijkwerker: 'Maakt de dijk', schatzoeker: 'Opent de kisten', stuurman: 'Vaart met de lading',
+    bedrijfsleider: 'Koopt verbeteringen voor jou', handel: 'Vaart met de lading', kraam: 'Verkoopt aan toeristen', sluis: 'Laat boten door',
+    roker: 'Rookt de vis', fuik: 'Vangt paling', buis: 'Vist op haring' };
   var NIVEAU_WERK = ['drager', 'verkoper', 'roker', 'kraam', 'fuik', 'buis'];
   var GEBIEDEN = ['fuik', 'buis'];   // de volgorde: Enkhuizen pas na de Morra
   var PONT = { elkeS: 90, toeristen: [3, 5, 8, 12, 18, 26, 40], max: 60 };   // 678/200: elke anderhalve minuut de pont
@@ -689,7 +694,7 @@
       munten: 0, ruim: { spiering: 0, baars: 0, snoekbaars: 0, paling: 0 }, niveau: { net: 0, ruim: 0, motor: 0, koelhuis: 0 }, wal: { hengels: 1, vissers: 0 }, boten: [], kas: 0,
       werk: { drager: 0, verkoper: 0, timmerman: 0, eigen: 0, schipper: 0, dijkwerker: 0, schatzoeker: 0, stuurman: 0, bedrijfsleider: 0, roker: 0, kraam: 0, sluis: 0, fuik: 0, buis: 0 }, markt: 0, rest: 0, gerookt: 0,
       wegBonus: 0, dubbelTot: 0, sage: { stap: 0, vanaf: 0 }, kraam: { toeristen: 0, klok: 0 }, sluis: { wacht: 0, klok: 0, schut: 0 }, helden: { kaart: { schipper: 0, sjouwer: 0, koopvrouw: 0 }, tot: { schipper: 0, sjouwer: 0, koopvrouw: 0 } }, handel: { schip: 0, reis: null, rest: 0 }, dag: { nr: -1, start: {}, klaar: false }, feestGehaald: null, seizoen: { n: 0, start: 0 },
-      werkKlok: { dijk: 0, schat: 0 }, leider: { klok: 0, uit: false, laatst: null, n: 0 }, reclame: { n: 0, vanaf: 0 }, ketens: nieuweKetens(), bedrijven: nieuweBedrijven(), havens: nieuweHavens(), auto: { aan: false, klok: 0, n: 0, laatst: null }, stad: nieuweStad(), zelf: { n: {}, klaar: {} }, tuig: nieuwTuig(), boek: nieuwBoek(), vangst: { wal: 0, eigen: 0, boten: [] },
+      werkKlok: { dijk: 0, schat: 0 }, leider: { klok: 0, uit: false, laatst: null, n: 0 }, reclame: { n: 0, vanaf: 0 }, ketens: nieuweKetens(), bedrijven: nieuweBedrijven(), havens: nieuweHavens(), auto: { aan: false, klok: 0, n: 0, laatst: null, tot: 0 }, stad: nieuweStad(), zelf: { n: {}, klaar: {} }, tuig: nieuwTuig(), boek: nieuwBoek(), vangst: { wal: 0, eigen: 0, boten: [] },
       kisten: {}, bressen: {}, bekers: [], opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
@@ -900,6 +905,7 @@
           niveau: n, beter: n && pz[n - 1] !== undefined ? pz[n - 1] : null, perS: rolPerS(r, n) });
       });
     });
+    uit.forEach(function (q) { if (!q.wat && WAT[q.soort]) q.wat = WAT[q.soort]; });   // 678/263
     return uit;
   }
   function gebiedPerS(s) { var m = 0; GEBIEDEN.forEach(function (k) { if (s.werk[k]) m += WERK[k].perS[s.werk[k] - 1] * WERK[k].waarde; }); return m; }   // munten per seconde, zonder factor
@@ -1001,7 +1007,7 @@
   // aan, dan koopt het spel elke paar seconden zelf de verstandigste volgende stap, in deze volgorde: (1) een dienst waar de stad tekort
   // heeft (daar wacht hij op, ook als iets anders goedkoper is), (2) de plek waar een keten vastloopt, (3) het goedkoopste nieuwe vakje,
   // (4) de goedkoopste verbetering. Alleen vakjes: geen reizen, geen boten, geen tuig -- en nooit meer dan je hebt. Uit = niets.
-  var AUTO = { elkeS: 3 };
+  var AUTO = { elkeS: 3, filmS: 1800 };   // 678/263: na een filmpje speelt het spel een half uur speeltijd zelf
   function autoKeuze(w, s) {
     var l = werkplekken(w, s), bs = behoefteStand(s), kn = knelpunten(w, s), uit = [];
     function kies(lijst, wat) { lijst.sort(function (a, b) { return a.k - b.k || (a.p.id < b.p.id ? -1 : 1); }); return lijst.length ? { id: lijst[0].p.id, wat: wat, prijs: lijst[0].k, naam: lijst[0].p.naam } : null; }
@@ -1028,9 +1034,12 @@
     l = l.filter(function (c) { return c.prijs <= s.munten; }).sort(function (a, b) { return a.prijs - b.prijs || (a.id < b.id ? -1 : 1); });
     return l[0] || null;
   }
-  function autoZet(s, aan) { s.auto.aan = !!aan; s.auto.klok = 0; return s.auto.aan; }
+  function autoZet(s, aan) { s.auto.aan = !!aan; s.auto.klok = 0; if (!aan) s.auto.tot = 0; return s.auto.aan; }
+  // 678/263 (eigenaar: "eerst de reclame, dan gaat het auto spelen aan"): na een uitgekeken filmpje een half uur speeltijd vanzelf
+  function autoFilm(s) { autoZet(s, true); s.auto.tot = s.tijd + AUTO.filmS; return true; }
+  function autoRest(s) { return s.auto.aan && s.auto.tot > 0 ? Math.max(0, s.auto.tot - s.tijd) : 0; }
   function autoTik(w, s, dt) {
-    if (!s.auto.aan) return null; s.auto.klok += dt; if (s.auto.klok < AUTO.elkeS) return null; s.auto.klok = 0;
+    if (!s.auto.aan) return null; if (s.auto.tot > 0 && s.tijd >= s.auto.tot) { autoZet(s, false); meld(s, '🤖 Auto is klaar', 'info'); return null; } s.auto.klok += dt; if (s.auto.klok < AUTO.elkeS) return null; s.auto.klok = 0;
     var c = autoKeuze(w, s); if (!c || c.prijs > s.munten) return autoSpeel(w, s);
     var ok = c.wat === 'plaats' ? plaats(w, s, c.id) : c.wat === 'beter' ? verbeter(w, s, c.id) : c.wat === 'haven' ? koopHaven(w, s, c.id)
       : c.wat === 'schip' ? koopSchip(w, s, c.id) : c.wat === 'meester' ? koopMeester(w, s, c.id) : koopSter(w, s); if (!ok) return null;
@@ -2014,7 +2023,7 @@
   function bewaarbaar(w, s) {
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
       munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen, bekers: s.bekers,
-      gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, bedrijven: s.bedrijven, havens: s.havens, auto: { aan: s.auto.aan, n: s.auto.n }, stad: s.stad, zelf: s.zelf.n, tuig: s.tuig, boek: s.boek, vangst: s.vangst,
+      gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, bedrijven: s.bedrijven, havens: s.havens, auto: { aan: s.auto.aan, n: s.auto.n, tot: s.auto.tot || 0 }, stad: s.stad, zelf: s.zelf.n, tuig: s.tuig, boek: s.boek, vangst: s.vangst,
       opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
   }
@@ -2055,7 +2064,7 @@
     }
     if (typeof o.feestGehaald === 'number' && isFinite(o.feestGehaald)) s.feestGehaald = Math.floor(o.feestGehaald);
     if (o.helden && typeof o.helden === 'object') HELDEN.forEach(function (h) { s.helden.kaart[h.id] = Math.floor(getal(o.helden.kaart && o.helden.kaart[h.id], 0, HELD_MAX, 0)); s.helden.tot[h.id] = getal(o.helden.tot && o.helden.tot[h.id], 0, s.tijd + HELD_S, 0); });
-    if (o.auto && typeof o.auto === 'object') { s.auto.aan = o.auto.aan === true; s.auto.n = Math.floor(getal(o.auto.n, 0, 1e9, 0)); }   // 678/254
+    if (o.auto && typeof o.auto === 'object') { s.auto.aan = o.auto.aan === true; s.auto.n = Math.floor(getal(o.auto.n, 0, 1e9, 0)); s.auto.tot = getal(o.auto.tot, 0, 1e12, 0); }   // 678/254
     if (o.havens && typeof o.havens === 'object') {   // 678/260: nagekeken, een haven alleen open als de vorige open is
       s.havens.sterren = Math.floor(getal(o.havens.sterren, 0, HAVEN.sterMax, 0));
       s.havens.klok = getal(o.havens.klok, 0, HAVEN.meesterElkeS, 0);
@@ -2134,7 +2143,7 @@
     verkoop: verkoop, haalKas: haalKas, haalBoot: haalBoot, koop: koop, bezoek: bezoek, kistOpen: kistOpen, kistPuzzel: kistPuzzel, kistBeloning: kistBeloning, GEBIEDEN: GEBIEDEN, gebiedPerS: gebiedPerS, SEIZOEN: SEIZOEN, seizoenNodig: seizoenNodig, seizoenVoortgang: seizoenVoortgang, seizoenKan: seizoenKan, seizoenFactor: seizoenFactor, nieuwSeizoen: nieuwSeizoen, FEESTEN: FEESTEN, FEEST_PRIJS: FEEST_PRIJS, feest: feest, feestIs: feestIs, feestHaal: feestHaal, HELDEN: HELDEN, HELD_S: HELD_S, HELD_MAX: HELD_MAX, heldVanKist: heldVanKist, heldActief: heldActief, heldOver: heldOver, heldInzet: heldInzet,
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
     WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten, BEKERS: BEKERS, bekers: bekers, bekersNa: bekersNa,
-    RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, BEDRIJVEN: BEDRIJVEN, BEHOEFTEN: BEHOEFTEN, behoefteStand: behoefteStand, bedrijfPerS: bedrijfPerS, bedrijfStand: bedrijfStand, bedrijfOpen: bedrijfOpen, loopPad: loopPad, BEDRIJF_VIS: BEDRIJF_VIS, AUTO: AUTO, HAVENS: HAVENS, HAVEN: HAVEN, havenStand: havenStand, havenPrijs: havenPrijs, schipPrijs: schipPrijs, meesterPrijs: meesterPrijs, sterPrijs: sterPrijs, sterFactor: sterFactor, havensPerS: havensPerS, havenPerS: havenPerS, koopHaven: koopHaven, koopSchip: koopSchip, koopMeester: koopMeester, koopSter: koopSter, volgendeHaven: volgendeHaven, autoKeuze: autoKeuze, autoZet: autoZet, autoTik: autoTik, leiderKeuze: leiderKeuze, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
+    RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, BEDRIJVEN: BEDRIJVEN, BEHOEFTEN: BEHOEFTEN, behoefteStand: behoefteStand, bedrijfPerS: bedrijfPerS, bedrijfStand: bedrijfStand, bedrijfOpen: bedrijfOpen, loopPad: loopPad, BEDRIJF_VIS: BEDRIJF_VIS, AUTO: AUTO, HAVENS: HAVENS, HAVEN: HAVEN, havenStand: havenStand, havenPrijs: havenPrijs, schipPrijs: schipPrijs, meesterPrijs: meesterPrijs, sterPrijs: sterPrijs, sterFactor: sterFactor, havensPerS: havensPerS, havenPerS: havenPerS, koopHaven: koopHaven, koopSchip: koopSchip, koopMeester: koopMeester, koopSter: koopSter, volgendeHaven: volgendeHaven, autoKeuze: autoKeuze, autoZet: autoZet, autoFilm: autoFilm, autoRest: autoRest, autoTik: autoTik, leiderKeuze: leiderKeuze, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
     doelen: doelen, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
     DUBBEL_S: DUBBEL_S, SAGE: SAGE, RING_BONUS: RING_BONUS, wegVerdubbel: wegVerdubbel, dubbelKan: dubbelKan, dubbelOver: dubbelOver, dubbelStart: dubbelStart,
     sage: sage, sageKlaar: sageKlaar, ringvisNa: ringvisNa, factor: factor,
@@ -2144,6 +2153,6 @@
     KETENS: KETENS, KLANTEN: KLANTEN, WIJKEN: WIJKEN, STAD: STAD, WARM: WARM, MARKTDAG: MARKTDAG, BESTEL: BESTEL, BEDERF_S: BEDERF_S, PRODUCT_IK: PRODUCT_IK,
     ketenStand: ketenStand, stadStand: stadStand, wagenPositie: wagenPositie, wagenPad: wagenPad, bestemmingen: bestemmingen, klantPlek: klantPlek, warmIs: warmIs, marktdagIs: marktdagIs, waardeVan: waardeVan, stapPerS: stapPerS, ritS: ritS, tijdTekst: tijdTekst,
     BOOTMAAT: BOOTMAAT, NAMEN: NAMEN, dekLokaal: dekLokaal, opvarenden: opvarenden, bezigheid: bezigheid,
-    wegGeweest: wegGeweest, kotterPositie: kotterPositie, openBressen: openBressen, bewaarbaar: bewaarbaar, laad: laad, poi: poi, kist: kist,
+    wegGeweest: wegGeweest, kotterPositie: kotterPositie, openBressen: openBressen, openBres: openBres, bewaarbaar: bewaarbaar, laad: laad, poi: poi, kist: kist,
   };
 });
