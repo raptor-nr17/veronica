@@ -11235,18 +11235,21 @@ def namen(t):
 F = os.environ.get("FEITEN") == "1"   # 678/236: met FEITEN=1 de getelde feiten als een korte zin (voor de vraag aan het brein), anders ja/nee
 if q == "1":
     kb = kaal(b); nieuw = sorted(set([n for n in namen(v) if kaal(n) not in kb] + [d for d in re.findall(r"\d+", v) if d not in b]))
-    print(("namen of getallen in de gidsversie die niet in de brontekst staan: %s" % (", ".join(nieuw[:8]) if nieuw else "geen")) if F else ("nee" if nieuw else "ja"))
+    print(("namen of getallen in de gidsversie die niet in de brontekst staan: %s (%s)" % (", ".join(nieuw[:8]) if nieuw else "geen", "NIET in orde" if nieuw else "in orde")) if F else ("nee" if nieuw else "ja"))
 elif q == "5":
     n = len(W.findall(v)); zl = [len(W.findall(z)) for z in zinnen(v)] or [0]; lang = max(zl) > 15
     afk = re.search(r"(?i)(?<![^\W\d_])(o\.a|bijv|ca|enz|etc|m\.b\.t|i\.p\.v|t\.o\.v|z\.g\.a\.n)\.", v)
     cijfer = bool(re.search(r"\d", v)); haak = bool(re.search(r"[()\[\]]", v))
-    if F: print("%d woorden (moet 60 tot 120 zijn); langste zin %d woorden (hoogstens 15); cijfers: %s; haakjes: %s; afkortingen: %s" % (n, max(zl), "ja" if cijfer else "nee", "ja" if haak else "nee", "ja" if afk else "nee"))
+    # 678/261: per punt het oordeel van de grens erbij (status 6 dec: vraag 5 maar 4 van 9 eens). Een klein model vergelijkt slecht
+    # getallen; bij de papierhandel gaf "grens en stand naast elkaar" 100% eens (678/189). De regel "ja/nee" zelf is ongewijzigd.
+    io = lambda goed: "in orde" if goed else "NIET in orde"
+    if F: print("%d woorden, moet 60 tot 120 zijn: %s; langste zin %d woorden, hoogstens 15: %s; cijfers: %s, %s; haakjes: %s, %s; afkortingen: %s, %s" % (n, io(60 <= n <= 120), max(zl), io(not lang), "ja" if cijfer else "nee", io(not cijfer), "ja" if haak else "nee", io(not haak), "ja" if afk else "nee", io(not afk)))
     else: print("ja" if 60 <= n <= 120 and not lang and not cijfer and not haak and not afk else "nee")
 elif q == "8":
     vw = set(W.findall(v)); vk = {kaal(x) for x in vw}
     fout = sorted(w for w in set(W.findall(b)) if re.search("[âêôûúÂÊÔÛÚ]", w) and kaal(w) in vk and w not in vw)
     acc = sorted(w for w in set(W.findall(b)) if re.search("[âêôûúÂÊÔÛÚ]", w))
-    print(("Friese namen met een accent in de brontekst: %s; zonder dat accent in de gidsversie: %s" % (", ".join(acc[:8]) or "geen", ", ".join(fout[:8]) or "geen")) if F else ("nee" if fout else "ja"))
+    print(("Friese namen met een accent in de brontekst: %s; zonder dat accent in de gidsversie: %s (%s)" % (", ".join(acc[:8]) or "geen", ", ".join(fout[:8]) or "geen", "NIET in orde" if fout else "in orde")) if F else ("nee" if fout else "ja"))
 '
 }
 keur_uitslag() {   # 678/239: hoe de laatste poging om een proefversie te laten schrijven afliep -- een vaste CODE (de status kiest de zin), nooit een tekst of id
@@ -11328,7 +11331,7 @@ import json, sys
 j = json.load(open(sys.argv[1])); Q = {"1": "Staat er geen enkel feit in de gidsversie dat niet in de brontekst staat? (namen, jaartallen, getallen, plaatsen)",
   "5": "Is de gidsversie te volgen als hij wordt voorgelezen terwijl iemand beweegt? (60 tot 120 woorden, zinnen van hoogstens vijftien woorden, getallen in letters, geen afkortingen of haakjes)",
   "8": "Staan Friese namen er precies zoals in de brontekst, onvertaald en niet vernederlandst?"}
-print("Je bent de keurmeester van een audioreisgids.\nBRONTEKST:\n%s\n\nGIDSVERSIE:\n%s\n\nVraag: %s\nGETELD DOOR DE CODE: %s\nja = in orde; nee = niet in orde." % (str(j.get("bron"))[:1400], str(j.get("versie"))[:900], Q[sys.argv[2]], sys.argv[3] or "niets"))' "$f" "$q" "$feiten")"
+print("Je bent de keurmeester van een audioreisgids.\nBRONTEKST:\n%s\n\nGIDSVERSIE:\n%s\n\nVraag: %s\nGETELD DOOR DE CODE: %s\nja = alles in orde; nee = een punt is NIET in orde." % (str(j.get("bron"))[:1400], str(j.get("versie"))[:900], Q[sys.argv[2]], sys.argv[3] or "niets"))' "$f" "$q" "$feiten")"
     keus="$(lt_vraag keur "$tekst" "ja nee" "$regel")"
     k="$(printf '%s' "$keus" | cut -f1)"; z="$(printf '%s' "$keus" | cut -f2)"
     F="$KEUR_F" ID="$id" Q="$q" R="$regel" K="$k" Z="$z" python3 -I -c '
@@ -14402,7 +14405,14 @@ try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
     for tk in ('por', 'klus', 'stand', 'trader', 'range', 'keur'):
         v = lt.get(tk)
-        if not v: uit.append('- %s: nog niet gemeten' % NAMEN[tk]); continue
+        if not v:
+            _rw = ''
+            if tk == 'range':   # 678/261: zonder zijwaartse markt maakt de code geen range, dus valt er niets te kiezen (status 6 dec: "nog niet gemeten", zonder reden)
+                try:
+                    _rx = ((json.load(open(os.path.join(REK, 'trader.json'))).get('trader') or {}).get('range') or {})
+                    if _rx.get('r') == 'geen-range': _rw = ' -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts%s' % ((' (ADX %s, een range vraagt onder 20)' % _rx.get('adx')) if isinstance(_rx.get('adx'), (int, float)) else '')
+                except Exception: pass
+            uit.append('- %s: nog niet gemeten%s' % (NAMEN[tk], _rw)); continue
         L = v.get('laatste') or []; nb = sum(1 for x in L if x.get('b')); ne = sum(1 for x in L if x.get('e'))
         uit.append('- %s: laatste %d keer %d%% beantwoord, %d%% eens met de vaste regel -- %s' % (NAMEN[tk], len(L), 100 * nb // max(1, len(L)), 100 * ne // max(1, len(L)), 'OVERGEDRAGEN, de keuze van het brein geldt' if v.get('over') else 'nog niet overgedragen, de vaste regel geldt'))
         # 678/188: wat het brein de laatste keren koos tegenover de regel (alleen woorden uit de vaste keuzelijst), zodat een verschil te lezen is
