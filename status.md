@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 07-12-2026 20:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 07-12-2026 20:42 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
+- brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - verdeler: ja
 - bibliothecaris: ja
@@ -36,8 +36,8 @@ Gemaakt 07-12-2026 20:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 06-12 07:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.1 tok/s (1495 tokens) | schrijven 4.64 tok/s (middelste van 3, spreiding 0.20) | eerste woord 87.3 s, met cache 0.3 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 16.73; klok grote kern 
 - 06-12 13:09 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 15.1 tok/s (1495 tokens) | schrijven 4.06 tok/s (middelste van 3, spreiding 0.52) | eerste woord 98.9 s, met cache 0.3 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 17.74; klok grote kern 
-- opwarmen: 06-12 13:34 | 1 tokens gelezen in 0.2 s
-- opwarmen: 07-12 20:26 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.8 s)
+- opwarmen: 07-12 20:33 | 1 tokens gelezen in 1.2 s
+- opwarmen: 07-12 20:39 | 10 tokens gelezen in 4.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 07-12-2026 20:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 12:00:30 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 20:22:55 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 20:22:57 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 20:22:59 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 20:26:41 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
 - 20:27:00 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 20:37:18 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 06-12 11:59, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -91,8 +91,9 @@ Gemaakt 07-12-2026 20:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 07-12 20:30
-- rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 07-12 20:39
+- rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
 - 07-12 20:30:55 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 07-12 20:31:10 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 07-12 20:31:29 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -105,4 +106,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 20:31:29 Overname: het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
+- laatste regel in het logboek: 20:40:04 Bijgewerkt vanaf de site (http 200).
