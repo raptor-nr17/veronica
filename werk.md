@@ -3,7 +3,7 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 groen (05:00, t/m 678/262). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 groen (18:37, t/m 678/263). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -12,6 +12,8 @@ Testreeks: 588 groen (05:00, t/m 678/262). Dat staat op de ontwikkeltak en op de
 - 21:04 Vrouwezand 678/244 t/m 678/251 staan op de speelhal: vistuig dat nooit af is en je ziet waar iedereen mee vist, een visboek met sterren, munten die naar de teller vliegen, spiegelingen in het water, meeuwen, boven elke boot zijn naam, bezigheid, ruim en vangst, ieder bemanningslid een eigen taak aan dek, hoeveel elke visser ving, en bij het krat of de vis wordt opgehaald. Die informatie verschijnt nu bij de muis, een tik of als je ernaast staat; alleen een krat waar vis wacht blijft altijd staan.
 - 678/252 (22:08): mooiere geluiden in alle spellen (galm, klok-, hout-, snaar- en fluitklanken, een zee van ruis, een echte meeuw). Op de werktak en op de speelhal.
 - 678/262: stilstaande papierbots tonen hoe ver BTC onder het gemiddelde staat waarboven ze weer kopen (trend: 200-daags, grid: 100-daags). Komt in beeld met de volgende JARVIS-versie, na de bouw en vrijgave.
+
+- 678/263: Vrouwezand: poppetjes staan waar ze werken (schipper in een jol, dijkwerker bij het gat, chauffeurs in de wagens), wolkjes alleen dichtbij of als iets af is, Auto spelen na een filmpje (half uur), knoppen links in een smalle rij, zonlicht en schaduw.
 
 **678/261 (7 dec, 02:01):** keuren: bij elke getelde punt staat nu "in orde" of "NIET in orde" (vraag 5 was 4 van 9 eens met de vaste regel); we meten of het brein het nu vaker eens wordt. De range-grid zegt in het verslag waarom er niets te kiezen valt (de markt beweegt niet zijwaarts). De bots staan terecht in kas zolang BTC onder zijn 200-daags gemiddelde staat.
 
