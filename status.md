@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 07-12-2026 21:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 07-12-2026 21:37 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 07-12-2026 21:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 06-12 13:09 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 15.1 tok/s (1495 tokens) | schrijven 4.06 tok/s (middelste van 3, spreiding 0.52) | eerste woord 98.9 s, met cache 0.3 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 17.74; klok grote kern 
 - 07-12 20:52 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.4 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.18) | eerste woord 91.1 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 14.53; klok grote kern 
-- opwarmen: 07-12 21:19 | 10 tokens gelezen in 2.0 s
 - opwarmen: 07-12 21:25 | 1 tokens gelezen in 3.9 s
+- opwarmen: 07-12 21:31 | 1 tokens gelezen in 3.9 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -91,7 +91,7 @@ Gemaakt 07-12-2026 21:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 07-12 21:25
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 07-12 21:34
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 07-12 20:30:55 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 07-12 20:31:10 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -104,5 +104,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:26:12 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- de zelfstandigheidsproef
+- laatste regel in het logboek: 21:31:21 Zelfeen telefoonigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS).
