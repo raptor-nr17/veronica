@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 07-12-2026 21:55 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 07-12-2026 22:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 07-12-2026 21:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 06-12 13:09 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 15.1 tok/s (1495 tokens) | schrijven 4.06 tok/s (middelste van 3, spreiding 0.52) | eerste woord 98.9 s, met cache 0.3 s | nieuwe vraag 2.4 s (24 tokens gelezen) | belasting 17.74; klok grote kern 
 - 07-12 20:52 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.4 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.18) | eerste woord 91.1 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 14.53; klok grote kern 
-- opwarmen: 07-12 21:44 | 398 tokens gelezen in 16.8 s (terugzetten lukte niet) (bewaard in 0.3 s)
 - opwarmen: 07-12 21:49 | 10 tokens gelezen in 0.6 s
+- opwarmen: 07-12 22:02 | 395 tokens gelezen in 16.4 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 07-12-2026 21:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 21:49:32 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 21:25:19 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 21:26:12 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 21:39:12 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 21:41:45 Brein: de server was weg op de telefoon. Laatste teken van de server 4 min geleden; telefoon aan sinds 9580 min; adb op de telefoon gestart 5 min geleden; 5226 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 - 21:53:09 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 22:01:46 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 22:03:14 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 07-12 21:42, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -79,7 +79,7 @@ Gemaakt 07-12-2026 21:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 10 keer gevraagd, 6 keer eens; de vaste regel zei 10 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 07-12 21:39
+- stand gemeten: 07-12 22:03
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - belegd: 0% van het nepgeld
@@ -91,9 +91,8 @@ Gemaakt 07-12-2026 21:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 07-12 21:53
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 07-12 22:02
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
-- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De controle draait op <toestel> (context 4096; 4749 MB vrij bij het starten).
 - 07-12 20:30:55 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 07-12 20:31:10 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 07-12 20:31:29 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -106,4 +105,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 21:54:01 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
+- laatste regel in het logboek: 22:03:14 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
