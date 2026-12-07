@@ -3,7 +3,7 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 groen (23:25, t/m 678/260). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 groen (02:01, t/m 678/261). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -11,6 +11,8 @@ Testreeks: 588 groen (23:25, t/m 678/260). Dat staat op de ontwikkeltak en op de
 - - 16:57 -- Vrouwezand: elke klus kun je nu zelf doen (Doe het zelf bij elk vakje zonder arbeider), zodat je vanaf de start geld verdient.
 - 21:04 Vrouwezand 678/244 t/m 678/251 staan op de speelhal: vistuig dat nooit af is en je ziet waar iedereen mee vist, een visboek met sterren, munten die naar de teller vliegen, spiegelingen in het water, meeuwen, boven elke boot zijn naam, bezigheid, ruim en vangst, ieder bemanningslid een eigen taak aan dek, hoeveel elke visser ving, en bij het krat of de vis wordt opgehaald. Die informatie verschijnt nu bij de muis, een tik of als je ernaast staat; alleen een krat waar vis wacht blijft altijd staan.
 - 678/252 (22:08): mooiere geluiden in alle spellen (galm, klok-, hout-, snaar- en fluitklanken, een zee van ruis, een echte meeuw). Op de werktak en op de speelhal.
+**678/261 (7 dec, 02:01):** keuren: bij elke getelde punt staat nu "in orde" of "NIET in orde" (vraag 5 was 4 van 9 eens met de vaste regel); we meten of het brein het nu vaker eens wordt. De range-grid zegt in het verslag waarom er niets te kiezen valt (de markt beweegt niet zijwaarts). De bots staan terecht in kas zolang BTC onder zijn 200-daags gemiddelde staat.
+
 **678/260 Vrouwezand (23:25):** zeven havens langs de kust, op volgorde te koop, elk met een groter schip; een havenmeester koopt zelf schepen bij; havensterren geven voor altijd 2% meer, zonder opnieuw te beginnen. Met Auto aan de eerste haven na ongeveer 5 uur.
 **678/253-259 Vrouwezand (22:47):** bedrijven en diensten (vliegveld, botenbedrijf, loonbedrijf, supermarkt, cafe, voetbal, schaatsbaan, politie, brandweer, reiniging en meer) die vis kopen op de afslag; de knop Auto spelen (bouwt en speelt zelf, ook vanaf nul munten); een kaart die op het echte dorp lijkt (sluis, kanaal, jachthaven, station, wegwijzers) naast de oude kaart, elk met een eigen stand; een geluidsknop; uniformen uit onderzoek.
 **678/242 (14:01)**: Vrouwezand: elk vak een eigen vakman. Werkpakken per beroep (hoed, schort, laarzen of klompen, gereedschap) en een eigen werkbeweging per station; een zwartbonte koe; huid en haar per poppetje uit een vast nummer.
