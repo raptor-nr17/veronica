@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 08-12-2026 17:42 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 08-12-2026 17:52 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,21 +36,21 @@ Gemaakt 08-12-2026 17:42 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 08-12 02:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.5 tok/s (1495 tokens) | schrijven 4.69 tok/s (middelste van 3, spreiding 0.16) | eerste woord 85.6 s, met cache 0.3 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.16; klok grote kern 
 - 08-12 09:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.9 tok/s (1495 tokens) | schrijven 4.81 tok/s (middelste van 3, spreiding 0.06) | eerste woord 83.7 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 17.75; klok grote kern 
-- opwarmen: 08-12 17:32 | 10 tokens gelezen in 0.7 s
-- opwarmen: 08-12 17:40 | 398 tokens gelezen in 15.6 s (bewaard in 0.1 s)
+- opwarmen: 08-12 17:45 | 10 tokens gelezen in 0.6 s
+- opwarmen: 08-12 17:52 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 17:36:09 Brein: de server was weg op de telefoon. Laatste teken van de server 1 min geleden; telefoon aan sinds 10774 min; adb op de telefoon gestart 1 min geleden; 5265 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
+- 17:45:57 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 17:18:56 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 17:27:32 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: zelfstandig.
 - 17:36:09 Brein: de server was weg op de telefoon. Laatste teken van de server 1 min geleden; telefoon aan sinds 10774 min; adb op de telefoon gestart 1 min geleden; 5265 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 - 17:36:15 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 17:36:22 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 17:46:09 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 08-12 17:36, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -63,8 +63,8 @@ Gemaakt 08-12-2026 17:42 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Wat het lokale brein zelf doet
 - besluiten of Claude gepord wordt: laatste 20 keer 95% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 08-12 09:40 brein nee, regel ja; 08-12 17:19 brein nee, regel ja; 08-12 17:29 brein nee, regel ja
-  - sinds de vraag aangepast werd (08-12 05:15): 5 keer, 100% beantwoord, 0% eens
+  - laatste verschillen: 08-12 17:19 brein nee, regel ja; 08-12 17:29 brein nee, regel ja; 08-12 17:44 brein nee, regel ja
+  - sinds de vraag aangepast werd (08-12 05:15): 6 keer, 100% beantwoord, 0% eens
 - de volgende klus kiezen: laatste 20 keer 100% beantwoord, 70% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 03-12 04:24 brein 6, regel l4; 03-12 10:13 brein 6, regel l4; 04-12 02:23 brein 6, regel l4
 - de stand nakijken: laatste 20 keer 95% beantwoord, 0% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -102,9 +102,10 @@ Gemaakt 08-12-2026 17:42 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## 3D-proef (Vrouwezand)
 - controle-1: WebGL2 ja, chip Mali-G76; scherpte 1: 60 beelden/s, traagste 10% 16.8 ms, scherpte 1.5: 60 beelden/s, traagste 10% 16.8 ms, scherpte 2: 60 beelden/s, traagste 10% 16.8 ms
+- verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 17:39
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 17:49
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 08-12 08:40:36 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 08-12 08:40:44 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -118,4 +119,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 17:36:22 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- laatste regel in het logboek: 17:50:34 Zelfronde: 6 punten nagekeken, niets dat aandacht vraagt.
