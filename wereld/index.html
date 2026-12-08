@@ -338,11 +338,20 @@
   // ---------- het scherm ----------
   var cv = $('spel'), ctx = cv.getContext('2d'), dpr = 1, VW = 0, VH = 0, TS = 44, Q = 1;
   var cam = { x: s.speler.x, y: s.speler.y };
+  // 678/281 (eigenaar: "ik wil verder uit kunnen zoomen"): knijpen met twee vingers, het muiswiel of + en -. Van ver weg (0,4) tot iets
+  // dichterbij (1,4); onthouden op dit toestel. In stapjes van 0,05, zodat de getekende grond niet bij elke pixel opnieuw moet.
+  var ZOOM_MIN = 0.4, ZOOM_MAX = 1.4, zoomF = 1;
+  try { var zb = parseFloat(localStorage.getItem('wereld_zoom')); if (zb >= ZOOM_MIN && zb <= ZOOM_MAX) zoomF = zb; } catch (e) { /* alleen voor nu */ }
+  function zetZoom(f) {
+    f = Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, f)) * 20) / 20; if (f === zoomF) return;
+    zoomF = f; try { localStorage.setItem('wereld_zoom', String(f)); } catch (e) { /* alleen voor nu */ }
+    maat();
+  }
   function maat() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     VW = window.innerWidth; VH = window.innerHeight;
     cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
-    var nieuw = Math.max(40, Math.min(64, Math.round(Math.min(VW, VH) / 9)));   // 678/263: iets dichterbij, zodat de poppetjes groter en duidelijker zijn
+    var nieuw = Math.round(Math.max(40, Math.min(64, Math.round(Math.min(VW, VH) / 9))) * zoomF);   // 678/263: iets dichterbij; 678/281: maal de zoom van de speler
     var nq = Math.min(dpr, 1.5);
     if (nieuw !== TS || nq !== Q) { TS = nieuw; Q = nq; chunks = {}; chunkLijst = []; }
     licht.width = Math.ceil(VW / 2); licht.height = Math.ceil(VH / 2);
@@ -2158,12 +2167,14 @@
       ctx.globalAlpha = a; d.f(ctx, d.o, klok, nacht); ctx.globalAlpha = 1;
     });
     popHaak = null; kratHaak = null;
+    verstopt3d = achterGebouw;   // 678/280: ook de naambordjes niet door een dak heen
     // je geld als een stapel munten naast de afslag: hoe rijker, hoe hoger (log, zodat hij niet de lucht in schiet)
     var vkm = K.werkplekPos(W, 'verkoper'), mn = Math.max(0, Math.min(40, Math.round(Math.log10(1 + s.munten) * 6)));
     if (mn > 0 && d3Alfa(vkm.x + 2.2, vkm.y + 0.8) > 0) mod.push({ id: 'munten', soort: 'munten', n: mn, x: vkm.x + 2.2, y: vkm.y + 0.8, sleutel: 'm' + mn });
     D3.modellen(mod, klok, nacht);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     labelsBijDingen(x0, y0, x1, y1, dt);
+    verstopt3d = null;
     effecten = effecten.filter(function (e) {
       e.l -= dt; if (e.l <= 0) return false;
       var a = e.l / e.max;
@@ -2537,6 +2548,27 @@
       g.beginPath(); g.ellipse(pd.x, pd.y - 0.25 + (pd.klein ? 0.03 : 0.2), r, r * 0.55, 0, 0, 7); g.stroke(); } }); }
     return dingen;
   }
+  var verstopt3d = null;
+  function naamBordje(wp) {
+    // 678/280 (eigenaar: "op het vakje zelf moet staan wat het is"): een donker bordje met EEN woord, recht onder het vakje,
+    // in 2D en in 3D. Altijd te zien -- de enige uitzondering op 678/263, omdat je anders niet weet wat een vakje is.
+    // Een vakje dat nog dicht is krijgt een flauw bordje.
+    if (TS < 26) return;   // 678/281: ver uitgezoomd liggen ze over elkaar; dan geen bordjes
+    if (!s.gezien[wp.y * B + wp.x]) return;   // in de mist die je nog niet zag: geen bordje
+    if (verstopt3d && verstopt3d(wp.x + 0.5, wp.y + 0.45)) return;   // in 3D achter een huis
+    var sp = wereldNaarScherm(wp.x + 0.5, wp.y + 0.92), tekst = wp.naam;
+    if (sp.x < -80 || sp.y < -30 || sp.x > VW + 80 || sp.y > VH + 30) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var fs = Math.round(Math.max(11, Math.min(15, TS * 0.3)) * dpr);
+    ctx.font = '800 ' + fs + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var tw = ctx.measureText(tekst).width + 12 * dpr, th = fs + 8 * dpr, bx = sp.x * dpr - tw / 2, by = sp.y * dpr - th / 2;
+    ctx.globalAlpha = wp.dicht ? 0.5 : 0.92;
+    ctx.fillStyle = wp.bezet ? 'rgba(20,48,66,.9)' : 'rgba(40,30,12,.9)';
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, tw, th, 6 * dpr); else ctx.rect(bx, by, tw, th); ctx.fill();
+    ctx.strokeStyle = wp.bezet ? 'rgba(160,215,240,.8)' : 'rgba(255,211,77,.85)'; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillText(tekst, sp.x * dpr, sp.y * dpr + 0.5 * dpr);
+    ctx.restore();
+  }
   function labelsBijDingen(x0, y0, x1, y1, dt) {
     // de prijs boven een leeg vakje, en wat de keten oplevert
     // 678/263 (eigenaar: "die constante wolkjes dekken dingen af"): een prijs of teken boven een vakje komt alleen als je er dichtbij
@@ -2544,6 +2576,7 @@
     // dat je kunt betalen knippert al zelf (de rand); daar hoeft geen bordje boven.
     K.werkplekken(W, s).forEach(function (wp) {
       if (wp.x < x0 - 1 || wp.x > x1 + 1 || wp.y < y0 - 1 || wp.y > y1 + 1) return;
+      naamBordje(wp);   // 678/280: de naam staat altijd op het vakje zelf
       if (wp.soort === 'handel' && s.handel.reis && s.handel.rest <= 0) { schermTekst(wp.x + 0.5, wp.y - 0.8, '📦 Lading!', '#ffe9a8'); return; }
       if (wp.soort === 'sluis' && Math.floor(s.sluis.wacht) >= 1 && !s.werk.sluis) { schermTekst(wp.x + 0.5, wp.y - 0.8, '⛵ ' + Math.floor(s.sluis.wacht), '#ffe9a8'); return; }
       metAlfa(infoTonen('wp-' + wp.id, wp.x + 0.5, wp.y + 0.5, 0.9, dt), function () {
@@ -2806,11 +2839,22 @@
     toetsen[e.key.toLowerCase()] = true;
     if (e.key === ' ' || e.key === 'Enter' || e.key.toLowerCase() === 'e') { e.preventDefault(); doeActie(); }
     if (e.key === 'm') toonKaart();
+    if (e.key === '+' || e.key === '=') zetZoom(zoomF * 1.12); if (e.key === '-' || e.key === '_') zetZoom(zoomF / 1.12);   // 678/281
   });
   window.addEventListener('keyup', function (e) { toetsen[e.key.toLowerCase()] = false; });
   window.addEventListener('blur', function () { toetsen = {}; joy = null; });
+  // 678/281: twee vingers = knijpen om te zoomen; dan geen joystick en geen tik
+  var vingers = {}, knijp = null;
+  function vingerAfstand() { var v = Object.keys(vingers).map(function (k) { return vingers[k]; }); return v.length < 2 ? 0 : Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y); }
+  cv.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') vingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(vingers).length === 2) { joy = null; invoer.x = 0; invoer.y = 0; knijp = { d0: Math.max(20, vingerAfstand()), f0: zoomF }; } });
+  cv.addEventListener('pointermove', function (e) { if (!vingers[e.pointerId]) return; vingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (knijp && Object.keys(vingers).length >= 2) zetZoom(knijp.f0 * vingerAfstand() / knijp.d0); });
+  function vingerLos(e) { delete vingers[e.pointerId]; if (Object.keys(vingers).length < 2) knijp = null; }
+  cv.addEventListener('pointerup', vingerLos); cv.addEventListener('pointercancel', vingerLos);
+  cv.addEventListener('wheel', function (e) { if (open()) return; e.preventDefault(); zetZoom(zoomF * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
   cv.addEventListener('pointerdown', function (e) {
-    if (open()) return;
+    if (open() || knijp) return;
     joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: klok, ver: 0 };
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* oud */ }
   });
