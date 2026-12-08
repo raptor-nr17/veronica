@@ -18,7 +18,8 @@
     if (ctx) return ctx;
     var AC = wortel.AudioContext || wortel.webkitAudioContext;
     if (!AC) return null;
-    try { ctx = new AC(); } catch (e) { ctx = null; return null; }
+    // 678/283: 24 kHz is genoeg (alles gaat toch door een filter op 9 kHz) en halveert het geheugen van de opnames
+    try { ctx = new AC({ sampleRate: 24000 }); } catch (e) { try { ctx = new AC(); } catch (e2) { ctx = null; return null; } }
     bouwKeten(ctx);
     return ctx;
   }
@@ -228,7 +229,7 @@
     else { var duur = zeeGolf(r > 0.82); wacht = duur * (0.35 + zeeGetal() * 0.6) + (zeeGetal() < 0.2 ? 3 + zeeGetal() * 5 : 0); }   // soms overlappen ze, soms is het even stil
     zee.tik = setTimeout(zeeVolgende, wacht * 1000);
   }
-  function zeeAan(ja) {
+  function zeeSynth(ja) {   // de nagemaakte zee: alleen als de echte opnames (nog) niet te laden zijn
     if (!maak()) return;
     if (ja && !zee && aan) {
       var b = ctx.createBufferSource(); b.buffer = bruin(); b.loop = true;
@@ -246,6 +247,107 @@
     }
   }
 
+  // ---- 678/283: de ECHTE zee. Opnames (alle CC0, zie spel/zee/LICENTIES.md) in lagen, zoals het onderzoek "Zeegeluid met echte
+  // opnames" aanraadt: twee lussen kabbelend water van ongelijke lengte (41 en 59 s: ze vallen pas na een half uur weer samen), een
+  // lus dichtbij-water die harder wordt naarmate je dichter bij het water staat, wind bij wind of storm, en daartussen ECHTE golven
+  // die breken (acht opnames) en meeuwen, elk op een wisselend moment, met een beetje andere toonhoogte, links of rechts, en nooit
+  // twee keer dezelfde achter elkaar. Lukt laden niet (geen netwerk, file://), dan blijft de nagemaakte zee hierboven.
+  var OPN = { basis: null, plan: null, buf: {}, laden: null, mis: false, wil: false, aan: false, n: {}, nabij: 0.6, storm: 0, wind: 0, laatst: {} };
+  try { var cs = wortel.document && wortel.document.currentScript; OPN.basis = cs && cs.src ? cs.src.replace(/[^\/]*$/, '') + 'zee/' : null; } catch (e) { OPN.basis = null; }
+  function opnExt() {
+    try { var a = wortel.document.createElement('audio'); if (a.canPlayType && a.canPlayType('audio/webm; codecs="opus"')) return '.webm'; } catch (e) { /* oud */ }
+    return '.m4a';
+  }
+  function opnDecodeer(ab) {   // ook de oude Safari-vorm met terugroepfuncties
+    return new Promise(function (ok, nee) { var p = ctx.decodeAudioData(ab, ok, nee); if (p && p.then) p.then(ok, nee); });
+  }
+  function opnLaad(naam) {
+    if (OPN.buf[naam]) return Promise.resolve(OPN.buf[naam]);
+    return fetch(OPN.basis + naam + opnExt()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(opnDecodeer).then(function (b) { OPN.buf[naam] = b; return b; });
+  }
+  function opnBegin() {   // eerst wat er altijd klinkt; golven, meeuwen en wind daarna, zodat de zee snel begint
+    if (OPN.laden || OPN.mis || !OPN.basis || typeof fetch !== 'function') return OPN.laden;
+    OPN.laden = fetch(OPN.basis + 'zee.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (plan) {
+      OPN.plan = plan;
+      return Promise.all(plan.lus.map(function (l) { return opnLaad(l.naam); }).concat([opnLaad(plan.kabbel.naam)]));
+    }).then(function () {
+      if (OPN.wil && aan) { zeeSynth(false); opnStart(); }
+      var rest = OPN.plan.golf.concat(OPN.plan.meeuw, OPN.plan.wind.map(function (w) { return w.naam; }));
+      return rest.reduce(function (p, n) { return p.then(function () { return opnLaad(n).catch(function () { /* die laten we weg */ }); }); }, Promise.resolve());
+    }).then(function () { if (OPN.aan && !OPN.n.wind) opnWind(); }).catch(function () { OPN.mis = true; });
+    return OPN.laden;
+  }
+  function opnLus(naam, vol, filter) {
+    var b = ctx.createBufferSource(); b.buffer = OPN.buf[naam]; b.loop = true;
+    var g = ctx.createGain(); g.gain.value = 0.0001; b.connect(g); g.connect(filter || OPN.n.vol);
+    b.start(ctx.currentTime + 0.02, zeeGetal() * Math.max(0, b.buffer.duration - 1));   // elke keer ergens anders beginnen
+    g.gain.setTargetAtTime(vol, ctx.currentTime, 1.5); return { b: b, g: g };
+  }
+  function opnWind() { var w = OPN.plan && OPN.plan.wind[0]; if (!w || !OPN.buf[w.naam]) return; OPN.n.wind = opnLus(w.naam, opnWindVol()); }
+  function opnWindVol() { return 0.0001 + 0.55 * Math.max(OPN.storm, OPN.wind * 0.5); }
+  function opnKabbelVol() { return 0.05 + 0.5 * OPN.nabij; }
+  function opnStart() {
+    if (OPN.aan || !OPN.plan) return; OPN.aan = true;
+    var vol = ctx.createGain(); vol.gain.value = 1; uit(vol, 0.15);
+    var ver = ctx.createBiquadFilter(); ver.type = 'lowpass'; ver.frequency.value = opnVerFreq(); ver.connect(vol);   // ver van het water: dof
+    OPN.n = { vol: vol, ver: ver };
+    OPN.n.lussen = OPN.plan.lus.map(function (l, i) { return opnLus(l.naam, i ? 0.32 : 0.4, ver); });
+    OPN.n.kabbel = opnLus(OPN.plan.kabbel.naam, opnKabbelVol());
+    if (OPN.plan.wind.length && OPN.buf[OPN.plan.wind[0].naam]) opnWind();
+    OPN.n.golfTik = setTimeout(opnGolf, 1500); OPN.n.meeuwTik = setTimeout(opnMeeuw, 9000 + zeeGetal() * 15000);
+  }
+  function opnVerFreq() { return 600 + 7000 * OPN.nabij * OPN.nabij; }
+  function opnStop() {
+    if (!OPN.aan) return; OPN.aan = false; clearTimeout(OPN.n.golfTik); clearTimeout(OPN.n.meeuwTik);
+    var t = ctx.currentTime; (OPN.n.lussen || []).concat([OPN.n.kabbel, OPN.n.wind]).forEach(function (l) { if (!l) return;
+      try { l.g.gain.setTargetAtTime(0.0001, t, 0.3); l.b.stop(t + 1.5); } catch (e) { /* al gestopt */ } });
+    OPN.n = {};
+  }
+  function opnKies(lijst, soort) {   // nooit een van de laatste twee nog eens
+    var weg = OPN.laatst[soort] || [], kan = lijst.filter(function (n) { return OPN.buf[n] && weg.indexOf(n) < 0; });
+    if (!kan.length) kan = lijst.filter(function (n) { return OPN.buf[n]; }); if (!kan.length) return null;
+    var n = kan[Math.floor(zeeGetal() * kan.length) % kan.length]; OPN.laatst[soort] = [n].concat(weg).slice(0, 2); return n;
+  }
+  function opnEen(naam, vol, pan, snelheid, filter) {
+    var b = ctx.createBufferSource(); b.buffer = OPN.buf[naam]; b.playbackRate.value = snelheid;
+    var g = ctx.createGain(); g.gain.value = vol; b.connect(g);
+    var eind = g; if (ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); eind = p; }
+    eind.connect(filter || OPN.n.vol); b.start(ctx.currentTime + 0.02); return b.buffer.duration / snelheid;
+  }
+  function opnGolf() {
+    if (!OPN.aan) return;
+    var n = opnKies(OPN.plan.golf, 'golf'), wacht;
+    if (n && zeeGetal() > 0.12) {   // soms komt er even geen golf: rust hoort erbij
+      var groot = zeeGetal() < 0.2 + OPN.storm * 0.5, vol = (groot ? 0.55 : 0.22 + zeeGetal() * 0.25) * (0.35 + 0.65 * OPN.nabij) * (1 + OPN.storm * 0.6);
+      opnEen(n, vol, (zeeGetal() * 2 - 1) * 0.65, 0.86 + zeeGetal() * 0.2, OPN.n.ver);
+    }
+    wacht = (OPN.storm > 0.3 ? 1.8 + zeeGetal() * 3 : 3.5 + zeeGetal() * 7 + (zeeGetal() < 0.15 ? 6 : 0));
+    OPN.n.golfTik = setTimeout(opnGolf, wacht * 1000);
+  }
+  function opnMeeuw() {
+    if (!OPN.aan) return;
+    if (OPN.storm < 0.5 && zeeGetal() > 0.25) { var n = opnKies(OPN.plan.meeuw, 'meeuw'); if (n) opnEen(n, 0.12 + zeeGetal() * 0.14, (zeeGetal() * 2 - 1) * 0.8, 0.92 + zeeGetal() * 0.16); }
+    OPN.n.meeuwTik = setTimeout(opnMeeuw, (14 + zeeGetal() * 34) * 1000);
+  }
+  // het spel vertelt hoe dicht je bij het water staat (0-1) en of het waait of stormt (0-1); alles schuift zacht mee
+  function zeeStand(o) {
+    o = o || {}; if (typeof o.nabij === 'number') OPN.nabij = Math.max(0, Math.min(1, o.nabij));
+    if (typeof o.storm === 'number') OPN.storm = Math.max(0, Math.min(1, o.storm)); if (typeof o.wind === 'number') OPN.wind = Math.max(0, Math.min(1, o.wind));
+    if (!OPN.aan || !ctx) return; var t = ctx.currentTime;
+    OPN.n.ver.frequency.setTargetAtTime(opnVerFreq(), t, 1.2);
+    if (OPN.n.kabbel) OPN.n.kabbel.g.gain.setTargetAtTime(opnKabbelVol(), t, 1.2);
+    if (OPN.n.wind) OPN.n.wind.g.gain.setTargetAtTime(opnWindVol(), t, 2);
+  }
+  function zeeAan(ja) {
+    if (!maak()) return;
+    OPN.wil = !!ja;
+    if (ja && aan) {
+      if (OPN.plan && OPN.buf[OPN.plan.lus[0].naam] && !OPN.mis) { zeeSynth(false); opnStart(); return; }
+      zeeSynth(true); opnBegin();
+    } else { zeeSynth(false); opnStop(); }
+  }
+
   function zet(ja) {
     aan = !!ja;
     try { localStorage.setItem(SLEUTEL, aan ? 'aan' : 'uit'); } catch (e) { /* alleen voor nu */ }
@@ -257,5 +359,5 @@
   function wek() { if (maak() && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* later */ } } }
   if (wortel.document) wortel.document.addEventListener('pointerdown', wek, { passive: true });
 
-  wortel.SpelGeluid = { _proef: function (c) { ctx = c; ruisBuf = null; bruinBuf = null; bouwKeten(c); laatst = {}; }, speel: speel, zet: zet, aan: function () { return aan; }, zeeAan: zeeAan, GELUIDEN: Object.keys(GELUIDEN) };
+  wortel.SpelGeluid = { _proef: function (c) { ctx = c; ruisBuf = null; bruinBuf = null; bouwKeten(c); laatst = {}; }, speel: speel, zet: zet, aan: function () { return aan; }, zeeAan: zeeAan, zeeStand: zeeStand, zeeEcht: function () { return OPN.aan; }, GELUIDEN: Object.keys(GELUIDEN) };
 })(typeof window !== 'undefined' ? window : this);

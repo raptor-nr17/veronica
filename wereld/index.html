@@ -823,7 +823,9 @@
     }
   }
   function ster(g, x, y, r) { g.beginPath(); for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+  var jolNr = 0;
   function tekenJol(g, x, y, rich, kleur, metZeil, t) {
+    if (bootHaak && g === ctx) { bootHaak({ id: 'j' + (jolNr++), soort: 'boot', maat: 0.55, kleur: kleur, x: x, y: y, richting: rich, sleutel: 'j' + kleur }); return; }
     g.save(); g.translate(x, y); g.rotate(rich);
     g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0.06, 0.08, 0.52, 0.24, 0, 0, 7); g.fill();
     g.fillStyle = kleur; g.beginPath(); g.moveTo(0.55, 0); g.quadraticCurveTo(0.2, -0.26, -0.45, -0.2); g.lineTo(-0.45, 0.2); g.quadraticCurveTo(0.2, 0.26, 0.55, 0); g.fill();
@@ -839,7 +841,9 @@
   }
   var ROMPEN = ['#2a5d8a', '#2f7a3a', '#8a2a2a', '#3a3a6a'];
   var BOOTMAAT = K.BOOTMAAT;   // 678/205 groter; 678/240: de maat staat in de kern, zodat aantikken en tekenen dezelfde plek gebruiken
+  var bootHaak = null;   // 678/282: in 3D een echte boot (romp, stuurhuis, mast) in plaats van een platte tekening
   function tekenKotter(g, k, t, n) {
+    if (bootHaak) { bootHaak({ id: 'b' + n, soort: 'boot', maat: k.maat || 1, kleur: ROMPEN[n % ROMPEN.length], x: k.x, y: k.y, richting: k.richting, sleutel: 'b' + (k.maat || 1) + n % ROMPEN.length }); kotterExtra(g, k, t, n); return; }
     g.save(); g.translate(k.x, k.y); g.scale(k.maat || 1, k.maat || 1);
     // kielzog
     if (!k.vist) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.05; for (var i = 1; i < 4; i++) { g.beginPath(); g.arc(-Math.cos(k.richting) * 0.5 * i, -Math.sin(k.richting) * 0.5 * i, 0.18 * i, 0, 7); g.globalAlpha = 0.5 / i; g.stroke(); } g.globalAlpha = 1; }
@@ -857,6 +861,11 @@
     g.fillStyle = '#f08a2a'; [[-0.2, -0.24], [0.15, -0.26], [-0.2, 0.24], [0.15, 0.26]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], 0.04, 0, 7); g.fill(); });   // stootwillen
     g.fillStyle = '#c9b48a'; g.beginPath(); g.arc(0.56, 0, 0.03, 0, 7); g.fill();
     g.restore();
+    kotterExtra(g, k, t, n);
+    // de mast staat rechtop, met een giek, een vlag en een lamp
+    kotterMast(g, k, t, n);
+  }
+  function kotterExtra(g, k, t, n) {
     if (k.lading > 0.05 && (k.fase === 'terug' || k.fase === 'binnen' || k.fase === 'lossen')) {   // vis aan boord: ook van ver te zien
       var hb = k.y - 1.15 * (k.maat || 1), bob = Math.sin(t * 3 + n) * 0.04;
       g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(k.x + 0.45, hb + bob, 0.34, 0.2, 0, 0, 7); g.fill();
@@ -867,7 +876,8 @@
       for (var mw = 0; mw < 3; mw++) { var ma = t * (0.9 + mw * 0.2) + mw * 2.1 + n, mx = k.x + Math.cos(ma) * 0.9, my = k.y - 1.4 * (k.maat || 1) + Math.sin(ma) * 0.35, fl = Math.sin(t * 9 + mw) * 0.06;
         g.beginPath(); g.moveTo(mx - 0.14, my - fl); g.quadraticCurveTo(mx - 0.06, my - 0.08, mx, my); g.quadraticCurveTo(mx + 0.06, my - 0.08, mx + 0.14, my - fl); g.stroke(); }
     }
-    // de mast staat rechtop, met een giek, een vlag en een lamp
+  }
+  function kotterMast(g, k, t, n) {
     var m = k.maat || 1;
     g.strokeStyle = 'rgba(60,45,30,.5)'; g.lineWidth = 0.015; g.beginPath(); g.moveTo(k.x - 0.3 * m, k.y - 0.05); g.lineTo(k.x, k.y - 0.9 * m); g.lineTo(k.x + 0.3 * m, k.y - 0.05); g.stroke();
     g.strokeStyle = '#4a3420'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(k.x, k.y - 0.9 * m); g.stroke();
@@ -2147,6 +2157,7 @@
     var mod = [], npop = 0, nkrat = 0;   // 678/279: wat een echt model heeft, tekent de 3D-tekenaar zelf
     dingen = dingen.filter(function (d) { if (!d.m3d) return true; if (d3Alfa(d.m3d.x, d.y) > 0) mod.push(d.m3d); return false; });
     popHaak = function (m, p) { if (d3Alfa(m.x, m.y) <= 0) return; m.id = 'p' + (p === s.speler || p.x === s.speler.x && p.y === s.speler.y ? 'ik' : npop++); mod.push(m); };
+    jolNr = 0; bootHaak = function (m) { if (d3Alfa(m.x, m.y) > 0) mod.push(m); };
     kratHaak = function (x, y, n) { var k = Math.max(1, Math.min(18, 1 + Math.floor(n / 4))); mod.push({ id: 'k' + (nkrat++), soort: 'stapel', n: k, x: x, y: y - 0.1, sleutel: 'k' + k }); };
     // een bordje dat achter (of in) een echt gebouw staat, is in 3D niet te zien: het huis staat ervoor
     var muren = mod.filter(function (m) { return m.w && m.soort !== 'boom'; });
@@ -2166,7 +2177,7 @@
       var ax = d.o && typeof d.o.x === 'number' ? d.o.x + (d.o.w || 0) / 2 : d.x; if (ax !== undefined && achterGebouw(ax, d.y)) return;
       ctx.globalAlpha = a; d.f(ctx, d.o, klok, nacht); ctx.globalAlpha = 1;
     });
-    popHaak = null; kratHaak = null;
+    popHaak = null; kratHaak = null; bootHaak = null;
     verstopt3d = achterGebouw;   // 678/280: ook de naambordjes niet door een dak heen
     // je geld als een stapel munten naast de afslag: hoe rijker, hoe hoger (log, zodat hij niet de lucht in schiet)
     var vkm = K.werkplekPos(W, 'verkoper'), mn = Math.max(0, Math.min(40, Math.round(Math.log10(1 + s.munten) * 6)));
@@ -3641,7 +3652,14 @@
     teken(dt);
     tekenKistBord(dt);
     verwerkMeldingen(); werkHudBij(); werkActieBij(); werkLesBij(); werkPopBij();
-    miniKlok -= dt; if (miniKlok <= 0) { miniKlok = 0.5; werkKaartMistBij(); tekenKaart($('mini'), false); }
+    miniKlok -= dt; if (miniKlok <= 0) { miniKlok = 0.5; werkKaartMistBij(); tekenKaart($('mini'), false); zeeBij(); }
+  }
+  // 678/283: de zee klinkt naar waar je staat -- dicht bij het water helder en dichtbij, landinwaarts dof en zacht; plus wind en storm
+  function zeeBij() {
+    if (!G.zeeStand) return;
+    var px = Math.floor(cam.x), py = Math.floor(cam.y + 0.4), best = 99;
+    for (var dy = -9; dy <= 9; dy++) for (var dx = -9; dx <= 9; dx++) { var d = Math.abs(dx) + Math.abs(dy); if (d < best && isWater(px + dx, py + dy)) best = d; }
+    G.zeeStand({ nabij: s.speler.inBoot ? 1 : Math.max(0, 1 - best / 10), storm: Math.min(1, K.storm(s)), wind: K.windIs(s) ? 1 : 0 });
   }
   $('welkomStart').textContent = s.tijd > 5 || s.opdracht > 0 ? 'Verder spelen' : 'Begin';
   $('welkomStart').onclick = function () {

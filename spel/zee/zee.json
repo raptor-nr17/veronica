@@ -1,0 +1,42 @@
+{
+ "lus": [
+  {
+   "naam": "water-a",
+   "s": 41
+  },
+  {
+   "naam": "water-b",
+   "s": 59
+  }
+ ],
+ "golf": [
+  "golf-1",
+  "golf-2",
+  "golf-3",
+  "golf-4",
+  "golf-5",
+  "golf-6",
+  "golf-7",
+  "golf-8"
+ ],
+ "meeuw": [
+  "meeuw-1",
+  "meeuw-2",
+  "meeuw-3",
+  "meeuw-4",
+  "meeuw-5",
+  "meeuw-6",
+  "meeuw-7",
+  "meeuw-8"
+ ],
+ "wind": [
+  {
+   "naam": "wind",
+   "s": 37
+  }
+ ],
+ "kabbel": {
+  "naam": "kabbel",
+  "s": 31
+ }
+}
