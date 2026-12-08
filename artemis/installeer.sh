@@ -198,7 +198,7 @@ JARVIS_PKG="nl.eigen.jarvis"   # 590: het ENIGE pakket dat de JARVIS-waakhond oo
 # 678 (14 nov, eigenaar): EERST EEN PROEF OP EEN TELEFOON. ARTEMIS zet op een rektelefoon nooit een JARVIS boven de VRIJGEGEVEN versie,
 # behalve op de PROEFTELEFOON (die een mens in de console aanwijst, aan de USB-kabel). Een proefversie wordt ook nooit geoogst om naar
 # de andere telefoons te gaan. Vrijgeven = deze code verhogen (gelijk met tools/gemma-telefoonrij/app/vrijgegeven.txt).
-JARVIS_VRIJ_CODE=116   # 1.9.109 (678/236: de papierhandel meldt waarom een bot stilstaat)
+JARVIS_VRIJ_CODE=118   # 1.9.111 (678/269: de trading bot op 4-uurskaarsen, gemiddelde van 200, risicodoel 25%)
 JARVIS_PROEF_F="$REK_MAP/jarvis-proef"   # het toestel-id (serienummer) van de proeftelefoon; leeg/afwezig = geen proef
 LOKAAL_POORT="${ARTEMIS_LOKAAL_POORT:-8791}"   # 592: lokale poort op deze computer die via adb naar het model op een rektelefoon wijst
 # 592h: een kleine VERTAAL- EN VANGNET-proxy tussen ARTEMIS en het lokale model (OlliteRT/Gemma). Gemma geeft een actie terug
@@ -11187,7 +11187,7 @@ print('%s\t%s\t%s\t%s' % (regel, f, ' '.join(knoppen), ' | '.join(uitleg(k) for 
 PY
 }
 TRADER_KNOP_trend_voorzichtig='{"bot":"trend","soort":"bijstel","veld":"voltarget","waarde":0.15}'
-TRADER_KNOP_trend_normaal='{"bot":"trend","soort":"bijstel","veld":"voltarget","waarde":0.2}'
+TRADER_KNOP_trend_normaal='{"bot":"trend","soort":"bijstel","veld":"voltarget","waarde":0.25}'   # 678/269: normaal = het risicodoel van de eigenaar (25%)
 TRADER_KNOP_grid_voorzichtig='{"bot":"grid","soort":"bijstel","veld":"filter","waarde":"sma200"}'
 TRADER_KNOP_grid_normaal='{"bot":"grid","soort":"bijstel","veld":"filter","waarde":"sma100"}'
 trader_tik() {   # EEN besluit van het brein over de papierhandel (lt_tik roept dit hoogstens elk half uur); 1 = niets te beslissen
