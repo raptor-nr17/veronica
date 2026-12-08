@@ -10999,20 +10999,33 @@ Welke klus moet als volgende gedaan worden? Volg de volgorde, tenzij een klus pa
   printf '%s\t%s\t%s\t%s\t%s\n' "$gekozen" "$(printf '%s\n' "$lijst" | awk -F'\t' -v n="$gekozen" 'tolower($1)==n {print $2; exit}')" "$k" "$over" "$z" >"$REK_MAP/brein-klus"
 }
 lt_oordeel() {   # het brein kijkt de stand na: in-orde, let-op of probleem; de vaste regel leest dezelfde feiten
-  local fe niv verw keus
+  local fe niv verw keus rollen=nee r stuk=""
   fe="$(beheer_feiten 2>/dev/null | head -30)"; niv="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("niveau",""))' "$OVERNAME_MAP/niveau.json" 2>/dev/null)"
+  for r in brein controle verdeler bibliothecaris; do ov_gezond "$r" >/dev/null 2>&1 || stuk="$stuk $r"; done; [ -z "$stuk" ] && rollen=ja
   verw=in-orde; printf '%s\n' "$fe" | grep -qiE 'weg|stil|antwoordt niet|nieuwe telefoon' && verw=probleem
   # 678/147 (30 nov, status 21:21: de vaste regel zei "probleem" om een telefoon die weg is zonder bekend adres, terwijl alle vier rollen
   # antwoordden): een weggevallen telefoon BUITEN de rollen is "let op", geen probleem. Probleem blijft het als een rol niet antwoordt.
   if [ "$verw" = probleem ] && ! printf '%s\n' "$fe" | grep -qiE 'stil|antwoordt niet|nieuwe telefoon' \
-     && ov_gezond brein && ov_gezond controle && ov_gezond verdeler && ov_gezond bibliothecaris; then verw=let-op; fi
+     && [ "$rollen" = ja ]; then verw=let-op; fi
   [ "$verw" = in-orde ] && [ -n "$niv" ] && [ "$niv" != vol ] && verw=let-op
-  keus="$(lt_vraag stand "Kijk de stand van het rek na.
-Niveau van de overname: ${niv:-onbekend}
+  # 678/266 (status 8 dec: "de stand nakijken" 0% eens -- het brein zei steeds in-orde, de regel probleem). Zelfde recept als 678/189 en
+  # 678/261: bij elk feit staat wat de code ervan vindt, en of de vier rollen antwoorden is zelf een feit. De regel zelf is ongewijzigd.
+  local fa; fa="$(ROL="$rollen" STUK="$stuk" NIV="${niv:-onbekend}" python3 -I -c '
+import os, re, sys
+E = os.environ; uit = []
+for r in sys.stdin.read().splitlines():
+    if not r.strip(): continue
+    if re.search(r"(?i)stil|antwoordt niet|nieuwe telefoon", r): uit.append(r + " (probleem)")
+    elif re.search(r"(?i)weg", r): uit.append(r + (" (let op: alle rollen antwoorden nog)" if E["ROL"] == "ja" else " (probleem: een rol antwoordt niet)"))
+    else: uit.append(r + " (in orde)")
+uit.append("de vier rollen: " + ("alle vier antwoorden (in orde)" if E["ROL"] == "ja" else "antwoordt niet:%s (probleem)" % E["STUK"]))
+uit.append("niveau van de overname: %s (%s)" % (E["NIV"], "in orde" if E["NIV"] in ("vol", "onbekend") else "let op: een opvolger of een kleiner model"))
+print("\n".join(uit))' <<<"$fe" 2>/dev/null)"
+  keus="$(lt_vraag stand "Kijk de stand van het rek na. Achter elk feit staat wat de code ervan vindt.
 Feiten:
-${fe:-geen bijzonderheden}
+${fa:-geen bijzonderheden}
 
-in-orde = alles werkt; let-op = het werkt, maar minder (een opvolger of een kleiner model); probleem = een telefoon of het meldkanaal is weg." "in-orde let-op probleem" "$verw")"
+Antwoord met het zwaarste dat achter een feit staat: probleem als er ergens (probleem) staat; anders let-op als er ergens (let op staat; anders in-orde." "in-orde let-op probleem" "$verw")"
   printf '%s\t%s\n' "$verw" "$keus" >"$REK_MAP/brein-oordeel"
 }
 lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, dan de stand (elk half uur), dan de klus (elk uur)
@@ -11340,7 +11353,7 @@ E = os.environ; F = E["F"]
 try: st = json.load(open(F))
 except Exception: st = {}
 d = st.setdefault(E["ID"], {"t": int(time.time()), "q": {}, "bevestigd": None})
-d["q"][E["Q"]] = {"regel": E["R"], "brein": E["K"], "reden": E["Z"][:160], "eens": E["K"] == E["R"]}
+d["q"][E["Q"]] = {"regel": E["R"], "brein": E["K"], "reden": E["Z"][:160], "eens": E["K"] == E["R"], "t": int(time.time())}   # 678/266: wanneer, zodat het verslag de nieuwste rondes apart kan tellen
 json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)'
     logregel "Keuren: verhaal $id vraag $q -- vaste regel $regel, het brein zei $k."
     return 0
@@ -14451,6 +14464,8 @@ try:   # 678/144: de verhalen-keuring: alleen aantallen, nooit een tekst, een na
     for _q in ('1', '5', '8'):   # 678/188: per vraag, alleen aantallen
         _pq = [d['q'][_q] for d in _kl.values() if _q in (d.get('q') or {})]
         if _pq: uit.append('  - vraag %s: %d keer gevraagd, %d keer eens; de vaste regel zei %d keer ja' % (_q, len(_pq), sum(1 for x in _pq if x.get('eens')), sum(1 for x in _pq if x.get('regel') == 'ja')))
+        _pn = [x for x in _pq if int(x.get('t') or 0) >= 1796684400]   # 678/266: sinds 8 december, met het oordeel per punt (678/261) erbij
+        if _pn: uit.append('    - sinds 8 december (met "in orde" of "NIET in orde" per punt): %d keer gevraagd, %d keer eens' % (len(_pn), sum(1 for x in _pn if x.get('eens'))))
 except Exception: pass
 TRADER_STIL = {'btc-onder-200': 'BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)',
                'geen-munt': 'nog geen munt met genoeg dagen geschiedenis', 'filter': 'het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas',
