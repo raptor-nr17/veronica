@@ -1,11 +1,11 @@
 # Stand van het rek
 
-Gemaakt 08-12-2026 03:18 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 08-12-2026 03:27 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
-- verdeler: ja
+- verdeler: nee
 - bibliothecaris: ja
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
@@ -46,11 +46,11 @@ Gemaakt 08-12-2026 03:18 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:23:01 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 02:53:41 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 02:56:42 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:06:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 03:09:11 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:18:22 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 03:21:43 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 08-12 02:15, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -92,7 +92,7 @@ Gemaakt 08-12-2026 03:18 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 03:15
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 03:24
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 08-12 02:37:06 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 08-12 02:37:17 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -106,4 +106,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 03:18:23 Vaste les: lesrij 5 vanzelf (elke nacht).
+- laatste regel in het logboek: 03:21:43 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
