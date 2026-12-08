@@ -620,7 +620,24 @@
   var DAK = [['#b5452e', '#8f3322'], ['#4a4f5a', '#363a43'], ['#c25a36', '#9a4226'], ['#5a6a4a', '#43503a']];
   var MUUR = ['#a0523d', '#8e4734', '#e7e1d3', '#b36b4b'];
   // 678/197: een gevel met stenen, een plint, kozijnen, luiken, dakpannen, een goot, een schoorsteen met rook.
+  // 678/277: een huis dat nog niet gekocht is, is een BOUWKAVEL: kale grond, een laag hek, een paar balken en een bordje met een huisje.
+  // Kun je hem betalen, dan gloeit het bordje (net als een leeg vakje); een tik opent het wolkje met "Bouw huis".
+  function tekenKavel(g, b, t) {
+    var x = b.x, y = b.y, w = b.w, h = b.h, kan = s.munten >= K.huisVolgendePrijs(s);
+    g.fillStyle = '#8a6a44'; g.fillRect(x + 0.08, y + 0.08, w - 0.16, h - 0.16);
+    g.fillStyle = 'rgba(60,40,20,.35)'; for (var i = 0; i < 6; i++) g.fillRect(x + 0.2 + hs(x + i, y, 31) * (w - 0.5), y + 0.2 + hs(x, y + i, 33) * (h - 0.5), 0.14, 0.05);
+    g.fillStyle = '#c9a06a'; g.fillRect(x + 0.35, y + h - 0.55, w * 0.45, 0.09); g.fillRect(x + 0.4, y + h - 0.44, w * 0.4, 0.09);   // balken op een stapel
+    g.strokeStyle = '#e8dcc4'; g.lineWidth = 0.05; g.beginPath(); g.rect(x + 0.05, y + 0.05, w - 0.1, h - 0.1); g.stroke();   // het hek
+    g.fillStyle = '#6b4a2a'; for (var px = 0; px <= 2; px++) for (var py = 0; py <= 1; py++) g.fillRect(x + 0.02 + px * (w - 0.14) / 2, y + 0.02 + py * (h - 0.14) - 0.18, 0.1, 0.28);
+    var bx = x + w / 2, by = y + h * 0.5, gl = kan ? 0.55 + Math.sin(t * 4) * 0.35 : 0;
+    g.fillStyle = '#6b4a2a'; g.fillRect(bx - 0.04, by - 0.9, 0.08, 0.9);
+    if (gl > 0) { g.fillStyle = 'rgba(255,211,77,' + gl * 0.6 + ')'; g.beginPath(); g.arc(bx, by - 1.05, 0.48, 0, 7); g.fill(); }
+    g.fillStyle = '#f4ead2'; g.strokeStyle = '#6b4a2a'; g.lineWidth = 0.05; g.fillRect(bx - 0.34, by - 1.32, 0.68, 0.52); g.strokeRect(bx - 0.34, by - 1.32, 0.68, 0.52);
+    g.fillStyle = kan ? '#c0392b' : '#8a7a66'; g.beginPath(); g.moveTo(bx - 0.2, by - 1.05); g.lineTo(bx, by - 1.24); g.lineTo(bx + 0.2, by - 1.05); g.closePath(); g.fill();   // het huisje op het bordje
+    g.fillRect(bx - 0.14, by - 1.05, 0.28, 0.18);
+  }
   function tekenGebouw(g, b, t, nacht) {
+    if (!K.huisStaat(s, b)) return tekenKavel(g, b, t);
     var x = b.x, y = b.y, w = b.w, h = b.h, wh = 0.6, q, l;
     if (b.soort === 'vuurtoren') return tekenVuurtoren(g, b, t, nacht);
     if (b.soort === 'molen') return tekenMolen(g, b, t);
@@ -2438,6 +2455,11 @@
       else if (wp.beter !== null && wp.soort !== 'keten' && wp.soort !== 'bedrijf') schermTekst(wp.x + 0.5, wp.y - 0.95, '⬆ ' + wp.beter, s.munten >= wp.beter ? '#ffe9a8' : '#e6e6e6');
       });
     });
+    W.gebouwen.forEach(function (b) {   // 678/277: de prijs boven een bouwkavel, als je ernaast staat of erop wijst
+      if (K.huisStaat(s, b) || b.x + b.w < x0 - 1 || b.x > x1 + 1 || b.y < y0 - 1 || b.y > y1 + 1) return;
+      var p = K.huisVolgendePrijs(s);
+      metAlfa(infoTonen('huis-' + b.id, b.x + b.w / 2, b.y + b.h / 2, 1.2, dt), function () { schermTekst(b.x + b.w / 2, b.y + b.h * 0.5 - 1.55, '🏠 ＋ ' + p, s.munten >= p ? '#ffe9a8' : '#e6e6e6'); });
+    });
     ketenLabels(x0, y0, x1, y1);   // 678/209
     bedrijfLabels(x0, y0, x1, y1);   // 678/253
     stavorenLabels(x0, y0, x1, y1);   // 678/256
@@ -2531,7 +2553,7 @@
       lctx.fillStyle = gr; lctx.beginPath(); lctx.arc(px, py, rr, 0, 7); lctx.fill();
     }
     gat(s.speler.x, s.speler.y - 0.4, 4, 0.9);
-    W.gebouwen.forEach(function (b) { if (b.soort !== 'molen' && b.soort !== 'baken') gat(b.x + b.w / 2, b.y + b.h - 0.2, 1.4 + b.w * 0.3, 0.7); });
+    W.gebouwen.forEach(function (b) { if (b.soort !== 'molen' && b.soort !== 'baken' && K.huisStaat(s, b)) gat(b.x + b.w / 2, b.y + b.h - 0.2, 1.4 + b.w * 0.3, 0.7); });
     var toren = K.poi(W, 'vuurtoren'); gat(toren.x - 0.5, toren.y - 2.8, 2.2, 1);
     for (var n = 0; n < s.boten.length; n++) { var kp = K.kotterPositie(W, s, n, s.tijd); gat(kp.x, kp.y - 0.6, 1.2, 0.6); }
     // de lichtbundel van de vuurtoren
@@ -2756,6 +2778,7 @@
     if (k === 'plaats') { G.speel('bouw'); effect('tekst', d.x, d.y - 1.1, { tekst: pop.id === 'handel' ? 'Jouw schip!' : 'Hij werkt!', l: 1.6, max: 1.6 }); }
     else if (k.indexOf('reis-') === 0) { G.speel('plons'); effect('tekst', d.x, d.y - 1.1, { tekst: 'Goede reis!', l: 1.6, max: 1.6 }); }
     else if (k === 'zelf') { zelfBezig = 0.9; zelfKlaar(d.x, d.y - 1.1, r); }   // 678/243
+    else if (k === 'bouw') { G.speel('bouw'); effect('tekst', d.x, d.y - 1.6, { tekst: '🏠 Gebouwd!', l: 1.8, max: 1.8 }); effect('vuurwerk', d.x, d.y - 1, { kleur: '#ffd34d', l: 1.2, max: 1.2 }); }   // 678/277
     else if (k === 'beter') { G.speel('verbeter'); effect('tekst', d.x, d.y - 1.1, { tekst: 'Sneller!', l: 1.4, max: 1.4 }); }
     else if (k === 'haal' || k === 'verkoop' || k === 'lading' || k === 'dag' || k === 'feest') { G.speel('munt'); effect('tekst', d.x, d.y - 1.1, { tekst: '+' + r.munten, l: 1.5, max: 1.5 }); effect('munt', d.x, d.y - 0.5); }
     else G.speel('klik');

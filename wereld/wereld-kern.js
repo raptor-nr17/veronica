@@ -700,7 +700,7 @@
       werk: { drager: 0, verkoper: 0, timmerman: 0, eigen: 0, schipper: 0, dijkwerker: 0, schatzoeker: 0, stuurman: 0, bedrijfsleider: 0, roker: 0, kraam: 0, sluis: 0, fuik: 0, buis: 0 }, markt: 0, rest: 0, gerookt: 0,
       wegBonus: 0, dubbelTot: 0, sage: { stap: 0, vanaf: 0 }, kraam: { toeristen: 0, klok: 0 }, sluis: { wacht: 0, klok: 0, schut: 0 }, helden: { kaart: { schipper: 0, sjouwer: 0, koopvrouw: 0 }, tot: { schipper: 0, sjouwer: 0, koopvrouw: 0 } }, handel: { schip: 0, reis: null, rest: 0 }, dag: { nr: -1, start: {}, klaar: false }, feestGehaald: null, seizoen: { n: 0, start: 0 },
       werkKlok: { dijk: 0, schat: 0 }, leider: { klok: 0, uit: false, laatst: null, n: 0 }, reclame: { n: 0, vanaf: 0 }, ketens: nieuweKetens(), bedrijven: nieuweBedrijven(), havens: nieuweHavens(), auto: { aan: false, klok: 0, n: 0, laatst: null, tot: 0 }, stad: nieuweStad(), zelf: { n: {}, klaar: {} }, tuig: nieuwTuig(), boek: nieuwBoek(), vangst: { wal: 0, eigen: 0, boten: [] },
-      kisten: {}, bressen: {}, bekers: [], opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
+      kisten: {}, bressen: {}, huizen: {}, huurRest: 0, bekers: [], opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
     };
@@ -1543,6 +1543,26 @@
   var TIK_POIS = ['havenmeester', 'afslag', 'werf'];
   var PRODUCT_IK = { vis: '🐟', brood: '🍞', kaas: '🧀' };
   function tijdTekst(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }
+  // ---- 678/277 (eigenaar: "ieder huisje moet gekocht worden, eerst alles kopen en bouwen"). De gewone huizen van het dorp beginnen
+  // als lege BOUWKAVEL. Je koopt ze een voor een; elk volgend huis kost meer (HUIS.groei), en elk gebouwd huis brengt huur op. De
+  // huur volgt uit HOEVEEL huizen er staan (niet uit welke), zodat er niets per huis bewaard hoeft te worden behalve dat het er staat.
+  // Alleen soort 'huis': de afslag, de werf, de havenmeester en de andere plekken met een eigen taak staan er altijd.
+  var HUIS = { basis: 80, groei: 1.32, terugS: 900 };
+  function huisPrijs(n) { return Math.round(HUIS.basis * Math.pow(HUIS.groei, n)); }
+  function huizenGebouwd(s) { return Object.keys(s.huizen || {}).length; }
+  function huisStaat(s, b) { return !b || b.soort !== 'huis' || !!(s.huizen && s.huizen[b.id]); }
+  function huisVolgendePrijs(s) { return huisPrijs(huizenGebouwd(s)); }
+  function huurPerS(s) { var n = huizenGebouwd(s), t = 0; for (var i = 0; i < n; i++) t += huisPrijs(i) / HUIS.terugS; return t; }
+  function koopHuis(w, s, gid) {
+    var b = w.gebouwen[gid]; if (!b || b.soort !== 'huis' || s.huizen[gid]) return false;
+    var p = huisVolgendePrijs(s); if (s.munten < p) return false;
+    s.munten -= p; s.huizen[gid] = 1; return true;
+  }
+  function huisTik(s, dt) {   // de huur loopt als een munt-rest, zoals de keten
+    var h = huurPerS(s); if (!(h > 0)) return;
+    s.huurRest = (s.huurRest || 0) + h * dt * factor(s, true); var g = Math.floor(s.huurRest);
+    if (g > 0) { s.huurRest -= g; s.munten += g; s.tellers.verdiend += g; s.tellers.huur = (s.tellers.huur || 0) + g; }
+  }
   function doelen(w, s) {
     var uit = werkplekken(w, s).map(function (p) { return { id: p.id, soort: 'werkplek', naam: p.naam, x: p.x + 0.5, y: p.y + 0.5 }; });
     w.pois.forEach(function (q) { uit.push({ id: 'poi-' + q.id, soort: 'poi', naam: q.naam, x: q.x + 0.5, y: q.y + 0.5 }); });   // 678/195: elke plek, niet alleen de drie van 193
@@ -1559,6 +1579,7 @@
       uit.push({ id: 'vaart-' + n, soort: 'vaart', boot: n, naam: BOOT[b.soort].naam + ' ' + (n + 1), x: k.x + 0.3, y: k.y - 0.35 * (BOOTMAAT[b.soort] || 1) });
       opvarenden(w, s, n).forEach(function (p) { uit.push({ id: p.id, soort: 'bemanning', boot: n, plek: p.plek, kapitein: p.kapitein, naam: p.naam, x: p.x, y: p.y + 0.25, klein: true }); });
     });
+    w.gebouwen.forEach(function (b) { if (b.soort === 'huis') uit.push({ id: 'huis-' + b.id, soort: 'huis', gebouw: b.id, naam: huisStaat(s, b) ? 'Huis' : 'Bouwkavel', x: b.x + b.w / 2, y: b.y + b.h - 0.4 }); });   // 678/277
     return uit;
   }
   function doel(w, s, id) { var l = doelen(w, s); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
@@ -1651,6 +1672,9 @@
       uit.push({ k: 'klaar', ik: '💬', label: bezigheid(w, s, d.boot, d.kapitein, d.plek), uit: true });
       if (!d.kapitein) uit.push({ k: 'klaar', ik: '🐟', label: visserVangst(s, 'boot', d.boot) + ' · ' + (Math.round(bootPerS(bb) * bootTuigFactor(s) / bemand(bb) * 600) / 10).toString().replace('.', ',') + '/min', uit: true });   // 678/250: wat hij al ving, en hoe snel
       uit.push({ k: 'volg', ik: '👀', label: 'Kijk mee', uit: false });
+    } else if (d.soort === 'huis') {   // 678/277: een bouwkavel koop je; een huis brengt huur op
+      if (!s.huizen[d.gebouw]) { var hp = huisVolgendePrijs(s); uit.push({ k: 'bouw', ik: '🏠', label: 'Bouw huis · ' + hp, uit: s.munten < hp }); krap = krap || s.munten < hp; }
+      else uit.push({ k: 'klaar', ik: '🏠', label: 'Huur · ' + (Math.round(huurPerS(s) / huizenGebouwd(s) * 600) / 10).toString().replace('.', ',') + '/min', uit: true });
     } else if (id === 'poi-werf') {
       uit.push({ k: 'werf', ik: '🔨', label: 'Open de werf', uit: false });
       var sv = seizoenVoortgang(s);   // 678/203
@@ -1669,6 +1693,7 @@
     if (!o || o.uit) return { ok: false };
     if (k === 'plaats') { var dk = doel(w, s, id); return { ok: plaats(w, s, dk && dk.soort === 'klus' ? dk.werk : id) }; }
     if (k === 'beter') return { ok: verbeter(w, s, id) };
+    if (k === 'bouw') { var dh = doel(w, s, id); return { ok: !!dh && koopHuis(w, s, dh.gebouw) }; }   // 678/277
     if (k === 'zelf') return zelfWerk(w, s, id);   // 678/243
     if (k === 'haal') { var m = haalKas(w, s); return { ok: m > 0, munten: m }; }
     if (k === 'leider') { if (!s.werk.bedrijfsleider) return { ok: false }; s.leider.uit = !s.leider.uit; return { ok: true }; }   // 678/241
@@ -1946,7 +1971,7 @@
     s.tijd += dt;
     bekersNa(s);
     for (var i = 0; i < w.plekken.length; i++) if (s.voorraad[i] < PLEK_MAX) s.voorraad[i] = Math.min(PLEK_MAX, s.voorraad[i] + dt / PLEK_HERSTEL_S);
-    var mv = s.munten; keten(w, s, dt, factor(s, true)); managers(w, s, dt); autoTik(w, s, dt); handelTijd(s, dt); if (s.munten !== mv) controleer(w, s);
+    var mv = s.munten; keten(w, s, dt, factor(s, true)); huisTik(s, dt); managers(w, s, dt); autoTik(w, s, dt); handelTijd(s, dt); if (s.munten !== mv) controleer(w, s);
     if (s.stormTot === null && s.volgendeStorm !== null && s.tijd >= s.volgendeStorm) {
       s.stormTot = s.tijd + STORM_DUUR; s.volgendeStorm = null; meld(s, 'Er steekt een storm op!', 'storm');
     } else if (s.stormTot !== null && s.tijd >= s.stormTot) {
@@ -2033,7 +2058,7 @@
   }
   function bewaarbaar(w, s) {
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
-      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen, bekers: s.bekers,
+      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen, huizen: s.huizen, huurRest: s.huurRest, bekers: s.bekers,
       gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, bedrijven: s.bedrijven, havens: s.havens, auto: { aan: s.auto.aan, n: s.auto.n, tot: s.auto.tot || 0 }, stad: s.stad, zelf: s.zelf.n, tuig: s.tuig, boek: s.boek, vangst: s.vangst,
       opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
@@ -2103,6 +2128,8 @@
       st.bestKlok = getal(k.bestKlok, 0, s.tijd + 1e4, 0); st.nr = Math.floor(getal(k.nr, 0, 1e9, 0));
       ['op', 'laat', 'dozen'].forEach(function (x) { st[x] = Math.floor(getal(k[x], 0, 1e12, 0)); });
     });
+    if (o.huizen && typeof o.huizen === 'object') w.gebouwen.forEach(function (b) { if (b.soort === 'huis' && o.huizen[b.id] === 1) s.huizen[b.id] = 1; });   // 678/277: alleen echte kavels
+    s.huurRest = getal(o.huurRest, 0, 1, 0);
     if (o.stad && typeof o.stad === 'object') {
       s.stad.inwoners = getal(o.stad.inwoners, STAD.start, STAD.max, STAD.start); s.stad.tevreden = getal(o.stad.tevreden, 0, 1, 0);
       s.stad.niveau = 0; while (STAD.niveaus[s.stad.niveau + 1] && s.stad.inwoners >= STAD.niveaus[s.stad.niveau + 1].vanaf) s.stad.niveau++;
@@ -2155,6 +2182,7 @@
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
     WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten, BEKERS: BEKERS, bekers: bekers, bekersNa: bekersNa,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, BEDRIJVEN: BEDRIJVEN, BEHOEFTEN: BEHOEFTEN, behoefteStand: behoefteStand, bedrijfPerS: bedrijfPerS, bedrijfStand: bedrijfStand, bedrijfOpen: bedrijfOpen, loopPad: loopPad, BEDRIJF_VIS: BEDRIJF_VIS, AUTO: AUTO, HAVENS: HAVENS, HAVEN: HAVEN, havenStand: havenStand, havenPrijs: havenPrijs, schipPrijs: schipPrijs, meesterPrijs: meesterPrijs, sterPrijs: sterPrijs, sterFactor: sterFactor, havensPerS: havensPerS, havenPerS: havenPerS, koopHaven: koopHaven, koopSchip: koopSchip, koopMeester: koopMeester, koopSter: koopSter, volgendeHaven: volgendeHaven, autoKeuze: autoKeuze, autoZet: autoZet, autoFilm: autoFilm, autoRest: autoRest, autoTik: autoTik, leiderKeuze: leiderKeuze, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
+    HUIS: HUIS, huisPrijs: huisPrijs, huisStaat: huisStaat, huizenGebouwd: huizenGebouwd, huisVolgendePrijs: huisVolgendePrijs, huurPerS: huurPerS, koopHuis: koopHuis,   // 678/277
     doelen: doelen, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
     DUBBEL_S: DUBBEL_S, SAGE: SAGE, RING_BONUS: RING_BONUS, wegVerdubbel: wegVerdubbel, dubbelKan: dubbelKan, dubbelOver: dubbelOver, dubbelStart: dubbelStart,
     sage: sage, sageKlaar: sageKlaar, ringvisNa: ringvisNa, factor: factor,
