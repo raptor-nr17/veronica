@@ -14484,6 +14484,7 @@ for r, rn in (('brein', 'brein'), ('controle', 'controle'), ('verdeler', 'verdel
         except Exception: tt = '?'
         uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
+VRAAG_SINDS = {'stand': 1796688994, 'por': 1796703317}   # 678/275: wanneer de vraag van die taak het laatst veranderde (678/266, 678/267)
 NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)'}
 try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
@@ -14501,7 +14502,12 @@ try:
         uit.append('- %s: laatste %d keer %d%% beantwoord, %d%% eens met de vaste regel -- %s' % (NAMEN[tk], len(L), 100 * nb // max(1, len(L)), 100 * ne // max(1, len(L)), 'OVERGEDRAGEN, de keuze van het brein geldt' if v.get('over') else 'nog niet overgedragen, de vaste regel geldt'))
         # 678/188: wat het brein de laatste keren koos tegenover de regel (alleen woorden uit de vaste keuzelijst), zodat een verschil te lezen is
         _lk = [x for x in L if not x.get('e')][-3:]
-        if _lk and tk != 'keur': uit.append('  - laatste verschillen: ' + '; '.join('brein %s, regel %s' % (re.sub(r'[^a-z0-9-]', '', str(x.get('brein')))[:20], re.sub(r'[^a-z0-9-]', '', str(x.get('regel')))[:20]) for x in _lk))
+        if _lk and tk != 'keur': uit.append('  - laatste verschillen: ' + '; '.join('%sbrein %s, regel %s' % ((time.strftime('%d-%m %H:%M ', time.localtime(int(x['t']))) if isinstance(x.get('t'), int) and x['t'] > 0 else ''), re.sub(r'[^a-z0-9-]', '', str(x.get('brein')))[:20], re.sub(r'[^a-z0-9-]', '', str(x.get('regel')))[:20]) for x in _lk))
+        # 678/275: sinds de vraag het laatst is aangepast apart geteld; het totaal over twintig keer loopt een halve dag achter op een fix
+        _sv = VRAAG_SINDS.get(tk)
+        if _sv:
+            _ls = [x for x in L if int(x.get('t') or 0) >= _sv]
+            uit.append('  - sinds de vraag aangepast werd (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(_sv)), ('%d keer, %d%% beantwoord, %d%% eens' % (len(_ls), 100 * sum(1 for x in _ls if x.get('b')) // len(_ls), 100 * sum(1 for x in _ls if x.get('e')) // len(_ls))) if _ls else 'nog niet gevraagd'))
 except Exception: uit.append('- nog niet gemeten')
 try:   # 678/147: de bibliotheek: alleen aantallen, nooit een onderwerp, zin of adres (deze tak is openbaar)
     _bv = json.load(open(os.path.join(REK, 'bieb-voorstellen.json'))) if os.path.exists(os.path.join(REK, 'bieb-voorstellen.json')) else {}
