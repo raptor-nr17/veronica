@@ -189,19 +189,58 @@
     try { if (ctx.state === 'suspended' && !ctx.startRendering) ctx.resume(); g.doe(); } catch (e) { /* geen geluid is geen fout */ }
   }
 
-  // De zee op de achtergrond: zachte, golvende ruis. Alleen tijdens het spelen.
+  // De zee op de achtergrond. 678/280 (eigenaar: "veel te monotoon, ik word er gek van"): het was EEN ruis met twee vaste golfjes,
+  // dus elke tien seconden precies hetzelfde. Nu drie lagen: een heel zachte, diepe ondergrond; losse GOLVEN die op wisselende
+  // momenten aanrollen (soms klein, soms een flinke, links of rechts, met een breker en uitlopend schuim); en af en toe het kabbelen
+  // van water tegen de kade. De volgorde komt uit een vast rijtje getallen (geen Math.random), maar herhaalt pas na lange tijd.
+  var zeeZaad = 7;
+  function zeeGetal() { zeeZaad = (zeeZaad * 1103515245 + 12345) & 0x7fffffff; return zeeZaad / 0x7fffffff; }
+  function zeeGolf(groot) {
+    var t0 = ctx.currentTime + 0.05, kracht = groot ? 0.75 + zeeGetal() * 0.25 : 0.25 + zeeGetal() * 0.45;
+    var aan2 = 1.2 + zeeGetal() * 1.8, uitloop = 2.5 + zeeGetal() * 3.5 * kracht, kant = (zeeGetal() * 2 - 1) * 0.7;
+    var pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pan) { pan.pan.setValueAtTime(kant, t0); pan.pan.linearRampToValueAtTime(kant * 0.4, t0 + aan2 + uitloop); }
+    var eind = pan || ctx.createGain();
+    // het aanrollen en breken: ruis waarvan het filter omhoog gaat tot de breker, en dan langzaam weer zakt
+    var b = ctx.createBufferSource(); b.buffer = bruin(); b.loop = true;
+    var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.7;
+    f.frequency.setValueAtTime(220, t0); f.frequency.exponentialRampToValueAtTime(700 + kracht * 1100, t0 + aan2); f.frequency.exponentialRampToValueAtTime(260, t0 + aan2 + uitloop);
+    var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05 + kracht * 0.09, t0 + aan2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + aan2 + uitloop);
+    b.connect(f); f.connect(g); g.connect(eind);
+    // het schuim: hogere, zachte ruis die net na de breker komt en sissend wegloopt
+    var s2 = ctx.createBufferSource(); s2.buffer = ruis(); s2.loop = true;
+    var f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 0.6; f2.frequency.setValueAtTime(2600, t0 + aan2); f2.frequency.exponentialRampToValueAtTime(900, t0 + aan2 + uitloop);
+    var g2 = ctx.createGain(); g2.gain.setValueAtTime(0.0001, t0); g2.gain.setValueAtTime(0.0001, t0 + aan2 * 0.85);
+    g2.gain.exponentialRampToValueAtTime(0.006 + kracht * 0.022, t0 + aan2 + 0.25); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + aan2 + uitloop * 0.9);
+    s2.connect(f2); f2.connect(g2); g2.connect(eind);
+    if (pan) uit(pan, 0.3); else uit(eind, 0.3);
+    var stop = t0 + aan2 + uitloop + 0.1; b.start(t0, zeeGetal() * 3); b.stop(stop); s2.start(t0, zeeGetal()); s2.stop(stop);
+    return aan2 + uitloop;
+  }
+  function zeeKabbel() {   // water dat tegen de kade klotst: een paar korte, lage klotsjes
+    var n = 2 + Math.floor(zeeGetal() * 3);
+    for (var i = 0; i < n; i++) geruis(0.12 + zeeGetal() * 0.1, 500 + zeeGetal() * 400, 0.025 + zeeGetal() * 0.02, 'lowpass', 180, i * (0.18 + zeeGetal() * 0.2), 0.25);
+  }
+  function zeeVolgende() {
+    if (!zee) return;
+    var r = zeeGetal(), wacht;
+    if (r < 0.15) { zeeKabbel(); wacht = 1.5 + zeeGetal() * 3; }
+    else { var duur = zeeGolf(r > 0.82); wacht = duur * (0.35 + zeeGetal() * 0.6) + (zeeGetal() < 0.2 ? 3 + zeeGetal() * 5 : 0); }   // soms overlappen ze, soms is het even stil
+    zee.tik = setTimeout(zeeVolgende, wacht * 1000);
+  }
   function zeeAan(ja) {
     if (!maak()) return;
     if (ja && !zee && aan) {
-      // 678/252: bruine ruis (rond, niet sissend) met twee golven die elkaar niet bijhouden: zo rolt het water aan.
       var b = ctx.createBufferSource(); b.buffer = bruin(); b.loop = true;
-      var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 650;
-      var g = ctx.createGain(); g.gain.value = 0.07;
-      var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 0.045; lfo.connect(lg); lg.connect(g.gain);
-      var lfo2 = ctx.createOscillator(), lg2 = ctx.createGain(); lfo2.frequency.value = 0.07; lg2.gain.value = 250; lfo2.connect(lg2); lg2.connect(f.frequency);
-      b.connect(f); f.connect(g); uit(g, 0.25); b.start(); lfo.start(); lfo2.start();
-      zee = { b: b, lfo: lfo, lfo2: lfo2 };
+      var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 320;
+      var g = ctx.createGain(); g.gain.value = 0.035;   // de ondergrond: zacht en diep, de golven doen het werk
+      var lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.043; lg.gain.value = 0.015; lfo.connect(lg); lg.connect(g.gain);
+      var lfo2 = ctx.createOscillator(), lg2 = ctx.createGain(); lfo2.frequency.value = 0.029; lg2.gain.value = 90; lfo2.connect(lg2); lg2.connect(f.frequency);
+      b.connect(f); f.connect(g); uit(g, 0.2); b.start(); lfo.start(); lfo2.start();
+      zee = { b: b, lfo: lfo, lfo2: lfo2, tik: null };
+      zee.tik = setTimeout(zeeVolgende, 400);
     } else if (!ja && zee) {
+      clearTimeout(zee.tik);
       try { zee.b.stop(); zee.lfo.stop(); zee.lfo2.stop(); } catch (e) { /* al gestopt */ }
       zee = null;
     }
