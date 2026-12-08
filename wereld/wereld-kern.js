@@ -914,7 +914,10 @@
   function bedrijfDef(id) { for (var i = 0; i < BEDRIJVEN.length; i++) if (BEDRIJVEN[i].id === id) return BEDRIJVEN[i]; return null; }
   function nieuwBedrijf(b) { var n = b.rollen.length; return { n: new Array(n).fill(0), stuks: new Array(n).fill(0), vis: 0 }; }
   function nieuweBedrijven() { var o = {}; BEDRIJVEN.forEach(function (b) { o[b.id] = nieuwBedrijf(b); }); return o; }
-  function rolPrijzen(r) { return KETEN_PRIJS.map(function (f) { return Math.round(r.prijs * f); }); }
+  // 678/284: een bedrijfsrol wordt per niveau ongeveer 3,5 keer duurder (was ~2,6) terwijl hij 2 keer zoveel oplevert: de
+  // terugverdientijd groeit dan ~1,75 per niveau in plaats van 1,2. Het eerste niveau kost hetzelfde, dus openen gaat even snel.
+  var ROL_PRIJS = [1.2, 4.2, 14.7, 51, 180, 630];
+  function rolPrijzen(r) { return ROL_PRIJS.map(function (f) { return Math.round(r.prijs * f); }); }
   function rolPerS(r, n) { return n && r.waarde ? KETEN_PERS[n - 1] * r.waarde : 0; }   // munten per seconde, zonder tekort en zonder factor
   function behoefteStand(s) {   // per behoefte: hoeveel er nodig is, hoeveel gedekt, en wat dat betekent (f = 1 is genoeg)
     var o = {}; Object.keys(BEHOEFTEN).forEach(function (k) { o[k] = { druk: 0, kan: BEHOEFTE_VRIJ, f: 1, tekort: false }; });
@@ -1382,8 +1385,10 @@
     var p = werkplek(w, s, id), m = 0, geld = 0, f = factor(s, true), dichtVoor = KETENS.filter(function (d) { return !d.open(s); });
     if (p.soort === 'roker') { m = pakVis(s, ZELF.n); s.gerookt += m; }
     else if (p.soort === 'kraam') { m = pakVis(s, Math.min(ZELF.n, Math.floor(s.kraam.toeristen))); s.kraam.toeristen -= m; geld = m * WERK.kraam.waarde; }
-    else if (GEBIEDEN.indexOf(p.soort) >= 0) { m = 1; geld = WERK[p.soort].perS[0] * ZELF.gebiedS * WERK[p.soort].waarde; }
-    else if (p.soort === 'bedrijf') { m = 1; geld = rolPerS(bedrijfDef(p.bedrijf).rollen[p.rol], 1) * ZELF.gebiedS; }
+    // 678/284: zelf doen op een gebied of bedrijf levert na de eerste keer de helft op (eerst 25 s inkomen, daarna 12). Het
+    // opent nog steeds de volgende stap, maar het is geen geldmachine meer die het vissen aan het begin overschaduwt.
+    else if (GEBIEDEN.indexOf(p.soort) >= 0) { m = 1; geld = WERK[p.soort].perS[0] * ZELF.gebiedS * WERK[p.soort].waarde * Math.pow(0.5, Math.min(1, zelfGedaan(s, id))); }
+    else if (p.soort === 'bedrijf') { m = 1; geld = rolPerS(bedrijfDef(p.bedrijf).rollen[p.rol], 1) * ZELF.gebiedS * Math.pow(0.5, Math.min(1, zelfGedaan(s, id))); }
     else if (p.soort === 'keten') {
       var d = ketenDef(p.keten), st = s.ketens[p.keten];
       if (p.wagen) {   // breng zelf wat er het verst klaar is, naar de stad: aan de deur verkocht, en de stad krijgt zijn voorraad
@@ -1454,7 +1459,7 @@
     s.feestGehaald = f.week; s.munten += f.prijs; s.tellers.verdiend += f.prijs; meld(s, f.naam + ': +' + f.prijs, 'opdracht'); controleer(w, s); return f.prijs;
   }
   // ---- 678/203: een nieuw seizoen. Verkoop alles en begin opnieuw; daarna verdient alles meer. Kisten, verhaal en arbeiders blijven. ----
-  var SEIZOEN = { nodig: 25000, groei: 4, bonus: 0.5 };
+  var SEIZOEN = { nodig: 1000000, groei: 4, bonus: 0.5 };   // 678/284: pas als het dorp grotendeels af is (was 25.000)
   function seizoenNodig(s) { return SEIZOEN.nodig * Math.pow(SEIZOEN.groei, s.seizoen.n); }
   function seizoenVoortgang(s) { return Math.max(0, Math.min(1, (s.tellers.verdiend - s.seizoen.start) / seizoenNodig(s))); }
   function seizoenKan(s) { return seizoenVoortgang(s) >= 1; }
@@ -1575,8 +1580,11 @@
   function bouwPrijs(w, s, soort, z) { var d = BOUW[soort]; return Math.round(d.basis * Math.pow(d.groei, soort === 'kantoor' ? Math.max(0, z) : bouwAantal(s, soort))); }
   function huurVan(s, i) {   // de huur van het i-de gebouw: een huis verdient zijn prijs terug in een kwartier (vast uit de volgorde)
     var b = s.bouw[i]; if (!b || b.soort !== 'huis') return 0; var n = 0; for (var k = 0; k < i; k++) if (s.bouw[k].soort === 'huis') n++;
-    return Math.round(BOUW.huis.basis * Math.pow(BOUW.huis.groei, n)) / 900;
+    // 678/284 (onderzoek geldtempo): het eerste huis verdient zich in een kwartier terug, elk volgend huis 10% trager. Zo blijft
+    // bouwen lonen, maar wordt het geen motor die elk uur 55 keer groeit.
+    return Math.round(BOUW.huis.basis * Math.pow(BOUW.huis.groei, n)) / (900 * Math.pow(HUUR_TRAGER, n));
   }
+  var HUUR_TRAGER = 1.1;
   function huurPerS(s) { var t = 0; for (var i = 0; i < s.bouw.length; i++) t += huurVan(s, i); return t; }
   function pakhuisFactor(s) { return 1 + 0.25 * bouwAantal(s, 'pakhuis'); }
   function winkelFactor(s) { return 1 + 0.05 * bouwAantal(s, 'winkel'); }

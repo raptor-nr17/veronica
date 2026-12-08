@@ -149,6 +149,13 @@ export function maakModellen(THREE, scene) {
     if (m > 0.8) { var hut = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.4 * m, 0.32 * m, 0.34 * m), mat('#ece6d8'))); hut.position.set(-0.15 * m, 0.4 * m, 0); g.add(hut);
       var hd = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.46 * m, 0.05, 0.4 * m), mat('#c8322b'))); hd.position.set(-0.15 * m, 0.58 * m, 0); g.add(hd); }
     var mast = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.2 * m, 5), mat('#3b2a1a'))); mast.position.set(0.2 * m, 0.8 * m, 0); g.add(mast);
+    // 678/282: een witte boordrand, ramen in het stuurhuis, oranje stootwillen en een rood vlaggetje: zo leest hij als vissersboot
+    var rand = new THREE.Mesh(new THREE.ExtrudeGeometry(vorm, { depth: 0.04, bevelEnabled: false }), mat('#f4f1ea')); rand.rotation.x = -Math.PI / 2; rand.position.y = 0.2 * m; rand.scale.set(1.01, 1.04, 1); g.add(rand);
+    if (m > 0.8) { [-1, 1].forEach(function (k) { var r = new THREE.Mesh(new THREE.BoxGeometry(0.26 * m, 0.1 * m, 0.01), mat('#7fc4e0')); r.position.set(-0.15 * m, 0.45 * m, k * 0.172 * m); g.add(r); });
+      var vr = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1 * m, 0.24 * m), mat('#7fc4e0')); vr.position.set(0.052 * m, 0.45 * m, 0); g.add(vr); }
+    [-0.25, 0.15].forEach(function (x) { [-1, 1].forEach(function (k) { var w = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(0.05 * m, 0.05 * m, 0.12 * m, 8), mat('#f08a2a'))); w.position.set(x * m, 0.1 * m, k * (Bw / 2 + 0.03)); g.add(w); }); });
+    var vl = new THREE.Mesh(new THREE.PlaneGeometry(0.24 * m, 0.14 * m), new THREE.MeshLambertMaterial({ color: 0xc8322b, side: THREE.DoubleSide })); vl.position.set(0.32 * m, 1.33 * m, 0); g.add(vl);
+    var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe9a8 })); lamp.position.set(0.2 * m, 1.42 * m, 0); g.add(lamp);
     var o = new THREE.Group(); o.add(g); o.userData.romp = g; return o;
   }
   // ---- een poppetje in vrolijke spelstijl: groot rond hoofd, korte romp in de kleur van zijn jas, zuidwester, laarzen ----
