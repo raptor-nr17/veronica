@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 08-12-2026 09:37 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 08-12-2026 09:46 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 08-12-2026 09:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 08-12 02:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.5 tok/s (1495 tokens) | schrijven 4.69 tok/s (middelste van 3, spreiding 0.16) | eerste woord 85.6 s, met cache 0.3 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.16; klok grote kern 
 - 08-12 09:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.9 tok/s (1495 tokens) | schrijven 4.81 tok/s (middelste van 3, spreiding 0.06) | eerste woord 83.7 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 17.75; klok grote kern 
-- opwarmen: 08-12 09:27 | 10 tokens gelezen in 0.6 s
-- opwarmen: 08-12 09:33 | 1 tokens gelezen in 0.2 s
+- opwarmen: 08-12 09:40 | 10 tokens gelezen in 0.6 s
+- opwarmen: 08-12 09:46 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -89,10 +89,9 @@ Gemaakt 08-12-2026 09:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 54.8, een range vraagt onder 20)
 - stand volgens het brein: geen-antwoord -- TimeoutError (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is
-- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 09:33
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 09:43
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 08-12 08:40:28 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 08-12 08:40:36 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -105,5 +104,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 09:36:28 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- de zelfstandigheidsproef
+- laatste regel in het logboek: 09:40:12 Het brein zei nee, maar de reden staat er al 62 minuten: het vangnet een telefoont toch.
