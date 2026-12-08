@@ -2349,6 +2349,23 @@
       if (Math.sin(klok * 0.9) > 0.995) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, 0, cv.width, cv.height); }
     }
     if (K.warmIs(s) && K.KETENS.some(function (d) { return s.ketens[d.id].n[0] > 0; })) { ctx.fillStyle = 'rgba(255,190,80,.08)'; ctx.fillRect(0, 0, cv.width, cv.height); }   // 678/209: een warme dag
+    if (st <= 0 && K.regenIs(s)) {   // 678/268: zachte regen -- dun en rustig, veel lichter dan een storm
+      ctx.fillStyle = 'rgba(90,110,140,.10)'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.strokeStyle = 'rgba(210,225,245,.35)'; ctx.lineWidth = 1 * dpr; ctx.beginPath();
+      for (var rr = 0; rr < 60; rr++) {
+        var rgx = ((rr * 131.7 + klok * 260) % (VW + 60)) - 30, rgy = ((rr * 197.3 + klok * 520 + rr * rr) % (VH + 40)) - 20;
+        ctx.moveTo(rgx * dpr, rgy * dpr); ctx.lineTo((rgx - 2) * dpr, (rgy + 10) * dpr);
+      }
+      ctx.stroke();
+    }
+    if (st <= 0 && K.windIs(s)) {   // 678/268: wind uit zee -- een paar witte strepen die over het beeld waaien
+      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath();
+      for (var wi = 0; wi < 14; wi++) {
+        var wx = ((wi * 173.1 + klok * 180) % (VW + 200)) - 100, wy = (wi * 61.7) % VH, wl = 40 + (wi * 13) % 50;
+        ctx.moveTo(wx * dpr, wy * dpr); ctx.quadraticCurveTo((wx + wl / 2) * dpr, (wy - 6) * dpr, (wx + wl) * dpr, wy * dpr);
+      }
+      ctx.stroke();
+    }
     var gd = gouden(); if (gd > 0.02 && st < 0.3) { ctx.fillStyle = 'rgba(255,150,60,' + (gd * 0.14) + ')'; ctx.fillRect(0, 0, cv.width, cv.height); }   // 678/245: het gouden uur
     if (nacht > 0.02) tekenLicht(nacht);
     if (doel && !(doel.x > x0 && doel.x < x1 && doel.y > y0 && doel.y < y1)) tekenPijl(doel);
@@ -2861,7 +2878,8 @@
     K.KETENS.forEach(function (d) { var b = s.ketens[d.id].best; if (b && (!beste || b.tot < beste.b.tot)) beste = { b: b, d: d }; });
     ketenHaast = !!(beste && beste.b.tot - s.tijd < HAAST_S);
     if (beste) uit.push(K.KLANTEN.filter(function (k) { return k.id === beste.b.klant; })[0].ik + ' ' + (beste.b.n - beste.b.geleverd) + beste.d.ik + ' ' + K.tijdTekst(beste.b.tot - s.tijd));
-    if (K.KETENS.some(function (d) { return s.ketens[d.id].n[0] > 0; })) { var sd = K.stadStand(s); uit.push('🏘 ' + sd.inwoners); if (K.warmIs(s)) uit.push('☀'); if (K.marktdagIs(s)) uit.push('🎪'); }
+    if (K.KETENS.some(function (d) { return s.ketens[d.id].n[0] > 0; })) { var sd = K.stadStand(s); uit.push('🏘 ' + sd.inwoners); if (K.warmIs(s)) uit.push('☀'); if (K.regenIs(s)) uit.push('🌧'); if (K.marktdagIs(s)) uit.push('🎪'); }
+    if (s.boten.length && K.windIs(s)) uit.push('💨');   // 678/268
     return uit.join(' · ');
   }
   function werkHudBij() {
