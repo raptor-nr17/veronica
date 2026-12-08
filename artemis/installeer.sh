@@ -10607,6 +10607,10 @@ brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER
   printf '%s
 ' "$nu" >"$REK_MAP/beheer.t"
   BEHEER_BEGIN="$nu"   # 678/189: de ronde heeft een eigen tijdsbudget (BEHEER_MAX_S) binnen de 600 s van de console
+  # 678/267 (status 8 dec: de stand van de bots 2,5 uur oud en geen verhuizing). trader_plek_tik stond in lt_tik, ACHTER de grens van 170 s
+  # en achter elke vroege terugkeer van brein_beheer_tik (les, brein.lock); antwoordde het brein niet op tijd, dan was de ronde op en werd de
+  # plek nooit nagekeken. Het is gewone code (adb, geen brein): daarom VOOR de vraag aan het brein, elke ronde.
+  trader_plek_tik >/dev/null 2>&1 || true
   brein_beheer_tik
   rm -rf "${REK_MAP:?}/beheer.lock"
 }
@@ -10942,13 +10946,13 @@ lt_porbesluit() {   # het brein beslist of Claude gepord wordt; vaste regel = ja
   local nu oud red keus k z over vang; nu="$(date +%s)"; oud="$(head -1 "$POR_VOORSTEL_F" | cut -d' ' -f1 | tr -cd '0-9')"
   red="$(cut -d' ' -f2- "$POR_VOORSTEL_F" | head -5)"
   keus="$(lt_vraag por "Claude Code is een programmeur op afstand. Elke keer dat hij gepord wordt kost dat geld. Por hem alleen als het rek iets heeft dat de herstelknoppen van het rek zelf niet oplossen, of als de eigenaar iets moet weten.
-Wat de code vond:
-$red
+Wat de code vond (de code heeft elke reden al nagekeken):
+$(printf '%s\n' "$red" | sed '/^$/d; s/$/ (de herstelknoppen van het rek lossen dit NIET op: Claude porren)/')
 
 Feiten van het rek nu:
 $(beheer_feiten 2>/dev/null | head -8)
 
-Moet Claude nu gepord worden?" "ja nee" ja)"   # 678/146: 8 feitenregels (was 25) -- een kortere vraag komt binnen de tijd (30 nov 19:17: 11% beantwoord)
+Moet Claude nu gepord worden? Volg wat de code achter elke reden zette." "ja nee" ja)"   # 678/146: 8 feitenregels (was 25) -- een kortere vraag komt binnen de tijd (30 nov 19:17: 11% beantwoord)
   k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
   vang="$POR_VANGNET_S"; [ "$over" = ja ] && vang=$((POR_VANGNET_S * 4))
   if [ "$k" = ja ]; then logregel "Het brein besloot Claude te porren: ${z:-geen reden gegeven}."
@@ -11032,7 +11036,6 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   [ "${LT_UIT:-}" = 1 ] && return 0
   # 678/189: een vraag aan het brein duurt tot 150 s; past die niet meer in de ronde, dan deze ronde geen taak (de volgende wel)
   [ -n "${BEHEER_BEGIN:-}" ] && [ $(( ${BEHEER_MAX_S:-540} - ($(date +%s) - BEHEER_BEGIN) )) -lt 170 ] && return 0
-  trader_plek_tik >/dev/null 2>&1 || true   # 678/142: de plek van de papierhandel (adb; ook als het brein weg is)
   lt_porbesluit && return 0
   lt_moet trader 1800 && trader_tik && return 0   # 678/142: alleen een ronde kwijt als er echt iets te beslissen was
   lt_moet keur 900 && keur_tik && return 0   # 678/144: een vraag over een verhaal van de audioreisgids, als er een wacht
