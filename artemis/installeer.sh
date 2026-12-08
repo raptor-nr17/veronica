@@ -570,6 +570,7 @@ LOPEND = {'jarvis-waak', 'meet-hervat', 'start', 'bijwerken', 'rek-op', 'kabel-k
 # 678 (15 nov): wat de rekdokter van Veronica hier mag vragen (/rekdok, met de rij-code). Elke handeling is een bestaande opdracht die de F8
 # overslaat en alleen het JARVIS-pakket aanraakt; jarvis-terugval alleen op de proeftelefoon (zet de bewaarde vrijgegeven JARVIS terug).
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
+TOEGESTAAN.update({'proef3d'}); LOPEND.update({'proef3d'})   # 678/273: de 3D-proef op de rektelefoons (een paar minuten: op de achtergrond)
 TOEGESTAAN.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'}); LOPEND.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'})   # 678 (20 nov): de rij-code van Veronica op de telefoons (duurt tot twee minuten: op de achtergrond)
 REKDOK_LOPEND = {}
 # 678 (15 nov): het brein -- de llama-server op de brein-telefoon, bereikbaar via een adb-doorsturing op deze computer (BREIN_POORT_LOK).
@@ -949,6 +950,34 @@ def brein_sleutel():
     return k
 try: brein_sleutel()   # 678 (17 nov): de brein-sleutel bestaat altijd (de les gebruikt hem voor het echte pad)
 except Exception: pass
+PROEF3D = {'proef3d.html': 'text/html; charset=utf-8', 'wereld-kern.js': 'text/javascript; charset=utf-8', 'vendor/three.min.js': 'text/javascript; charset=utf-8'}
+def proef3d_bestand(naam):   # 678/273: van de eigen site (wereld/), een dag bewaard
+    m = os.path.join(REK, 'proef3d'); f = os.path.join(m, naam.replace('/', '_'))
+    try:
+        if time.time() - os.path.getmtime(f) < 86400: return open(f, 'rb').read()
+    except Exception: pass
+    v = veronica_adres()
+    if not v: return None
+    try:
+        b = urllib.request.urlopen(urllib.request.Request(v + 'wereld/' + naam, headers={'User-Agent': 'artemis'}), timeout=30).read(4000000)
+        os.makedirs(m, exist_ok=True); open(f + '.t', 'wb').write(b); os.replace(f + '.t', f); return b
+    except Exception:
+        try: return open(f, 'rb').read()
+        except Exception: return None
+def proef3d_bewaar(d):   # alleen de vaste velden; per label (de rol), nooit een serienummer
+    if not isinstance(d, dict) or not re.fullmatch(r'[a-z0-9-]{1,20}', str(d.get('tel', ''))): raise ValueError('label')
+    g = lambda x, lo, hi: x if isinstance(x, (int, float)) and not isinstance(x, bool) and lo <= x <= hi else None
+    tk = lambda x, n: re.sub(r'[^A-Za-z0-9 .,()_/+-]', '', str(x))[:n] if x is not None else None
+    st = [{'dpr': g(a.get('dpr'), 0, 4), 'fps': g(a.get('fps'), 0, 500), 'p50': g(a.get('p50'), 0, 10000), 'p90': g(a.get('p90'), 0, 10000),
+           'calls': g(a.get('calls'), 0, 100000), 'tris': g(a.get('tris'), 0, 1e8), 'beelden': g(a.get('beelden'), 0, 100000)} for a in (d.get('stappen') or [])[:4] if isinstance(a, dict)]
+    x = {'webgl2': d.get('webgl2') is True, 'chip': tk(d.get('chip'), 80), 'leverancier': tk(d.get('leverancier'), 40), 'software': d.get('software') is True,
+         'dpr': g(d.get('dpr'), 0, 6), 'geheugen': g(d.get('geheugen'), 0, 64), 'kernen': g(d.get('kernen'), 0, 64), 'stappen': st, 'kwijt': g(d.get('kwijt'), 0, 100),
+         'fout': tk(d.get('fout'), 120), 'klaar': d.get('klaar') is True, 't': int(time.time())}
+    f = os.path.join(REK, 'proef3d-uitslag.json')
+    try: alle = json.load(open(f))
+    except Exception: alle = {}
+    alle[d['tel']] = x
+    open(f + '.t', 'w').write(json.dumps(alle)); os.replace(f + '.t', f)
 def veronica_adres():
     # het adres van Veronica = de bron waar ARTEMIS vandaan komt (ARTEMIS_BRON bij de installatie); alleen https
     try:
@@ -2096,7 +2125,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-koppel>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-koppel>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -2469,6 +2498,16 @@ class H(BaseHTTPRequestHandler):
                 self._schrijf(200, 'Ik weet het adres van Veronica niet (de installatie gaf geen bron). Open Veronica zelf; dit lukt na de volgende installatie met de ene regel.'); return
             self.send_response(302); self.send_header('Location', v + '#artemis-brein=' + brein_sleutel())
             self.send_header('Cache-Control', 'no-store'); self.send_header('Referrer-Policy', 'no-referrer'); self.send_header('Content-Length', '0'); self.end_headers()
+        elif p.path.startswith('/proef3d/'):
+            # 678/273: de 3D-proef voor de rektelefoons (die komen hier via adb reverse op 127.0.0.1). Alleen drie vaste bestanden,
+            # opgehaald van de eigen site (de bron van ARTEMIS) en hier bewaard; nooit een ander pad.
+            naam = p.path[len('/proef3d/'):]
+            soort = PROEF3D.get(naam)
+            if not soort: self._schrijf(404, 'niet hier'); return
+            b = proef3d_bestand(naam)
+            if b is None: self._schrijf(503, 'De 3D-proef is nog niet op de site te vinden.'); return
+            self.send_response(200); self.send_header('Content-Type', soort); self.send_header('Content-Length', str(len(b)))
+            self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(b)
         elif p.path == '/rek.json':
             # 678 punt 22: alleen LEZEN -- welke rektelefoons ARTEMIS nu ziet (kabel/wifi/Tailscale), voor de lijst in Veronica.
             t = doe_args(['rek-aanwezig'], 45)
@@ -2609,6 +2648,13 @@ class H(BaseHTTPRequestHandler):
             self._schrijf(404, 'niet gevonden')
     def do_POST(self):
         p = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(p.query)
+        if p.path == '/proef3d-uitslag':
+            # 678/273: de uitslag van de 3D-proef (alleen JSON: een andere site kan dat niet zonder voorvraag, en die beantwoorden we niet)
+            ln = int(self.headers.get('Content-Length', 0) or 0)
+            if 'application/json' not in (self.headers.get('Content-Type') or '') or ln > 8000: self._schrijf(400, 'nee'); return
+            try: proef3d_bewaar(json.loads(self.rfile.read(ln).decode('utf-8', 'replace')))
+            except Exception: self._schrijf(400, 'nee'); return
+            self._schrijf(200, 'ok'); return
         if p.path == '/lokaal-zet':
             # 678/104 (27 nov, eigenaar: "de F8 er helemaal buiten"): ARTEMIS denkt altijd met het brein op het rek (artemis_model_brein);
             # een ander modeladres van buiten zetten kan niet meer -- zo komt de F8 er ook langs deze weg nooit weer in.
@@ -10611,6 +10657,8 @@ brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER
   # en achter elke vroege terugkeer van brein_beheer_tik (les, brein.lock); antwoordde het brein niet op tijd, dan was de ronde op en werd de
   # plek nooit nagekeken. Het is gewone code (adb, geen brein): daarom VOOR de vraag aan het brein, elke ronde.
   trader_plek_tik >/dev/null 2>&1 || true
+  proef3d_tik >/dev/null 2>&1 || true   # 678/273: de 3D-proef, vanzelf een keer
+  leerlab_tik >/dev/null 2>&1 || true   # 678/271: koersen bijhalen (hoogstens ~40 s) en eens per dag op de achtergrond doorrekenen
   brein_beheer_tik
   rm -rf "${REK_MAP:?}/beheer.lock"
 }
@@ -11038,6 +11086,9 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   [ -n "${BEHEER_BEGIN:-}" ] && [ $(( ${BEHEER_MAX_S:-540} - ($(date +%s) - BEHEER_BEGIN) )) -lt 170 ] && return 0
   lt_porbesluit && return 0
   lt_moet trader 1800 && trader_tik && return 0   # 678/142: alleen een ronde kwijt als er echt iets te beslissen was
+  lt_moet leer 600 && trader_leer_tik && return 0
+  lt_moet lab 3600 && leerlab_besluit && return 0
+  lt_moet kort 3600 && kort_besluit && return 0   # 678/272: eens per dag de aanpak van de leerbot op 2 minuten voor morgen   # 678/271: wisselt de papieren bot naar een instelling die bewezen beter is   # 678/270: nakijken (elke tien minuten) en hoogstens elke vier uur een voorspelling
   lt_moet keur 900 && keur_tik && return 0   # 678/144: een vraag over een verhaal van de audioreisgids, als er een wacht
   lt_moet bieb 1800 && bieb_tik && return 0   # 678/147: een onderwerp voor de bibliotheek, als er een wacht
   lt_moet stand 1800 && { lt_oordeel; return 0; }
@@ -11073,13 +11124,22 @@ trader_roep() {   # $1 serienummer, $2 json-body -> 0 als JARVIS hem aannam
 trader_uitslag() {   # 678/161: hoe de laatste poging om de bots neer te zetten afliep -- een vaste zin, nooit een adres of serienummer
   printf '%s\t%s\n' "$(date +%s)" "$1" >"$REK_MAP/trader-uitslag.t" 2>/dev/null && mv -f "$REK_MAP/trader-uitslag.t" "$REK_MAP/trader-uitslag"
 }
+# 678/270: HET SLOT VAN DE ECHTE BOT -- een telefoon tegelijk mag bij de beurs handelen. ARTEMIS geeft het slot ALLEEN aan de plek van de
+# bots, steeds 25 minuten vooruit (JARVIS weigert meer dan 30), en elke nakijkronde opnieuw. Verhuizen de bots, dan krijgt de nieuwe plek
+# pas een slot als het slot van de oude zeker verlopen is (TRADER_SLOT_WACHT_S na de verhuizing). De oude plek krijgt bij het weghalen slot 0.
+trader_slot_tik() {   # $1 serienummer van de plek, $2 nu
+  local w; w="$(head -1 "$TRADER_PLEK_F.wissel" 2>/dev/null | tr -cd '0-9')"
+  [ -n "$w" ] && [ $(($2 - w)) -lt "${TRADER_SLOT_WACHT_S:-1800}" ] && return 0
+  trader_roep "$1" "{\"soort\":\"trader\",\"echtSlot\":$((($2 + ${TRADER_SLOT_S:-1500}) * 1000)),\"van\":\"veronica\"}" >/dev/null 2>&1 || true
+  return 0
+}
 trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas na een dag zonder die telefoon
   [ -f "$REK_MAP/trader-uit" ] && return 0
   local s oud nu gez
   oud="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"; nu="$(date +%s)"
   for s in $(cat "$TRADER_PLEK_F.oud" 2>/dev/null); do   # een vroegere plek die terug is: daar de bots weghalen (anders twee boeken)
     verbonden | grep -qxF "$s" || continue
-    trader_roep "$s" '{"soort":"trader","plek":false,"van":"veronica"}' && { grep -vxF "$s" "$TRADER_PLEK_F.oud" >"$TRADER_PLEK_F.oud.t"; mv -f "$TRADER_PLEK_F.oud.t" "$TRADER_PLEK_F.oud"; }
+    trader_roep "$s" '{"soort":"trader","plek":false,"echtSlot":0,"van":"veronica"}' && { grep -vxF "$s" "$TRADER_PLEK_F.oud" >"$TRADER_PLEK_F.oud.t"; mv -f "$TRADER_PLEK_F.oud.t" "$TRADER_PLEK_F.oud"; }
   done
   # 678/180: de stand uit de hartslagen ook hier bijhouden (hoogstens elke tien minuten), zodat een plek die zwijgt opvalt
   [ -n "${TRADER_LEES_NIET:-}" ] || { lt_moet traderlees 600 && trader_lees; } >/dev/null 2>&1 || true
@@ -11090,7 +11150,7 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     # rektelefoon die na een herstart op slot staat, of waar JARVIS uit staat, blijft in adb maar rekent niet en stuurt geen hartslag. Komt er
     # TRADER_STIL_S geen stand van de bots, dan verhuizen ze naar een andere rektelefoon; de oude plek wordt opgeruimd zodra hij weer antwoordt.
     stil="$(trader_stil "$nu")"
-    if [ -z "$stil" ]; then [ -s "$REK_MAP/trader-uitslag" ] || trader_uitslag "de bots staan op een rektelefoon"; return 0; fi
+    if [ -z "$stil" ]; then [ -s "$REK_MAP/trader-uitslag" ] || trader_uitslag "de bots staan op een rektelefoon"; trader_slot_tik "$oud" "$nu"; return 0; fi
     printf '%s\n' "$oud" >>"$TRADER_PLEK_F.mis"
   elif [ -n "$oud" ]; then
     gez="$(head -1 "$TRADER_PLEK_F.gezien" 2>/dev/null | tr -cd '0-9')"
@@ -11107,7 +11167,7 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     TRADER_REDEN=""; trader_roep "$s" '{"soort":"trader","plek":true,"van":"veronica"}' || { reden="${TRADER_REDEN:-JARVIS nam hem niet aan}"; continue; }
     if [ -n "$stil" ]; then trader_uitslag "de bots stonden op een rektelefoon die $stil niets van de bots meldde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere"
     else trader_uitslag "de bots staan op een rektelefoon (neergezet)"; fi
-    [ -n "$oud" ] && printf '%s\n' "$oud" >>"$TRADER_PLEK_F.oud"
+    [ -n "$oud" ] && { printf '%s\n' "$oud" >>"$TRADER_PLEK_F.oud"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.wissel"; }   # 678/270: het oude slot eerst laten verlopen
     printf '%s\n' "$s" >"$TRADER_PLEK_F"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.sinds"
     local b; for b in trend grid range; do trader_roep "$s" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || true; done
     if [ -n "$oud" ]; then logregel "De papierhandel (nepgeld) verhuist: de vorige rektelefoon is al een dag weg. Op de nieuwe plek begint hij met een eigen boek."
@@ -11217,13 +11277,15 @@ Elke ronde van de grid heeft handelskosten. Kies de kandidaat met de GROOTSTE af
 Er zijn nu drie knoppen. Bij elke knop staat wanneer hij mag, en hoe het er nu voor staat:
 $uitleg
 
-Kijk per knop of het getal van nu de grens haalt. 0% gezakt haalt nooit een grens van 10% of 15%. Mag een knop, kies die. Mag er geen, kies niets." "$knoppen" "$soort")"
+Kijk per knop of het getal van nu de grens haalt. 0% gezakt haalt nooit een grens van 10% of 15%. Mag een knop, kies die. Mag er geen, kies niets.
+$TRADER_KENNIS$(trader_lessen_tekst)" "$knoppen" "$soort")"
   k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
   doe="$soort"; [ "$over" = ja ] && [ "$k" != geen-antwoord ] && doe="$k"
   [ "$doe" = niets ] && return 0
   var="TRADER_KNOP_$(printf '%s' "$doe" | tr '-' '_')"; body="${!var:-}"; [ -n "$body" ] || return 0
   trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":$body,\"van\":\"veronica\"}" \
-    && logregel "Papierhandel: $doe ($([ "$doe" = "$k" ] && echo "keuze van het brein: ${z:-geen reden}" || echo "vaste regel; het brein zei $k"))."
+    && { logregel "Papierhandel: $doe ($([ "$doe" = "$k" ] && echo "keuze van het brein: ${z:-geen reden}" || echo "vaste regel; het brein zei $k"))."
+         trader_besluit_noteer "$doe" "$([ "$doe" = "$k" ] && echo brein || echo regel)"; }
   return 0
 }
 # 678/144 (30 nov, eigenaar: "laat de lokale modellen stap voor stap taken van de audioreisgids overnemen (verhalen controleren ...), zonder
@@ -14485,8 +14547,8 @@ try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, gee
         if _r and x.get('aan'): uit.append('  - staat stil: %s%s' % (_r, (' (ADX %s, een range vraagt onder 20)' % x.get('adx')) if x.get('r') == 'geen-range' and isinstance(x.get('adx'), (int, float)) else ''))
         _ma = x.get('ma')   # 678/262: hoe ver BTC van het gemiddelde staat waarboven de bot weer belegt (alleen een getal uit de hartslag)
         if _r and x.get('aan') and b in ('trend', 'grid') and isinstance(_ma, (int, float)) and not isinstance(_ma, bool) and -100 <= _ma <= 1000:
-            _gem = '200-daags' if b == 'trend' else ('%s-daags' % (x.get('i') if x.get('i') in (100, 200) else 100))
-            uit.append('  - BTC staat %s%% %s zijn %s gemiddelde%s' % (str(abs(_ma)).replace('.', ','), 'onder' if _ma < 0 else 'boven', _gem, ('; komt hij erboven, dan gaat de bot weer kopen' if _ma < 0 else '')))
+            _gem = ('gemiddelde van 200 kaarsen van 4 uur' if x.get('k') == 4 else '200-daags gemiddelde') if b == 'trend' else ('%s-daags gemiddelde' % (x.get('i') if x.get('i') in (100, 200) else 100))   # 678/270
+            uit.append('  - BTC staat %s%% %s zijn %s%s' % (str(abs(_ma)).replace('.', ','), 'onder' if _ma < 0 else 'boven', _gem, ('; komt hij erboven, dan gaat de bot weer kopen' if _ma < 0 else '')))
         elif b == 'trend' and x.get('aan') and isinstance(x.get('z'), (int, float)): uit.append('  - belegd: %s%% van het nepgeld' % x.get('z'))
     if d.get('fout'): uit.append('- let op: %s' % schoon(d.get('fout'))[:80])
     _oud = int(time.time()) - int(tr.get('t') or 0)   # 678/238 (status 6 dec: om 07:13 nog de stand van 04:18, zonder te zeggen dat hij oud was)
@@ -14513,6 +14575,31 @@ except Exception: pass
 try:
     pv = [x.partition(' ')[2] for x in open(os.path.join(REK, 'por-voorstel')).read().splitlines() if x.strip()]
     if pv: uit.append('- wacht op het besluit van het brein (porren): ' + '; '.join(schoon(x) for x in pv[:3]))
+except Exception: pass
+try:   # 678/271: het leerlab (alleen getallen en vaste instellingsnamen)
+    u = json.load(open(os.path.join(REK, 'leerlab', 'uitslag.json')))
+    m = lambda x: ('%s%% per jaar, val %s%%' % (x['jaar'], x['val'])) if isinstance(x, dict) else '?'
+    nm = lambda x: x if re.fullmatch(r'(1D|4H)/\d{3}/\d{1,2}/\d{1,2}', str(x)) else '?'
+    if u.get('klaar'):
+        uit += ['', '## Leerlab (papier)', '- nu %s, kandidaat %s; laatste twee jaar %s tegen %s' % (nm(u.get('huidig')), nm(u.get('beste')), m(u.get('laatste_huidig')), m(u.get('laatste_beste'))),
+                '- op ongeziene data: kiezen %s, vast blijven %s' % (m(u.get('wf_kies')), m(u.get('wf_vast')))]
+    else: uit += ['', '## Leerlab (papier)', '- nog niet klaar: ' + schoon(str(u.get('reden', '?')))[:80]]
+except Exception: pass
+try:   # 678/272: de leerbot op 2 minuten
+    k = json.load(open(os.path.join(REK, 'leerlab', 'kort.json')))
+    if re.fullmatch(r'[a-z0-9,-]{2,30}', str(k.get('aanpak', ''))):
+        uit += ['', '## Leerbot 2 minuten (papier)', '- %s nepgeld, vandaag: %s (vaste regel: %s), %d dagen gespeeld' % (k.get('w'), k['aanpak'], k.get('regel', '?') if re.fullmatch(r'[a-z0-9,-]{2,30}', str(k.get('regel', ''))) else '?', len(k.get('dagen') or []))]
+except Exception: pass
+try:   # 678/273: de 3D-proef (stap 1 van Vrouwezand naar echt 3D); per rol, alleen chip en getallen
+    d = json.load(open(os.path.join(REK, 'proef3d-uitslag.json')))
+    rij = []
+    for lab in sorted(d):
+        x = d[lab]
+        if not re.fullmatch(r'[a-z0-9-]{1,20}', lab) or not isinstance(x, dict): continue
+        if x.get('fout') and not x.get('stappen'): rij.append('- %s: %s' % (lab, schoon(str(x['fout']))[:80])); continue
+        st = ', '.join('scherpte %s: %s beelden/s, traagste 10%% %s ms' % (a.get('dpr'), a.get('fps'), a.get('p90')) for a in (x.get('stappen') or [])[:3] if isinstance(a, dict))
+        rij.append('- %s: WebGL2 %s, chip %s; %s' % (lab, 'ja' if x.get('webgl2') else 'nee', schoon(str(x.get('chip') or '?'))[:60], st or 'geen meting'))
+    if rij: uit += ['', '## 3D-proef (Vrouwezand)'] + rij[:8]
 except Exception: pass
 uit += ['', '## Overname en niveau van slimheid']
 try:
@@ -14584,6 +14671,694 @@ open(E['UITF'], 'w').write(time.strftime('%d-%m %H:%M') + ' ' + uit + '\n')
 if st in (200, 201): open(E['WACHT'], 'w').write('')
 PY
 }
+# 678/270: WAT HET BREIN VAST WEET OVER HANDELEN -- het onderzoek van de eigenaar (dossier juni 2026, strategie-kennis 27 okt, en de
+# Bitstamp-proef van 8 december 2018-2026 met 0,1% kosten). Gaat mee in ELKE vraag over de papierhandel. Alleen uitkomsten, geen namen.
+TRADER_KENNIS='
+Wat het onderzoek zegt (vaste kennis):
+- Trend volgen met een risicodoel werkt: 4-uurskaarsen boven het gemiddelde van 200 kaarsen, risicodoel 25%, ongeveer 25% per jaar, grootste val 24%.
+- Zonder risicodoel is de val veel groter (4 uur: x18,7 maar val 47%; dag boven 100 dagen: x20 maar val 38%).
+- Korte kaarsen (1, 5 en 15 minuten, 1 uur) kosten alles aan handelskosten. RSI en Bollinger verliezen op elke lengte.
+- Grids verliezen, ook met een voorspelling erbij; trend plus grid is slechter dan alleen trend. Geen grid.
+- Geen hefboom. Geen bijkopen op dips. Twijfel = kas.
+- Een voorspelling van de richting raakt hooguit 52-57%; reken er niet op.'
+TRADER_BESL_F="$REK_MAP/trader-besluiten.jsonl"; TRADER_LES_F="$REK_MAP/trader-lessen.jsonl"; TRADER_VOORSPEL_F="$REK_MAP/trader-voorspel.jsonl"
+trader_besluit_noteer() {   # $1 knop, $2 wie (brein/regel): het besluit met de stand van dat moment, om na 24 uur na te kijken
+  KNOP="$1" WIE="$2" TF="$TRADER_F" python3 -I -c '
+import os, json, time
+try: d = (json.load(open(os.environ["TF"])).get("trader") or {}).get("trend") or {}
+except Exception: d = {}
+print(json.dumps({"t": int(time.time()), "knop": os.environ["KNOP"], "wie": os.environ["WIE"], "w": d.get("w"), "val": d.get("val")}))' >>"$TRADER_BESL_F" 2>/dev/null || true
+}
+trader_lessen_tekst() {   # de laatste drie lessen uit het foutenboek, als regels voor de vraag (leeg = nog geen)
+  [ -s "$TRADER_LES_F" ] || return 0
+  printf '\nWat er eerder misging (leer hiervan):\n'
+  tail -3 "$TRADER_LES_F" | python3 -I -c 'import sys, json
+for l in sys.stdin:
+    try: print("- " + json.loads(l)["les"][:200])
+    except Exception: pass' 2>/dev/null
+}
+# 678/270: LEREN VAN FOUTEN EN VOORUITKIJKEN. Elke nakijkronde:
+#  1. besluiten van 24 uur of ouder nakijken op het verloop van de trading bot (uit trader-hist.jsonl); een fout wordt een LES (alles bewaard);
+#  2. elke 4 uur vraagt het brein: gaat de trading bot de komende 24 uur omhoog, omlaag of gelijk? De vaste regel ernaast is "zoals de laatste
+#     24 uur". Na 24 uur telt de code wie gelijk had;
+#  3. VOORUITKIJKEN MAG PAS ALS HET BEWEZEN IS: na 30 nagekeken voorspellingen moet het brein minstens 5 punten vaker raak zijn dan de vaste
+#     regel. Pas dan zet een voorspelde daling de trading bot vooraf op voorzichtig. Anders doet de voorspelling niets.
+#  4. de gridbot en de range-grid gaan EEN keer uit (het onderzoek: geen grid).
+trader_hist_w() {   # $1 tijdstip -> de waarde van de trading bot op of net na dat tijdstip (leeg = onbekend)
+  T="$1" H="$REK_MAP/trader-hist.jsonl" python3 -I -c '
+import os, json
+t = int(os.environ["T"])
+try:
+    for l in open(os.environ["H"]):
+        p = json.loads(l)
+        if p[0] >= t and p[1] is not None: print(p[1]); break
+except Exception: pass' 2>/dev/null
+}
+trader_leer_tik() {   # $1 nu (optioneel); 0 = het brein kreeg een vraag (de ronde is op), 1 = alleen nagekeken
+  [ -f "$REK_MAP/trader-uit" ] && return 1
+  local nu plek; nu="${1:-$(date +%s)}"; plek="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"
+  if [ -n "$plek" ] && [ ! -f "$REK_MAP/trader-geen-grid" ]; then
+    local b ok=1; for b in grid range; do trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"stop\",\"reden\":\"het onderzoek: geen grid\"},\"van\":\"veronica\"}" || ok=0; done
+    [ "$ok" = 1 ] && { printf '%s\n' "$nu" >"$REK_MAP/trader-geen-grid"; logregel "Papierhandel: de gridbot en de range-grid staan uit (het onderzoek: grids verliezen, trend plus grid is slechter dan alleen trend)."; }
+  fi
+  # 1 + 2: nakijken (besluiten en voorspellingen van 24 uur of ouder, met een waarde 24 uur later)
+  NU="$nu" BF="$TRADER_BESL_F" VF="$TRADER_VOORSPEL_F" LF="$TRADER_LES_F" H="$REK_MAP/trader-hist.jsonl" python3 -I - <<'PY' 2>/dev/null || true
+import os, json
+E = os.environ; nu = int(E['NU'])
+try: hist = [json.loads(l) for l in open(E['H']) if l.strip()]
+except Exception: hist = []
+def w_op(t):
+    for p in hist:
+        if p[0] >= t and p[1] is not None: return p[1]
+    return None
+def lees(f):
+    try: return [json.loads(l) for l in open(f) if l.strip()]
+    except Exception: return []
+def schrijf(f, rijen):
+    with open(f + '.t', 'w') as o: o.write(''.join(json.dumps(x) + '\n' for x in rijen[-2000:]))
+    os.replace(f + '.t', f)
+lessen = lees(E['LF']); nieuw = []
+besl = lees(E['BF'])
+for b in besl:
+    if b.get('na') is not None or nu - b['t'] < 86400 or not b.get('w'): continue
+    w2 = w_op(b['t'] + 86400)
+    if w2 is None: continue
+    d = round((w2 / b['w'] - 1) * 100, 1); b['na'] = d
+    fout = (b['knop'] == 'trend-normaal' and d <= -3) or (b['knop'] == 'trend-voorzichtig' and d >= 3)
+    b['fout'] = fout
+    if fout:
+        nieuw.append({'t': nu, 'soort': 'besluit', 'les': ('Na "%s" (de bot stond %s%% gezakt) ging de trading bot in 24 uur %s%%. %s' % (
+            b['knop'], b.get('val'), d, 'Normaal zetten na een val was te vroeg.' if b['knop'] == 'trend-normaal' else 'Voorzichtig zetten was hier te vroeg; de markt herstelde.')).replace('.', ',', 0)})
+schrijf(E['BF'], besl)
+vs = lees(E['VF'])
+for v in vs:
+    if v.get('echt') or nu - v['t'] < 86400 or not v.get('w'): continue
+    w2 = w_op(v['t'] + 86400)
+    if w2 is None: continue
+    d = (w2 / v['w'] - 1) * 100; v['echt'] = 'omhoog' if d > 0.5 else 'omlaag' if d < -0.5 else 'gelijk'
+    if v['keuze'] in ('omhoog', 'omlaag', 'gelijk') and v['keuze'] != v['echt'] and v['keuze'] != 'gelijk':
+        nieuw.append({'t': nu, 'soort': 'voorspelling', 'les': 'Voorspeld "%s", het werd "%s" (%+.1f%% in 24 uur). Wees zuiniger met een richting.' % (v['keuze'], v['echt'], d)})
+schrijf(E['VF'], vs)
+if nieuw: schrijf(E['LF'], lessen + nieuw)
+PY
+  # 2: een nieuwe voorspelling, hoogstens elke 4 uur, alleen met een stand van de bots
+  local laatst; laatst="$(tail -1 "$TRADER_VOORSPEL_F" 2>/dev/null | python3 -I -c 'import sys,json; print(json.load(sys.stdin)["t"])' 2>/dev/null || echo 0)"
+  [ $((nu - ${laatst:-0})) -ge "${TRADER_VOORSPEL_S:-14400}" ] || return 1
+  local f; f="$(NU="$nu" H="$REK_MAP/trader-hist.jsonl" TF="$TRADER_F" python3 -I - <<'PY' 2>/dev/null
+import os, json
+nu = int(os.environ['NU'])
+try: hist = [json.loads(l) for l in open(os.environ['H']) if l.strip() and json.loads(l)[1] is not None]
+except Exception: hist = []
+try: d = (json.load(open(os.environ['TF'])).get('trader') or {}).get('trend') or {}
+except Exception: d = {}
+if not hist or not d.get('w'): raise SystemExit
+def w_voor(t):
+    k = [p for p in hist if p[0] <= t]; return k[-1][1] if k else None
+w, w24, w72 = hist[-1][1], w_voor(nu - 86400), w_voor(nu - 3 * 86400)
+v24 = (w / w24 - 1) * 100 if w24 else 0.0; v72 = (w / w72 - 1) * 100 if w72 else 0.0
+regel = 'omhoog' if v24 > 0.5 else 'omlaag' if v24 < -0.5 else 'gelijk'
+ma = d.get('ma'); z = d.get('z')
+print('%s\t%s\t%.1f\t%.1f\t%s\t%s' % (regel, w, v24, v72, ma if ma is not None else 'onbekend', z if z is not None else 'onbekend'))
+PY
+)"
+  [ -n "$f" ] || return 1
+  local regel w v24 v72 ma z keus k
+  IFS=$'\t' read -r regel w v24 v72 ma z <<<"$f"
+  keus="$(lt_vraag voorspel "Voorspel de trading bot (papier, nepgeld) voor de komende 24 uur: omhoog, omlaag of gelijk (gelijk = minder dan een half procent).
+Feiten (de code rekende ze uit):
+- de laatste 24 uur: ${v24}%; de laatste 3 dagen: ${v72}%
+- BTC staat ${ma}% van zijn gemiddelde (min = eronder); de bot is voor ${z}% belegd
+$TRADER_KENNIS$(trader_lessen_tekst)
+Twijfel je, kies gelijk." "omhoog omlaag gelijk" "$regel")"
+  k="${keus%%	*}"
+  printf '{"t":%s,"keuze":"%s","regel":"%s","w":%s}\n' "$nu" "$k" "$regel" "$w" >>"$TRADER_VOORSPEL_F"
+  # 3: vooruitkijken, alleen als het brein bewezen beter voorspelt dan de vaste regel
+  if [ "$k" = omlaag ] && [ -n "$plek" ] && [ "$(trader_voorspel_mag)" = ja ]; then
+    trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":$TRADER_KNOP_trend_voorzichtig,\"van\":\"veronica\"}" \
+      && { logregel "Papierhandel: vooruitkijkend voorzichtig (het brein verwacht een daling en voorspelt aantoonbaar beter dan de vaste regel)."; trader_besluit_noteer trend-voorzichtig vooruit; }
+  fi
+  return 0
+}
+trader_voorspel_stand() {   # -> "n<TAB>brein%<TAB>regel%" over de nagekeken voorspellingen (de laatste 100)
+  VF="$TRADER_VOORSPEL_F" python3 -I -c '
+import os, json
+try: v = [json.loads(l) for l in open(os.environ["VF"]) if l.strip()]
+except Exception: v = []
+v = [x for x in v if x.get("echt")][-100:]
+n = len(v)
+print("%d\t%d\t%d" % (n, round(100 * sum(x["keuze"] == x["echt"] for x in v) / n) if n else 0, round(100 * sum(x["regel"] == x["echt"] for x in v) / n) if n else 0))' 2>/dev/null || printf '0\t0\t0\n'
+}
+trader_voorspel_mag() {   # ja = het brein mag vooruitkijken: minstens 30 nagekeken voorspellingen en 5 punten beter dan de vaste regel
+  local n b r; IFS=$'\t' read -r n b r <<<"$(trader_voorspel_stand)"
+  [ "${n:-0}" -ge "${TRADER_VOORSPEL_MIN:-30}" ] && [ $(( ${b:-0} - ${r:-0} )) -ge 5 ] && echo ja || echo nee
+}
+# 678/273 (8 december, eigenaar: "begin met stap 1 uit je rapport: de kleine 3D-proefpagina meten op de rektelefoons"). DE 3D-PROEF.
+# Op elke rektelefoon (NOOIT de F8, alleen telefoons op de lijst) opent ARTEMIS de proefpagina in de browser van de telefoon, via adb reverse op
+# de console van deze computer (127.0.0.1 op de telefoon = de console hier; geen extern adres, geen tweede server). De pagina meet zelf en stuurt
+# de uitslag terug (POST /proef3d-uitslag). Een telefoon die op slot staat wordt NIET ontgrendeld: die meldt "op slot". Daarna gaat de telefoon
+# terug naar het beginscherm, zodat de browser niet blijft tekenen. Vanzelf EEN keer (beheerronde), en met de knop zo vaak als je wilt.
+PROEF3D_F="$REK_MAP/proef3d-uitslag.json"
+proef3d_noteer() {   # $1 label, $2 een vaste zin
+  LAB="$1" ZIN="$2" F="$PROEF3D_F" python3 -I -c '
+import os, json, time
+try: d = json.load(open(os.environ["F"]))
+except Exception: d = {}
+d[os.environ["LAB"]] = {"fout": os.environ["ZIN"][:120], "t": int(time.time())}
+open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F"] + ".t", os.environ["F"])' 2>/dev/null || true
+}
+proef3d_ronde() {   # $1 waarom
+  mkdir "$REK_MAP/proef3d.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/proef3d.lock" -maxdepth 0 -mmin +30 2>/dev/null)" ] && rm -rf "${REK_MAP:?}/proef3d.lock"; zeg "De 3D-proef loopt al."; return 0; }
+  printf '%s\n' "$(date +%s)" >"$REK_MAP/proef3d.t"
+  local s rol lab slot sch n=0 i url
+  for s in $(verbonden | sort); do
+    is_f8 "$s" && continue
+    toegestaan "$s" || continue
+    n=$((n + 1)); rol="$(rek_rol_van "$s" 2>/dev/null | cut -d'|' -f1 | tr -cd 'a-z')"; lab="${rol:-rek}-$n"
+    wand_wek "$s"
+    read -r slot sch <<<"$(wand_slot "$s")"
+    if [ "$slot" != open ]; then proef3d_noteer "$lab" "op slot (${slot}): niet ontgrendeld, niet gemeten"; zeg "3D-proef $lab: op slot, overgeslagen."; continue; fi
+    if ! "$ADB" -s "$s" reverse "tcp:$CONSOLE_POORT" "tcp:$CONSOLE_POORT" >/dev/null 2>&1; then proef3d_noteer "$lab" "doorsturen naar de console lukte niet"; continue; fi
+    url="http://127.0.0.1:$CONSOLE_POORT/proef3d/proef3d.html?melden=/proef3d-uitslag&tel=$lab&sec=${PROEF3D_SEC:-8}"
+    LAB="$lab" F="$PROEF3D_F" python3 -I -c 'import os, json
+try: d = json.load(open(os.environ["F"])); d.pop(os.environ["LAB"], None); open(os.environ["F"], "w").write(json.dumps(d))
+except Exception: pass' 2>/dev/null || true
+    timeout 15 "$ADB" -s "$s" shell am start -a android.intent.action.VIEW -d "'$url'" >/dev/null 2>&1 || true
+    for i in $(seq 1 "${PROEF3D_WACHT:-75}"); do
+      LAB="$lab" F="$PROEF3D_F" python3 -I -c 'import os, json, sys; sys.exit(0 if json.load(open(os.environ["F"])).get(os.environ["LAB"], {}).get("klaar") else 1)' 2>/dev/null && break
+      sleep 1
+    done
+    LAB="$lab" F="$PROEF3D_F" python3 -I -c 'import os, json, sys; sys.exit(0 if os.environ["LAB"] in json.load(open(os.environ["F"])) else 1)' 2>/dev/null \
+      || proef3d_noteer "$lab" "geen uitslag binnen de tijd (de browser opende niet, of tekende niet)"
+    timeout 8 "$ADB" -s "$s" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+    timeout 8 "$ADB" -s "$s" reverse --remove "tcp:$CONSOLE_POORT" >/dev/null 2>&1 || true
+    zeg "3D-proef $lab: klaar."
+  done
+  [ "$n" -gt 0 ] || zeg "3D-proef: geen rektelefoon gevonden."
+  logregel "3D-proef ($1): $n rektelefoons; uitslag in het standverslag."
+  rm -rf "${REK_MAP:?}/proef3d.lock"
+}
+proef3d_tik() {   # beheerronde: vanzelf EEN keer (geen uitslag van een rektelefoon en de vorige poging is 6 uur oud), nooit tijdens een les
+  [ -s "$PROEF3D_F" ] && grep -q '"stappen": \[{' "$PROEF3D_F" 2>/dev/null && return 0
+  local t; t="$(head -1 "$REK_MAP/proef3d.t" 2>/dev/null | tr -cd '0-9')"
+  [ $(( $(date +%s) - ${t:-0} )) -ge "${PROEF3D_OPNIEUW_S:-21600}" ] || return 0
+  les_loopt && return 0
+  ( setsid timeout 900 "$0" proef3d-los vanzelf </dev/null >>"$REK_MAP/console-proef3d.log" 2>&1 & ) 2>/dev/null
+  return 0
+}
+# 678/271 (8 december, eigenaar: "ik wil dat je het brein gaat gebruiken om trading winstgevend te leren, vol autonoom"). HET LEERLAB.
+# Op papier, en alleen binnen de 48 instellingen die JARVIS kent (KEUZES.trend in trader-kern.js: risicodoel, gemiddelde, drempel, kaarsen).
+#  1. leerlab_haal: openbare OKX-koersen (history-candles, geen sleutel) van de elf munten, 4 uur en dag, beetje bij beetje terug in de tijd;
+#  2. leerlab_reken (eens per dag, op de achtergrond): elke instelling door de hele geschiedenis, met kosten, ZELFDE regels als de bot
+#     (trendDoel/trendStap; check_leerlab vergelijkt de twee). Dan WALK-FORWARD: kies telkens de beste van de twee jaar ervoor en kijk
+#     hoe die het het halfjaar ERNA deed. Alleen wat buiten de geziene data wint, telt;
+#  3. leren van fouten: elke wissel wordt na 30 dagen nagekeken tegen blijven zitten; was blijven beter, dan krijgt die instelling 90 dagen straf;
+#  4. leerlab_besluit: het brein beslist of de papieren bot wisselt (lt_vraag, taak "lab"), met de vaste regel ernaast: wisselen alleen als
+#     het walk-forward-kiezen beter was dan vast blijven, de nieuwe de laatste twee jaar duidelijk beter is, en de vorige wissel 30 dagen
+#     terug ligt. De grootste val mag nooit voorbij 25%. Nooit hefboom, nooit grid, nooit iets buiten de vaste lijst.
+LAB_MAP="$REK_MAP/leerlab"
+LAB_MUNTEN="BTC ETH XRP LTC ADA LINK DOGE XLM TRX BCH DOT"
+leerlab_haal() {   # $1 hoogstens zoveel verzoeken (standaard 40)
+  mkdir -p "$LAB_MAP" 2>/dev/null || return 0
+  MAP="$LAB_MAP" MUNTEN="$LAB_MUNTEN" MAX="${1:-40}" BRON="${LAB_BRON:-https://www.okx.com}" python3 -I - <<'PY' 2>/dev/null || true
+import os, json, time, urllib.request
+E = os.environ; MAP = E['MAP']; budget = int(E['MAX']); BRON = E['BRON'].rstrip('/')
+op = urllib.request.build_opener()
+def haal(m, bar, after=None):
+    u = '%s/api/v5/market/history-candles?instId=%s-USDT&bar=%s&limit=100' % (BRON, m, bar) + ('&after=%d' % after if after else '')
+    r = op.open(urllib.request.Request(u, headers={'User-Agent': 'leerlab/1'}), timeout=15)
+    d = json.loads(r.read(2000000)).get('data') or []
+    return [(int(x[0]), float(x[4])) for x in d if len(x) > 8 and str(x[8]) == '1']   # alleen afgesloten kaarsen
+# 678/272: BTC op 1 minuut, de laatste LAB_1M_DAGEN dagen (voor de leerbot op 2 minuten): eerst bij, dan terug in de tijd
+f1 = os.path.join(MAP, 'BTC-1m.json')
+try: s1 = json.load(open(f1))
+except Exception: s1 = {'k': {}}
+k1 = s1['k']; grens = time.time() * 1000 - float(E.get('LAB_1M_DAGEN', '30')) * 86400e3
+b1 = min(budget, int(E.get('LAB_1M_MAX', '30')))
+while b1 > 0:
+    ts = sorted(int(t) for t in k1)
+    if ts and time.time() * 1000 - ts[-1] > 180e3: u = '&before=%d' % ts[-1]          # bij: nieuwer dan het nieuwste
+    elif ts and ts[0] > grens: u = '&after=%d' % ts[0]                                 # terug in de tijd
+    elif not ts: u = ''
+    else: break
+    b1 -= 1; budget -= 1
+    try:
+        r = op.open(urllib.request.Request('%s/api/v5/market/history-candles?instId=BTC-USDT&bar=1m&limit=100%s' % (BRON, u), headers={'User-Agent': 'leerlab/1'}), timeout=15)
+        rij = [(int(x[0]), float(x[4])) for x in (json.loads(r.read(2000000)).get('data') or []) if len(x) > 8 and str(x[8]) == '1']
+    except Exception: break
+    if not rij: break
+    for t, c in rij: k1[str(t)] = c
+    time.sleep(float(E.get('LAB_PAUZE', '0.25')))
+s1['k'] = {t: c for t, c in k1.items() if int(t) >= grens}
+with open(f1 + '.t', 'w') as o: json.dump(s1, o)
+os.replace(f1 + '.t', f1)
+for bar in ('4H', '1Dutc'):
+    for m in E['MUNTEN'].split():
+        f = os.path.join(MAP, '%s-%s.json' % (m, bar))
+        try: st = json.load(open(f))
+        except Exception: st = {'k': {}, 'af': False}
+        k = st['k']
+        while budget > 0:
+            ts = sorted(int(t) for t in k)
+            if not st['af']: after = ts[0] if ts else None      # terug in de tijd tot het begin
+            else:
+                if ts and time.time() * 1000 - ts[-1] < (5 * 3600e3 if bar == '4H' else 26 * 3600e3): break   # bij
+                after = None                                      # het nieuwste stuk
+            budget -= 1
+            try: rij = haal(m, bar, after)
+            except Exception: budget = 0; break
+            nieuw = sum(1 for t, c in rij if str(t) not in k)
+            for t, c in rij: k[str(t)] = c
+            if after and len(rij) < 100: st['af'] = True
+            if after is None and st['af']: break
+            if after is None and not st['af'] and not rij: st['af'] = True
+            if not nieuw and after: st['af'] = True
+            time.sleep(float(E.get('LAB_PAUZE', '0.25')))
+        with open(f + '.t', 'w') as o: json.dump(st, o)
+        os.replace(f + '.t', f)
+PY
+}
+leerlab_reken() {   # rekent alles door; schrijft $LAB_MAP/uitslag.json. LAB_NU = "vandaag" (test)
+  LAB_HUIDIG_F="$LAB_MAP/huidig.json" MAP="$LAB_MAP" MUNTEN="$LAB_MUNTEN" NU="${LAB_NU:-$(date +%s)}" python3 -I - <<'PY'
+import os, json, math, itertools
+E = os.environ; MAP = E['MAP']; MUNTEN = E['MUNTEN'].split(); NU = int(E['NU'])
+TAKER, SLIP = 0.0025, 0.0005
+VT, SMA, DR, BAR = (0.15, 0.20, 0.25), (100, 120, 150, 200), (0.02, 0.05), ('1D', '4H')
+VARIANTEN = [dict(voltarget=v, sma=s, drempel=d, bar=b) for b in BAR for s in SMA for v in VT for d in DR]
+naam = lambda x: '%s/%d/%d/%d' % (x['bar'], x['sma'], round(x['voltarget'] * 100), round(x['drempel'] * 100))
+try: huidig = json.load(open(E['LAB_HUIDIG_F']))
+except Exception: huidig = {'instel': dict(voltarget=0.25, sma=200, drempel=0.02, bar='4H'), 'wissels': []}
+def lees(bar):
+    reeks = {}
+    for m in MUNTEN:
+        try: k = json.load(open(os.path.join(MAP, '%s-%s.json' % (m, '1Dutc' if bar == '1D' else bar))))['k']
+        except Exception: continue
+        reeks[m] = {int(t): c for t, c in k.items()}
+    return reeks
+def speel(reeks, x):
+    """De bot van trader-kern.js, kaars voor kaars: beslissen op afgesloten kaarsen, uitvoeren op de slotkoers. -> [(ts, waarde)]"""
+    T = sorted(reeks.get('BTC', {})); pj = 365 * 6 if x['bar'] == '4H' else 365
+    lam = 0.5 ** (1 / 20); W = 300
+    hist = {m: [] for m in MUNTEN}; ew = {m: None for m in MUNTEN}
+    geld, munten, uit = 1000.0, {}, []
+    for t in T:
+        prijs = {}
+        for m in MUNTEN:
+            c = reeks.get(m, {}).get(t)
+            if c is None: continue
+            h = hist[m]
+            if h:
+                r = c / h[-1] - 1; ew[m] = r * r if ew[m] is None else lam * ew[m] + (1 - lam) * r * r
+            h.append(c)
+            if len(h) > W: del h[0]
+            prijs[m] = c
+        b = hist['BTC']; doel = {}
+        if len(b) >= 200 and b[-1] > sum(b[-200:]) / 200:
+            actief = []
+            for m in MUNTEN:
+                h = hist[m]
+                if m not in prijs or len(h) < max(x['sma'], 40) or len(h) < 22 or ew[m] is None: continue
+                v = math.sqrt(ew[m]); ma = sum(h[-x['sma']:]) / x['sma']
+                if ma > 0 and v > 1e-6: actief.append((m, h[-1] > ma, v))
+            if actief:
+                inv = sum(1 / v for _, _, v in actief)
+                for m, bo, v in actief:
+                    if bo: doel[m] = (1 / v) / inv
+                kw = lin = 0.0
+                for m, bo, v in actief:
+                    w = doel.get(m, 0) * v * math.sqrt(pj); kw += w * w; lin += w
+                sig = math.sqrt(0.3 * kw + 0.7 * lin * lin)
+                sc = min(1, x['voltarget'] / sig) if sig > 0 else 0
+                som = 0
+                for m in doel: doel[m] *= sc; som += doel[m]
+                if som > 1:
+                    for m in doel: doel[m] /= som
+        tot = geld + sum(q * prijs[m] for m, q in munten.items() if q > 0 and m in prijs)
+        if tot > 0:
+            nu, vs = {}, 0.0
+            for m in set(doel) | set(munten):
+                if m not in prijs: continue
+                nu[m] = munten.get(m, 0) * prijs[m] / tot; vs += abs(doel.get(m, 0) - nu[m])
+            if vs > x['drempel']:
+                for m in nu:
+                    d = doel.get(m, 0) - nu[m]
+                    if d < -1e-9:
+                        q = min(munten.get(m, 0), -d * tot / prijs[m]); munten[m] = munten.get(m, 0) - q; geld += q * prijs[m] * (1 - TAKER - SLIP)
+                for m in nu:
+                    d = doel.get(m, 0) - nu[m]
+                    if d > 1e-9:
+                        g = min(geld, d * tot); geld -= g; munten[m] = munten.get(m, 0) + g * (1 - TAKER - SLIP) / prijs[m]
+        uit.append((t, geld + sum(q * prijs.get(m, 0) for m, q in munten.items() if q > 0)))
+    return uit
+def perdag(kromme):   # de waarde aan het eind van elke UTC-dag
+    d = {}
+    for t, w in kromme: d[t // 86400000] = w
+    return d
+def maat(dag, a, b):   # jaarrendement en grootste val tussen dag a en b (inclusief)
+    ks = [d for d in range(a, b + 1) if d in dag]
+    if len(ks) < 30: return None
+    w = [dag[d] for d in ks]; top, val = w[0], 0.0
+    for x in w: top = max(top, x); val = min(val, x / top - 1)
+    jr = (w[-1] / w[0]) ** (365 / max(1, ks[-1] - ks[0])) - 1
+    return {'jaar': round(jr * 100, 1), 'val': round(val * 100, 1)}
+def score(m): return None if (m is None or m['val'] <= -30) else m['jaar'] / max(abs(m['val']), 5)
+reeks = {'1D': lees('1D'), '4H': lees('4H')}
+if E.get('LAB_KROMME'):   # test: de waardekromme van EEN instelling (check_leerlab vergelijkt hem met trader-kern.js)
+    x = [v for v in VARIANTEN if naam(v) == E['LAB_KROMME']][0]; print(json.dumps(speel(reeks[x['bar']], x))); raise SystemExit
+if not reeks['1D'].get('BTC') or not reeks['4H'].get('BTC'): print(json.dumps({'t': NU, 'klaar': False, 'reden': 'nog geen koersen'})); raise SystemExit
+krommen = {naam(x): perdag(speel(reeks[x['bar']], x)) for x in VARIANTEN}
+dagen = sorted(set.intersection(*[set(k) for k in krommen.values()]))
+if len(dagen) < 900: print(json.dumps({'t': NU, 'klaar': False, 'reden': 'nog te weinig geschiedenis', 'dagen': len(dagen)})); raise SystemExit
+d0, d1 = dagen[0], dagen[-1]; vandaag = NU // 86400
+# straf: een wissel die na 30 dagen slechter uitpakte dan blijven zitten (leren van fouten)
+straf, lessen = {}, []
+for w in huidig.get('wissels', []):
+    a = w['dag']; nk, ok = w['naar'], w['van']
+    if 'na' not in w and vandaag - a >= 30 and nk in krommen and ok in krommen:
+        mn, mo = maat(krommen[nk], a, a + 30), maat(krommen[ok], a, a + 30)
+        if mn and mo: w['na'] = round(mn['jaar'] - mo['jaar'], 1)
+    if w.get('na') is not None and w['na'] < -2:
+        if vandaag - a < 120: straf[nk] = a + 120
+        if not w.get('les'): w['les'] = 'Wissel van %s naar %s pakte slechter uit dan blijven zitten (%+.1f punt per jaar); %s krijgt straf.' % (ok, nk, w['na'], nk); lessen.append(w['les'])
+# walk-forward: elk halfjaar de beste van de twee jaar ervoor kiezen, en hem het halfjaar erna laten spelen
+TR, TE = 730, 182; ketting, vast, keuzes = [], [], []
+hn = naam(huidig['instel'])
+s = d0 + TR
+while s + TE - 1 <= d1:
+    best = max(krommen, key=lambda n: (score(maat(krommen[n], s - TR, s - 1)) or -1e9))
+    keuzes.append(best)
+    for n, lijst in ((best, ketting), (hn if hn in krommen else best, vast)):
+        k = krommen[n]; vorig = k.get(s - 1)
+        for d in range(s, s + TE):
+            if d in k and vorig: lijst.append(k[d] / vorig)
+    s += TE
+def blokken(lijst):   # lijst = per dag de waarde t.o.v. het begin van het blok; blokken van TE aan elkaar
+    w0, w, top, val, uit = 1.0, 1.0, 1.0, 0.0, []
+    for i, r in enumerate(lijst):
+        if i and i % TE == 0: w0 = w
+        w = w0 * r; top = max(top, w); val = min(val, w / top - 1)
+    jr = w ** (365 / max(1, len(lijst))) - 1 if lijst else 0
+    return {'jaar': round(jr * 100, 1), 'val': round(val * 100, 1), 'dagen': len(lijst)}
+wf_kies, wf_vast = blokken(ketting), blokken(vast)
+laatste = {n: maat(krommen[n], d1 - TR + 1, d1) for n in krommen}
+geldig = [n for n in krommen if score(laatste[n]) is not None and laatste[n]['val'] > -25 and straf.get(n, 0) <= vandaag]
+rang = sorted(geldig, key=lambda n: -score(laatste[n]))
+beste = rang[0] if rang else hn
+hele = {n: maat(krommen[n], d0, d1) for n in krommen}
+uit = {'t': NU, 'klaar': True, 'van': d0 * 86400, 'tot': d1 * 86400, 'getest': len(krommen), 'huidig': hn, 'beste': beste,
+       'laatste_huidig': laatste.get(hn), 'laatste_beste': laatste.get(beste), 'hele_huidig': hele.get(hn), 'hele_beste': hele.get(beste),
+       'wf_kies': wf_kies, 'wf_vast': wf_vast, 'wf_keuzes': keuzes[-6:], 'straf': sorted(straf), 'lessen': lessen,
+       'top': [{'n': n, **laatste[n]} for n in rang[:5]], 'wissels': huidig.get('wissels', [])[-10:]}
+huidig['wissels'] = huidig.get('wissels', [])
+with open(E['LAB_HUIDIG_F'] + '.t', 'w') as o: json.dump(huidig, o)
+os.replace(E['LAB_HUIDIG_F'] + '.t', E['LAB_HUIDIG_F'])
+print(json.dumps(uit))
+PY
+}
+leerlab_tik() {   # elke beheerronde: koersen bijhalen; eens per dag (op de achtergrond) doorrekenen
+  [ -f "$REK_MAP/trader-uit" ] && return 0
+  mkdir -p "$LAB_MAP" 2>/dev/null || return 0
+  timeout "${LAB_HAAL_S:-45}" bash -c "$(declare -f leerlab_haal); LAB_MAP='$LAB_MAP' LAB_MUNTEN='$LAB_MUNTEN'; leerlab_haal ${LAB_HAAL_N:-40}" 2>/dev/null || true
+  timeout 120 bash -c "$(declare -f kort_tik); LAB_MAP='$LAB_MAP' KORTBOT_F='$KORTBOT_F' TRADER_LES_F='$TRADER_LES_F' REK_MAP='$REK_MAP'; kort_tik" 2>/dev/null || true
+  local nu t; nu="$(date +%s)"; t="$(head -1 "$LAB_MAP/reken.t" 2>/dev/null | tr -cd '0-9')"
+  [ $((nu - ${t:-0})) -ge "${LAB_REKEN_S:-86400}" ] || return 0
+  [ -d "$LAB_MAP/reken.lock" ] && return 0
+  printf '%s\n' "$nu" >"$LAB_MAP/reken.t"
+  ( mkdir "$LAB_MAP/reken.lock" 2>/dev/null || exit 0
+    timeout 1800 bash -c "$(declare -f leerlab_reken); LAB_MAP='$LAB_MAP' LAB_MUNTEN='$LAB_MUNTEN'; leerlab_reken" >"$LAB_MAP/uitslag.json.t" 2>/dev/null \
+      && [ -s "$LAB_MAP/uitslag.json.t" ] && mv -f "$LAB_MAP/uitslag.json.t" "$LAB_MAP/uitslag.json"
+    rm -rf "${LAB_MAP:?}/reken.lock" ) </dev/null >/dev/null 2>&1 &
+  return 0
+}
+# 678/272 (8 december, eigenaar: "ik wil ook dat je 2 min candles jezelf leert handelen", met de proef van vandaag: op 2-minutenkaarsen
+# gaan trend, RSI en Bollinger met 0,1% en ook met 0,02% kosten (bijna) naar nul). DE LEERBOT OP 2 MINUTEN: ALLEEN PAPIER, alleen BTC.
+# OKX heeft geen 2-minutenkaarsen: ARTEMIS maakt ze uit 1-minutenkaarsen (openbaar, de laatste 30 dagen). Kosten = die van de bot
+# (taker 0,25% + slip 0,05% per kant, KOSTEN in trader-kern.js). Elke dag kiest hij EEN aanpak voor de dag erna uit een vaste lijst, of KAS.
+# Vaste regel: de beste van de laatste 7 dagen, alleen als die NA KOSTEN winst gaf en ook over 30 dagen niet verloor; anders kas. Het brein
+# kiest mee (lt_vraag, taak "kort"); een dag verlies wordt een les. Bij -30% vanaf de top: 7 dagen kas. Er gaat NOOIT een echte order uit.
+KORTBOT_F="$LAB_MAP/kort.json"
+kort_tik() {   # verwerkt de nieuwe 2-minutenkaarsen op papier; op een nieuwe dag de aanpak van die dag. LAB_NU = nu (test)
+  [ -f "$REK_MAP/trader-uit" ] && return 0
+  [ -s "$LAB_MAP/BTC-1m.json" ] || return 0
+  F1="$LAB_MAP/BTC-1m.json" KF="$KORTBOT_F" KEUZE_F="$LAB_MAP/kort-keuze" LF="$TRADER_LES_F" NU="${LAB_NU:-$(date +%s)}" python3 -I - <<'PY' 2>/dev/null || true
+import os, json, math
+E = os.environ; NU = int(E['NU']); K = 0.0025 + 0.0005
+k1 = json.load(open(E['F1']))['k']
+b2 = {}
+for t, c in k1.items(): b2[int(t) // 120000] = (int(t), c)   # de slotkoers van de LAATSTE minuut van elke 2 minuten
+T = sorted(b2); T = [x for x in T if (x + 1) * 120000 <= NU * 1000]   # alleen afgesloten 2-minutenkaarsen
+C = [b2[x][1] for x in T]
+def ema(a, n):
+    k, e, o = 2 / (n + 1), None, []
+    for x in a: e = x if e is None else e + k * (x - e); o.append(e)
+    return o
+def rsi(a, n=14):
+    o, g, l = [50.0] * len(a), 0.0, 0.0
+    for i in range(1, len(a)):
+        d = a[i] - a[i - 1]; g = (g * (n - 1) + max(d, 0)) / n; l = (l * (n - 1) + max(-d, 0)) / n
+        o[i] = 100 - 100 / (1 + g / l) if l > 0 else 100.0
+    return o
+def boll(a, n, z):
+    lo, mid = [None] * len(a), [None] * len(a); s = s2 = 0.0
+    for i, x in enumerate(a):
+        s += x; s2 += x * x
+        if i >= n: y = a[i - n]; s -= y; s2 -= y * y
+        if i >= n - 1:
+            m = s / n; sd = math.sqrt(max(s2 / n - m * m, 0)); mid[i] = m; lo[i] = m - z * sd
+    return lo, mid
+def signalen():   # per aanpak: per kaars 1 = in BTC, 0 = kas (alleen het verleden tot en met die kaars)
+    S = {}
+    for f, sl in ((10, 40), (20, 80), (50, 200)):
+        a, b = ema(C, f), ema(C, sl); S['trend-%d-%d' % (f, sl)] = [1 if i >= sl and a[i] > b[i] else 0 for i in range(len(C))]
+    for lo_, hi_ in ((25, 55), (30, 60)):
+        r = rsi(C); st, o = 0, []
+        for x in r: st = 1 if x < lo_ else 0 if x > hi_ else st; o.append(st)
+        S['rsi-%d-%d' % (lo_, hi_)] = o
+    for n, z in ((20, 2.0), (20, 2.5)):
+        lo, mid = boll(C, n, z); st, o = 0, []
+        for i, x in enumerate(C):
+            if lo[i] is not None: st = 1 if x < lo[i] else 0 if x > mid[i] else st
+            o.append(st)
+        S['bollinger-%d-%s' % (n, ('%.1f' % z).replace('.', ','))] = o
+    st, o = 0, []
+    for i, x in enumerate(C):
+        if i >= 60: st = 1 if x >= max(C[i - 60:i]) else 0 if x <= min(C[i - 30:i]) else st
+        o.append(st)
+    S['uitbraak-60-30'] = o
+    S['kas'] = [0] * len(C)
+    return S
+S = signalen() if C else {'kas': []}
+def rendement(sig, a, b):   # waarde van 1 tussen kaars a en b (in/uit op de slotkoers, kosten per wissel)
+    w, pos = 1.0, 0
+    for i in range(max(a, 1), b):
+        if pos: w *= C[i] / C[i - 1]
+        if sig[i] != pos: w *= (1 - K); pos = sig[i]
+    return w
+dag = lambda x: (x * 120) // 86400
+try: st = json.load(open(E['KF']))
+except Exception: st = {'geld': 1000.0, 'btc': 0.0, 'aanpak': 'kas', 'dag': None, 'laatst': None, 'top': 1000.0, 'kas_tot': 0, 'dagen': [], 'start_dag': None}
+idx = {x: i for i, x in enumerate(T)}
+nieuw = [i for i, x in enumerate(T) if st['laatst'] is None or x > st['laatst']]
+if st['laatst'] is None: nieuw = nieuw[-1:]   # eerste keer: niet het verleden naspelen, gewoon nu beginnen
+lessen = []
+for i in nieuw:
+    d = dag(T[i])
+    if st['dag'] != d:   # nieuwe dag: de vorige afsluiten, de aanpak van vandaag kiezen
+        if st['dag'] is not None:
+            w = st['geld'] + st['btc'] * C[i - 1]; v = st.get('w_begin') or w; r = round((w / v - 1) * 100, 2)
+            st['dagen'] = (st['dagen'] + [{'dag': st['dag'], 'aanpak': st['aanpak'], 'r': r}])[-60:]
+            if r < -0.5: lessen.append({'t': NU, 'soort': 'kort', 'les': 'Op 2-minutenkaarsen verloor %s %s%% op een dag (kas had 0%% gegeven).' % (st['aanpak'], str(r).replace('.', ','))})
+        st['dag'] = d; st['start_dag'] = st['start_dag'] or d
+        # de keuze voor vandaag: van het brein (kort-keuze, voor deze dag gezet), anders de vaste regel
+        regel, uitleg = 'kas', {}
+        for n, sig in S.items():
+            a7 = max(0, i - 7 * 720); a30 = max(0, i - 30 * 720)
+            uitleg[n] = (rendement(sig, a7, i), rendement(sig, a30, i))
+        kand = [n for n in uitleg if n != 'kas' and uitleg[n][0] > 1 and uitleg[n][1] >= 1]
+        if kand: regel = max(kand, key=lambda n: uitleg[n][0])
+        try: kz = open(E['KEUZE_F']).read().split()
+        except Exception: kz = []
+        keus = kz[1] if len(kz) == 2 and kz[0] == str(d) and kz[1] in S else regel
+        if st.get('kas_tot', 0) > d: keus = 'kas'
+        st['aanpak'], st['regel'] = keus, regel
+        st['w_begin'] = st['geld'] + st['btc'] * C[i]
+        st['zeven'] = sorted([[n, round((uitleg[n][0] - 1) * 100, 2), round((uitleg[n][1] - 1) * 100, 2)] for n in uitleg], key=lambda x: -x[1])[:12]
+    sig = S[st['aanpak']][i]; p = C[i]
+    if sig and st['btc'] == 0 and st['geld'] > 0: st['btc'] = st['geld'] * (1 - K) / p; st['geld'] = 0.0
+    elif not sig and st['btc'] > 0: st['geld'] = st['btc'] * p * (1 - K); st['btc'] = 0.0
+    w = st['geld'] + st['btc'] * p; st['top'] = max(st['top'], w)
+    if w / st['top'] - 1 <= -0.30 and st.get('kas_tot', 0) <= dag(T[i]):   # noodrem op papier: 7 dagen kas
+        if st['btc'] > 0: st['geld'] = st['btc'] * p * (1 - K); st['btc'] = 0.0
+        st['kas_tot'] = dag(T[i]) + 7; st['aanpak'] = 'kas'; st['top'] = st['geld']
+        lessen.append({'t': NU, 'soort': 'kort', 'les': 'De 2-minutenbot zakte 30% vanaf de top: 7 dagen kas.'})
+    st['laatst'] = T[i]
+if C:
+    st['w'] = round(st['geld'] + st['btc'] * C[-1], 2); st['val'] = round((st['w'] / st['top'] - 1) * 100, 1); st['in'] = st['btc'] > 0; st['t'] = T[-1] * 120
+st['kaarsen'] = len(C)
+with open(E['KF'] + '.t', 'w') as o: json.dump(st, o)
+os.replace(E['KF'] + '.t', E['KF'])
+if lessen:
+    with open(E['LF'], 'a') as o: o.write(''.join(json.dumps(x) + '\n' for x in lessen))
+PY
+}
+kort_besluit() {   # eens per dag: het brein kiest de aanpak voor MORGEN uit de vaste lijst (of kas); 0 = het brein kreeg een vraag
+  [ -s "$KORTBOT_F" ] || return 1
+  local f morgen regel keus k
+  f="$(KF="$KORTBOT_F" KZ="$LAB_MAP/kort-keuze" NU="${LAB_NU:-$(date +%s)}" python3 -I -c '
+import os, json
+st = json.load(open(os.environ["KF"])); m = int(os.environ["NU"]) // 86400 + 1
+try:
+    if open(os.environ["KZ"]).read().split()[0] == str(m): raise SystemExit
+except (OSError, IndexError): pass
+z = st.get("zeven") or []
+if not z: raise SystemExit
+kand = [r[0] for r in z if r[0] != "kas" and r[1] > 0 and r[2] >= 0]
+regel = max(kand, key=lambda n: [r[1] for r in z if r[0] == n][0]) if kand else "kas"
+print(m); print(regel); print(" ".join(r[0] for r in z))
+for r in z[:6]: print("- %s: laatste 7 dagen %+.2f%%, laatste 30 dagen %+.2f%% (na kosten)" % tuple(r))' 2>/dev/null)"
+  [ -n "$f" ] || return 1
+  morgen="$(sed -n 1p <<<"$f")"; regel="$(sed -n 2p <<<"$f")"
+  keus="$(lt_vraag kort "Een leerbot op papier handelt BTC op 2-minutenkaarsen. Kies de aanpak voor morgen, of kas (niets doen).
+Feiten (de code rekende ze uit, met kosten van 0,3% per wissel):
+$(sed -n '4,$p' <<<"$f")
+Het onderzoek: op 2-minutenkaarsen gaan trend, RSI en Bollinger met kosten (bijna) naar nul. Kas is vaak het beste.$(trader_lessen_tekst)
+Kies alleen een aanpak als die na kosten winst gaf. Twijfel = kas." "$(sed -n 3p <<<"$f")" "$regel")"
+  k="${keus%%	*}"; [ "$(printf '%s' "$keus" | cut -f3)" = ja ] || k="$regel"   # het brein telt pas als het is overgedragen
+  case " $(sed -n 3p <<<"$f") " in *" $k "*) ;; *) k="$regel";; esac
+  printf '%s %s\n' "$morgen" "$k" >"$LAB_MAP/kort-keuze"
+  logregel "Leerbot 2 minuten: morgen $k (vaste regel: $regel)."
+  return 0
+}
+leerlab_regel() {   # de vaste regel: "ja" of "nee<TAB>reden" uit uitslag.json
+  U="$LAB_MAP/uitslag.json" H="$LAB_MAP/huidig.json" NU="${LAB_NU:-$(date +%s)}" python3 -I -c '
+import os, json
+try: u = json.load(open(os.environ["U"]))
+except Exception: print("nee\tnog geen uitslag"); raise SystemExit
+try: h = json.load(open(os.environ["H"]))
+except Exception: h = {}
+nu = int(os.environ["NU"]) // 86400; w = h.get("wissels") or []
+if not u.get("klaar"): print("nee\t" + u.get("reden", "niet klaar")); raise SystemExit
+if u["beste"] == u["huidig"]: print("nee\tde huidige instelling is al de beste"); raise SystemExit
+if w and nu - w[-1]["dag"] < 30: print("nee\tde vorige wissel is nog geen 30 dagen oud"); raise SystemExit
+k, v = u["wf_kies"], u["wf_vast"]
+if not (k["jaar"] >= v["jaar"] + 2 and k["val"] >= -25): print("nee\tkiezen won niet van vast blijven op data die het niet had gezien"); raise SystemExit
+lb, lh = u.get("laatste_beste"), u.get("laatste_huidig")
+sc = lambda m: m["jaar"] / max(abs(m["val"]), 5)
+if not lb or (lh and sc(lb) < sc(lh) * 1.1): print("nee\tde nieuwe is de laatste twee jaar niet duidelijk beter"); raise SystemExit
+print("ja\tbeter op ongeziene data en de laatste twee jaar")' 2>/dev/null || printf 'nee\tfout bij het lezen\n'
+}
+leerlab_besluit() {   # 0 = het brein kreeg een vraag; wisselt de papieren bot als het besluit ja is
+  [ -s "$LAB_MAP/uitslag.json" ] || return 1
+  local r regel reden f keus k plek
+  r="$(leerlab_regel)"; regel="${r%%	*}"; reden="${r#*	}"
+  f="$(U="$LAB_MAP/uitslag.json" python3 -I -c '
+import os, json; u = json.load(open(os.environ["U"]))
+if not u.get("klaar") or u["beste"] == u["huidig"]: raise SystemExit
+m = lambda x: "%s%% per jaar, grootste val %s%%" % (x["jaar"], x["val"]) if x else "onbekend"
+print("- nu: %s, de laatste twee jaar %s" % (u["huidig"], m(u.get("laatste_huidig"))))
+print("- kandidaat: %s, de laatste twee jaar %s" % (u["beste"], m(u.get("laatste_beste"))))
+print("- telkens de beste kiezen, getoetst op het halfjaar ERNA: %s; vast blijven: %s" % (m(u["wf_kies"]), m(u["wf_vast"])))' 2>/dev/null)"
+  [ -n "$f" ] || return 1
+  keus="$(lt_vraag lab "De trading bot (papier, nepgeld) kan wisselen van instelling (kaarsen/gemiddelde/risicodoel%/drempel%).
+Feiten (de code rekende ze uit, met kosten):
+$f
+$TRADER_KENNIS$(trader_lessen_tekst)
+Wissel alleen als de kandidaat beter was op data die hij niet had gezien, en de grootste val niet voorbij 25% gaat. Twijfel = nee." "ja nee" "$regel")"
+  k="${keus%%	*}"
+  logregel "Leerlab: $( [ "$k" = ja ] && echo wisselen || echo blijven ) (brein: $k, vaste regel: $regel -- $reden)."
+  # de keuze van het brein telt pas als het overgedragen is (lt_vraag), en de vaste regel blijft het vangnet: nooit wisselen tegen "nee" in
+  local over; over="$(printf '%s' "$keus" | cut -f3)"
+  if [ "$over" = ja ]; then [ "$k" = ja ] && [ "$regel" = ja ] || return 0; else [ "$regel" = ja ] || return 0; fi
+  plek="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"; [ -n "$plek" ] || return 0
+  local nieuw; nieuw="$(U="$LAB_MAP/uitslag.json" python3 -I -c 'import os, json; print(json.load(open(os.environ["U"]))["beste"])')"
+  local bar sma vt dr ok=1; IFS=/ read -r bar sma vt dr <<<"$nieuw"
+  for o in "\"veld\":\"bar\",\"waarde\":\"$bar\"" "\"veld\":\"sma\",\"waarde\":$sma" "\"veld\":\"voltarget\",\"waarde\":0.$(printf '%02d' "$vt")" "\"veld\":\"drempel\",\"waarde\":0.$(printf '%02d' "$dr")"; do
+    trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"trend\",\"soort\":\"bijstel\",$o},\"van\":\"veronica\"}" || ok=0
+  done
+  [ "$ok" = 1 ] || { logregel "Leerlab: de wissel naar $nieuw kwam niet aan; volgende ronde opnieuw."; return 0; }
+  H="$LAB_MAP/huidig.json" NIEUW="$nieuw" NU="${LAB_NU:-$(date +%s)}" python3 -I -c '
+import os, json
+try: h = json.load(open(os.environ["H"]))
+except Exception: h = {"instel": {"voltarget": 0.25, "sma": 200, "drempel": 0.02, "bar": "4H"}, "wissels": []}
+oud = "%s/%d/%d/%d" % (h["instel"]["bar"], h["instel"]["sma"], round(h["instel"]["voltarget"] * 100), round(h["instel"]["drempel"] * 100))
+b, s, v, d = os.environ["NIEUW"].split("/")
+h["instel"] = {"bar": b, "sma": int(s), "voltarget": int(v) / 100, "drempel": int(d) / 100}
+h.setdefault("wissels", []).append({"dag": int(os.environ["NU"]) // 86400, "van": oud, "naar": os.environ["NIEUW"]})
+json.dump(h, open(os.environ["H"] + ".t", "w")); os.replace(os.environ["H"] + ".t", os.environ["H"])'
+  logregel "Leerlab: de trading bot speelt nu met $nieuw (kaarsen/gemiddelde/risicodoel%/drempel%)."
+  trader_besluit_noteer "lab-$nieuw" lab
+  return 0
+}
+# 678/270: BOTS.JSON -- wat de eigenaar op de botspagina ziet (bots.html op de site). Alleen GETALLEN en codes uit een vaste lijst: de
+# meldtak is openbaar. Het verloop (de waarde van elke bot door de tijd) houdt ARTEMIS zelf bij in trader-hist.jsonl: een punt per nieuwe
+# stand uit de hartslag. "stil_uur" = hoeveel uur er geen stand van de bots kwam; vanaf 24 is dat de melding "een dag stil".
+bots_maak() {   # -> bots.json op stdout (leeg als er nog nooit een stand was)
+  REK="$REK_MAP" HIST="$REK_MAP/trader-hist.jsonl" python3 -I - <<'PY' 2>/dev/null
+import os, json, time
+REK = os.environ['REK']; H = os.environ['HIST']; nu = int(time.time())
+try: tr = json.load(open(os.path.join(REK, 'trader.json')))
+except Exception: raise SystemExit
+d = tr.get('trader') or {}; t = int(tr.get('t') or d.get('t') or 0)
+def g(x, lo, hi):
+    return x if isinstance(x, (int, float)) and not isinstance(x, bool) and lo <= x <= hi else None
+STIL = ('btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen')
+ECHT = ('uit', 'geen-slot', 'geen-sleutel', 'geen-saldo', 'okx-fout', 'nood', 'klein', 'gedaan')
+def bot(x):
+    x = x if isinstance(x, dict) else {}
+    return {'aan': x.get('aan') is True, 'nood': x.get('nood') is True, 'w': g(x.get('w'), 0, 1e9), 'val': g(x.get('val'), -100, 0),
+            'r': x.get('r') if x.get('r') in STIL else None, 'z': g(x.get('z'), 0, 100), 'ma': g(x.get('ma'), -100, 1000), 'i': g(x.get('i'), 0, 1000), 'k': g(x.get('k'), 1, 24)}
+e = d.get('echt') if isinstance(d.get('echt'), dict) else None
+echt = {'m': e.get('m') if e.get('m') in ('uit', 'demo', 'echt') else 'uit', 'slot': e.get('slot') is True, 'w': g(e.get('w'), 0, 1e9), 'val': g(e.get('val'), -100, 0),
+        's': g(e.get('s'), 0, 50), 'r': e.get('r') if e.get('r') in ECHT else None, 'nood': e.get('nood') is True} if e else None
+bots = {b: bot(d.get(b)) for b in ('trend', 'grid', 'range')}
+def kort():   # 678/272: de leerbot op 2 minuten (papier)
+    try: k = json.load(open(os.path.join(REK, 'leerlab', 'kort.json')))
+    except Exception: return None
+    import re
+    an = lambda x: x if isinstance(x, str) and re.match(r'^(kas|trend-\d+-\d+|rsi-\d+-\d+|bollinger-\d+-[\d,]+|uitbraak-\d+-\d+)$', x) else None
+    dg = [d for d in (k.get('dagen') or []) if isinstance(d, dict)]
+    return {'w': g(k.get('w'), 0, 1e9), 'val': g(k.get('val'), -100, 0), 'aanpak': an(k.get('aanpak')), 'regel': an(k.get('regel')), 'in': k.get('in') is True,
+            'dagen': len(dg), 'kas_dagen': sum(1 for d in dg if d.get('aanpak') == 'kas'), 'verlies_dagen': sum(1 for d in dg if (g(d.get('r'), -100, 100) or 0) < 0),
+            'zeven': [[an(r[0]), g(r[1], -100, 1000), g(r[2], -100, 1000)] for r in (k.get('zeven') or [])[:6] if isinstance(r, list) and len(r) == 3 and an(r[0])]}
+def leren():   # 678/270: alleen tellingen en percentages; de lessen zelf blijven op de computer
+    def lees(n):
+        try: return [json.loads(l) for l in open(os.path.join(REK, n)) if l.strip()]
+        except Exception: return []
+    v = [x for x in lees('trader-voorspel.jsonl') if x.get('echt')][-100:]; n = len(v)
+    b = round(100 * sum(x.get('keuze') == x['echt'] for x in v) / n) if n else None
+    rg = round(100 * sum(x.get('regel') == x['echt'] for x in v) / n) if n else None
+    be = [x for x in lees('trader-besluiten.jsonl') if 'fout' in x]
+    return {'voorspeld': n, 'brein_pct': b, 'regel_pct': rg, 'vooruit': bool(n >= 30 and b - rg >= 5),
+            'besluiten': len(be), 'fouten': sum(1 for x in be if x['fout']), 'lessen': len(lees('trader-lessen.jsonl'))}
+# het verloop: een punt per nieuwe stand
+regels = []
+try: regels = [json.loads(l) for l in open(H) if l.strip()]
+except Exception: regels = []
+if t > 0 and (not regels or t > int(regels[-1][0])):
+    kk = kort()
+    regels.append([t, bots['trend']['w'], bots['grid']['w'], bots['range']['w'], echt['w'] if echt else None, kk['w'] if kk else None])
+    regels = regels[-5000:]
+    with open(H + '.t', 'w') as f: f.write(''.join(json.dumps(x) + '\n' for x in regels))
+    os.replace(H + '.t', H)
+stap = max(1, -(-len(regels) // 720))   # hoogstens 720 punten op de pagina
+punten = regels[::stap] + ([regels[-1]] if regels and (len(regels) - 1) % stap else [])
+def lab():   # 678/271: het leerlab (alleen getallen en de vaste instellingsnamen)
+    try: u = json.load(open(os.path.join(REK, 'leerlab', 'uitslag.json')))
+    except Exception: return None
+    import re
+    n = lambda x: x if isinstance(x, str) and re.match(r'^(1D|4H)/\d{3}/\d{1,2}/\d{1,2}$', x) else None
+    m = lambda x: {'jaar': g(x.get('jaar'), -100, 10000), 'val': g(x.get('val'), -100, 0)} if isinstance(x, dict) else None
+    try: h = json.load(open(os.path.join(REK, 'leerlab', 'huidig.json')))
+    except Exception: h = {}
+    w = [x for x in (h.get('wissels') or []) if isinstance(x, dict)]
+    return {'klaar': u.get('klaar') is True, 'getest': g(u.get('getest'), 0, 1000), 'huidig': n(u.get('huidig')), 'beste': n(u.get('beste')),
+            'laatste_huidig': m(u.get('laatste_huidig')), 'laatste_beste': m(u.get('laatste_beste')), 'wf_kies': m(u.get('wf_kies')), 'wf_vast': m(u.get('wf_vast')),
+            'jaren': round((u.get('tot', 0) - u.get('van', 0)) / 31557600, 1) if u.get('klaar') else None,
+            'wissels': len(w), 'fout': sum(1 for x in w if isinstance(x.get('na'), (int, float)) and x['na'] < -2)}
+uit = {'v': 1, 't': t, 'nu': nu, 'stil_uur': (nu - t) // 3600 if t else None, 'bots': bots, 'echt': echt, 'leren': leren(), 'lab': lab(), 'kort': kort(),
+       'hist': {k: [(p[i] if len(p) > i else None) for p in punten] for i, k in enumerate(('t', 'trend', 'grid', 'range', 'echt', 'kort'))}}
+print(json.dumps(uit, separators=(',', ':')))
+PY
+}
 meld_tik() {   # elke MELD_ELKE_S de status naar de meldtak; zonder token of repo: niets
   local nu t repo tok; nu="$(date +%s)"
   t="$(head -1 "$REK_MAP/meld.t" 2>/dev/null | tr -cd '0-9')"; [ "${1:-}" = --nu ] || [ $((nu - ${t:-0})) -ge $((MELD_ELKE_S - 90)) ] || return 0
@@ -14591,7 +15366,7 @@ meld_tik() {   # elke MELD_ELKE_S de status naar de meldtak; zonder token of rep
   repo="$(meld_repo)"; [ -n "$repo" ] || return 0
   printf '%s\n' "$nu" >"$REK_MAP/meld.t"
   tok="$(head -1 "$MELD_TOKEN_F" | tr -d '[:space:]')"
-  MELD_TOK="$tok" REPO="$repo" TAK="$MELD_TAK" TEKST="$(meld_maak)" API="${MELD_API:-https://api.github.com}" UITF="$REK_MAP/meld-uitslag" python3 -I - <<'PY' 2>/dev/null
+  MELD_TOK="$tok" REPO="$repo" TAK="$MELD_TAK" TEKST="$(meld_maak)" BOTS="$(bots_maak)" API="${MELD_API:-https://api.github.com}" UITF="$REK_MAP/meld-uitslag" python3 -I - <<'PY' 2>/dev/null
 import os, json, base64, urllib.request, urllib.error, time
 E = os.environ; api = E['API'].rstrip('/'); repo = E['REPO']; tak = E['TAK']
 kop = {'Authorization': 'Bearer ' + E['MELD_TOK'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'artemis-meld'}
@@ -14617,6 +15392,11 @@ lijf = {'message': 'status ' + time.strftime('%d-%m %H:%M'), 'content': base64.b
 if st == 200 and f.get('sha'): lijf['sha'] = f['sha']
 st, r = vraag('PUT', '/repos/%s/contents/status.md' % repo, lijf)
 zeg('status.md bijgewerkt' if st in (200, 201) else 'bijwerken lukte niet (HTTP %s)' % st)
+if E.get('BOTS', '').startswith('{'):   # 678/270: de botspagina (alleen getallen; bots_maak bouwt hem uit een vaste lijst)
+    st, f = vraag('GET', '/repos/%s/contents/bots.json?ref=%s' % (repo, tak))
+    lijf = {'message': 'bots ' + time.strftime('%d-%m %H:%M'), 'content': base64.b64encode(E['BOTS'].encode()).decode(), 'branch': tak}
+    if st == 200 and f.get('sha'): lijf['sha'] = f['sha']
+    vraag('PUT', '/repos/%s/contents/bots.json' % repo, lijf)
 PY
 }
 stand_tik() {
@@ -16378,6 +17158,8 @@ case "${1:-status}" in
   kabel-koppel-auto) kabel_koppel_auto >/dev/null 2>&1 || true ;;
   rijcode-zet) rijcode_zet ;;
   verhuis-ronde) verhuis_ronde "met de hand" ;;
+  proef3d) proef3d_ronde "met de hand" ;;
+  proef3d-los) proef3d_ronde "${2:-vanzelf}" ;;   # 678/273: eenmalig vanzelf, vanuit de beheerronde
   jarvis-aan-kabel) jarvis_aan_kabel ;;   # 678 (20 nov): JARVIS van Uit naar Aan met een tik via adb -- alleen op verzoek van een mens
   verhuis-ronde-los) verhuis_ronde "${2:-vanzelf}" ;;   # 678 (20 nov): na een verhuizing de vijf stappen
   controle-proef-los) rm -rf "$REK_MAP/controleproef.lock"; mkdir "$REK_MAP/controleproef.lock" 2>/dev/null && printf '%s\n' "$$" >"$REK_MAP/controleproef.lock/pid"; controle_proef; rm -rf "$REK_MAP/controleproef.lock" ;;   # 678 (21 nov): de controle-proef, los van de console

@@ -1,0 +1,3 @@
+three.js r187 (npm three@0.187.0), MIT -- zie three-LICENSE.txt.
+three.min.js = build/three.module.js gebundeld en verkleind met esbuild 0.24.0 (--bundle --minify --format=esm --legal-comments=inline).
+Alleen bewust bijwerken (678/273).
