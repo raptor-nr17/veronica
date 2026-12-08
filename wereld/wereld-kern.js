@@ -460,12 +460,6 @@
     gebouw('werf', VX + 8, VY + 5, 3, 2, 'De werf');
     gebouw('havenmeester', VX + 3, VY - 6, 3, 2, 'De havenmeester');
     gebouw('kerk', VX + 14, VY - 10, 3, 4, 'De kerk');
-    [[0, 5], [13, 5], [16, 5], [0, -6], [7, -6], [13, -6], [16, -6], [0, 8], [3, 8], [7, 8], [13, 8], [16, 8], [0, -9], [3, -9], [7, -9],
-      [17, -10], [10, 8], [10, -9]].forEach(function (p) {
-      var ok = true;
-      for (var yy = 0; yy < 2; yy++) for (var xx = 0; xx < 2; xx++) if (tegels[(VY + p[1] + yy) * B + VX + p[0] + xx] !== T.GRAS) ok = false;
-      if (ok) gebouw('huis', VX + p[0], VY + p[1], 2, 2);
-    });
     // ---- 678/256: zoals het echte Stavoren ----
     // Ten zuiden van de stad: de Johan Frisosluis aan de kust, met daarachter het kanaal (de Warnser Feart) naar de Morra, en onder
     // de sluis de jachthaven (de Buitenhaven). De sluisdeuren zijn kade: vissersboten varen het kanaal niet in, lopen kan erover.
@@ -632,7 +626,7 @@
   }
 
   function tegel(w, x, y) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= B || y >= H) return T.DIEP; return w.tegels[y * B + x]; }
-  function kanLopen(w, x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < B && y < H && LOOP[w.tegels[y * B + x]] === 1; }
+  function kanLopen(w, x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < B && y < H && LOOP[w.tegels[y * B + x]] === 1 && !(w.bezet && w.bezet[y * B + x]); }   // 678/278: een gebouw staat in de weg
   function kanVaren(w, x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < B && y < H && w.meerMask[y * B + x] === 1; }
 
   // ---- de opdrachten: een verhaal over het Vrouwtje van Stavoren ----
@@ -700,11 +694,12 @@
       werk: { drager: 0, verkoper: 0, timmerman: 0, eigen: 0, schipper: 0, dijkwerker: 0, schatzoeker: 0, stuurman: 0, bedrijfsleider: 0, roker: 0, kraam: 0, sluis: 0, fuik: 0, buis: 0 }, markt: 0, rest: 0, gerookt: 0,
       wegBonus: 0, dubbelTot: 0, sage: { stap: 0, vanaf: 0 }, kraam: { toeristen: 0, klok: 0 }, sluis: { wacht: 0, klok: 0, schut: 0 }, helden: { kaart: { schipper: 0, sjouwer: 0, koopvrouw: 0 }, tot: { schipper: 0, sjouwer: 0, koopvrouw: 0 } }, handel: { schip: 0, reis: null, rest: 0 }, dag: { nr: -1, start: {}, klaar: false }, feestGehaald: null, seizoen: { n: 0, start: 0 },
       werkKlok: { dijk: 0, schat: 0 }, leider: { klok: 0, uit: false, laatst: null, n: 0 }, reclame: { n: 0, vanaf: 0 }, ketens: nieuweKetens(), bedrijven: nieuweBedrijven(), havens: nieuweHavens(), auto: { aan: false, klok: 0, n: 0, laatst: null, tot: 0 }, stad: nieuweStad(), zelf: { n: {}, klaar: {} }, tuig: nieuwTuig(), boek: nieuwBoek(), vangst: { wal: 0, eigen: 0, boten: [] },
-      kisten: {}, bressen: {}, huizen: {}, huurRest: 0, bekers: [], opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
+      kisten: {}, bressen: {}, bouw: [], bekers: [], opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
     };
     ontdek(w, s, s.speler.x, s.speler.y, 7);
+    bezetZet(w, s);   // 678/278: een nieuwe stand heeft nog niets gebouwd
     return s;
   }
   function ontdek(w, s, x, y, r) {
@@ -717,7 +712,7 @@
   function waarde(w, s, k) { return WERF[k].waarden[Math.min(s.niveau[k], WERF[k].waarden.length - 1)]; }
   function netGrootte(w, s) { return waarde(w, s, 'net'); }
   function ruimMax(w, s) { return waarde(w, s, 'ruim'); }
-  function kasMax(w, s) { return waarde(w, s, 'koelhuis'); }
+  function kasMax(w, s) { return waarde(w, s, 'koelhuis') * pakhuisFactor(s); }   // 678/278: een pakhuis geeft het krat meer ruimte
   function inRuim(s) { var n = 0; VISSOORTEN.forEach(function (k) { n += s.ruim[k]; }); return n; }
   function ruimWaarde(s) { var n = 0; VISSOORTEN.forEach(function (k) { n += s.ruim[k] * VIS[k].waarde; }); return n; }
   function snelheid(w, s) {
@@ -1090,7 +1085,7 @@
     s.munten -= p.beter; if (p.soort === 'keten') s.ketens[p.keten].n[p.stap]++; else if (p.soort === 'bedrijf') s.bedrijven[p.bedrijf].n[p.rol]++; else s.werk[id]++; controleer(w, s); return true;
   }
   // 678/198: wat een munt waard is: dubbel tijdens een uur na het filmpje, een tiende meer met de ring van het Vrouwtje terug
-  function factor(s, metDubbel) { return (metDubbel && s.tijd < s.dubbelTot ? 2 : 1) * (sageKlaar(s) ? RING_BONUS : 1) * (feestIs(s, 'haring') ? 1.5 : 1) * seizoenFactor(s) * sterFactor(s); }
+  function factor(s, metDubbel) { return (metDubbel && s.tijd < s.dubbelTot ? 2 : 1) * (sageKlaar(s) ? RING_BONUS : 1) * (feestIs(s, 'haring') ? 1.5 : 1) * seizoenFactor(s) * sterFactor(s) * winkelFactor(s); }
   function ketenPerS(w, s) {   // wat de keten per seconde oplevert (in munten), en welke plek de traagste is
     var v = vlootPerS(w, s), d = dragerPerS(s), k = verkoperPerS(s);
     var r = s.werk.roker ? WERK.roker.perS[s.werk.roker - 1] : 0, u = Math.min(v, d, k), m = (u + Math.min(u, r) * (WERK.roker.waarde - 1)) * factor(s, true);
@@ -1543,25 +1538,121 @@
   var TIK_POIS = ['havenmeester', 'afslag', 'werf'];
   var PRODUCT_IK = { vis: '🐟', brood: '🍞', kaas: '🧀' };
   function tijdTekst(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }
-  // ---- 678/277 (eigenaar: "ieder huisje moet gekocht worden, eerst alles kopen en bouwen"). De gewone huizen van het dorp beginnen
-  // als lege BOUWKAVEL. Je koopt ze een voor een; elk volgend huis kost meer (HUIS.groei), en elk gebouwd huis brengt huur op. De
-  // huur volgt uit HOEVEEL huizen er staan (niet uit welke), zodat er niets per huis bewaard hoeft te worden behalve dat het er staat.
-  // Alleen soort 'huis': de afslag, de werf, de havenmeester en de andere plekken met een eigen taak staan er altijd.
-  var HUIS = { basis: 80, groei: 1.32, terugS: 900 };
-  function huisPrijs(n) { return Math.round(HUIS.basis * Math.pow(HUIS.groei, n)); }
-  function huizenGebouwd(s) { return Object.keys(s.huizen || {}).length; }
-  function huisStaat(s, b) { return !b || b.soort !== 'huis' || !!(s.huizen && s.huizen[b.id]); }
-  function huisVolgendePrijs(s) { return huisPrijs(huizenGebouwd(s)); }
-  function huurPerS(s) { var n = huizenGebouwd(s), t = 0; for (var i = 0; i < n; i++) t += huisPrijs(i) / HUIS.terugS; return t; }
-  function koopHuis(w, s, gid) {
-    var b = w.gebouwen[gid]; if (!b || b.soort !== 'huis' || s.huizen[gid]) return false;
-    var p = huisVolgendePrijs(s); if (s.munten < p) return false;
-    s.munten -= p; s.huizen[gid] = 1; return true;
+  // ---- 678/278 (eigenaar: "ieder huisje zelf kunnen plaatsen; in de wolkjes zie je wat je weer kan bouwen als je iets compleet hebt,
+  // en zo bouw je per zone verder steeds een stukje open; ieder poppetje aangestuurd door een manager"). BOUWEN PER ZONE.
+  // - De bouwgrond is verdeeld in ZONES van 12x12 tegels, vanaf het dorp naar buiten (de dichtste eerst). Zone 1 is open.
+  // - Tik op lege grond in een open zone en je kiest wat je daar zet (de wolk toont ALLE soorten: wat kan, wat te duur is en wat nog op slot zit).
+  // - Een zone is AF met een kantoor en nog drie gebouwen; dan gaat de volgende zone open en komt er een nieuwe soort gebouw bij.
+  // - Een huis spaart huur in zijn eigen pot. Zonder MANAGER (het kantoor van die zone) haal je die zelf op en staat de bewoner te wachten;
+  //   met een kantoor brengt de bewoner het geld zelf naar de manager.
+  // - Een gebouw staat in de weg (je loopt er niet doorheen), maar alleen als alles wat bereikbaar was dat ook blijft (een flood fill).
+  var ZONE_MAAT = 12, ZONE_MAX = 6, ZONE_KLAAR = 4, POT_S = 180;
+  var BOUW = {
+    huis: { ik: '🏠', naam: 'Huis', w: 2, h: 2, vanaf: 0, basis: 80, groei: 1.32, uitleg: 'Huur' },
+    kantoor: { ik: '🧑‍💼', naam: 'Kantoor', w: 2, h: 2, vanaf: 0, basis: 250, groei: 2.5, uitleg: 'Manager' },
+    pakhuis: { ik: '📦', naam: 'Pakhuis', w: 3, h: 2, vanaf: 1, basis: 600, groei: 1.6, uitleg: 'Krat +25%' },
+    winkel: { ik: '🛒', naam: 'Winkel', w: 2, h: 2, vanaf: 2, basis: 1500, groei: 1.6, uitleg: 'Alles +5%' },
+  };
+  var BOUW_VOLGORDE = ['huis', 'kantoor', 'pakhuis', 'winkel'], VASTE_DOELEN = ['werkplek', 'poi', 'klus', 'stad', 'klant'];
+  function zones(w) {   // vast per kaart: cellen met genoeg gras, de dichtste bij het dorp eerst
+    if (w.zones) return w.zones;
+    var l = [], hm = w.start, cx, cy, x, y;   // vanaf waar je begint
+    for (cy = 0; cy * ZONE_MAAT < H; cy++) for (cx = 0; cx * ZONE_MAAT < B; cx++) {
+      var n = 0; for (y = cy * ZONE_MAAT; y < Math.min(H, cy * ZONE_MAAT + ZONE_MAAT); y++) for (x = cx * ZONE_MAAT; x < Math.min(B, cx * ZONE_MAAT + ZONE_MAAT); x++) if (w.tegels[y * B + x] === T.GRAS && w.landMask[y * B + x]) n++;
+      if (n >= 30) l.push({ cx: cx, cy: cy, x: cx * ZONE_MAAT, y: cy * ZONE_MAAT, w: ZONE_MAAT, h: ZONE_MAAT, d: Math.hypot(cx * ZONE_MAAT + 6 - hm.x, cy * ZONE_MAAT + 6 - hm.y) });
+    }
+    l.sort(function (a, b) { return a.d - b.d || a.cy - b.cy || a.cx - b.cx; });
+    w.zones = l.slice(0, ZONE_MAX).map(function (z, i) { return { nr: i, x: z.x, y: z.y, w: z.w, h: z.h }; });
+    return w.zones;
   }
-  function huisTik(s, dt) {   // de huur loopt als een munt-rest, zoals de keten
-    var h = huurPerS(s); if (!(h > 0)) return;
-    s.huurRest = (s.huurRest || 0) + h * dt * factor(s, true); var g = Math.floor(s.huurRest);
-    if (g > 0) { s.huurRest -= g; s.munten += g; s.tellers.verdiend += g; s.tellers.huur = (s.tellers.huur || 0) + g; }
+  function zoneVan(w, x, y) { var l = zones(w); for (var i = 0; i < l.length; i++) if (x >= l[i].x && x < l[i].x + l[i].w && y >= l[i].y && y < l[i].y + l[i].h) return i; return -1; }
+  function inZone(s, z) { return s.bouw.filter(function (b) { return b.z === z; }); }
+  function zoneAf(s, z) { var l = inZone(s, z); return l.length >= ZONE_KLAAR && l.some(function (b) { return b.soort === 'kantoor'; }); }
+  function zonesOpen(w, s) { var n = 1, l = zones(w); while (n < l.length && zoneAf(s, n - 1)) n++; return Math.min(n, l.length); }
+  function zonesAf(w, s) { var n = 0; while (n < zones(w).length && zoneAf(s, n)) n++; return n; }
+  function heeftManager(s, z) { return s.bouw.some(function (b) { return b.soort === 'kantoor' && b.z === z; }); }
+  function bouwAantal(s, soort) { return s.bouw.filter(function (b) { return b.soort === soort; }).length; }
+  function bouwPrijs(w, s, soort, z) { var d = BOUW[soort]; return Math.round(d.basis * Math.pow(d.groei, soort === 'kantoor' ? Math.max(0, z) : bouwAantal(s, soort))); }
+  function huurVan(s, i) {   // de huur van het i-de gebouw: een huis verdient zijn prijs terug in een kwartier (vast uit de volgorde)
+    var b = s.bouw[i]; if (!b || b.soort !== 'huis') return 0; var n = 0; for (var k = 0; k < i; k++) if (s.bouw[k].soort === 'huis') n++;
+    return Math.round(BOUW.huis.basis * Math.pow(BOUW.huis.groei, n)) / 900;
+  }
+  function huurPerS(s) { var t = 0; for (var i = 0; i < s.bouw.length; i++) t += huurVan(s, i); return t; }
+  function pakhuisFactor(s) { return 1 + 0.25 * bouwAantal(s, 'pakhuis'); }
+  function winkelFactor(s) { return 1 + 0.05 * bouwAantal(s, 'winkel'); }
+  function plekAnker(soort, X, Y) { var d = BOUW[soort]; return { x: X - Math.floor((d.w - 1) / 2), y: Y - Math.floor((d.h - 1) / 2) }; }
+  function bezetMasker(w, s, extra) {
+    var m = new Uint8Array(B * H);
+    s.bouw.concat(extra ? [extra] : []).forEach(function (b) { var d = BOUW[b.soort]; for (var y = b.y; y < b.y + d.h; y++) for (var x = b.x; x < b.x + d.w; x++) m[y * B + x] = 1; });
+    return m;
+  }
+  function bezetZet(w, s) { w.bezet = s.bouw.length ? bezetMasker(w, s) : null; }
+  function bereikTelling(w, m) {   // hoeveel loopbare landtegels vanaf het begin te bereiken zijn, met dit masker als muren
+    var zien = new Uint8Array(B * H), st = Math.floor(w.start.y) * B + Math.floor(w.start.x), rij = [st], n = 0; zien[st] = 1;
+    for (var k = 0; k < rij.length; k++) { var c = rij[k], cx = c % B, cy = (c - cx) / B; n++;
+      for (var d = 0; d < 4; d++) { var nx = cx + (d === 0) - (d === 1), ny = cy + (d === 2) - (d === 3), q = ny * B + nx;
+        if (nx < 0 || ny < 0 || nx >= B || ny >= H || zien[q] || m[q] || LOOP[w.tegels[q]] !== 1) continue; zien[q] = 1; rij.push(q); } }
+    return n;
+  }
+  // waarom iets hier (niet) kan: null = het kan. Alles behalve het geld (dat zegt de knop zelf).
+  function bouwReden(w, s, soort, x, y) {
+    var d = BOUW[soort]; if (!d) return 'onbekend';
+    // de wolk vraagt dit elk beeld opnieuw: onthouden per stand van de gebouwen, de open zones en de tegel waar jij staat
+    var sl = s.bouw.map(function (b) { return b.soort[0] + b.x + ',' + b.y; }).join(';') + '|' + Math.floor(s.speler.x) + ',' + Math.floor(s.speler.y);
+    if (!w.redenMemo || w.redenMemo.sl !== sl) w.redenMemo = { sl: sl, r: {} };
+    var k = soort + ':' + x + ',' + y; if (w.redenMemo.r[k] === undefined) w.redenMemo.r[k] = bouwRedenNu(w, s, soort, x, y);
+    return w.redenMemo.r[k];
+  }
+  function bouwRedenNu(w, s, soort, x, y) {
+    var d = BOUW[soort];
+    var z = zoneVan(w, x, y); if (z < 0) return 'geen bouwgrond'; if (z >= zonesOpen(w, s)) return 'zone dicht';
+    if (d.vanaf > zonesAf(w, s)) return 'nog op slot';
+    if (soort === 'kantoor' && heeftManager(s, z)) return 'al een kantoor';
+    var m = bezetMasker(w, s), ds = doelen(w, s), xx, yy;
+    for (yy = y; yy < y + d.h; yy++) for (xx = x; xx < x + d.w; xx++) {
+      if (xx < 0 || yy < 0 || xx >= B || yy >= H || zoneVan(w, xx, yy) !== z) return 'past niet';
+      var i = yy * B + xx; if (w.tegels[i] !== T.GRAS || !w.landMask[i] || m[i]) return 'past niet';
+      if (Math.floor(s.speler.x) === xx && Math.floor(s.speler.y) === yy) return 'jij staat hier';
+    }
+    var spoor = (w.spoor || []).some(function (p) { return p.x >= x - 1 && p.x <= x + d.w && p.y >= y - 1 && p.y <= y + d.h; }); if (spoor) return 'past niet';
+    if (w.kisten.some(function (k) { return k.x >= x - 1 && k.x <= x + d.w && k.y >= y - 1 && k.y <= y + d.h; })) return 'past niet';
+    if (ds.some(function (q) { return VASTE_DOELEN.indexOf(q.soort) >= 0 && q.x > x - 0.3 && q.x < x + d.w + 0.3 && q.y > y - 0.3 && q.y < y + d.h + 0.6; })) return 'te dichtbij';   // alleen wat stil staat
+    // nooit iets afsluiten: wat bereikbaar was, blijft bereikbaar
+    // onthouden per stand van de gebouwen: de wolk vraagt dit elk beeld opnieuw
+    var sl = s.bouw.map(function (b) { return b.soort[0] + b.x + ',' + b.y; }).join(';') + '|' + w.tegels.length;
+    if (!w.bereikMemo || w.bereikMemo.sl !== sl) w.bereikMemo = { sl: sl, nu: bereikTelling(w, m), plek: {} };
+    var pk = soort + ':' + x + ',' + y;
+    if (w.bereikMemo.plek[pk] === undefined) w.bereikMemo.plek[pk] = bereikTelling(w, bezetMasker(w, s, { soort: soort, x: x, y: y })) === w.bereikMemo.nu - d.w * d.h;
+    if (!w.bereikMemo.plek[pk]) return 'sluit iets af';
+    return null;
+  }
+  function bouwHier(w, s, soort, X, Y) {
+    var a = plekAnker(soort, X, Y), r = bouwReden(w, s, soort, a.x, a.y); if (r) return false;
+    var z = zoneVan(w, a.x, a.y), p = bouwPrijs(w, s, soort, z); if (s.munten < p) return false;
+    var voor = zonesOpen(w, s);
+    s.munten -= p; s.bouw.push({ soort: soort, x: a.x, y: a.y, z: z, pot: 0 }); bezetZet(w, s);
+    if (zonesOpen(w, s) > voor) meld(s, '🔓 Zone ' + zonesOpen(w, s) + ' is open!', 'nieuw');
+    return true;
+  }
+  function bouwTik(w, s, dt) {   // huur in de pot; met een manager in die zone gaat hij meteen naar je munten
+    var f = factor(s, true);
+    for (var i = 0; i < s.bouw.length; i++) {
+      var b = s.bouw[i], h = huurVan(s, i); if (!h) continue;
+      b.pot = Math.min(h * POT_S, b.pot + h * dt * f);
+      if (heeftManager(s, b.z) && b.pot >= 1) { var g = Math.floor(b.pot); b.pot -= g; s.munten += g; s.tellers.verdiend += g; s.tellers.huur = (s.tellers.huur || 0) + g; }
+    }
+  }
+  function haalHuur(w, s, i) { var b = s.bouw[i]; if (!b) return 0; var g = Math.floor(b.pot); if (g < 1) return 0; b.pot -= g; s.munten += g; s.tellers.verdiend += g; s.tellers.huur = (s.tellers.huur || 0) + g; return g; }
+  // een tik op grond zonder doel: een bouwplek in een open zone, of een zone die nog dicht is
+  function bouwDoelBij(w, s, x, y) {
+    var X = Math.floor(x), Y = Math.floor(y); if (X < 0 || Y < 0 || X >= B || Y >= H) return null;
+    var z = zoneVan(w, X, Y); if (z < 0 || w.tegels[Y * B + X] !== T.GRAS) return null;
+    return doel(w, s, (z < zonesOpen(w, s) ? 'plek-' : 'zone-') + X + '-' + Y);
+  }
+  function volgendeSoort(w, s) { var af = zonesAf(w, s); for (var i = 0; i < BOUW_VOLGORDE.length; i++) if (BOUW[BOUW_VOLGORDE[i]].vanaf > af) return BOUW_VOLGORDE[i]; return null; }
+  function zoneStand(w, s) {
+    var open = zonesOpen(w, s);
+    return zones(w).map(function (z, i) { var l = s.bouw.filter(function (b) { return b.z === i; }); return { nr: i, x: z.x, y: z.y, w: z.w, h: z.h, open: i < open, af: zoneAf(s, i), aantal: l.length, kantoor: heeftManager(s, i) }; });
   }
   function doelen(w, s) {
     var uit = werkplekken(w, s).map(function (p) { return { id: p.id, soort: 'werkplek', naam: p.naam, x: p.x + 0.5, y: p.y + 0.5 }; });
@@ -1579,10 +1670,14 @@
       uit.push({ id: 'vaart-' + n, soort: 'vaart', boot: n, naam: BOOT[b.soort].naam + ' ' + (n + 1), x: k.x + 0.3, y: k.y - 0.35 * (BOOTMAAT[b.soort] || 1) });
       opvarenden(w, s, n).forEach(function (p) { uit.push({ id: p.id, soort: 'bemanning', boot: n, plek: p.plek, kapitein: p.kapitein, naam: p.naam, x: p.x, y: p.y + 0.25, klein: true }); });
     });
-    w.gebouwen.forEach(function (b) { if (b.soort === 'huis') uit.push({ id: 'huis-' + b.id, soort: 'huis', gebouw: b.id, naam: huisStaat(s, b) ? 'Huis' : 'Bouwkavel', x: b.x + b.w / 2, y: b.y + b.h - 0.4 }); });   // 678/277
+    s.bouw.forEach(function (b, i) { var d = BOUW[b.soort]; uit.push({ id: 'bouw-' + i, soort: 'bouw', bouw: i, naam: d.naam, x: b.x + d.w / 2, y: b.y + d.h - 0.4 }); });   // 678/278
     return uit;
   }
-  function doel(w, s, id) { var l = doelen(w, s); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function doel(w, s, id) {
+    var m = /^(plek|zone)-(\d+)-(\d+)$/.exec(id);   // 678/278: een stuk grond is geen vast doel; het bestaat zolang het gras in een zone is
+    if (m) { var X = +m[2], Y = +m[3], z = zoneVan(w, X, Y); if (z < 0 || X >= B || Y >= H || w.tegels[Y * B + X] !== T.GRAS || (m[1] === 'plek') !== (z < zonesOpen(w, s))) return null;
+      return { id: id, soort: m[1] === 'plek' ? 'bouwplek' : 'zone', zone: z, X: X, Y: Y, naam: m[1] === 'plek' ? 'Bouwgrond' : 'Zone ' + (z + 1), x: X + 0.5, y: Y + 0.5 }; }
+    var l = doelen(w, s); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function doelBij(w, s, x, y) {   // het dichtste doel bij een punt op de kaart (in tegels), of null
     var beste = null, bd = 1.3 * 1.3, klein = null, kd = 0.28 * 0.28, l = doelen(w, s);
     l.forEach(function (d) { var dd = (d.x - x) * (d.x - x) + (d.y - 0.25 - y) * (d.y - 0.25 - y); if (dd < bd) { bd = dd; beste = d; } if (d.klein && dd < kd) { kd = dd; klein = d; } });
@@ -1672,9 +1767,27 @@
       uit.push({ k: 'klaar', ik: '💬', label: bezigheid(w, s, d.boot, d.kapitein, d.plek), uit: true });
       if (!d.kapitein) uit.push({ k: 'klaar', ik: '🐟', label: visserVangst(s, 'boot', d.boot) + ' · ' + (Math.round(bootPerS(bb) * bootTuigFactor(s) / bemand(bb) * 600) / 10).toString().replace('.', ',') + '/min', uit: true });   // 678/250: wat hij al ving, en hoe snel
       uit.push({ k: 'volg', ik: '👀', label: 'Kijk mee', uit: false });
-    } else if (d.soort === 'huis') {   // 678/277: een bouwkavel koop je; een huis brengt huur op
-      if (!s.huizen[d.gebouw]) { var hp = huisVolgendePrijs(s); uit.push({ k: 'bouw', ik: '🏠', label: 'Bouw huis · ' + hp, uit: s.munten < hp }); krap = krap || s.munten < hp; }
-      else uit.push({ k: 'klaar', ik: '🏠', label: 'Huur · ' + (Math.round(huurPerS(s) / huizenGebouwd(s) * 600) / 10).toString().replace('.', ',') + '/min', uit: true });
+    } else if (d.soort === 'bouwplek') {   // 678/278: ALLE soorten staan in de wolk: wat kan, wat te duur is, en wat nog op slot zit
+      BOUW_VOLGORDE.forEach(function (so) {
+        var bd = BOUW[so], a = plekAnker(so, d.X, d.Y), r = bouwReden(w, s, so, a.x, a.y), pr = bouwPrijs(w, s, so, d.zone);
+        if (r === 'nog op slot') uit.push({ k: 'klaar', ik: '🔒', label: bd.naam + ' · zone ' + bd.vanaf + ' af', uit: true });
+        else if (r) uit.push({ k: 'klaar', ik: bd.ik, label: bd.naam + ' · ' + r, uit: true });
+        else uit.push({ k: 'bouw-' + so, ik: bd.ik, label: bd.naam + ' · ' + pr, uit: s.munten < pr });
+      });
+    } else if (d.soort === 'zone') {
+      uit.push({ k: 'klaar', ik: '🔒', label: 'Eerst zone ' + d.zone + ' af', uit: true });
+      uit.push({ k: 'klaar', ik: '🧑‍💼', label: 'Kantoor + 3 gebouwen', uit: true });
+    } else if (d.soort === 'bouw') {   // een gebouw: wat het doet, en wat je daarna kunt bouwen
+      var bw = s.bouw[d.bouw], bdef = BOUW[bw.soort], zi = bw.z, hz = heeftManager(s, zi);
+      if (bw.soort === 'huis') {
+        uit.push({ k: 'klaar', ik: '🪙', label: 'Huur · ' + (Math.round(huurVan(s, d.bouw) * 600) / 10).toString().replace('.', ',') + '/min', uit: true });
+        if (hz) uit.push({ k: 'klaar', ik: '🧑‍💼', label: 'Manager haalt op', uit: true });
+        else uit.push({ k: 'huur', ik: '💰', label: 'Haal op · ' + Math.floor(bw.pot), uit: bw.pot < 1 });
+      } else if (bw.soort === 'kantoor') uit.push({ k: 'klaar', ik: '🧑‍💼', label: 'Manager van zone ' + (zi + 1), uit: true });
+      else uit.push({ k: 'klaar', ik: bdef.ik, label: bdef.uitleg, uit: true });
+      var zl = inZone(s, zi).length, vs = volgendeSoort(w, s);
+      if (!zoneAf(s, zi)) uit.push({ k: 'klaar', ik: '🏗', label: 'Zone ' + (zi + 1) + ' · ' + Math.min(zl, ZONE_KLAAR) + '/' + ZONE_KLAAR + (hz ? '' : ' +kantoor'), uit: true });
+      else if (zonesOpen(w, s) < zones(w).length || vs) uit.push({ k: 'klaar', ik: '🔓', label: vs ? 'Nieuw: ' + BOUW[vs].naam : 'Zone ' + zonesOpen(w, s) + ' open', uit: true });
     } else if (id === 'poi-werf') {
       uit.push({ k: 'werf', ik: '🔨', label: 'Open de werf', uit: false });
       var sv = seizoenVoortgang(s);   // 678/203
@@ -1693,7 +1806,8 @@
     if (!o || o.uit) return { ok: false };
     if (k === 'plaats') { var dk = doel(w, s, id); return { ok: plaats(w, s, dk && dk.soort === 'klus' ? dk.werk : id) }; }
     if (k === 'beter') return { ok: verbeter(w, s, id) };
-    if (k === 'bouw') { var dh = doel(w, s, id); return { ok: !!dh && koopHuis(w, s, dh.gebouw) }; }   // 678/277
+    if (k.indexOf('bouw-') === 0) { var dh = doel(w, s, id); return { ok: !!dh && dh.soort === 'bouwplek' && bouwHier(w, s, k.slice(5), dh.X, dh.Y) }; }   // 678/278
+    if (k === 'huur') { var dh2 = doel(w, s, id), mh = dh2 ? haalHuur(w, s, dh2.bouw) : 0; return { ok: mh > 0, munten: mh }; }
     if (k === 'zelf') return zelfWerk(w, s, id);   // 678/243
     if (k === 'haal') { var m = haalKas(w, s); return { ok: m > 0, munten: m }; }
     if (k === 'leider') { if (!s.werk.bedrijfsleider) return { ok: false }; s.leider.uit = !s.leider.uit; return { ok: true }; }   // 678/241
@@ -1971,7 +2085,7 @@
     s.tijd += dt;
     bekersNa(s);
     for (var i = 0; i < w.plekken.length; i++) if (s.voorraad[i] < PLEK_MAX) s.voorraad[i] = Math.min(PLEK_MAX, s.voorraad[i] + dt / PLEK_HERSTEL_S);
-    var mv = s.munten; keten(w, s, dt, factor(s, true)); huisTik(s, dt); managers(w, s, dt); autoTik(w, s, dt); handelTijd(s, dt); if (s.munten !== mv) controleer(w, s);
+    var mv = s.munten; keten(w, s, dt, factor(s, true)); bouwTik(w, s, dt); managers(w, s, dt); autoTik(w, s, dt); handelTijd(s, dt); if (s.munten !== mv) controleer(w, s);
     if (s.stormTot === null && s.volgendeStorm !== null && s.tijd >= s.volgendeStorm) {
       s.stormTot = s.tijd + STORM_DUUR; s.volgendeStorm = null; meld(s, 'Er steekt een storm op!', 'storm');
     } else if (s.stormTot !== null && s.tijd >= s.stormTot) {
@@ -2058,7 +2172,7 @@
   }
   function bewaarbaar(w, s) {
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
-      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen, huizen: s.huizen, huurRest: s.huurRest, bekers: s.bekers,
+      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen, bouw: s.bouw.map(function (b) { return { soort: b.soort, x: b.x, y: b.y, pot: b.pot }; }), bekers: s.bekers,
       gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, bedrijven: s.bedrijven, havens: s.havens, auto: { aan: s.auto.aan, n: s.auto.n, tot: s.auto.tot || 0 }, stad: s.stad, zelf: s.zelf.n, tuig: s.tuig, boek: s.boek, vangst: s.vangst,
       opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
@@ -2071,6 +2185,13 @@
     if (!o || typeof o !== 'object' || o.versie !== 1) return s;
     s.tijd = getal(o.tijd, 0, 1e9, 0);
     s.munten = Math.floor(getal(o.munten, 0, 1e12, 0)); s.kas = getal(o.kas, 0, 1e9, 0);
+    if (Array.isArray(o.bouw)) {   // 678/278: elk gebouw gaat opnieuw door dezelfde regels als bij het bouwen; wat niet klopt valt weg
+      var sp = s.speler; s.speler = { x: -9, y: -9 };
+      o.bouw.slice(0, 120).forEach(function (b) { if (!b || !BOUW[b.soort] || typeof b.x !== 'number' || typeof b.y !== 'number' || b.x !== Math.floor(b.x) || b.y !== Math.floor(b.y)) return;
+        if (bouwReden(w, s, b.soort, b.x, b.y)) return; var z = zoneVan(w, b.x, b.y);
+        s.bouw.push({ soort: b.soort, x: b.x, y: b.y, z: z, pot: 0 }); var h = huurVan(s, s.bouw.length - 1); s.bouw[s.bouw.length - 1].pot = getal(b.pot, 0, h * POT_S, 0); });
+      s.speler = sp; bezetZet(w, s);
+    }
     if (o.wal && typeof o.wal === 'object') { s.wal.hengels = Math.floor(getal(o.wal.hengels, 1, WAL.hengelMax, 1)); s.wal.vissers = Math.floor(getal(o.wal.vissers, 0, s.wal.hengels - 1, 0)); }
     if (Array.isArray(o.boten)) o.boten.slice(0, BOOT_MAX).forEach(function (b) {
       if (!b || !BOOT[b.soort]) return; var pl = BOOT[b.soort].plekken;
@@ -2128,8 +2249,6 @@
       st.bestKlok = getal(k.bestKlok, 0, s.tijd + 1e4, 0); st.nr = Math.floor(getal(k.nr, 0, 1e9, 0));
       ['op', 'laat', 'dozen'].forEach(function (x) { st[x] = Math.floor(getal(k[x], 0, 1e12, 0)); });
     });
-    if (o.huizen && typeof o.huizen === 'object') w.gebouwen.forEach(function (b) { if (b.soort === 'huis' && o.huizen[b.id] === 1) s.huizen[b.id] = 1; });   // 678/277: alleen echte kavels
-    s.huurRest = getal(o.huurRest, 0, 1, 0);
     if (o.stad && typeof o.stad === 'object') {
       s.stad.inwoners = getal(o.stad.inwoners, STAD.start, STAD.max, STAD.start); s.stad.tevreden = getal(o.stad.tevreden, 0, 1, 0);
       s.stad.niveau = 0; while (STAD.niveaus[s.stad.niveau + 1] && s.stad.inwoners >= STAD.niveaus[s.stad.niveau + 1].vanaf) s.stad.niveau++;
@@ -2182,7 +2301,7 @@
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
     WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten, BEKERS: BEKERS, bekers: bekers, bekersNa: bekersNa,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, BEDRIJVEN: BEDRIJVEN, BEHOEFTEN: BEHOEFTEN, behoefteStand: behoefteStand, bedrijfPerS: bedrijfPerS, bedrijfStand: bedrijfStand, bedrijfOpen: bedrijfOpen, loopPad: loopPad, BEDRIJF_VIS: BEDRIJF_VIS, AUTO: AUTO, HAVENS: HAVENS, HAVEN: HAVEN, havenStand: havenStand, havenPrijs: havenPrijs, schipPrijs: schipPrijs, meesterPrijs: meesterPrijs, sterPrijs: sterPrijs, sterFactor: sterFactor, havensPerS: havensPerS, havenPerS: havenPerS, koopHaven: koopHaven, koopSchip: koopSchip, koopMeester: koopMeester, koopSter: koopSter, volgendeHaven: volgendeHaven, autoKeuze: autoKeuze, autoZet: autoZet, autoFilm: autoFilm, autoRest: autoRest, autoTik: autoTik, leiderKeuze: leiderKeuze, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
-    HUIS: HUIS, huisPrijs: huisPrijs, huisStaat: huisStaat, huizenGebouwd: huizenGebouwd, huisVolgendePrijs: huisVolgendePrijs, huurPerS: huurPerS, koopHuis: koopHuis,   // 678/277
+    BOUW: BOUW, BOUW_VOLGORDE: BOUW_VOLGORDE, ZONE_KLAAR: ZONE_KLAAR, POT_S: POT_S, zones: zones, zoneVan: zoneVan, zonesOpen: zonesOpen, zonesAf: zonesAf, zoneStand: zoneStand, heeftManager: heeftManager, bouwPrijs: bouwPrijs, bouwReden: bouwReden, bouwHier: bouwHier, plekAnker: plekAnker, bouwDoelBij: bouwDoelBij, huurVan: huurVan, huurPerS: huurPerS, haalHuur: haalHuur, pakhuisFactor: pakhuisFactor, winkelFactor: winkelFactor, volgendeSoort: volgendeSoort,   // 678/278
     doelen: doelen, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
     DUBBEL_S: DUBBEL_S, SAGE: SAGE, RING_BONUS: RING_BONUS, wegVerdubbel: wegVerdubbel, dubbelKan: dubbelKan, dubbelOver: dubbelOver, dubbelStart: dubbelStart,
     sage: sage, sageKlaar: sageKlaar, ringvisNa: ringvisNa, factor: factor,
