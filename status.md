@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 08-12-2026 03:45 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 08-12-2026 03:54 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 08-12-2026 03:45 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 07-12 20:52 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.4 tok/s (1495 tokens) | schrijven 4.63 tok/s (middelste van 3, spreiding 0.18) | eerste woord 91.1 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 14.53; klok grote kern 
 - 08-12 02:59 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.5 tok/s (1495 tokens) | schrijven 4.69 tok/s (middelste van 3, spreiding 0.16) | eerste woord 85.6 s, met cache 0.3 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 17.16; klok grote kern 
-- opwarmen: 08-12 03:39 | 10 tokens gelezen in 0.6 s
 - opwarmen: 08-12 03:45 | 10 tokens gelezen in 0.8 s
+- opwarmen: 08-12 03:51 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 08-12-2026 03:45 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:23:01 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 03:06:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 03:09:11 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:18:22 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 03:21:43 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:30:42 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 03:45:47 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 03:54:52 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 08-12 02:15, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -92,7 +92,7 @@ Gemaakt 08-12-2026 03:45 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 03:43
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 03:52
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 08-12 02:37:06 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 08-12 02:37:17 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -106,4 +106,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 03:30:42 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- laatste regel in het logboek: 03:54:52 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
