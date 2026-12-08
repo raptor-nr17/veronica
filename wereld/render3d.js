@@ -6,11 +6,12 @@
 // Geen klok en geen toeval in de kern: dit bestand is alleen voor het oog. Geen extern adres: three.js komt van dezelfde plek.
 (function () {
   'use strict';
-  var PITCH = 52 * Math.PI / 180, FOV = 45;   // de camera kijkt schuin naar het noorden; boven op het scherm is noord, zoals in 2D
+  var PITCH = 62 * Math.PI / 180, FOV = 45;   // 678/278: schuiner (was 52), zodat je de gevels beter ziet   // de camera kijkt schuin naar het noorden; boven op het scherm is noord, zoals in 2D
 
   function maak(o) {
     // o: { doek, B, H, CH, grondKleur(x,y)->[r,g,b], isWater(x,y), maakChunk(cx,cy)->canvas, diepst:[r,g,b], pr }
-    return import('./vendor/three.min.js').then(function (THREE) {
+    return Promise.all([import('./vendor/three.min.js'), import('./modellen3d.js')]).then(function (mods) {
+      var THREE = mods[0], maakModellen = mods[1].maakModellen;
       var r;
       try { r = new THREE.WebGLRenderer({ canvas: o.doek, antialias: true, powerPreference: 'high-performance' }); }
       catch (e) { throw new Error('geen WebGL2'); }
@@ -21,6 +22,16 @@
       var scene = new THREE.Scene(), lucht = new THREE.Color(0xbcd6e3), nachtLucht = new THREE.Color(0x0c1424), luchtNu = new THREE.Color();
       scene.background = luchtNu; scene.fog = new THREE.Fog(0xbcd6e3, 30, 80);
       var camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 600);
+      // 678/279: zonlicht met schaduw voor de modellen. De grond zelf is een getekende textuur (zonder licht); de schaduw valt op een
+      // doorzichtig vlak erboven dat met de camera meeloopt.
+      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+      var hemi = new THREE.HemisphereLight(0xdfefff, 0x6a7a4a, 1.6), zon = new THREE.DirectionalLight(0xfff1d6, 2.2);
+      zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048); zon.shadow.bias = -0.0008; zon.shadow.normalBias = 0.02;
+      var sc = zon.shadow.camera; sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 80;
+      scene.add(hemi, zon, zon.target);
+      var schaduwVlak = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.32 }));
+      schaduwVlak.rotation.x = -Math.PI / 2; schaduwVlak.receiveShadow = true; schaduwVlak.renderOrder = 3; scene.add(schaduwVlak);
+      var modellen = maakModellen(THREE, scene);
       var aniso = Math.min(4, r.capabilities.getMaxAnisotropy ? r.capabilities.getMaxAnisotropy() : 1);
       function lin(c) { var k = new THREE.Color(); k.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return k; }
 
@@ -84,7 +95,7 @@
         var p = ray.ray.intersectPlane(vlakY, new THREE.Vector3()); return p ? { x: p.x, y: p.z } : null;
       }
       var api = {
-        info: function () { return Object.assign({}, info, { chunks: aantal, beelden: beeld }); },
+        info: function () { return Object.assign({}, info, { chunks: aantal, beelden: beeld, modellen: modellen.aantal() }); },
         maat: function (w, h, pr) { VW = w; VH = h; r.setPixelRatio(Math.min(pr || 1, 1.5)); r.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
         // de camera staat achter en boven het midden; op het midden is een tegel TS pixels breed, net als in 2D
         zet: function (cam, TS) {
@@ -111,6 +122,10 @@
         },
         teken: function (cam, TS, klok, nacht, storm, bouwVrij) {
           api.zet(cam, TS); beeld++;
+          var licht = 1 - Math.min(0.85, nacht * 0.9) - storm * 0.3;
+          hemi.intensity = 1.6 * licht + 0.25; zon.intensity = 2.2 * Math.max(0, licht - 0.1);
+          zon.position.set(cam.x - 14, 26, cam.y + 10); zon.target.position.set(cam.x, 0, cam.y - 4); zon.target.updateMatrixWorld();
+          schaduwVlak.position.set(cam.x, 0.02, cam.y - 6); schaduwVlak.material.opacity = 0.32 * Math.max(0, licht);
           luchtNu.copy(lucht).lerp(nachtLucht, Math.min(1, nacht * 1.1)); scene.fog.color.copy(luchtNu);
           scene.fog.near = d * 0.95; scene.fog.far = d * 2.1;
           uni.tijd.value = klok; uni.storm.value = storm; uni.fogN.value = scene.fog.near; uni.fogF.value = scene.fog.far;
@@ -136,6 +151,9 @@
         // voor de proef: teken opnieuw en lees meteen een pixel (in hetzelfde moment, anders is de buffer al leeg)
         monster: function (sx, sy) { r.render(scene, camera); var pr = r.getPixelRatio(), px = new Uint8Array(4);
           gl.readPixels(Math.floor(sx * pr), Math.floor((VH - sy) * pr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return Array.from(px); },
+        // 678/279: de echte modellen in beeld (gebouwen, bomen, boten, poppetjes)
+        modellen: function (lijst, klok, nacht) { modellen.zet(lijst, klok, nacht || 0); },
+        modelAantal: function () { return modellen.aantal(); },
         vrij: function () { Object.keys(stukken).forEach(weg); r.dispose(); },
       };
       return api;
