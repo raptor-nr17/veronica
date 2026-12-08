@@ -1,0 +1,145 @@
+// 678/276: VROUWEZAND IN 3D, stap 5 van docs/vrouwezand-3d-todo.md. De grond en het water zijn echt 3D (three.js r187, lokaal in
+// vendor/, MIT): een schuine camera met perspectief, het landschap in stukken van 8x8 tegels met de bestaande 2D-tekening als
+// textuur, water dat glinstert in een kleine shader, en de mist over wat je nog niet zag als een laag op de grond. Alles wat
+// rechtop staat (bomen, huizen, boten, poppetjes) tekent de pagina zelf als BORDJE op het tweede doek erboven, met dezelfde
+// tekencode als in 2D; deze tekenaar levert daarvoor de omrekeningen (naarScherm, naarWereld, rij, grond, bereik).
+// Geen klok en geen toeval in de kern: dit bestand is alleen voor het oog. Geen extern adres: three.js komt van dezelfde plek.
+(function () {
+  'use strict';
+  var PITCH = 52 * Math.PI / 180, FOV = 45;   // de camera kijkt schuin naar het noorden; boven op het scherm is noord, zoals in 2D
+
+  function maak(o) {
+    // o: { doek, B, H, CH, grondKleur(x,y)->[r,g,b], isWater(x,y), maakChunk(cx,cy)->canvas, diepst:[r,g,b], pr }
+    return import('./vendor/three.min.js').then(function (THREE) {
+      var r;
+      try { r = new THREE.WebGLRenderer({ canvas: o.doek, antialias: true, powerPreference: 'high-performance' }); }
+      catch (e) { throw new Error('geen WebGL2'); }
+      var gl = r.getContext(), info = { aan: true, kwijt: false, chip: null, chunks: 0, beelden: 0 };
+      try { var ext = gl.getExtension('WEBGL_debug_renderer_info'); info.chip = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 80); } catch (e) { /* niet te lezen */ }
+      o.doek.addEventListener('webglcontextlost', function (e) { e.preventDefault(); info.kwijt = true; });
+      var B = o.B, H = o.H, CH = o.CH, VW = 1, VH = 1;
+      var scene = new THREE.Scene(), lucht = new THREE.Color(0xbcd6e3), nachtLucht = new THREE.Color(0x0c1424), luchtNu = new THREE.Color();
+      scene.background = luchtNu; scene.fog = new THREE.Fog(0xbcd6e3, 30, 80);
+      var camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 600);
+      var aniso = Math.min(4, r.capabilities.getMaxAnisotropy ? r.capabilities.getMaxAnisotropy() : 1);
+      function lin(c) { var k = new THREE.Color(); k.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return k; }
+
+      // de zee eromheen en een grove ondergrond (een hoekpunt per tegel) voor de stukken die nog niet getekend zijn
+      var zee = new THREE.Mesh(new THREE.PlaneGeometry(B * 8, H * 8), new THREE.MeshBasicMaterial({ color: lin(o.diepst) }));
+      zee.rotation.x = -Math.PI / 2; zee.position.set(B / 2, -0.06, H / 2); scene.add(zee);
+      var grof = new THREE.PlaneGeometry(B, H, B, H); grof.rotateX(-Math.PI / 2); grof.translate(B / 2, -0.03, H / 2);
+      var gp = grof.attributes.position, kl = new Float32Array(gp.count * 3);
+      for (var i = 0; i < gp.count; i++) { var k = lin(o.grondKleur(Math.min(B - 0.5, Math.max(0, gp.getX(i))), Math.min(H - 0.5, Math.max(0, gp.getZ(i))))); kl[i * 3] = k.r; kl[i * 3 + 1] = k.g; kl[i * 3 + 2] = k.b; }
+      grof.setAttribute('color', new THREE.BufferAttribute(kl, 3));
+      scene.add(new THREE.Mesh(grof, new THREE.MeshBasicMaterial({ vertexColors: true })));
+
+      // twee maskers van een pixel per tegel: waar water is, en wat je nog niet zag
+      function masker() { var t = new THREE.DataTexture(new Uint8Array(B * H * 4), B, H); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.flipY = false; return t; }
+      var waterM = masker(), mistM = masker();
+      for (var y = 0; y < H; y++) for (var x = 0; x < B; x++) { var w = o.isWater(x, y) ? 255 : 0, q = (y * B + x) * 4; waterM.image.data[q] = w; waterM.image.data[q + 3] = 255; }
+      waterM.needsUpdate = true;
+      var VS = 'varying vec2 vW; varying float vD; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xz; vec4 mv = viewMatrix * wp; vD = -mv.z; gl_Position = projectionMatrix * mv; }';
+      var uni = { tijd: { value: 0 }, storm: { value: 0 }, fogN: { value: 30 }, fogF: { value: 80 }, maat: { value: new THREE.Vector2(B, H) }, lucht: { value: new THREE.Vector3() } };
+      function vlak(hoogte, frag, m, volgorde) {
+        var g = new THREE.PlaneGeometry(B, H); g.rotateX(-Math.PI / 2); g.translate(B / 2, hoogte, H / 2);
+        var mat = new THREE.ShaderMaterial({ uniforms: Object.assign({ masker: { value: m } }, uni), vertexShader: VS, fragmentShader: frag, transparent: true, depthWrite: false });
+        var mesh = new THREE.Mesh(g, mat); mesh.renderOrder = volgorde; scene.add(mesh); return mesh;
+      }
+      vlak(0.015, [
+        'uniform sampler2D masker; uniform float tijd, storm, fogN, fogF; uniform vec2 maat; varying vec2 vW; varying float vD;',
+        'void main(){',
+        '  float w = texture2D(masker, vW / maat).r; if (w < 0.02) discard;',
+        '  float g1 = sin(vW.x * 2.3 + tijd * 1.1 + sin(vW.y * 1.7 + tijd * 0.7) * 1.5);',
+        '  float g2 = sin(vW.y * 2.9 - tijd * 1.3 + sin(vW.x * 1.3 - tijd * 0.5) * 1.7);',
+        '  float glans = smoothstep(0.55 - storm * 0.3, 0.97, g1 * g2);',
+        '  float f = 1.0 - smoothstep(fogN, fogF, vD);',
+        '  gl_FragColor = vec4(mix(vec3(0.72, 0.88, 1.0), vec3(1.0), glans), (0.05 + glans * 0.32 + storm * 0.1) * w * f);',
+        '}'].join('\n'), waterM, 1);
+      vlak(0.04, [
+        'uniform sampler2D masker; uniform float fogN, fogF; uniform vec2 maat; uniform vec3 lucht; varying vec2 vW; varying float vD;',
+        'void main(){',
+        '  float m = texture2D(masker, vW / maat).r; float k = smoothstep(0.2, 0.8, m); if (k < 0.01) discard;',
+        '  float f = smoothstep(fogN, fogF, vD);',
+        '  gl_FragColor = vec4(mix(vec3(0.086, 0.141, 0.196), lucht, f), k * 0.88);',
+        '}'].join('\n'), mistM, 2);
+
+      // de stukken grond: de 2D-tekening van een stuk van 8x8 tegels als textuur, een keer gemaakt
+      var stukken = {}, aantal = 0;
+      function stuk(cx, cy) {
+        var c = o.maakChunk(cx, cy); if (!c) return null;
+        var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+        var g = new THREE.PlaneGeometry(CH, CH); g.rotateX(-Math.PI / 2);
+        var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t })); m.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2);
+        scene.add(m); aantal++; return { mesh: m, tex: t, gebruikt: 0 };
+      }
+      function weg(k) { var st = stukken[k]; scene.remove(st.mesh); st.mesh.geometry.dispose(); st.mesh.material.dispose(); st.tex.dispose(); delete stukken[k]; aantal--; }
+
+      var v3 = new THREE.Vector3(), ray = new THREE.Raycaster(), vlakY = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), nd = new THREE.Vector2(), d = 20, beeld = 0;
+      function naarScherm(x, y, h) {
+        v3.set(x, h || 0, y).project(camera);
+        return { x: (v3.x + 1) / 2 * VW, y: (1 - v3.y) / 2 * VH, z: v3.z };
+      }
+      function naarWereld(sx, sy) {
+        nd.set(sx / VW * 2 - 1, 1 - sy / VH * 2); ray.setFromCamera(nd, camera);
+        var p = ray.ray.intersectPlane(vlakY, new THREE.Vector3()); return p ? { x: p.x, y: p.z } : null;
+      }
+      var api = {
+        info: function () { return Object.assign({}, info, { chunks: aantal, beelden: beeld }); },
+        maat: function (w, h, pr) { VW = w; VH = h; r.setPixelRatio(Math.min(pr || 1, 1.5)); r.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+        // de camera staat achter en boven het midden; op het midden is een tegel TS pixels breed, net als in 2D
+        zet: function (cam, TS) {
+          d = VH / (2 * TS * Math.tan(FOV / 2 * Math.PI / 180));
+          camera.position.set(cam.x, d * Math.cos(PITCH), cam.y + d * Math.sin(PITCH)); camera.lookAt(cam.x, 0, cam.y); camera.updateMatrixWorld();
+        },
+        afstand: function (x, y) { var dx = x - camera.position.x, dy = camera.position.y, dz = y - camera.position.z; return Math.sqrt(dx * dx + dy * dy + dz * dz) / d; },   // in "camera-afstanden"
+        naarScherm: naarScherm, naarWereld: naarWereld,
+        // een bordje op rij Y: hoeveel pixels een tegel daar breed is, en waar (x, Y) op het scherm valt
+        rij: function (x, Y) { var a = naarScherm(x, Y), b = naarScherm(x + 1, Y); if (a.z > 1 || a.z < -1) return null; return { x: a.x, y: a.y, s: b.x - a.x }; },
+        // iets plats op de grond rond (x, y): de plaatselijke omrekening (een scheve 2D-transformatie)
+        grond: function (x, y) { var p = naarScherm(x, y), a = naarScherm(x + 1, y), c = naarScherm(x, y + 1);
+          if (p.z > 1 || p.z < -1) return null;
+          var ax = a.x - p.x, ay = a.y - p.y, cx = c.x - p.x, cy = c.y - p.y; return [ax, ay, cx, cy, p.x - ax * x - cx * y, p.y - ay * x - cy * y]; },
+        // het stuk wereld in beeld (voor wat er getekend moet worden); niet verder dan de mist
+        bereik: function (cam) {
+          var hoeken = [naarWereld(0, VH), naarWereld(VW, VH), naarWereld(0, 0), naarWereld(VW, 0)], ymin = cam.y - 30, ymax = cam.y + 2, xmin = cam.x - 4, xmax = cam.x + 4;
+          hoeken.forEach(function (p) { if (!p) return; ymin = Math.min(ymin, p.y); ymax = Math.max(ymax, p.y); xmin = Math.min(xmin, p.x); xmax = Math.max(xmax, p.x); });
+          return { x0: Math.max(cam.x - 30, xmin), x1: Math.min(cam.x + 30, xmax), y0: Math.max(cam.y - 1.7 * d, ymin), y1: Math.min(cam.y + 12, ymax) };
+        },
+        zetGezien: function (gezien) {
+          var dd = mistM.image.data; for (var i = 0; i < B * H; i++) { dd[i * 4] = gezien[i] ? 0 : 255; dd[i * 4 + 3] = 255; }
+          mistM.needsUpdate = true;
+        },
+        teken: function (cam, TS, klok, nacht, storm, bouwVrij) {
+          api.zet(cam, TS); beeld++;
+          luchtNu.copy(lucht).lerp(nachtLucht, Math.min(1, nacht * 1.1)); scene.fog.color.copy(luchtNu);
+          scene.fog.near = d * 0.95; scene.fog.far = d * 2.1;
+          uni.tijd.value = klok; uni.storm.value = storm; uni.fogN.value = scene.fog.near; uni.fogF.value = scene.fog.far;
+          uni.lucht.value.set(luchtNu.r, luchtNu.g, luchtNu.b);
+          // welke stukken in beeld zijn; de dichtstbijzijnde eerst, hoogstens twee nieuwe per beeld (anders hapert het)
+          var b = api.bereik(cam), lijst = [];
+          for (var cy = Math.floor(b.y0 / CH) - 1; cy <= Math.floor(b.y1 / CH) + 1; cy++) for (var cx = Math.floor(b.x0 / CH) - 1; cx <= Math.floor(b.x1 / CH) + 1; cx++) {
+            if (cx < 0 || cy < 0 || cx * CH >= B || cy * CH >= H) continue;
+            var dx = cx * CH + CH / 2 - cam.x, dy = cy * CH + CH / 2 - cam.y; lijst.push({ k: cx + ',' + cy, cx: cx, cy: cy, a: dx * dx + dy * dy });
+          }
+          lijst.sort(function (p, q) { return p.a - q.a; });
+          var nieuw = 0, max = bouwVrij ? 99 : 2;
+          lijst.forEach(function (p) {
+            var st = stukken[p.k];
+            if (!st && nieuw < max) { st = stuk(p.cx, p.cy); if (st) { stukken[p.k] = st; nieuw++; } }
+            if (st) st.gebruikt = beeld;
+          });
+          // oude stukken opruimen: alles wat drie seconden niet in beeld was, en nooit meer dan 140
+          Object.keys(stukken).forEach(function (k) { if (beeld - stukken[k].gebruikt > 180) weg(k); });
+          if (aantal > 140) Object.keys(stukken).sort(function (p, q) { return stukken[p].gebruikt - stukken[q].gebruikt; }).slice(0, aantal - 140).forEach(weg);
+          r.render(scene, camera);
+        },
+        // voor de proef: teken opnieuw en lees meteen een pixel (in hetzelfde moment, anders is de buffer al leeg)
+        monster: function (sx, sy) { r.render(scene, camera); var pr = r.getPixelRatio(), px = new Uint8Array(4);
+          gl.readPixels(Math.floor(sx * pr), Math.floor((VH - sy) * pr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return Array.from(px); },
+        vrij: function () { Object.keys(stukken).forEach(weg); r.dispose(); },
+      };
+      return api;
+    });
+  }
+  window.Render3D = { maak: maak, PITCH: PITCH, FOV: FOV };
+})();
