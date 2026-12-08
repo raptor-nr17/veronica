@@ -77,7 +77,8 @@
   // verdeeld naar wie het ving. Zo kan elke visser zeggen hoeveel hij al binnenhaalde.
   function vangstDelen(s) {
     var wal = walPerS(s), eig = s.werk.eigen ? WAL.perS * kadeFactor(s) : 0, schip = s.werk.schipper ? WERK.schipper.perS * waarde(null, s, 'net') : 0, mul = (s.werk.timmerman ? 1 + WERK.timmerman.bonus : 1) * (heldActief(s, 'schipper') ? 2 : 1) * (feestIs(s, 'storm') ? 1.5 : 1);
-    return { wal: wal, eigen: eig + schip, boten: s.boten.map(function (b) { return bootPerS(b) * bootTuigFactor(s) * mul; }) };
+    var wf = windF(s);
+    return { wal: wal, eigen: eig + schip, boten: s.boten.map(function (b) { return bootPerS(b) * bootTuigFactor(s) * mul * wf; }) };
   }
   function telVangst(s, erbij) {
     if (!(erbij > 0)) return; var d = vangstDelen(s), tot = d.wal + d.eigen; d.boten.forEach(function (x) { tot += x; }); if (!(tot > 0)) return;
@@ -199,6 +200,10 @@
       { naam: 'Hanzestad', wil: ['vis', 'brood', 'kaas'], vanaf: 450, huur: 0.03 },
     ] };
   var WARM = { elkeS: 1500, vanaf: 900, duur: 200 }, MARKTDAG = { elkeS: 1200, vanaf: 800, duur: 150 };
+  // 678/268 (eigenaar: "ga ook door met de game"): meer weer, en alleen weer dat HELPT. Regen is koel (wat niet koel ligt bederft half zo
+  // snel), wind uit zee laat de boten meer vangen. Uit dezelfde speeltijd als de warme dag, op een ander stuk van de ronde, dus nooit
+  // tegelijk met warm. Nooit straf: zonder dit weer gaat alles gewoon zoals het ging.
+  var REGEN = { elkeS: 1500, vanaf: 300, duur: 200 }, WIND = { elkeS: 1500, vanaf: 1200, duur: 150, boten: 1.2 };
   var BESTEL = { tussenS: 40, naFout: 30, tijd: 90, fooi: 0.5, bonus: 1.5 };
   var EXTRA_WERK = ['eigen', 'schipper', 'dijkwerker', 'schatzoeker', 'stuurman', 'bedrijfsleider'];   // 678/241: de laatste twee erbij
   // 678/253 (eigenaar, 6 dec: "een vliegveld, een botenbedrijf dat boten verkoopt, daardoor heb je verkeersbegeleiders nodig; alles moet
@@ -768,7 +773,7 @@
   function walBemand(s) { return Math.min(s.wal.vissers, s.wal.hengels - 1); }   // een hengel houd je zelf vast
   function walPerS(s) { return walBemand(s) * WAL.perS * kadeFactor(s); }
   function eigenPerS(s) { return (s.werk.eigen ? WAL.perS * kadeFactor(s) : 0) + (s.werk.schipper ? WERK.schipper.perS * waarde(null, s, 'net') : 0); }   // 678/193: je eigen hengel en je jol
-  function kaalPerS(s) { var n = 0; s.boten.forEach(function (b) { n += bootPerS(b) * bootTuigFactor(s); }); return walPerS(s) + eigenPerS(s) + n * (s.werk.timmerman ? 1 + WERK.timmerman.bonus : 1) * (heldActief(s, 'schipper') ? 2 : 1) * (feestIs(s, 'storm') ? 1.5 : 1); }
+  function kaalPerS(s) { var n = 0; s.boten.forEach(function (b) { n += bootPerS(b) * bootTuigFactor(s); }); return walPerS(s) + eigenPerS(s) + n * windF(s) * (s.werk.timmerman ? 1 + WERK.timmerman.bonus : 1) * (heldActief(s, 'schipper') ? 2 : 1) * (feestIs(s, 'storm') ? 1.5 : 1); }
   // ---- 678/191: de werkplekken (vakjes) ----
   function werkplekkenVast(w) {   // waar de vakjes liggen: vast uit de kaart, een keer uitgerekend
     if (w.werkplek) return w.werkplek;
@@ -1129,6 +1134,10 @@
   function nieuweKetens() { var o = {}; KETENS.forEach(function (d) { o[d.id] = nieuweKeten(d); }); return o; }
   function nieuweStad() { return { inwoners: STAD.start, niveau: 0, voorraad: { vis: 0, brood: 0, kaas: 0 }, tevreden: 0 }; }
   function warmIs(s) { var t = s.tijd % WARM.elkeS; return s.tijd >= WARM.elkeS && t >= WARM.vanaf && t < WARM.vanaf + WARM.duur; }
+  function regenIs(s) { var t = s.tijd % REGEN.elkeS; return s.tijd >= REGEN.elkeS && t >= REGEN.vanaf && t < REGEN.vanaf + REGEN.duur; }
+  function windIs(s) { var t = s.tijd % WIND.elkeS; return s.tijd >= WIND.elkeS && s.stormTot === null && t >= WIND.vanaf && t < WIND.vanaf + WIND.duur; }
+  function windF(s) { return windIs(s) ? WIND.boten : 1; }
+  function bederfF(s) { return warmIs(s) ? 2 : regenIs(s) ? 0.5 : 1; }   // de ENE plek die zegt hoe snel het weer iets laat bederven
   function marktdagIs(s) { var t = s.tijd % MARKTDAG.elkeS; return t >= MARKTDAG.vanaf && t < MARKTDAG.vanaf + MARKTDAG.duur; }
   function stapPerS(d, i, lvl) { if (!lvl) return 0; var sd = d.stappen[i], p = KETEN_PERS[lvl - 1] * (sd.bron || 1); return sd.opslag ? p * 4 : p; }
   function rijMax(d, i, lvl) { return d.stappen[i].opslag ? OPSLAG_MAX[Math.max(0, lvl - 1)] : RIJ_MAX; }
@@ -1214,7 +1223,7 @@
     while (dt > 1e-9 && veilig++ < 20) {
       if (wg.fase === 'thuis') { if (st.b[last] < 1) return; wg.fase = 'laden'; wg.t = LAAD_S; wg.naar = kiesDoel(s, d); }
       var h = Math.min(dt, wg.t); wg.t -= h; dt -= h;
-      if (d.wagen.bederf && wg.lading > 0) wg.v = Math.max(0, wg.v - d.wagen.bederf * (warmIs(s) ? 2 : 1) * h / BEDERF_S);
+      if (d.wagen.bederf && wg.lading > 0) wg.v = Math.max(0, wg.v - d.wagen.bederf * bederfF(s) * h / BEDERF_S);
       if (wg.t > 1e-9) return;
       if (wg.fase === 'laden') { var m = Math.min(d.wagen.cap[lvl - 1], Math.floor(st.b[last])); if (m < 1) { wg.fase = 'thuis'; continue; }
         st.b[last] -= m; wg.lading = m; wg.v = st.v[last]; wg.naar = kiesDoel(s, d); wg.rit = ritS(w, s, d, wg.naar); wg.fase = 'heen'; wg.t = wg.rit; }
@@ -1224,7 +1233,7 @@
     }
   }
   function ketenTik(w, s, d, dt, f) {
-    var st = s.ketens[d.id], n = d.stappen.length, warm = warmIs(s) ? 2 : 1, i, sd;
+    var st = s.ketens[d.id], n = d.stappen.length, warm = bederfF(s), i, sd;
     if (st.n[n]) { bestelling(w, s, d); wagenTik(w, s, d, dt, f); }
     for (i = n - 1; i >= 0; i--) {
       if (!st.n[i]) continue; sd = d.stappen[i];
@@ -1253,10 +1262,12 @@
     }
   }
   function ketensTik(w, s, dt, f) {
-    var warmVoor = warmIs(s), marktVoor = marktdagIs(s), actief = KETENS.some(function (d) { return s.ketens[d.id].n[0] > 0; });
+    var warmVoor = warmIs(s), regenVoor = regenIs(s), windVoor = windIs(s), marktVoor = marktdagIs(s), actief = KETENS.some(function (d) { return s.ketens[d.id].n[0] > 0; });
     while (dt > 1e-9) { var h = Math.min(1, dt); dt -= h; KETENS.forEach(function (d) { ketenTik(w, s, d, h, f); }); stadTik(s, h, f); }
     if (actief && !warmVoor && warmIs(s)) meld(s, '☀ Een warme dag: wat niet koel ligt bederft twee keer zo snel.', 'storm');
     if (actief && !marktVoor && marktdagIs(s)) meld(s, '🎪 Marktdag! Grote bestellingen, dubbele fooi.', 'nieuw');
+    if (actief && !regenVoor && regenIs(s)) meld(s, '🌧 Regen: koel weer, de vis blijft langer vers.', 'nieuw');
+    if (s.boten.length && !windVoor && windIs(s)) meld(s, '💨 Wind uit zee: de boten vangen meer.', 'nieuw');
   }
   function knelpunten(w, s) {   // 678/224: staat de opslag van een stap vol, dan is de stap erna te traag -- dat vakje moet sneller
     var uit = [];
@@ -2151,7 +2162,7 @@
     ZELF: ZELF, zelfPlek: zelfPlek, zelfWerk: zelfWerk, zelfRust: zelfRust, zelfGedaan: zelfGedaan,
     HANDEL: HANDEL, handelStand: handelStand, stuurSchip: stuurSchip, haalLading: haalLading, DAGKLUSSEN: DAGKLUSSEN, DAG_BELONING: DAG_BELONING, dagBegin: dagBegin, dagKlus: dagKlus, dagHaal: dagHaal,
     KETENS: KETENS, KLANTEN: KLANTEN, WIJKEN: WIJKEN, STAD: STAD, WARM: WARM, MARKTDAG: MARKTDAG, BESTEL: BESTEL, BEDERF_S: BEDERF_S, PRODUCT_IK: PRODUCT_IK,
-    ketenStand: ketenStand, stadStand: stadStand, wagenPositie: wagenPositie, wagenPad: wagenPad, bestemmingen: bestemmingen, klantPlek: klantPlek, warmIs: warmIs, marktdagIs: marktdagIs, waardeVan: waardeVan, stapPerS: stapPerS, ritS: ritS, tijdTekst: tijdTekst,
+    ketenStand: ketenStand, stadStand: stadStand, wagenPositie: wagenPositie, wagenPad: wagenPad, bestemmingen: bestemmingen, klantPlek: klantPlek, warmIs: warmIs, regenIs: regenIs, windIs: windIs, windF: windF, bederfF: bederfF, REGEN: REGEN, WIND: WIND, marktdagIs: marktdagIs, waardeVan: waardeVan, stapPerS: stapPerS, ritS: ritS, tijdTekst: tijdTekst,
     BOOTMAAT: BOOTMAAT, NAMEN: NAMEN, dekLokaal: dekLokaal, opvarenden: opvarenden, bezigheid: bezigheid,
     wegGeweest: wegGeweest, kotterPositie: kotterPositie, openBressen: openBressen, openBres: openBres, bewaarbaar: bewaarbaar, laad: laad, poi: poi, kist: kist,
   };
