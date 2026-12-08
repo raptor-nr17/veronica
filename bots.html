@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De bots</title>
+<!-- 678/270: wat de bots doen, om naar te kijken. ALLEEN LEZEN: deze pagina stuurt niets naar de bots of naar een beurs.
+     De stand komt uit bots.json op de meldtak (ARTEMIS zet hem daar elke tien minuten neer: alleen getallen). -->
+<style>
+:root { --bg:#f6f7f9; --kaart:#fff; --tekst:#16181d; --zacht:#5b6270; --lijn:#e3e6eb; --goed:#15803d; --slecht:#b91c1c; --let:#b45309;
+  --trend:#2563eb; --grid:#7c3aed; --range:#0e7490; --echt:#c2410c; --kort:#be185d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1115; --kaart:#181b21; --tekst:#eef0f4; --zacht:#a3aab8; --lijn:#2a2f38;
+  --goed:#4ade80; --slecht:#f87171; --let:#fbbf24; --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; } }
+:root[data-theme="dark"] { --bg:#0f1115; --kaart:#181b21; --tekst:#eef0f4; --zacht:#a3aab8; --lijn:#2a2f38; --goed:#4ade80; --slecht:#f87171; --let:#fbbf24;
+  --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--tekst); font: 18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 30px; margin: 4px 0 2px; }
+.sub { color: var(--zacht); margin: 0 0 14px; }
+#alarm { display:none; background: var(--slecht); color:#fff; border-radius: 14px; padding: 14px 16px; font-weight: 700; margin-bottom: 14px; }
+#alarm.aan { display:block; }
+.rij { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.kaart { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 16px; padding: 14px 16px; }
+.kop { display:flex; align-items:center; gap:8px; font-weight:700; }
+.stip { width:14px; height:14px; border-radius:50%; flex:none; }
+.groot { font-size: 34px; font-weight: 800; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.pct { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.goed { color: var(--goed); } .slecht { color: var(--slecht); } .let { color: var(--let); }
+.klein { color: var(--zacht); font-size: 18px; }
+.stand { margin-top: 6px; font-weight: 600; }
+.grafiek { margin-top: 14px; }
+svg { width: 100%; height: auto; display:block; }
+.legenda { display:flex; flex-wrap:wrap; gap: 14px; margin-top: 8px; color: var(--zacht); }
+.legenda span { display:inline-flex; align-items:center; gap:6px; }
+footer { color: var(--zacht); margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>De bots</h1>
+  <p class="sub" id="wanneer">Even laden…</p>
+  <div id="alarm" role="alert"></div>
+  <div class="rij" id="kaarten"></div>
+  <div class="kaart grafiek">
+    <div class="kop">Verloop van het geld</div>
+    <div id="lijn"></div>
+    <div class="legenda" id="legenda"></div>
+  </div>
+  <footer>Alleen kijken. Papier = nepgeld. Begonnen met 1000.</footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  // De bron: de meldtak van DEZE site (eigenaar en repo uit het adres), of ?bron=<adres> (alleen voor de test).
+  function bronAdres() {
+    const q = new URLSearchParams(location.search).get('bron');
+    if (q && /^(\.\/|\/|http:\/\/127\.0\.0\.1)/.test(q)) return q;
+    const eig = location.hostname.split('.')[0], repo = location.pathname.split('/').filter(Boolean)[0] || '';
+    return 'https://raw.githubusercontent.com/' + eig + '/' + repo + '/status/bots.json';
+  }
+  const BOTS = [
+    { k: 'trend', naam: 'Trading bot', soort: 'papier', kleur: 'var(--trend)' },
+    { k: 'grid', naam: 'Gridbot', soort: 'papier', kleur: 'var(--grid)' },
+    { k: 'range', naam: 'Range-proef', soort: 'papier', kleur: 'var(--range)' },
+  ];
+  const STIL = { 'btc-onder-200': 'Wacht: BTC onder gemiddelde', 'geen-munt': 'Wacht: geen munt stijgt', 'filter': 'Wacht: trend is omlaag',
+    'geen-range': 'Wacht: geen rustige markt', 'na-uitbraak': 'Wacht: na een uitbraak', 'te-weinig-dagen': 'Wacht: te weinig dagen' };
+  const ECHT = { 'uit': 'Uit', 'geen-slot': 'Wacht op zijn beurt', 'geen-sleutel': 'Geen sleutel', 'geen-saldo': 'Geen geld op de rekening',
+    'okx-fout': 'Beurs gaf een fout', 'nood': 'Noodrem: alles verkocht', 'klein': 'Niets te doen', 'gedaan': 'Gehandeld' };
+  const geld = (x) => (x == null ? '–' : x.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const pct = (x) => (x == null ? '–' : (x > 0 ? '+' : '') + x.toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + '%');
+  function el(t, cls, tekst) { const e = document.createElement(t); if (cls) e.className = cls; if (tekst != null) e.textContent = tekst; return e; }
+  function standBot(b) {
+    if (!b) return ['Nog geen stand', 'klein'];
+    if (b.nood) return ['Noodrem: gestopt', 'slecht'];
+    if (!b.aan) return ['Uit', 'klein'];
+    if (b.r && STIL[b.r]) return [STIL[b.r], 'let'];
+    return [b.z != null ? 'Belegd: ' + b.z + '%' : 'Aan het werk', 'goed'];
+  }
+  function kaart(naam, kleur, soort, w, start, regels) {
+    const k = el('div', 'kaart'); const kop = el('div', 'kop');
+    const stip = el('span', 'stip'); stip.style.background = kleur; kop.append(stip, el('span', null, naam), el('span', 'klein', '· ' + soort));
+    k.append(kop, el('div', 'groot', geld(w)));
+    if (w != null && start) { const r = (w / start - 1) * 100; k.append(el('div', 'pct ' + (r >= 0 ? 'goed' : 'slecht'), pct(Math.round(r * 10) / 10))); }
+    for (const [t, c] of regels) k.append(el('div', 'stand ' + (c || ''), t));
+    return k;
+  }
+  function teken(d) {
+    const kaarten = document.getElementById('kaarten'); kaarten.replaceChildren();
+    for (const b of BOTS) {
+      const x = (d.bots || {})[b.k]; const [st, c] = standBot(x);
+      const regels = [[st, c]];
+      if (x && x.val != null && x.val < 0) regels.push(['Grootste val nu: ' + pct(x.val), x.val <= -15 ? 'slecht' : 'klein']);
+      if (b.k === 'trend' && x && x.k) regels.push([(x.k === 4 ? '4-uurskaarsen' : 'dagkaarsen') + ' · risico ' + (x.i || '?') + '%', 'klein']);
+      kaarten.append(kaart(b.naam, b.kleur, b.soort, x ? x.w : null, 1000, regels));
+    }
+    const e = d.echt;
+    const m = e ? e.m : 'uit';
+    const regels = [[e ? (ECHT[e.r] || ECHT[m] || '–') : 'Nog niet in deze versie', e && e.nood ? 'slecht' : e && e.r === 'gedaan' ? 'goed' : 'klein']];
+    if (e && m !== 'uit') regels.push([(e.slot ? 'Mag nu handelen' : 'Wacht op zijn beurt') + ' · ' + (e.s || 0) + ' stop(s) op de beurs', 'klein']);
+    kaarten.append(kaart('Echte bot', 'var(--echt)', m === 'echt' ? 'ECHT GELD' : m === 'demo' ? 'demo (nepgeld bij de beurs)' : 'uit', e && m !== 'uit' ? e.w : null, null, regels));
+    // 678/272: de leerbot op 2 minuten (papier)
+    const ko = d.kort;
+    if (ko) {
+      const NAAM = (n) => (!n ? '–' : n === 'kas' ? 'Kas (niets doen)' : n.replace(/-/g, ' '));
+      const regels2 = [[NAAM(ko.aanpak) + (ko.in ? ' · nu in BTC' : ''), ko.aanpak === 'kas' ? 'klein' : 'goed']];
+      if (ko.dagen) regels2.push([ko.kas_dagen + ' van ' + ko.dagen + ' dagen kas · ' + ko.verlies_dagen + ' dagen verlies', 'klein']);
+      if (ko.val != null && ko.val < 0) regels2.push(['Grootste val nu: ' + pct(ko.val), ko.val <= -15 ? 'slecht' : 'klein']);
+      kaarten.append(kaart('Leerbot 2 minuten', 'var(--kort)', 'papier · BTC', ko.w, 1000, regels2));
+    }
+    // 678/271: het leerlab
+    const lb = d.lab;
+    if (lb) {
+      const NM = (n) => { if (!n) return '–'; const [b, s, v, r] = n.split('/'); return (b === '4H' ? '4-uurskaarsen' : 'dagkaarsen') + ', gemiddelde ' + s + ', risicodoel ' + v + '%' + ', drempel ' + r + '%'; };
+      const k = el('div', 'kaart'); const kop = el('div', 'kop');
+      kop.append(el('span', null, 'Het leerlab'), el('span', 'klein', '· 48 instellingen getest'));
+      k.append(kop, el('div', 'stand', 'Nu: ' + NM(lb.huidig)));
+      if (!lb.klaar) k.append(el('div', 'stand klein', 'Haalt nog koersen op; rekent zodra er genoeg jaren zijn.'));
+      else {
+        if (lb.beste !== lb.huidig) k.append(el('div', 'stand klein', 'Kandidaat: ' + NM(lb.beste)));
+        const m = (x) => (x ? pct(x.jaar) + ' per jaar, val ' + pct(x.val) : '–');
+        k.append(el('div', 'stand ' + (lb.wf_kies && lb.wf_vast && lb.wf_kies.jaar > lb.wf_vast.jaar ? 'goed' : 'klein'), 'Op ongeziene data: kiezen ' + m(lb.wf_kies) + ' · vast ' + m(lb.wf_vast)));
+        k.append(el('div', 'stand klein', (lb.jaren || '?') + ' jaar koersen · ' + lb.wissels + ' wissels, ' + lb.fout + ' slechter uitgepakt'));
+      }
+      kaarten.append(k);
+    }
+    // 678/270: wat het brein leert (alleen getallen; de lessen zelf blijven op de computer)
+    const l = d.leren;
+    if (l) {
+      const k = el('div', 'kaart'); const kop = el('div', 'kop');
+      kop.append(el('span', null, 'Wat het brein leert'), el('span', 'klein', '· van zijn fouten'));
+      k.append(kop, el('div', 'groot', l.voorspeld ? l.brein_pct + '% raak' : 'Nog niets nagekeken'));
+      if (l.voorspeld) k.append(el('div', 'stand klein', l.voorspeld + ' voorspellingen nagekeken · de vaste regel: ' + l.regel_pct + '% raak'));
+      k.append(el('div', 'stand ' + (l.vooruit ? 'goed' : 'klein'), l.vooruit ? 'Vooruitkijken staat aan (bewezen beter)' : 'Vooruitkijken nog uit (eerst 30 keer bewijzen)'));
+      k.append(el('div', 'stand klein', l.besluiten + ' besluiten nagekeken · ' + l.fouten + ' fout · ' + l.lessen + ' lessen bewaard'));
+      kaarten.append(k);
+    }
+    // alarm: een dag stil
+    const a = document.getElementById('alarm');
+    if (d.stil_uur != null && d.stil_uur >= 24) { a.textContent = 'Let op: de bots zijn al ' + d.stil_uur + ' uur stil.'; a.classList.add('aan'); }
+    else { a.textContent = ''; a.classList.remove('aan'); }
+    const w = document.getElementById('wanneer');
+    w.textContent = d.t ? 'Laatste stand: ' + new Date(d.t * 1000).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Nog geen stand van de bots.';
+    lijn(d.hist || {});
+  }
+  function lijn(h) {
+    const vak = document.getElementById('lijn'), leg = document.getElementById('legenda');
+    const reeksen = BOTS.map((b) => ({ naam: b.naam, kleur: b.kleur, w: h[b.k] || [] })).concat([{ naam: 'Echte bot', kleur: 'var(--echt)', w: h.echt || [] }, { naam: 'Leerbot 2 minuten', kleur: 'var(--kort)', w: h.kort || [] }])
+      .filter((r) => r.w.some((x) => x != null));
+    const T = h.t || [];
+    vak.replaceChildren(); leg.replaceChildren();
+    if (T.length < 2 || !reeksen.length) { vak.append(el('p', 'klein', 'Nog te weinig punten voor een grafiek.')); return; }
+    const W = 900, Hh = 300, p = 44;
+    const alle = reeksen.flatMap((r) => r.w.filter((x) => x != null));
+    let lo = Math.min(...alle, 1000), hi = Math.max(...alle, 1000); if (hi - lo < 10) { hi += 5; lo -= 5; }
+    const x = (i) => p + (W - p - 10) * (T[i] - T[0]) / Math.max(1, T[T.length - 1] - T[0]);
+    const y = (v) => 10 + (Hh - 40) * (1 - (v - lo) / (hi - lo));
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Verloop van het geld van de bots');
+    const s = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const tekstEl = (tx, a) => { const e = s('text', a); e.textContent = tx; return e; };
+    for (const v of [lo, (lo + hi) / 2, hi]) {
+      svg.append(s('line', { x1: p, x2: W - 10, y1: y(v), y2: y(v), stroke: 'var(--lijn)' }));
+      svg.append(tekstEl(Math.round(v), { x: 4, y: y(v) + 5, fill: 'var(--zacht)', 'font-size': 16 }));
+    }
+    svg.append(s('line', { x1: p, x2: W - 10, y1: y(1000), y2: y(1000), stroke: 'var(--zacht)', 'stroke-dasharray': '6 6' }));
+    for (const r of reeksen) {
+      let d = '', pen = false;
+      r.w.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' '; pen = true; });
+      svg.append(s('path', { d, fill: 'none', stroke: r.kleur, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+      const sp = el('span'); const st = el('span', 'stip'); st.style.background = r.kleur; sp.append(st, document.createTextNode(r.naam)); leg.append(sp);
+    }
+    const dag = (t) => new Date(t * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+    svg.append(tekstEl(dag(T[0]), { x: p, y: Hh - 6, fill: 'var(--zacht)', 'font-size': 16 }));
+    svg.append(tekstEl(dag(T[T.length - 1]), { x: W - 10, y: Hh - 6, fill: 'var(--zacht)', 'font-size': 16, 'text-anchor': 'end' }));
+    vak.append(svg);
+  }
+  async function laad() {
+    try {
+      const r = await fetch(bronAdres() + (bronAdres().includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      teken(await r.json());
+    } catch (e) {
+      document.getElementById('wanneer').textContent = 'Nog geen stand te lezen. ARTEMIS zet hem elke tien minuten neer.';
+    }
+  }
+  laad(); setInterval(laad, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

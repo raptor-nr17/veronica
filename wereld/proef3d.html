@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>3D-proef</title>
+<style>
+  :root { --bg:#0f172a; --tekst:#f8fafc; --zacht:#cbd5e1; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--tekst); font:18px/1.4 system-ui, sans-serif; overflow:hidden; }
+  #beeld { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #uitslag { position:fixed; left:12px; right:12px; bottom:12px; background:rgba(15,23,42,.88); padding:12px 14px; border-radius:12px; white-space:pre-wrap; font-size:18px; }
+</style>
+</head>
+<body>
+<canvas id="beeld"></canvas>
+<div id="uitslag" role="status">3D-proef: even meten...</div>
+<script src="wereld-kern.js"></script>
+<script type="module">
+// 678/273: STAP 1 van "Vrouwezand naar echt 3D": een kale 3D-proef (three.js r187 lokaal, het landschap uit K.hoogte, water en een paar
+// honderd blokjes) om op de echte telefoons te meten: beelden per seconde (de traagste 10%), de chipnaam en of WebGL2 er is. Geen extern adres:
+// alles komt van dezelfde plek. ?melden=/pad = de uitslag daarheen (alleen hetzelfde adres), ?tel=<label> = wie er meet.
+const q = new URLSearchParams(location.search);
+const melden = /^\/[A-Za-z0-9/_-]{1,60}$/.test(q.get('melden') || '') ? q.get('melden') : null;
+const tel = /^[a-z0-9-]{1,20}$/.test(q.get('tel') || '') ? q.get('tel') : 'onbekend';
+const SEC = Math.min(20, Math.max(2, +(q.get('sec') || 8)));
+const uitVak = document.getElementById('uitslag');
+const uit = { v: 1, tel, webgl2: false, chip: null, leverancier: null, dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+  geheugen: navigator.deviceMemory || null, kernen: navigator.hardwareConcurrency || null, scherm: [screen.width, screen.height], stappen: [], kwijt: 0, fout: null };
+
+function stuur() {
+  uitVak.textContent = (uit.fout ? 'Fout: ' + uit.fout + '\n' : '') + 'WebGL2: ' + (uit.webgl2 ? 'ja' : 'nee') + '\nChip: ' + (uit.chip || '?') + '\n'
+    + uit.stappen.map((s) => 'scherpte ' + s.dpr + ': ' + s.fps + ' beelden/s, traagste 10% ' + s.p90 + ' ms (' + s.calls + ' opdrachten)').join('\n');
+  window.__proef3d = uit;
+  if (melden) fetch(melden, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(uit) }).catch(() => {});
+}
+
+// 1. WebGL2 en de chip
+const test = document.createElement('canvas').getContext('webgl2');
+if (!test) { uit.fout = 'geen WebGL2'; stuur(); throw new Error('geen webgl2'); }
+uit.webgl2 = true;
+const ext = test.getExtension('WEBGL_debug_renderer_info');
+uit.chip = String(ext ? test.getParameter(ext.UNMASKED_RENDERER_WEBGL) : test.getParameter(test.RENDERER)).slice(0, 80);
+uit.leverancier = String(ext ? test.getParameter(ext.UNMASKED_VENDOR_WEBGL) : test.getParameter(test.VENDOR)).slice(0, 40);
+uit.software = /swiftshader|llvmpipe|software/i.test(uit.chip);
+
+const THREE = await import('./vendor/three.min.js');
+const K = window.WereldKern; K.wereld();
+const B = K.B || 160, H = K.H || 120;
+
+// 2. de scène: het landschap uit K.hoogte (een mesh), water (een vlak), blokjes (een InstancedMesh)
+const doek = document.getElementById('beeld');
+const r = new THREE.WebGLRenderer({ canvas: doek, antialias: false, powerPreference: 'default' });
+doek.addEventListener('webglcontextlost', (e) => { e.preventDefault(); uit.kwijt++; });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfd8e6); scene.fog = new THREE.Fog(0xbfd8e6, 120, 260);
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x4a7a7a, 1.6));
+const zon = new THREE.DirectionalLight(0xffe0b0, 1.4); zon.position.set(60, 100, 40); scene.add(zon);
+const grond = new THREE.PlaneGeometry(B, H, B, H); grond.rotateX(-Math.PI / 2);
+const pos = grond.attributes.position, kl = []; const c = new THREE.Color();
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i) + B / 2, y = pos.getZ(i) + H / 2, h = K.hoogte(x, y);
+  pos.setY(i, Math.max(h, -0.6) * 1.5);
+  c.set(h < 0 ? 0xc9b98a : h < 0.45 ? 0xe6d6a0 : K.bosWaarde(x, y) > 0.6 ? 0x4f7a43 : 0x8fb36a); kl.push(c.r, c.g, c.b);
+}
+grond.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3)); grond.computeVertexNormals();
+scene.add(new THREE.Mesh(grond, new THREE.MeshLambertMaterial({ vertexColors: true })));
+const water = new THREE.Mesh(new THREE.PlaneGeometry(B * 1.6, H * 1.6), new THREE.MeshLambertMaterial({ color: 0x4a86a8, transparent: true, opacity: 0.85 }));
+water.rotation.x = -Math.PI / 2; water.position.y = 0.05; scene.add(water);
+const N = 400, blok = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 1.6, 0.8), new THREE.MeshLambertMaterial({ color: 0xb4553a }), N);
+const m4 = new THREE.Matrix4(); let n = 0;
+for (let i = 0; n < N && i < 40000; i++) {
+  const x = (K.hash(i, 7, 1876) * B), y = (K.hash(i, 11, 1876) * H), h = K.hoogte(x, y);
+  if (h < 0.5) continue;
+  m4.makeTranslation(x - B / 2, h * 1.5 + 0.8, y - H / 2); blok.setMatrixAt(n++, m4);
+}
+blok.count = n; scene.add(blok);
+// orthografisch, vast schuin van boven, 45 graden gedraaid (zoals het rapport voorstelt)
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 500);
+function maat() {
+  const w = innerWidth, h = innerHeight, z = 26; cam.left = -z * w / h; cam.right = z * w / h; cam.top = z; cam.bottom = -z; cam.updateProjectionMatrix();
+  r.setSize(w, h, false);
+}
+
+// 3. meten: per scherpte SEC seconden doorlopend tekenen (de camera schuift), de eerste tien beelden tellen niet
+async function stap(dpr) {
+  r.setPixelRatio(dpr); maat();
+  const tijden = []; let vorige = 0, k = 0; const begin = performance.now();
+  await new Promise((klaar) => {
+    function lus(t) {
+      const g = (t - begin) / 1000; cam.position.set(Math.cos(g * 0.2) * 20 + 80, 80, Math.sin(g * 0.2) * 20 + 80); cam.lookAt(Math.cos(g * 0.2) * 20, 0, Math.sin(g * 0.2) * 20);
+      water.position.y = 0.05 + Math.sin(g * 2) * 0.05;
+      r.render(scene, cam);
+      if (vorige && ++k > 10) tijden.push(t - vorige);
+      vorige = t;
+      if (t - begin < SEC * 1000) requestAnimationFrame(lus); else klaar();
+    }
+    requestAnimationFrame(lus);
+  });
+  tijden.sort((a, b) => a - b);
+  const p = (f) => tijden.length ? Math.round(tijden[Math.min(tijden.length - 1, Math.floor(tijden.length * f))] * 10) / 10 : null;
+  uit.stappen.push({ dpr, beelden: tijden.length, p50: p(0.5), p90: p(0.9), fps: tijden.length ? Math.round(1000 / p(0.5)) : 0,
+    calls: r.info.render.calls, tris: r.info.render.triangles });
+  stuur();
+}
+try {
+  const dprs = [1]; if (uit.dpr >= 1.5) dprs.push(1.5); if (uit.dpr >= 2) dprs.push(2);
+  for (const d of dprs) await stap(d);
+} catch (e) { uit.fout = String(e && e.message || e).slice(0, 120); }
+uit.klaar = true; stuur();
+</script>
+</body>
+</html>

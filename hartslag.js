@@ -265,13 +265,19 @@
   function traderBlok(x) {
     if (!x || typeof x !== 'object') return null;
     // 678/236: r = waarom de bot stilstaat (alleen een code uit een vaste lijst), z = inzet van de trading bot, adx = trendsterkte voor de range
+    // 678/262: ma = afstand van BTC tot het gemiddelde waarboven de bot weer belegt (procent)
     const STIL = ['btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen'];
     const bot = (b) => (b && typeof b === 'object' ? { aan: b.aan === true, nood: b.nood === true, w: getal(b.w, 0, 1e9), val: getal(b.val, -100, 0), i: getal(b.i, 0, 1000),
-      r: STIL.includes(b.r) ? b.r : null, z: getal(b.z, 0, 100), adx: getal(b.adx, 0, 100) } : null);
+      r: STIL.includes(b.r) ? b.r : null, z: getal(b.z, 0, 100), adx: getal(b.adx, 0, 100), ma: getal(b.ma, -100, 1000), k: getal(b.k, 1, 24) } : null);
+    // 678/270: de ECHTE bot (trader-echt.js): stand, slot, waarde, val, aantal stops op de beurs, een code. Nooit een sleutel of order-id.
+    const ECHT = ['uit', 'geen-slot', 'geen-sleutel', 'geen-saldo', 'okx-fout', 'nood', 'klein', 'gedaan'];
+    const e = x.echt && typeof x.echt === 'object' ? x.echt : null;
     return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range),
       rk: (Array.isArray(x.rk) ? x.rk : []).slice(0, 3).map((k) => (Array.isArray(k) ? [getal(k[0], 0, 1e9), getal(k[1], 0, 1e9), getal(k[2], 1, 60)] : null))
         .filter((k) => k && k.every((v) => v !== null)),
-      kz: Number.isInteger(x.kz) && x.kz >= 0 && x.kz <= 2 ? x.kz : null };
+      kz: Number.isInteger(x.kz) && x.kz >= 0 && x.kz <= 2 ? x.kz : null,
+      echt: e ? { m: ['uit', 'demo', 'echt'].includes(e.m) ? e.m : 'uit', slot: e.slot === true, w: getal(e.w, 0, 1e9), val: getal(e.val, -100, 0),
+        s: getal(e.s, 0, 50), r: ECHT.includes(e.r) ? e.r : null, t: getal(e.t, 0, 1e11), nood: e.nood === true } : null };
   }
   // server: leeg = ntfy.sh, anders een geldig relay-adres (529); een ongeldig adres = geen verzoek.
   const naarServer = (server) => (server ? relayGeldig(server) : SERVER);
