@@ -3,7 +3,7 @@
 Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 groen (19:57, t/m 678/264). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 588 groen (01:56, t/m 678/266). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
@@ -16,6 +16,8 @@ Testreeks: 588 groen (19:57, t/m 678/264). Dat staat op de ontwikkeltak en op de
 - 678/263: Vrouwezand: poppetjes staan waar ze werken (schipper in een jol, dijkwerker bij het gat, chauffeurs in de wagens), wolkjes alleen dichtbij of als iets af is, Auto spelen na een filmpje (half uur), knoppen links in een smalle rij, zonlicht en schaduw.
 
 - 678/264: de over-pagina van de gids heeft een vak "Over mij" met de eigen tekst van de eigenaar. Live na de volgende uitrol.
+
+**678/266 (8 dec, 01:56):** papierhandel en keuren. Het brein was het bij "de stand nakijken" 0 van de 20 keer eens met de vaste regel: het zei steeds "in orde" terwijl een telefoon weg was. Nu staat bij elk feit wat de code ervan vindt, en of de vier rollen antwoorden; zelfde aanpak die bij het bijstellen van de bots 20 van 20 eens gaf. Keuren: het verslag telt de antwoorden sinds 8 december apart, zodat te zien is of de vorige verbetering (in orde / NIET in orde per punt) werkt. ARTEMIS haalt het nieuwe script vanzelf.
 
 **678/261 (7 dec, 02:01):** keuren: bij elke getelde punt staat nu "in orde" of "NIET in orde" (vraag 5 was 4 van 9 eens met de vaste regel); we meten of het brein het nu vaker eens wordt. De range-grid zegt in het verslag waarom er niets te kiezen valt (de markt beweegt niet zijwaarts). De bots staan terecht in kas zolang BTC onder zijn 200-daags gemiddelde staat.
 
