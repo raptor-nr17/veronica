@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 08-12-2026 20:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 08-12-2026 20:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 08-12-2026 20:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 08-12 09:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.9 tok/s (1495 tokens) | schrijven 4.81 tok/s (middelste van 3, spreiding 0.06) | eerste woord 83.7 s, met cache 0.2 s | nieuwe vraag 1.9 s (24 tokens gelezen) | belasting 17.75; klok grote kern 
 - 08-12 18:24 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.6 tok/s (1495 tokens) | schrijven 4.67 tok/s (middelste van 3, spreiding 0.01) | eerste woord 85.0 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.87; klok grote kern 
-- opwarmen: 08-12 20:12 | 10 tokens gelezen in 0.6 s
 - opwarmen: 08-12 20:18 | 1 tokens gelezen in 0.2 s
+- opwarmen: 08-12 20:25 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -107,7 +107,7 @@ Gemaakt 08-12-2026 20:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 20:16
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 08-12 20:25
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 08-12 17:58:54 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 08-12 17:58:58 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
