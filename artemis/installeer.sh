@@ -11256,6 +11256,12 @@ trader_tik() {   # EEN besluit van het brein over de papierhandel (lt_tik roept 
   plek="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"; [ -n "$plek" ] || return 1
   [ -n "${TRADER_LEES_NIET:-}" ] || trader_lees || return 1
   r="$(trader_regel)"; [ -n "$r" ] || return 1
+  # 678/274 (status 8 dec: verhalen keuren 6 wachten, sinds 8 december geen enkele vraag). Het brein is traag en krijgt een taak per ronde;
+  # de papierhandel vroeg elk half uur hetzelfde (alle bots in kas, 20 van 20 eens, al overgedragen). Zelfde feiten als de vorige keer en
+  # binnen twee uur = niets nieuws te beslissen: de beurt gaat naar de volgende taak (keuren, de bibliotheek). Andere feiten = meteen.
+  local rh; rh="$(printf '%s' "$r" | cksum | cut -d' ' -f1)"
+  if [ "$(head -1 "$REK_MAP/trader-r.last" 2>/dev/null)" = "$rh" ] && [ -n "$(find "$REK_MAP/trader-r.last" -mmin "-${TRADER_ZELFDE_MIN:-120}" 2>/dev/null)" ]; then return 1; fi
+  printf '%s\n' "$rh" >"$REK_MAP/trader-r.last"
   soort="${r%%	*}"
   if [ "$soort" = range ]; then
     local keuzes rr; keuzes="$(printf '%s' "$r" | cut -f2)"; rr="$(printf '%s' "$r" | cut -f4 | tr -cd '0-9')"; rr="${rr:-0}"
@@ -14583,8 +14589,12 @@ try:   # 678/271: het leerlab (alleen getallen en vaste instellingsnamen)
     if u.get('klaar'):
         uit += ['', '## Leerlab (papier)', '- nu %s, kandidaat %s; laatste twee jaar %s tegen %s' % (nm(u.get('huidig')), nm(u.get('beste')), m(u.get('laatste_huidig')), m(u.get('laatste_beste'))),
                 '- op ongeziene data: kiezen %s, vast blijven %s' % (m(u.get('wf_kies')), m(u.get('wf_vast')))]
-    else: uit += ['', '## Leerlab (papier)', '- nog niet klaar: ' + schoon(str(u.get('reden', '?')))[:80]]
-except Exception: pass
+    else: raise ValueError
+except Exception:   # 678/274: nog geen uitslag: hoe ver is het ophalen
+    try:
+        vg = [float(x) for x in open(os.path.join(REK, 'leerlab', 'voortgang')).read().split()[:4]]
+        uit += ['', '## Leerlab (papier)', '- koersen ophalen: %d van %d reeksen compleet (11 munten, dag en 4 uur); BTC: %d dagen op dagkaarsen, %s dagen op 1 minuut; het lab rekent zodra alles binnen is' % (vg[0], vg[1], vg[2], ('%.1f' % vg[3]).replace('.', ','))]
+    except Exception: pass
 try:   # 678/272: de leerbot op 2 minuten
     k = json.load(open(os.path.join(REK, 'leerlab', 'kort.json')))
     if re.fullmatch(r'[a-z0-9,-]{2,30}', str(k.get('aanpak', ''))):
@@ -14600,7 +14610,13 @@ try:   # 678/273: de 3D-proef (stap 1 van Vrouwezand naar echt 3D); per rol, all
         st = ', '.join('scherpte %s: %s beelden/s, traagste 10%% %s ms' % (a.get('dpr'), a.get('fps'), a.get('p90')) for a in (x.get('stappen') or [])[:3] if isinstance(a, dict))
         rij.append('- %s: WebGL2 %s, chip %s; %s' % (lab, 'ja' if x.get('webgl2') else 'nee', schoon(str(x.get('chip') or '?'))[:60], st or 'geen meting'))
     if rij: uit += ['', '## 3D-proef (Vrouwezand)'] + rij[:8]
-except Exception: pass
+    else: raise ValueError
+except Exception:   # 678/274: nog geen uitslag: wanneer geprobeerd, met hoeveel rektelefoons
+    try:
+        t3, n3 = [int(x) for x in open(os.path.join(REK, 'proef3d-laatst')).read().split()[:2]]
+        uit += ['', '## 3D-proef (Vrouwezand)', '- geprobeerd %s: %s; opnieuw na zes uur' % (time.strftime('%d-%m %H:%M', time.localtime(t3)),
+                ('%d rektelefoons, nog geen uitslag' % n3) if n3 else 'geen rektelefoon aan adb (de proef opent de browser via adb)')]
+    except Exception: pass
 uit += ['', '## Overname en niveau van slimheid']
 try:
     ov = json.load(open(os.path.join(REK, 'overname', 'niveau.json')))
@@ -14678,7 +14694,7 @@ Wat het onderzoek zegt (vaste kennis):
 - Trend volgen met een risicodoel werkt: 4-uurskaarsen boven het gemiddelde van 200 kaarsen, risicodoel 25%, ongeveer 25% per jaar, grootste val 24%.
 - Zonder risicodoel is de val veel groter (4 uur: x18,7 maar val 47%; dag boven 100 dagen: x20 maar val 38%).
 - Korte kaarsen (1, 5 en 15 minuten, 1 uur) kosten alles aan handelskosten. RSI en Bollinger verliezen op elke lengte.
-- Grids verliezen, ook met een voorspelling erbij; trend plus grid is slechter dan alleen trend. Geen grid.
+- Grids verliezen, ook met een voorspelling erbij; trend plus grid is slechter dan alleen trend. Geen grid met echt geld; de gridbot draait alleen op papier, als vergelijking.
 - Geen hefboom. Geen bijkopen op dips. Twijfel = kas.
 - Een voorspelling van de richting raakt hooguit 52-57%; reken er niet op.'
 TRADER_BESL_F="$REK_MAP/trader-besluiten.jsonl"; TRADER_LES_F="$REK_MAP/trader-lessen.jsonl"; TRADER_VOORSPEL_F="$REK_MAP/trader-voorspel.jsonl"
@@ -14703,7 +14719,8 @@ for l in sys.stdin:
 #     24 uur". Na 24 uur telt de code wie gelijk had;
 #  3. VOORUITKIJKEN MAG PAS ALS HET BEWEZEN IS: na 30 nagekeken voorspellingen moet het brein minstens 5 punten vaker raak zijn dan de vaste
 #     regel. Pas dan zet een voorspelde daling de trading bot vooraf op voorzichtig. Anders doet de voorspelling niets.
-#  4. de gridbot en de range-grid gaan EEN keer uit (het onderzoek: geen grid).
+#  4. 678/274 (8 dec, eigenaar: "ga door met de trading bot en de gridbot, eerst alleen papier"): de gridbot en de range-grid BLIJVEN op
+#     papier draaien, als vergelijking. Geen grid met echt geld (de echte bot is alleen trend). Zette 678/270 ze uit, dan EEN keer weer aan.
 trader_hist_w() {   # $1 tijdstip -> de waarde van de trading bot op of net na dat tijdstip (leeg = onbekend)
   T="$1" H="$REK_MAP/trader-hist.jsonl" python3 -I -c '
 import os, json
@@ -14717,9 +14734,9 @@ except Exception: pass' 2>/dev/null
 trader_leer_tik() {   # $1 nu (optioneel); 0 = het brein kreeg een vraag (de ronde is op), 1 = alleen nagekeken
   [ -f "$REK_MAP/trader-uit" ] && return 1
   local nu plek; nu="${1:-$(date +%s)}"; plek="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"
-  if [ -n "$plek" ] && [ ! -f "$REK_MAP/trader-geen-grid" ]; then
-    local b ok=1; for b in grid range; do trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"stop\",\"reden\":\"het onderzoek: geen grid\"},\"van\":\"veronica\"}" || ok=0; done
-    [ "$ok" = 1 ] && { printf '%s\n' "$nu" >"$REK_MAP/trader-geen-grid"; logregel "Papierhandel: de gridbot en de range-grid staan uit (het onderzoek: grids verliezen, trend plus grid is slechter dan alleen trend)."; }
+  if [ -n "$plek" ] && [ -f "$REK_MAP/trader-geen-grid" ] && [ ! -f "$REK_MAP/trader-grid-terug" ]; then
+    local b ok=1; for b in grid range; do trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || ok=0; done
+    [ "$ok" = 1 ] && { printf '%s\n' "$nu" >"$REK_MAP/trader-grid-terug"; logregel "Papierhandel: de gridbot en de range-grid draaien weer op papier (als vergelijking; nooit met echt geld)."; }
   fi
   # 1 + 2: nakijken (besluiten en voorspellingen van 24 uur of ouder, met een waarde 24 uur later)
   NU="$nu" BF="$TRADER_BESL_F" VF="$TRADER_VOORSPEL_F" LF="$TRADER_LES_F" H="$REK_MAP/trader-hist.jsonl" python3 -I - <<'PY' 2>/dev/null || true
@@ -14854,6 +14871,7 @@ except Exception: pass' 2>/dev/null || true
     zeg "3D-proef $lab: klaar."
   done
   [ "$n" -gt 0 ] || zeg "3D-proef: geen rektelefoon gevonden."
+  printf '%s %s\n' "$(date +%s)" "$n" >"$REK_MAP/proef3d-laatst"   # 678/274: het verslag zegt wanneer en met hoeveel
   logregel "3D-proef ($1): $n rektelefoons; uitslag in het standverslag."
   rm -rf "${REK_MAP:?}/proef3d.lock"
 }
@@ -15074,14 +15092,35 @@ os.replace(E['LAB_HUIDIG_F'] + '.t', E['LAB_HUIDIG_F'])
 print(json.dumps(uit))
 PY
 }
+# 678/274 (status 8 dec 12:26: "Leerlab: nog niet klaar: nog geen koersen", twee uur na de start). De eerste ronde haalde 30 verzoeken
+# 1-minutenkaarsen en 10 voor de elf munten, en ging METEEN rekenen -- zonder BTC op dag en 4 uur -- en zette de klok op 24 uur. Nu rekent het
+# lab pas als alle 22 reeksen (11 munten x dag en 4 uur) tot hun begin terug zijn (af), en het verslag zegt hoe ver het ophalen is.
+leerlab_voortgang() {   # -> "<reeksen af> <reeksen totaal> <dagen BTC op dag> <dagen BTC 1 minuut>"
+  MAP="$LAB_MAP" MUNTEN="$LAB_MUNTEN" python3 -I -c '
+import os, json
+E = os.environ; af = tot = 0; dag = m1 = 0
+for bar in ("4H", "1Dutc"):
+    for m in E["MUNTEN"].split():
+        tot += 1
+        try: st = json.load(open(os.path.join(E["MAP"], "%s-%s.json" % (m, bar))))
+        except Exception: continue
+        if st.get("af"): af += 1
+        if m == "BTC" and bar == "1Dutc": dag = len(st.get("k") or {})
+try: m1 = round(len(json.load(open(os.path.join(E["MAP"], "BTC-1m.json")))["k"]) / 1440.0, 1)
+except Exception: pass
+print(af, tot, dag, m1)' 2>/dev/null || echo "0 22 0 0"
+}
 leerlab_tik() {   # elke beheerronde: koersen bijhalen; eens per dag (op de achtergrond) doorrekenen
   [ -f "$REK_MAP/trader-uit" ] && return 0
   mkdir -p "$LAB_MAP" 2>/dev/null || return 0
   timeout "${LAB_HAAL_S:-45}" bash -c "$(declare -f leerlab_haal); LAB_MAP='$LAB_MAP' LAB_MUNTEN='$LAB_MUNTEN'; leerlab_haal ${LAB_HAAL_N:-40}" 2>/dev/null || true
+  leerlab_voortgang >"$LAB_MAP/voortgang" 2>/dev/null || true   # 678/274: voor het verslag
   timeout 120 bash -c "$(declare -f kort_tik); LAB_MAP='$LAB_MAP' KORTBOT_F='$KORTBOT_F' TRADER_LES_F='$TRADER_LES_F' REK_MAP='$REK_MAP'; kort_tik" 2>/dev/null || true
   local nu t; nu="$(date +%s)"; t="$(head -1 "$LAB_MAP/reken.t" 2>/dev/null | tr -cd '0-9')"
+  grep -q '"klaar": false' "$LAB_MAP/uitslag.json" 2>/dev/null && t=0   # 678/274: een uitslag zonder koersen telt niet als gerekend
   [ $((nu - ${t:-0})) -ge "${LAB_REKEN_S:-86400}" ] || return 0
   [ -d "$LAB_MAP/reken.lock" ] && return 0
+  local vg; read -r -a vg <<<"$(leerlab_voortgang)"; [ "${vg[0]:-0}" -ge "${vg[1]:-22}" ] || return 0   # 678/274: pas als alles binnen is
   printf '%s\n' "$nu" >"$LAB_MAP/reken.t"
   ( mkdir "$LAB_MAP/reken.lock" 2>/dev/null || exit 0
     timeout 1800 bash -c "$(declare -f leerlab_reken); LAB_MAP='$LAB_MAP' LAB_MUNTEN='$LAB_MUNTEN'; leerlab_reken" >"$LAB_MAP/uitslag.json.t" 2>/dev/null \
