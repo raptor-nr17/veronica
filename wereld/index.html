@@ -843,7 +843,9 @@
   var BOOTMAAT = K.BOOTMAAT;   // 678/205 groter; 678/240: de maat staat in de kern, zodat aantikken en tekenen dezelfde plek gebruiken
   var bootHaak = null;   // 678/282: in 3D een echte boot (romp, stuurhuis, mast) in plaats van een platte tekening
   function tekenKotter(g, k, t, n) {
-    if (bootHaak) { bootHaak({ id: 'b' + n, soort: 'boot', maat: k.maat || 1, kleur: ROMPEN[n % ROMPEN.length], x: k.x, y: k.y, richting: k.richting, sleutel: 'b' + (k.maat || 1) + n % ROMPEN.length }); kotterExtra(g, k, t, n); return; }
+    if (bootHaak) {   // 678/291: met de bemanning en de kratten aan dek (dezelfde tellingen als tekenDek)
+      var bb = k.boot || { hengels: 0, personeel: 0, soort: 'kotter' }, bpl = (K.BOOT[bb.soort] || K.BOOT.kotter).plekken, dek = { pl: bpl, hengels: Math.min(bb.hengels, bpl), bemand: Math.min(bb.hengels, bb.personeel, bpl), kratten: Math.round((k.lading || 0) * bpl) };
+      bootHaak({ id: 'b' + n, soort: 'boot', maat: k.maat || 1, kleur: ROMPEN[n % ROMPEN.length], x: k.x, y: k.y, richting: k.richting, nr: n, dek: dek, sleutel: 'b' + (k.maat || 1) + n % ROMPEN.length + 'd' + dek.pl + dek.hengels + dek.bemand + dek.kratten }); kotterExtra(g, k, t, n); return; }
     g.save(); g.translate(k.x, k.y); g.scale(k.maat || 1, k.maat || 1);
     // kielzog
     if (!k.vist) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.05; for (var i = 1; i < 4; i++) { g.beginPath(); g.arc(-Math.cos(k.richting) * 0.5 * i, -Math.sin(k.richting) * 0.5 * i, 0.18 * i, 0, 7); g.globalAlpha = 0.5 / i; g.stroke(); } g.globalAlpha = 1; }
@@ -1319,9 +1321,10 @@
     g.fillStyle = 'rgba(255,255,255,' + (wp.bezet >= wp.vakken ? 0.1 : 0.18) + ')'; g.strokeStyle = 'rgba(255,255,255,' + puls + ')'; g.lineWidth = 0.05; g.setLineDash([0.14, 0.1]);
     g.beginPath(); g.rect(x - 0.42, y - 0.3, 0.84, 0.6); g.fill(); g.stroke(); g.setLineDash([]);
     if (wp.soort === 'boot') {   // een bordje met de boot, en een rij plekken: wie er werkt en wie er nog bij kan
-      g.fillStyle = '#6b4a2a'; g.fillRect(x - 0.03, y - 0.95, 0.06, 0.95); g.fillStyle = '#f4ecd8'; g.fillRect(x - 0.45, y - 1.25, 0.9, 0.4);
+      if (vakHaak && g === ctx) vakHaak({ id: 'bb' + wp.id, soort: 'bord', x: x, y: y - 0.05, sleutel: 'bord' });   // 678/291: een paal met een bord en een bootje erop
+      else { g.fillStyle = '#6b4a2a'; g.fillRect(x - 0.03, y - 0.95, 0.06, 0.95); g.fillStyle = '#f4ecd8'; g.fillRect(x - 0.45, y - 1.25, 0.9, 0.4);
       g.fillStyle = '#2f5d7a'; g.beginPath(); g.moveTo(x - 0.3, y - 0.98); g.lineTo(x + 0.3, y - 0.98); g.lineTo(x + 0.2, y - 0.9); g.lineTo(x - 0.2, y - 0.9); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(x, y - 1.2); g.lineTo(x + 0.2, y - 1.0); g.lineTo(x, y - 1.0); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x, y - 1.2); g.lineTo(x + 0.2, y - 1.0); g.lineTo(x, y - 1.0); g.closePath(); g.fill(); }
       var opZee = wp.bezet > 0 && ['uit', 'vist', 'terug'].indexOf(K.kotterPositie(W, s, wp.boot, s.tijd).fase) >= 0;   // 678/263: dan zitten ze aan boord, niet op de kade
       for (var i = 0; i < wp.vakken; i++) { var bx = x - (wp.vakken - 1) * 0.11 + i * 0.22; silhouet(g, bx, y + 0.16 + (i < wp.bezet && !opZee ? Math.sin(t * 3 + i) * 0.02 : 0), 0.42, i < wp.bezet ? (opZee ? 'rgba(242,194,48,.35)' : '#f2c230') : 'rgba(255,255,255,.85)'); }
     } else if (wp.soort === 'sluis') tekenSluis(g, wp, t);
@@ -1341,11 +1344,13 @@
     else if (wp.soort === 'verkoper') {   // achter zijn tafel met vis; een munt springt op als er verkocht wordt
       var vk2 = s.markt > 0.05 || K.ketenPerS(W, s).perS > 0;   // 678/242: gestreept schort, hij wijst de vis aan en geeft wisselgeld
       tekenSpeler(g, { x: x, y: y + 0.05, richting: 0, loopt: 0, inBoot: false, pak: BEROEP.verkoper, nr: beroepNr(wp.id), arm: vk2 ? 1.1 + Math.sin(t * 2.5) * 0.35 : null }, t);
-      g.fillStyle = '#7a5534'; g.fillRect(x - 0.45, y + 0.02, 0.9, 0.16); g.fillStyle = '#9fd0e8'; g.fillRect(x - 0.36, y - 0.04, 0.3, 0.07); g.fillRect(x + 0.06, y - 0.04, 0.3, 0.07);
+      if (vakHaak && g === ctx) vakHaak({ id: 'kt' + wp.id, soort: 'kraam', vorm: 'tafel', x: x, y: y + 0.42, sleutel: 'tafel' });   // 678/291
+      else { g.fillStyle = '#7a5534'; g.fillRect(x - 0.45, y + 0.02, 0.9, 0.16); g.fillStyle = '#9fd0e8'; g.fillRect(x - 0.36, y - 0.04, 0.3, 0.07); g.fillRect(x + 0.06, y - 0.04, 0.3, 0.07); }
       if (s.markt > 0.05 || K.ketenPerS(W, s).perS > 0) { var mh = (t * 1.3) % 1; g.fillStyle = 'rgba(242,182,50,' + (1 - mh) + ')'; ster(g, x + 0.3, y - 0.4 - mh * 0.5, 0.1); }
     } else if (wp.soort === 'timmerman') {   // hij timmert
       // 678/242: de scheepstimmerman slaat met de hamer een plank vast op de schraag; bij elke klap een spaander
-      g.fillStyle = '#7a5534'; g.fillRect(x + 0.1, y - 0.12, 0.42, 0.05); g.fillRect(x + 0.14, y - 0.07, 0.04, 0.14); g.fillRect(x + 0.44, y - 0.07, 0.04, 0.14); g.fillStyle = '#c99a5b'; g.fillRect(x + 0.08, y - 0.17, 0.46, 0.05);
+      if (vakHaak && g === ctx) vakHaak({ id: 'sc' + wp.id, soort: 'schraag', x: x + 0.31, y: y + 0.12, sleutel: 'schraag' });   // 678/291
+      else { g.fillStyle = '#7a5534'; g.fillRect(x + 0.1, y - 0.12, 0.42, 0.05); g.fillRect(x + 0.14, y - 0.07, 0.04, 0.14); g.fillRect(x + 0.44, y - 0.07, 0.04, 0.14); g.fillStyle = '#c99a5b'; g.fillRect(x + 0.08, y - 0.17, 0.46, 0.05); }
       var hk = Math.abs(Math.sin(t * 5)); tekenSpeler(g, { x: x - 0.05, y: y + 0.05, richting: 0, loopt: 0, inBoot: false, pak: BEROEP.timmerman, nr: beroepNr(wp.id), arm: 0.6 + hk * 1.4, arm2: 0.9, gereedHoek: -0.6 }, t);
       if (hk < 0.15) { g.fillStyle = '#e6c27a'; g.beginPath(); g.arc(x + 0.3, y - 0.25, 0.02, 0, 7); g.arc(x + 0.35, y - 0.3, 0.015, 0, 7); g.fill(); }
     } else if (wp.soort === 'handel') {   // 678/199: het handelsschip ligt aan de kade als het thuis is
@@ -1379,6 +1384,7 @@
   }
   function tekenHandelsschip(g, wp, t, schim) {   // een koopvaarder met drie masten en zeilen, in het water naast de ligplaats
     var d = waterNaast(wp), x = wp.x + 0.5 + d[0] * 1.6, y = wp.y + 0.5 + d[1] * 1.6, rich = d[0] ? Math.PI / 2 : 0, deining = Math.sin(t * 1.2) * 0.03;
+    if (!schim && vakHaak && g === ctx) { vakHaak({ id: 'hs' + wp.id, soort: 'schip', x: x, y: y, z: deining, richting: rich, sleutel: 'schip' }); return; }   // 678/291 (punt 5)
     g.save(); g.translate(x, y + deining); g.rotate(rich);
     if (!schim) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0.1, 0.12, 1.25, 0.42, 0, 0, 7); g.fill(); }
     g.fillStyle = schim ? 'rgba(255,255,255,.8)' : '#5a3a1e'; g.beginPath(); g.moveTo(1.3, 0); g.quadraticCurveTo(0.6, -0.48, -1.1, -0.4); g.lineTo(-1.15, 0.4); g.quadraticCurveTo(0.6, 0.48, 1.3, 0); g.fill();
@@ -1401,6 +1407,8 @@
   }
   var TOERIST = ['rood', 'blauw', 'groen', 'oranje', 'bruin'];
   function tekenKraam(g, x, y, t, bezet) {
+    if (vakHaak && g === ctx) vakHaak({ id: 'kr' + Math.round(x * 10) + ',' + Math.round(y * 10), soort: 'kraam', vorm: 'luifel', x: x, y: y, sleutel: 'kraam' });
+    else {
     g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x - 0.48, y + 0.05, 1.0, 0.1);
     g.fillStyle = '#7a5534'; g.fillRect(x - 0.45, y - 0.25, 0.9, 0.3); g.fillStyle = '#5a3a1e'; g.fillRect(x - 0.45, y - 0.25, 0.9, 0.05);
     g.fillStyle = '#e8f3f8'; g.fillRect(x - 0.4, y - 0.32, 0.8, 0.08);   // ijs
@@ -1409,14 +1417,16 @@
     for (q = 0; q < 6; q++) { g.fillStyle = q % 2 ? '#f4f1ea' : '#c8322b'; g.beginPath(); g.moveTo(x - 0.5 + q * 0.167, y - 1.0); g.lineTo(x - 0.5 + (q + 1) * 0.167, y - 1.0);
       g.lineTo(x - 0.5 + (q + 1) * 0.167, y - 0.84); g.quadraticCurveTo(x - 0.5 + (q + 0.5) * 0.167, y - 0.76, x - 0.5 + q * 0.167, y - 0.84); g.closePath(); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x - 0.5, y - 1.0, 1.0, 0.03);
+    }
     if (bezet) tekenSpeler(g, { x: x, y: y - 0.27, richting: 0, loopt: 0, inBoot: false, pak: BEROEP.kraam, nr: beroepNr('kraam', Math.round(x)), arm: 1.0 + Math.sin(t * 2) * 0.3 }, t);   // 678/242: de kraamvrouw met gestreept schort
     var n = bezet ? Math.min(5, Math.ceil(s.kraam.toeristen / 3)) : 0;
     for (q = 0; q < n; q++) { var tx = x - 0.5 + q * 0.28, ty = y + 0.55 + (q % 2) * 0.12; tekenSpeler(g, { x: tx, y: ty, richting: q % 2 ? Math.PI : 0, loopt: 0, inBoot: false, jas: TOERIST[q], pak: BEROEP['toerist' + (q % 5)], nr: beroepNr('toerist', q + 3), arm: BEROEP['toerist' + (q % 5)].gereed ? 1.6 + Math.sin(t * 0.7 + q) * 0.1 : null, gereedHoek: -1.6 }, t + q); }
   }
   function tekenSluis(g, wp, t) {   // twee paar deuren in het water naast de kade, en de jachten die wachten
-    var d = wp.water || [0, -1], ax = wp.x + 0.5 + d[0] * 1.2, ay = wp.y + 0.5 + d[1] * 1.2, lx = -d[1], ly = d[0];
-    g.fillStyle = '#6b6560'; [-1, 1].forEach(function (k) { g.fillRect(ax + lx * 0.9 * k - 0.1, ay + ly * 0.9 * k - 0.1, 0.2, 0.2); });
-    [[-0.45, 0.6], [0.45, 0.6]].forEach(function (z) { var ox = d[0] * z[0], oy = d[1] * z[0], open = Math.sin(t * 0.4) > 0.6 ? 0.25 : 0;
+    var d = wp.water || [0, -1], ax = wp.x + 0.5 + d[0] * 1.2, ay = wp.y + 0.5 + d[1] * 1.2, lx = -d[1], ly = d[0], drie = vakHaak && g === ctx;
+    if (drie) { var sopen = Math.sin(t * 0.4) > 0.6; vakHaak({ id: 'sl' + wp.id, soort: 'sluis', open: sopen, x: ax, y: ay, richting: Math.atan2(ly, lx), sleutel: 'sluis' + (sopen ? 1 : 0) }); }   // 678/291
+    else { g.fillStyle = '#6b6560'; [-1, 1].forEach(function (k) { g.fillRect(ax + lx * 0.9 * k - 0.1, ay + ly * 0.9 * k - 0.1, 0.2, 0.2); }); }
+    if (!drie) [[-0.45, 0.6], [0.45, 0.6]].forEach(function (z) { var ox = d[0] * z[0], oy = d[1] * z[0], open = Math.sin(t * 0.4) > 0.6 ? 0.25 : 0;
       g.strokeStyle = '#5a3a1e'; g.lineWidth = 0.1; g.beginPath(); g.moveTo(ax + ox - lx * 0.85, ay + oy - ly * 0.85); g.lineTo(ax + ox - lx * open + d[0] * open * 0.3, ay + oy - ly * open + d[1] * open * 0.3); g.stroke();
       g.beginPath(); g.moveTo(ax + ox + lx * 0.85, ay + oy + ly * 0.85); g.lineTo(ax + ox + lx * open + d[0] * open * 0.3, ay + oy + ly * open + d[1] * open * 0.3); g.stroke();
       g.strokeStyle = '#8a6a43'; g.lineWidth = 0.03; g.beginPath(); g.moveTo(ax + ox - lx * 0.85, ay + oy - ly * 0.85 - 0.12); g.lineTo(ax + ox + lx * 0.85, ay + oy + ly * 0.85 - 0.12); g.stroke(); });
@@ -1424,6 +1434,7 @@
     for (var q = 0; q < n; q++) { var jx = ax + d[0] * (1.4 + q * 0.75) + lx * 0.25 * (q % 2 ? 1 : -1), jy = ay + d[1] * (1.4 + q * 0.75) + ly * 0.25 * (q % 2 ? 1 : -1);
       if (!isWater(Math.floor(jx), Math.floor(jy))) continue;
       tekenJol(g, jx, jy + Math.sin(t * 1.5 + q) * 0.02, Math.atan2(-d[1], -d[0]), '#f4f1ea', true, t);
+      if (drie) { vakHaak({ id: 'tj' + wp.id + q, soort: 'tuig', zeil: 'jacht', wimpel: ['#2f5d7a', '#c8322b', '#2f7a3a'][q % 3], x: jx, y: jy, richting: Math.atan2(-d[1], -d[0]), sleutel: 'tuigj' + q % 3 }); continue; }   // 678/291
       g.strokeStyle = '#4a3420'; g.lineWidth = 0.03; g.beginPath(); g.moveTo(jx, jy); g.lineTo(jx, jy - 0.8); g.stroke();
       g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(jx + 0.02, jy - 0.78); g.lineTo(jx + 0.32, jy - 0.12); g.lineTo(jx + 0.02, jy - 0.12); g.closePath(); g.fill();
       g.fillStyle = ['#2f5d7a', '#c8322b', '#2f7a3a'][q % 3]; g.fillRect(jx - 0.02, jy - 0.84, 0.18, 0.06); }
@@ -1433,11 +1444,14 @@
   // 678/204: de palingvisser aan de Morra: een steigertje, fuiken (netten op hoepels) in het water en de visser die ze leegt
   function tekenFuik(g, wp, t) {
     var d = wp.water || [0, 1], x = wp.x + 0.5, y = wp.y + 0.5, lx = -d[1], ly = d[0];
-    g.fillStyle = '#7a5534'; g.fillRect(x + d[0] * 0.3 - 0.18 + Math.min(0, d[0]) * 0.5, y + d[1] * 0.3 - 0.18 + Math.min(0, d[1]) * 0.5, 0.36 + Math.abs(d[0]) * 0.5, 0.36 + Math.abs(d[1]) * 0.5);   // steiger
+    var sx = x + d[0] * 0.3 - 0.18 + Math.min(0, d[0]) * 0.5, sy = y + d[1] * 0.3 - 0.18 + Math.min(0, d[1]) * 0.5, sw = 0.36 + Math.abs(d[0]) * 0.5, sh = 0.36 + Math.abs(d[1]) * 0.5, drie = vakHaak && g === ctx;
+    if (drie) vakHaak({ id: 'st' + wp.id, soort: 'steiger', x: sx + sw / 2, y: sy + sh / 2, b: sw, d: sh, sleutel: 'steiger' + sw.toFixed(2) + sh.toFixed(2) });   // 678/291
+    else { g.fillStyle = '#7a5534'; g.fillRect(sx, sy, sw, sh); }   // steiger
     var n = wp.bezet ? 1 + Math.min(3, wp.niveau) : 0;
     for (var q = 0; q < n; q++) {   // de fuiken: drie hoepels met net ertussen, half onder water, met een paaltje
       var fx = x + d[0] * (1.1 + (q % 2) * 0.5) + lx * (q - 1.5) * 0.55, fy = y + d[1] * (1.1 + (q % 2) * 0.5) + ly * (q - 1.5) * 0.55, dob = Math.sin(t * 1.3 + q) * 0.02;
       if (!isWater(Math.floor(fx), Math.floor(fy))) continue;
+      if (drie) { vakHaak({ id: 'fk' + wp.id + q, soort: 'fuik', x: fx, y: fy, z: dob - 0.04, richting: Math.atan2(ly, lx), sleutel: 'fuik' }); continue; }   // 678/291
       g.strokeStyle = 'rgba(60,45,30,.85)'; g.lineWidth = 0.03;
       for (var h = 0; h < 3; h++) { g.beginPath(); g.ellipse(fx + lx * (h - 1) * 0.14, fy + ly * (h - 1) * 0.14 + dob, 0.12 - h * 0.025, 0.07 - h * 0.012, 0, 0, 7); g.stroke(); }
       g.strokeStyle = 'rgba(60,45,30,.4)'; g.lineWidth = 0.012; g.beginPath(); g.moveTo(fx - lx * 0.14, fy - ly * 0.14 - 0.07 + dob); g.lineTo(fx + lx * 0.14, fy + ly * 0.14 - 0.05 + dob); g.moveTo(fx - lx * 0.14, fy - ly * 0.14 + 0.07 + dob); g.lineTo(fx + lx * 0.14, fy + ly * 0.14 + 0.05 + dob); g.stroke();
@@ -1455,9 +1469,10 @@
     if (!isWater(Math.floor(x), Math.floor(y))) { x = wp.x + 0.5 + d[0] * 1.4; y = wp.y + 0.5 + d[1] * 1.4; }
     if (!wp.bezet) { g.globalAlpha = 0.5; tekenJol(g, wp.x + 0.5 + d[0] * 1.3, wp.y + 0.5 + d[1] * 1.3, Math.atan2(d[1], d[0]), '#ffffff', false, t); g.globalAlpha = 1; if (!wp.dicht) silhouet(g, wp.x + 0.5, wp.y + 0.62, 1, 'rgba(255,255,255,.75)'); return; }
     tekenJol(g, x, y + Math.sin(t * 1.4) * 0.02, rich, '#3d5a40', false, t);
-    g.strokeStyle = '#3b2a1a'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 1.3); g.stroke();
+    if (vakHaak && g === ctx) vakHaak({ id: 'tb' + wp.id, soort: 'tuig', zeil: 'buis', wimpel: '#f4f1ea', x: x, y: y, richting: rich, sleutel: 'tuigb' });   // 678/291
+    else { g.strokeStyle = '#3b2a1a'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 1.3); g.stroke();
     g.fillStyle = '#8a4a26'; g.beginPath(); g.moveTo(x + 0.03, y - 1.25); g.quadraticCurveTo(x + 0.55 + Math.sin(t) * 0.04, y - 0.8, x + 0.5, y - 0.2); g.lineTo(x + 0.03, y - 0.2); g.closePath(); g.fill();
-    g.fillStyle = '#f4f1ea'; g.fillRect(x - 0.02, y - 1.38, 0.2, 0.08);   // wimpel
+    g.fillStyle = '#f4f1ea'; g.fillRect(x - 0.02, y - 1.38, 0.2, 0.08); }   // wimpel
     if (uit < 0.15) tekenSpeler(g, { x: wp.x + 0.5, y: wp.y + 0.55, richting: 0, loopt: 0, inBoot: false, pak: BEROEP.haringvisser, nr: beroepNr(wp.id) }, t);
     else zitInBoot(g, x - Math.cos(rich) * 0.18, y - Math.sin(rich) * 0.18, BEROEP.haringvisser);   // 678/263: in de varende buis zit hij aan boord
   }
@@ -1473,14 +1488,19 @@
     g.restore();
   }
   function tekenRookhok(g, x, y, t, rookt) {
+    if (vakHaak && g === ctx) vakHaak({ id: 'rh' + Math.round(x * 10) + ',' + Math.round(y * 10), soort: 'rookhok', vuur: !!rookt, x: x, y: y, sleutel: 'rookhok' + (rookt ? 1 : 0) });
+    else {
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 0.28, y + 0.02, 0.62, 0.1);
     g.fillStyle = '#5a4630'; g.fillRect(x - 0.28, y - 0.5, 0.56, 0.52); g.fillStyle = 'rgba(0,0,0,.25)'; for (var q = 0; q < 4; q++) g.fillRect(x - 0.28 + q * 0.14, y - 0.5, 0.015, 0.52);
     g.fillStyle = '#2d2520'; g.fillRect(x - 0.1, y - 0.3, 0.2, 0.32); g.fillStyle = rookt ? '#f08a2a' : '#3a2a20'; g.fillRect(x - 0.07, y - 0.08, 0.14, 0.08);
     g.fillStyle = '#3f3a34'; g.beginPath(); g.moveTo(x - 0.34, y - 0.48); g.lineTo(x + 0.34, y - 0.48); g.lineTo(x, y - 0.8); g.closePath(); g.fill();
     g.fillStyle = '#c9a26a'; for (q = 0; q < 3; q++) { g.beginPath(); g.ellipse(x - 0.14 + q * 0.14, y - 0.38, 0.03, 0.08, 0, 0, 7); g.fill(); }   // vis aan een stok
-    if (rookt) for (q = 0; q < 3; q++) { var rf = ((t * 0.3 + q / 3) % 1); g.fillStyle = 'rgba(220,220,220,' + (0.45 * (1 - rf)) + ')'; g.beginPath(); g.arc(x + Math.sin(rf * 4 + q) * 0.08, y - 0.85 - rf * 0.9, 0.08 + rf * 0.14, 0, 7); g.fill(); }
+    }
+    var rookY = vakHaak && g === ctx ? 1.15 : 0.85;   // 678/291: in 3D komt de rook uit de schoorsteen van het model, hoger
+    if (rookt) for (var q = 0; q < 3; q++) { var rf = ((t * 0.3 + q / 3) % 1); g.fillStyle = 'rgba(220,220,220,' + (0.45 * (1 - rf)) + ')'; g.beginPath(); g.arc(x + Math.sin(rf * 4 + q) * 0.08, y - rookY - rf * 0.9, 0.08 + rf * 0.14, 0, 7); g.fill(); }
   }
   var kratHaak = null;   // 678/279: in 3D een echte stapel kratten
+  var vakHaak = null;   // 678/291: in 3D zijn de werkplekken echte modellen (kraam, tafel, rookhok, schraag, bord); de mensen waren al poppetjes
   function tekenKrat(g, x, y, n) {
     if (kratHaak) { kratHaak(x, y, n); return; }
     g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x + 0.03, y + 0.03, 0.32, 0.09, 0, 0, 7); g.fill();
@@ -1843,7 +1863,8 @@
       var f = ((klok + k * 17) / 120) % 1, a = f < 0.5 ? f * 2 : 2 - f * 2, x = hm.x - 4 - a * 36, y = hm.y + 3 + k * 1.3, terug = f >= 0.5;
       if (!isWater(Math.floor(x), Math.floor(y)) || x < x0 - 3 || x > x1 + 3 || y < y0 - 3 || y > y1 + 3) return;
       var m = 0.7 + k * 0.08;   // hoe verder de haven, hoe groter het schip
-      dingen.push({ y: y + 0.3, f: function (g, o, t) {
+      var kleur = ['#7a2e1e', '#1f4e79', '#2e5e3e', '#4a3a6a', '#22333f', '#6b4a1e', '#1b2f4a'][k % 7];
+      dingen.push({ y: y + 0.3, m3d: { id: 'vs' + k, soort: 'vrachtschip', kleur: kleur, maat: m, x: x, y: y, z: Math.sin(klok + k) * 0.03, richting: terug ? 0 : Math.PI, sleutel: 'vs' + k }, f: function (g, o, t) {   // 678/291: in 3D een model
         g.save(); g.translate(x, y + Math.sin(t + k) * 0.03); g.scale(terug ? m : -m, m);
         g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0.08, 0.16, 1.1, 0.34, 0, 0, 7); g.fill();
         g.fillStyle = ['#7a2e1e', '#1f4e79', '#2e5e3e', '#4a3a6a', '#22333f', '#6b4a1e', '#1b2f4a'][k % 7];
@@ -1868,32 +1889,32 @@
   }
   function tekenStation(g, wp, t) {   // de plek van een stap aan het werk: een gebouwtje of tafel, en het poppetje
     var x = wp.x + 0.5, y = wp.y + 0.5, d = K.KETENS.filter(function (k) { return k.id === wp.keten; })[0], st = s.ketens[wp.keten], i = wp.stap;
-    var bezig = !wp.wagen && (st.b[i] > 0.2 || (i === 0 ? (d.stappen[0].bron || s.markt > 0.2) : st.b[i - 1] > 0.2)), sid = wp.wagen ? 'wagen' : d.stappen[i].id, a = Math.sin(t * (bezig ? 7 : 1.5));
+    var bezig = !wp.wagen && (st.b[i] > 0.2 || (i === 0 ? (d.stappen[0].bron || s.markt > 0.2) : st.b[i - 1] > 0.2)), sid = wp.wagen ? 'wagen' : d.stappen[i].id, a = Math.sin(t * (bezig ? 7 : 1.5)), drie = vakHaak && g === ctx;   // 678/291: in 3D zijn de vaste delen een model
     // 678/242: elk station zijn eigen vakman, met zijn eigen pak en beweging (zie BEROEP)
     var ik = function (beroep, dx, rich, arm, meer) { var o = { x: x + (dx || 0), y: y + 0.05, richting: rich || 0, loopt: 0, inBoot: false, pak: BEROEP[beroep], nr: beroepNr(wp.id || sid, i) }; if (bezig && arm != null) o.arm = arm; if (meer) for (var k2 in meer) o[k2] = meer[k2]; tekenSpeler(g, o, t); };
     var ritme = function (sn) { return (t * sn) % 1; };
-    if (sid === 'sorteer') { g.fillStyle = '#7a5534'; g.fillRect(x - 0.45, y - 0.05, 0.9, 0.14); ['#3f78b5', '#4f9a5a', '#d2493c'].forEach(function (c, q) { g.fillStyle = c; g.fillRect(x - 0.42 + q * 0.3, y + 0.1, 0.24, 0.16); });
+    if (sid === 'sorteer') { if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'sorteer', x: x, y: y, sleutel: 'sorteer' }); else { g.fillStyle = '#7a5534'; g.fillRect(x - 0.45, y - 0.05, 0.9, 0.14); ['#3f78b5', '#4f9a5a', '#d2493c'].forEach(function (c, q) { g.fillStyle = c; g.fillRect(x - 0.42 + q * 0.3, y + 0.1, 0.24, 0.16); }); }
       var sr = ritme(0.9), bak = Math.floor(t * 0.9) % 3; ik('sorteerder', -0.05, 0, sr < 0.3 ? 0.4 + sr * 2 : 1.0 - (sr - 0.3) * 1.2, { arm2: 0.5 });
       g.fillStyle = '#cfe3ee'; for (var sv = 0; sv < 4; sv++) { g.beginPath(); g.ellipse(x - 0.3 + sv * 0.09, y - 0.07, 0.05, 0.02, 0.2 * sv, 0, 7); g.fill(); }
       if (bezig) { var sx0 = x + 0.1, sx1 = x - 0.3 + bak * 0.3; tekenProduct(g, 'vis', sx0 + (sx1 - sx0) * sr, y - 0.45 + sr * 0.5 - Math.sin(sr * Math.PI) * 0.35); }
       ['S', 'M', 'L'].forEach(function (z, q) { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 0.1px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(z, x - 0.3 + q * 0.3, y + 0.22); }); }
-    else if (sid === 'spoel') { g.fillStyle = '#8fa3b0'; g.beginPath(); g.ellipse(x + 0.2, y + 0.05, 0.3, 0.14, 0, 0, 7); g.fill(); g.fillStyle = '#5fb2e0'; g.beginPath(); g.ellipse(x + 0.2, y + 0.02, 0.24, 0.09, 0, 0, 7); g.fill(); ik('spoeler', -0.2, 0, 1.0 + Math.sin(t * 2) * 0.15);
+    else if (sid === 'spoel') { if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'spoel', x: x, y: y, sleutel: 'spoel' }); else { g.fillStyle = '#8fa3b0'; g.beginPath(); g.ellipse(x + 0.2, y + 0.05, 0.3, 0.14, 0, 0, 7); g.fill(); g.fillStyle = '#5fb2e0'; g.beginPath(); g.ellipse(x + 0.2, y + 0.02, 0.24, 0.09, 0, 0, 7); g.fill(); } ik('spoeler', -0.2, 0, 1.0 + Math.sin(t * 2) * 0.15);
       g.strokeStyle = '#2f6b3a'; g.lineWidth = 0.025; g.beginPath(); g.moveTo(x - 0.45, y + 0.1); g.quadraticCurveTo(x - 0.4, y - 0.1, x - 0.15, y - 0.27); g.stroke();
       if (bezig) { for (var q = 0; q < 7; q++) { var f = (t * 1.6 + q / 7) % 1, sx = x - 0.0 + f * 0.3, sy = y - 0.3 + f * f * 0.32; g.fillStyle = 'rgba(190,230,255,' + (1 - f * 0.6) + ')'; g.beginPath(); g.arc(sx, sy, 0.025 + f * 0.015, 0, 7); g.fill(); }
         for (q = 0; q < 3; q++) { var f4 = (t * 1.1 + q / 3) % 1; g.strokeStyle = 'rgba(255,255,255,' + (0.7 * (1 - f4)) + ')'; g.lineWidth = 0.01; g.beginPath(); g.ellipse(x + 0.28, y + 0.02, 0.04 + f4 * 0.12, (0.04 + f4 * 0.12) * 0.4, 0, 0, 7); g.stroke(); } } }
-    else if (sid === 'fileer') { g.fillStyle = '#d9dde0'; g.fillRect(x - 0.45, y - 0.05, 0.9, 0.12); g.fillStyle = '#7a5534'; g.fillRect(x - 0.4, y + 0.07, 0.06, 0.2); g.fillRect(x + 0.34, y + 0.07, 0.06, 0.2); 
-      g.fillStyle = '#e9d2a8'; g.fillRect(x + 0.05, y - 0.09, 0.4, 0.05);   // de snijplank
+    else if (sid === 'fileer') { if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'fileer', x: x, y: y, sleutel: 'fileer' }); else { g.fillStyle = '#d9dde0'; g.fillRect(x - 0.45, y - 0.05, 0.9, 0.12); g.fillStyle = '#7a5534'; g.fillRect(x - 0.4, y + 0.07, 0.06, 0.2); g.fillRect(x + 0.34, y + 0.07, 0.06, 0.2); } 
+      if (!drie) { g.fillStyle = '#e9d2a8'; g.fillRect(x + 0.05, y - 0.09, 0.4, 0.05); }   // de snijplank
       var fr = ritme(0.5); ik('fileerder', -0.1, 0, bezig ? 1.25 + Math.sin(t * 9) * 0.12 : null, { arm2: 0.9, gereedHoek: -0.4 });
       if (bezig) { g.fillStyle = '#cfe3ee'; g.beginPath(); g.ellipse(x + 0.25, y - 0.1, 0.15 * (1 - fr * 0.5), 0.045, 0, 0, 7); g.fill(); g.fillStyle = '#9db8c8'; g.beginPath(); g.moveTo(x + 0.39, y - 0.1); g.lineTo(x + 0.46, y - 0.14); g.lineTo(x + 0.46, y - 0.06); g.closePath(); g.fill();
         g.strokeStyle = 'rgba(200,80,80,.5)'; g.lineWidth = 0.008; g.beginPath(); g.moveTo(x + 0.14, y - 0.1); g.lineTo(x + 0.14 + fr * 0.24, y - 0.1); g.stroke();
         g.fillStyle = '#f7d9c8'; for (var fl = 0; fl < Math.min(3, Math.floor(t * 0.5) % 4); fl++) { g.beginPath(); g.ellipse(x - 0.35 + fl * 0.11, y - 0.07, 0.05, 0.02, 0.3, 0, 7); g.fill(); } } }
-    else if (sid === 'ijs') { for (var q2 = 0; q2 < 5; q2++) { g.fillStyle = q2 % 2 ? '#d8f1ff' : '#bfe6fb'; g.fillRect(x - 0.45 + (q2 % 3) * 0.16, y - 0.05 - Math.floor(q2 / 3) * 0.14, 0.15, 0.13); } 
+    else if (sid === 'ijs') { if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'ijs', x: x, y: y, sleutel: 'ijs' }); else { for (var q2 = 0; q2 < 5; q2++) { g.fillStyle = q2 % 2 ? '#d8f1ff' : '#bfe6fb'; g.fillRect(x - 0.45 + (q2 % 3) * 0.16, y - 0.05 - Math.floor(q2 / 3) * 0.14, 0.15, 0.13); } } 
       var ir = ritme(0.6); ik('ijsmeester', 0.25, Math.PI, ir < 0.5 ? 0.3 + ir * 1.6 : 1.1 - (ir - 0.5) * 1.6, { arm2: 0.6 });
       if (bezig && ir > 0.45 && ir < 0.75) { for (var iv = 0; iv < 5; iv++) { var fv = (ir - 0.45) / 0.3; g.fillStyle = 'rgba(230,246,255,' + (1 - fv) + ')'; g.beginPath(); g.arc(x - 0.1 - iv * 0.03, y - 0.4 + fv * 0.35 + iv * 0.02, 0.018, 0, 7); g.fill(); } }
       g.fillStyle = 'rgba(255,255,255,.6)'; for (var ig = 0; ig < 6; ig++) { var hg = beroepNr('ijs', ig); g.beginPath(); g.arc(x - 0.42 + (hg % 40) / 100, y - 0.2 + (hg % 17) / 100, 0.012, 0, 7); g.fill(); } }
-    else if (sid === 'inpak') { var dozen = Math.min(6, Math.ceil(st.b[i] / 10)); for (var q3 = 0; q3 < dozen; q3++) { g.fillStyle = '#c99a5b'; g.fillRect(x - 0.45 + (q3 % 3) * 0.17, y - 0.02 - Math.floor(q3 / 3) * 0.15, 0.16, 0.14); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x - 0.45 + (q3 % 3) * 0.17, y + 0.04 - Math.floor(q3 / 3) * 0.15, 0.16, 0.015); } ik('inpakker', 0.25, Math.PI, 0.9 + Math.sin(t * 2.1) * 0.25, { arm2: 0.8 });
+    else if (sid === 'inpak') { var dozen = Math.min(6, Math.ceil(st.b[i] / 10)); if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'inpak', n: dozen, tafel: !!bezig, x: x, y: y, sleutel: 'inpak' + dozen + (bezig ? 't' : '') }); else { for (var q3 = 0; q3 < dozen; q3++) { g.fillStyle = '#c99a5b'; g.fillRect(x - 0.45 + (q3 % 3) * 0.17, y - 0.02 - Math.floor(q3 / 3) * 0.15, 0.16, 0.14); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x - 0.45 + (q3 % 3) * 0.17, y + 0.04 - Math.floor(q3 / 3) * 0.15, 0.16, 0.015); } } ik('inpakker', 0.25, Math.PI, 0.9 + Math.sin(t * 2.1) * 0.25, { arm2: 0.8 });
       if (bezig) {   // 678/240: de inpakker pakt echt in: vis in een open doos, de flappen dicht, de doos schuift op de stapel
-        var pc = (t / 3) % 1, bx2 = x + 0.05, by2 = y - 0.42; g.fillStyle = '#7a5534'; g.fillRect(x - 0.12, y - 0.3, 0.42, 0.07);
+        var pc = (t / 3) % 1, bx2 = x + 0.05, by2 = y - 0.42; if (!drie) { g.fillStyle = '#7a5534'; g.fillRect(x - 0.12, y - 0.3, 0.42, 0.07); }
         var schuif = pc > 0.8 ? (pc - 0.8) / 0.2 : 0; bx2 -= schuif * 0.35; by2 += schuif * 0.25;
         g.fillStyle = '#c99a5b'; g.fillRect(bx2 - 0.1, by2, 0.2, 0.12); g.strokeStyle = '#8a6334'; g.lineWidth = 0.012; g.strokeRect(bx2 - 0.1, by2, 0.2, 0.12);
         var dicht = pc < 0.45 ? 0 : Math.min(1, (pc - 0.45) / 0.25);
@@ -1903,8 +1924,8 @@
         g.fillStyle = '#f1c9a5'; var hand = pc < 0.4 ? 0.5 - (pc / 0.4) * 0.4 : 0.1 + Math.sin(t * 9) * 0.03; g.beginPath(); g.arc(x + hand, by2 - 0.02, 0.04, 0, 7); g.fill();
       } }
     else if (sid === 'koelcel' || sid === 'pakhuis') { var koel = sid === 'koelcel';
-      huisje(g, x, y + 0.2, 1.0, 0.75, koel ? '#e9eef2' : '#a6794b', koel ? '#3f78b5' : '#6b3b2b');
-      g.fillStyle = koel ? '#9fb5c4' : '#4a3020'; g.fillRect(x - 0.15, y - 0.25, 0.3, 0.45);
+      if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: sid, x: x, y: y, muur: koel ? '#e9eef2' : '#a6794b', dak: koel ? '#3f78b5' : '#6b3b2b', deur: koel ? '#9fb5c4' : '#4a3020', sleutel: sid }); else { huisje(g, x, y + 0.2, 1.0, 0.75, koel ? '#e9eef2' : '#a6794b', koel ? '#3f78b5' : '#6b3b2b');
+      g.fillStyle = koel ? '#9fb5c4' : '#4a3020'; g.fillRect(x - 0.15, y - 0.25, 0.3, 0.45); }
       if (koel) { g.fillStyle = '#3f78b5'; ster(g, x + 0.3, y - 0.3, 0.1); for (var q4 = 0; q4 < 3; q4++) { var f2 = (t * 0.4 + q4 / 3) % 1; g.fillStyle = 'rgba(220,240,255,' + 0.5 * (1 - f2) + ')'; g.beginPath(); g.arc(x - 0.3 + q4 * 0.2, y + 0.2 - f2 * 0.3, 0.06, 0, 7); g.fill(); } }
       else for (var q5 = 0; q5 < Math.min(4, Math.ceil(st.b[i] / 12)); q5++) tekenProduct(g, 'kaas', x - 0.3 + q5 * 0.2, y + 0.16);
       // 678/242: de koelman in zijn dikke jas brengt kratten naar binnen; in het pakhuis keert de knecht de kazen (dat moet elke dag)
@@ -1915,22 +1936,22 @@
         if (bezig) { g.save(); g.translate(kx - 0.28, y + 0.1); g.scale(1, 0.6 + Math.abs(Math.cos(t * 1.5)) * 0.4); tekenProduct(g, 'kaas', 0, 0); g.restore(); } } }
     else if (sid === 'melk') {   // 678/242: een Friese zwartbonte koe, de melker op zijn krukje met de emmer tussen de knieen
       tekenKoe(g, x + 0.2, y - 0.02, t, beroepNr(wp.id, 2));
-      g.fillStyle = '#7a5534'; g.fillRect(x - 0.38, y - 0.05, 0.16, 0.05); g.fillRect(x - 0.36, y, 0.03, 0.08); g.fillRect(x - 0.27, y, 0.03, 0.08);
+      if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'melk', x: x, y: y, sleutel: 'melk' }); else { g.fillStyle = '#7a5534'; g.fillRect(x - 0.38, y - 0.05, 0.16, 0.05); g.fillRect(x - 0.36, y, 0.03, 0.08); g.fillRect(x - 0.27, y, 0.03, 0.08); }
       ik('melker', -0.3, 0, 1.3 + Math.sin(t * 8) * 0.12, { arm2: 1.3 - Math.sin(t * 8) * 0.12, y: y - 0.05 });
-      g.fillStyle = '#c9cfd3'; g.beginPath(); g.moveTo(x - 0.12, y - 0.1); g.lineTo(x + 0.02, y - 0.1); g.lineTo(x, y + 0.04); g.lineTo(x - 0.1, y + 0.04); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(x - 0.05, y - 0.1 + Math.max(0, 0.12 - Math.min(0.12, st.b[i] / 160)), 0.06, 0.02, 0, 0, 7); g.fill();
+      if (!drie) { g.fillStyle = '#c9cfd3'; g.beginPath(); g.moveTo(x - 0.12, y - 0.1); g.lineTo(x + 0.02, y - 0.1); g.lineTo(x, y + 0.04); g.lineTo(x - 0.1, y + 0.04); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(x - 0.05, y - 0.1 + Math.max(0, 0.12 - Math.min(0.12, st.b[i] / 160)), 0.06, 0.02, 0, 0, 7); g.fill(); }
       if (bezig) { var md = ritme(1.3); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 0.04, y - 0.25 + md * 0.15, 0.012, 0, 7); g.fill(); } }
     else if (sid === 'koeler') {   // 678/242: de melkkoeltank op pootjes; de boer kijkt de thermometer na (vier graden)
-      g.fillStyle = '#8e979d'; g.fillRect(x - 0.3, y + 0.05, 0.04, 0.12); g.fillRect(x + 0.06, y + 0.05, 0.04, 0.12);
-      g.fillStyle = '#c0c8ce'; g.beginPath(); g.ellipse(x - 0.12, y - 0.15, 0.3, 0.3, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x - 0.32, y - 0.38, 0.06, 0.4); g.fillStyle = '#3f78b5'; ster(g, x - 0.12, y - 0.2, 0.08);
+      if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'koeler', x: x, y: y, sleutel: 'koeler' }); else { g.fillStyle = '#8e979d'; g.fillRect(x - 0.3, y + 0.05, 0.04, 0.12); g.fillRect(x + 0.06, y + 0.05, 0.04, 0.12);
+      g.fillStyle = '#c0c8ce'; g.beginPath(); g.ellipse(x - 0.12, y - 0.15, 0.3, 0.3, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x - 0.32, y - 0.38, 0.06, 0.4); g.fillStyle = '#3f78b5'; ster(g, x - 0.12, y - 0.2, 0.08); }
       g.fillStyle = '#f4f6f8'; g.beginPath(); g.arc(x + 0.08, y - 0.08, 0.06, 0, 7); g.fill(); g.strokeStyle = '#c8322b'; g.lineWidth = 0.012; var wz = -1.2 + Math.sin(t * 0.8) * 0.15; g.beginPath(); g.moveTo(x + 0.08, y - 0.08); g.lineTo(x + 0.08 + Math.cos(wz) * 0.05, y - 0.08 + Math.sin(wz) * 0.05); g.stroke();
       ik('melkboer', 0.33, Math.PI, 1.2 + Math.sin(t * 1.2) * 0.1); }
     else if (sid === 'kaas') {   // 678/242: de kaasmaker snijdt de wrongel met de kaasharp in de kuip; de vormen staan klaar, de kazen liggen te rijpen
-      g.fillStyle = '#9b6b3a'; g.beginPath(); g.ellipse(x + 0.15, y - 0.02, 0.28, 0.12, 0, 0, 7); g.fill(); g.fillStyle = '#7a5226'; g.fillRect(x - 0.13, y - 0.04, 0.56, 0.12);
-      g.fillStyle = '#f7f1dc'; g.beginPath(); g.ellipse(x + 0.15, y - 0.06, 0.22, 0.07, 0, 0, 7); g.fill();
+      if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'kaas', x: x, y: y, sleutel: 'kaas' }); else { g.fillStyle = '#9b6b3a'; g.beginPath(); g.ellipse(x + 0.15, y - 0.02, 0.28, 0.12, 0, 0, 7); g.fill(); g.fillStyle = '#7a5226'; g.fillRect(x - 0.13, y - 0.04, 0.56, 0.12);
+      g.fillStyle = '#f7f1dc'; g.beginPath(); g.ellipse(x + 0.15, y - 0.06, 0.22, 0.07, 0, 0, 7); g.fill(); }
       g.fillStyle = 'rgba(220,210,170,.7)'; for (var wr = 0; wr < 8; wr++) { var hw = beroepNr('wr', wr + Math.floor(t * 0.5)); g.fillRect(x + 0.0 + (hw % 28) / 100, y - 0.09 + (hw % 5) / 100, 0.03, 0.02); }
       ik('kaasmaker', -0.25, 0, bezig ? 1.4 + Math.sin(t * 3) * 0.2 : null, { arm2: 0.4 });
-      for (var kv = 0; kv < 3; kv++) { g.fillStyle = '#d8d2c0'; g.fillRect(x - 0.48 + kv * 0.1, y + 0.18, 0.08, 0.06); }
+      if (!drie) for (var kv = 0; kv < 3; kv++) { g.fillStyle = '#d8d2c0'; g.fillRect(x - 0.48 + kv * 0.1, y + 0.18, 0.08, 0.06); }
       tekenProduct(g, 'kaas', x + 0.42, y + 0.15); tekenProduct(g, 'kaas', x + 0.42, y + 0.05); }
     else if (sid === 'maai') {   // 678/242: de maaier zwaait de zeis in een halve boog vlak over de grond; achter hem liggen de schoven
       var mz = ritme(0.7); for (var hl = 0; hl < 9; hl++) { var hh = beroepNr('halm', hl), gx = x - 0.45 + hl * 0.11, gemaaid = gx < x - 0.1 + mz * 0.3;
@@ -1949,14 +1970,14 @@
       tekenSpeler(g, { x: zx, y: y + 0.08, richting: zk < 0.5 ? 0 : Math.PI, loopt: bezig ? 1 : 0, inBoot: false, pak: BEROEP.molenaar, nr: beroepNr(wp.id, 3), draagt: bezig }, t);
       if (bezig) { g.fillStyle = '#efe6d2'; g.beginPath(); g.ellipse(zx, y + 0.08 - 0.86, 0.15, 0.09, 0.1, 0, 7); g.fill(); g.fillStyle = '#c8322b'; g.fillRect(zx - 0.04, y + 0.08 - 0.9, 0.08, 0.025);
         for (var st2 = 0; st2 < 3; st2++) { var fs = (t * 0.7 + st2 / 3) % 1; g.fillStyle = 'rgba(255,255,255,' + 0.5 * (1 - fs) + ')'; g.beginPath(); g.arc(mx + 0.05 + fs * 0.2, my + 0.2 - fs * 0.2, 0.03 + fs * 0.05, 0, 7); g.fill(); } } }
-    else if (sid === 'bak') { huisje(g, x, y + 0.2, 1.0, 0.65, '#d8b98a', '#9b3b2b'); g.fillStyle = bezig ? '#f08a2a' : '#5a3a2a'; g.beginPath(); g.arc(x, y + 0.05, 0.14, Math.PI, 0); g.fill();
-      g.fillStyle = '#6b3b2b'; g.fillRect(x + 0.25, y - 0.65, 0.1, 0.2); if (bezig) for (var q7 = 0; q7 < 3; q7++) { var f3 = (t * 0.35 + q7 / 3) % 1; g.fillStyle = 'rgba(230,230,230,' + 0.5 * (1 - f3) + ')'; g.beginPath(); g.arc(x + 0.3 + Math.sin(f3 * 5) * 0.06, y - 0.7 - f3 * 0.7, 0.06 + f3 * 0.1, 0, 7); g.fill(); }
+    else if (sid === 'bak') { if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'bak', vuur: !!bezig, x: x, y: y, muur: '#d8b98a', dak: '#9b3b2b', deur: '#5a3a2a', sleutel: 'bak' + (bezig ? 1 : 0) }); else { huisje(g, x, y + 0.2, 1.0, 0.65, '#d8b98a', '#9b3b2b'); g.fillStyle = bezig ? '#f08a2a' : '#5a3a2a'; g.beginPath(); g.arc(x, y + 0.05, 0.14, Math.PI, 0); g.fill();
+      g.fillStyle = '#6b3b2b'; g.fillRect(x + 0.25, y - 0.65, 0.1, 0.2); } if (bezig) for (var q7 = 0; q7 < 3; q7++) { var f3 = (t * 0.35 + q7 / 3) % 1; g.fillStyle = 'rgba(230,230,230,' + 0.5 * (1 - f3) + ')'; g.beginPath(); g.arc(x + 0.3 + Math.sin(f3 * 5) * 0.06, y - (drie ? 1.05 : 0.7) - f3 * 0.7, 0.06 + f3 * 0.1, 0, 7); g.fill(); }
       for (var q8 = 0; q8 < Math.min(3, Math.ceil(st.b[i] / 10)); q8++) tekenProduct(g, 'brood', x - 0.35 + q8 * 0.13, y + 0.3, st.v[i]);
       // 678/242: de bakker schuift met de lange ovenschep het brood de oven in en weer uit
       var bk = ritme(0.35), bx = x + 0.45 + Math.sin(bk * Math.PI * 2) * 0.06; tekenSpeler(g, { x: bx, y: y + 0.42, richting: Math.PI, loopt: 0, inBoot: false, pak: BEROEP.bakker, nr: beroepNr(wp.id, 4), arm: bezig ? 1.5 : null, arm2: bezig ? 1.4 : null, gereedHoek: -1.5 }, t);
       if (bezig && bk > 0.5) tekenProduct(g, 'brood', bx - 0.7, y + 0.42 - 0.5, st.v[i]); }
     else if (sid === 'wagen') {   // de standplaats: een bord met de wagen erop (de wagen zelf rijdt)
-      g.fillStyle = '#6b4a2a'; g.fillRect(x - 0.03, y - 0.7, 0.06, 0.7); g.fillStyle = '#2f5d7a'; g.fillRect(x - 0.3, y - 0.95, 0.6, 0.3); g.fillStyle = '#fff'; g.fillRect(x - 0.2, y - 0.88, 0.26, 0.14); g.fillRect(x + 0.08, y - 0.84, 0.1, 0.1); g.fillStyle = '#2f5d7a'; g.beginPath(); g.arc(x - 0.12, y - 0.73, 0.035, 0, 7); g.arc(x + 0.12, y - 0.73, 0.035, 0, 7); g.fill(); }
+      if (drie) vakHaak({ id: 'kt' + (wp.id || sid) + i, soort: 'station', sid: 'wagen', x: x, y: y, sleutel: 'wagen' }); else { g.fillStyle = '#6b4a2a'; g.fillRect(x - 0.03, y - 0.7, 0.06, 0.7); g.fillStyle = '#2f5d7a'; g.fillRect(x - 0.3, y - 0.95, 0.6, 0.3); g.fillStyle = '#fff'; g.fillRect(x - 0.2, y - 0.88, 0.26, 0.14); g.fillRect(x + 0.08, y - 0.84, 0.1, 0.1); g.fillStyle = '#2f5d7a'; g.beginPath(); g.arc(x - 0.12, y - 0.73, 0.035, 0, 7); g.arc(x + 0.12, y - 0.73, 0.035, 0, 7); g.fill(); } }
   }
   // de wagens zelf, over de weg
   // 678/241 (eigenaar: "vrachtwagens schuiven opzij, dat ziet er niet uit, laat hem echt rijden"): een wagen heeft nu drie aanzichten.
@@ -2062,7 +2083,7 @@
         })(vorig, hier, i === 0 ? (d.stappen[0].bron ? 0 : s.markt) : st.b[i - 1], ketenWaar(d, Math.max(0, i - 1)), i === 0 ? 1 : st.v[i - 1], i);
         vorig = hier;
       }
-      if (st.n[n]) { var pos = K.wagenPositie(W, s, d.id); if (pos && zicht(pos)) dingen.push({ y: pos.y + 0.1, f: function (g, o, t) { tekenWagenOp(g, d, pos, t); } }); }
+      if (st.n[n]) { var pos = K.wagenPositie(W, s, d.id); if (pos && zicht(pos)) dingen.push({ y: pos.y + 0.1, m3d: { id: 'wg' + d.id, soort: 'wagen', keten: d.id, x: pos.x, y: pos.y, richting: pos.richting, rijdt: pos.fase === 'heen' || pos.fase === 'terug', sleutel: 'wg' + d.id }, f: function (g, o, t) { tekenWagenOp(g, d, pos, t); } }); }   // 678/291: in 3D een model
       if (d.id === 'zuivel' && st.n[0]) {   // koeien in de wei bij de melker
         var mp = K.werkplekPos(W, 'zuivel-melk');
         for (var c = 0; c < 2 + Math.min(4, st.n[0]); c++) (function (c) { var cx = mp.x + 0.5 + Math.cos(c * 2.4) * (1.4 + c * 0.25), cy = mp.y + 1.6 + Math.sin(c * 2.4) * 0.9;
@@ -2158,6 +2179,7 @@
     dingen = dingen.filter(function (d) { if (!d.m3d) return true; if (d3Alfa(d.m3d.x, d.y) > 0) mod.push(d.m3d); return false; });
     popHaak = function (m, p) { if (d3Alfa(m.x, m.y) <= 0) return; m.id = 'p' + (p === s.speler || p.x === s.speler.x && p.y === s.speler.y ? 'ik' : npop++); mod.push(m); };
     jolNr = 0; bootHaak = function (m) { if (d3Alfa(m.x, m.y) > 0) mod.push(m); };
+    vakHaak = function (m) { if (d3Alfa(m.x, m.y) > 0) mod.push(m); };   // 678/291
     kratHaak = function (x, y, n) { var k = Math.max(1, Math.min(18, 1 + Math.floor(n / 4))); mod.push({ id: 'k' + (nkrat++), soort: 'stapel', n: k, x: x, y: y - 0.1, sleutel: 'k' + k }); };
     // een bordje dat achter (of in) een echt gebouw staat, is in 3D niet te zien: het huis staat ervoor
     var muren = mod.filter(function (m) { return m.w && m.soort !== 'boom'; });
@@ -2177,7 +2199,7 @@
       var ax = d.o && typeof d.o.x === 'number' ? d.o.x + (d.o.w || 0) / 2 : d.x; if (ax !== undefined && achterGebouw(ax, d.y)) return;
       ctx.globalAlpha = a; d.f(ctx, d.o, klok, nacht); ctx.globalAlpha = 1;
     });
-    popHaak = null; kratHaak = null; bootHaak = null;
+    popHaak = null; kratHaak = null; bootHaak = null; vakHaak = null;
     verstopt3d = achterGebouw;   // 678/280: ook de naambordjes niet door een dak heen
     // je geld als een stapel munten naast de afslag: hoe rijker, hoe hoger (log, zodat hij niet de lucht in schiet)
     var vkm = K.werkplekPos(W, 'verkoper'), mn = Math.max(0, Math.min(40, Math.round(Math.log10(1 + s.munten) * 6)));

@@ -95,7 +95,7 @@
         var p = ray.ray.intersectPlane(vlakY, new THREE.Vector3()); return p ? { x: p.x, y: p.z } : null;
       }
       var api = {
-        info: function () { return Object.assign({}, info, { chunks: aantal, beelden: beeld, modellen: modellen.aantal() }); },
+        info: function () { return Object.assign({}, info, { chunks: aantal, beelden: beeld, modellen: modellen.aantal(), soorten: modellen.soorten() }); },
         maat: function (w, h, pr) { VW = w; VH = h; r.setPixelRatio(Math.min(pr || 1, 1.5)); r.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
         // de camera staat achter en boven het midden; op het midden is een tegel TS pixels breed, net als in 2D
         zet: function (cam, TS) {

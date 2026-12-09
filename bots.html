@@ -8,11 +8,11 @@
      De stand komt uit bots.json op de meldtak (ARTEMIS zet hem daar elke tien minuten neer: alleen getallen). -->
 <style>
 :root { --bg:#f6f7f9; --kaart:#fff; --tekst:#16181d; --zacht:#5b6270; --lijn:#e3e6eb; --goed:#15803d; --slecht:#b91c1c; --let:#b45309;
-  --trend:#2563eb; --grid:#7c3aed; --range:#0e7490; --echt:#c2410c; --kort:#be185d; }
+  --trend:#2563eb; --grid:#7c3aed; --range:#0e7490; --echt:#c2410c; --kort:#be185d; --wissel:#a16207; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1115; --kaart:#181b21; --tekst:#eef0f4; --zacht:#a3aab8; --lijn:#2a2f38;
-  --goed:#4ade80; --slecht:#f87171; --let:#fbbf24; --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; } }
+  --goed:#4ade80; --slecht:#f87171; --let:#fbbf24; --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; --wissel:#facc15; } }
 :root[data-theme="dark"] { --bg:#0f1115; --kaart:#181b21; --tekst:#eef0f4; --zacht:#a3aab8; --lijn:#2a2f38; --goed:#4ade80; --slecht:#f87171; --let:#fbbf24;
-  --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; }
+  --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; --wissel:#facc15; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--tekst); font: 18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 980px; margin: 0 auto; padding: 16px; }
@@ -63,9 +63,14 @@ footer { color: var(--zacht); margin-top: 16px; }
     { k: 'trend', naam: 'Trading bot', soort: 'papier', kleur: 'var(--trend)' },
     { k: 'grid', naam: 'Gridbot', soort: 'papier', kleur: 'var(--grid)' },
     { k: 'range', naam: 'Range-proef', soort: 'papier', kleur: 'var(--range)' },
+    { k: 'wissel', naam: 'Wisselbot', soort: 'papier · strategie per trend', kleur: 'var(--wissel)' },   // 678/289
   ];
   const STIL = { 'btc-onder-200': 'Wacht: BTC onder gemiddelde', 'geen-munt': 'Wacht: geen munt stijgt', 'filter': 'Wacht: trend is omlaag',
-    'geen-range': 'Wacht: geen rustige markt', 'na-uitbraak': 'Wacht: na een uitbraak', 'te-weinig-dagen': 'Wacht: te weinig dagen' };
+    'geen-range': 'Wacht: geen rustige markt', 'na-uitbraak': 'Wacht: na een uitbraak', 'te-weinig-dagen': 'Wacht: te weinig dagen',
+    'omlaag': 'Kas: de markt daalt', 'onduidelijk': 'Wacht: geen duidelijke trend', 'geen-moment': 'Wacht op een mooi moment', 'kans': 'Kans: wacht op het brein',
+    'ai-nee': 'Het brein zei nee' };
+  const MARKT = { omhoog: 'stijgt', omlaag: 'daalt', zijwaarts: 'zijwaarts', onduidelijk: 'onduidelijk' };
+  const STRAT = { terugval: 'terugval kopen', band: 'onder de band kopen', kas: 'kas', wachten: 'wachten' };
   const ECHT = { 'uit': 'Uit', 'geen-slot': 'Wacht op zijn beurt', 'geen-sleutel': 'Geen sleutel', 'geen-saldo': 'Geen geld op de rekening',
     'okx-fout': 'Beurs gaf een fout', 'nood': 'Noodrem: alles verkocht', 'klein': 'Niets te doen', 'gedaan': 'Gehandeld' };
   const geld = (x) => (x == null ? '–' : x.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -89,10 +94,16 @@ footer { color: var(--zacht); margin-top: 16px; }
   function teken(d) {
     const kaarten = document.getElementById('kaarten'); kaarten.replaceChildren();
     for (const b of BOTS) {
-      const x = (d.bots || {})[b.k]; const [st, c] = standBot(x);
+      const x = (d.bots || {})[b.k]; if (b.k === 'wissel' && !x) continue;   // 678/289: pas vanaf de JARVIS met de wisselbot
+      const [st, c] = standBot(x);
       const regels = [[st, c]];
       if (x && x.val != null && x.val < 0) regels.push(['Grootste val nu: ' + pct(x.val), x.val <= -15 ? 'slecht' : 'klein']);
       if (b.k === 'trend' && x && x.k) regels.push([(x.k === 4 ? '4-uurskaarsen' : 'dagkaarsen') + ' · risico ' + (x.i || '?') + '%', 'klein']);
+      if (b.k === 'wissel' && x) {
+        regels.push(['Markt ' + (MARKT[x.rg] || '?') + ' · ' + (STRAT[x.s] || '–') + (x.sc != null ? ' · score ' + x.sc + ' van ' + (x.i || '?') : ''), 'klein']);
+        if (x.p) regels.push(['In BTC rond ' + geld(x.p[0]) + ' · stop ' + geld(x.p[1]) + (x.p[2] ? ' · doel ' + geld(x.p[2]) : ' · meelopende stop'), 'goed']);
+        if (x.n) regels.push([x.n + ' keer afgesloten, ' + x.wn + ' met winst', 'klein']);
+      }
       kaarten.append(kaart(b.naam, b.kleur, b.soort, x ? x.w : null, 1000, regels));
     }
     const e = d.echt;
