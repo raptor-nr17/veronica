@@ -2037,6 +2037,26 @@
     const t = h && typeof h.herstel === 'string' ? h.herstel.trim() : '';
     return t ? `JARVIS zette dit vanzelf goed: ${t}.` : null;
   }
+  // 678/302: HEY JARVIS, uit de hartslag (hey): luistert hij, hoe snel komt het eerste woord (de middelste van de laatste metingen),
+  // en hoeveel opdrachten voor Claude Code wachten. Alleen ja/nee en getallen -- nooit wat er gezegd is. knop = 'aan' | 'uit' | null
+  // (een JARVIS van voor HEY_VANAF kent de roep niet: dan geen knop).
+  const HEY_VANAF = '1.9.114';
+  function heyRegel(h) {
+    if (!h || typeof h !== 'object') return null;
+    const x = h.hey && typeof h.hey === 'object' ? h.hey : null;
+    const kan = /^\d+\.\d+\.\d+$/.test(String(h.versie || '')) && vergelijkVersie(h.versie, HEY_VANAF) >= 0;
+    if (h.dagelijks === true && !(x && x.aan)) return null;   // de dagelijkse telefoon luistert nooit mee: daar geen knop
+    if (!x || !(x.aan || x.l || x.n)) return kan ? { zin: 'Hey Jarvis staat uit.', knop: 'aan' } : null;
+    const s = (ms) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
+    let zin = x.l ? 'Hey Jarvis luistert (aan de lader).' : x.aan ? 'Hey Jarvis staat aan, maar luistert nu niet (alleen aan de lader, niet als dagelijkse telefoon).' : 'Hey Jarvis staat uit.';
+    if (typeof x.ew === 'number' && x.n) {
+      zin += ` Eerste woord meestal ${s(x.ew)} na je vraag (${x.n} keer gemeten`;
+      const d = [typeof x.v === 'number' ? `verstaan ${s(x.v)}` : '', typeof x.b === 'number' ? `brein ${s(x.b)}` : '', typeof x.s === 'number' ? `stem ${s(x.s)}` : ''].filter(Boolean);
+      zin += d.length ? `: ${d.join(', ')}).` : ').';
+    }
+    if (x.q) zin += ` ${x.q} ${x.q === 1 ? 'opdracht' : 'opdrachten'} voor Claude Code in de wachtrij.`;
+    return { zin, knop: kan ? (x.aan ? 'uit' : 'aan') : null };
+  }
   // 570: WAAR de telefoon staat, uit de hartslag (locatie). Het etiket komt van de eigenaar; de soort bepaalt de regel.
   // Geen etiket -> een neutraal woord. null = plek onbekend (dan geen regel).
   function locatieRegel(h) {
@@ -2305,6 +2325,6 @@
     SLEUTEL_RE, VERONICA_QR_MS, veronicaQrTekst, BRIEF_SERVER, briefOnderwerp, ledenOnderwerp, leesLedenBrief, metLedenBrief, metHartslagen, hartslagVers, HARTSLAG_VERS_MS, ledenBriefVers, LEDEN_VERS_MS, briefPollUrl, briefStroomUrl, netVan, leesBrief, eigenAdresUitKandidaat, subnetAdressen, nieuweSleutel, veronicaBewijs, veronicaOpen,
     MAX_LEEFTIJD_MS, JARVIS_POORT, OLLITERT_POORT, HITTE,
     leesSamenwerken, TREDE_ZIN, motorKandidaat, magNaarBuiten, leesVolLokaal, leesNalees, meting, vakje, leeftijdZin, klokZin, leesHealth, leesStatus, leesStekker, motorKlaarZin, meterZin, leesTarief, leesKast, leesTokenprijs, TOKENPRIJS_STANDAARD, verbruikRegel, TARIEF_STANDAARD, scanZin, hitteNaam, ruweStand,
-    vervangBesluit, slimMeetBesluit, stekkerKort, tegelKort, bijwerkRegel, herstelRegel, locatieRegel, gastbudgetRegel, BIJWERK_NU_VANAF, isEigenNet, normaalAdres, leesBrievenbus, brievenbusUitleg, leesVertrouwd, leesNieuweTelefoon, overzicht, leesNieuwKoppel, leesPostbusAdres, adresGetekend, postbusQrTekst, adresVers, leesPlakCode, ADRES_GELDIG_MS, leesApkAdres, pakUit, leesMail, geldigTot, nogGeldig, totZin, bijwerkHulp, VERS_ADRES_VANAF, gekoppeldZin, nieuweNamen, GANGBARE_NETTEN, isThuisNet, thuisAdressenUitKandidaten, zoekPlan, zoekZin, NOG_NIET_ZIN, koppelStand, GEEN_LNA_ZIN, BRIEF_WACHT_MS, VERONICA_VERSIE, OLLITERT_PAGINA, WACHT_ZIN, rekOverzicht, REK_WARM, REK_HEET, RESERVES, reserveZin, leesQr, geenAntwoordZin, proefAdres, lnaOpties, kiesTelefoon, maakSseLezer, zonderDenken,
+    vervangBesluit, slimMeetBesluit, stekkerKort, tegelKort, bijwerkRegel, herstelRegel, heyRegel, HEY_VANAF, locatieRegel, gastbudgetRegel, BIJWERK_NU_VANAF, isEigenNet, normaalAdres, leesBrievenbus, brievenbusUitleg, leesVertrouwd, leesNieuweTelefoon, overzicht, leesNieuwKoppel, leesPostbusAdres, adresGetekend, postbusQrTekst, adresVers, leesPlakCode, ADRES_GELDIG_MS, leesApkAdres, pakUit, leesMail, geldigTot, nogGeldig, totZin, bijwerkHulp, VERS_ADRES_VANAF, gekoppeldZin, nieuweNamen, GANGBARE_NETTEN, isThuisNet, thuisAdressenUitKandidaten, zoekPlan, zoekZin, NOG_NIET_ZIN, koppelStand, GEEN_LNA_ZIN, BRIEF_WACHT_MS, VERONICA_VERSIE, OLLITERT_PAGINA, WACHT_ZIN, rekOverzicht, REK_WARM, REK_HEET, RESERVES, reserveZin, leesQr, geenAntwoordZin, proefAdres, lnaOpties, kiesTelefoon, maakSseLezer, zonderDenken,
   };
 }));

@@ -260,7 +260,14 @@
       // van het NEPGELD en de val vanaf de top; plus de range-kandidaten die de CODE maakte (onder, boven, lijnen) zodat de lokale AI
       // er een kan kiezen. Geen order, geen sleutel, geen saldo van een echte rekening (die bestaat niet). Telt niet in de sleutel.
       trader: traderBlok(x.trader),
+      hey: heyBlok(x.hey),   // 678/302: Hey Jarvis -- alleen ja/nee en getallen (tijden in ms, aantallen); nooit wat er gezegd is
     };
+  }
+  function heyBlok(x) {   // 678/302: krap, want de hartslag is begrensd: lege velden gaan eruit
+    if (!x || typeof x !== 'object') return null;
+    const o = { aan: x.aan === true, l: x.luistert === true, n: getal(x.n, 0, 20), ew: getal(x.ew, 0, 600000), v: getal(x.v, 0, 600000), b: getal(x.b, 0, 600000), s: getal(x.s, 0, 600000), wk: getal(x.wk, 0, 10000), q: getal(x.q, 0, 20) };
+    for (const k of Object.keys(o)) if (o[k] === null) delete o[k];
+    return o.aan || o.l || o.n ? o : null;
   }
   function traderBlok(x) {
     if (!x || typeof x !== 'object') return null;
@@ -302,6 +309,7 @@
     (d) => { d.slaap = []; d.stops = []; },
     (d) => { d.meetuur = null; d.gastbudget = null; d.locatie = null; d.lijnen = null; },
     (d) => { d.gids = null; d.instel = null; },
+    (d) => { if (d.hey) { delete d.hey.v; delete d.hey.b; delete d.hey.s; delete d.hey.wk; } },   // 678/302: het eerste woord (ew) blijft
     (d) => { if (d.trader) { d.trader.rk = []; d.trader.fout = ''; } },
     (d) => { if (d.trader && d.trader.wissel) { delete d.trader.wissel.n; delete d.trader.wissel.wn; delete d.trader.wissel.rg; } },   // 678/289
   ];

@@ -10714,6 +10714,7 @@ brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER
   # en achter elke vroege terugkeer van brein_beheer_tik (les, brein.lock); antwoordde het brein niet op tijd, dan was de ronde op en werd de
   # plek nooit nagekeken. Het is gewone code (adb, geen brein): daarom VOOR de vraag aan het brein, elke ronde.
   trader_plek_tik >/dev/null 2>&1 || true
+  hey_tik >/dev/null 2>&1 || true   # 678/302: de wachtrij van Hey Jarvis naar Claude Code (gewone code, geen brein)
   proef3d_tik >/dev/null 2>&1 || true   # 678/273: de 3D-proef, vanzelf een keer
   leerlab_tik >/dev/null 2>&1 || true   # 678/271: koersen bijhalen (hoogstens ~40 s) en eens per dag op de achtergrond doorrekenen
   brein_beheer_tik
@@ -11278,6 +11279,113 @@ trader_lees() {   # de nieuwste trader-stand uit de hartslagen -> $TRADER_F (all
   local j; j="$(REK_TRADER=1 REK_VENSTER="${TRADER_VENSTER:-3600}" rek_lijst_rauw 2>/dev/null | head -1)"
   [ -n "$j" ] || return 1
   printf '%s\n' "$j" >"$TRADER_F.t" && mv -f "$TRADER_F.t" "$TRADER_F"
+}
+# 678/302 (9 dec, eigenaar: "ik wil alles kunnen besturen met mijn stem ... bij lastige of bouwklussen zet het brein de opdracht in de wachtrij
+# voor Claude Code"). HEY JARVIS: DE WACHTRIJ NAAR CLAUDE CODE. JARVIS houdt de opdrachten in stand.json (achter de rij-code, hoogstens twintig,
+# zeven dagen). Elke nakijkronde haalt ARTEMIS die op van elke rektelefoon (nooit de F8; eerst Tailscale, dan adb), bewaart de NIEUWE in
+# claude-wachtrij.jsonl (600, alleen op deze computer), zet de open lijst VERSLEUTELD op het kanaal (eigen onderwerp, dezelfde sleutel als het
+# standverslag; kanaal.js "hey" leest hem) en vraagt het brein Claude te porren -- met een vaste zin, nooit de opdracht zelf. Het openbare
+# verslag noemt alleen het aantal. Er wordt hier NIETS uitgevoerd van wat er gezegd is: de opdracht is tekst voor Claude Code.
+HEY_WACHTRIJ_F="$REK_MAP/claude-wachtrij.jsonl"
+HEY_ELKE_S="${HEY_ELKE_S:-300}"
+hey_stand() {   # $1 serie, $2 bestand -> 0 als stand.json van JARVIS daar in $2 staat (alleen met de rij-code)
+  local s="$1" uit="$2" tok ts c
+  is_f8 "$s" && return 1
+  tok="$(rol_tok 2>/dev/null)"; [ -n "${tok:-}" ] || return 1
+  ts="$(rol_ts_adres "$s" 2>/dev/null)"
+  if [ -n "$ts" ]; then
+    c="$(curl -sS -m 8 --noproxy '*' -o "$uit" -w '%{http_code}' -H "X-Koppelcode: $tok" "http://$ts:${ROL_WEB_POORT:-8080}/stand.json" 2>/dev/null)"
+    [ "$c" = 200 ] && return 0
+  fi
+  # dan de adb-doorsturing (tel_code stuurt een Bearer; JARVIS wil hier de kop X-Koppelcode)
+  "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+  timeout 6 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:8080 >/dev/null 2>&1 || return 1
+  c="$(curl -sS -m 8 -o "$uit" -w '%{http_code}' -H "X-Koppelcode: $tok" "http://127.0.0.1:$MOTOR_LOK_POORT/stand.json" 2>/dev/null)"
+  "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+  [ "$c" = 200 ]
+}
+hey_samen() {   # $@ stand-bestanden -> nieuwe opdrachten erbij in $HEY_WACHTRIJ_F; drukt "<nieuw> <open>" af (open = van de laatste zeven dagen)
+  HW="$HEY_WACHTRIJ_F" python3 -I - "$@" <<'PY' 2>/dev/null
+import json, os, re, sys, time
+f = os.environ['HW']; nu = int(time.time())
+oud = []
+try:
+    for r in open(f):
+        try: oud.append(json.loads(r))
+        except Exception: pass
+except Exception: pass
+gezien = {x.get('id') for x in oud if isinstance(x, dict)}
+nieuw = []
+ID = re.compile(r'^hj[0-9a-z]{2,40}$')
+schoon = lambda t, n: re.sub(r'\s+', ' ', re.sub(r'[\x00-\x1f\x7f]', ' ', str(t or ''))).strip()[:n]
+for p in sys.argv[1:]:
+    try: d = json.load(open(p))
+    except Exception: continue
+    for x in ((d.get('hey') or {}).get('wachtrij') or [])[:20]:
+        if not isinstance(x, dict) or not ID.match(str(x.get('id') or '')) or x['id'] in gezien: continue
+        t = int(x.get('t') or 0)
+        if t < nu - 7 * 86400 or t > nu + 3600: continue
+        it = {'id': x['id'], 't': t, 'tekst': schoon(x.get('tekst'), 500), 'vraag': schoon(x.get('vraag'), 500), 'door': x.get('door') if x.get('door') in ('brein', 'regel', 'beide') else 'regel'}
+        if not it['tekst']: continue
+        gezien.add(it['id']); nieuw.append(it)
+alles = sorted([x for x in oud + nieuw if isinstance(x, dict) and int(x.get('t') or 0) >= nu - 30 * 86400], key=lambda x: x.get('t') or 0)[-200:]
+if nieuw or len(alles) != len(oud):
+    with open(f + '.t', 'w') as w:
+        for x in alles: w.write(json.dumps(x, ensure_ascii=False) + '\n')
+    os.chmod(f + '.t', 0o600); os.replace(f + '.t', f)
+print(len(nieuw), len([x for x in alles if int(x.get('t') or 0) >= nu - 7 * 86400]))
+PY
+}
+hey_kanaal() {   # de open opdrachten (zeven dagen) versleuteld op het kanaal; dezelfde sleutel als het standverslag
+  local link code base
+  link="$(head -1 "$REK_MAP/apk-link" 2>/dev/null | tr -d '\r\n ')"
+  code="$(printf '%s' "$link" | sed -n 's#^https://[a-z0-9.-]*/jarvis-app/\([a-z2-9]\{10\}\)$#\1#p')"
+  base="$(head -1 "$REK_RELAY_F" 2>/dev/null | tr -d '\r\n ')"
+  [ -n "$code" ] || return 1
+  case "$base" in https://*.workers.dev|https://*.workers.dev/) : ;; *) return 1 ;; esac
+  CODE="$code" BASE="$base" HW="$HEY_WACHTRIJ_F" "$(rek_py)" -I - <<'PY' 2>/dev/null
+import os, json, hashlib, time, zlib, urllib.request
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+code = os.environ['CODE']; base = os.environ['BASE'].rstrip('/'); nu = int(time.time())
+items = []
+for r in open(os.environ['HW']):
+    try: x = json.loads(r)
+    except Exception: continue
+    if int(x.get('t') or 0) >= nu - 7 * 86400: items.append(x)
+items = items[-20:]
+while True:
+    uit = {'v': 1, 'soort': 'hey', 'wachtrij': items, 't': int(time.time() * 1000)}
+    key = hashlib.sha256(('lokale-ai-sleutel:' + code).encode()).digest()
+    iv = os.urandom(12); ct = AESGCM(key).encrypt(iv, zlib.compress(json.dumps(uit).encode(), 9), None)
+    bericht = json.dumps({'iv': iv.hex(), 'data': ct.hex(), 'z': 1})
+    if len(bericht) <= 11000 or len(items) <= 1: break
+    items = items[1:]
+lijf = json.dumps({'topic': 'lh' + hashlib.sha256(('lokale-ai-hey:' + code).encode()).hexdigest()[:30], 'message': bericht}).encode()
+urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(base + '/', data=lijf, headers={'Content-Type': 'application/json', 'User-Agent': 'artemis'}), timeout=20).read()
+print('OK')
+PY
+}
+hey_tik() {   # uit de nakijkronde; hoogstens eens per HEY_ELKE_S
+  lt_moet hey "$HEY_ELKE_S" || return 0
+  local s map n=0 uit nieuw open laatst nu
+  map="$(mktemp -d 2>/dev/null)" || return 0
+  for s in $(verbonden | sort); do
+    is_f8 "$s" && continue
+    n=$((n + 1)); hey_stand "$s" "$map/$n.json" || rm -f "$map/$n.json"
+  done
+  uit="$(hey_samen "$map"/*.json 2>/dev/null)"; rm -rf "${map:?}"
+  nieuw="${uit%% *}"; open="${uit##* }"; nu="$(date +%s)"
+  case "$nieuw" in ''|*[!0-9]*) return 0 ;; esac
+  laatst="$(head -1 "$REK_MAP/hey-kanaal.t" 2>/dev/null | tr -cd '0-9')"
+  # nieuw = meteen op het kanaal; anders elke twaalf uur opnieuw zolang er iets open staat (de relay bewaart een dag)
+  if [ "$nieuw" -gt 0 ] || { [ "${open:-0}" -gt 0 ] && [ $((nu - ${laatst:-0})) -ge 43200 ]; }; then
+    hey_kanaal >/dev/null 2>&1 && printf '%s\n' "$nu" >"$REK_MAP/hey-kanaal.t"
+  fi
+  if [ "$nieuw" -gt 0 ]; then
+    logregel "Hey Jarvis: $nieuw nieuwe opdracht(en) voor Claude Code in de wachtrij ($open open)."
+    por_voorstel "Hey Jarvis zette een opdracht voor Claude Code in de wachtrij (kanaal.js hey)"
+  fi
+  return 0
 }
 # 678/290: de candle-patronen als KENNIS voor het brein -- per trend en patroon een zin met wat het op BTC gemeten deed (of "ruis").
 # Geschreven uit trader-kern.js (patroonTabel()); check_trader_patronen.js eist dat deze regel daar letterlijk gelijk aan is.
@@ -14694,6 +14802,13 @@ try:   # 678/147: de bibliotheek: alleen aantallen, nooit een onderwerp, zin of 
         _bu = open(os.path.join(REK, 'bieb-uitslag')).read().strip().split('\t')
         uit.append('- bibliotheek, zoeken (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_bu[0]))), schoon(_bu[1])[:120] if len(_bu) > 1 else '?'))
     except Exception: pass
+except Exception: pass
+try:   # 678/302: Hey Jarvis -- alleen het aantal open opdrachten voor Claude Code (nooit wat er gezegd is: deze tak is openbaar)
+    _hn = 0
+    for _r in open(os.path.join(REK, 'claude-wachtrij.jsonl')):
+        try: _hn += 1 if int(json.loads(_r).get('t') or 0) >= time.time() - 7 * 86400 else 0
+        except Exception: pass
+    if _hn: uit.append('- Hey Jarvis: %d opdracht(en) voor Claude Code in de wachtrij (van de laatste zeven dagen; de tekst staat alleen versleuteld op het kanaal)' % _hn)
 except Exception: pass
 try:   # 678/144: de verhalen-keuring: alleen aantallen, nooit een tekst, een naam of een reden (deze tak is openbaar)
     _kw = len([x for x in os.listdir(os.path.join(REK, 'keur-in')) if x.endswith('.json')]) if os.path.isdir(os.path.join(REK, 'keur-in')) else 0
