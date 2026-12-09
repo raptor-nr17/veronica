@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 09-12-2026 20:00 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 09-12-2026 20:09 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
-- controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
+- controle: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - verdeler: ja
-- bibliothecaris: nee
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
@@ -17,7 +17,7 @@ Gemaakt 09-12-2026 20:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vrijgegeven: code 121; klaar op deze computer: code 121
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
 - laatste poging van de serverlink (09-12 19:45): nieuwe apk opgehaald: code 121 (was 119)
-- gezien (laatste dag): code 121: 1 telefoon, code 119: 3 telefoons
+- gezien (laatste dag): code 121: 2 telefoons, code 119: 2 telefoons
 
 ## Verdeler: geheugen
 - 1375 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 04-12 15:15)
@@ -34,10 +34,10 @@ Gemaakt 09-12-2026 20:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 09-12 00:30 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 09-12 01:36 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.3 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.05) | eerste woord 81.9 s, met cache 0.2 s | nieuwe vraag 85.1 s (1491 tokens gelezen) | belasting 15.20; klok grote ke
-- opwarmen: 09-12 19:48 | 1 tokens gelezen in 0.2 s
+- 09-12 20:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.81 tok/s (middelste van 3, spreiding 0.06) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 1.7 s (24 tokens gelezen) | belasting 15.35; klok grote kern 
 - opwarmen: 09-12 19:54 | 1 tokens gelezen in 0.2 s
+- opwarmen: 09-12 20:04 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 09-12-2026 20:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 23:58:08 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 19:40:33 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 19:41:07 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 19:43:28 Beheerder (het brein): fysiek -- De telefoon is al 813 rondes weg en moet bekeken worden.. De vaste regel is het eens; ik voer het uit.
 - 19:43:29 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 19:53:55 Beheerder (het brein): rek-herstel -- De telefoon is al 8 rondes weg en de eigenaar is al gevraagd.. De vaste regel is het eens; ik voer het uit.
+- 20:03:48 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 08-12 23:51, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -85,7 +85,7 @@ Gemaakt 09-12-2026 20:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 14 keer gevraagd, 9 keer eens; de vaste regel zei 14 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 09-12 19:51
+- stand gemeten: 09-12 20:03
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 18% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -101,7 +101,7 @@ Gemaakt 09-12-2026 20:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - koersen ophalen: 6 van 22 reeksen compleet (11 munten, dag en 4 uur); BTC: 0 dagen op dagkaarsen, 29,2 dagen op 1 minuut; het lab rekent zodra alles binnen is
 
 ## Gridlab (papier)
-- uurkoersen BTC ophalen: 83,3 dagen; het lab rekent zodra ze tot hun begin terug zijn
+- uurkoersen BTC ophalen: 125,0 dagen; het lab rekent zodra ze tot hun begin terug zijn
 
 ## Leerbot 2 minuten (papier)
 - 1000.0 nepgeld, vandaag: kas (vaste regel: kas), 1 dagen gespeeld
@@ -111,8 +111,9 @@ Gemaakt 09-12-2026 20:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 09-12 19:57
-- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 09-12 20:08
+- rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op <toestel> (context 4096; 4749 MB vrij bij het starten).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - 09-12 00:12:13 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 09-12 00:12:17 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 09-12 00:12:39 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
@@ -124,5 +125,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 19:53:55 Beheerder (het brein): rek-herstel -- De telefoon is al 8 rondes weg en de eigenaar is al gevraagd.. De vaste regel is het eens; ik voer het uit.
+- de zelfstandigheidsproef
+- laatste regel in het logboek: 20:05:58 Stem via de kabel: <toestel>: JARVIS kent de kabelroute nog niet (vanaf 1.9.100) of antwoordde niet; niets gedaan.
