@@ -184,6 +184,20 @@
   #kistBord { display: block; margin: 8px auto; touch-action: none; border-radius: 12px; }
   #kistEind { text-align: center; }
   #kistEind .sterren { font-size: 36px; letter-spacing: 6px; }
+  /* 678/304: de spelletjes (sudoku, doolhof, trek de stok) */
+  #puzzel .kaart { max-width: 560px; padding: 12px; }
+  #puzzelKop { display: flex; align-items: center; gap: 8px; }
+  #puzzelKop h2 { flex: 1; font-size: 22px; margin: 0; }
+  #puzzelBord { display: block; margin: 8px auto; touch-action: none; border-radius: 12px; }
+  #puzzelKnoppen { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #puzzelKnoppen button { min-width: 56px; min-height: 56px; border-radius: 12px; border: 0; font-size: 26px; font-weight: 800; background: var(--knop); color: var(--knoptekst); }
+  #puzzelKnoppen button.leeg { visibility: hidden; }
+  #puzzelEind { text-align: center; }
+  #puzzelEind .groot.prijs { font-size: 34px; background: none; color: var(--tekst); }
+  .puzzelVerhaal { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 34px; margin: 4px 0 10px; }
+  .puzzelVerhaal span { font-size: 22px; opacity: .8; }
+  #puzzelKnop { position: relative; }
+  #puzzelKnop b { position: absolute; right: -4px; top: -4px; min-width: 22px; height: 22px; border-radius: 11px; background: #ffd24a; color: #3a2a00; font-size: 14px; line-height: 22px; }
 </style>
 </head>
 <body>
@@ -213,6 +227,7 @@
   <div id="rechtsKnoppen">
     <button id="menuKnop" class="ikoon" type="button" aria-label="Menu">☰</button>
     <button id="geluidKnop" class="ikoon" type="button" aria-pressed="true" aria-label="Geluid aan of uit"><i aria-hidden="true" id="geluidIk">🔊</i></button>
+    <button id="puzzelKnop" class="ikoon" type="button" aria-label="Puzzels: bouw gratis met een tekening"><i aria-hidden="true">🧩</i><b id="puzzelTel" hidden></b></button>
   </div>
   <canvas id="mini" width="160" height="120" aria-label="De kaart; tik om hem groot te zien" role="button" tabindex="0"></canvas>
 </div>
@@ -297,11 +312,29 @@
   </div>
 </div>
 
+<div id="puzzel" class="scherm" hidden>
+  <div class="kaart" role="dialog" aria-modal="true" aria-labelledby="puzzelTitel">
+    <div id="puzzelKop"><h2 id="puzzelTitel">Puzzel</h2><button id="puzzelWeg" class="ikoon" type="button" aria-label="Terug de wereld in">✕</button></div>
+    <div id="puzzelSpel">
+      <div class="puzzelVerhaal" id="puzzelDoel" aria-hidden="true"></div>
+      <canvas id="puzzelBord"></canvas>
+      <div id="puzzelKnoppen"></div>
+    </div>
+    <div id="puzzelEind" hidden>
+      <div class="puzzelVerhaal" aria-hidden="true">📜 <span>+1</span></div>
+      <p id="puzzelEindTekst"></p>
+      <button id="puzzelVolgende" class="groot" type="button">▶ Volgende</button>
+      <button id="puzzelBouw" class="groot tweede" type="button">🏠 Ga bouwen</button>
+    </div>
+  </div>
+</div>
+
 <script src="../drie/drie-kern.js"></script>
 <script src="../drie/tekening.js"></script>
 <script>window.SPEL_GELUID_SLEUTEL = 'wereld_geluid';</script>
 <script src="../spel/geluid.js"></script>
 <script src="wereld-kern.js"></script>
+<script src="spelletjes.js"></script>
 <script src="render3d.js"></script>
 <script src="render2d.js"></script>
 <script src="standen3d.js"></script>
@@ -3248,8 +3281,8 @@
   }
 
   // ---------- panelen ----------
-  function open() { return !$('paneel').hidden || !$('kist').hidden || !$('kaartScherm').hidden || !$('welkom').hidden || !$('film').hidden; }
-  function sluitAlles() { if (filmAf) filmAf(false); $('filmKeus').hidden = true; $('terug').hidden = true; $('paneel').hidden = true; $('kaartScherm').hidden = true; if (!$('kist').hidden) sluitKist(); actieSleutel = ''; }
+  function open() { return !$('paneel').hidden || !$('kist').hidden || !$('puzzel').hidden || !$('kaartScherm').hidden || !$('welkom').hidden || !$('film').hidden; }
+  function sluitAlles() { if (filmAf) filmAf(false); $('filmKeus').hidden = true; $('terug').hidden = true; $('paneel').hidden = true; $('kaartScherm').hidden = true; if (!$('kist').hidden) sluitKist(); if (!$('puzzel').hidden) sluitPuzzel(); actieSleutel = ''; }
   $('paneelSluit').onclick = function () { G.speel('klik'); sluitAlles(); };
   function paneel(titel, vul) { $('paneelTitel').textContent = titel; var v = $('paneelInhoud'); v.textContent = ''; vul(v); $('paneel').hidden = false; joy = null; toetsen = {}; }
   function p(v, tekst, klas) { var e = document.createElement('p'); e.textContent = tekst; if (klas) e.className = klas; v.appendChild(e); return e; }
@@ -3528,6 +3561,7 @@
       });
       v.appendChild(sr); standRijBij();
       knop(v, G.aan() ? 'Geluid uit' : 'Geluid aan', false, function () { G.zet(!G.aan()); G.zeeAan(G.aan()); geluidKnopStand(); $('menuKnop').click(); }, 'groot tweede');
+      knop(v, puzzelsAan() ? '🧩 Puzzels uit' : '🧩 Puzzels aan', false, function () { zetPuzzels(!puzzelsAan()); $('menuKnop').click(); }, 'groot tweede').id = 'puzzelSchakel';   // 678/304
       // 678/258: de andere kaart. Je stand van deze kaart blijft bewaard; elke kaart heeft zijn eigen spel.
       K.KAARTEN.filter(function (k) { return k !== KAART; }).forEach(function (k) {
         knop(v, '🗺 Kaart: ' + K.kaartNaam(k), false, function () { bewaar(); try { localStorage.setItem('wereld_kaart', k); } catch (e) { /* alleen voor nu */ }
@@ -3558,6 +3592,7 @@
   // 678/207: de kist speelt een MAKKELIJKERE versie van het level (K.kistPuzzel); elke poging een ander bord
   function openKist(id, poging) {
     var k = K.kist(W, id); if (!k) return;
+    if (!puzzelsAan()) { kistZonderPuzzel(k); return; }   // 678/304: puzzels uit = de kist gaat gewoon open
     poging = poging | 0;
     laadLevels().then(function (lv) {
       var bron = lv[Math.min(k.level, lv.length - 1)];
@@ -3570,6 +3605,13 @@
       $('kistSpel').hidden = false; $('kistEind').hidden = true; $('kist').hidden = false; joy = null; toetsen = {};
       maatKist(); kistHud(); G.speel('klik');
     }).catch(function () { melding('De kist gaat niet open: de puzzel kon niet geladen worden.'); });
+  }
+  function kistZonderPuzzel(k) {
+    var m = K.kistOpen(W, s, k.id, 1); if (!m) return;
+    KB = { kist: k, klaar: true }; $('kistSpel').hidden = true; $('kistEind').hidden = false; $('kistOpnieuw').hidden = true; $('kist').hidden = false; joy = null; toetsen = {};
+    $('kistSterren').textContent = '🪙';
+    $('kistEindTekst').textContent = k.ring ? 'De kist gaat open. Daarin: de ring van het Vrouwtje! +' + m + ' munten.' : 'De kist gaat open: +' + m + ' munten.';
+    G.speel('verbeter'); for (var i = 0; i < 8; i++) effect('munt', s.speler.x, s.speler.y - 0.5);
   }
   function sluitKist() { $('kist').hidden = true; KB = null; actieSleutel = ''; }
   $('kistWeg').onclick = function () { G.speel('klik'); sluitKist(); };
@@ -3679,6 +3721,178 @@
   }
   window.addEventListener('resize', function () { maat(); maatKist(); });
 
+  // ---------- 678/304: DE SPELLETJES ----------
+  // Sudoku, doolhof en "trek de juiste stok". Een gehaalde puzzel = een bouwtekening (📜): daarmee bouw je het volgende gebouw zonder
+  // munten. PUZZELS ZIJN EEN KEUZE (eigenaar: "gewoon de wereld spelen zonder puzzels"): in het menu gaan ze uit, en dan verdwijnt de
+  // knop en gaat ook een schatkist open zonder slotpuzzel. Weinig tekst: plaatjes en hoogstens vier woorden.
+  var SP = window.WereldSpelletjes, PZ = null, pzv = $('puzzelBord'), pzg = pzv.getContext('2d'), pzVak = 40, PUZZEL_SLEUTEL = 'wereld_puzzels', PZ_HINT_S = 8;
+  var PZ_SOORT = { sudoku: { ik: '🔢', naam: 'Sudoku' }, doolhof: { ik: '🌀', naam: 'Doolhof' }, stok: { ik: '🪵', naam: 'Trek de stok' } };
+  function puzzelsAan() { try { return localStorage.getItem(PUZZEL_SLEUTEL) !== 'uit'; } catch (e) { return true; } }
+  function zetPuzzels(aan) { try { localStorage.setItem(PUZZEL_SLEUTEL, aan ? 'aan' : 'uit'); } catch (e) { /* alleen voor nu */ } puzzelKnopBij(); }
+  function puzzelKnopBij() {
+    var aan = puzzelsAan(); $('puzzelKnop').hidden = !aan;
+    var t = $('puzzelTel'); t.hidden = !aan || !s.tekeningen; t.textContent = String(s.tekeningen || 0);
+  }
+  function puzzelKeuze() {
+    paneel('Puzzels', function (v) {
+      var vh = document.createElement('div'); vh.className = 'puzzelVerhaal'; vh.id = 'puzzelUitleg'; vh.textContent = '🧩 → 📜 → 🏠'; v.appendChild(vh);
+      p(v, 'Puzzel = gratis bouwen. 📜 ' + (s.tekeningen || 0), 'klein');
+      K.SPEL_SOORTEN.forEach(function (so) {
+        knop(v, PZ_SOORT[so].ik + ' ' + PZ_SOORT[so].naam + ' · ' + (s.spellen[so] + 1), false, function () { $('paneel').hidden = true; openPuzzel(so); }, 'groot').dataset.puzzel = so;
+      });
+    });
+  }
+  $('puzzelKnop').onclick = function () { G.speel('klik'); puzzelKeuze(); };
+  function openPuzzel(soort) {
+    var nr = s.spellen[soort];
+    PZ = { soort: soort, nr: nr, klaar: false, rust: 0, hint: null, anim: 0 };
+    if (soort === 'sudoku') { PZ.p = SP.sudoku(nr); PZ.invul = PZ.p.puzzel.slice(); PZ.sel = PZ.invul.indexOf(0); }
+    else if (soort === 'doolhof') { PZ.d = SP.doolhof(nr); PZ.st = SP.doolhofBegin(PZ.d); }
+    else { PZ.l = SP.stokLevel(nr); PZ.st = SP.stokStart(PZ.l); }
+    $('puzzelTitel').textContent = PZ_SOORT[soort].ik + ' ' + PZ_SOORT[soort].naam + ' · ' + (nr + 1);
+    $('puzzelDoel').textContent = soort === 'sudoku' ? '1-' + PZ.p.n + ' → 📜' : soort === 'doolhof' ? '🪙 → 🚪 → 📜' : '🪙 → 💰 → 📜';
+    $('puzzelSpel').hidden = false; $('puzzelEind').hidden = true; $('puzzel').hidden = false; joy = null; toetsen = {};
+    puzzelKnoppen(); maatPuzzel(); G.speel('klik');
+  }
+  function sluitPuzzel() { $('puzzel').hidden = true; PZ = null; actieSleutel = ''; puzzelKnopBij(); }
+  $('puzzelWeg').onclick = function () { G.speel('klik'); sluitPuzzel(); };
+  $('puzzelVolgende').onclick = function () { if (PZ) openPuzzel(PZ.soort); };
+  $('puzzelBouw').onclick = function () { G.speel('klik'); sluitPuzzel(); melding('📜 Tik op lege grond', 'info'); };
+  function puzzelKnoppen() {
+    var v = $('puzzelKnoppen'); v.textContent = '';
+    function k(tekst, doe, label) { var b = document.createElement('button'); b.type = 'button'; b.textContent = tekst; b.setAttribute('aria-label', label || tekst); b.onclick = doe; v.appendChild(b); return b; }
+    if (PZ.soort === 'sudoku') {
+      for (var i = 1; i <= PZ.p.n; i++) (function (c) { k(String(c), function () { sudokuZet(c); }).dataset.cijfer = c; })(i);
+      k('⌫', function () { sudokuZet(0); }, 'Wis');
+    } else if (PZ.soort === 'doolhof') {
+      [['', null], ['⬆', 'boven'], ['', null], ['⬅', 'links'], ['⬇', 'onder'], ['➡', 'rechts']].forEach(function (x, n) {
+        var b = k(x[0] || '·', function () { if (x[1]) doolhofZet(x[1]); }, x[1] || 'leeg'); if (!x[1]) b.className = 'leeg'; else b.dataset.richting = x[1];
+        if (n === 2) { var br = document.createElement('div'); br.style.flexBasis = '100%'; v.appendChild(br); }
+      });
+    } else {
+      k('↺', function () { openPuzzel('stok'); }, 'Opnieuw');
+    }
+  }
+  function maatPuzzel() {
+    if (!PZ) return;
+    var b, h; if (PZ.soort === 'sudoku') b = h = PZ.p.n; else if (PZ.soort === 'doolhof') { b = PZ.d.b; h = PZ.d.h; } else { h = PZ.l.rijen.length; b = PZ.l.rijen[0].length; }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), mw = Math.min(window.innerWidth - 56, 520), mh = window.innerHeight - (PZ.soort === 'stok' ? 230 : 330);
+    pzVak = Math.max(18, Math.floor(Math.min(mw / b, mh / h)));
+    pzv.width = b * pzVak * dpr; pzv.height = h * pzVak * dpr; pzv.style.width = b * pzVak + 'px'; pzv.style.height = h * pzVak + 'px';
+    pzg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', maatPuzzel);
+  function puzzelGehaald() {
+    if (!PZ || PZ.klaar) return; PZ.klaar = true;
+    var m = K.spelGehaald(s, PZ.soort, PZ.nr); bewaar();
+    G.speel('verbeter'); for (var i = 0; i < 6; i++) effect('munt', s.speler.x, s.speler.y - 0.5);
+    setTimeout(function () {
+      if (!PZ) return;
+      $('puzzelSpel').hidden = true; $('puzzelEind').hidden = false;
+      $('puzzelEindTekst').textContent = '🪙 +' + m + '  ·  📜 ' + s.tekeningen;
+      puzzelKnopBij();
+    }, 500);
+  }
+  function sudokuZet(c) {
+    if (!PZ || PZ.klaar || PZ.sel < 0 || PZ.p.puzzel[PZ.sel]) return;
+    PZ.invul[PZ.sel] = c; PZ.rust = 0; G.speel('klik');
+    if (SP.sudokuKlaar(PZ.p, PZ.invul)) { puzzelGehaald(); return; }
+    if (c) { var nx = PZ.invul.indexOf(0, PZ.sel + 1); if (nx < 0) nx = PZ.invul.indexOf(0); if (nx >= 0 && SP.sudokuBotsing(PZ.p, PZ.invul).indexOf(PZ.sel) < 0) PZ.sel = nx; }
+  }
+  function doolhofZet(r) {
+    if (!PZ || PZ.klaar) return;
+    var oud = PZ.st; PZ.st = SP.doolhofStap(PZ.d, PZ.st, r); PZ.rust = 0;
+    if (PZ.st === oud) { G.speel('mis'); return; }
+    if (PZ.st.geraapt.length > oud.geraapt.length) G.speel('vangst');
+    if (PZ.st.klaar) puzzelGehaald();
+  }
+  function stokTrek(stok) {
+    if (!PZ || PZ.klaar || PZ.anim > 0 || PZ.st.getrokken.indexOf(stok) >= 0) return;
+    PZ.st = SP.stokTrek(PZ.st, stok, false); PZ.anim = 1; PZ.rust = 0; PZ.hint = null; G.speel('klik');
+  }
+  function stokLoop(dt) {   // de zwaartekracht in stapjes, zodat je de munten ziet vallen
+    if (!PZ || PZ.soort !== 'stok' || PZ.anim <= 0) return;
+    PZ.tikKlok = (PZ.tikKlok || 0) + dt; if (PZ.tikKlok < 0.05) return; PZ.tikKlok = 0;
+    var b0 = PZ.st.binnen, w0 = PZ.st.weg;
+    if (SP.stokTik(PZ.st)) { if (PZ.st.binnen > b0) G.speel('vangst'); if (PZ.st.weg > w0) G.speel('mis'); return; }
+    PZ.anim = 0;
+    var u = SP.stokUitslag(PZ.l, PZ.st);
+    if (u === 'gewonnen') puzzelGehaald();
+    else if (u === 'verloren') { G.speel('fout'); PZ.klaar = true; setTimeout(function () { if (PZ && PZ.soort === 'stok') openPuzzel('stok'); }, 1200); }   // mis = meteen opnieuw, zonder straf
+  }
+  function pzCel(e) { var r = pzv.getBoundingClientRect(); return { x: Math.floor((e.clientX - r.left) / pzVak), y: Math.floor((e.clientY - r.top) / pzVak), px: e.clientX, py: e.clientY }; }
+  var pzStart = null;
+  pzv.addEventListener('pointerdown', function (e) { if (!PZ) return; pzStart = pzCel(e); try { pzv.setPointerCapture(e.pointerId); } catch (x) { /* oud */ } });
+  pzv.addEventListener('pointerup', function (e) {
+    if (!PZ || !pzStart) return; var a = pzStart, c = pzCel(e); pzStart = null;
+    if (PZ.soort === 'doolhof') {   // vegen = een stap die kant op; tikken naast jezelf ook
+      var dx = c.px - a.px, dy = c.py - a.py;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > pzVak * 0.4) { doolhofZet(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'rechts' : 'links') : (dy > 0 ? 'onder' : 'boven')); return; }
+      var px = PZ.st.plek % PZ.d.b, py = Math.floor(PZ.st.plek / PZ.d.b);
+      if (Math.abs(c.x - px) + Math.abs(c.y - py) === 1) doolhofZet(c.x > px ? 'rechts' : c.x < px ? 'links' : c.y > py ? 'onder' : 'boven');
+      return;
+    }
+    if (PZ.soort === 'sudoku') { if (c.x >= 0 && c.y >= 0 && c.x < PZ.p.n && c.y < PZ.p.n && !PZ.p.puzzel[c.y * PZ.p.n + c.x]) { PZ.sel = c.y * PZ.p.n + c.x; G.speel('klik'); } return; }
+    var rij = PZ.st.raster[c.y], v = rij && rij[c.x];
+    if (v >= '1' && v <= '9') stokTrek(v);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (!PZ || $('puzzel').hidden) return;
+    var r = { ArrowUp: 'boven', ArrowDown: 'onder', ArrowLeft: 'links', ArrowRight: 'rechts' }[e.key];
+    if (PZ.soort === 'doolhof' && r) { e.preventDefault(); doolhofZet(r); }
+    if (PZ.soort === 'sudoku') { var c = parseInt(e.key, 10); if (c >= 1 && c <= PZ.p.n) sudokuZet(c); if (e.key === 'Backspace' || e.key === '0') sudokuZet(0); }
+  });
+  function tekenPuzzel(dt) {
+    if (!PZ || $('puzzel').hidden || $('puzzelSpel').hidden) return;
+    stokLoop(dt); PZ.rust += dt;
+    var g = pzg, V = pzVak, x, y, i;
+    g.clearRect(0, 0, pzv.width, pzv.height);
+    if (PZ.soort === 'sudoku') {
+      var p = PZ.p, n = p.n, bots = SP.sudokuBotsing(p, PZ.invul);
+      for (i = 0; i < n * n; i++) {
+        x = i % n; y = Math.floor(i / n);
+        g.fillStyle = i === PZ.sel ? '#ffe9a0' : bots.indexOf(i) >= 0 ? '#ffb4a8' : (Math.floor(x / p.bw) + Math.floor(y / p.bh)) % 2 ? '#f3ead2' : '#fff8e6';
+        g.fillRect(x * V, y * V, V, V);
+        if (PZ.invul[i]) { g.fillStyle = p.puzzel[i] ? '#2a2016' : '#1c5fa8'; g.font = (p.puzzel[i] ? '800 ' : '700 ') + Math.round(V * 0.58) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(PZ.invul[i]), x * V + V / 2, y * V + V / 2 + 1); }
+      }
+      g.strokeStyle = '#6b5a3e';
+      for (i = 0; i <= n; i++) {
+        g.lineWidth = i % p.bw === 0 ? 3 : 1; g.beginPath(); g.moveTo(i * V, 0); g.lineTo(i * V, n * V); g.stroke();
+        g.lineWidth = i % p.bh === 0 ? 3 : 1; g.beginPath(); g.moveTo(0, i * V); g.lineTo(n * V, i * V); g.stroke();
+      }
+    } else if (PZ.soort === 'doolhof') {
+      var d = PZ.d; g.fillStyle = '#cfe7b8'; g.fillRect(0, 0, d.b * V, d.h * V);
+      g.font = Math.round(V * 0.7) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      d.munten.forEach(function (c) { if (PZ.st.geraapt.indexOf(c) < 0) g.fillText('🪙', (c % d.b) * V + V / 2, Math.floor(c / d.b) * V + V / 2); });
+      g.fillText(SP.doolhofDeurOpen(d, PZ.st) ? '🚪' : '🔒', (d.uit % d.b) * V + V / 2, Math.floor(d.uit / d.b) * V + V / 2);
+      g.fillText('🧍', (PZ.st.plek % d.b) * V + V / 2, Math.floor(PZ.st.plek / d.b) * V + V / 2);
+      g.strokeStyle = '#3d5a2a'; g.lineWidth = Math.max(3, V * 0.12); g.lineCap = 'round'; g.beginPath();
+      for (i = 0; i < d.b * d.h; i++) {
+        x = (i % d.b) * V; y = Math.floor(i / d.b) * V; var m = d.muur[i];
+        if (m & 1) { g.moveTo(x, y); g.lineTo(x + V, y); } if (m & 8) { g.moveTo(x, y); g.lineTo(x, y + V); }
+        if (m & 2 && i % d.b === d.b - 1) { g.moveTo(x + V, y); g.lineTo(x + V, y + V); } if (m & 4 && Math.floor(i / d.b) === d.h - 1) { g.moveTo(x, y + V); g.lineTo(x + V, y + V); }
+      }
+      g.stroke();
+    } else {
+      var r = PZ.st.raster, hint = null;
+      if (PZ.rust > PZ_HINT_S && !PZ.anim && !PZ.klaar) { if (PZ.hint === null) PZ.hint = SP.stokHint(PZ.l, PZ.st) || ''; hint = PZ.hint; }
+      var gl = 0.55 + 0.45 * Math.sin(klok * 6);
+      for (y = 0; y < r.length; y++) for (x = 0; x < r[y].length; x++) {
+        var c = r[y][x], X = x * V, Y = y * V;
+        g.fillStyle = c === '#' ? '#6d5a42' : c === 'Z' ? '#c9a46a' : '#bfe0ee'; g.fillRect(X, Y, V, V);
+        if (c === '~') { g.fillStyle = '#2f7fd0'; g.fillRect(X, Y + V * 0.1, V, V * 0.9); }
+        else if (c === 'o') { g.fillStyle = '#f6c443'; g.beginPath(); g.arc(X + V / 2, Y + V / 2, V * 0.38, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#a8781a'; g.lineWidth = 2; g.stroke(); }
+        else if (c === 'Z') { g.fillStyle = '#8a6330'; g.fillRect(X, Y + V * 0.6, V, V * 0.4); }
+        else if (c >= '1' && c <= '9') {
+          g.fillStyle = hint === c ? 'rgba(255,226,122,' + gl + ')' : '#a0522d'; g.fillRect(X, Y + V * 0.3, V, V * 0.4);
+          var links = !r[y][x - 1] || r[y][x - 1] !== c; if (links) { g.fillStyle = '#5c2f14'; g.beginPath(); g.arc(X + V * 0.3, Y + V / 2, V * 0.3, 0, Math.PI * 2); g.fill(); }
+        }
+      }
+      g.font = Math.round(V * 0.8) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (y = 0; y < r.length; y++) for (x = 0; x < r[y].length; x++) if (PZ.l.rijen[y][x] === 'Z' && (x === 0 || PZ.l.rijen[y][x - 1] !== 'Z') && (y === 0 || PZ.l.rijen[y - 1][x] !== 'Z')) g.fillText('💰', x * V + V / 2, y * V + V / 2);
+    }
+  }
+
   // ---------- de lus ----------
   var miniKlok = 0;
   var ketenVorig = (s.tellers && s.tellers.keten) || 0, ketenBij = 0, ketenKlok = 0, leiderN = null, autoN = null;
@@ -3717,8 +3931,9 @@
     var f = Math.min(1, dt * 4); cam.x += (vx - cam.x) * f; cam.y += (vy - cam.y) * f;
     teken(dt);
     tekenKistBord(dt);
+    tekenPuzzel(dt);
     verwerkMeldingen(); werkHudBij(); werkActieBij(); werkLesBij(); werkPopBij();
-    miniKlok -= dt; if (miniKlok <= 0) { miniKlok = 0.5; werkKaartMistBij(); tekenKaart($('mini'), false); zeeBij(); }
+    miniKlok -= dt; if (miniKlok <= 0) { miniKlok = 0.5; werkKaartMistBij(); tekenKaart($('mini'), false); zeeBij(); puzzelKnopBij(); }
   }
   // 678/283: de zee klinkt naar waar je staat -- dicht bij het water helder en dichtbij, landinwaarts dof en zacht; plus wind en storm
   function zeeBij() {
@@ -3744,7 +3959,7 @@
     info: function () { return Object.assign({}, infoA); }, scherm: kijk.naarScherm,   // 678/251
     stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, kaartKnel: function () { return kaartKnel.slice(); }, haast: function () { return ketenHaast; }, knel: function () { return knelIds.slice(); }, vuurwerk: function () { return vuurwerkTel; }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
-    kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
+    kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, openKist: function (id) { openKist(id); }, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
     drager: function () { return dragerStand && { x: dragerStand.x, y: dragerStand.y, loopt: dragerStand.loopt }; },
     pop: function () { return pop && pop.id; }, openPop: openPop, sluitPop: sluitPop, naarScherm: function (x, y) { return kijk.naarScherm(x, y); }, naarWereld: function (sx, sy) { return kijk.naarWereld(sx, sy); }, bereik: function () { return kijk.bereik(); }, film: function () { return !!filmAf; },
