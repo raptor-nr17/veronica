@@ -136,6 +136,10 @@
   .melding.beker { border-color: #ffd76a; }
   .bekers { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .bekers button { width: 64px; height: 64px; font-size: 34px; border-radius: 14px; border: 2px solid #ffd76a; background: rgba(255,215,106,.15); }
+  .standRij { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }   /* 678/298: de vier standen */
+  .standRij button { min-height: 64px; border-radius: 14px; border: 2px solid #556; background: transparent; color: inherit; font: 700 15px system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
+  .standRij button i { font-style: normal; font-size: 26px; line-height: 1; }
+  .standRij button.gekozen { border-color: #ffd76a; background: rgba(255,215,106,.2); }
   .bekers button.nog { filter: grayscale(1); opacity: .35; border-color: #556; background: transparent; }
   @keyframes in { from { transform: translateY(-8px); opacity: 0; } }
   .scherm { position: fixed; inset: 0; background: rgba(6,18,28,.72); display: flex; align-items: center; justify-content: center; padding: 14px;
@@ -300,6 +304,7 @@
 <script src="wereld-kern.js"></script>
 <script src="render3d.js"></script>
 <script src="render2d.js"></script>
+<script src="standen3d.js"></script>
 <script>
 (function () {
   'use strict';
@@ -2167,14 +2172,32 @@
   // wereld_3d); 2D blijft de standaard. render3d.js tekent grond, water en mist echt in 3D op #spel3d; dit doek (#spel) wordt doorzichtig
   // en tekent daarboven alles wat rechtop staat als BORDJE, met precies dezelfde tekencode als in 2D. Lukt WebGL niet, dan blijft het 2D.
   var D3 = null, D3_FOUT = null, D3_WIL = (function () {
-    try { var q = new URLSearchParams(location.search).get('3d'); if (q === '1') return true; if (q === '0') return false; return localStorage.getItem('wereld_3d') === '1'; }
+    try { var q = new URLSearchParams(location.search).get('3d'); if (q === '1') return true; if (q === '0') return false;
+      var ks = localStorage.getItem('wereld_stand3d'); if (ks) return ks !== '2d';   // 678/298: de keuze met vier plaatjes
+      return localStorage.getItem('wereld_3d') === '1'; }
     catch (e) { return false; }
   })(), d3Gezien = -1;
+  // 678/298 (punt 13): DE STANDEN. Wat de speler koos (localStorage wereld_stand3d) is het plafond; anders zegt de chiptabel waar we
+  // beginnen. Tijdens het spelen meet de regelaar hoe lang elk beeld duurt: snel omlaag als het hapert, langzaam omhoog, nooit naar 2D.
+  var STAND_KEUZE = (function () { try { var k = localStorage.getItem('wereld_stand3d'); return k === 'laag' || k === 'midden' || k === 'hoog' ? k : null; } catch (e) { return null; } })(), REGEL = null;
+  function regel3d() { if (!REGEL) REGEL = window.Standen3D.regelaar({ plafond: STAND_KEUZE || window.Standen3D.chipStand(D3 && D3.info().chip) }); return REGEL; }
+  function pasStandToe(st) { if (D3) D3.zetStand(Object.assign({ naam: st }, window.Standen3D.INSTEL[st])); }
+  function kiesStand3d(st) {
+    try { localStorage.setItem('wereld_stand3d', st); localStorage.setItem('wereld_3d', st === '2d' ? '0' : '1'); } catch (e) { /* alleen voor nu */ }
+    if ((st === '2d') !== !D3) { bewaar(); var q = new URLSearchParams(location.search); q.set('3d', st === '2d' ? '0' : '1'); location.search = q.toString(); return; }   // 2D <-> 3D: opnieuw laden (de stand is bewaard)
+    if (D3) { STAND_KEUZE = st; pasStandToe(regel3d().kies(st)); }
+    standRijBij();
+  }
+  function standRijBij() {
+    var rij = $('standRij'); if (!rij) return;
+    var nu = D3 ? regel3d().plafond() : '2d';
+    Array.prototype.forEach.call(rij.querySelectorAll('button'), function (b) { b.classList.toggle('gekozen', b.dataset.stand === nu); b.setAttribute('aria-pressed', b.dataset.stand === nu ? 'true' : 'false'); });
+  }
   function start3d() {
     if (!window.Render3D) { D3_FOUT = 'geen tekenaar'; return; }
     window.Render3D.maak({ doek: $('spel3d'), B: B, H: H, CH: CH, grondKleur: grondKleur, isWater: isWater, diepst: C.diepst,
       maakChunk: function (cx, cy) { return bouwChunk(cx, cy, 36); } })
-      .then(function (r) { D3 = r; document.body.classList.add('drie'); d3Gezien = -1; maat(); })
+      .then(function (r) { D3 = r; document.body.classList.add('drie'); d3Gezien = -1; maat(); pasStandToe(regel3d().stand()); })
       .catch(function (e) { D3 = null; D3_FOUT = String(e && e.message || e).slice(0, 80); document.body.classList.remove('drie'); });
   }
   function stop3d(reden) { D3_FOUT = reden; try { D3.vrij(); } catch (e) { /* al weg */ } D3 = null; document.body.classList.remove('drie'); }
@@ -3496,8 +3519,14 @@
       v.appendChild(rij);
       knop(v, '⚓ Havens ' + K.havenStand(s).havens.filter(function (h) { return h.open; }).length + '/' + K.HAVENS.length, false, havenPaneel, 'groot').id = 'havensKnop';   // 678/260
       // 678/276: 3D aan of uit; de keuze wordt onthouden en de pagina laadt opnieuw (de stand is bewaard)
-      knop(v, D3 ? '🧊 3D uit' : '🧊 3D aan', false, function () { bewaar(); var aan = !D3; try { localStorage.setItem('wereld_3d', aan ? '1' : '0'); } catch (e) { /* alleen voor nu */ }
-        var q = new URLSearchParams(location.search); q.set('3d', aan ? '1' : '0'); location.search = q.toString(); }, 'groot tweede').id = 'driedKnop';
+      // 678/298: vier plaatjes: plat (2D), zuinig, gewoon en mooi (3D laag, midden, hoog). Tussen 3D-standen meteen, naar of van 2D opnieuw laden.
+      var sr = document.createElement('div'); sr.className = 'standRij'; sr.id = 'standRij';
+      [['2d', '🗺️', '2D'], ['laag', '🔋', 'Zuinig'], ['midden', '🧊', 'Gewoon'], ['hoog', '✨', 'Mooi']].forEach(function (x) {
+        var b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span');
+        b.type = 'button'; b.dataset.stand = x[0]; i.textContent = x[1]; i.setAttribute('aria-hidden', 'true'); t.textContent = x[2]; b.appendChild(i); b.appendChild(t);
+        b.onclick = function () { G.speel('klik'); kiesStand3d(x[0]); }; sr.appendChild(b);
+      });
+      v.appendChild(sr); standRijBij();
       knop(v, G.aan() ? 'Geluid uit' : 'Geluid aan', false, function () { G.zet(!G.aan()); G.zeeAan(G.aan()); geluidKnopStand(); $('menuKnop').click(); }, 'groot tweede');
       // 678/258: de andere kaart. Je stand van deze kaart blijft bewaard; elke kaart heeft zijn eigen spel.
       K.KAARTEN.filter(function (k) { return k !== KAART; }).forEach(function (k) {
@@ -3655,6 +3684,7 @@
   var ketenVorig = (s.tellers && s.tellers.keten) || 0, ketenBij = 0, ketenKlok = 0, leiderN = null, autoN = null;
   function lus(t) {
     requestAnimationFrame(lus);
+    if (D3 && gestart && !document.hidden) { var nieuweStand = regel3d().meet(t - laatst); if (nieuweStand) { pasStandToe(nieuweStand); standRijBij(); } }   // 678/298: de regelaar meet elk beeld
     var dt = Math.min(0.1, Math.max(0, (t - (laatst || t)) / 1000)); laatst = t; klok += dt;
     if (gestart) {
       if (!open()) { leesInvoer(); K.beweeg(W, s, invoer.x, invoer.y, dt); hengelTik(dt); } if (zelfBezig > 0) zelfBezig -= dt; else { invoer.x = invoer.y = 0; s.speler.loopt = 0; }
@@ -3710,7 +3740,7 @@
   window.__wereld = { effect: function (a, b, c, d) { effect(a, b, c, d); }, toonTuig: function () { toonTuig(); }, toonBoek: function () { toonBoek(); },
     beroepen: function () { return Object.keys(BEROEP); },   // 678/242: om elk pak los te bekijken en te toetsen
     tekenPop: function (g, soort, x, y, t, arm, rich) { tekenSpeler(g, { x: x, y: y, richting: rich || 0, loopt: 0, inBoot: false, pak: BEROEP[soort], jas: BEROEP[soort].jas || 'rood', nr: beroepNr(soort), arm: arm }, t); }, tekenKoe: tekenKoe,
-    drie: function () { return D3 ? D3.info() : { aan: false, wil: D3_WIL, fout: D3_FOUT, tekenaar: r2().info().soort }; }, monster3d: function (x, y) { return D3 ? D3.monster(x, y) : null; }, naarWereld: kijk.naarWereld,   // 678/276
+    drie: function () { return D3 ? Object.assign(D3.info(), { regel: regel3d().info() }) : { aan: false, wil: D3_WIL, fout: D3_FOUT, tekenaar: r2().info().soort }; }, monster3d: function (x, y) { return D3 ? D3.monster(x, y) : null; }, naarWereld: kijk.naarWereld,   // 678/276
     info: function () { return Object.assign({}, infoA); }, scherm: kijk.naarScherm,   // 678/251
     stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, kaartKnel: function () { return kaartKnel.slice(); }, haast: function () { return ketenHaast; }, knel: function () { return knelIds.slice(); }, vuurwerk: function () { return vuurwerkTel; }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
