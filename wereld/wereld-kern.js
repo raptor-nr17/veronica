@@ -694,7 +694,7 @@
       werk: { drager: 0, verkoper: 0, timmerman: 0, eigen: 0, schipper: 0, dijkwerker: 0, schatzoeker: 0, stuurman: 0, bedrijfsleider: 0, roker: 0, kraam: 0, sluis: 0, fuik: 0, buis: 0 }, markt: 0, rest: 0, gerookt: 0,
       wegBonus: 0, dubbelTot: 0, sage: { stap: 0, vanaf: 0 }, kraam: { toeristen: 0, klok: 0 }, sluis: { wacht: 0, klok: 0, schut: 0 }, helden: { kaart: { schipper: 0, sjouwer: 0, koopvrouw: 0 }, tot: { schipper: 0, sjouwer: 0, koopvrouw: 0 } }, handel: { schip: 0, reis: null, rest: 0 }, dag: { nr: -1, start: {}, klaar: false }, feestGehaald: null, seizoen: { n: 0, start: 0 },
       werkKlok: { dijk: 0, schat: 0 }, leider: { klok: 0, uit: false, laatst: null, n: 0 }, reclame: { n: 0, vanaf: 0 }, ketens: nieuweKetens(), bedrijven: nieuweBedrijven(), havens: nieuweHavens(), auto: { aan: false, klok: 0, n: 0, laatst: null, tot: 0 }, stad: nieuweStad(), zelf: { n: {}, klaar: {} }, tuig: nieuwTuig(), boek: nieuwBoek(), vangst: { wal: 0, eigen: 0, boten: [] },
-      kisten: {}, bressen: {}, bouw: [], bekers: [], opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
+      kisten: {}, bressen: {}, bouw: [], bekers: [], spellen: { sudoku: 0, doolhof: 0, stok: 0 }, tekeningen: 0, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
     };
@@ -1636,9 +1636,10 @@
   }
   function bouwHier(w, s, soort, X, Y) {
     var a = plekAnker(soort, X, Y), r = bouwReden(w, s, soort, a.x, a.y); if (r) return false;
-    var z = zoneVan(w, a.x, a.y), p = bouwPrijs(w, s, soort, z); if (s.munten < p) return false;
+    var z = zoneVan(w, a.x, a.y), p = bouwPrijs(w, s, soort, z), teken = s.tekeningen > 0; if (!teken && s.munten < p) return false;
     var voor = zonesOpen(w, s);
-    s.munten -= p; s.bouw.push({ soort: soort, x: a.x, y: a.y, z: z, pot: 0 }); bezetZet(w, s);
+    if (teken) s.tekeningen--; else s.munten -= p;   // 678/304: een tekening gaat eerst
+    s.bouw.push({ soort: soort, x: a.x, y: a.y, z: z, pot: 0 }); bezetZet(w, s);
     if (zonesOpen(w, s) > voor) meld(s, '🔓 Zone ' + zonesOpen(w, s) + ' is open!', 'nieuw');
     return true;
   }
@@ -1793,6 +1794,7 @@
         var bd = BOUW[so], a = plekAnker(so, d.X, d.Y), r = bouwReden(w, s, so, a.x, a.y), pr = bouwPrijs(w, s, so, d.zone);
         if (r === 'nog op slot') uit.push({ k: 'klaar', ik: '🔒', label: bd.naam + ' · zone ' + bd.vanaf + ' af', uit: true });
         else if (r) uit.push({ k: 'klaar', ik: bd.ik, label: bd.naam + ' · ' + r, uit: true });
+        else if (s.tekeningen > 0) uit.push({ k: 'bouw-' + so, ik: '📜', label: bd.naam + ' · tekening', uit: false });   // 678/304
         else uit.push({ k: 'bouw-' + so, ik: bd.ik, label: bd.naam + ' · ' + pr, uit: s.munten < pr });
       });
     } else if (d.soort === 'zone') {
@@ -2066,6 +2068,21 @@
     if (!k.ring && geefHeld(w, s, id)) meld(s, 'Arbeider gevonden!', 'held');
     controleer(w, s); return m;
   }
+  // 678/304: DE SPELLETJES (sudoku, doolhof, trek de juiste stok). De puzzels zelf staan in spelletjes.js; hier alleen de stand
+  // en de beloning. Elk level betaalt EEN keer en alleen op volgorde: het level waar je bent (s.spellen[soort]). Een verkeerde
+  // stok of een fout vakje kost nooit iets: je probeert hetzelfde level gewoon opnieuw.
+  // DE BOUWTEKENING (eigenaar, 9 dec: "maak die puzzels een optie om het volgende huis te bouwen, voor de mensen die puzzels haten"):
+  // een gehaalde puzzel geeft een tekening (📜), en met een tekening bouw je het volgende gebouw zonder munten. Wie niet puzzelt,
+  // betaalt gewoon -- puzzelen is een tweede weg, nooit de enige.
+  var SPEL_SOORTEN = ['sudoku', 'doolhof', 'stok'], TEKENING_MAX = 99;
+  var SPEL_BASIS = { sudoku: 45, doolhof: 35, stok: 40 };
+  function spelBeloning(s, soort, nr) { return Math.round(Math.min(900, SPEL_BASIS[soort] + 15 * Math.max(0, nr | 0)) * factor(s, true)); }
+  function spelGehaald(s, soort, nr) {
+    if (SPEL_SOORTEN.indexOf(soort) < 0 || nr !== s.spellen[soort]) return 0;
+    var m = spelBeloning(s, soort, nr);
+    s.spellen[soort]++; s.munten += m; s.tellers.verdiend += m; s.tekeningen = Math.min(TEKENING_MAX, s.tekeningen + 1);
+    return m;
+  }
   function herstel(w, s, id) {
     var b = null; w.bressen.forEach(function (x) { if (x.id === id) b = x; });
     if (!b || !s.bressen[id] || s.speler.inBoot || afstand2(b, s.speler.x, s.speler.y) >= 1.7) return false;
@@ -2193,7 +2210,7 @@
   }
   function bewaarbaar(w, s) {
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
-      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, bressen: s.bressen, bouw: s.bouw.map(function (b) { return { soort: b.soort, x: b.x, y: b.y, pot: b.pot }; }), bekers: s.bekers,
+      munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, spellen: s.spellen, tekeningen: s.tekeningen, bressen: s.bressen, bouw: s.bouw.map(function (b) { return { soort: b.soort, x: b.x, y: b.y, pot: b.pot }; }), bekers: s.bekers,
       gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, bedrijven: s.bedrijven, havens: s.havens, auto: { aan: s.auto.aan, n: s.auto.n, tot: s.auto.tot || 0 }, stad: s.stad, zelf: s.zelf.n, tuig: s.tuig, boek: s.boek, vangst: s.vangst,
       opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
@@ -2241,6 +2258,8 @@
       DAGKLUSSEN.forEach(function (k) { s.dag.start[k.teller] = Math.floor(getal(o.dag.start && o.dag.start[k.teller], 0, 1e12, 0)); });
     }
     if (typeof o.feestGehaald === 'number' && isFinite(o.feestGehaald)) s.feestGehaald = Math.floor(o.feestGehaald);
+    if (o.spellen && typeof o.spellen === 'object') SPEL_SOORTEN.forEach(function (k) { s.spellen[k] = Math.floor(getal(o.spellen[k], 0, 1e6, 0)); });   // 678/304
+    s.tekeningen = Math.floor(getal(o.tekeningen, 0, TEKENING_MAX, 0));
     if (o.helden && typeof o.helden === 'object') HELDEN.forEach(function (h) { s.helden.kaart[h.id] = Math.floor(getal(o.helden.kaart && o.helden.kaart[h.id], 0, HELD_MAX, 0)); s.helden.tot[h.id] = getal(o.helden.tot && o.helden.tot[h.id], 0, s.tijd + HELD_S, 0); });
     if (o.auto && typeof o.auto === 'object') { s.auto.aan = o.auto.aan === true; s.auto.n = Math.floor(getal(o.auto.n, 0, 1e9, 0)); s.auto.tot = getal(o.auto.tot, 0, 1e12, 0); }   // 678/254
     if (o.havens && typeof o.havens === 'object') {   // 678/260: nagekeken, een haven alleen open als de vorige open is
@@ -2318,7 +2337,7 @@
     tegel: tegel, kanLopen: kanLopen, kanVaren: kanVaren, nieuw: nieuw, ontdek: ontdek, ontdekt: ontdekt,
     netGrootte: netGrootte, ruimMax: ruimMax, kasMax: kasMax, inRuim: inRuim, ruimWaarde: ruimWaarde, snelheid: snelheid,
     vlootPerS: vlootPerS, prijs: prijs, beweeg: beweeg, watHier: watHier, instappen: instappen, uitstappen: uitstappen, vissen: vissen,
-    verkoop: verkoop, haalKas: haalKas, haalBoot: haalBoot, koop: koop, bezoek: bezoek, kistOpen: kistOpen, kistPuzzel: kistPuzzel, kistBeloning: kistBeloning, GEBIEDEN: GEBIEDEN, gebiedPerS: gebiedPerS, SEIZOEN: SEIZOEN, seizoenNodig: seizoenNodig, seizoenVoortgang: seizoenVoortgang, seizoenKan: seizoenKan, seizoenFactor: seizoenFactor, nieuwSeizoen: nieuwSeizoen, FEESTEN: FEESTEN, FEEST_PRIJS: FEEST_PRIJS, feest: feest, feestIs: feestIs, feestHaal: feestHaal, HELDEN: HELDEN, HELD_S: HELD_S, HELD_MAX: HELD_MAX, heldVanKist: heldVanKist, heldActief: heldActief, heldOver: heldOver, heldInzet: heldInzet,
+    verkoop: verkoop, haalKas: haalKas, haalBoot: haalBoot, koop: koop, bezoek: bezoek, kistOpen: kistOpen, kistPuzzel: kistPuzzel, SPEL_SOORTEN: SPEL_SOORTEN, TEKENING_MAX: TEKENING_MAX, spelBeloning: spelBeloning, spelGehaald: spelGehaald, kistBeloning: kistBeloning, GEBIEDEN: GEBIEDEN, gebiedPerS: gebiedPerS, SEIZOEN: SEIZOEN, seizoenNodig: seizoenNodig, seizoenVoortgang: seizoenVoortgang, seizoenKan: seizoenKan, seizoenFactor: seizoenFactor, nieuwSeizoen: nieuwSeizoen, FEESTEN: FEESTEN, FEEST_PRIJS: FEEST_PRIJS, feest: feest, feestIs: feestIs, feestHaal: feestHaal, HELDEN: HELDEN, HELD_S: HELD_S, HELD_MAX: HELD_MAX, heldVanKist: heldVanKist, heldActief: heldActief, heldOver: heldOver, heldInzet: heldInzet,
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
     WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten, BEKERS: BEKERS, bekers: bekers, bekersNa: bekersNa,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, BEDRIJVEN: BEDRIJVEN, BEHOEFTEN: BEHOEFTEN, behoefteStand: behoefteStand, bedrijfPerS: bedrijfPerS, bedrijfStand: bedrijfStand, bedrijfOpen: bedrijfOpen, loopPad: loopPad, BEDRIJF_VIS: BEDRIJF_VIS, AUTO: AUTO, HAVENS: HAVENS, HAVEN: HAVEN, havenStand: havenStand, havenPrijs: havenPrijs, schipPrijs: schipPrijs, meesterPrijs: meesterPrijs, sterPrijs: sterPrijs, sterFactor: sterFactor, havensPerS: havensPerS, havenPerS: havenPerS, koopHaven: koopHaven, koopSchip: koopSchip, koopMeester: koopMeester, koopSter: koopSter, volgendeHaven: volgendeHaven, autoKeuze: autoKeuze, autoZet: autoZet, autoFilm: autoFilm, autoRest: autoRest, autoTik: autoTik, leiderKeuze: leiderKeuze, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
