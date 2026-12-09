@@ -3,7 +3,7 @@
 Bijgewerkt 09-12-2026, 11:45 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 601 groen, 0 rood (9 dec, t/m 678/299). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 601 groen, 0 rood (9 dec, t/m 678/300). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Overdracht 9 december
 
@@ -20,6 +20,7 @@ Testreeks: 601 groen, 0 rood (9 dec, t/m 678/299). Dat staat op de ontwikkeltak 
 - **678/293-296 Vrouwezand 3D, punt 8 tot en met 11:** alle omrekeningen tussen scherm en wereld staan op een plek; de kern zegt zonder scherm wat er te zien is en wat je kunt aantikken; de platte tekenaar staat in een eigen bestand (beeld nagemeten: niets veranderd); en regen, storm, nacht en het gouden uur kleuren in 3D de lucht en de mist. Op de speelhal.
 - **678/297-298 (op de speelhal):** tikken en lopen in 3D nagelopen (357 tikken op een volgebouwd dorp, alle goed) en de standen: in het menu vier plaatjes (2D, zuinig, gewoon, mooi); 3D zakt vanzelf een stand als het hapert en gaat pas na een halve minuut vlot weer omhoog. Nog open, alleen op toestellen: opnieuw meten op het rek met de wereld zelf, een Chromebook en een gewone Android. Punt 14 (3D als standaard) wacht op die metingen.
 - **678/299 het wissellab (papier, op de proefplek):** de wisselbot heeft twee knoppen (de drempel voor de score en hoe ver de stop ligt). Elke dag rekent de computer alle negen standen door op de echte koersen, met dezelfde regels als de bot op de telefoon, en stelt een wissel voor als dat op data die hij nog niet had gezien beter was. Het brein zegt ja of nee, de vaste regel staat ernaast; nooit tegen de regel in, hoogstens eens per 30 dagen. ARTEMIS haalt dit zelf binnen.
+- **678/300 het kansboek (papier, op de proefplek):** elk ja of nee over een kans van de wisselbot wordt na 72 uur nagekeken op de uurkoersen: raakte de koers eerst het doel of eerst de stop? Ook een nee, waar de bot zelf nooit een uitslag van ziet. Zat het brein fout, dan wordt dat een les (met de candle-patronen van die kaars). Wat per strategie en patroon goed liep, gaat als getallen mee in de kansvraag; de vaste regel verandert niet. In het verslag: "Wisselbot-kansen (papier)", alleen aantallen. ARTEMIS haalt dit zelf binnen.
 - **Bots:** de stand op het rek is van 01:54 (de Chromebook schreef daarna niets meer). De wisselbot verschijnt in de stand zodra de rektelefoons JARVIS 1.9.113 hebben.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
