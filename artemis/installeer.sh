@@ -10827,7 +10827,7 @@ brein_beheer_tik() {
   # (lesrij 10, brein-redeneer) laat zien dat het brein MET nadenken beter scoort dan zonder. Gemeten, niet gegokt; tijd speelt hier geen rol.
   local denk=uit; [ "$(redeneer_winst)" = ja ] && denk=aan
   local burl; [ -n "${BEHEER_ANTWOORD:-}" ] && burl="http://127.0.0.1:$BREIN_POORT_LOK" || burl="$(beheer_model_url)"   # 678/138: wie er antwoordt
-  keus="$(DENK="$denk" FEITEN="$fe" ACTIES="$BEHEER_ACTIES" BREIN="$burl" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
+  keus="$(DENK="$denk" FEITEN="$fe" FYS_R="${BEHEER_FYSIEK_RONDES:-6}" ACTIES="$BEHEER_ACTIES" BREIN="$burl" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
 import os, json, re, urllib.request
 def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de console (vast_begin), zodat het ene vak zijn cache houdt
     try:
@@ -10837,6 +10837,19 @@ def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de con
     if b: o['messages'] = [{'role': 'system', 'content': b}] + list(o['messages']); o['cache_prompt'] = True
     return o
 acties = os.environ['ACTIES'].split()
+# 678/285 (status 9 dec: elke ronde "het brein koos fysiek, de vaste regel zegt rek-herstel" -- een telefoon is al dagen weg en de eigenaar
+# is al gevraagd). Zelfde recept als de stand (678/266): achter elke weggevallen telefoon zet de code welke knop bij DAT feit hoort.
+def bij_feit(fe):
+    gevraagd = 'eigenaar: al gevraagd' in fe; uit = []
+    for r in fe.splitlines():
+        m = re.match(r'^telefoon .*: weg \((\d+) rondes\)$', r)
+        if m:
+            n = int(m.group(1))
+            if n >= int(os.environ.get('FYS_R') or 6): r += ' (rek-herstel: de eigenaar is al gevraagd)' if gevraagd else ' (fysiek)'
+            elif n >= 3: r += ' (zoek-telefoons)'
+            else: r += ' (rek-herstel)'
+        uit.append(r)
+    return '\n'.join(uit)
 v = ('Je bent de BEHEERDER van een rek telefoons. Hieronder staan de feiten. Kies precies EEN actie uit deze lijst:\n'
      '- meld-herstart: als het meldkanaal stil staat (dit gaat voor alles);\n'
      '- fysiek: als een telefoon al 6 of meer rondes weg is (dan moet de eigenaar hem bekijken) -- maar NIET als er staat "eigenaar: al gevraagd"; kies dan rek-herstel;\n'
@@ -10850,7 +10863,8 @@ v = ('Je bent de BEHEERDER van een rek telefoons. Hieronder staan de feiten. Kie
      '- searxng-start: als SearXNG niet draait;\n'
      '- les-opnieuw: als de laatste les niet 10/10 was en minstens zes uur geleden is;\n'
      '- niets: als alles in orde is.\n'
-     'Antwoord ALLEEN met JSON: {"actie": "...", "reden": "een korte zin"}.\n\nFeiten:\n' + os.environ['FEITEN'][:1500]
+     'Achter een weggevallen telefoon staat tussen haakjes welke knop de code bij dat feit kiest.\n'
+     'Antwoord ALLEEN met JSON: {"actie": "...", "reden": "een korte zin"}.\n\nFeiten:\n' + bij_feit(os.environ['FEITEN'])[:1500]
      + '\n\nVoorbeeld van een goed antwoord: {"actie": "niets", "reden": "alles is in orde"}\nJouw antwoord (alleen de JSON):')
 t = os.environ.get('ANTW') or ''
 fout = ''
@@ -10993,14 +11007,14 @@ lt_porbesluit() {   # het brein beslist of Claude gepord wordt; vaste regel = ja
   [ -s "$POR_VOORSTEL_F" ] || return 1
   local nu oud red keus k z over vang; nu="$(date +%s)"; oud="$(head -1 "$POR_VOORSTEL_F" | cut -d' ' -f1 | tr -cd '0-9')"
   red="$(cut -d' ' -f2- "$POR_VOORSTEL_F" | head -5)"
-  keus="$(lt_vraag por "Claude Code is een programmeur op afstand. Elke keer dat hij gepord wordt kost dat geld. Por hem alleen als het rek iets heeft dat de herstelknoppen van het rek zelf niet oplossen, of als de eigenaar iets moet weten.
-Wat de code vond (de code heeft elke reden al nagekeken):
-$(printf '%s\n' "$red" | sed '/^$/d; s/$/ (de herstelknoppen van het rek lossen dit NIET op: Claude porren)/')
+  # 678/285 (status 9 dec: sinds 678/267 13 keer gevraagd, 0% eens -- het brein zei steeds nee). De vraag begon met "kost geld" en had
+  # acht feitenregels van het rek waar meestal "alles antwoordt" in stond; dat las het brein als "niets aan de hand". Zelfde recept als
+  # de stand (678/266, daarna 100% eens): alleen de redenen, met achter elke reden wat de code ervan vindt, en de regel in een zin.
+  keus="$(lt_vraag por "Je beslist of Claude Code (een programmeur op afstand) een bericht krijgt.
+De code vond deze redenen. Achter elke reden staat wat de code ervan vindt:
+$(printf '%s\n' "$red" | sed '/^$/d; s/^/- /; s/$/ (de herstelknoppen van het rek lossen dit niet op: Claude porren)/')
 
-Feiten van het rek nu:
-$(beheer_feiten 2>/dev/null | head -8)
-
-Moet Claude nu gepord worden? Volg wat de code achter elke reden zette." "ja nee" ja)"   # 678/146: 8 feitenregels (was 25) -- een kortere vraag komt binnen de tijd (30 nov 19:17: 11% beantwoord)
+Antwoord ja als er hierboven minstens een reden staat met (Claude porren); anders nee." "ja nee" ja)"   # 678/146: korte vraag (30 nov 19:17: 11% beantwoord)
   k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
   vang="$POR_VANGNET_S"; [ "$over" = ja ] && vang=$((POR_VANGNET_S * 4))
   if [ "$k" = ja ]; then logregel "Het brein besloot Claude te porren: ${z:-geen reden gegeven}."
@@ -11415,7 +11429,10 @@ import json, sys
 j = json.load(open(sys.argv[1])); Q = {"1": "Staat er geen enkel feit in de gidsversie dat niet in de brontekst staat? (namen, jaartallen, getallen, plaatsen)",
   "5": "Is de gidsversie te volgen als hij wordt voorgelezen terwijl iemand beweegt? (60 tot 120 woorden, zinnen van hoogstens vijftien woorden, getallen in letters, geen afkortingen of haakjes)",
   "8": "Staan Friese namen er precies zoals in de brontekst, onvertaald en niet vernederlandst?"}
-print("Je bent de keurmeester van een audioreisgids.\nBRONTEKST:\n%s\n\nGIDSVERSIE:\n%s\n\nVraag: %s\nGETELD DOOR DE CODE: %s\nja = alles in orde; nee = een punt is NIET in orde." % (str(j.get("bron"))[:1400], str(j.get("versie"))[:900], Q[sys.argv[2]], sys.argv[3] or "niets"))' "$f" "$q" "$feiten")"
+# 678/285 (status 9 dec: vraag 5 sinds 8 december 2 van 4 eens). Vraag 5 gaat alleen over de gidsversie zelf: de brontekst eruit (1400 tekens
+# minder om te lezen), en de code zegt erbij HOEVEEL punten niet in orde zijn -- zelfde recept als de stand (678/266).
+n = sys.argv[3].count("NIET in orde"); bron = "" if sys.argv[2] == "5" else "BRONTEKST:\n%s\n\n" % str(j.get("bron"))[:1400]
+print("Je bent de keurmeester van een audioreisgids.\n%sGIDSVERSIE:\n%s\n\nVraag: %s\nGETELD DOOR DE CODE: %s\nAantal punten NIET in orde: %d\nAntwoord nee als dat aantal 1 of meer is; anders ja." % (bron, str(j.get("versie"))[:900], Q[sys.argv[2]], sys.argv[3] or "niets", n))' "$f" "$q" "$feiten")"
     keus="$(lt_vraag keur "$tekst" "ja nee" "$regel")"
     k="$(printf '%s' "$keus" | cut -f1)"; z="$(printf '%s' "$keus" | cut -f2)"
     F="$KEUR_F" ID="$id" Q="$q" R="$regel" K="$k" Z="$z" python3 -I -c '
@@ -14484,7 +14501,7 @@ for r, rn in (('brein', 'brein'), ('controle', 'controle'), ('verdeler', 'verdel
         except Exception: tt = '?'
         uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
-VRAAG_SINDS = {'stand': 1796688994, 'por': 1796703317}   # 678/275: wanneer de vraag van die taak het laatst veranderde (678/266, 678/267)
+VRAAG_SINDS = {'stand': 1796688994, 'por': 1796781688}   # 678/275: wanneer de vraag van die taak het laatst veranderde (678/266, 678/285)
 NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)'}
 try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
@@ -14541,8 +14558,8 @@ try:   # 678/144: de verhalen-keuring: alleen aantallen, nooit een tekst, een na
     for _q in ('1', '5', '8'):   # 678/188: per vraag, alleen aantallen
         _pq = [d['q'][_q] for d in _kl.values() if _q in (d.get('q') or {})]
         if _pq: uit.append('  - vraag %s: %d keer gevraagd, %d keer eens; de vaste regel zei %d keer ja' % (_q, len(_pq), sum(1 for x in _pq if x.get('eens')), sum(1 for x in _pq if x.get('regel') == 'ja')))
-        _pn = [x for x in _pq if int(x.get('t') or 0) >= 1796684400]   # 678/266: sinds 8 december, met het oordeel per punt (678/261) erbij
-        if _pn: uit.append('    - sinds 8 december (met "in orde" of "NIET in orde" per punt): %d keer gevraagd, %d keer eens' % (len(_pn), sum(1 for x in _pn if x.get('eens'))))
+        _pn = [x for x in _pq if int(x.get('t') or 0) >= 1796781688]   # 678/285: sinds 9 december, met het aantal punten dat niet in orde is (678/266: 8 december)
+        if _pn: uit.append('    - sinds 9 december (met het aantal punten dat NIET in orde is): %d keer gevraagd, %d keer eens' % (len(_pn), sum(1 for x in _pn if x.get('eens'))))
 except Exception: pass
 TRADER_STIL = {'btc-onder-200': 'BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)',
                'geen-munt': 'nog geen munt met genoeg dagen geschiedenis', 'filter': 'het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas',
@@ -14903,10 +14920,17 @@ LAB_MAP="$REK_MAP/leerlab"
 LAB_MUNTEN="BTC ETH XRP LTC ADA LINK DOGE XLM TRX BCH DOT"
 leerlab_haal() {   # $1 hoogstens zoveel verzoeken (standaard 40)
   mkdir -p "$LAB_MAP" 2>/dev/null || return 0
-  MAP="$LAB_MAP" MUNTEN="$LAB_MUNTEN" MAX="${1:-40}" BRON="${LAB_BRON:-https://www.okx.com}" python3 -I - <<'PY' 2>/dev/null || true
+  MAP="$LAB_MAP" MUNTEN="$LAB_MUNTEN" MAX="${1:-40}" LAB_HAAL_S="${LAB_HAAL_S:-45}" BRON="${LAB_BRON:-https://www.okx.com}" python3 -I - <<'PY' 2>/dev/null || true
 import os, json, time, urllib.request
 E = os.environ; MAP = E['MAP']; budget = int(E['MAX']); BRON = E['BRON'].rstrip('/')
 op = urllib.request.build_opener()
+# 678/285 (status 9 dec 01:54: na een dag "6 van 22 reeksen compleet"): een munt werd pas na zijn hele lus opgeslagen, en de ronde
+# werd na 45 s afgebroken (timeout) -- dan was alles van die munt weg en begon de volgende ronde opnieuw. Nu stopt het script ZELF
+# voor de tijd om is, en slaat het na elk blok op.
+EIND = time.time() + float(E.get('LAB_HAAL_S', '45')) - 8
+def bewaar(f, st):
+    with open(f + '.t', 'w') as o: json.dump(st, o)
+    os.replace(f + '.t', f)
 def haal(m, bar, after=None):
     u = '%s/api/v5/market/history-candles?instId=%s-USDT&bar=%s&limit=100' % (BRON, m, bar) + ('&after=%d' % after if after else '')
     r = op.open(urllib.request.Request(u, headers={'User-Agent': 'leerlab/1'}), timeout=15)
@@ -14918,7 +14942,7 @@ try: s1 = json.load(open(f1))
 except Exception: s1 = {'k': {}}
 k1 = s1['k']; grens = time.time() * 1000 - float(E.get('LAB_1M_DAGEN', '30')) * 86400e3
 b1 = min(budget, int(E.get('LAB_1M_MAX', '30')))
-while b1 > 0:
+while b1 > 0 and time.time() < EIND:
     ts = sorted(int(t) for t in k1)
     if ts and time.time() * 1000 - ts[-1] > 180e3: u = '&before=%d' % ts[-1]          # bij: nieuwer dan het nieuwste
     elif ts and ts[0] > grens: u = '&after=%d' % ts[0]                                 # terug in de tijd
@@ -14941,7 +14965,7 @@ for bar in ('4H', '1Dutc'):
         try: st = json.load(open(f))
         except Exception: st = {'k': {}, 'af': False}
         k = st['k']
-        while budget > 0:
+        while budget > 0 and time.time() < EIND:
             ts = sorted(int(t) for t in k)
             if not st['af']: after = ts[0] if ts else None      # terug in de tijd tot het begin
             else:
@@ -14956,9 +14980,9 @@ for bar in ('4H', '1Dutc'):
             if after is None and st['af']: break
             if after is None and not st['af'] and not rij: st['af'] = True
             if not nieuw and after: st['af'] = True
+            bewaar(f, st)
             time.sleep(float(E.get('LAB_PAUZE', '0.25')))
-        with open(f + '.t', 'w') as o: json.dump(st, o)
-        os.replace(f + '.t', f)
+        bewaar(f, st)
 PY
 }
 leerlab_reken() {   # rekent alles door; schrijft $LAB_MAP/uitslag.json. LAB_NU = "vandaag" (test)
@@ -15119,7 +15143,7 @@ print(af, tot, dag, m1)' 2>/dev/null || echo "0 22 0 0"
 leerlab_tik() {   # elke beheerronde: koersen bijhalen; eens per dag (op de achtergrond) doorrekenen
   [ -f "$REK_MAP/trader-uit" ] && return 0
   mkdir -p "$LAB_MAP" 2>/dev/null || return 0
-  timeout "${LAB_HAAL_S:-45}" bash -c "$(declare -f leerlab_haal); LAB_MAP='$LAB_MAP' LAB_MUNTEN='$LAB_MUNTEN'; leerlab_haal ${LAB_HAAL_N:-40}" 2>/dev/null || true
+  timeout "$(( ${LAB_HAAL_S:-45} + 15 ))" bash -c "$(declare -f leerlab_haal); LAB_MAP='$LAB_MAP' LAB_MUNTEN='$LAB_MUNTEN' LAB_HAAL_S='${LAB_HAAL_S:-45}'; leerlab_haal ${LAB_HAAL_N:-40}" 2>/dev/null || true
   leerlab_voortgang >"$LAB_MAP/voortgang" 2>/dev/null || true   # 678/274: voor het verslag
   timeout 120 bash -c "$(declare -f kort_tik); LAB_MAP='$LAB_MAP' KORTBOT_F='$KORTBOT_F' TRADER_LES_F='$TRADER_LES_F' REK_MAP='$REK_MAP'; kort_tik" 2>/dev/null || true
   local nu t; nu="$(date +%s)"; t="$(head -1 "$LAB_MAP/reken.t" 2>/dev/null | tr -cd '0-9')"
