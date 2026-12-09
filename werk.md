@@ -1,9 +1,9 @@
 # Wat Claude nu doet
 
-Bijgewerkt 09-12-2026, 07:15 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 09-12-2026, 08:05 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 598 groen (9 dec, t/m 678/291). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 598 groen (9 dec, t/m 678/292). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Overdracht 9 december
 
@@ -14,8 +14,9 @@ Testreeks: 598 groen (9 dec, t/m 678/291). Dat staat op de ontwikkeltak en op de
 
 - **678/289 de wisselbot (papier):** een vierde papieren bot. Hij kijkt per vier uur naar de kaarsen, bepaalt of de markt omhoog, zijwaarts of omlaag gaat, kiest daar een strategie bij (omhoog: kopen na een terugval; zijwaarts: binnen de band; omlaag: in kas, want op de spotmarkt kun je niet op een daling inzetten), geeft het moment een score van 0 tot 100 en zet bij elke positie een stop. Een kans wacht op het oordeel van het brein; na twee uur beslist de vaste regel. Geen echt geld, geen sleutel.
 - **678/290 de candle-patronen:** 23 patronen onderzocht op vier jaar BTC-kaarsen, in twee helften apart. Vijf uitkomsten waren in beide helften hetzelfde, en twee daarvan zijn het omgekeerde van wat de boeken zeggen. Geen enkel patroon maakte de bot in beide helften beter, dus de score blijft zoals hij was; de patronen gaan als kennis mee naar het brein. Uitleg: `docs/trader/candle-patronen.md` op de ontwikkeltak.
-- **JARVIS 1.9.113** (met de wisselbot) wordt nu gebouwd. Na een geslaagde bouw wordt hij vrijgegeven en haalt ARTEMIS hem binnen tien minuten.
-- **678/291 Vrouwezand 3D:** punten 2 tot en met 6 van de 3D-lijst zijn af: kraampjes, rookhok, timmerman, fuiken, sluis, alle twaalf stations, bemanning aan dek, de handelsschepen en de wagens zijn nu modellen. Op de speelhal. Volgende: punt 7 (de bedrijven en de dorpskaart).
+- **08:02 -- JARVIS 1.9.113 vrijgegeven** (met de wisselbot). Gebouwd en klaargezet voor alle rektelefoons; ARTEMIS haalt hem binnen tien minuten. Daarna staat de wisselbot in de stand van de bots.
+- **678/291 Vrouwezand 3D:** punten 2 tot en met 6 van de 3D-lijst zijn af: kraampjes, rookhok, timmerman, fuiken, sluis, alle twaalf stations, bemanning aan dek, de handelsschepen en de wagens zijn nu modellen. Op de speelhal.
+- **678/292 Vrouwezand 3D, punt 7:** de bedrijven zijn gebouwtjes in hun eigen kleur, hun trekkers, combines en wagens zijn modellen (de brandweer met zwaailicht), het voetbalveld, de ijsbaan, de landingsbaan met een opstijgend vliegtuig en de akker liggen op de grond, en de koe, de sluisdeuren, het treintje en de wegwijzers zijn modellen. Op de speelhal. Volgende: punt 8 (alle omrekeningen tussen scherm en wereld op een plek).
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
