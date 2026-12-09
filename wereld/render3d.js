@@ -12,13 +12,15 @@
   // uur, wordt grijs in regen en storm en donker 's nachts; de mist komt dichterbij als het regent of stormt; het licht wordt zwakker.
   // In: nacht en storm (0..1), regen (ja/nee), gouden (0..1), d (de afstand van de camera). Uit: lucht [r, g, b] (0..1), mist [dichtbij,
   // ver] en licht (0..1). Geen klok en geen toeval: wat het weer IS, zegt het spel; dit zegt alleen hoe het eruitziet.
-  var LUCHT = [0xbc / 255, 0xd6 / 255, 0xe3 / 255], GOUD = [0xf3 / 255, 0xc6 / 255, 0x9a / 255], GRIJS = [0x5c / 255, 0x68 / 255, 0x78 / 255], NACHT = [0x0c / 255, 0x14 / 255, 0x24 / 255];
+  // 678/305: een heldere blauwe lucht (was grijsblauw)
+  var LUCHT = [0x8f / 255, 0xd3 / 255, 0xff / 255], GOUD = [0xf3 / 255, 0xc6 / 255, 0x9a / 255], GRIJS = [0x5c / 255, 0x68 / 255, 0x78 / 255], NACHT = [0x0c / 255, 0x14 / 255, 0x24 / 255];
   function meng(a, b, f) { f = Math.max(0, Math.min(1, f)); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
   function weerStand(nacht, storm, regen, gouden, d) {
     nacht = Math.max(0, Math.min(1, nacht || 0)); storm = Math.max(0, Math.min(1, storm || 0)); gouden = Math.max(0, Math.min(1, gouden || 0));
     var nat = Math.min(1, storm + (regen ? 0.35 : 0)), dik = Math.min(0.6, storm * 0.45 + (regen ? 0.2 : 0));
     var lucht = meng(meng(meng(LUCHT, GOUD, gouden * 0.5 * (1 - nat)), GRIJS, nat), NACHT, nacht * 1.1);
-    return { lucht: lucht, mist: [d * 0.95 * (1 - dik * 0.6), d * 2.1 * (1 - dik)], licht: Math.max(0, 1 - Math.min(0.85, nacht * 0.9) - storm * 0.3 - (regen ? 0.08 : 0)) };
+    // 678/305: minder waas op een mooie dag (was 0,95 en 2,1)
+    return { lucht: lucht, mist: [d * 1.25 * (1 - dik * 0.6), d * 2.6 * (1 - dik)], licht: Math.max(0, 1 - Math.min(0.85, nacht * 0.9) - storm * 0.3 - (regen ? 0.08 : 0)) };
   }
 
   function maak(o) {
@@ -33,13 +35,13 @@
       o.doek.addEventListener('webglcontextlost', function (e) { e.preventDefault(); info.kwijt = true; });
       var B = o.B, H = o.H, CH = o.CH, VW = 1, VH = 1;
       var stand = { naam: null, scherpte: 1.5, schaduw: 2048, zicht: 1 }, prNu = 1;   // 678/298: tot de pagina een stand zet (standen3d.js)
-      var scene = new THREE.Scene(), lucht = new THREE.Color(0xbcd6e3), nachtLucht = new THREE.Color(0x0c1424), luchtNu = new THREE.Color();
-      scene.background = luchtNu; scene.fog = new THREE.Fog(0xbcd6e3, 30, 80);
+      var scene = new THREE.Scene(), lucht = new THREE.Color(0x8fd3ff), nachtLucht = new THREE.Color(0x0c1424), luchtNu = new THREE.Color();
+      scene.background = luchtNu; scene.fog = new THREE.Fog(0x8fd3ff, 30, 80);
       var camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 600);
       // 678/279: zonlicht met schaduw voor de modellen. De grond zelf is een getekende textuur (zonder licht); de schaduw valt op een
       // doorzichtig vlak erboven dat met de camera meeloopt.
       r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-      var hemi = new THREE.HemisphereLight(0xdfefff, 0x6a7a4a, 1.6), zon = new THREE.DirectionalLight(0xfff1d6, 2.2);
+      var hemi = new THREE.HemisphereLight(0xeaf6ff, 0x9a8a5a, 1.75), zon = new THREE.DirectionalLight(0xffe9c4, 2.4);   // 678/305: warmer en zonniger
       zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048); zon.shadow.bias = -0.0008; zon.shadow.normalBias = 0.02;
       var sc = zon.shadow.camera; sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 80;
       scene.add(hemi, zon, zon.target);
@@ -90,14 +92,41 @@
 
       // de stukken grond: de 2D-tekening van een stuk van 8x8 tegels als textuur, een keer gemaakt
       var stukken = {}, aantal = 0;
+      // 678/305: DE FLEURIGE STIJL op de grond. De 2D-tekening wordt voller van kleur (alleen in 3D), en op het gras staan bloemetjes
+      // en bolle struikjes. Waar precies komt uit een vaste hash van de tegel (geen toeval), en alleen op tegels die groen zijn.
+      var BLOEM = ['#ff6f91', '#ffd23f', '#ffffff', '#b28dff', '#ff9a3c'], bloemGeo = new THREE.SphereGeometry(1, 8, 6), struikGeo = new THREE.SphereGeometry(1, 14, 10);
+      var bloemMat = new THREE.MeshLambertMaterial({ color: 0xffffff }), struikMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      function hash(x, y, n) { var h = (x * 374761393 + y * 668265263 + n * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+      function isGroen(x, y) { var k = o.grondKleur(x, y); return k && k[1] > k[0] + 12 && k[1] > k[2] + 12 && !o.isWater(x, y); }
+      function versiering(cx, cy) {
+        if (stand.naam === 'laag') return null;
+        var bl = [], st = [], x, y, i;
+        for (y = cy * CH; y < Math.min(H, cy * CH + CH); y++) for (x = cx * CH; x < Math.min(B, cx * CH + CH); x++) {
+          if (!isGroen(x, y)) continue;
+          var a = hash(x, y, 1);
+          if (a < 0.34) for (i = 0; i < 3; i++) bl.push({ x: x + 0.15 + hash(x, y, 2 + i) * 0.7, y: y + 0.15 + hash(x, y, 9 + i) * 0.7, k: BLOEM[Math.floor(hash(x, y, 20 + i) * BLOEM.length)] });
+          else if (a > 0.93) st.push({ x: x + 0.3 + hash(x, y, 30) * 0.4, y: y + 0.3 + hash(x, y, 31) * 0.4, r: 0.16 + hash(x, y, 32) * 0.1, k: hash(x, y, 33) > 0.5 ? '#6fcf4f' : '#58bb46' });
+        }
+        var gr = new THREE.Group(), mm = new THREE.Matrix4(), kl = new THREE.Color();
+        if (bl.length) { var ib = new THREE.InstancedMesh(bloemGeo, bloemMat, bl.length);
+          bl.forEach(function (b, n) { mm.makeScale(0.055, 0.055, 0.055); mm.setPosition(b.x, 0.06, b.y); ib.setMatrixAt(n, mm); ib.setColorAt(n, kl.set(b.k)); }); gr.add(ib); }
+        if (st.length) { var is = new THREE.InstancedMesh(struikGeo, struikMat, st.length); is.castShadow = true;
+          st.forEach(function (b, n) { mm.makeScale(b.r, b.r * 0.8, b.r); mm.setPosition(b.x, b.r * 0.6, b.y); is.setMatrixAt(n, mm); is.setColorAt(n, kl.set(b.k)); }); gr.add(is); }
+        scene.add(gr); return gr;
+      }
+      function fleurigDoek(c) {   // dezelfde tekening, voller van kleur
+        try { var f = document.createElement('canvas'); f.width = c.width; f.height = c.height; var g2 = f.getContext('2d'); g2.filter = 'saturate(1.35) brightness(1.06)'; g2.drawImage(c, 0, 0); return f; }
+        catch (e) { return c; }
+      }
       function stuk(cx, cy) {
         var c = o.maakChunk(cx, cy); if (!c) return null;
-        var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+        var t = new THREE.CanvasTexture(fleurigDoek(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
         var g = new THREE.PlaneGeometry(CH, CH); g.rotateX(-Math.PI / 2);
         var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t })); m.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2);
-        scene.add(m); aantal++; return { mesh: m, tex: t, gebruikt: 0 };
+        scene.add(m); aantal++; return { mesh: m, tex: t, gebruikt: 0, deco: versiering(cx, cy) };
       }
-      function weg(k) { var st = stukken[k]; scene.remove(st.mesh); st.mesh.geometry.dispose(); st.mesh.material.dispose(); st.tex.dispose(); delete stukken[k]; aantal--; }
+      function weg(k) { var st = stukken[k]; scene.remove(st.mesh); st.mesh.geometry.dispose(); st.mesh.material.dispose(); st.tex.dispose();
+        if (st.deco) { scene.remove(st.deco); st.deco.children.forEach(function (m) { m.dispose(); }); } delete stukken[k]; aantal--; }
 
       var v3 = new THREE.Vector3(), ray = new THREE.Raycaster(), vlakY = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), nd = new THREE.Vector2(), d = 20, beeld = 0;
       function naarScherm(x, y, h) {
@@ -145,7 +174,7 @@
           api.zet(cam, TS); beeld++;
           weer = weer || {};
           var ws = weerStand(nacht, storm, weer.regen, weer.gouden, d * stand.zicht), licht = ws.licht;   // 678/296
-          hemi.intensity = 1.6 * licht + 0.25; zon.intensity = 2.2 * Math.max(0, licht - 0.1);
+          hemi.intensity = 1.75 * licht + 0.25; zon.intensity = 2.4 * Math.max(0, licht - 0.1);
           zon.position.set(cam.x - 14, 26, cam.y + 10); zon.target.position.set(cam.x, 0, cam.y - 4); zon.target.updateMatrixWorld();
           schaduwVlak.position.set(cam.x, 0.02, cam.y - 6); schaduwVlak.material.opacity = 0.32 * Math.max(0, licht);
           luchtNu.setRGB(ws.lucht[0], ws.lucht[1], ws.lucht[2]); scene.fog.color.copy(luchtNu);

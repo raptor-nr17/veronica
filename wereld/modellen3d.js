@@ -7,9 +7,18 @@ export function maakModellen(THREE, scene) {
   var cache = {}, mats = {}, geos = {}, texs = {};
   var groep = new THREE.Group(); scene.add(groep);
 
+  // 678/305 (eigenaar: "het vrolijke ronde kleurrijke 3D-idlespel, in DEZE stijl"): DE FLEURIGE STIJL. Elke kleur gaat door fleur():
+  // voller (meer verzadiging) en een tikje lichter, zodat donkere bruinen en grijzen niet somber worden. Op EEN plek, zodat elk model
+  // vanzelf meedoet. Alleen voor het oog.
+  var FLEUR = { verzadig: 1.35, licht: 0.06 };
+  function fleur(kleur) {
+    var c = new THREE.Color(kleur), h = {}; c.getHSL(h);
+    c.setHSL(h.h, Math.min(1, h.s * FLEUR.verzadig + (h.s > 0.05 ? 0.06 : 0)), Math.min(0.92, h.l + FLEUR.licht * (1 - h.l)));
+    return c;
+  }
   function mat(kleur, opts) {
     var k = kleur + (opts ? JSON.stringify(opts) : '');
-    if (!mats[k]) { var m = new THREE.MeshLambertMaterial(Object.assign({ color: new THREE.Color(kleur) }, opts || {})); mats[k] = m; }
+    if (!mats[k]) { var m = new THREE.MeshLambertMaterial(Object.assign({ color: fleur(kleur) }, opts || {})); mats[k] = m; }
     return mats[k];
   }
   function tex(sleutel, w, h, teken) {
@@ -125,17 +134,18 @@ export function maakModellen(THREE, scene) {
     return g;
   }
   // ---- bomen: een stam met bollen loof, of een den met lagen ----
-  var stamGeo = new THREE.CylinderGeometry(0.06, 0.09, 0.5, 6), bolGeo = new THREE.IcosahedronGeometry(1, 0), kegGeo = new THREE.ConeGeometry(1, 1, 7);
+  // 678/305: rond in plaats van hoekig -- gladde bollen en zachte kegels, in vrolijk groen
+  var stamGeo = new THREE.CylinderGeometry(0.07, 0.1, 0.5, 10), bolGeo = new THREE.SphereGeometry(1, 18, 14), kegGeo = new THREE.ConeGeometry(1, 1, 16);
   function boomModel(b) {
     var g = new THREE.Group(), st = schaduw(new THREE.Mesh(stamGeo, mat('#6b4a2a'))); st.position.y = 0.25; g.add(st);
     var t = b.tint || 0;
     if (b.den) {
-      for (var l = 0; l < 3; l++) { var k = schaduw(new THREE.Mesh(kegGeo, mat(['#2e5c3c', '#356b44', '#3f7a4e'][l]))); var rr = b.r * (1.05 - l * 0.25); k.scale.set(rr, 0.6, rr); k.position.y = 0.55 + l * 0.38; g.add(k); }
+      for (var l = 0; l < 3; l++) { var k = schaduw(new THREE.Mesh(kegGeo, mat(['#3e9a52', '#4cae5e', '#62c46e'][l]))); var rr = b.r * (1.05 - l * 0.25); k.scale.set(rr, 0.6, rr); k.position.y = 0.55 + l * 0.38; g.add(k); }
     } else {
-      var kl = t > 0.5 ? '#4f8c38' : '#3f7a34', kl2 = t > 0.5 ? '#6aa448' : '#55903f';
-      var a = schaduw(new THREE.Mesh(bolGeo, mat(kl, { flatShading: true }))); a.scale.setScalar(b.r * 0.95); a.position.y = 0.55 + b.r * 0.6; g.add(a);
-      var c = schaduw(new THREE.Mesh(bolGeo, mat(kl2, { flatShading: true }))); c.scale.setScalar(b.r * 0.6); c.position.set(-b.r * 0.35, 0.7 + b.r * 0.9, b.r * 0.2); g.add(c);
-      var e = schaduw(new THREE.Mesh(bolGeo, mat(kl, { flatShading: true }))); e.scale.setScalar(b.r * 0.55); e.position.set(b.r * 0.45, 0.55 + b.r * 0.5, -b.r * 0.1); g.add(e);
+      var kl = t > 0.66 ? '#e88fb0' : t > 0.5 ? '#7cc94a' : '#5cb84a', kl2 = t > 0.66 ? '#f4b6cc' : t > 0.5 ? '#a6e060' : '#86d35c';   // af en toe een bloesemboom
+      var a = schaduw(new THREE.Mesh(bolGeo, mat(kl))); a.scale.setScalar(b.r * 0.95); a.position.y = 0.55 + b.r * 0.6; g.add(a);
+      var c = schaduw(new THREE.Mesh(bolGeo, mat(kl2))); c.scale.setScalar(b.r * 0.6); c.position.set(-b.r * 0.35, 0.7 + b.r * 0.9, b.r * 0.2); g.add(c);
+      var e = schaduw(new THREE.Mesh(bolGeo, mat(kl))); e.scale.setScalar(b.r * 0.55); e.position.set(b.r * 0.45, 0.55 + b.r * 0.5, -b.r * 0.1); g.add(e);
     }
     return g;
   }
@@ -557,7 +567,26 @@ export function maakModellen(THREE, scene) {
     var o = new THREE.Group(); o.add(g); return o;
   }
 
+  // 678/305: een LEGE WERKPLEK in 3D. In 2D een wit poppetje met stippellijn; in 3D zag dat eruit als een spookje. Nu een vrolijk
+  // rond bordje op een paaltje: een geel rondje met een plus erop (hier kan iemand bij). Dicht = grijs en zonder plus.
+  function plekTex(dicht) {
+    return tex('plek|' + (dicht ? 1 : 0), 64, 64, function (g, W, H) {
+      g.fillStyle = dicht ? '#c9c4ba' : '#ffd23f'; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 4; g.strokeStyle = dicht ? '#8f897e' : '#e0962a'; g.stroke();
+      g.fillStyle = dicht ? '#8f897e' : '#ffffff'; g.beginPath(); g.arc(32, 22, 8, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(32, 48, 13, Math.PI, 0); g.fill();
+      if (!dicht) { g.fillStyle = '#3aa655'; g.beginPath(); g.arc(48, 46, 11, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.fillRect(42, 44, 12, 4); g.fillRect(46, 40, 4, 12); }
+    });
+  }
+  function plekModel(d) {
+    var g = new THREE.Group();
+    var pad = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.05, 24), mat(d.dicht ? '#cfc9bd' : '#fff1b8'))); pad.position.y = 0.025; g.add(pad);
+    var paal = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.42, 8), mat('#8a5a2b'))); paal.position.y = 0.23; g.add(paal);
+    var bord = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 24), [mat('#f6e3a6'), new THREE.MeshLambertMaterial({ map: plekTex(d.dicht) }), mat('#f6e3a6')]);
+    bord.rotation.x = Math.PI / 2; bord.position.set(0, 0.6, 0.02); schaduw(bord); g.add(bord); g.userData.bord = bord;
+    return g;
+  }
   function maakVoor(d) {
+    if (d.soort === 'plek') return plekModel(d);
     if (d.soort === 'boom') return boomModel(d);
     if (d.soort === 'boot') return bootModel(d);
     if (d.soort === 'pop') return popModel(d);
