@@ -16462,10 +16462,13 @@ kanaal_tik() {
   base="$(head -1 "$REK_RELAY_F" 2>/dev/null | tr -d '\r\n ')"
   [ -n "$code" ] || return 0
   case "$base" in https://*.workers.dev|https://*.workers.dev/) : ;; *) return 0 ;; esac
-  curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' || return 0
+  # 678/303 (9 dec): een vraag over de bibliotheek (lijst, ja/nee, onderwerpen) heeft het brein NIET nodig. Zonder brein liet deze regel het
+  # hele kanaal zwijgen, en kreeg de eigenaar zijn twintig voorstellen niet te zien. Nu: zonder brein alleen die soorten (BREIN_OK in de Python).
+  local brein_ok=0
+  curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' && brein_ok=1
   mkdir "$REK_MAP/kanaal.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/kanaal.lock" -maxdepth 0 -mmin +10 2>/dev/null)" ] && rm -rf "$REK_MAP/kanaal.lock"; return 0; }
   rek_zorg_crypto >/dev/null 2>&1 || true
-  CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" CODE="$code" BASE="$base" GEZIEN="$KANAAL_GEZIEN_F" STAND="$BREIN_STAND_F" KENNIS="$KENNIS_LOKAAL/$BREIN_KENNIS_NAAM" AREK="$BIN_SELF/artemis-rek" LESLOG="$REK_MAP/console-brein-les.log" LESLOT="$REK_MAP/brein-les.lock" BSLOT="$REK_MAP/brein.lock" LESWACHT="$REK_MAP/les-wacht" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" "$(rek_py)" -I - <<'PY' 2>/dev/null || true
+  BREIN_OK="$brein_ok" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" CODE="$code" BASE="$base" GEZIEN="$KANAAL_GEZIEN_F" STAND="$BREIN_STAND_F" KENNIS="$KENNIS_LOKAAL/$BREIN_KENNIS_NAAM" AREK="$BIN_SELF/artemis-rek" LESLOG="$REK_MAP/console-brein-les.log" LESLOT="$REK_MAP/brein-les.lock" BSLOT="$REK_MAP/brein.lock" LESWACHT="$REK_MAP/les-wacht" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" "$(rek_py)" -I - <<'PY' 2>/dev/null || true
 import os, json, hashlib, time, re, urllib.request
 try:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -16494,6 +16497,8 @@ for regel in raw.splitlines():
     if d.get('v') == 1 and isinstance(d.get('vraag'), str) and re.fullmatch(r'v[0-9]{1,9}', str(d.get('id', ''))) and d['id'] not in gezien:
         vraag = d; break
 if not vraag:
+    raise SystemExit(0)
+if os.environ.get('BREIN_OK') != '1' and vraag.get('soort') not in ('bieb', 'onderwerp'):   # 678/303: zonder brein alleen de bibliotheek; de rest blijft wachten (niet afgevinkt)
     raise SystemExit(0)
 # 678 (15 nov): soort "les" = de vaste lesrij en meting (brein-les) op de achtergrond starten. Er wordt NIETS uit de vraag uitgevoerd: alleen
 # het eigen, vaste lesprogramma; brein-les zet de uitslag zelf met dit kanaal-id terug. Een keer per vraag.
