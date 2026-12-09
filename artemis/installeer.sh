@@ -11160,6 +11160,7 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   lt_moet leer 600 && trader_leer_tik && return 0
   lt_moet lab 3600 && leerlab_besluit && return 0
   lt_moet labgrid 3600 && leerlab_grid_besluit && return 0   # 678/288: het gridlab (lijnen/afstand van de papieren gridbot)
+  lt_moet labwissel 3600 && leerlab_wissel_besluit && return 0   # 678/299: het wissellab (drempel/stop van de papieren wisselbot)
   lt_moet kort 3600 && kort_besluit && return 0   # 678/272: eens per dag de aanpak van de leerbot op 2 minuten voor morgen   # 678/271: wisselt de papieren bot naar een instelling die bewezen beter is   # 678/270: nakijken (elke tien minuten) en hoogstens elke vier uur een voorspelling
   lt_moet keur 900 && keur_tik && return 0   # 678/144: een vraag over een verhaal van de audioreisgids, als er een wacht
   lt_moet bieb 1800 && bieb_tik && return 0   # 678/147: een onderwerp voor de bibliotheek, als er een wacht
@@ -14648,10 +14649,10 @@ for r, rn in (('brein', 'brein'), ('controle', 'controle'), ('verdeler', 'verdel
         uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
 VRAAG_SINDS = {'stand': 1796688994, 'por': 1796781688}   # 678/275: wanneer de vraag van die taak het laatst veranderde (678/266, 678/285)
-NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)', 'lab': 'het leerlab: wisselt de trading bot van instelling', 'labgrid': 'het gridlab: wisselt de gridbot van lijnen of afstand', 'wissel': 'de wisselbot: ja of nee tegen een kans'}
+NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)', 'lab': 'het leerlab: wisselt de trading bot van instelling', 'labgrid': 'het gridlab: wisselt de gridbot van lijnen of afstand', 'wissel': 'de wisselbot: ja of nee tegen een kans', 'labwissel': 'het wissellab: wisselt de wisselbot van drempel of stop'}
 try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
-    for tk in ('por', 'klus', 'stand', 'trader', 'range', 'keur', 'lab', 'labgrid', 'wissel'):   # 678/288: lab en labgrid erbij; 678/289 de wisselbot
+    for tk in ('por', 'klus', 'stand', 'trader', 'range', 'keur', 'lab', 'labgrid', 'wissel', 'labwissel'):   # 678/288: lab en labgrid erbij; 678/289 de wisselbot; 678/299 het wissellab
         v = lt.get(tk)
         if not v:
             _rw = ''
@@ -14787,6 +14788,14 @@ except Exception:   # nog geen uitslag: hoe ver is het ophalen van de uurkoersen
         g = json.load(open(os.path.join(REK, 'leerlab', 'BTC-1H-ohlc.json')))
         uit += ['', '## Gridlab (papier)', '- uurkoersen BTC ophalen: %s dagen%s; het lab rekent zodra ze tot hun begin terug zijn' % (('%.1f' % (len(g.get('k') or {}) / 24.0)).replace('.', ','), ', compleet' if g.get('af') else '')]
     except Exception: pass
+try:   # 678/299: het wissellab (alleen getallen en de vaste instellingsnamen drempel/stop)
+    u = json.load(open(os.path.join(REK, 'leerlab', 'uitslag-wissel.json')))
+    m = lambda x: ('%s%% per jaar, val %s%%' % (x['jaar'], x['val'])) if isinstance(x, dict) else '?'
+    nm = lambda x: x if re.fullmatch(r'(50|60|70)/[234]', str(x)) else '?'
+    if u.get('klaar'):
+        uit += ['', '## Wissellab (papier)', '- nu %s, kandidaat %s (drempel/stop x ATR); het laatste jaar %s tegen %s' % (nm(u.get('huidig')), nm(u.get('beste')), m(u.get('laatste_huidig')), m(u.get('laatste_beste'))),
+                '- op ongeziene data: kiezen %s, vast blijven %s' % (m(u.get('wf_kies')), m(u.get('wf_vast')))]
+except Exception: pass
 try:   # 678/272: de leerbot op 2 minuten
     k = json.load(open(os.path.join(REK, 'leerlab', 'kort.json')))
     if re.fullmatch(r'[a-z0-9,-]{2,30}', str(k.get('aanpak', ''))):
@@ -15340,6 +15349,7 @@ leerlab_tik() {   # elke beheerronde: koersen bijhalen; eens per dag (op de acht
   leerlab_voortgang >"$LAB_MAP/voortgang" 2>/dev/null || true   # 678/274: voor het verslag
   timeout 120 bash -c "$(declare -f kort_tik); LAB_MAP='$LAB_MAP' KORTBOT_F='$KORTBOT_F' TRADER_LES_F='$TRADER_LES_F' REK_MAP='$REK_MAP'; kort_tik" 2>/dev/null || true
   leerlab_grid_tik   # 678/288: het gridlab rekent op zijn eigen klok (zijn koersen zijn eerder binnen dan die van de elf munten)
+  leerlab_wissel_tik   # 678/299: het wissellab, op dezelfde uurkoersen en zijn eigen klok
   local nu t; nu="$(date +%s)"; t="$(head -1 "$LAB_MAP/reken.t" 2>/dev/null | tr -cd '0-9')"
   grep -q '"klaar": false' "$LAB_MAP/uitslag.json" 2>/dev/null && t=0   # 678/274: een uitslag zonder koersen telt niet als gerekend
   [ $((nu - ${t:-0})) -ge "${LAB_REKEN_S:-86400}" ] || return 0
@@ -15749,6 +15759,275 @@ h["instel"] = {"lijnen": int(l), "atrMult": float(a)}
 h.setdefault("wissels", []).append({"dag": int(os.environ["NU"]) // 86400, "van": oud, "naar": os.environ["NIEUW"]})
 json.dump(h, open(os.environ["H"] + ".t", "w")); os.replace(os.environ["H"] + ".t", os.environ["H"])'
   logregel "Gridlab: de gridbot speelt nu met $nieuw (lijnen/afstand x ATR); na 30 dagen kijkt het lab of blijven beter was."
+  return 0
+}
+# 678/299 (9 december, eigenaar: "ga door met de trading bot en de wisselbot (eerst alleen papier, rektelefoons, bestuurd door de lokale
+# A.I.)"). HET WISSELLAB: het leerlab van 678/271/288 voor de wisselbot. Op papier, alleen BTC, en alleen binnen de 9 instellingen die
+# JARVIS kent (KEUZES.wissel: drempel 50/60/70, stop 2/3/4 x ATR).
+#  1. de koersen: dezelfde BTC-uurkoersen met hoog en laag als het gridlab (BTC-1H-ohlc.json); het lab maakt er 4-uurskaarsen van;
+#  2. leerlab_wissel_reken: elke instelling kaars voor kaars door, met DEZELFDE regels als wisselStap in trader-kern.js (met { direct: true },
+#     zoals de backtest van check_trader_wissel; check_wissellab vergelijkt de kromme), met kosten; walk-forward (een jaar leren, een halfjaar
+#     erna toetsen); geen gelijkspel naar een andere instelling. De trend en de score hangen niet van de instelling af: die rekent het lab EEN
+#     keer per kaars (anders duurt het negen keer zo lang);
+#  3. leerlab_wissel_besluit (taak "labwissel"): dezelfde vaste regel als het trendlab en het gridlab -- wisselen alleen als kiezen op
+#     ongeziene data beter was, de val nooit voorbij 25%, de nieuwe het laatste jaar duidelijk beter, en de vorige wissel 30 dagen terug.
+#     Het brein telt pas na de overdracht en nooit tegen een "nee" van de regel in. De kansen zelf blijven van de taak "wissel" (ja/nee per kans).
+leerlab_wissel_reken() {   # -> uitslag (JSON) op stdout. LAB_NU = vandaag (test), LAB_KROMME_WISSEL = test
+  LAB_HUIDIG_F="$LAB_MAP/huidig-wissel.json" MAP="$LAB_MAP" NU="${LAB_NU:-$(date +%s)}" python3 -I - <<'PY'
+import os, json, math
+E = os.environ; MAP = E['MAP']; NU = int(E['NU'])
+MAKER, TAKER, SLIP = 0.0010, 0.0025, 0.0005   # KOSTEN in trader-kern.js
+RISICO = 0.02                                 # WISSEL_RISICO in trader-kern.js
+DREMPEL, STOP = (50, 60, 70), (2, 3, 4)
+VARIANTEN = [dict(drempel=d, stopAtr=s) for d in DREMPEL for s in STOP]
+naam = lambda x: '%d/%d' % (x['drempel'], x['stopAtr'])
+try: huidig = json.load(open(E['LAB_HUIDIG_F']))
+except Exception: huidig = {'instel': dict(drempel=60, stopAtr=3), 'wissels': []}
+try: k = json.load(open(os.path.join(MAP, 'BTC-1H-ohlc.json')))['k']
+except Exception: k = {}
+K4 = []   # [t, o, h, l, c]: 4-uurskaarsen uit de uren (zoals check_trader_wissel ze maakt)
+for t, v in sorted((int(t) // 1000, v) for t, v in k.items() if isinstance(v, list) and len(v) == 4):
+    b = t // 14400 * 14400
+    if not K4 or K4[-1][0] != b: K4.append([b, v[0], v[1], v[2], v[3]])
+    else: x = K4[-1]; x[2] = max(x[2], v[1]); x[3] = min(x[3], v[2]); x[4] = v[3]
+jsr = lambda x: math.floor(x + 0.5)                       # Math.round
+rond = lambda x, d: jsr(x * 10 ** d) / 10 ** d
+def gem(a):
+    s = 0
+    for x in a: s += x
+    return s / len(a)
+sma = lambda a, n: gem(a[-n:]) if len(a) >= n else None
+def atrpct(kk, n=14):
+    if len(kk) < n + 1: return None
+    s = 0
+    for j in range(len(kk) - n, len(kk)):
+        p = kk[j - 1][4]; s += max(kk[j][2] - kk[j][3], abs(kk[j][2] - p), abs(kk[j][3] - p)) / p
+    return s / n
+def adx(kk, n=14):
+    if len(kk) < 2 * n + 1: return None
+    tr, pdm, ndm = [], [], []
+    for j in range(len(kk) - 2 * n, len(kk)):
+        a, b = kk[j], kk[j - 1]
+        tr.append(max(a[2] - a[3], abs(a[2] - b[4]), abs(a[3] - b[4])))
+        up, dn = a[2] - b[2], b[3] - a[3]
+        pdm.append(up if up > dn and up > 0 else 0); ndm.append(dn if dn > up and dn > 0 else 0)
+    dx = []
+    for s in range(n, 2 * n + 1):
+        t = 0
+        for x in tr[s - n:s]: t += x
+        if t <= 0: continue
+        pp = 0
+        for x in pdm[s - n:s]: pp += x
+        qq = 0
+        for x in ndm[s - n:s]: qq += x
+        p, q = 100 * pp / t, 100 * qq / t
+        dx.append(100 * abs(p - q) / (p + q) if p + q > 0 else 0)
+    return gem(dx) if dx else None
+def ema(a, n):
+    f = 2 / (n + 1); e = None
+    for x in a: e = x if e is None else e + f * (x - e)
+    return e
+def rsi(sl, n=14):
+    if len(sl) < n + 1: return None
+    w = v = 0
+    for i in range(len(sl) - n, len(sl)):
+        d = sl[i] - sl[i - 1]
+        if d > 0: w += d
+        else: v -= d
+    return 50 if w + v == 0 else 100 * w / (w + v)
+def regime(kk):   # wisselRegime
+    if len(kk) < 220: return {'regime': 'onduidelijk', 'atr': None}
+    sl = [x[4] for x in kk]; c = sl[-1]
+    s50, s200, s50oud = sma(sl, 50), sma(sl, 200), gem(sl[-60:-10])
+    hel = s50 / s50oud - 1; x = adx(kk); a = atrpct(kk)
+    R = {'adx': None if x is None else rond(x, 1), 'atr': a, 's50': s50, 'c': c, 'sl': sl}
+    if x is None or not (a is not None and a > 0): R['regime'] = 'onduidelijk'
+    elif x >= 20 and c > s200 and s50 > s200 and hel > 0: R['regime'] = 'omhoog'
+    elif x >= 20 and c < s200 and s50 < s200 and hel < 0: R['regime'] = 'omlaag'
+    elif x < 20 and abs(hel) < 0.02: R['regime'] = 'zijwaarts'
+    else: R['regime'] = 'onduidelijk'
+    return R
+def setup(kk, R, stopAtr):   # wisselSetup (de patronen tellen niet mee: PATROON_SCORE is leeg)
+    st = {'omhoog': 'terugval', 'zijwaarts': 'band', 'omlaag': 'kas', 'onduidelijk': 'wachten'}[R['regime']]
+    if st in ('kas', 'wachten') or not (R['atr'] is not None and R['atr'] > 0): return {'strategie': st, 'score': 0}
+    sl = R['sl']; c = R['c']; l = kk[-1]; vorig = sl[-2]; atr = R['atr'] * c; kost = 2 * (TAKER + SLIP)
+    if st == 'terugval':
+        diep = (ema(sl[-80:], 20) - l[3]) / atr; stop = c - stopAtr * atr; s = 0
+        s += max(0, min(30, (R['adx'] - 20) * 1.5))
+        s += 30 if -0.25 <= diep <= 1.5 else (15 if 1.5 < diep <= 2.5 else 0)
+        s += 20 if (c > l[1] and c > vorig) else (10 if c > l[1] else 0)
+        s += 20 if c > R['s50'] else 0
+        return {'strategie': st, 'score': jsr(max(0, min(100, s))), 'stop': stop, 'doel': None, 'meeloop': stopAtr + 2}
+    w = sl[-20:]; m = gem(w); sd = math.sqrt(gem([(x - m) * (x - m) for x in w])); onder = m - 2 * sd
+    r = rsi(sl); stop = c - stopAtr * atr; doel = m
+    winst = doel / c - 1; risico = c / stop - 1; rr = (winst - kost) / risico if risico > 0 else 0
+    s = 0
+    s += 35 if c < onder else (15 if c < onder + 0.25 * sd else 0)
+    s += 25 if (r is not None and r < 30) else (10 if (r is not None and r < 40) else 0)
+    s += 25 if rr >= 1 else (10 if rr >= 0.5 else 0)
+    s += 15 if c > l[1] else 0
+    if not (c < onder and r is not None and r < 30 and rr >= 1): s = min(s, 40)
+    return {'strategie': st, 'score': jsr(max(0, min(100, s))), 'stop': stop, 'doel': doel, 'meeloop': None}
+# de trend en de score per kaars hangen niet van de instelling af: EEN keer rekenen (per stop-afstand)
+PER = []
+for i in range(len(K4)):
+    kk = K4[max(0, i - 300):i + 1]; R = regime(kk)
+    PER.append((R, {s: setup(kk, R, s) for s in STOP}))
+def speel(x):   # wisselStap met { direct: true } -> [(t, waarde)]
+    geld, pos, uit = 1000.0, None, []
+    for i, (t, o, h, l, c) in enumerate(K4):
+        R, S3 = PER[i]
+        if pos:
+            prijs = None
+            if not (pos['t'] > t):
+                if l <= pos['stop']: prijs = min(o, pos['stop']); red = 'stop'
+                elif pos['doel'] and h >= pos['doel']: prijs = max(o, pos['doel']); red = 'doel'
+                elif pos['s'] == 'terugval' and R['regime'] == 'omlaag': prijs = c; red = 'trend'
+                elif pos['s'] == 'band' and R['regime'] in ('omlaag', 'omhoog'): prijs = c; red = 'trend'
+            if prijs is not None:
+                geld += pos['q'] * prijs * (1 - (MAKER if red == 'doel' else TAKER + SLIP)); pos = None
+            elif pos['meeloop'] and R['atr'] is not None and R['atr'] > 0:
+                pos['hoog'] = max(pos['hoog'], c); nieuw = pos['hoog'] - pos['meeloop'] * R['atr'] * c
+                if nieuw > pos['stop']: pos['stop'] = nieuw
+        else:
+            S = S3[x['stopAtr']]
+            if S['strategie'] not in ('kas', 'wachten') and S['score'] >= x['drempel'] and c > S['stop'] and not (S['doel'] and c >= S['doel']):
+                rs = c / S['stop'] - 1 + TAKER + SLIP; inzet = min(geld, geld * RISICO / max(rs, 0.005))
+                if inzet > 1:
+                    q = inzet * (1 - TAKER - SLIP) / c; geld -= inzet
+                    pos = {'s': S['strategie'], 'stop': S['stop'], 'doel': S['doel'], 'meeloop': S['meeloop'], 'hoog': c, 'q': q, 't': t}
+        uit.append((t, geld + (pos['q'] * c if pos else 0)))
+    return uit
+def perdag(kromme):
+    dd = {}
+    for t, w in kromme: dd[t // 86400] = w
+    return dd
+def maat(dg, a, b):
+    ks = [d for d in range(a, b + 1) if d in dg]
+    if len(ks) < 30: return None
+    w = [dg[d] for d in ks]; top, val = w[0], 0.0
+    for v in w: top = max(top, v); val = min(val, v / top - 1)
+    return {'jaar': round(((w[-1] / w[0]) ** (365 / max(1, ks[-1] - ks[0])) - 1) * 100, 1), 'val': round(val * 100, 1)}
+def score(m): return None if (m is None or m['val'] <= -30) else m['jaar'] / max(abs(m['val']), 5)
+if E.get('LAB_KROMME_WISSEL'):
+    print(json.dumps(speel([v for v in VARIANTEN if naam(v) == E['LAB_KROMME_WISSEL']][0]))); raise SystemExit
+if not K4: print(json.dumps({'t': NU, 'klaar': False, 'reden': 'nog geen koersen'})); raise SystemExit
+krommen = {naam(x): perdag(speel(x)) for x in VARIANTEN}
+WARM = 40   # de eerste 220 kaarsen van vier uur (37 dagen) kent de wisselbot nog geen trend: niet meetellen
+alle = sorted(krommen[naam(VARIANTEN[0])]); dagen = alle[WARM:]
+if len(dagen) < 600: print(json.dumps({'t': NU, 'klaar': False, 'reden': 'nog te weinig geschiedenis', 'dagen': len(dagen)})); raise SystemExit
+d0, d1 = dagen[0], dagen[-1]; vandaag = NU // 86400
+hn = naam(huidig['instel']) if naam(huidig['instel']) in krommen else '60/3'
+straf, lessen = {}, []
+for w in huidig.get('wissels', []):
+    a = w['dag']; nk, ok = w['naar'], w['van']
+    if 'na' not in w and vandaag - a >= 30 and nk in krommen and ok in krommen:
+        mn, mo = maat(krommen[nk], a, a + 30), maat(krommen[ok], a, a + 30)
+        if mn and mo: w['na'] = round(mn['jaar'] - mo['jaar'], 1)
+    if w.get('na') is not None and w['na'] < -2:
+        if vandaag - a < 120: straf[nk] = a + 120
+        if not w.get('les'): w['les'] = 'Wisselbot: wissel van %s naar %s pakte slechter uit dan blijven zitten (%+.1f punt per jaar); %s krijgt straf.' % (ok, nk, w['na'], nk); lessen.append(w['les'])
+def beste_van(a, b, kandidaten):   # gelijkspel = de huidige
+    sc = {n: (score(maat(krommen[n], a, b)) if score(maat(krommen[n], a, b)) is not None else -1e9) for n in kandidaten}
+    top = max(sc.values()); return hn if sc.get(hn) == top else [n for n in kandidaten if sc[n] == top][0]
+TR, TE = 365, 182; ketting, vast, keuzes = [], [], []
+s = d0 + TR
+while s + TE - 1 <= d1:
+    best = beste_van(s - TR, s - 1, list(krommen)); keuzes.append(best)
+    for n, lijst in ((best, ketting), (hn, vast)):
+        kk = krommen[n]; vorig = kk.get(s - 1)
+        for d in range(s, s + TE):
+            if d in kk and vorig: lijst.append(kk[d] / vorig)
+    s += TE
+def blokken(lijst):
+    w0, w, top, val = 1.0, 1.0, 1.0, 0.0
+    for i, r in enumerate(lijst):
+        if i and i % TE == 0: w0 = w
+        w = w0 * r; top = max(top, w); val = min(val, w / top - 1)
+    return {'jaar': round((w ** (365 / max(1, len(lijst))) - 1) * 100 if lijst else 0, 1), 'val': round(val * 100, 1), 'dagen': len(lijst)}
+laatste = {n: maat(krommen[n], d1 - TR + 1, d1) for n in krommen}
+geldig = [n for n in krommen if score(laatste[n]) is not None and laatste[n]['val'] > -25 and straf.get(n, 0) <= vandaag]
+beste = beste_van(d1 - TR + 1, d1, geldig) if geldig else hn
+rang = sorted(geldig, key=lambda n: -score(laatste[n]))
+uit = {'t': NU, 'klaar': True, 'van': d0 * 86400, 'tot': d1 * 86400, 'getest': len(krommen), 'huidig': hn, 'beste': beste,
+       'laatste_huidig': laatste.get(hn), 'laatste_beste': laatste.get(beste), 'wf_kies': blokken(ketting), 'wf_vast': blokken(vast),
+       'wf_keuzes': keuzes[-6:], 'straf': sorted(straf), 'lessen': lessen, 'top': [{'n': n, **laatste[n]} for n in rang[:5]], 'wissels': huidig.get('wissels', [])[-10:]}
+huidig['wissels'] = huidig.get('wissels', [])
+with open(E['LAB_HUIDIG_F'] + '.t', 'w') as o: json.dump(huidig, o)
+os.replace(E['LAB_HUIDIG_F'] + '.t', E['LAB_HUIDIG_F'])
+print(json.dumps(uit))
+PY
+}
+leerlab_wissel_tik() {   # eens per dag (op de achtergrond) doorrekenen, zodra de uurkoersen tot hun begin terug zijn
+  grep -qE '"af": ?true' "$LAB_MAP/BTC-1H-ohlc.json" 2>/dev/null || return 0
+  local nu t; nu="$(date +%s)"; t="$(head -1 "$LAB_MAP/reken-wissel.t" 2>/dev/null | tr -cd '0-9')"
+  grep -q '"klaar": false' "$LAB_MAP/uitslag-wissel.json" 2>/dev/null && [ $((nu - ${t:-0})) -ge 3600 ] && t=0
+  [ $((nu - ${t:-0})) -ge "${LAB_REKEN_S:-86400}" ] || return 0
+  [ -d "$LAB_MAP/reken-wissel.lock" ] && return 0
+  printf '%s\n' "$nu" >"$LAB_MAP/reken-wissel.t"
+  ( mkdir "$LAB_MAP/reken-wissel.lock" 2>/dev/null || exit 0
+    timeout 1800 bash -c "$(declare -f leerlab_wissel_reken); LAB_MAP='$LAB_MAP'; leerlab_wissel_reken" >"$LAB_MAP/uitslag-wissel.json.t" 2>/dev/null \
+      && [ -s "$LAB_MAP/uitslag-wissel.json.t" ] && mv -f "$LAB_MAP/uitslag-wissel.json.t" "$LAB_MAP/uitslag-wissel.json"
+    rm -rf "${LAB_MAP:?}/reken-wissel.lock" ) </dev/null >/dev/null 2>&1 &
+  return 0
+}
+leerlab_wissel_regel() {   # de vaste regel voor het wissellab: "ja" of "nee<TAB>reden" uit uitslag-wissel.json
+  U="$LAB_MAP/uitslag-wissel.json" H="$LAB_MAP/huidig-wissel.json" NU="${LAB_NU:-$(date +%s)}" python3 -I -c '
+import os, json
+try: u = json.load(open(os.environ["U"]))
+except Exception: print("nee\tnog geen uitslag"); raise SystemExit
+try: h = json.load(open(os.environ["H"]))
+except Exception: h = {}
+nu = int(os.environ["NU"]) // 86400; w = h.get("wissels") or []
+if not u.get("klaar"): print("nee\t" + u.get("reden", "niet klaar")); raise SystemExit
+if u["beste"] == u["huidig"]: print("nee\tde huidige instelling is al de beste"); raise SystemExit
+if w and nu - w[-1]["dag"] < 30: print("nee\tde vorige wissel is nog geen 30 dagen oud"); raise SystemExit
+k, v = u["wf_kies"], u["wf_vast"]
+if not (k["jaar"] >= v["jaar"] + 2 and k["val"] >= -25): print("nee\tkiezen won niet van vast blijven op data die het niet had gezien"); raise SystemExit
+lb, lh = u.get("laatste_beste"), u.get("laatste_huidig")
+sc = lambda m: m["jaar"] / max(abs(m["val"]), 5)
+if not lb or (lh and sc(lb) < sc(lh) + 0.1 * abs(sc(lh))): print("nee\tde nieuwe is het laatste jaar niet duidelijk beter"); raise SystemExit
+print("ja\tbeter op ongeziene data en het laatste jaar")' 2>/dev/null || printf 'nee\tfout bij het lezen\n'
+}
+leerlab_wissel_besluit() {   # 0 = het brein kreeg een vraag; zet de papieren wisselbot op een andere drempel/stop als het besluit ja is
+  [ -s "$LAB_MAP/uitslag-wissel.json" ] || return 1
+  local r regel reden f keus k plek
+  r="$(leerlab_wissel_regel)"; regel="${r%%	*}"; reden="${r#*	}"
+  f="$(U="$LAB_MAP/uitslag-wissel.json" python3 -I -c '
+import os, json; u = json.load(open(os.environ["U"]))
+if not u.get("klaar") or u["beste"] == u["huidig"]: raise SystemExit
+m = lambda x: "%s%% per jaar, grootste val %s%%" % (x["jaar"], x["val"]) if x else "onbekend"
+print("- nu: %s, het laatste jaar %s" % (u["huidig"], m(u.get("laatste_huidig"))))
+print("- kandidaat: %s, het laatste jaar %s" % (u["beste"], m(u.get("laatste_beste"))))
+print("- telkens de beste kiezen, getoetst op het halfjaar ERNA: %s; vast blijven: %s" % (m(u["wf_kies"]), m(u["wf_vast"])))' 2>/dev/null)"
+  [ -n "$f" ] || return 1
+  keus="$(lt_vraag labwissel "De wisselbot (papier, nepgeld, alleen BTC) kan wisselen van instelling (drempel voor de score / stop als aantal keer de ATR).
+Feiten (de code rekende ze uit, met kosten):
+$f
+$TRADER_KENNIS$(trader_lessen_tekst)
+Wissel alleen als de kandidaat beter was op data die hij niet had gezien, en de grootste val niet voorbij 25% gaat. Twijfel = nee." "ja nee" "$regel")"
+  k="${keus%%	*}"
+  logregel "Wissellab: $( [ "$k" = ja ] && echo wisselen || echo blijven ) (brein: $k, vaste regel: $regel -- $reden)."
+  local over; over="$(printf '%s' "$keus" | cut -f3)"
+  if [ "$over" = ja ]; then [ "$k" = ja ] && [ "$regel" = ja ] || return 0; else [ "$regel" = ja ] || return 0; fi
+  plek="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"; [ -n "$plek" ] || return 0
+  local nieuw dr st ok=1; nieuw="$(U="$LAB_MAP/uitslag-wissel.json" python3 -I -c 'import os, json; print(json.load(open(os.environ["U"]))["beste"])')"
+  IFS=/ read -r dr st <<<"$nieuw"
+  case "$dr/$st" in 50/2|50/3|50/4|60/2|60/3|60/4|70/2|70/3|70/4) ;; *) return 0 ;; esac
+  for o in "\"veld\":\"drempel\",\"waarde\":$dr" "\"veld\":\"stopAtr\",\"waarde\":$st"; do
+    trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"wissel\",\"soort\":\"bijstel\",$o},\"van\":\"veronica\"}" || ok=0
+  done
+  [ "$ok" = 1 ] || { logregel "Wissellab: de wissel naar $nieuw kwam niet aan; volgende ronde opnieuw."; return 0; }
+  H="$LAB_MAP/huidig-wissel.json" NIEUW="$nieuw" NU="${LAB_NU:-$(date +%s)}" python3 -I -c '
+import os, json
+try: h = json.load(open(os.environ["H"]))
+except Exception: h = {"instel": {"drempel": 60, "stopAtr": 3}, "wissels": []}
+oud = "%d/%d" % (h["instel"]["drempel"], h["instel"]["stopAtr"])
+d, s = os.environ["NIEUW"].split("/")
+h["instel"] = {"drempel": int(d), "stopAtr": int(s)}
+h.setdefault("wissels", []).append({"dag": int(os.environ["NU"]) // 86400, "van": oud, "naar": os.environ["NIEUW"]})
+json.dump(h, open(os.environ["H"] + ".t", "w")); os.replace(os.environ["H"] + ".t", os.environ["H"])'
+  logregel "Wissellab: de wisselbot speelt nu met $nieuw (drempel/stop x ATR); na 30 dagen kijkt het lab of blijven beter was."
   return 0
 }
 # 678/270: BOTS.JSON -- wat de eigenaar op de botspagina ziet (bots.html op de site). Alleen GETALLEN en codes uit een vaste lijst: de
