@@ -1401,6 +1401,7 @@
       g.beginPath(); g.moveTo(x, ky - 0.3); g.lineTo(x + 0.24, ky); g.lineTo(x + 0.09, ky); g.lineTo(x + 0.09, ky + 0.24); g.lineTo(x - 0.09, ky + 0.24); g.lineTo(x - 0.09, ky); g.lineTo(x - 0.24, ky); g.closePath(); g.fill(); g.stroke();
       }
     }
+    else if (vakHaak && g === ctx && (!wp.bezet || ((wp.soort === 'keten' || wp.soort === 'bedrijf') && wp.dicht))) vakHaak({ id: 'pl' + wp.id, soort: 'plek', dicht: !!wp.dicht, x: x, y: y + 0.05, sleutel: 'plek' + (wp.dicht ? 1 : 0) });   // 678/305: geen spookje in 3D
     else if (wp.soort === 'keten' && wp.dicht) silhouet(g, x, y + 0.12, 1, 'rgba(255,255,255,.28)');
     else if (wp.soort === 'bedrijf' && wp.bezet) tekenBedrijfRol(g, wp, t);   // 678/253
     else if (wp.soort === 'bedrijf' && wp.dicht) silhouet(g, x, y + 0.12, 1, 'rgba(255,255,255,.28)');
@@ -2201,14 +2202,14 @@
     var licht = Math.cos((f - 0.15) * Math.PI * 2);   // 1 = middag, -1 = middernacht
     return Math.max(0, Math.min(1, (0.15 - licht) / 0.9)) * 0.85;
   }
-  // ---- 678/276: VROUWEZAND IN 3D (stap 5 van docs/vrouwezand-3d-todo.md). Aan met ?3d=1 of de knop in het menu (onthouden in
-  // wereld_3d); 2D blijft de standaard. render3d.js tekent grond, water en mist echt in 3D op #spel3d; dit doek (#spel) wordt doorzichtig
+  // ---- 678/276: VROUWEZAND IN 3D (stap 5 van docs/vrouwezand-3d-todo.md). 678/305: 3D is de STANDAARD; 2D alleen als de speler
+  // het koos (?3d=0, of 2D in het menu: onthouden in wereld_3d en wereld_stand3d). render3d.js tekent grond, water en mist echt in 3D op #spel3d; dit doek (#spel) wordt doorzichtig
   // en tekent daarboven alles wat rechtop staat als BORDJE, met precies dezelfde tekencode als in 2D. Lukt WebGL niet, dan blijft het 2D.
   var D3 = null, D3_FOUT = null, D3_WIL = (function () {
     try { var q = new URLSearchParams(location.search).get('3d'); if (q === '1') return true; if (q === '0') return false;
       var ks = localStorage.getItem('wereld_stand3d'); if (ks) return ks !== '2d';   // 678/298: de keuze met vier plaatjes
-      return localStorage.getItem('wereld_3d') === '1'; }
-    catch (e) { return false; }
+      return localStorage.getItem('wereld_3d') !== '0'; }
+    catch (e) { return true; }
   })(), d3Gezien = -1;
   // 678/298 (punt 13): DE STANDEN. Wat de speler koos (localStorage wereld_stand3d) is het plafond; anders zegt de chiptabel waar we
   // beginnen. Tijdens het spelen meet de regelaar hoe lang elk beeld duurt: snel omlaag als het hapert, langzaam omhoog, nooit naar 2D.
