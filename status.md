@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 09-12-2026 01:36 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 09-12-2026 01:45 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
+- brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - verdeler: ja
 - bibliothecaris: ja
@@ -34,10 +34,10 @@ Gemaakt 09-12-2026 01:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 08-12 18:24 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.6 tok/s (1495 tokens) | schrijven 4.67 tok/s (middelste van 3, spreiding 0.01) | eerste woord 85.0 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.87; klok grote kern 
 - 09-12 00:30 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
-- opwarmen: 09-12 01:24 | 1 tokens gelezen in 0.2 s
+- 09-12 01:36 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.3 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.05) | eerste woord 81.9 s, met cache 0.2 s | nieuwe vraag 85.1 s (1491 tokens gelezen) | belasting 15.20; klok grote ke
 - opwarmen: 09-12 01:30 | 1 tokens gelezen in 0.2 s
+- opwarmen: 09-12 01:39 | 395 tokens gelezen in 15.6 s (bewaard in 0.3 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 09-12-2026 01:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 23:58:08 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 00:47:18 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 00:49:32 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 01:01:07 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 01:13:32 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 01:25:48 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- 01:38:00 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 08-12 23:51, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -72,16 +72,16 @@ Gemaakt 09-12-2026 01:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - sinds de vraag aangepast werd (08-12 01:16): 4 keer, 100% beantwoord, 100% eens
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 100% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
 - de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 54.8, een range vraagt onder 20)
-- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 100% beantwoord, 75% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 100% beantwoord, 70% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (20 wachten op een mens, 0 goedgekeurd), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 3 wachten, 14 nagekeken (41 vragen, 26 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+- verhalen keuren: 3 wachten, 14 nagekeken (42 vragen, 26 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - vraag 1: 14 keer gevraagd, 10 keer eens; de vaste regel zei 14 keer ja
     - sinds 8 december (met "in orde" of "NIET in orde" per punt): 3 keer gevraagd, 3 keer eens
   - vraag 5: 14 keer gevraagd, 7 keer eens; de vaste regel zei 1 keer ja
     - sinds 8 december (met "in orde" of "NIET in orde" per punt): 4 keer gevraagd, 2 keer eens
-  - vraag 8: 13 keer gevraagd, 9 keer eens; de vaste regel zei 13 keer ja
-    - sinds 8 december (met "in orde" of "NIET in orde" per punt): 3 keer gevraagd, 3 keer eens
+  - vraag 8: 14 keer gevraagd, 9 keer eens; de vaste regel zei 14 keer ja
+    - sinds 8 december (met "in orde" of "NIET in orde" per punt): 4 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
 - stand gemeten: 09-12 01:36
@@ -97,7 +97,7 @@ Gemaakt 09-12-2026 01:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos l4 -- De taak meten of het brein het kan aanhouden moet als eerste worden uitgevoerd om te controleren of het brein in staat is om taken te verwerken, wat vereist is
 
 ## Leerlab (papier)
-- koersen ophalen: 5 van 22 reeksen compleet (11 munten, dag en 4 uur); BTC: 0 dagen op dagkaarsen, 29,9 dagen op 1 minuut; het lab rekent zodra alles binnen is
+- koersen ophalen: 6 van 22 reeksen compleet (11 munten, dag en 4 uur); BTC: 0 dagen op dagkaarsen, 29,9 dagen op 1 minuut; het lab rekent zodra alles binnen is
 
 ## Leerbot 2 minuten (papier)
 - 1000.0 nepgeld, vandaag: kas (vaste regel: kas), 1 dagen gespeeld
@@ -107,7 +107,7 @@ Gemaakt 09-12-2026 01:36 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 09-12 01:34
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 09-12 01:43
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 09-12 00:12:13 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 09-12 00:12:17 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -120,5 +120,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 01:34:42 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 01:38:29 Keuren: verhaal w014 vraag 8 -- vaste regel ja, het brein zei nee.
