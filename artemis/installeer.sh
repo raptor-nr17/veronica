@@ -11283,7 +11283,7 @@ trader_lees() {   # de nieuwste trader-stand uit de hartslagen -> $TRADER_F (all
 # Geschreven uit trader-kern.js (patroonTabel()); check_trader_patronen.js eist dat deze regel daar letterlijk gelijk aan is.
 WISSEL_PATRONEN_JSON='{"namen":{"hamer":"hamer","omgekeerde_hamer":"omgekeerde hamer","hangman":"hangende man","vallende_ster":"vallende ster","doji":"doji","libel_doji":"libel-doji","grafsteen_doji":"grafsteen-doji","marubozu_groen":"groene marubozu","marubozu_rood":"rode marubozu","opslokken_op":"bullish engulfing","opslokken_neer":"bearish engulfing","harami_op":"bullish harami","harami_neer":"bearish harami","doorsteek":"piercing line","donkere_wolk":"dark cloud cover","pincet_bodem":"tweezer bottom","pincet_top":"tweezer top","morgenster":"morning star","avondster":"evening star","drie_soldaten":"three white soldiers","drie_kraaien":"three black crows","binnen_op":"three inside up","binnen_neer":"three inside down"},"kennis":{"omhoog|hamer":"hamer: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|omgekeerde_hamer":"omgekeerde hamer: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|hangman":"hangende man: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|vallende_ster":"vallende ster: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|doji":"doji: op BTC in deze trend daarna slechter dan gewoon (-0,49% en -0,5% na 24 uur, gemeten 2019-2022 en 2023-2026)","omhoog|libel_doji":"libel-doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|grafsteen_doji":"grafsteen-doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|marubozu_groen":"groene marubozu: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|marubozu_rood":"rode marubozu: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|opslokken_op":"bullish engulfing: op BTC in deze trend daarna slechter dan gewoon (-0,36% en -0,35% na 12 uur, gemeten 2019-2022 en 2023-2026)","omhoog|opslokken_neer":"bearish engulfing: op BTC in deze trend daarna beter dan gewoon (+0,31% en +0,31% na 12 uur, gemeten 2019-2022 en 2023-2026)","omhoog|harami_op":"bullish harami: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|harami_neer":"bearish harami: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|doorsteek":"piercing line: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|donkere_wolk":"dark cloud cover: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|pincet_bodem":"tweezer bottom: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|pincet_top":"tweezer top: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|morgenster":"morning star: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|avondster":"evening star: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|drie_soldaten":"three white soldiers: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|drie_kraaien":"three black crows: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|binnen_op":"three inside up: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omhoog|binnen_neer":"three inside down: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|hamer":"hamer: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|omgekeerde_hamer":"omgekeerde hamer: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|hangman":"hangende man: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|vallende_ster":"vallende ster: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|doji":"doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|libel_doji":"libel-doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|grafsteen_doji":"grafsteen-doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|marubozu_groen":"groene marubozu: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|marubozu_rood":"rode marubozu: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|opslokken_op":"bullish engulfing: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|opslokken_neer":"bearish engulfing: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|harami_op":"bullish harami: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|harami_neer":"bearish harami: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|doorsteek":"piercing line: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|donkere_wolk":"dark cloud cover: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|pincet_bodem":"tweezer bottom: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|pincet_top":"tweezer top: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|morgenster":"morning star: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|avondster":"evening star: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|drie_soldaten":"three white soldiers: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|drie_kraaien":"three black crows: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|binnen_op":"three inside up: op BTC in deze trend geen vaste betekenis gemeten (ruis)","zijwaarts|binnen_neer":"three inside down: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|hamer":"hamer: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|omgekeerde_hamer":"omgekeerde hamer: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|hangman":"hangende man: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|vallende_ster":"vallende ster: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|doji":"doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|libel_doji":"libel-doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|grafsteen_doji":"grafsteen-doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|marubozu_groen":"groene marubozu: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|marubozu_rood":"rode marubozu: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|opslokken_op":"bullish engulfing: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|opslokken_neer":"bearish engulfing: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|harami_op":"bullish harami: op BTC in deze trend daarna beter dan gewoon (+1,29% en +0,84% na 24 uur, gemeten 2019-2022 en 2023-2026)","omlaag|harami_neer":"bearish harami: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|doorsteek":"piercing line: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|donkere_wolk":"dark cloud cover: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|pincet_bodem":"tweezer bottom: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|pincet_top":"tweezer top: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|morgenster":"morning star: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|avondster":"evening star: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|drie_soldaten":"three white soldiers: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|drie_kraaien":"three black crows: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|binnen_op":"three inside up: op BTC in deze trend geen vaste betekenis gemeten (ruis)","omlaag|binnen_neer":"three inside down: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|hamer":"hamer: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|omgekeerde_hamer":"omgekeerde hamer: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|hangman":"hangende man: op BTC in deze trend daarna slechter dan gewoon (-0,51% en -0,59% na 12 uur, gemeten 2019-2022 en 2023-2026)","onduidelijk|vallende_ster":"vallende ster: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|doji":"doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|libel_doji":"libel-doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|grafsteen_doji":"grafsteen-doji: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|marubozu_groen":"groene marubozu: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|marubozu_rood":"rode marubozu: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|opslokken_op":"bullish engulfing: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|opslokken_neer":"bearish engulfing: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|harami_op":"bullish harami: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|harami_neer":"bearish harami: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|doorsteek":"piercing line: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|donkere_wolk":"dark cloud cover: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|pincet_bodem":"tweezer bottom: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|pincet_top":"tweezer top: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|morgenster":"morning star: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|avondster":"evening star: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|drie_soldaten":"three white soldiers: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|drie_kraaien":"three black crows: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|binnen_op":"three inside up: op BTC in deze trend geen vaste betekenis gemeten (ruis)","onduidelijk|binnen_neer":"three inside down: op BTC in deze trend geen vaste betekenis gemeten (ruis)"}}'
 trader_regel() {   # $TRADER_F -> "regel<TAB>feiten" voor de knoppen, of "range<TAB>keuzes<TAB>feiten" als er een range-keuze open staat
-  PATK="$WISSEL_PATRONEN_JSON" python3 -I - "$TRADER_F" <<'PY' 2>/dev/null
+  PATK="$WISSEL_PATRONEN_JSON" KF="${WISSEL_KANS_F:-}" python3 -I - "$TRADER_F" <<'PY' 2>/dev/null
 import json, sys, os
 try: d = json.load(open(sys.argv[1]))['trader']
 except Exception: raise SystemExit
@@ -11309,6 +11309,15 @@ if w.get('aan') and isinstance(kt, int) and kt > 0 and isinstance(kp, list) and 
     pz = [PK.get('kennis', {}).get('%s|%s' % (w.get('rg'), p)) for p in (w.get('pt') or [])[:4] if isinstance(p, str)]
     pz = [z for z in pz if isinstance(z, str)]
     if pz: feit += ' Candle-patronen op de laatste kaars: ' + '; '.join(pz) + '.'
+    # 678/300: wat het KANSBOEK van het rek zelf zegt (nagekeken na 72 uur): per strategie, en per patroon in deze trend. Alleen getallen, en
+    # pas vanaf vijf nagekeken kansen; minder is toeval. Ook dit is kennis om mee te wegen: de vaste regel verandert er niet door.
+    try: kb = [x for x in (json.loads(l) for l in open(os.environ.get('KF') or '/dev/null') if l.strip()) if x.get('uitslag') in ('goed', 'slecht', 'gelijk')]
+    except Exception: kb = []
+    ks = [x for x in kb if x.get('s') == w.get('s')]
+    if len(ks) >= 5: feit += ' Op het rek nagekeken: %d van de %d eerdere kansen met deze strategie liepen goed (doel gehaald, of na 72 uur minstens 1%% hoger).' % (sum(1 for x in ks if x['uitslag'] == 'goed'), len(ks))
+    for p in [p for p in (w.get('pt') or [])[:4] if isinstance(p, str) and p in (PK.get('namen') or {})]:
+        kp_ = [x for x in kb if x.get('rg') == w.get('rg') and p in (x.get('pt') or [])]
+        if len(kp_) >= 5: feit += ' Met een %s in deze trend: %d van de %d nagekeken kansen goed.' % (PK['namen'][p], sum(1 for x in kp_ if x['uitslag'] == 'goed'), len(kp_))
     ul = 'ja: alleen als de score de drempel haalt EN de stop hoogstens %d%% onder de instap ligt. De score is %s tegen een drempel van %s; de stop ligt %s%% onder de instap. | nee: als een van die twee niet klopt.' % (MAX, sc, dr, pc(sp))
     print('wissel\t%s\t%s\t%s\t%d' % ('ja' if ja else 'nee', feit, ul, kt)); raise SystemExit
 if r.get('aan') and rk and d.get('kz') is None:
@@ -11369,10 +11378,11 @@ $(printf '%s' "$r" | cut -f3)
 Mag hij instappen? De stop, het doel en hoeveel hij inzet rekent de code; jij zegt alleen ja of nee. Bij elk antwoord staat wanneer het mag:
 $(printf '%s' "$r" | cut -f4 | tr '|' '\n' | sed 's/^ *//')
 
-Kijk of de twee getallen de grens halen. Halen ze allebei de grens, antwoord ja; anders nee." "ja nee" "$rw")"
+Kijk of de twee getallen de grens halen. Halen ze allebei de grens, antwoord ja; anders nee.$(trader_lessen_tekst wissel)" "ja nee" "$rw")"
     k="${keus%%	*}"; z="$(printf '%s' "$keus" | cut -f2)"; over="$(printf '%s' "$keus" | cut -f3)"
     doe="$rw"; local door=regel; [ "$over" = ja ] && [ "$k" != geen-antwoord ] && { doe="$k"; door=brein; }
     trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"wissel\",\"soort\":\"oordeel\",\"waarde\":\"$doe\",\"kaars\":$kt,\"door\":\"$door\"},\"van\":\"veronica\"}" \
+      && wissel_kans_noteer "$doe" "$door" "$k" "$rw" \
       && logregel "Papierhandel: de wisselbot antwoordt $doe tegen een kans ($([ "$door" = brein ] && echo "keuze van het brein: ${z:-geen reden}" || echo "vaste regel; het brein zei $k"))."
     return 0
   fi
@@ -14788,6 +14798,16 @@ except Exception:   # nog geen uitslag: hoe ver is het ophalen van de uurkoersen
         g = json.load(open(os.path.join(REK, 'leerlab', 'BTC-1H-ohlc.json')))
         uit += ['', '## Gridlab (papier)', '- uurkoersen BTC ophalen: %s dagen%s; het lab rekent zodra ze tot hun begin terug zijn' % (('%.1f' % (len(g.get('k') or {}) / 24.0)).replace('.', ','), ', compleet' if g.get('af') else '')]
     except Exception: pass
+try:   # 678/300: het kansboek van de wisselbot (alleen aantallen)
+    kb = [json.loads(l) for l in open(os.path.join(REK, 'wissel-kansen.jsonl')) if l.strip()]
+    nk = [x for x in kb if x.get('uitslag') in ('goed', 'slecht', 'gelijk')]
+    if kb:
+        uit += ['', '## Wisselbot-kansen (papier)', '- %d kansen beoordeeld, %d nagekeken na 72 uur: %d goed, %d slecht, %d gelijk' % (
+            len(kb), len(nk), sum(1 for x in nk if x['uitslag'] == 'goed'), sum(1 for x in nk if x['uitslag'] == 'slecht'), sum(1 for x in nk if x['uitslag'] == 'gelijk'))]
+        for wie, n in (('brein', 'het brein'), ('regel', 'de vaste regel')):
+            q = [x for x in nk if x.get(wie) in ('ja', 'nee')]
+            if q: uit.append('- %s had %d van de %d keer het goede antwoord' % (n, sum(1 for x in q if x[wie] == x.get('juist')), len(q)))
+except Exception: pass
 try:   # 678/299: het wissellab (alleen getallen en de vaste instellingsnamen drempel/stop)
     u = json.load(open(os.path.join(REK, 'leerlab', 'uitslag-wissel.json')))
     m = lambda x: ('%s%% per jaar, val %s%%' % (x['jaar'], x['val'])) if isinstance(x, dict) else '?'
@@ -14898,7 +14918,7 @@ Wat het onderzoek zegt (vaste kennis):
 - Grids verliezen, ook met een voorspelling erbij; trend plus grid is slechter dan alleen trend. Geen grid met echt geld; de gridbot draait alleen op papier, als vergelijking.
 - Geen hefboom. Geen bijkopen op dips. Twijfel = kas.
 - Een voorspelling van de richting raakt hooguit 52-57%; reken er niet op.'
-TRADER_BESL_F="$REK_MAP/trader-besluiten.jsonl"; TRADER_LES_F="$REK_MAP/trader-lessen.jsonl"; TRADER_VOORSPEL_F="$REK_MAP/trader-voorspel.jsonl"
+TRADER_BESL_F="$REK_MAP/trader-besluiten.jsonl"; TRADER_LES_F="$REK_MAP/trader-lessen.jsonl"; TRADER_VOORSPEL_F="$REK_MAP/trader-voorspel.jsonl"; WISSEL_KANS_F="$REK_MAP/wissel-kansen.jsonl"   # 678/300: het kansboek van de wisselbot
 trader_besluit_noteer() {   # $1 knop, $2 wie (brein/regel): het besluit met de stand van dat moment, om na 24 uur na te kijken
   KNOP="$1" WIE="$2" TF="$TRADER_F" python3 -I -c '
 import os, json, time
@@ -14906,13 +14926,96 @@ try: d = (json.load(open(os.environ["TF"])).get("trader") or {}).get("trend") or
 except Exception: d = {}
 print(json.dumps({"t": int(time.time()), "knop": os.environ["KNOP"], "wie": os.environ["WIE"], "w": d.get("w"), "val": d.get("val")}))' >>"$TRADER_BESL_F" 2>/dev/null || true
 }
-trader_lessen_tekst() {   # de laatste drie lessen uit het foutenboek, als regels voor de vraag (leeg = nog geen)
+trader_lessen_tekst() {   # de laatste drie lessen uit het foutenboek, als regels voor de vraag (leeg = nog geen); $1 wissel = alleen die van de wisselbot
   [ -s "$TRADER_LES_F" ] || return 0
-  printf '\nWat er eerder misging (leer hiervan):\n'
-  tail -3 "$TRADER_LES_F" | python3 -I -c 'import sys, json
+  # 678/300: de lessen van de wisselbot (soort "wissel") gaan alleen naar de kansvraag; de andere vragen krijgen ze niet (ander onderwerp)
+  local z; z="$(SOORT="${1:-}" python3 -I -c 'import sys, json, os
+w = os.environ.get("SOORT") == "wissel"; r = []
 for l in sys.stdin:
-    try: print("- " + json.loads(l)["les"][:200])
-    except Exception: pass' 2>/dev/null
+    try: x = json.loads(l)
+    except Exception: continue
+    if (x.get("soort") == "wissel") == w and isinstance(x.get("les"), str): r.append("- " + x["les"][:(300 if w else 200)])
+print("\n".join(r[-3:]))' <"$TRADER_LES_F" 2>/dev/null)"
+  [ -n "$z" ] || return 0
+  printf '\nWat er eerder misging (leer hiervan):\n%s\n' "$z"
+}
+# 678/300 (9 dec, eigenaar: "ga door met de wisselbot, de candle-patronen ... bestuurd door de lokale A.I."): HET KANSBOEK. Elke kans waar
+# ARTEMIS een oordeel over gaf (ja of nee, van het brein of de vaste regel) wordt bewaard, en na 72 uur nagekeken op de uurkoersen van het
+# leerlab: raakte de koers eerst het doel of eerst de stop? Zo weet het rek per kans of ja het goede antwoord was -- ook bij een nee, waar
+# JARVIS nooit een uitslag van ziet. Een fout van het brein wordt een LES (met de candle-patronen van die kaars erbij), en wat er per
+# strategie en per patroon goed liep gaat als getallen mee in de volgende kansvraag. De vaste regel verandert er NIET door.
+wissel_kans_noteer() {   # $1 wat er naar JARVIS ging (ja/nee), $2 door (brein/regel), $3 het antwoord van het brein, $4 de vaste regel
+  DOE="$1" DOOR="$2" BREIN="$3" REGEL="$4" TF="$TRADER_F" KF="$WISSEL_KANS_F" python3 -I - <<'PY' 2>/dev/null || true
+import os, json, time
+E = os.environ
+try: w = (json.load(open(E['TF'])).get('trader') or {}).get('wissel') or {}
+except Exception: raise SystemExit
+kt, kp = w.get('kt'), w.get('kp')
+if not (isinstance(kt, int) and kt > 0 and isinstance(kp, list) and len(kp) == 3 and all(isinstance(x, (int, float)) for x in kp) and kp[0] > 0): raise SystemExit
+try: rijen = [json.loads(l) for l in open(E['KF']) if l.strip()]
+except Exception: rijen = []
+if any(r.get('kt') == kt for r in rijen): raise SystemExit   # een kaars EEN keer
+ok = lambda x: x if x in ('ja', 'nee') else None
+pt = [p for p in (w.get('pt') or []) if isinstance(p, str) and p.replace('_', '').isalpha()][:4]
+rijen.append({'t': int(time.time()), 'kt': kt, 'kp': kp, 'rg': w.get('rg') if w.get('rg') in ('omhoog', 'zijwaarts', 'omlaag', 'onduidelijk') else None,
+              's': w.get('s') if w.get('s') in ('terugval', 'band') else None, 'sc': w.get('sc'), 'i': w.get('i'), 'pt': pt,
+              'doe': ok(E['DOE']), 'door': 'brein' if E['DOOR'] == 'brein' else 'regel', 'brein': ok(E['BREIN']), 'regel': ok(E['REGEL'])})
+with open(E['KF'] + '.t', 'w') as o: o.write(''.join(json.dumps(r) + '\n' for r in rijen[-1000:]))
+os.replace(E['KF'] + '.t', E['KF'])
+PY
+}
+WISSEL_NAKIJK_UUR=72   # 678/300: zo lang na de kans kijkt de code of de koers het doel of de stop raakte (anders: het verschil met de instap)
+wissel_kans_nakijk() {   # $1 nu (optioneel): de kansen van 72 uur of ouder nakijken op de uurkoersen van het leerlab; een fout van het brein wordt een les
+  [ -s "$WISSEL_KANS_F" ] || return 0
+  NU="${1:-$(date +%s)}" KF="$WISSEL_KANS_F" LF="$TRADER_LES_F" OH="$REK_MAP/leerlab/BTC-1H-ohlc.json" UUR="$WISSEL_NAKIJK_UUR" PATK="$WISSEL_PATRONEN_JSON" python3 -I - <<'PY' 2>/dev/null || true
+import os, json
+E = os.environ; nu = int(E['NU']); UUR = int(E['UUR'])
+try: rijen = [json.loads(l) for l in open(E['KF']) if l.strip()]
+except Exception: raise SystemExit
+try: k = json.load(open(E['OH'])).get('k') or {}
+except Exception: k = {}
+try: namen = json.loads(E.get('PATK') or '{}').get('namen') or {}
+except Exception: namen = {}
+uren = sorted((int(t) // 1000, c) for t, c in k.items())
+pc = lambda x: ('%+.1f' % x).replace('.', ',')
+nieuw = []
+for r in rijen:
+    if r.get('uit') or not isinstance(r.get('kt'), int): continue
+    begin = r['kt'] + 14400                     # de kans komt na het slot van de 4-uurskaars; vanaf daar telt de koers
+    if nu < begin + UUR * 3600:
+        continue
+    instap, stop, doel = r['kp']
+    reeks = [c for t, c in uren if begin <= t < begin + UUR * 3600]
+    uit = d = None
+    for o, h, l, c in reeks:
+        if l <= stop: uit, d = 'stop', (stop / instap - 1) * 100; break          # stop en doel in hetzelfde uur: de stop (voorzichtig)
+        if doel and h >= doel: uit, d = 'doel', (doel / instap - 1) * 100; break
+    if uit is None:
+        if len(reeks) < UUR - 2:                 # nog niet alle uren binnen: wachten; na tien dagen zonder koersen opgeven
+            if nu > begin + 10 * 86400: r['uit'] = 'geen-koersen'
+            continue
+        d = (reeks[-1][3] / instap - 1) * 100; uit = 'tijd'
+    r['uit'], r['d'] = uit, round(d, 2)
+    r['uitslag'] = 'goed' if uit == 'doel' or (uit == 'tijd' and d >= 1) else ('slecht' if uit == 'stop' or d <= -1 else 'gelijk')
+    r['juist'] = 'ja' if r['uitslag'] == 'goed' else 'nee'
+    if r.get('brein') in ('ja', 'nee') and r['brein'] != r['juist']:
+        strat = {'terugval': 'terugval in een stijgende markt', 'band': 'band in een zijwaartse markt'}.get(r.get('s'), 'onbekende strategie')
+        sp = (instap - stop) / instap * 100
+        wat = {'doel': 'raakte de koers eerst het doel', 'stop': 'raakte de koers eerst de stop'}.get(uit, 'raakte hij geen van beide')
+        les = 'Een kans (%s, score %s tegen drempel %s, stop %s%% onder de instap) kreeg van jou "%s". Achteraf %s (%s%% binnen %d uur); het goede antwoord was "%s".' % (
+            strat, r.get('sc'), r.get('i'), ('%.1f' % sp).replace('.', ','), r['brein'], wat, pc(d), UUR, r['juist'])
+        pn = [namen[p] for p in r.get('pt') or [] if p in namen]
+        if pn: les += ' Candle-patronen op die kaars: %s.' % ', '.join(pn)
+        nieuw.append({'t': nu, 'soort': 'wissel', 'les': les})
+with open(E['KF'] + '.t', 'w') as o: o.write(''.join(json.dumps(r) + '\n' for r in rijen[-1000:]))
+os.replace(E['KF'] + '.t', E['KF'])
+if nieuw:
+    try: lessen = [json.loads(l) for l in open(E['LF']) if l.strip()]
+    except Exception: lessen = []
+    lessen += nieuw
+    with open(E['LF'] + '.t', 'w') as o: o.write(''.join(json.dumps(x) + '\n' for x in lessen[-2000:]))
+    os.replace(E['LF'] + '.t', E['LF'])
+PY
 }
 # 678/270: LEREN VAN FOUTEN EN VOORUITKIJKEN. Elke nakijkronde:
 #  1. besluiten van 24 uur of ouder nakijken op het verloop van de trading bot (uit trader-hist.jsonl); een fout wordt een LES (alles bewaard);
@@ -14939,6 +15042,7 @@ trader_leer_tik() {   # $1 nu (optioneel); 0 = het brein kreeg een vraag (de ron
     local b ok=1; for b in grid range; do trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || ok=0; done
     [ "$ok" = 1 ] && { printf '%s\n' "$nu" >"$REK_MAP/trader-grid-terug"; logregel "Papierhandel: de gridbot en de range-grid draaien weer op papier (als vergelijking; nooit met echt geld)."; }
   fi
+  wissel_kans_nakijk "$nu"   # 678/300: de kansen van de wisselbot van 72 uur of ouder (ook die met een nee)
   # 1 + 2: nakijken (besluiten en voorspellingen van 24 uur of ouder, met een waarde 24 uur later)
   NU="$nu" BF="$TRADER_BESL_F" VF="$TRADER_VOORSPEL_F" LF="$TRADER_LES_F" H="$REK_MAP/trader-hist.jsonl" python3 -I - <<'PY' 2>/dev/null || true
 import os, json
