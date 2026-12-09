@@ -3,7 +3,7 @@
 Bijgewerkt 09-12-2026, 10:55 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 598 groen (9 dec, t/m 678/296; een Veronica-test liep onder belasting in een tijdslimiet en was los opnieuw groen). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 600 groen, 0 rood (9 dec, t/m 678/298). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Overdracht 9 december
 
@@ -18,7 +18,7 @@ Testreeks: 598 groen (9 dec, t/m 678/296; een Veronica-test liep onder belasting
 - **678/291 Vrouwezand 3D:** punten 2 tot en met 6 van de 3D-lijst zijn af: kraampjes, rookhok, timmerman, fuiken, sluis, alle twaalf stations, bemanning aan dek, de handelsschepen en de wagens zijn nu modellen. Op de speelhal.
 - **678/292 Vrouwezand 3D, punt 7:** de bedrijven zijn gebouwtjes in hun eigen kleur, hun trekkers, combines en wagens zijn modellen (de brandweer met zwaailicht), het voetbalveld, de ijsbaan, de landingsbaan met een opstijgend vliegtuig en de akker liggen op de grond, en de koe, de sluisdeuren, het treintje en de wegwijzers zijn modellen. Op de speelhal. Volgende: punt 8 (alle omrekeningen tussen scherm en wereld op een plek).
 - **678/293-296 Vrouwezand 3D, punt 8 tot en met 11:** alle omrekeningen tussen scherm en wereld staan op een plek; de kern zegt zonder scherm wat er te zien is en wat je kunt aantikken; de platte tekenaar staat in een eigen bestand (beeld nagemeten: niets veranderd); en regen, storm, nacht en het gouden uur kleuren in 3D de lucht en de mist. Op de speelhal.
-- **678/297-298 (in de testreeks):** tikken en lopen in 3D nagelopen (357 tikken op een volgebouwd dorp, alle goed) en de standen: in het menu vier plaatjes (2D, zuinig, gewoon, mooi); 3D zakt vanzelf een stand als het hapert en gaat pas na een halve minuut vlot weer omhoog. Nog open, alleen op toestellen: opnieuw meten op het rek met de wereld zelf, een Chromebook en een gewone Android. Punt 14 (3D als standaard) wacht op die metingen.
+- **678/297-298 (op de speelhal):** tikken en lopen in 3D nagelopen (357 tikken op een volgebouwd dorp, alle goed) en de standen: in het menu vier plaatjes (2D, zuinig, gewoon, mooi); 3D zakt vanzelf een stand als het hapert en gaat pas na een halve minuut vlot weer omhoog. Nog open, alleen op toestellen: opnieuw meten op het rek met de wereld zelf, een Chromebook en een gewone Android. Punt 14 (3D als standaard) wacht op die metingen.
 - **Bots:** de stand op het rek is van 01:54 (de Chromebook schreef daarna niets meer). De wisselbot verschijnt in de stand zodra de rektelefoons JARVIS 1.9.113 hebben.
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
