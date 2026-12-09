@@ -16093,6 +16093,20 @@ sc = lambda m: m["jaar"] / max(abs(m["val"]), 5)
 if not lb or (lh and sc(lb) < sc(lh) + 0.1 * abs(sc(lh))): print("nee\tde nieuwe is het laatste jaar niet duidelijk beter"); raise SystemExit
 print("ja\tbeter op ongeziene data en het laatste jaar")' 2>/dev/null || printf 'nee\tfout bij het lezen\n'
 }
+# 678/301: het kansboek (678/300) als kennis voor het wissellab -- per drempel hoeveel nagekeken kansen goed of slecht liepen, pas vanaf
+# vijf per drempel. Alleen een regel per drempel; de vaste regel van het lab (ongeziene data, val, 30 dagen) verandert er niet door.
+leerlab_wissel_kansboek() {   # -> extra feitregels (elk met een newline ervoor), of niets
+  KF="${WISSEL_KANS_F:-}" python3 -I -c '
+import os, json
+try: kb = [json.loads(l) for l in open(os.environ["KF"]) if l.strip()]
+except Exception: raise SystemExit
+per = {}
+for x in kb:
+    if x.get("uitslag") in ("goed", "slecht", "gelijk") and x.get("i") in (50, 60, 70): per.setdefault(x["i"], []).append(x["uitslag"])
+for d in sorted(per):
+    u = per[d]
+    if len(u) >= 5: print(chr(10) + "- op het rek nagekeken (72 uur na elke kans), drempel %d: %d van de %d goed, %d slecht" % (d, u.count("goed"), len(u), u.count("slecht")), end="")' 2>/dev/null
+}
 leerlab_wissel_besluit() {   # 0 = het brein kreeg een vraag; zet de papieren wisselbot op een andere drempel/stop als het besluit ja is
   [ -s "$LAB_MAP/uitslag-wissel.json" ] || return 1
   local r regel reden f keus k plek
@@ -16105,10 +16119,11 @@ print("- nu: %s, het laatste jaar %s" % (u["huidig"], m(u.get("laatste_huidig"))
 print("- kandidaat: %s, het laatste jaar %s" % (u["beste"], m(u.get("laatste_beste"))))
 print("- telkens de beste kiezen, getoetst op het halfjaar ERNA: %s; vast blijven: %s" % (m(u["wf_kies"]), m(u["wf_vast"])))' 2>/dev/null)"
   [ -n "$f" ] || return 1
+  f="$f$(leerlab_wissel_kansboek)"   # 678/301: hoe de echte kansen per drempel uitpakten (kennis; de vaste regel verandert er niet door)
   keus="$(lt_vraag labwissel "De wisselbot (papier, nepgeld, alleen BTC) kan wisselen van instelling (drempel voor de score / stop als aantal keer de ATR).
 Feiten (de code rekende ze uit, met kosten):
 $f
-$TRADER_KENNIS$(trader_lessen_tekst)
+$TRADER_KENNIS$(trader_lessen_tekst wissel)
 Wissel alleen als de kandidaat beter was op data die hij niet had gezien, en de grootste val niet voorbij 25% gaat. Twijfel = nee." "ja nee" "$regel")"
   k="${keus%%	*}"
   logregel "Wissellab: $( [ "$k" = ja ] && echo wisselen || echo blijven ) (brein: $k, vaste regel: $regel -- $reden)."
@@ -16206,7 +16221,15 @@ def lab():   # 678/271: het leerlab (alleen getallen en de vaste instellingsname
             'laatste_huidig': m(u.get('laatste_huidig')), 'laatste_beste': m(u.get('laatste_beste')), 'wf_kies': m(u.get('wf_kies')), 'wf_vast': m(u.get('wf_vast')),
             'jaren': round((u.get('tot', 0) - u.get('van', 0)) / 31557600, 1) if u.get('klaar') else None,
             'wissels': len(w), 'fout': sum(1 for x in w if isinstance(x.get('na'), (int, float)) and x['na'] < -2)}
-uit = {'v': 1, 't': t, 'nu': nu, 'stil_uur': (nu - t) // 3600 if t else None, 'bots': bots, 'echt': echt, 'leren': leren(), 'lab': lab(), 'kort': kort(),
+def kansen():   # 678/301: het kansboek van de wisselbot (678/300) -- alleen aantallen, nooit een koers of tijdstip
+    try: kb = [json.loads(l) for l in open(os.path.join(REK, 'wissel-kansen.jsonl')) if l.strip()]
+    except Exception: return None
+    nk = [x for x in kb if isinstance(x, dict) and x.get('uitslag') in ('goed', 'slecht', 'gelijk')]
+    tel = lambda wie: [x for x in nk if x.get(wie) in ('ja', 'nee')]
+    return {'beoordeeld': len(kb), 'nagekeken': len(nk), 'goed': sum(1 for x in nk if x['uitslag'] == 'goed'), 'slecht': sum(1 for x in nk if x['uitslag'] == 'slecht'),
+            'gelijk': sum(1 for x in nk if x['uitslag'] == 'gelijk'), 'brein_n': len(tel('brein')), 'brein_goed': sum(1 for x in tel('brein') if x['brein'] == x.get('juist')),
+            'regel_n': len(tel('regel')), 'regel_goed': sum(1 for x in tel('regel') if x['regel'] == x.get('juist'))} if kb else None
+uit = {'v': 1, 't': t, 'nu': nu, 'stil_uur': (nu - t) // 3600 if t else None, 'bots': bots, 'echt': echt, 'leren': leren(), 'lab': lab(), 'kort': kort(), 'kansen': kansen(),
        'hist': {k: [(p[i] if len(p) > i else None) for p in punten] for i, k in enumerate(('t', 'trend', 'grid', 'range', 'echt', 'kort', 'wissel'))}}
 print(json.dumps(uit, separators=(',', ':')))
 PY

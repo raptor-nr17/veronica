@@ -103,6 +103,14 @@ footer { color: var(--zacht); margin-top: 16px; }
         regels.push(['Markt ' + (MARKT[x.rg] || '?') + ' · ' + (STRAT[x.s] || '–') + (x.sc != null ? ' · score ' + x.sc + ' van ' + (x.i || '?') : ''), 'klein']);
         if (x.p) regels.push(['In BTC rond ' + geld(x.p[0]) + ' · stop ' + geld(x.p[1]) + (x.p[2] ? ' · doel ' + geld(x.p[2]) : ' · meelopende stop'), 'goed']);
         if (x.n) regels.push([x.n + ' keer afgesloten, ' + x.wn + ' met winst', 'klein']);
+        const kb = d.kansen;   // 678/301: het kansboek -- elk ja of nee wordt na 72 uur nagekeken
+        if (kb && kb.beoordeeld) {
+          if (!kb.nagekeken) regels.push([kb.beoordeeld + ' kansen beoordeeld · nakijken na 72 uur', 'klein']);
+          else {
+            regels.push(['Kansen nagekeken: ' + kb.goed + ' goed, ' + kb.slecht + ' slecht, ' + kb.gelijk + ' gelijk (van ' + kb.nagekeken + ')', 'klein']);
+            if (kb.brein_n) regels.push(['Het brein had ' + kb.brein_goed + ' van de ' + kb.brein_n + ' keer gelijk · de vaste regel ' + kb.regel_goed + ' van de ' + kb.regel_n, 'klein']);
+          }
+        }
       }
       kaarten.append(kaart(b.naam, b.kleur, b.soort, x ? x.w : null, 1000, regels));
     }
