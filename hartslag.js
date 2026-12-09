@@ -266,13 +266,23 @@
     if (!x || typeof x !== 'object') return null;
     // 678/236: r = waarom de bot stilstaat (alleen een code uit een vaste lijst), z = inzet van de trading bot, adx = trendsterkte voor de range
     // 678/262: ma = afstand van BTC tot het gemiddelde waarboven de bot weer belegt (procent)
-    const STIL = ['btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen'];
+    const STIL = ['btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen', 'omlaag', 'onduidelijk', 'geen-moment', 'kans', 'ai-nee'];
     const bot = (b) => (b && typeof b === 'object' ? { aan: b.aan === true, nood: b.nood === true, w: getal(b.w, 0, 1e9), val: getal(b.val, -100, 0), i: getal(b.i, 0, 1000),
       r: STIL.includes(b.r) ? b.r : null, z: getal(b.z, 0, 100), adx: getal(b.adx, 0, 100), ma: getal(b.ma, -100, 1000), k: getal(b.k, 1, 24) } : null);
     // 678/270: de ECHTE bot (trader-echt.js): stand, slot, waarde, val, aantal stops op de beurs, een code. Nooit een sleutel of order-id.
     const ECHT = ['uit', 'geen-slot', 'geen-sleutel', 'geen-saldo', 'okx-fout', 'nood', 'klein', 'gedaan'];
     const e = x.echt && typeof x.echt === 'object' ? x.echt : null;
-    return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range),
+    // 678/289: de wisselbot -- regime en strategie uit een vaste lijst, score, positie of kans als drie getallen (instap, stop, doel; 0 = geen doel)
+    const drie = (a) => (Array.isArray(a) && a.length === 3 && a.every((v) => getal(v, 0, 1e9) !== null) ? a.map((v) => getal(v, 0, 1e9)) : null);
+    const wb = x.wissel && typeof x.wissel === 'object' ? x.wissel : null;
+    // de hartslag is krap (HARTSLAG_MAX): bij de wisselbot gaan lege velden er helemaal uit
+    const zonderLeeg = (o) => { for (const k of Object.keys(o)) if (o[k] === null) delete o[k]; return o; };
+    const wissel = wb ? zonderLeeg(Object.assign(bot(wb), { rg: ['omhoog', 'omlaag', 'zijwaarts', 'onduidelijk'].includes(wb.rg) ? wb.rg : null,
+      s: ['terugval', 'band', 'kas', 'wachten'].includes(wb.s) ? wb.s : null, sc: getal(wb.sc, 0, 100), p: drie(wb.p), kp: drie(wb.kp),
+      kt: getal(wb.kt, 0, 1e11), n: getal(wb.n, 0, 1000), wn: getal(wb.wn, 0, 1000),
+      // 678/290: de candle-patronen van de laatste kaars: hoogstens vier codes, alleen kleine letters en een liggend streepje
+      pt: Array.isArray(wb.pt) && wb.pt.length ? wb.pt.filter((p) => /^[a-z_]{3,20}$/.test(p)).slice(0, 4) : null })) : null;
+    return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range), wissel,
       rk: (Array.isArray(x.rk) ? x.rk : []).slice(0, 3).map((k) => (Array.isArray(k) ? [getal(k[0], 0, 1e9), getal(k[1], 0, 1e9), getal(k[2], 1, 60)] : null))
         .filter((k) => k && k.every((v) => v !== null)),
       kz: Number.isInteger(x.kz) && x.kz >= 0 && x.kz <= 2 ? x.kz : null,
@@ -293,6 +303,7 @@
     (d) => { d.meetuur = null; d.gastbudget = null; d.locatie = null; d.lijnen = null; },
     (d) => { d.gids = null; d.instel = null; },
     (d) => { if (d.trader) { d.trader.rk = []; d.trader.fout = ''; } },
+    (d) => { if (d.trader && d.trader.wissel) { delete d.trader.wissel.n; delete d.trader.wissel.wn; delete d.trader.wissel.rg; } },   // 678/289
   ];
   async function hartslagVerzoek(o, h, c, server) {
     const topic = await onderwerp(o, 'hartslag', c);
