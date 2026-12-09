@@ -32,6 +32,7 @@
       try { var ext = gl.getExtension('WEBGL_debug_renderer_info'); info.chip = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 80); } catch (e) { /* niet te lezen */ }
       o.doek.addEventListener('webglcontextlost', function (e) { e.preventDefault(); info.kwijt = true; });
       var B = o.B, H = o.H, CH = o.CH, VW = 1, VH = 1;
+      var stand = { naam: null, scherpte: 1.5, schaduw: 2048, zicht: 1 }, prNu = 1;   // 678/298: tot de pagina een stand zet (standen3d.js)
       var scene = new THREE.Scene(), lucht = new THREE.Color(0xbcd6e3), nachtLucht = new THREE.Color(0x0c1424), luchtNu = new THREE.Color();
       scene.background = luchtNu; scene.fog = new THREE.Fog(0xbcd6e3, 30, 80);
       var camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 600);
@@ -109,7 +110,14 @@
       }
       var api = {
         info: function () { return Object.assign({}, info, { chunks: aantal, beelden: beeld, modellen: modellen.aantal(), soorten: modellen.soorten() }); },
-        maat: function (w, h, pr) { VW = w; VH = h; r.setPixelRatio(Math.min(pr || 1, 1.5)); r.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+        maat: function (w, h, pr) { VW = w; VH = h; prNu = pr || 1; r.setPixelRatio(Math.min(prNu, stand.scherpte)); r.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+        // 678/298: een stand (laag, midden, hoog uit standen3d.js): hoeveel pixels, of de zon schaduw geeft en hoe groot, hoe ver de mist ligt
+        zetStand: function (i) {
+          stand = { naam: i.naam || null, scherpte: i.scherpte || 1, schaduw: i.schaduw || 0, zicht: i.zicht || 1 }; info.stand = stand.naam;
+          r.setPixelRatio(Math.min(prNu, stand.scherpte)); r.setSize(VW, VH, false);
+          zon.castShadow = !!i.schaduw; schaduwVlak.visible = !!i.schaduw;
+          if (i.schaduw && zon.shadow.mapSize.x !== i.schaduw) { zon.shadow.mapSize.set(i.schaduw, i.schaduw); if (zon.shadow.map) { zon.shadow.map.dispose(); zon.shadow.map = null; } }
+        },
         // de camera staat achter en boven het midden; op het midden is een tegel TS pixels breed, net als in 2D
         zet: function (cam, TS) {
           d = VH / (2 * TS * Math.tan(FOV / 2 * Math.PI / 180));
@@ -136,7 +144,7 @@
         teken: function (cam, TS, klok, nacht, storm, bouwVrij, weer) {
           api.zet(cam, TS); beeld++;
           weer = weer || {};
-          var ws = weerStand(nacht, storm, weer.regen, weer.gouden, d), licht = ws.licht;   // 678/296
+          var ws = weerStand(nacht, storm, weer.regen, weer.gouden, d * stand.zicht), licht = ws.licht;   // 678/296
           hemi.intensity = 1.6 * licht + 0.25; zon.intensity = 2.2 * Math.max(0, licht - 0.1);
           zon.position.set(cam.x - 14, 26, cam.y + 10); zon.target.position.set(cam.x, 0, cam.y - 4); zon.target.updateMatrixWorld();
           schaduwVlak.position.set(cam.x, 0.02, cam.y - 6); schaduwVlak.material.opacity = 0.32 * Math.max(0, licht);
