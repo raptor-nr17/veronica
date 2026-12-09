@@ -35,6 +35,34 @@
   #opdracht #opIk { font-size: 32px; line-height: 1; }
   #opdracht b { display: block; color: #ffd76a; font-size: 20px; line-height: 1.15; }
   #opdracht #opTekst { display: none; }
+  /* 678/306: de doelregel. Onder de titel: WIE iets vraagt en WAAROM (een plaatje en hoogstens vier woorden), en hoe ver je bent
+     (een balkje en 2/3). Is de opdracht af, dan eerst een groen vinkje; pas daarna komt de volgende. */
+  #opdracht > span:last-child { display: block; flex: 1; min-width: 0; }
+  #opDoel { display: block; font-size: 16px; line-height: 1.25; color: #cfe9ff; margin-top: 2px; }
+  #opWie { margin-right: 5px; }
+  #opStap { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  #opStap[hidden] { display: none; }
+  #opBalk { display: inline-block; width: 64px; height: 9px; border-radius: 5px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #opBalk i { display: block; height: 100%; width: 0; background: #7ee07e; }
+  #opdracht.klaar { border-color: #7ee07e !important; box-shadow: 0 0 0 3px rgba(126,224,126,.55); animation: pilTik .6s; }
+  #opdracht.klaar b { color: #9cff9c !important; }
+  /* 678/306: HET KAARTJE van een gebouw of een vakje: licht en rustig (donkere letters op creme), vier regels met elk een plaatje.
+     Het gaat NIET vanzelf weg: jij tikt op Oke. Met een knop leest de telefoon het voor. */
+  #gebouwKaart { position: fixed; left: 50%; top: max(84px, calc(env(safe-area-inset-top) + 76px)); transform: translateX(-50%); z-index: 8;
+    width: min(92vw, 340px); background: #f6f1e3; color: #1c2a33; border: 3px solid #ffd34d; border-radius: 18px; padding: 12px 14px; box-shadow: 0 12px 30px rgba(0,0,0,.55); }
+  #gebouwKaart[hidden] { display: none; }
+  #gkKop { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; }
+  #gkIk { font-size: 42px; line-height: 1; }
+  #gkRegels p { display: flex; align-items: center; gap: 10px; font-size: 19px; line-height: 1.25; margin: 7px 0; }
+  #gkRegels i { font-style: normal; font-size: 24px; width: 32px; text-align: center; flex: none; }
+  #gkKnoppen { display: flex; gap: 8px; margin-top: 10px; }
+  #gkKnoppen button { min-height: 56px; border: 0; border-radius: 14px; font-size: 20px; font-weight: 800; }
+  #gkLees { flex: 0 0 72px; background: #d9e8f0; }
+  #gkOk { flex: 1; background: #ffd34d; color: #2a1500; }
+  #popInfo { min-width: 48px; min-height: 48px; border: 0; border-radius: 12px; background: #ffd34d; color: #2a1500; font-size: 22px; font-weight: 900; }
+  #popInfo[hidden] { display: none; }
+  .opVraag { font-size: 22px; font-weight: 800; }
+  .kaartInPaneel { background: #f6f1e3; color: #1c2a33; border-radius: 14px; padding: 6px 12px; margin: 8px 0; font-size: 19px; }
   /* 678/263 (eigenaar: "het dekt de dingen af"): de knoppen onder de opdracht staan in EEN smalle rij kleine tegels, plaatje boven,
      een woord eronder, in plaats van een toren brede knoppen langs de linkerkant die een derde van de wereld afdekte */
   #knopRij { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; max-width: 300px; }
@@ -212,7 +240,7 @@
     <span class="pil" id="ketenPil" title="Bestellingen en de stad" hidden><i style="background:#2f6fb0">🚚</i><span id="ketenTekst"></span></span>
     <span class="pil" title="Schatkisten"><i style="background:#8a5a2b">🗝</i><span id="kistTel">0/20</span></span>
   </div>
-  <button id="opdracht" type="button"><span id="opIk" aria-hidden="true"></span><span><b id="opTitel"></b><span id="opTekst"></span></span></button>
+  <button id="opdracht" type="button"><span id="opIk" aria-hidden="true"></span><span><b id="opTitel"></b><span id="opDoel"><span id="opWie" aria-hidden="true"></span><span id="opReden"></span><span id="opStap" hidden><span id="opBalk"><i></i></span><span id="opTel"></span></span></span><span id="opTekst"></span></span></button>
   <div id="knopRij">
   <button id="autoKnop" type="button" aria-pressed="false" aria-label="Auto spelen: het spel speelt en bouwt zelf"><i aria-hidden="true">🤖</i><span id="autoTekst">Auto</span></button>
   <button id="filmKnop" type="button" aria-label="Kijk een filmpje en krijg munten"><i aria-hidden="true">🎬</i><span id="filmPlus">+50</span></button>
@@ -233,7 +261,8 @@
 </div>
 <button id="actie" type="button" class="uit rust" aria-label="Doe iets"><span class="ik" id="actieIk">✋</span><span id="actieTekst">Kijk rond</span></button>
 <div id="meldingen" aria-live="polite"></div>
-<div id="pop" hidden role="dialog" aria-label="Wat wil je hier doen?"><div id="popKop"><span id="popNaam"></span><button id="popWeg" type="button" aria-label="Sluit">✕</button></div><div id="popWat" hidden></div><div id="popKnoppen"></div></div>
+<div id="gebouwKaart" hidden role="dialog" aria-label="Uitleg"><div id="gkKop"><span id="gkIk" aria-hidden="true"></span><span id="gkNaam"></span></div><div id="gkRegels"></div><div id="gkKnoppen"><button id="gkLees" type="button" aria-label="Lees voor">🔊</button><button id="gkOk" type="button">👍 Oké</button></div></div>
+<div id="pop" hidden role="dialog" aria-label="Wat wil je hier doen?"><div id="popKop"><span id="popNaam"></span><button id="popInfo" type="button" aria-label="Wat is dit?" hidden>?</button><button id="popWeg" type="button" aria-label="Sluit">✕</button></div><div id="popWat" hidden></div><div id="popKnoppen"></div></div>
 <div id="les" hidden aria-hidden="true"><div id="lesSpoor"></div><div id="lesHand">👆</div><div id="lesTekst"></div></div>
 
 <div id="welkom" class="scherm">
@@ -2979,6 +3008,22 @@
     if (!d) d = K.bouwDoelBij(W, s, w.x, w.y);   // 678/278: lege grond in een zone: daar kies je wat je bouwt
     if (d) { openPop(d.id); if (!les.tik) { les.tik = 1; bewaarLes(); } } else sluitPop();
   }
+  // ---- 678/306: HET KAARTJE. Een keer vanzelf als je iets voor het eerst neerzet; daarna altijd met de ?-knop in het wolkje.
+  var kaartNu = null, kaartGezien = (function () { try { return JSON.parse(localStorage.getItem('wereld_kaarten')) || {}; } catch (e) { return {}; } })();
+  function toonUitleg(k) {
+    if (!k) return; kaartNu = k; $('gkIk').textContent = k.ik; $('gkNaam').textContent = k.naam; var v = $('gkRegels'); v.textContent = '';
+    k.regels.forEach(function (r) { var e = document.createElement('p'), i = document.createElement('i'), t = document.createElement('span'); i.textContent = r.ik; i.setAttribute('aria-hidden', 'true'); t.textContent = r.t; e.appendChild(i); e.appendChild(t); v.appendChild(e); });
+    kaartGezien[k.sleutel] = 1; try { localStorage.setItem('wereld_kaarten', JSON.stringify(kaartGezien)); } catch (e) { /* alleen voor nu */ }
+    $('gebouwKaart').hidden = false; joy = null; toetsen = {};
+  }
+  function sluitUitleg() { $('gebouwKaart').hidden = true; kaartNu = null; stilLezen(); }
+  function eersteUitleg(id) { var k = K.kaart(W, s, id); if (k && !kaartGezien[k.sleutel]) toonUitleg(k); }
+  // voorlezen: alleen na een tik, in het Nederlands, met de stem van de telefoon (niets van buiten)
+  function leesVoor(tekst) { try { var ss = window.speechSynthesis; if (!ss || !window.SpeechSynthesisUtterance) return false; ss.cancel(); var u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL'; u.rate = 0.95; ss.speak(u); return true; } catch (e) { return false; } }
+  function stilLezen() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } }
+  $('gkLees').onclick = function () { if (kaartNu) leesVoor(kaartNu.naam + '. ' + kaartNu.regels.map(function (r) { return r.t; }).join('. ') + '.'); };
+  $('gkOk').onclick = function () { G.speel('klik'); sluitUitleg(); };
+  $('popInfo').onclick = function () { if (!pop) return; var k = K.kaart(W, s, pop.id); G.speel('klik'); sluitPop(); toonUitleg(k); };
   var pop = null;
   function openPop(id) { pop = { id: id, sleutel: '' }; G.speel('klik'); werkPopBij(); }
   function sluitPop() { pop = null; $('pop').hidden = true; }
@@ -2989,12 +3034,13 @@
     var d = K.doel(W, s, pop.id); if (!d) { sluitPop(); return; }
     var knel = knelIds.indexOf(pop.id) >= 0, o = K.opties(W, s, pop.id), k = JSON.stringify(o) + knel;   // 678/226
     if (k !== pop.sleutel) {
-      pop.sleutel = k; $('popNaam').textContent = d.naam;
+      pop.sleutel = k; $('popNaam').textContent = d.naam; $('popInfo').hidden = !K.kaart(W, s, pop.id);   // 678/306
       // 678/263: onder de naam, klein: wat deze arbeider DOET (hoogstens vier woorden), alleen als er iemand werkt
       var pw = d.soort === 'werkplek' ? K.werkplek(W, s, pop.id) : null; $('popWat').textContent = pw && pw.bezet && pw.wat ? '👷 ' + pw.wat : ''; $('popWat').hidden = !(pw && pw.bezet && pw.wat); var v = $('popKnoppen'); v.textContent = '';
+      var opn = K.opdracht(s), wens = opn && opn.bouw ? opn.bouw : null;   // 678/306: wat de opdracht vraagt, licht op
       o.forEach(function (x) {
         var b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span');
-        b.type = 'button'; b.className = 'popKnop' + (x.k === 'reclame' ? ' film' : '') + (knel && x.k === 'beter' ? ' knel' : ''); b.disabled = !!x.uit; b.setAttribute('data-k', x.k);
+        b.type = 'button'; b.className = 'popKnop' + (x.k === 'reclame' ? ' film' : '') + ((knel && x.k === 'beter') || (wens && x.k === 'bouw-' + wens) ? ' knel' : ''); b.disabled = !!x.uit; b.setAttribute('data-k', x.k);
         i.textContent = x.ik; i.setAttribute('aria-hidden', 'true'); t.textContent = x.label; b.appendChild(i); b.appendChild(t);
         b.onclick = function () { kiesPop(x.k); }; v.appendChild(b);
       });
@@ -3018,10 +3064,10 @@
     if (r.pagina === 'volg') { volgWagen = null; volgBoot = r.boot; sluitPop(); G.speel('klik'); $('volgUit').hidden = false; return; }   // 678/240: vaar mee met deze boot
     if (r.pagina === 'kijk') { volgBoot = null; volgWagen = r.keten; sluitPop(); G.speel('klik'); $('volgUit').hidden = false; return; }   // 678/212
     if (r.pagina === 'weg') { wegDoel = { x: r.x, y: r.y }; sluitPop(); G.speel('klik'); melding('Volg de gele pijl'); return; }
-    if (k === 'plaats') { G.speel('bouw'); effect('tekst', d.x, d.y - 1.1, { tekst: pop.id === 'handel' ? 'Jouw schip!' : 'Hij werkt!', l: 1.6, max: 1.6 }); }
+    if (k === 'plaats') { G.speel('bouw'); effect('tekst', d.x, d.y - 1.1, { tekst: pop.id === 'handel' ? 'Jouw schip!' : 'Hij werkt!', l: 1.6, max: 1.6 }); eersteUitleg(pop.id); }   // 678/306
     else if (k.indexOf('reis-') === 0) { G.speel('plons'); effect('tekst', d.x, d.y - 1.1, { tekst: 'Goede reis!', l: 1.6, max: 1.6 }); }
     else if (k === 'zelf') { zelfBezig = 0.9; zelfKlaar(d.x, d.y - 1.1, r); }   // 678/243
-    else if (k.indexOf('bouw-') === 0) { G.speel('bouw'); var bb = K.BOUW[k.slice(5)]; effect('tekst', d.x, d.y - 1.8, { tekst: bb.ik + ' Gebouwd!', l: 1.8, max: 1.8 }); effect('vuurwerk', d.x, d.y - 1, { kleur: '#ffd34d', l: 1.2, max: 1.2 }); sluitPop(); return; }   // 678/278
+    else if (k.indexOf('bouw-') === 0) { G.speel('bouw'); var bb = K.BOUW[k.slice(5)]; effect('tekst', d.x, d.y - 1.8, { tekst: bb.ik + ' Gebouwd!', l: 1.8, max: 1.8 }); effect('vuurwerk', d.x, d.y - 1, { kleur: '#ffd34d', l: 1.2, max: 1.2 }); sluitPop(); eersteUitleg('bouw-' + (s.bouw.length - 1)); return; }   // 678/278; 678/306: het kaartje
     else if (k === 'huur') { G.speel('munt'); effect('tekst', d.x, d.y - 1.6, { tekst: '+' + r.munten, l: 1.5, max: 1.5 }); effect('munt', d.x, d.y - 0.8); }
     else if (k === 'beter') { G.speel('verbeter'); effect('tekst', d.x, d.y - 1.1, { tekst: 'Sneller!', l: 1.4, max: 1.4 }); }
     else if (k === 'haal' || k === 'verkoop' || k === 'lading' || k === 'dag' || k === 'feest') { G.speel('munt'); effect('tekst', d.x, d.y - 1.1, { tekst: '+' + r.munten, l: 1.5, max: 1.5 }); effect('munt', d.x, d.y - 0.5); }
@@ -3195,8 +3241,13 @@
   }
 
   // ---------- de HUD ----------
-  var hudSleutel = '';
-  var OP_IK = { havenmeester: '💬', hengel: '🎣', hengel2: '🎣', visser: '🧑', drager: '📦', verkoper: '💰', boot: '🚢', bemanning: '👥', jol: '⛵', vangst: '🕸', afslag: '💰', beeld: '🗿', kist: '🗝', kotter: '🚢', vuurtoren: '🔦', eiland: '🏝', dijk: '🔨', molen: '🌾', schatten: '🗝', ring: '💍', alles: '⭐' };
+  var hudSleutel = '', opGezien = null, opKlaarBezig = false;
+  function opKlaar() {   // 678/306: een opdracht is af: de doelregel wordt groen met een vinkje, en na een tel komt de volgende
+    opKlaarBezig = true; var e = $('opdracht'); e.classList.add('klaar');
+    $('opIk').textContent = '✔'; $('opTitel').textContent = 'Gelukt!'; $('opWie').textContent = ''; $('opReden').textContent = ''; $('opStap').hidden = true;
+    setTimeout(function () { opKlaarBezig = false; e.classList.remove('klaar'); hudSleutel = ''; }, 1600);
+  }
+  var OP_IK = { havenmeester: '💬', hengel: '🎣', hengel2: '🎣', visser: '🧑', drager: '📦', verkoper: '💰', boot: '🚢', bemanning: '👥', jol: '⛵', vangst: '🕸', afslag: '💰', beeld: '🗿', kist: '🗝', kotter: '🚢', vuurtoren: '🔦', eiland: '🏝', dijk: '🔨', molen: '🌾', schatten: '🗝', ring: '💍', alles: '⭐', huis: '🏠', kantoor: '🧑‍💼', zone: '🏘', pakhuis: '📦' };   // 678/306: de bouwstappen
 
   // ---------- de les: een hand laat zien wat je doet ----------
   var LES_SLEUTEL = 'wereld_les', les = { sleep: 0, knop: 0, tik: 0 }, lesWeg = 0, lesTikDoel = null, lesTikKlok = 0, lesVorig = null, lesStand = '';
@@ -3261,7 +3312,8 @@
   function werkHudBij() {
     var o = K.opdracht(s);
     var sg = K.sage(W, s), dub = Math.ceil(K.dubbelOver(s) / 60);
-    var k = [Math.floor(s.munten), s.boten.length, K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas + s.markt + s.gerookt * 2), Math.round(K.vlootPerS(W, s) * 600), Object.keys(s.kisten).length, s.opdracht, K.reclameKan(s), K.reclameBeloning(W, s), sg ? sg.stap : -1, dub, heldenTekst(), JSON.stringify(K.feest(s))].join('|');
+    var ost = o && o.stap ? o.stap(s, W) : null;
+    var k = [Math.floor(s.munten), s.boten.length, K.inRuim(s), K.ruimMax(W, s), Math.floor(s.kas + s.markt + s.gerookt * 2), Math.round(K.vlootPerS(W, s) * 600), Object.keys(s.kisten).length, s.opdracht, ost ? ost.nu : -1, opKlaarBezig, K.reclameKan(s), K.reclameBeloning(W, s), sg ? sg.stap : -1, dub, heldenTekst(), JSON.stringify(K.feest(s))].join('|');
     k += '|' + ketenHudTekst() + '|' + s.auto.aan + '|' + Math.ceil(K.autoRest(s) / 60);
     if (k === hudSleutel) return; hudSleutel = k;
     var kt = ketenHudTekst(); $('ketenPil').hidden = !kt; $('ketenTekst').textContent = kt; $('ketenPil').classList.toggle('haast', ketenHaast);
@@ -3276,14 +3328,20 @@
     var fe = K.feest(s); $('feest').hidden = !fe; if (fe) $('feestTekst').textContent = fe.ik + ' ' + fe.naam + (fe.prijs ? ' 🎁' : '');
     var ht = heldenTekst(); $('helden').hidden = !ht; $('heldenTekst').textContent = ht;
     $('vloot').hidden = !s.boten.length; $('vlootTekst').textContent = '⛵ ' + s.boten.length;
+    if (opGezien !== null && s.opdracht > opGezien) opKlaar();   // 678/306: eerst het vinkje, dan de volgende opdracht
+    opGezien = s.opdracht;
+    if (opKlaarBezig) return;
+    var st = o && o.stap ? o.stap(s, W) : null;
     $('opIk').textContent = o ? (OP_IK[o.id] || '⭐') : '⭐';
     $('opTitel').textContent = o ? o.titel : 'Vrij spel';
+    $('opWie').textContent = o ? o.wie : '🌊'; $('opReden').textContent = o ? o.reden : 'Speel vrij verder';
+    $('opStap').hidden = !st; if (st) { $('opBalk').firstChild.style.width = Math.round(100 * Math.min(1, st.nu / st.max)) + '%'; $('opTel').textContent = Math.min(st.nu, st.max) + '/' + st.max; }
     $('opTekst').textContent = o ? o.tekst : 'Alles is gedaan. Vaar, vis en bouw je vloot zo groot als je wilt.';
   }
 
   // ---------- panelen ----------
-  function open() { return !$('paneel').hidden || !$('kist').hidden || !$('puzzel').hidden || !$('kaartScherm').hidden || !$('welkom').hidden || !$('film').hidden; }
-  function sluitAlles() { if (filmAf) filmAf(false); $('filmKeus').hidden = true; $('terug').hidden = true; $('paneel').hidden = true; $('kaartScherm').hidden = true; if (!$('kist').hidden) sluitKist(); if (!$('puzzel').hidden) sluitPuzzel(); actieSleutel = ''; }
+  function open() { return !$('gebouwKaart').hidden || !$('paneel').hidden || !$('kist').hidden || !$('puzzel').hidden || !$('kaartScherm').hidden || !$('welkom').hidden || !$('film').hidden; }
+  function sluitAlles() { if (!$('gebouwKaart').hidden) sluitUitleg(); if (filmAf) filmAf(false); $('filmKeus').hidden = true; $('terug').hidden = true; $('paneel').hidden = true; $('kaartScherm').hidden = true; if (!$('kist').hidden) sluitKist(); if (!$('puzzel').hidden) sluitPuzzel(); actieSleutel = ''; }
   $('paneelSluit').onclick = function () { G.speel('klik'); sluitAlles(); };
   function paneel(titel, vul) { $('paneelTitel').textContent = titel; var v = $('paneelInhoud'); v.textContent = ''; vul(v); $('paneel').hidden = false; joy = null; toetsen = {}; }
   function p(v, tekst, klas) { var e = document.createElement('p'); e.textContent = tekst; if (klas) e.className = klas; v.appendChild(e); return e; }
@@ -3508,7 +3566,11 @@
   $('opdracht').onclick = function () {
     var o = K.opdracht(s);
     paneel(o ? o.titel : 'Vrij spel', function (v) {
+      if (o) { p(v, o.wie + ' ' + o.reden, 'opVraag'); var st = o.stap ? o.stap(s, W) : null; if (st) p(v, '📊 ' + Math.min(st.nu, st.max) + '/' + st.max); }   // 678/306
       p(v, o ? o.tekst : 'Alles is gedaan. De wereld blijft van jou.');
+      if (o && o.bouw) { var kd = document.createElement('div'); kd.className = 'kaartInPaneel'; v.appendChild(kd); p(kd, K.BOUW[o.bouw].ik + ' ' + K.BOUW[o.bouw].naam, 'opVraag');
+        K.KAART[o.bouw].forEach(function (t, i) { p(kd, K.KAART_IK[i] + ' ' + t); }); }
+      if (o) knop(v, '🔊 Lees voor', false, function () { leesVoor(o.titel + '. ' + o.reden + '. ' + o.tekst); }).id = 'opLees';
       p(v, 'De gele pijl wijst je de weg.', 'klein');
       var lijst = document.createElement('div');
       K.OPDRACHTEN.forEach(function (x, i) { if (i < s.opdracht) p(lijst, '✓ ' + x.titel, 'klein'); });

@@ -631,45 +631,57 @@
 
   // ---- de opdrachten: een verhaal over het Vrouwtje van Stavoren ----
   var OPDRACHTEN = [
-    { id: 'havenmeester', titel: 'Ga naar de havenmeester', tekst: 'Je bent net in Stavoren. De havenmeester heeft een hengel voor je.',
+    { id: 'havenmeester', wie: '⚓', reden: 'Je bent net aangekomen', titel: 'Ga naar de havenmeester', tekst: 'Je bent net in Stavoren. De havenmeester heeft een hengel voor je.',
       klaar: function (s) { return !!s.bezocht.havenmeester; }, plek: function (w) { return poi(w, 'havenmeester'); }, beloning: 10 },
-    { id: 'hengel', titel: 'Vang drie vissen', tekst: 'Ga aan het water staan en gooi je hengel uit. Wacht op beet en haal op.',
-      klaar: function (s) { return s.tellers.gevangen >= 3; }, plek: function (w) { return steigers(w)[0]; }, beloning: 0 },
-    { id: 'afslag', titel: 'Verkoop je vis', tekst: 'Breng je vis naar de afslag. Daar krijg je munten.',
-      klaar: function (s) { return s.tellers.verkocht >= 3; }, plek: function (w) { return poi(w, 'afslag'); }, beloning: 15 },
-    { id: 'visser', titel: 'Zet een visser aan de kade', tekst: 'Loop naar het lege vakje aan de kade. Zet er een arbeider in.',
+    { id: 'hengel', wie: '⚓', reden: 'Eerst zelf vis vangen', titel: 'Vang drie vissen', tekst: 'Ga aan het water staan en gooi je hengel uit. Wacht op beet en haal op.',
+      stap: function (s) { return { nu: s.tellers.gevangen, max: 3 }; }, klaar: function (s) { return s.tellers.gevangen >= 3; }, plek: function (w) { return steigers(w)[0]; }, beloning: 0 },
+    { id: 'afslag', wie: '⚓', reden: 'Vis brengt munten op', titel: 'Verkoop je vis', tekst: 'Breng je vis naar de afslag. Daar krijg je munten.',
+      stap: function (s) { return { nu: s.tellers.verkocht, max: 3 }; }, klaar: function (s) { return s.tellers.verkocht >= 3; }, plek: function (w) { return poi(w, 'afslag'); }, beloning: 15 },
+    { id: 'visser', wie: '⚓', reden: 'Vissen kost veel tijd', titel: 'Zet een visser aan de kade', tekst: 'Loop naar het lege vakje aan de kade. Zet er een arbeider in.',
       klaar: function (s) { return s.wal.vissers >= 1; }, plek: function (w) { return werkplekPos(w, 'kade-1'); }, beloning: 10 },
-    { id: 'drager', titel: 'Zet een drager neer', tekst: 'De drager brengt de vis naar de afslag.',
+    { id: 'drager', wie: '🧑', reden: 'Het krat raakt vol', titel: 'Zet een drager neer', tekst: 'De drager brengt de vis naar de afslag.',
       klaar: function (s) { return s.werk.drager >= 1; }, plek: function (w) { return werkplekPos(w, 'drager'); }, beloning: 0 },
-    { id: 'verkoper', titel: 'Zet een verkoper neer', tekst: 'De verkoper maakt er munten van. Vanzelf.',
+    { id: 'verkoper', wie: '📦', reden: 'Afslag ligt vol vis', titel: 'Zet een verkoper neer', tekst: 'De verkoper maakt er munten van. Vanzelf.',
       klaar: function (s) { return s.werk.verkoper >= 1; }, plek: function (w) { return werkplekPos(w, 'verkoper'); }, beloning: 20 },
-    { id: 'jol', titel: 'Stap in je jol', tekst: 'Je jol ligt in de haven. Loop erheen en stap in.',
+    { id: 'jol', wie: '⚓', reden: 'Vis op het meer', titel: 'Stap in je jol', tekst: 'Je jol ligt in de haven. Loop erheen en stap in.',
       klaar: function (s) { return !!s.tellers.instappen; }, plek: function (w, s) { return s.boot; }, beloning: 0 },
-    { id: 'vangst', titel: 'Vis met je net', tekst: 'Vaar naar de kringen in het water en gooi je net uit. Vang er vijf.',
-      klaar: function (s) { return s.tellers.net >= 5; }, plek: function (w, s) { return dichtsteBij(s, w.plekken); }, beloning: 10 },
-    { id: 'boot', titel: 'Koop een boot', tekst: 'Op de werf koop je een boot. Die vist vanzelf, ook als je weg bent.',
+    { id: 'vangst', wie: '⚓', reden: 'Kringen betekenen vis', titel: 'Vis met je net', tekst: 'Vaar naar de kringen in het water en gooi je net uit. Vang er vijf.',
+      stap: function (s) { return { nu: s.tellers.net, max: 5 }; }, klaar: function (s) { return s.tellers.net >= 5; }, plek: function (w, s) { return dichtsteBij(s, w.plekken); }, beloning: 10 },
+    { id: 'boot', wie: '⚓', reden: 'Meer vis, minder werk', titel: 'Koop een boot', tekst: 'Op de werf koop je een boot. Die vist vanzelf, ook als je weg bent.',
       klaar: function (s) { return s.boten.length >= 1; }, plek: function (w) { return poi(w, 'werf'); }, beloning: 0 },
-    { id: 'bemanning', titel: 'Meer hengels op je boot', tekst: 'Koop op de werf een hengel en een visser erbij voor je boot.',
+    { id: 'bemanning', wie: '🚢', reden: 'De boot vist weinig', titel: 'Meer hengels op je boot', tekst: 'Koop op de werf een hengel en een visser erbij voor je boot.',
       klaar: function (s) { return s.boten.some(function (b) { return bemand(b) >= 2; }); }, plek: function (w) { return poi(w, 'werf'); }, beloning: 20 },
-    { id: 'beeld', titel: 'Groet het Vrouwtje', tekst: 'Op de noordkade staat het beeld van het Vrouwtje van Stavoren. Ga eens kijken: zij kijkt uit over het Vrouwezand.',
+    // 678/306 (eigenaar, 9 dec: "elk volgend huis moet een reden hebben"): DE BOUWSTAPPEN. Een dorpeling noemt een probleem (reden),
+    // het gebouw lost het op, en wat er dan in het dorp verandert brengt het volgende probleem. Na de boot: je vissers wonen nergens.
+    { id: 'huis', wie: '🧑', reden: 'Vissers hebben geen huis', bouw: 'huis', titel: 'Bouw een huis', tekst: 'Je vissers slapen op de kade. Tik op het gras bij het dorp en bouw een huis. Daar wonen ze, en ze betalen huur.',
+      klaar: function (s) { return bouwAantal(s, 'huis') >= 1; }, plek: function (w, s) { return bouwPlekVoor(w, s, 'huis'); }, beloning: 20 },
+    { id: 'kantoor', wie: '🏠', reden: 'Huur ophalen kost tijd', bouw: 'kantoor', titel: 'Bouw een kantoor', tekst: 'De huur blijft in het huis liggen tot jij hem ophaalt. Een kantoor met een manager haalt de huur vanzelf op.',
+      klaar: function (s) { return bouwAantal(s, 'kantoor') >= 1; }, plek: function (w, s) { return bouwPlekVoor(w, s, 'kantoor'); }, beloning: 30 },
+    { id: 'zone', wie: '⚓', reden: 'Het dorp wil groeien', bouw: 'huis', titel: 'Vul zone 1', tekst: 'Zet nog meer huizen in zone 1. Met vier gebouwen is de zone af en gaat zone 2 open. Dan kun je ook een pakhuis bouwen.',
+      stap: function (s) { return { nu: Math.min(ZONE_KLAAR, inZone(s, 0).length), max: ZONE_KLAAR }; }, klaar: function (s) { return zoneAf(s, 0); }, plek: function (w, s) { return bouwPlekVoor(w, s, 'huis'); }, beloning: 40 },
+    { id: 'pakhuis', wie: '📦', reden: 'De kratten zijn vol', bouw: 'pakhuis', titel: 'Bouw een pakhuis', tekst: 'Er wonen nu veel vissers en ze vangen veel. Het krat aan de kade is te klein. Een pakhuis maakt het krat groter.',
+      klaar: function (s) { return bouwAantal(s, 'pakhuis') >= 1; }, plek: function (w, s) { return bouwPlekVoor(w, s, 'pakhuis'); }, beloning: 50 },
+    { id: 'beeld', wie: '👵', reden: 'Ken het oude verhaal', titel: 'Groet het Vrouwtje', tekst: 'Op de noordkade staat het beeld van het Vrouwtje van Stavoren. Ga eens kijken: zij kijkt uit over het Vrouwezand.',
       klaar: function (s) { return !!s.bezocht.beeld; }, plek: function (w) { return poi(w, 'beeld'); }, beloning: 15 },
-    { id: 'kist', titel: 'Open je eerste schatkist', tekst: 'Overal rond Stavoren liggen kisten van vroeger. Elke kist heeft een slot: los de puzzel op en hij gaat open.',
+    { id: 'kist', wie: '👵', reden: 'Er liggen oude kisten', titel: 'Open je eerste schatkist', tekst: 'Overal rond Stavoren liggen kisten van vroeger. Elke kist heeft een slot: los de puzzel op en hij gaat open.',
       klaar: function (s) { return aantal(s.kisten) >= 1; }, plek: function (w, s) { return volgendeKist(w, s); }, beloning: 0 },
-    { id: 'vuurtoren', titel: 'Klim op de vuurtoren', tekst: 'Loop over het noorderhavenhoofd naar de vuurtoren. Van boven zie je het hele meer.',
+    { id: 'vuurtoren', wie: '⚓', reden: 'Zie het hele meer', titel: 'Klim op de vuurtoren', tekst: 'Loop over het noorderhavenhoofd naar de vuurtoren. Van boven zie je het hele meer.',
       klaar: function (s) { return !!s.bezocht.vuurtoren; }, plek: function (w) { return poi(w, 'vuurtoren'); }, beloning: 25 },
-    { id: 'eiland', titel: 'Vaar naar het Noordereiland', tekst: 'Vanaf de vuurtoren zag je in het noorden een eiland met een baken. Vaar erheen en leg aan.',
+    { id: 'eiland', wie: '🔦', reden: 'Baken in het noorden', titel: 'Vaar naar het Noordereiland', tekst: 'Vanaf de vuurtoren zag je in het noorden een eiland met een baken. Vaar erheen en leg aan.',
       klaar: function (s) { return !!s.bezocht.eiland; }, plek: function (w) { return poi(w, 'eiland'); }, beloning: 40 },
-    { id: 'dijk', titel: 'Herstel de dijk', tekst: 'Er komt een storm aan. Daarna lekt de dijk: zoek de plek waar het water erdoor komt en herstel hem.',
+    { id: 'dijk', wie: '⚓', reden: 'Er komt storm aan', titel: 'Herstel de dijk', tekst: 'Er komt een storm aan. Daarna lekt de dijk: zoek de plek waar het water erdoor komt en herstel hem.',
       klaar: function (s) { return s.tellers.hersteld >= 1; }, plek: function (w, s) { var b = openBres(w, s); return b || poi(w, 'havenmeester'); }, beloning: 30 },
-    { id: 'molen', titel: 'Bezoek de molen', tekst: 'De molenaar weet waar de oude kisten liggen. Loop de weg het land in naar de molen tussen de akkers.',
+    { id: 'molen', wie: '👵', reden: 'De molenaar weet meer', titel: 'Bezoek de molen', tekst: 'De molenaar weet waar de oude kisten liggen. Loop de weg het land in naar de molen tussen de akkers.',
       klaar: function (s) { return !!s.bezocht.molen; }, plek: function (w) { return poi(w, 'molen'); }, beloning: 30 },
-    { id: 'schatten', titel: 'Vind vijf schatten', tekst: 'De molenaar heeft je verteld waar de kisten liggen. Open er in totaal vijf.',
-      klaar: function (s) { return aantal(s.kisten) >= 5; }, plek: function (w, s) { return volgendeKist(w, s); }, beloning: 60 },
-    { id: 'ring', titel: 'De ring van het Vrouwtje', tekst: 'Lang geleden gooide het rijke Vrouwtje van Stavoren haar ring in zee. Er groeide een zandbank voor de haven: het Vrouwezand. Daar ligt een kist. Vaar erheen.',
+    { id: 'schatten', wie: '🌾', reden: 'Hij weet de kisten', titel: 'Vind vijf schatten', tekst: 'De molenaar heeft je verteld waar de kisten liggen. Open er in totaal vijf.',
+      stap: function (s) { return { nu: aantal(s.kisten), max: 5 }; }, klaar: function (s) { return aantal(s.kisten) >= 5; }, plek: function (w, s) { return volgendeKist(w, s); }, beloning: 60 },
+    { id: 'ring', wie: '👵', reden: 'Ring van het Vrouwtje', titel: 'De ring van het Vrouwtje', tekst: 'Lang geleden gooide het rijke Vrouwtje van Stavoren haar ring in zee. Er groeide een zandbank voor de haven: het Vrouwezand. Daar ligt een kist. Vaar erheen.',
       klaar: function (s) { return !!s.kisten.ring; }, plek: function (w) { return kist(w, 'ring'); }, beloning: 150 },
-    { id: 'alles', titel: 'Alle schatten van Stavoren', tekst: 'Je hebt de ring gevonden. Er liggen nog meer kisten rond het meer en op de eilanden. Vind ze allemaal.',
-      klaar: function (s, w) { return aantal(s.kisten) >= w.kisten.length; }, plek: function (w, s) { return volgendeKist(w, s); }, beloning: 300 },
+    { id: 'alles', wie: '👵', reden: 'Nog meer schatten', titel: 'Alle schatten van Stavoren', tekst: 'Je hebt de ring gevonden. Er liggen nog meer kisten rond het meer en op de eilanden. Vind ze allemaal.',
+      stap: function (s, w) { return { nu: aantal(s.kisten), max: w.kisten.length }; }, klaar: function (s, w) { return aantal(s.kisten) >= w.kisten.length; }, plek: function (w, s) { return volgendeKist(w, s); }, beloning: 300 },
   ];
+  // de volgorde van voor 678/306: een oude bewaarde stand telde zijn opdracht als nummer in DEZE lijst
+  var OPDRACHTEN_OUD = ['havenmeester', 'hengel', 'afslag', 'visser', 'drager', 'verkoper', 'jol', 'vangst', 'boot', 'bemanning', 'beeld', 'kist', 'vuurtoren', 'eiland', 'dijk', 'molen', 'schatten', 'ring', 'alles'];
   function aantal(o) { return Object.keys(o).length; }
   function poi(w, id) { for (var i = 0; i < w.pois.length; i++) if (w.pois[i].id === id) return w.pois[i]; return null; }
   function kist(w, id) { for (var i = 0; i < w.kisten.length; i++) if (w.kisten[i].id === id) return w.kisten[i]; return null; }
@@ -694,7 +706,7 @@
       werk: { drager: 0, verkoper: 0, timmerman: 0, eigen: 0, schipper: 0, dijkwerker: 0, schatzoeker: 0, stuurman: 0, bedrijfsleider: 0, roker: 0, kraam: 0, sluis: 0, fuik: 0, buis: 0 }, markt: 0, rest: 0, gerookt: 0,
       wegBonus: 0, dubbelTot: 0, sage: { stap: 0, vanaf: 0 }, kraam: { toeristen: 0, klok: 0 }, sluis: { wacht: 0, klok: 0, schut: 0 }, helden: { kaart: { schipper: 0, sjouwer: 0, koopvrouw: 0 }, tot: { schipper: 0, sjouwer: 0, koopvrouw: 0 } }, handel: { schip: 0, reis: null, rest: 0 }, dag: { nr: -1, start: {}, klaar: false }, feestGehaald: null, seizoen: { n: 0, start: 0 },
       werkKlok: { dijk: 0, schat: 0 }, leider: { klok: 0, uit: false, laatst: null, n: 0 }, reclame: { n: 0, vanaf: 0 }, ketens: nieuweKetens(), bedrijven: nieuweBedrijven(), havens: nieuweHavens(), auto: { aan: false, klok: 0, n: 0, laatst: null, tot: 0 }, stad: nieuweStad(), zelf: { n: {}, klaar: {} }, tuig: nieuwTuig(), boek: nieuwBoek(), vangst: { wal: 0, eigen: 0, boten: [] },
-      kisten: {}, bressen: {}, bouw: [], bekers: [], spellen: { sudoku: 0, doolhof: 0, stok: 0 }, tekeningen: 0, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0 },
+      kisten: {}, bressen: {}, bouw: [], bekers: [], spellen: { sudoku: 0, doolhof: 0, stok: 0 }, tekeningen: 0, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0, huur: 0 },   // 678/306: huur ging verloren bij het laden
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
     };
@@ -1641,6 +1653,7 @@
     if (teken) s.tekeningen--; else s.munten -= p;   // 678/304: een tekening gaat eerst
     s.bouw.push({ soort: soort, x: a.x, y: a.y, z: z, pot: 0 }); bezetZet(w, s);
     if (zonesOpen(w, s) > voor) meld(s, '🔓 Zone ' + zonesOpen(w, s) + ' is open!', 'nieuw');
+    controleer(w, s);   // 678/306: een bouwstap is meteen af
     return true;
   }
   function bouwTik(w, s, dt) {   // huur in de pot; met een manager in die zone gaat hij meteen naar je munten
@@ -1659,6 +1672,71 @@
     return doel(w, s, (z < zonesOpen(w, s) ? 'plek-' : 'zone-') + X + '-' + Y);
   }
   function volgendeSoort(w, s) { var af = zonesAf(w, s); for (var i = 0; i < BOUW_VOLGORDE.length; i++) if (BOUW[BOUW_VOLGORDE[i]].vanaf > af) return BOUW_VOLGORDE[i]; return null; }
+  // ---- 678/306 (eigenaar, 9 dec: "bij ieder huisje een uitleg: wat je bouwt, waarvoor, wat het doet en wat je ermee bereikt").
+  // DE KAARTJES. Elk gebouw en elk vakje heeft er een: vier regels, elk met een vast plaatje en hoogstens vier woorden (dyslexie: geen
+  // alinea). Wat = wat het is; waarom = het probleem dat het oplost; doet = wat het doet; levert = wat je ermee bereikt.
+  var KAART_IK = ['🏷', '❗', '⚙', '🎁'];
+  var KAART = {
+    huis: ['Huis voor een visser', 'Vissers hebben geen huis', 'Spaart huur op', 'Huur in munten'],
+    kantoor: ['Kantoor met een manager', 'Huur ophalen kost tijd', 'Haalt de huur op', 'Munten komen vanzelf'],
+    pakhuis: ['Opslag voor vis', 'De kratten zijn vol', 'Groter krat aan kade', 'Krat +25%'],
+    winkel: ['Winkel voor het dorp', 'Dorp wil boodschappen doen', 'Mensen geven meer uit', 'Alles +5%'],
+    kade: ['Visser aan de kade', 'Vissen kost veel tijd', 'Vist aan de kade', 'Vis in het krat'],
+    boot: ['Visser op je boot', 'Meer vis nodig', 'Vist op het meer', 'Vis in het krat'],
+    drager: ['Drager met een kar', 'Het krat raakt vol', 'Brengt vis naar afslag', 'Vis op de afslag'],
+    verkoper: ['Verkoper op de afslag', 'Afslag ligt vol vis', 'Verkoopt de vis', 'Munten, vanzelf'],
+    timmerman: ['Timmerman op de werf', 'Boten slijten op zee', 'Repareert de boten', 'Alle vangst +25%'],
+    eigen: ['Hulp voor jouw hengel', 'Jouw hengel ligt stil', 'Vist met jouw hengel', 'Vis in het krat'],
+    schipper: ['Schipper voor je jol', 'Je jol ligt stil', 'Vist met een jol', 'Vis in het krat'],
+    dijkwerker: ['Werker op de dijk', 'Storm maakt lekken', 'Maakt de dijk', 'Dijk blijft heel'],
+    schatzoeker: ['Zoeker van schatten', 'Kisten liggen te wachten', 'Opent de kisten', 'Schatten en munten'],
+    stuurman: ['Stuurman op het schip', 'Het schip ligt stil', 'Vaart met de lading', 'Munten uit de handel'],
+    handel: ['Handelsschip', 'Vis moet ver weg', 'Vaart met de lading', 'Munten uit de handel'],
+    bedrijfsleider: ['Baas van het bedrijf', 'Jij kunt niet alles', 'Koopt verbeteringen voor jou', 'Alles gaat vanzelf'],
+    kraam: ['Viskraam aan de kade', 'Toeristen willen vis', 'Verkoopt aan toeristen', 'Meer munten per vis'],
+    sluis: ['Wachter bij de sluis', 'Jachten willen erdoor', 'Laat boten door', 'Sluisgeld in munten'],
+    roker: ['Rokerij voor vis', 'Gerookte vis brengt meer', 'Rookt de vis', 'Vis twee keer waard'],
+    fuik: ['Palingvisser in de Morra', 'Paling is veel waard', 'Vangt paling', 'Dure paling, meer munten'],
+    buis: ['Haringbuis naar Enkhuizen', 'Enkhuizen wil haring', 'Vist op haring', 'Munten uit Enkhuizen'],
+  };
+  var PRODUCT_NAAM = { vis: 'vis', kaas: 'kaas', brood: 'brood' };
+  function kaartRegels(l) { return l.map(function (t, i) { return { ik: KAART_IK[i], t: t }; }); }
+  // wat je nu het best bouwt: wat de opdracht vraagt, anders een huis
+  function bouwWens(w, s) { var o = opdracht(s); return o && o.bouw ? o.bouw : 'huis'; }
+  function huurVolgendHuis(s) { var n = bouwAantal(s, 'huis'); return Math.round(BOUW.huis.basis * Math.pow(BOUW.huis.groei, n)) / (900 * Math.pow(HUUR_TRAGER, n)); }
+  function kaart(w, s, id) {
+    var d = doel(w, s, id); if (!d) return null;
+    var sl = d.soort === 'bouw' ? (s.bouw[d.bouw] || {}).soort : d.soort === 'bouwplek' ? bouwWens(w, s) : null;
+    if (sl && KAART[sl]) {
+      var r = KAART[sl].slice();
+      if (sl === 'huis') { var h = d.soort === 'bouw' ? huurVan(s, d.bouw) : huurVolgendHuis(s); r[3] = '+' + Math.max(1, Math.round(h * 60)) + ' munten per minuut'; }
+      return { sleutel: sl, ik: BOUW[sl].ik, naam: BOUW[sl].naam, regels: kaartRegels(r) };
+    }
+    if (d.soort !== 'werkplek') return null;
+    var p = werkplek(w, s, id); if (!p) return null;
+    if (p.soort === 'keten') {   // een stap van een keten: de klanten willen het product
+      var kd = KETENS.filter(function (k) { return k.id === p.keten; })[0], st = p.wagen ? kd.wagen : kd.stappen[p.stap];
+      return { sleutel: 'keten-' + p.keten + '-' + p.stap, ik: st.ik, naam: st.naam, regels: kaartRegels([st.naam, 'Klanten willen ' + PRODUCT_NAAM[kd.product], p.wagen ? 'Rijdt naar de klant' : st.wat,
+        p.wagen ? 'Munten van de klant' : st.koud ? 'Blijft koud en vers' : st.opslag ? 'Meer plek, minder wachten' : 'Product meer waard']) };
+    }
+    if (p.soort === 'bedrijf') {   // een rol van een bedrijf: hij lost een behoefte van de stad op, of hij verdient
+      var bh = p.dekt ? BEHOEFTEN[p.dekt] : null;
+      return { sleutel: 'bedrijf-' + p.bedrijf + '-' + p.rol, ik: p.ik, naam: p.naam, regels: kaartRegels([p.naam, bh ? bh.tekort : 'Werk voor de stad', p.wat,
+        bh ? 'De stad groeit sneller' : 'Munten per minuut']) };
+    }
+    var ks = p.soort === 'kade' ? 'kade' : p.soort; if (!KAART[ks]) return null;
+    return { sleutel: ks, ik: p.ik || '🧑', naam: p.naam || WERK[ks] && WERK[ks].naam || ks, regels: kaartRegels(KAART[ks]) };
+  }
+  // 678/306: waar je het gevraagde gebouw kunt neerzetten (voor de gele pijl): het eerste stuk gras in een open zone waar het past
+  function bouwPlekVoor(w, s, soort) {
+    var sl = soort + '|' + s.bouw.map(function (b) { return b.soort[0] + b.x + ',' + b.y; }).join(';') + '|' + zonesOpen(w, s);
+    if (w.bouwPlekMemo && w.bouwPlekMemo.sl === sl) return w.bouwPlekMemo.p;
+    var p = null, l = zones(w), open = zonesOpen(w, s), d = BOUW[soort];
+    for (var z = 0; z < open && !p; z++) for (var y = l[z].y; y < l[z].y + l[z].h && !p; y++) for (var x = l[z].x; x < l[z].x + l[z].w && !p; x++)
+      if (!bouwRedenNu(w, s, soort, x, y)) p = { x: x + Math.floor((d.w - 1) / 2), y: y + Math.floor((d.h - 1) / 2) };
+    w.bouwPlekMemo = { sl: sl, p: p };
+    return p;
+  }
   function zoneStand(w, s) {
     var open = zonesOpen(w, s);
     return zones(w).map(function (z, i) { var l = s.bouw.filter(function (b) { return b.z === i; }); return { nr: i, x: z.x, y: z.y, w: z.w, h: z.h, open: i < open, af: zoneAf(s, i), aantal: l.length, kantoor: heeftManager(s, i) }; });
@@ -2212,7 +2290,7 @@
     return { versie: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y, inBoot: s.speler.inBoot }, boot: { x: s.boot.x, y: s.boot.y },
       munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, spellen: s.spellen, tekeningen: s.tekeningen, bressen: s.bressen, bouw: s.bouw.map(function (b) { return { soort: b.soort, x: b.x, y: b.y, pot: b.pot }; }), bekers: s.bekers,
       gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, bedrijven: s.bedrijven, havens: s.havens, auto: { aan: s.auto.aan, n: s.auto.n, tot: s.auto.tot || 0 }, stad: s.stad, zelf: s.zelf.n, tuig: s.tuig, boek: s.boek, vangst: s.vangst,
-      opdracht: s.opdracht, bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
+      opdracht: s.opdracht, opdrachtId: OPDRACHTEN[s.opdracht] ? OPDRACHTEN[s.opdracht].id : 'klaar', bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
       volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
   }
   function getal(v, min, max, std) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : std; }
@@ -2304,7 +2382,10 @@
     if (o.bezocht && typeof o.bezocht === 'object') w.pois.forEach(function (q) { if (o.bezocht[q.id] === true) s.bezocht[q.id] = true; });
     if (o.tellers && typeof o.tellers === 'object') Object.keys(s.tellers).forEach(function (k) { s.tellers[k] = Math.floor(getal(o.tellers[k], 0, 1e12, 0)); });
     if (o.seizoen && typeof o.seizoen === 'object') { s.seizoen.n = Math.floor(getal(o.seizoen.n, 0, 50, 0)); s.seizoen.start = Math.floor(getal(o.seizoen.start, 0, s.tellers.verdiend, 0)); }
-    s.opdracht = Math.floor(getal(o.opdracht, 0, OPDRACHTEN.length, 0));
+    // 678/306: de opdracht reist mee als id (de lijst kreeg er stappen bij); een oude stand telde zijn nummer in de oude lijst
+    var oid = typeof o.opdrachtId === 'string' ? o.opdrachtId : null, onr = Math.floor(getal(o.opdracht, 0, OPDRACHTEN_OUD.length, 0));
+    if (oid !== 'klaar' && indexVan(oid) < 0) oid = onr >= OPDRACHTEN_OUD.length ? 'klaar' : OPDRACHTEN_OUD[onr];
+    s.opdracht = oid === 'klaar' ? OPDRACHTEN.length : indexVan(oid);
     if (Array.isArray(o.voorraad)) s.voorraad = s.voorraad.map(function (v, i) { return getal(o.voorraad[i], 0, PLEK_MAX, v); });
     s.stormen = Math.floor(getal(o.stormen, 0, 1e6, 0));
     s.volgendeStorm = typeof o.volgendeStorm === 'number' && isFinite(o.volgendeStorm) ? o.volgendeStorm : null;
@@ -2341,6 +2422,7 @@
     herstel: herstel, controleer: controleer, opdracht: opdracht, opdrachtPlek: opdrachtPlek, stap: stap, storm: storm,
     WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten, BEKERS: BEKERS, bekers: bekers, bekersNa: bekersNa,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, BEDRIJVEN: BEDRIJVEN, BEHOEFTEN: BEHOEFTEN, behoefteStand: behoefteStand, bedrijfPerS: bedrijfPerS, bedrijfStand: bedrijfStand, bedrijfOpen: bedrijfOpen, loopPad: loopPad, BEDRIJF_VIS: BEDRIJF_VIS, AUTO: AUTO, HAVENS: HAVENS, HAVEN: HAVEN, havenStand: havenStand, havenPrijs: havenPrijs, schipPrijs: schipPrijs, meesterPrijs: meesterPrijs, sterPrijs: sterPrijs, sterFactor: sterFactor, havensPerS: havensPerS, havenPerS: havenPerS, koopHaven: koopHaven, koopSchip: koopSchip, koopMeester: koopMeester, koopSter: koopSter, volgendeHaven: volgendeHaven, autoKeuze: autoKeuze, autoZet: autoZet, autoFilm: autoFilm, autoRest: autoRest, autoTik: autoTik, leiderKeuze: leiderKeuze, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
+    KAART: KAART, KAART_IK: KAART_IK, kaart: kaart, bouwPlekVoor: bouwPlekVoor, bouwWens: bouwWens, OPDRACHTEN_OUD: OPDRACHTEN_OUD,   // 678/306
     BOUW: BOUW, BOUW_VOLGORDE: BOUW_VOLGORDE, ZONE_KLAAR: ZONE_KLAAR, POT_S: POT_S, zones: zones, zoneVan: zoneVan, zonesOpen: zonesOpen, zonesAf: zonesAf, zoneStand: zoneStand, heeftManager: heeftManager, bouwPrijs: bouwPrijs, bouwReden: bouwReden, bouwHier: bouwHier, plekAnker: plekAnker, bouwDoelBij: bouwDoelBij, huurVan: huurVan, huurPerS: huurPerS, haalHuur: haalHuur, pakhuisFactor: pakhuisFactor, winkelFactor: winkelFactor, volgendeSoort: volgendeSoort,   // 678/278
     doelen: doelen, maakBeeld: maakBeeld, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
     DUBBEL_S: DUBBEL_S, SAGE: SAGE, RING_BONUS: RING_BONUS, wegVerdubbel: wegVerdubbel, dubbelKan: dubbelKan, dubbelOver: dubbelOver, dubbelStart: dubbelStart,
