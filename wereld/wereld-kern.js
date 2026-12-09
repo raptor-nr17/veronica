@@ -1662,7 +1662,10 @@
     var open = zonesOpen(w, s);
     return zones(w).map(function (z, i) { var l = s.bouw.filter(function (b) { return b.z === i; }); return { nr: i, x: z.x, y: z.y, w: z.w, h: z.h, open: i < open, af: zoneAf(s, i), aantal: l.length, kantoor: heeftManager(s, i) }; });
   }
-  function doelen(w, s) {
+  // 678/294 (punt 9, stap 3 van de 3D-lijst): HET BEELDMODEL. maakBeeld zegt zonder scherm wat er te zien is: elk ding met een vast id,
+  // een soort en een plek (in tegels). Wat je kunt aantikken draagt aantik: true, en doelen() is precies die deellijst -- zo kunnen
+  // wat je ziet en wat je aantikt nooit uit elkaar lopen. Wat alleen voor het oog beweegt (trein, vliegtuig, meeuwen) blijft in de pagina.
+  function maakBeeld(w, s) {
     var uit = werkplekken(w, s).map(function (p) { return { id: p.id, soort: 'werkplek', naam: p.naam, x: p.x + 0.5, y: p.y + 0.5 }; });
     w.pois.forEach(function (q) { uit.push({ id: 'poi-' + q.id, soort: 'poi', naam: q.naam, x: q.x + 0.5, y: q.y + 0.5 }); });   // 678/195: elke plek, niet alleen de drie van 193
     // 678/194: ook een lek in de dijk en een kist die je al zag tik je aan: daar zet je de dijkwerker of de schatzoeker aan het werk
@@ -1679,7 +1682,17 @@
       opvarenden(w, s, n).forEach(function (p) { uit.push({ id: p.id, soort: 'bemanning', boot: n, plek: p.plek, kapitein: p.kapitein, naam: p.naam, x: p.x, y: p.y + 0.25, klein: true }); });
     });
     s.bouw.forEach(function (b, i) { var d = BOUW[b.soort]; uit.push({ id: 'bouw-' + i, soort: 'bouw', bouw: i, naam: d.naam, x: b.x + d.w / 2, y: b.y + d.h - 0.4 }); });   // 678/278
+    uit.forEach(function (d) { d.aantik = true; });
+    // en wat je ziet maar niet aantikt: de gebouwen van het dorp, jijzelf, de jol, een boot zonder bemanning, en de kist met de ring
+    w.gebouwen.forEach(function (g, i) { uit.push({ id: 'gebouw-' + i, soort: 'gebouw', naam: g.soort || 'huis', x: g.x + g.w / 2, y: g.y + g.h, w: g.w, h: g.h, aantik: false }); });
+    uit.push({ id: 'ik', soort: 'speler', naam: 'Jij', x: s.speler.x, y: s.speler.y, aantik: false });
+    if (!s.speler.inBoot) uit.push({ id: 'jol', soort: 'jol', naam: 'De jol', x: s.boot.x, y: s.boot.y, aantik: false });
+    s.boten.forEach(function (b, n) { if (bemand(b) >= 1) return; var k = kotterPositie(w, s, n, s.tijd); uit.push({ id: 'vloot-' + n, soort: 'boot', boot: n, naam: BOOT[b.soort].naam + ' ' + (n + 1), x: k.x, y: k.y, aantik: false }); });
+    w.kisten.forEach(function (k) { if (k.ring && !s.kisten[k.id] && s.gezien[k.y * B + k.x]) uit.push({ id: 'kist-' + k.id, soort: 'ring', naam: 'Zware kist', x: k.x + 0.5, y: k.y + 0.5, aantik: false }); });
     return uit;
+  }
+  function doelen(w, s) {   // wat je kunt aantikken: het deel van het beeld met aantik (678/294)
+    return maakBeeld(w, s).filter(function (d) { return d.aantik; }).map(function (d) { var o = {}; for (var k in d) if (k !== 'aantik') o[k] = d[k]; return o; });
   }
   function doel(w, s, id) {
     var m = /^(plek|zone)-(\d+)-(\d+)$/.exec(id);   // 678/278: een stuk grond is geen vast doel; het bestaat zolang het gras in een zone is
@@ -2310,7 +2323,7 @@
     WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten, BEKERS: BEKERS, bekers: bekers, bekersNa: bekersNa,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, BEDRIJVEN: BEDRIJVEN, BEHOEFTEN: BEHOEFTEN, behoefteStand: behoefteStand, bedrijfPerS: bedrijfPerS, bedrijfStand: bedrijfStand, bedrijfOpen: bedrijfOpen, loopPad: loopPad, BEDRIJF_VIS: BEDRIJF_VIS, AUTO: AUTO, HAVENS: HAVENS, HAVEN: HAVEN, havenStand: havenStand, havenPrijs: havenPrijs, schipPrijs: schipPrijs, meesterPrijs: meesterPrijs, sterPrijs: sterPrijs, sterFactor: sterFactor, havensPerS: havensPerS, havenPerS: havenPerS, koopHaven: koopHaven, koopSchip: koopSchip, koopMeester: koopMeester, koopSter: koopSter, volgendeHaven: volgendeHaven, autoKeuze: autoKeuze, autoZet: autoZet, autoFilm: autoFilm, autoRest: autoRest, autoTik: autoTik, leiderKeuze: leiderKeuze, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
     BOUW: BOUW, BOUW_VOLGORDE: BOUW_VOLGORDE, ZONE_KLAAR: ZONE_KLAAR, POT_S: POT_S, zones: zones, zoneVan: zoneVan, zonesOpen: zonesOpen, zonesAf: zonesAf, zoneStand: zoneStand, heeftManager: heeftManager, bouwPrijs: bouwPrijs, bouwReden: bouwReden, bouwHier: bouwHier, plekAnker: plekAnker, bouwDoelBij: bouwDoelBij, huurVan: huurVan, huurPerS: huurPerS, haalHuur: haalHuur, pakhuisFactor: pakhuisFactor, winkelFactor: winkelFactor, volgendeSoort: volgendeSoort,   // 678/278
-    doelen: doelen, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
+    doelen: doelen, maakBeeld: maakBeeld, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
     DUBBEL_S: DUBBEL_S, SAGE: SAGE, RING_BONUS: RING_BONUS, wegVerdubbel: wegVerdubbel, dubbelKan: dubbelKan, dubbelOver: dubbelOver, dubbelStart: dubbelStart,
     sage: sage, sageKlaar: sageKlaar, ringvisNa: ringvisNa, factor: factor,
     PONT: PONT, SLUIS: SLUIS, schut: schut,

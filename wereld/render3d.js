@@ -8,6 +8,19 @@
   'use strict';
   var PITCH = 62 * Math.PI / 180, FOV = 45;   // 678/278: schuiner (was 52), zodat je de gevels beter ziet   // de camera kijkt schuin naar het noorden; boven op het scherm is noord, zoals in 2D
 
+  // 678/296 (punt 11, stap 9): HET WEER IN 3D, als een rekensom zonder three.js (los te toetsen). De lucht kleurt mee met het gouden
+  // uur, wordt grijs in regen en storm en donker 's nachts; de mist komt dichterbij als het regent of stormt; het licht wordt zwakker.
+  // In: nacht en storm (0..1), regen (ja/nee), gouden (0..1), d (de afstand van de camera). Uit: lucht [r, g, b] (0..1), mist [dichtbij,
+  // ver] en licht (0..1). Geen klok en geen toeval: wat het weer IS, zegt het spel; dit zegt alleen hoe het eruitziet.
+  var LUCHT = [0xbc / 255, 0xd6 / 255, 0xe3 / 255], GOUD = [0xf3 / 255, 0xc6 / 255, 0x9a / 255], GRIJS = [0x5c / 255, 0x68 / 255, 0x78 / 255], NACHT = [0x0c / 255, 0x14 / 255, 0x24 / 255];
+  function meng(a, b, f) { f = Math.max(0, Math.min(1, f)); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+  function weerStand(nacht, storm, regen, gouden, d) {
+    nacht = Math.max(0, Math.min(1, nacht || 0)); storm = Math.max(0, Math.min(1, storm || 0)); gouden = Math.max(0, Math.min(1, gouden || 0));
+    var nat = Math.min(1, storm + (regen ? 0.35 : 0)), dik = Math.min(0.6, storm * 0.45 + (regen ? 0.2 : 0));
+    var lucht = meng(meng(meng(LUCHT, GOUD, gouden * 0.5 * (1 - nat)), GRIJS, nat), NACHT, nacht * 1.1);
+    return { lucht: lucht, mist: [d * 0.95 * (1 - dik * 0.6), d * 2.1 * (1 - dik)], licht: Math.max(0, 1 - Math.min(0.85, nacht * 0.9) - storm * 0.3 - (regen ? 0.08 : 0)) };
+  }
+
   function maak(o) {
     // o: { doek, B, H, CH, grondKleur(x,y)->[r,g,b], isWater(x,y), maakChunk(cx,cy)->canvas, diepst:[r,g,b], pr }
     return Promise.all([import('./vendor/three.min.js'), import('./modellen3d.js')]).then(function (mods) {
@@ -120,14 +133,15 @@
           var dd = mistM.image.data; for (var i = 0; i < B * H; i++) { dd[i * 4] = gezien[i] ? 0 : 255; dd[i * 4 + 3] = 255; }
           mistM.needsUpdate = true;
         },
-        teken: function (cam, TS, klok, nacht, storm, bouwVrij) {
+        teken: function (cam, TS, klok, nacht, storm, bouwVrij, weer) {
           api.zet(cam, TS); beeld++;
-          var licht = 1 - Math.min(0.85, nacht * 0.9) - storm * 0.3;
+          weer = weer || {};
+          var ws = weerStand(nacht, storm, weer.regen, weer.gouden, d), licht = ws.licht;   // 678/296
           hemi.intensity = 1.6 * licht + 0.25; zon.intensity = 2.2 * Math.max(0, licht - 0.1);
           zon.position.set(cam.x - 14, 26, cam.y + 10); zon.target.position.set(cam.x, 0, cam.y - 4); zon.target.updateMatrixWorld();
           schaduwVlak.position.set(cam.x, 0.02, cam.y - 6); schaduwVlak.material.opacity = 0.32 * Math.max(0, licht);
-          luchtNu.copy(lucht).lerp(nachtLucht, Math.min(1, nacht * 1.1)); scene.fog.color.copy(luchtNu);
-          scene.fog.near = d * 0.95; scene.fog.far = d * 2.1;
+          luchtNu.setRGB(ws.lucht[0], ws.lucht[1], ws.lucht[2]); scene.fog.color.copy(luchtNu);
+          scene.fog.near = ws.mist[0]; scene.fog.far = ws.mist[1]; info.weer = { mist: [Math.round(ws.mist[0] * 10) / 10, Math.round(ws.mist[1] * 10) / 10], licht: Math.round(licht * 100) / 100 };
           uni.tijd.value = klok; uni.storm.value = storm; uni.fogN.value = scene.fog.near; uni.fogF.value = scene.fog.far;
           uni.lucht.value.set(luchtNu.r, luchtNu.g, luchtNu.b);
           // welke stukken in beeld zijn; de dichtstbijzijnde eerst, hoogstens twee nieuwe per beeld (anders hapert het)
@@ -159,5 +173,5 @@
       return api;
     });
   }
-  window.Render3D = { maak: maak, PITCH: PITCH, FOV: FOV };
+  window.Render3D = { maak: maak, PITCH: PITCH, FOV: FOV, weerStand: weerStand };
 })();

@@ -299,6 +299,7 @@
 <script src="../spel/geluid.js"></script>
 <script src="wereld-kern.js"></script>
 <script src="render3d.js"></script>
+<script src="render2d.js"></script>
 <script>
 (function () {
   'use strict';
@@ -338,6 +339,31 @@
   // ---------- het scherm ----------
   var cv = $('spel'), ctx = cv.getContext('2d'), dpr = 1, VW = 0, VH = 0, TS = 44, Q = 1;
   var cam = { x: s.speler.x, y: s.speler.y };
+  // 678/293 (punt 8, stap 2 van de 3D-lijst): DE KIJK. Staat bovenaan (direct na de camera), want het tekenen begint al bij het laden. Alle omrekeningen tussen de wereld (tegels) en het scherm (css-pixels) staan
+  // hier, voor 2D en 3D. Wie een plek op het scherm zoekt, een tik terugrekent, wil weten wat er in beeld is of hoe groot een tegel is,
+  // vraagt het de kijk -- nergens anders cam, TS, VW of VH door elkaar rekenen. Zo kan er later een andere tekenaar achter.
+  // 678/295 (punt 10, stap 4): de platte omrekening staat in render2d.js, naast render3d.js. De kijk vraagt het de tekenaar die aan
+  // staat: D3 als het schuine beeld aan is, anders de 2D-tekenaar. Die wordt pas gemaakt bij de eerste vraag (dan staat alles klaar).
+  var R2 = null;
+  function r2() {
+    if (!R2) R2 = window.Render2D.maak({ B: B, H: H, CH: CH, diepst: rgb(C.diepst), cam: function () { return cam; },
+      maat: function () { return { VW: VW, VH: VH, TS: TS, dpr: dpr }; },
+      heeft: function (cx, cy) { return !!chunks[cx + ',' + cy]; }, chunk: function (cx, cy, mag) { return chunk(cx, cy, mag); } });
+    return R2;
+  }
+  var kijk = {
+    naarScherm: function (x, y, h) { if (D3) return D3.naarScherm(x, y, h); return r2().naarScherm(x, y); },
+    naarWereld: function (sx, sy) {
+      if (D3) { var p = D3.naarWereld(sx, sy); return p || { x: cam.x, y: cam.y }; }
+      return r2().naarWereld(sx, sy);
+    },
+    bereik: function () { if (D3) return D3.bereik(cam); return r2().bereik(); },   // wat er in beeld is, in tegels
+    halfBeeld: function () { return r2().halfBeeld(); },   // de halve breedte en hoogte van het beeld, in tegels (2D-maat)
+    zichtbaar: function (x, y, mx, my) { var h = kijk.halfBeeld(); return Math.abs(x - cam.x) < h.x - (mx || 0) && Math.abs(y - cam.y) < h.y - (my || 0); },   // marge in tegels; negatief = ruimer
+    schaal: function () { return r2().schaal(); },   // pixels per tegel
+    schaalBij: function (x, y) { if (D3) { var q = D3.rij(x, y); return q ? Math.abs(q.s) : 0; } return r2().schaal(); },   // 678/296: pixels per tegel OP die plek (in 3D kleiner naar achteren)
+    matrix2d: function () { return r2().matrix(); },   // de plat-van-boven omrekening als canvas-matrix (css-pixels)
+  };
   // 678/281 (eigenaar: "ik wil verder uit kunnen zoomen"): knijpen met twee vingers, het muiswiel of + en -. Van ver weg (0,4) tot iets
   // dichterbij (1,4); onthouden op dit toestel. In stapjes van 0,05, zodat de getekende grond niet bij elke pixel opnieuw moet.
   var ZOOM_MIN = 0.4, ZOOM_MAX = 1.4, zoomF = 1;
@@ -1523,7 +1549,7 @@
     for (var i = 0; i < 3; i++) { g.fillStyle = i % 2 ? '#b9d3df' : '#9fd0e8'; g.beginPath(); g.ellipse(x - 0.09 + i * 0.09, y - 0.22 - (i % 2) * 0.02, 0.06, 0.025, 0, 0, 7); g.fill(); }
   }
   function schermTekst(x, y, tekst, kleur) {
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = infoAlfa; var sp = wereldNaarScherm(x, y);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = infoAlfa; var sp = kijk.naarScherm(x, y);
     ctx.font = '800 ' + Math.round(14 * dpr) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(0,0,0,.65)';
     ctx.strokeText(tekst, sp.x * dpr, sp.y * dpr); ctx.fillStyle = kleur; ctx.fillText(tekst, sp.x * dpr, sp.y * dpr); ctx.restore();
   }
@@ -1741,7 +1767,7 @@
   function tekenZones() {
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     function rand(x, y, w, h, kleur, dik, streep) {
-      var a = wereldNaarScherm(x, y), b = wereldNaarScherm(x + w, y), c = wereldNaarScherm(x + w, y + h), d = wereldNaarScherm(x, y + h);
+      var a = kijk.naarScherm(x, y), b = kijk.naarScherm(x + w, y), c = kijk.naarScherm(x + w, y + h), d = kijk.naarScherm(x, y + h);
       ctx.strokeStyle = kleur; ctx.lineWidth = dik * dpr; ctx.setLineDash(streep ? [10 * dpr, 8 * dpr] : []);
       ctx.beginPath(); ctx.moveTo(a.x * dpr, a.y * dpr); ctx.lineTo(b.x * dpr, b.y * dpr); ctx.lineTo(c.x * dpr, c.y * dpr); ctx.lineTo(d.x * dpr, d.y * dpr); ctx.closePath(); ctx.stroke();
     }
@@ -2137,7 +2163,6 @@
     var licht = Math.cos((f - 0.15) * Math.PI * 2);   // 1 = middag, -1 = middernacht
     return Math.max(0, Math.min(1, (0.15 - licht) / 0.9)) * 0.85;
   }
-  function wereldNaarScherm(x, y) { if (D3) return D3.naarScherm(x, y); return { x: (x - cam.x) * TS + VW / 2, y: (y - cam.y) * TS + VH / 2 }; }
   // ---- 678/276: VROUWEZAND IN 3D (stap 5 van docs/vrouwezand-3d-todo.md). Aan met ?3d=1 of de knop in het menu (onthouden in
   // wereld_3d); 2D blijft de standaard. render3d.js tekent grond, water en mist echt in 3D op #spel3d; dit doek (#spel) wordt doorzichtig
   // en tekent daarboven alles wat rechtop staat als BORDJE, met precies dezelfde tekencode als in 2D. Lukt WebGL niet, dan blijft het 2D.
@@ -2153,10 +2178,6 @@
       .catch(function (e) { D3 = null; D3_FOUT = String(e && e.message || e).slice(0, 80); document.body.classList.remove('drie'); });
   }
   function stop3d(reden) { D3_FOUT = reden; try { D3.vrij(); } catch (e) { /* al weg */ } D3 = null; document.body.classList.remove('drie'); }
-  function schermNaarWereld(sx, sy) {
-    if (D3) { var p = D3.naarWereld(sx, sy); return p || { x: cam.x, y: cam.y }; }
-    return { x: (sx - VW / 2) / TS + cam.x, y: (sy - VH / 2) / TS + cam.y };
-  }
   // iets plats op de grond rond (x, y): de plaatselijke omrekening van de schuine camera
   function zetGrond(x, y) { var m = D3.grond(x, y); if (!m) return false; ctx.setTransform(m[0] * dpr, m[1] * dpr, m[2] * dpr, m[3] * dpr, m[4] * dpr, m[5] * dpr); return true; }
   // een bordje dat op rij Y staat: rechtop, zo groot als een tegel daar is
@@ -2168,10 +2189,10 @@
     if (D3.info().kwijt) { stop3d('WebGL kwijt'); return; }
     var st = K.storm(s), nacht = nachtFactor();
     if ((klok * 2 | 0) !== d3Gezien) { d3Gezien = klok * 2 | 0; D3.zetGezien(s.gezien); }   // de mist twee keer per seconde bijwerken
-    D3.teken(cam, TS * ZOOM3D, klok, nacht, st, voorlopig < 2);   // 678/279: in 3D dichterbij, zodat je de details ziet
+    D3.teken(cam, TS * ZOOM3D, klok, nacht, st, voorlopig < 2, { regen: K.regenIs(s), gouden: gouden() });   // 678/296: het weer kleurt de lucht en de mist   // 678/279: in 3D dichterbij, zodat je de details ziet
     voorlopig++;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-    var b = D3.bereik(cam), x0 = b.x0, y0 = b.y0, x1 = b.x1, y1 = b.y1;
+    var b = kijk.bereik(), x0 = b.x0, y0 = b.y0, x1 = b.x1, y1 = b.y1;
     var cx0 = Math.floor(x0 / CH), cy0 = Math.floor(y0 / CH), cx1 = Math.floor(x1 / CH), cy1 = Math.floor(y1 / CH);
     // plat op de grond: de visplekken en de pont
     W.plekken.forEach(function (pl, n) { if (pl.x >= x0 - 2 && pl.x <= x1 + 2 && pl.y >= y0 - 2 && pl.y <= y1 + 2 && zetGrond(pl.x + 0.5, pl.y + 0.5)) tekenVisplek(ctx, pl, n, klok); });
@@ -2193,11 +2214,11 @@
     var muren = mod.filter(function (m) { return m.w && m.soort !== 'boom'; });
     muren.forEach(function (m) {   // de omtrek van het gebouw op het scherm (de muren en het dak)
       var hg = m.soort === 'kerk' ? 4.4 : m.soort === 'vuurtoren' ? 3.9 : m.soort === 'molen' ? 3.6 : 2.1, xs = [], ys = [];
-      [[m.x, m.y], [m.x + m.w, m.y], [m.x, m.y + m.h], [m.x + m.w, m.y + m.h]].forEach(function (q) { [0, hg].forEach(function (h) { var p = D3.naarScherm(q[0], q[1], h); xs.push(p.x); ys.push(p.y); }); });
+      [[m.x, m.y], [m.x + m.w, m.y], [m.x, m.y + m.h], [m.x + m.w, m.y + m.h]].forEach(function (q) { [0, hg].forEach(function (h) { var p = kijk.naarScherm(q[0], q[1], h); xs.push(p.x); ys.push(p.y); }); });
       m.rect = [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
     });
     function achterGebouw(x, y) {
-      var p = D3.naarScherm(x, y);
+      var p = kijk.naarScherm(x, y);
       for (var i = 0; i < muren.length; i++) { var m = muren[i], r = m.rect; if (y < m.y + m.h - 0.05 && p.x > r[0] + 4 && p.x < r[2] - 4 && p.y > r[1] + 4 && p.y < r[3]) return true; }
       return false;
     }
@@ -2222,14 +2243,14 @@
       if (e.soort === 'plons') { if (zetGrond(e.x, e.y)) { ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(e.x, e.y, (1 - a) * 1.4 + 0.2, ((1 - a) * 1.4 + 0.2) * 0.55, 0, 0, 7); ctx.stroke(); } }
       else if (e.soort === 'vuurwerk') { if (zetStaand(e.y)) { var vr = (1 - a) * 1.3 + 0.1; ctx.fillStyle = e.kleur; ctx.globalAlpha = Math.max(0, a); for (var vi = 0; vi < 10; vi++) { var va = vi / 10 * Math.PI * 2; ctx.beginPath(); ctx.arc(e.x + Math.cos(va) * vr, e.y + Math.sin(va) * vr + (1 - a) * 0.4 - 2, 0.07, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } }
       else if (e.soort === 'munt') { tekenVliegMunt(e, 1 - a); }
-      else if (e.soort === 'tekst') { e.y -= dt * 0.8; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); var sp = wereldNaarScherm(e.x, e.y); ctx.font = '800 ' + Math.round(16 * dpr) + 'px system-ui, sans-serif';
+      else if (e.soort === 'tekst') { e.y -= dt * 0.8; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); var sp = kijk.naarScherm(e.x, e.y); ctx.font = '800 ' + Math.round(16 * dpr) + 'px system-ui, sans-serif';
         ctx.textAlign = 'center'; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(0,0,0,' + a * 0.7 + ')'; ctx.strokeText(e.tekst, sp.x * dpr, sp.y * dpr); ctx.fillStyle = 'rgba(255,236,170,' + a + ')'; ctx.fillText(e.tekst, sp.x * dpr, sp.y * dpr); ctx.restore(); }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       return true;
     });
     // de doelwijzer: de ring plat op de grond, de pijl rechtop erboven, en de stippen langs de weg
     var doel = doelPunt(), inBeeld = false;
-    if (doel) { var dp = D3.naarScherm(doel.x, doel.y); inBeeld = dp.z < 1 && dp.x > 0 && dp.x < VW && dp.y > 0 && dp.y < VH && d3Alfa(doel.x, doel.y) > 0.3; }
+    if (doel) { var dp = kijk.naarScherm(doel.x, doel.y); inBeeld = dp.z < 1 && dp.x > 0 && dp.x < VW && dp.y > 0 && dp.y < VH && d3Alfa(doel.x, doel.y) > 0.3; }
     if (doel && inBeeld) {
       var bob = Math.sin(klok * 4) * 0.12, puls = (klok * 1.2) % 1;
       if (zetGrond(doel.x, doel.y)) { ctx.strokeStyle = 'rgba(255,211,77,' + (1 - puls) + ')'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.ellipse(doel.x, doel.y, 0.4 + puls * 0.9, 0.4 + puls * 0.9, 0, 0, 7); ctx.stroke(); }
@@ -2387,7 +2408,7 @@
   // opgehaald (een pijl en wie het doet) of nog wacht (op jou).
   var FASE_KORT = { haven: 'Ligt stil', lossen: 'Lost', uit: 'Vaart uit', vist: 'Vist', terug: 'Komt terug', binnen: 'In de haven' };
   function balk(x, y, breed, deel, kleur) {
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = infoAlfa; var sp = wereldNaarScherm(x, y), w2 = breed * dpr, h2 = 6 * dpr, bx = sp.x * dpr - w2 / 2, by = sp.y * dpr;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = infoAlfa; var sp = kijk.naarScherm(x, y), w2 = breed * dpr, h2 = 6 * dpr, bx = sp.x * dpr - w2 / 2, by = sp.y * dpr;
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(bx - dpr, by - dpr, w2 + 2 * dpr, h2 + 2 * dpr); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx, by, w2, h2);
     ctx.fillStyle = kleur; ctx.fillRect(bx, by, w2 * Math.max(0, Math.min(1, deel)), h2); ctx.restore();
   }
@@ -2406,7 +2427,7 @@
   }
   function metAlfa(a, f) { if (a < 0.02) return; infoAlfa = a; try { f(); } finally { infoAlfa = 1; } }
   function infoOpDeDingen(x0, y0, x1, y1, dt) {
-    dt = dt || 0.016; wijsNu = wijs ? schermNaarWereld(wijs.sx, wijs.sy) : null;
+    dt = dt || 0.016; wijsNu = wijs ? kijk.naarWereld(wijs.sx, wijs.sy) : null;
     s.boten.forEach(function (b, n) {
       if (K.bemand(b) < 1) return; var k = K.kotterPositie(W, s, n, s.tijd), m = BOOTMAAT[b.soort] || 1;
       if (k.x < x0 - 2 || k.x > x1 + 2 || k.y < y0 - 2 || k.y > y1 + 2) return;
@@ -2433,7 +2454,7 @@
   // 678/245: een munt springt eerst omhoog uit wat geld opleverde en vliegt dan naar het muntje linksboven; daar knippert de teller even.
   // Uit het onderzoek naar "juice": een beloning die je ziet aankomen voelt als een beloning. Alleen voor het oog.
   function tekenVliegMunt(e, p) {
-    var start = wereldNaarScherm(e.x, e.y), el = $('munten'), cr = cv.getBoundingClientRect(), doelX = 30, doelY = 25;
+    var start = kijk.naarScherm(e.x, e.y), el = $('munten'), cr = cv.getBoundingClientRect(), doelX = 30, doelY = 25;
     if (el) { var r = el.parentNode.getBoundingClientRect(); doelX = r.left - cr.left + 14; doelY = r.top - cr.top + r.height / 2; }
     var sx = start.x + e.vx * 30, sy = start.y - 26, x, y, maat;
     if (p < 0.28) { var q = p / 0.28; x = start.x + e.vx * 30 * q; y = start.y - Math.sin(q * Math.PI / 2) * 26; maat = 0.6 + q * 0.4; }
@@ -2448,24 +2469,9 @@
   function gouden() { var f = (s.tijd % 600) / 600, licht = Math.cos((f - 0.15) * Math.PI * 2); return Math.max(0, 1 - Math.abs(licht - 0.05) / 0.3); }
   function teken(dt) {
     if (D3) { teken3d(dt); return; }
-    var tsd = TS * dpr;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = rgb(C.diepst); ctx.fillRect(0, 0, cv.width, cv.height);
-    var x0 = cam.x - VW / 2 / TS, y0 = cam.y - VH / 2 / TS, x1 = cam.x + VW / 2 / TS, y1 = cam.y + VH / 2 / TS;
-    var cx0 = Math.floor(x0 / CH), cy0 = Math.floor(y0 / CH), cx1 = Math.floor(x1 / CH), cy1 = Math.floor(y1 / CH);
-    var gebouwd = 0;
-    ctx.imageSmoothingEnabled = true;
-    for (var cy = cy0; cy <= cy1; cy++) for (var cx = cx0; cx <= cx1; cx++) {
-      if (cx < 0 || cy < 0 || cx * CH >= B || cy * CH >= H) continue;
-      var bestond = !!chunks[cx + ',' + cy], c = chunk(cx, cy, bestond || gebouwd < 3 || voorlopig < 2);
-      if (!c) continue;
-      if (!bestond) gebouwd++;
-      var sx = ((cx * CH - cam.x) * TS + VW / 2) * dpr, sy = ((cy * CH - cam.y) * TS + VH / 2) * dpr;
-      ctx.drawImage(c, Math.floor(sx), Math.floor(sy), Math.ceil(CH * tsd) + 1, Math.ceil(CH * tsd) + 1);
-    }
+    // 678/295: de grond (diep water en de stukken in beeld) tekent render2d.js; daarna staat het doek in tegels.
+    var bk = r2().teken(ctx, voorlopig < 2), x0 = bk.x0, y0 = bk.y0, x1 = bk.x1, y1 = bk.y1, cx0 = bk.cx0, cy0 = bk.cy0, cx1 = bk.cx1, cy1 = bk.cy1;
     voorlopig++;
-    // vanaf hier tekenen in tegels
-    ctx.setTransform(tsd, 0, 0, tsd, (VW / 2 - cam.x * TS) * dpr, (VH / 2 - cam.y * TS) * dpr);
     var st = K.storm(s), nacht = nachtFactor();
     // water dat leeft: glinsteringen en schuim langs de kust
     var tx0 = Math.max(0, Math.floor(x0) - 1), ty0 = Math.max(0, Math.floor(y0) - 1), tx1 = Math.min(B - 1, Math.ceil(x1) + 1), ty1 = Math.min(H - 1, Math.ceil(y1) + 1);
@@ -2498,7 +2504,7 @@
       if (e.soort === 'plons') { ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(e.x, e.y, (1 - a) * 1.4 + 0.2, ((1 - a) * 1.4 + 0.2) * 0.55, 0, 0, 7); ctx.stroke(); }
       else if (e.soort === 'vuurwerk') { if (a <= 1) { var vr = (1 - a) * 1.3 + 0.1; ctx.fillStyle = e.kleur; ctx.globalAlpha = Math.max(0, a); for (var vi = 0; vi < 10; vi++) { var va = vi / 10 * Math.PI * 2; ctx.beginPath(); ctx.arc(e.x + Math.cos(va) * vr, e.y + Math.sin(va) * vr + (1 - a) * 0.4, 0.07, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } }   // 678/231
       else if (e.soort === 'munt') { tekenVliegMunt(e, 1 - a); }   // 678/245: de munt vliegt naar je teller
-      else if (e.soort === 'tekst') { e.y -= dt * 0.8; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); var sp = wereldNaarScherm(e.x, e.y); ctx.font = '800 ' + Math.round(16 * dpr) + 'px system-ui, sans-serif';
+      else if (e.soort === 'tekst') { e.y -= dt * 0.8; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); var sp = kijk.naarScherm(e.x, e.y); ctx.font = '800 ' + Math.round(16 * dpr) + 'px system-ui, sans-serif';
         ctx.textAlign = 'center'; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(0,0,0,' + a * 0.7 + ')'; ctx.strokeText(e.tekst, sp.x * dpr, sp.y * dpr); ctx.fillStyle = 'rgba(255,236,170,' + a + ')'; ctx.fillText(e.tekst, sp.x * dpr, sp.y * dpr); ctx.restore(); }
       return true;
     });
@@ -2597,7 +2603,7 @@
     if (TS < 26) return;   // 678/281: ver uitgezoomd liggen ze over elkaar; dan geen bordjes
     if (!s.gezien[wp.y * B + wp.x]) return;   // in de mist die je nog niet zag: geen bordje
     if (verstopt3d && verstopt3d(wp.x + 0.5, wp.y + 0.45)) return;   // in 3D achter een huis
-    var sp = wereldNaarScherm(wp.x + 0.5, wp.y + 0.92), tekst = wp.naam;
+    var sp = kijk.naarScherm(wp.x + 0.5, wp.y + 0.92), tekst = wp.naam;
     if (sp.x < -80 || sp.y < -30 || sp.x > VW + 80 || sp.y > VH + 30) return;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     var fs = Math.round(Math.max(11, Math.min(15, TS * 0.3)) * dpr);
@@ -2715,7 +2721,7 @@
     lctx.fillStyle = 'rgba(8,16,40,' + nacht * 0.8 + ')'; lctx.fillRect(0, 0, lw, lh);
     lctx.globalCompositeOperation = 'destination-out';
     function gat(x, y, r, sterk) {
-      var p = wereldNaarScherm(x, y); var px = p.x * sc, py = p.y * sc, rr = r * TS * sc;
+      var p = kijk.naarScherm(x, y); var px = p.x * sc, py = p.y * sc, rr = r * kijk.schaalBij(x, y) * sc;   // 678/296: in 3D zo groot als het licht daar is
       if (px < -rr || py < -rr || px > lw + rr || py > lh + rr) return;
       var gr = lctx.createRadialGradient(px, py, 0, px, py, rr); gr.addColorStop(0, 'rgba(0,0,0,' + sterk + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       lctx.fillStyle = gr; lctx.beginPath(); lctx.arc(px, py, rr, 0, 7); lctx.fill();
@@ -2725,14 +2731,14 @@
     var toren = K.poi(W, 'vuurtoren'); gat(toren.x - 0.5, toren.y - 2.8, 2.2, 1);
     for (var n = 0; n < s.boten.length; n++) { var kp = K.kotterPositie(W, s, n, s.tijd); gat(kp.x, kp.y - 0.6, 1.2, 0.6); }
     // de lichtbundel van de vuurtoren
-    var tp = wereldNaarScherm(toren.x - 0.5, toren.y - 2.8), hoek = klok * 0.9;
+    var tp = kijk.naarScherm(toren.x - 0.5, toren.y - 2.8), hoek = klok * 0.9;
     lctx.fillStyle = 'rgba(0,0,0,.75)'; lctx.beginPath(); lctx.moveTo(tp.x * sc, tp.y * sc);
-    lctx.arc(tp.x * sc, tp.y * sc, 28 * TS * sc, hoek - 0.12, hoek + 0.12); lctx.closePath(); lctx.fill();
+    lctx.arc(tp.x * sc, tp.y * sc, 28 * kijk.schaalBij(toren.x - 0.5, toren.y - 2.8) * sc, hoek - 0.12, hoek + 0.12); lctx.closePath(); lctx.fill();
     lctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(licht, 0, 0, cv.width, cv.height);
     // warme gloed bij de ramen
-    if (D3) zetGrond(toren.x - 0.5, toren.y - 2.8); else ctx.setTransform(TS * dpr, 0, 0, TS * dpr, (VW / 2 - cam.x * TS) * dpr, (VH / 2 - cam.y * TS) * dpr);
+    if (D3) zetGrond(toren.x - 0.5, toren.y - 2.8); else { var m2 = kijk.matrix2d(); ctx.setTransform(m2[0] * dpr, 0, 0, m2[3] * dpr, m2[4] * dpr, m2[5] * dpr); }
     ctx.globalCompositeOperation = 'lighter';
     var tg = ctx.createRadialGradient(toren.x - 0.5, toren.y - 2.8, 0, toren.x - 0.5, toren.y - 2.8, 1.2);
     tg.addColorStop(0, 'rgba(255,230,140,' + 0.5 * nacht + ')'); tg.addColorStop(1, 'rgba(255,230,140,0)');
@@ -2770,7 +2776,7 @@
   // het punt waar je nu heen moet: een stukje verderop langs die weg
   function richtPunt(doel) { var pad = wegNaar(doel); if (!pad || !pad.length) return doel; return pad.length > 7 ? pad[7] : doel; }
   function tekenPijl(doel) {
-    var rp = richtPunt(doel), binnen = Math.abs(rp.x - cam.x) < VW / TS / 2 - 1 && Math.abs(rp.y - cam.y) < VH / TS / 2 - 2;
+    var rp = richtPunt(doel), binnen = kijk.zichtbaar(rp.x, rp.y, 1, 2);
     var dx = (binnen ? rp.x - s.speler.x : rp.x - cam.x), dy = (binnen ? rp.y - s.speler.y : rp.y - cam.y), a = Math.atan2(dy, dx);
     var rx = VW / 2 - 60, ry = VH / 2 - 96, f = Math.min(rx / Math.max(0.01, Math.abs(Math.cos(a))), ry / Math.max(0.01, Math.abs(Math.sin(a))));
     var px = VW / 2 + Math.cos(a) * f, py = VH / 2 + 10 + Math.sin(a) * f;
@@ -2791,7 +2797,7 @@
       if (d > 7 || q.x < x0 - 1 || q.x > x1 || q.y < y0 || q.y > y1 + 1) return;
       var b = q.gebouw !== undefined ? W.gebouwen[q.gebouw] : null;
       var hoog = b ? (b.soort === 'vuurtoren' ? 3.9 : b.soort === 'molen' ? 3.6 : b.soort === 'baken' ? 2.4 : b.h + 0.4) : 1.5;
-      var p = wereldNaarScherm(b ? b.x + b.w / 2 : q.x + 0.5, b ? b.y + b.h - hoog : q.y - 0.9);
+      var p = kijk.naarScherm(b ? b.x + b.w / 2 : q.x + 0.5, b ? b.y + b.h - hoog : q.y - 0.9);
       var tw = ctx.measureText(q.naam).width + 14;
       ctx.fillStyle = 'rgba(10,28,40,.78)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(p.x - tw / 2, p.y - 15, tw, 22, 8); else ctx.rect(p.x - tw / 2, p.y - 15, tw, 22); ctx.fill();
       ctx.fillStyle = '#fff5d6'; ctx.fillText(q.naam, p.x, p.y + 1);
@@ -2910,7 +2916,7 @@
   }
   // 678/193: een tik op de kaart. Raak je een werkplek of een personage, dan komt daar het wolkje met de opties; anders gaat het dicht.
   function tikOp(sx, sy) {
-    var w = schermNaarWereld(sx, sy), d = K.doelBij(W, s, w.x, w.y);
+    var w = kijk.naarWereld(sx, sy), d = K.doelBij(W, s, w.x, w.y);
     // 678/276: in 3D staat iets rechtop: een tik op de bovenkant van een huis of boot raakt de grond erachter. Dan kijken we iets naar voren.
     if (!d && D3) d = K.doelBij(W, s, w.x, w.y + 0.7) || K.doelBij(W, s, w.x, w.y + 1.4);
     if (!d) d = K.bouwDoelBij(W, s, w.x, w.y);   // 678/278: lege grond in een zone: daar kies je wat je bouwt
@@ -2937,8 +2943,8 @@
       });
     }
     el.hidden = false;
-    var sp = wereldNaarScherm(d.x, d.y - 1.25), bw = el.offsetWidth, bh = el.offsetHeight, links = Math.max(8, Math.min(VW - bw - 8, sp.x - bw / 2)), boven = sp.y - bh - 14, onder = boven < 8;
-    if (onder) boven = Math.min(VH - bh - 8, wereldNaarScherm(d.x, d.y + 0.7).y + 14);
+    var sp = kijk.naarScherm(d.x, d.y - 1.25), bw = el.offsetWidth, bh = el.offsetHeight, links = Math.max(8, Math.min(VW - bw - 8, sp.x - bw / 2)), boven = sp.y - bh - 14, onder = boven < 8;
+    if (onder) boven = Math.min(VH - bh - 8, kijk.naarScherm(d.x, d.y + 0.7).y + 14);
     el.classList.toggle('onder', onder);
     el.style.transform = 'translate(' + Math.round(links) + 'px,' + Math.round(Math.max(8, boven)) + 'px)';
     el.style.setProperty('--punt', Math.max(24, Math.min(bw - 24, sp.x - links)) + 'px');
@@ -3109,7 +3115,7 @@
       if (ketenLevGezien[d.id] === undefined) { ketenLevGezien[d.id] = n; return; }
       if (n === ketenLevGezien[d.id]) return; ketenLevGezien[d.id] = n;
       var q = K.bestemmingen(W)[st.levNaar]; if (!q || !(st.levGeld > 0)) return;
-      if (Math.abs(q.x - cam.x) > VW / TS || Math.abs(q.y - cam.y) > VH / TS) return;   // alleen als je het kunt zien
+      var hb = kijk.halfBeeld(); if (!kijk.zichtbaar(q.x, q.y, -hb.x, -hb.y)) return;   // alleen als je het kunt zien (tot een half beeld buiten de rand)
       effect('tekst', q.x + 0.5, q.y - 0.9, { tekst: '+' + st.levGeld, l: 1.8, max: 1.8 }); effect('munt', q.x + 0.5, q.y - 0.4); G.speel('munt');
     });
   }
@@ -3154,7 +3160,7 @@
           lesTikKlok = klok; lesTikDoel = null;
           K.werkplekken(W, s).some(function (wp) {
             if (wp.prijs === null) return false;
-            var q = wereldNaarScherm(wp.x + 0.5, wp.y + 0.25); if (q.x < 40 || q.x > VW - 40 || q.y < 150 || q.y > VH - 170) return false;
+            var q = kijk.naarScherm(wp.x + 0.5, wp.y + 0.25); if (q.x < 40 || q.x > VW - 40 || q.y < 150 || q.y > VH - 170) return false;
             var e = document.elementFromPoint(q.x, q.y); if (!e || e.id !== 'spel') return false;
             lesTikDoel = { x: wp.x + 0.5, y: wp.y + 0.25 }; return true;
           });
@@ -3173,7 +3179,7 @@
       $('lesSpoor').style.transform = 'translate(' + bx + 'px,' + by + 'px)';
       $('lesTekst').style.bottom = '38%';
     } else if (stand === 'tik') {
-      var tq = wereldNaarScherm(lesTikDoel.x, lesTikDoel.y);
+      var tq = kijk.naarScherm(lesTikDoel.x, lesTikDoel.y);
       hx = tq.x; hy = tq.y + 10 + Math.abs(Math.sin(klok * 5)) * 14;
       $('lesTekst').style.bottom = Math.max(8, VH - tq.y + 60) + 'px'; $('lesTekst').style.left = Math.max(70, Math.min(VW - 70, tq.x)) + 'px'; $('lesTekst').style.right = 'auto'; $('lesTekst').style.transform = 'translateX(-50%)';
     } else {
@@ -3704,14 +3710,14 @@
   window.__wereld = { effect: function (a, b, c, d) { effect(a, b, c, d); }, toonTuig: function () { toonTuig(); }, toonBoek: function () { toonBoek(); },
     beroepen: function () { return Object.keys(BEROEP); },   // 678/242: om elk pak los te bekijken en te toetsen
     tekenPop: function (g, soort, x, y, t, arm, rich) { tekenSpeler(g, { x: x, y: y, richting: rich || 0, loopt: 0, inBoot: false, pak: BEROEP[soort], jas: BEROEP[soort].jas || 'rood', nr: beroepNr(soort), arm: arm }, t); }, tekenKoe: tekenKoe,
-    drie: function () { return D3 ? D3.info() : { aan: false, wil: D3_WIL, fout: D3_FOUT }; }, monster3d: function (x, y) { return D3 ? D3.monster(x, y) : null; }, naarWereld: schermNaarWereld,   // 678/276
-    info: function () { return Object.assign({}, infoA); }, scherm: wereldNaarScherm,   // 678/251
+    drie: function () { return D3 ? D3.info() : { aan: false, wil: D3_WIL, fout: D3_FOUT, tekenaar: r2().info().soort }; }, monster3d: function (x, y) { return D3 ? D3.monster(x, y) : null; }, naarWereld: kijk.naarWereld,   // 678/276
+    info: function () { return Object.assign({}, infoA); }, scherm: kijk.naarScherm,   // 678/251
     stand: function () { return s; }, wereld: function () { return W; }, doel: function () { return wegDoel; }, kaartTik: kaartTik, kaartWagens: function () { return kaartWagens.slice(); }, kaartKlanten: function () { return kaartKlanten.slice(); }, kaartKnel: function () { return kaartKnel.slice(); }, haast: function () { return ketenHaast; }, knel: function () { return knelIds.slice(); }, vuurwerk: function () { return vuurwerkTel; }, effecten: function () { return effecten.map(function (e) { return { soort: e.soort, tekst: e.tekst, x: e.x, y: e.y }; }); }, cam: function () { return { x: cam.x, y: cam.y, volg: volgBoot, wagen: volgWagen }; }, actie: doeActie, watHier: function () { return K.watHier(W, s); },
     zet: function (x, y, inBoot) { s.speler.x = x; s.speler.y = y; s.speler.inBoot = !!inBoot; if (inBoot) { s.boot.x = x; s.boot.y = y; } cam.x = x; cam.y = y; K.ontdek(W, s, x, y, 6); actieSleutel = ''; },
     kist: function () { return KB && { spel: KB.spel, id: KB.kist.id, klaar: KB.klaar, poging: KB.poging, level: KB.level, rust: KB.rust, hint: KB.hint }; }, kistZet: kistZet, kistRust: function (t) { if (KB) KB.rust = t; },
     kistWin: function () { if (!KB) return false; KB.spel.status = 'gewonnen'; kistEinde(); return true; },
     drager: function () { return dragerStand && { x: dragerStand.x, y: dragerStand.y, loopt: dragerStand.loopt }; },
-    pop: function () { return pop && pop.id; }, openPop: openPop, sluitPop: sluitPop, naarScherm: function (x, y) { return wereldNaarScherm(x, y); }, film: function () { return !!filmAf; },
+    pop: function () { return pop && pop.id; }, openPop: openPop, sluitPop: sluitPop, naarScherm: function (x, y) { return kijk.naarScherm(x, y); }, naarWereld: function (sx, sy) { return kijk.naarWereld(sx, sy); }, bereik: function () { return kijk.bereik(); }, film: function () { return !!filmAf; },
     bewaar: bewaar, open: open, hengel: function () { return hengel && { fase: hengel.fase, t: hengel.t }; }, hengelNu: function () { if (hengel) hengel.t = 0; }, doel: doelPunt, weg: function () { var d = doelPunt(); return d ? wegNaar(d) : null; }, les: function () { return { sleep: les.sleep, knop: les.knop, tik: les.tik, stand: lesStand }; },
   };
 })();
