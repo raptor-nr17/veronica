@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 09-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 09-12-2026 21:26 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - verdeler: nee
-- bibliothecaris: nee
+- bibliothecaris: ja
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
@@ -17,7 +17,7 @@ Gemaakt 09-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vrijgegeven: code 121; klaar op deze computer: code 121
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
 - laatste poging van de serverlink (09-12 19:45): nieuwe apk opgehaald: code 121 (was 119)
-- gezien (laatste dag): code 121: 2 telefoons, code 119: 2 telefoons
+- gezien (laatste dag): code 121: 4 telefoons
 
 ## Verdeler: geheugen
 - 1375 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 04-12 15:15)
@@ -36,8 +36,8 @@ Gemaakt 09-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 09-12 01:36 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.3 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.05) | eerste woord 81.9 s, met cache 0.2 s | nieuwe vraag 85.1 s (1491 tokens gelezen) | belasting 15.20; klok grote ke
 - 09-12 20:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.81 tok/s (middelste van 3, spreiding 0.06) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 1.7 s (24 tokens gelezen) | belasting 15.35; klok grote kern 
-- opwarmen: 09-12 21:06 | 10 tokens gelezen in 0.7 s
-- opwarmen: 09-12 21:14 | 10 tokens gelezen in 0.6 s
+- opwarmen: 09-12 21:20 | 10 tokens gelezen in 0.6 s
+- opwarmen: 09-12 21:26 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 09-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 21:16:07 Overname: de opvolger van controle kwam niet op: laadt: De controle is aan JARVIS op een telefoon gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).
 
 ## Laatste regels over de rollen
-- 21:02:03 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 21:03:49 Bibliothecaris: de bibliothecaris-telefoon antwoordt weer; de reserve op de controle-telefoon is gestopt.
-- 21:04:08 Controle: de rol in JARVIS kwam in 9 minuten niet op gang; terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS.
 - 21:06:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
 - 21:10:04 Controle: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
+- 21:19:51 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 21:21:59 Bibliothecaris: de server was weg op de telefoon. Laatste teken van de server 17 min geleden; telefoon aan sinds 23255 min; adb op de telefoon gestart 22 min geleden; 3513 MB vrij. Oorzaak volgens de telefoon: de server brak zelf af (een afbreekregel in zijn logboek).
+- 21:26:55 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 09-12 20:21, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -86,7 +86,7 @@ Gemaakt 09-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 14 keer gevraagd, 9 keer eens; de vaste regel zei 14 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 09-12 21:14
+- stand gemeten: 09-12 21:26
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 18,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -95,6 +95,9 @@ Gemaakt 09-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - BTC staat 36,6% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 54.1, een range vraagt onder 20)
+- wisselbot (strategie per trend): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
+  - staat stil: de markt daalt: in kas (spot, geen hefboom, niet short)
+  - markt: omlaag; strategie: kas; score 0 (drempel 60)
 - stand volgens het brein: probleem -- Er zijn meerdere 'probleem' antwoorden in de feiten. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
@@ -112,7 +115,7 @@ Gemaakt 09-12-2026 21:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 09-12 21:16
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 09-12 21:25
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 09-12 21:16
   - antwoordt nu: nee; eigen telefoon bereikbaar: ja; laatste start: laadt: De controle is aan JARVIS op <toestel> gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).
@@ -129,4 +132,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:16:08 Overname: controle was 364 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
+- laatste regel in het logboek: 21:26:55 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
