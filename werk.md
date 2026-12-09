@@ -1,14 +1,21 @@
 # Wat Claude nu doet
 
-Bijgewerkt 05-12-2026 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 09-12-2026, 07:15 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 588 groen (05:52, t/m 678/267). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 598 groen (9 dec, t/m 678/291). Dat staat op de ontwikkeltak en op de proefplek.
 
 ## Overdracht 9 december
 
 - **Vrouwezand in 3D:** de volledige te-doe-lijst staat in `docs/vrouwezand-3d-te-doen.md` op de ontwikkeltak (wat al gebouwd is, en 14 open punten op volgorde).
-- 678/285 staat op de ontwikkeltak en op de proefplek. 678/286 (het oordeel van de controle-telefoon meteen te lezen) is gebouwd en de eigen test is groen, maar NIET gepusht: de volle testreeks was nog niet klaar. Dat moet opnieuw gebouwd worden.
+- 678/285 staat op de ontwikkeltak en op de proefplek. 678/286 is opnieuw gebouwd en staat er nu ook: de zelfstandigheidsproef leest het oordeel van de controle-telefoon meteen, ook als het brein zijn antwoord nog verbetert.
+
+## 9 december, ochtend
+
+- **678/289 de wisselbot (papier):** een vierde papieren bot. Hij kijkt per vier uur naar de kaarsen, bepaalt of de markt omhoog, zijwaarts of omlaag gaat, kiest daar een strategie bij (omhoog: kopen na een terugval; zijwaarts: binnen de band; omlaag: in kas, want op de spotmarkt kun je niet op een daling inzetten), geeft het moment een score van 0 tot 100 en zet bij elke positie een stop. Een kans wacht op het oordeel van het brein; na twee uur beslist de vaste regel. Geen echt geld, geen sleutel.
+- **678/290 de candle-patronen:** 23 patronen onderzocht op vier jaar BTC-kaarsen, in twee helften apart. Vijf uitkomsten waren in beide helften hetzelfde, en twee daarvan zijn het omgekeerde van wat de boeken zeggen. Geen enkel patroon maakte de bot in beide helften beter, dus de score blijft zoals hij was; de patronen gaan als kennis mee naar het brein. Uitleg: `docs/trader/candle-patronen.md` op de ontwikkeltak.
+- **JARVIS 1.9.113** (met de wisselbot) wordt nu gebouwd. Na een geslaagde bouw wordt hij vrijgegeven en haalt ARTEMIS hem binnen tien minuten.
+- **678/291 Vrouwezand 3D:** punten 2 tot en met 6 van de 3D-lijst zijn af: kraampjes, rookhok, timmerman, fuiken, sluis, alle twaalf stations, bemanning aan dek, de handelsschepen en de wagens zijn nu modellen. Op de speelhal. Volgende: punt 7 (de bedrijven en de dorpskaart).
 
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
