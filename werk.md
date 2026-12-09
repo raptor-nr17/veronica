@@ -5,6 +5,11 @@ zodra het schrijftoken in de console staat).
 
 Testreeks: 588 groen (05:52, t/m 678/267). Dat staat op de ontwikkeltak en op de proefplek.
 
+## Overdracht 9 december
+
+- **Vrouwezand in 3D:** de volledige te-doe-lijst staat in `docs/vrouwezand-3d-te-doen.md` op de ontwikkeltak (wat al gebouwd is, en 14 open punten op volgorde).
+- 678/285 staat op de ontwikkeltak en op de proefplek. 678/286 (het oordeel van de controle-telefoon meteen te lezen) is gebouwd en de eigen test is groen, maar NIET gepusht: de volle testreeks was nog niet klaar. Dat moet opnieuw gebouwd worden.
+
 ## Nacht 4 op 5 december: de lijst van vanavond, op volgorde
 
 - 10:09, 678/239: keuren -- het verslag zegt nu waarom er geen proefversie komt (te weinig tijd in de nakijkronde, geen pratende rol, of een onbruikbaar antwoord). Zeven verhalen wachten al dagen; de volgende status laat zien welke van de drie het is.
