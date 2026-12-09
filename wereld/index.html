@@ -1592,6 +1592,7 @@
   }
   // 678/242: een Friese zwartbonte koe van opzij. De vlekken komen uit een vast nummer, de staart zwaait, de kop graast af en toe.
   function tekenKoe(g, x, y, t, nr) {
+    if (vakHaak && g === ctx) { vakHaak({ id: 'koe' + nr + '@' + Math.round(x) + ',' + Math.round(y), soort: 'koe', nr: nr, x: x, y: y - 0.05, richting: (nr * 2.4) % 6.28, sleutel: 'koe' + (nr % 5) }); return; }   // 678/292: in 3D een model
     g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y + 0.12, 0.42, 0.08, 0, 0, 7); g.fill();
     g.fillStyle = '#e9e4da'; [-0.28, -0.16, 0.16, 0.28].forEach(function (lx) { g.fillRect(x + lx - 0.03, y - 0.05, 0.06, 0.17); }); g.fillStyle = '#2a2a2a'; [-0.28, -0.16, 0.16, 0.28].forEach(function (lx) { g.fillRect(x + lx - 0.03, y + 0.09, 0.06, 0.03); });
     g.fillStyle = '#f4f1ea'; g.beginPath(); g.ellipse(x, y - 0.18, 0.36, 0.17, 0, 0, 7); g.fill();
@@ -1630,8 +1631,10 @@
   function chauffeur(g, x, y, r) {   // 678/263: een hoofd met een pet achter het raam: elk voertuig heeft een bestuurder
     r = r || 0.06; g.fillStyle = '#f1c9a5'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#2f4a6b'; g.beginPath(); g.arc(x, y - r * 0.35, r * 1.05, Math.PI, 0); g.fill();
   }
-  function tekenVoertuig(g, x, y, kleur, soort, t, rich) {   // een trekker, combine, tank of wagen, van opzij; rich = 1 naar rechts, -1 naar links
-    rich = rich || 1; g.save(); g.translate(x, y); g.scale(rich, 1);
+  function tekenVoertuig(g, x, y, kleur, soort, t, rich, m3) {   // een trekker, combine, tank of wagen, van opzij; rich = 1 naar rechts, -1 naar links
+    rich = rich || 1;
+    if (vakHaak && g === ctx) { vakHaak({ id: 'vt' + (m3 && m3.id || soort + Math.round(x) + ',' + Math.round(y)), soort: 'voertuig', vorm: soort, kleur: kleur, rijdt: !!(m3 && m3.rijdt), x: x, y: y - 0.12, richting: rich < 0 ? Math.PI : 0, sleutel: 'vt' + soort + kleur }); return; }   // 678/292: in 3D een model
+    g.save(); g.translate(x, y); g.scale(rich, 1);
     g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 0.06, 0.5, 0.1, 0, 0, 7); g.fill();
     if (soort === 'trekker') {
       g.fillStyle = kleur; g.fillRect(-0.05, -0.32, 0.4, 0.2); g.fillRect(-0.32, -0.5, 0.3, 0.38);
@@ -1654,13 +1657,16 @@
     g.restore();
   }
   function tekenBedrijfRol(g, wp, t) {   // een gebouwtje of kraam in de kleur van het bedrijf, het teken erboven, de vakman ervoor
-    var x = wp.x + 0.5, y = wp.y + 0.5, kl = BEDRIJF_KLEUR[wp.bedrijf] || '#7a7a7a', bezig = Math.sin(t * 6 + wp.x);
-    g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x - 0.46, y - 0.12, 0.92, 0.14);
-    g.fillStyle = '#e8dcc4'; g.fillRect(x - 0.44, y - 0.62, 0.88, 0.52); g.fillStyle = kl; g.beginPath(); g.moveTo(x - 0.52, y - 0.6); g.lineTo(x, y - 0.92); g.lineTo(x + 0.52, y - 0.6); g.closePath(); g.fill();
-    g.fillStyle = kl; g.fillRect(x - 0.44, y - 0.62, 0.88, 0.06); g.fillStyle = '#5a4030'; g.fillRect(x + 0.12, y - 0.4, 0.18, 0.3);
-    g.font = '0.3px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(wp.ik || '', x - 0.18, y - 0.36);
+    var x = wp.x + 0.5, y = wp.y + 0.5, kl = BEDRIJF_KLEUR[wp.bedrijf] || '#7a7a7a', bezig = Math.sin(t * 6 + wp.x), drie = vakHaak && g === ctx;
+    if (drie) vakHaak({ id: 'bd' + wp.id, soort: 'bedrijf', kleur: kl, ik: wp.ik || '', x: x, y: y - 0.25, sleutel: 'bd' + kl + (wp.ik || '') });   // 678/292: in 3D een gebouwtje
+    else {
+      g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x - 0.46, y - 0.12, 0.92, 0.14);
+      g.fillStyle = '#e8dcc4'; g.fillRect(x - 0.44, y - 0.62, 0.88, 0.52); g.fillStyle = kl; g.beginPath(); g.moveTo(x - 0.52, y - 0.6); g.lineTo(x, y - 0.92); g.lineTo(x + 0.52, y - 0.6); g.closePath(); g.fill();
+      g.fillStyle = kl; g.fillRect(x - 0.44, y - 0.62, 0.88, 0.06); g.fillStyle = '#5a4030'; g.fillRect(x + 0.12, y - 0.4, 0.18, 0.3);
+      g.font = '0.3px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(wp.ik || '', x - 0.18, y - 0.36);
+    }
     if (wp.bedrijf === 'loon') return;   // 678/263: de loonwerker zit op zijn trekker op de akker, niet ook nog hier
-    var vt = VOERTUIG[wp.id]; if (vt) tekenVoertuig(g, x + 0.05, y + 0.32, vt[0], vt[1], t, 1);
+    var vt = VOERTUIG[wp.id]; if (vt) tekenVoertuig(g, x + 0.05, y + (drie ? 0.52 : 0.32), vt[0], vt[1], t, 1, { id: wp.id });
     tekenSpeler(g, { x: x - 0.32, y: y + 0.12, richting: 0, loopt: 0, inBoot: false, pak: BEDRIJF_PAK[wp.id] || BEROEP.drager, nr: beroepNr(wp.id, 0), arm: 0.5 + Math.abs(bezig) * 0.6 }, t);
   }
   function opPad(pad, f) {   // waar je bent als je een deel f (0..1) van een pad gelopen hebt
@@ -1752,13 +1758,13 @@
     // het vliegveld: een baan langs de weg, en een toestel dat opstijgt en landt
     if (s.bedrijven.vlieg.n[0] > 0) {
       var rx0 = dp.x + 36, rx1 = dp.x + 64, ry = dp.y + 3.5;
-      if (zichtbaar((rx0 + rx1) / 2, ry, 18)) dingen.push({ y: -1e9, f: function (g) {
+      if (zichtbaar((rx0 + rx1) / 2, ry, 18)) dingen.push({ y: -1e9, m3d: { id: 'baan', soort: 'veld', vorm: 'baan', b: rx1 - rx0, d: 1, x: (rx0 + rx1) / 2, y: ry, sleutel: 'baan' }, f: function (g) {
         g.fillStyle = '#5a5f66'; g.fillRect(rx0, ry - 0.5, rx1 - rx0, 1); g.fillStyle = '#e8e8e8'; for (var x = rx0 + 1; x < rx1 - 1; x += 1.6) g.fillRect(x, ry - 0.04, 0.8, 0.08);
         g.fillStyle = '#f2c230'; g.fillRect(rx0 + 0.2, ry - 0.45, 0.1, 0.9); g.fillRect(rx1 - 0.3, ry - 0.45, 0.1, 0.9); } });
       if (bezetRol('vlieg', 1)) {
         var p = (t % 36) / 36, px, hoog;
         if (p < 0.4) { px = rx0 + 1 + (p / 0.4) * 34; hoog = Math.max(0, (p - 0.18) / 0.22) * 2.2; } else if (p < 0.6) { px = -1e9; hoog = 0; } else { px = rx0 - 8 + ((p - 0.6) / 0.4) * 26; hoog = Math.max(0, 1 - (p - 0.6) / 0.24) * 2.2; }
-        if (px > -1e8 && zichtbaar(px, ry, 6)) dingen.push({ y: ry + 0.6 + hoog, f: function (g) {
+        if (px > -1e8 && zichtbaar(px, ry, 6)) dingen.push({ y: ry + 0.6 + hoog, m3d: { id: 'vliegtuig', soort: 'vliegtuig', x: px, y: ry, z: hoog, richting: 0, sleutel: 'vliegtuig' }, f: function (g) {
           g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(px, ry + 0.1, 0.7, 0.14, 0, 0, 7); g.fill();
           var yy = ry - hoog - 0.25; g.fillStyle = '#f4f6f8'; g.beginPath(); g.ellipse(px, yy, 0.75, 0.13, 0, 0, 7); g.fill(); g.fillStyle = '#2f6fb0'; g.fillRect(px - 0.6, yy - 0.01, 1.2, 0.04);
           g.fillStyle = '#dfe4ea'; g.beginPath(); g.moveTo(px - 0.1, yy); g.lineTo(px - 0.35, yy + 0.45); g.lineTo(px - 0.18, yy + 0.45); g.lineTo(px + 0.15, yy); g.closePath(); g.fill();
@@ -1770,7 +1776,7 @@
     if (s.bedrijven.voetbal.n[0] > 0) {
       var vx0 = dp.x + 51, vx1 = dp.x + 60, vy0 = dp.y + 6.6, vy1 = dp.y + 10.4, vmx = (vx0 + vx1) / 2, vmy = (vy0 + vy1) / 2;
       if (zichtbaar(vmx, vmy, 8)) {
-        dingen.push({ y: -1e9 + 1, f: function (g) { g.fillStyle = '#4aa04a'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); g.fillStyle = 'rgba(255,255,255,.08)'; for (var b = 0; b < 9; b += 2) g.fillRect(vx0 + b, vy0, 1, vy1 - vy0);
+        dingen.push({ y: -1e9 + 1, m3d: { id: 'voetbal', soort: 'veld', vorm: 'voetbal', b: vx1 - vx0, d: vy1 - vy0, x: vmx, y: vmy, sleutel: 'voetbal' }, f: function (g) { g.fillStyle = '#4aa04a'; g.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); g.fillStyle = 'rgba(255,255,255,.08)'; for (var b = 0; b < 9; b += 2) g.fillRect(vx0 + b, vy0, 1, vy1 - vy0);
           g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 0.06; g.strokeRect(vx0 + 0.2, vy0 + 0.2, vx1 - vx0 - 0.4, vy1 - vy0 - 0.4); g.beginPath(); g.moveTo(vmx, vy0 + 0.2); g.lineTo(vmx, vy1 - 0.2); g.stroke();
           g.beginPath(); g.arc(vmx, vmy, 0.6, 0, 7); g.stroke(); g.strokeRect(vx0 + 0.2, vmy - 0.6, 0.3, 1.2); g.strokeRect(vx1 - 0.5, vmy - 0.6, 0.3, 1.2); } });
         var spelers = s.bedrijven.voetbal.n[1] > 0 ? 10 : s.bedrijven.voetbal.n[0] > 0 ? 6 : 0, bal = { x: vmx + Math.sin(t * 0.9) * 3.4, y: vmy + Math.sin(t * 1.7) * 1.2 };
@@ -1784,7 +1790,7 @@
     if (s.bedrijven.schaats.n[0] > 0) {
       var ix = dp.x + 67.5, iy = dp.y + 16.5;
       if (zichtbaar(ix, iy, 8)) {
-        dingen.push({ y: -1e9 + 2, f: function (g) { g.fillStyle = '#d8f1ff'; g.beginPath(); g.ellipse(ix, iy, 3.4, 1.4, 0, 0, 7); g.fill(); g.strokeStyle = '#9fd0ee'; g.lineWidth = 0.08; g.stroke();
+        dingen.push({ y: -1e9 + 2, m3d: { id: 'ijs', soort: 'veld', vorm: 'ijs', b: 6.8, d: 2.8, x: ix, y: iy, sleutel: 'ijs' }, f: function (g) { g.fillStyle = '#d8f1ff'; g.beginPath(); g.ellipse(ix, iy, 3.4, 1.4, 0, 0, 7); g.fill(); g.strokeStyle = '#9fd0ee'; g.lineWidth = 0.08; g.stroke();
           g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.02; for (var r = 0; r < 5; r++) { g.beginPath(); g.ellipse(ix, iy, 2.6 - r * 0.15, 0.95 - r * 0.07, 0, r, r + 2); g.stroke(); } } });
         var schaatsers = s.bedrijven.schaats.n[1] > 0 ? 8 : 4;
         for (var q = 0; q < schaatsers; q++) (function (q) { var a = t * 0.45 + q * (Math.PI * 2 / schaatsers), sx = ix + Math.cos(a) * 2.6, sy = iy + Math.sin(a) * 0.95;
@@ -1796,9 +1802,9 @@
       if (!bezetRol(a[0], a[1])) return; var fx0 = a[2], fx1 = a[3], fy0 = a[4], fy1 = a[5]; if (!zichtbaar((fx0 + fx1) / 2, (fy0 + fy1) / 2, 12)) return;
       var rijen = Math.round(fy1 - fy0) + 1, p = (t * a[7] * (1 + 0.15 * (s.bedrijven.loon.n[a[1]] - 1))) % 1, r = Math.floor(p * rijen), f = p * rijen - r, naarR = r % 2 === 0;
       var px = naarR ? fx0 + (fx1 - fx0) * f : fx1 - (fx1 - fx0) * f, py = fy0 + r + 0.3, vt = a[6], kleur = vt === 'combine' ? '#d9a51c' : '#3f8a3a';
-      if (a[1] === 0) dingen.push({ y: -1e9 + 3, f: function (g) { g.fillStyle = 'rgba(90,60,30,.35)';
+      if (a[1] === 0) dingen.push({ y: -1e9 + 3, m3d: { id: 'akker', soort: 'veld', vorm: 'akker', rijen: r, b: fx1 - fx0, d: fy1 - fy0 + 1, x: (fx0 + fx1) / 2, y: (fy0 + fy1 + 1) / 2, sleutel: 'akker' + r }, f: function (g) { g.fillStyle = 'rgba(90,60,30,.35)';
         for (var i = 0; i < r; i++) g.fillRect(fx0, fy0 + i + 0.22, fx1 - fx0, 0.16); g.fillRect(naarR ? fx0 : px, py - 0.08, naarR ? px - fx0 : fx1 - px, 0.16); } });
-      dingen.push({ y: py + 0.1, f: function (g) { tekenVoertuig(g, px, py + 0.1, kleur, vt, t, naarR ? 1 : -1);
+      dingen.push({ y: py + 0.1, f: function (g) { tekenVoertuig(g, px, py + 0.1, kleur, vt, t, naarR ? 1 : -1, { id: 'akker' + a[1], rijdt: true });
         if (vt === 'tank') { g.fillStyle = 'rgba(110,80,40,.5)'; for (var d = 0; d < 6; d++) { var ff = (t * 3 + d / 6) % 1; g.beginPath(); g.arc(px + (naarR ? -1 : 1) * (0.5 + ff * 0.6), py - 0.1 - Math.sin(ff * 3) * 0.2, 0.04, 0, 7); g.fill(); } }
         if (vt === 'combine') { g.fillStyle = 'rgba(230,200,120,.6)'; for (var d2 = 0; d2 < 5; d2++) { var f2 = (t * 2 + d2 / 5) % 1; g.beginPath(); g.arc(px + (naarR ? -1 : 1) * (0.45 + f2 * 0.4), py - 0.35 - f2 * 0.3, 0.05 * (1 - f2), 0, 7); g.fill(); } } } });
     });
@@ -1829,7 +1835,8 @@
   // wegwijzers aan de rand naar wat buiten de kaart ligt (Warns, Molkwerum, Laaxum, Enkhuizen).
   function stavorenDingen(dingen, x0, y0, x1, y1) {
     var sg = W.sluisGat;
-    if (sg && sg.x > x0 - 3 && sg.x < x1 + 3 && sg.y > y0 - 3 && sg.y < y1 + 3) dingen.push({ y: sg.y + 0.1, f: function (g, o, t) {
+    var sopen = Math.sin(klok * 0.25) > 0.3;
+    if (sg && sg.x > x0 - 3 && sg.x < x1 + 3 && sg.y > y0 - 3 && sg.y < y1 + 3) dingen.push({ y: sg.y + 0.1, m3d: { id: 'sluisdeur', soort: 'sluisdeur', open: sopen, x: sg.x + 1.0, y: sg.y + 1.0, sleutel: 'sluisdeur' + (sopen ? 1 : 0) }, f: function (g, o, t) {   // 678/292: in 3D een model
       var open = Math.sin(t * 0.25) > 0.3;   // de deuren gaan open en dicht
       [sg.x + 0.1, sg.x + 1.75].forEach(function (dx) {
         g.fillStyle = '#4a3a2a'; g.fillRect(dx, sg.y - 0.05, 0.16, 2.1);
@@ -1840,7 +1847,7 @@
     } });
     var sp = W.spoor || []; if (sp.length) {
       var ry = sp[0].y, lengte = sp.length, fase = (klok / 90) % 1, kop = sp[0].x + fase * (lengte + 8) - 4;   // elke anderhalve minuut een trein
-      if (ry > y0 - 2 && ry < y1 + 2 && kop > x0 - 6 && kop - 4 < x1 + 2) dingen.push({ y: ry + 0.7, f: function (g) {
+      if (ry > y0 - 2 && ry < y1 + 2 && kop > x0 - 6 && kop - 4 < x1 + 2) dingen.push({ y: ry + 0.7, m3d: { id: 'trein', soort: 'trein', x: kop - 0.1, y: ry + 0.5, richting: 0, sleutel: 'trein' }, f: function (g) {
         for (var w = 0; w < 2; w++) { var wx = kop - w * 2.2;
           g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(wx + 0.1, ry + 0.62, 2, 0.16);
           g.fillStyle = w ? '#e6d34a' : '#1f4f9a'; g.fillRect(wx, ry - 0.25, 2, 0.85);
@@ -1848,9 +1855,9 @@
           g.fillStyle = '#cfe6f5'; for (var r2 = 0; r2 < 4; r2++) g.fillRect(wx + 0.15 + r2 * 0.46, ry - 0.12, 0.3, 0.22);
         } } });
     }
-    (W.wegwijzers || []).forEach(function (ww) {
+    (W.wegwijzers || []).forEach(function (ww, n) {
       if (ww.x < x0 - 2 || ww.x > x1 + 2 || ww.y < y0 - 2 || ww.y > y1 + 2) return;
-      dingen.push({ y: ww.y + 0.6, f: function (g) {
+      dingen.push({ y: ww.y + 0.6, m3d: { id: 'ww' + n, soort: 'wegwijzer', naam: ww.naam, pijl: ww.pijl, x: ww.x + 0.5, y: ww.y + 0.6, sleutel: 'ww' + ww.naam + ww.pijl }, f: function (g) {
         g.fillStyle = '#6b5236'; g.fillRect(ww.x + 0.45, ww.y - 0.6, 0.1, 1.2);
         g.fillStyle = '#ffffff'; g.fillRect(ww.x - 0.15, ww.y - 0.75, 1.3, 0.42); g.strokeStyle = '#b01e1e'; g.lineWidth = 0.05; g.strokeRect(ww.x - 0.12, ww.y - 0.72, 1.24, 0.36);
       } });
@@ -1878,6 +1885,7 @@
   }
   function stavorenLabels(x0, y0, x1, y1) {
     var PIJL = { oost: '→', west: '←', noord: '↑', zuid: '↓' };
+    if (verstopt3d) return;   // 678/292: in 3D staat de naam op het bord zelf
     (W.wegwijzers || []).forEach(function (ww) { if (ww.x < x0 - 2 || ww.x > x1 + 2 || ww.y < y0 - 2 || ww.y > y1 + 2) return;
       schermTekst(ww.x + 0.5, ww.y - 1.05, ww.naam + ' ' + PIJL[ww.pijl], '#ffffff'); });
   }
@@ -2176,7 +2184,7 @@
       return !!s.gezien[ty * B + tx];
     });
     var mod = [], npop = 0, nkrat = 0;   // 678/279: wat een echt model heeft, tekent de 3D-tekenaar zelf
-    dingen = dingen.filter(function (d) { if (!d.m3d) return true; if (d3Alfa(d.m3d.x, d.y) > 0) mod.push(d.m3d); return false; });
+    dingen = dingen.filter(function (d) { if (!d.m3d) return true; if (d3Alfa(d.m3d.x, d.y > -1e8 ? d.y : d.m3d.y) > 0) mod.push(d.m3d); return false; });   // 678/292: een plat ding (y = -1e9) telt op zijn eigen plek
     popHaak = function (m, p) { if (d3Alfa(m.x, m.y) <= 0) return; m.id = 'p' + (p === s.speler || p.x === s.speler.x && p.y === s.speler.y ? 'ik' : npop++); mod.push(m); };
     jolNr = 0; bootHaak = function (m) { if (d3Alfa(m.x, m.y) > 0) mod.push(m); };
     vakHaak = function (m) { if (d3Alfa(m.x, m.y) > 0) mod.push(m); };   // 678/291
