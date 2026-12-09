@@ -435,6 +435,128 @@ export function maakModellen(THREE, scene) {
     var o = new THREE.Group(); o.add(g); return o;
   }
 
+  // ---- 678/292 (punt 7): de bedrijven, hun voertuigen, de koe, en wat het echte dorp laat zien (sluisdeuren, trein, wegwijzers, velden) ----
+  function bedrijfModel(d) {   // een gebouwtje met een dak in de kleur van het bedrijf, een band eronder, en het teken op een bordje naast de deur
+    var g = new THREE.Group(), k = d.kleur || '#7a7a7a';
+    werkhuis(g, { muur: '#e8dcc4', dak: k, deur: '#5a4030' });
+    doos(g, 1.01, 0.07, 0.63, k, 0, 0.55, -0.12);
+    if (d.ik) {
+      var t = tex('ik|' + k + '|' + d.ik, 64, 64, function (c, W, H) { c.fillStyle = '#f4ecd8'; c.fillRect(0, 0, W, H); c.strokeStyle = k; c.lineWidth = 7; c.strokeRect(3, 3, W - 6, H - 6);
+        c.font = '38px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d.ik, W / 2, H / 2 + 2); });
+      var bord = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshLambertMaterial({ map: t })); bord.position.set(-0.3, 0.34, 0.195); g.add(bord);
+    }
+    var o = new THREE.Group(); o.add(g); return o;
+  }
+  function voertuigModel(d) {   // trekker, combine, mesttank of bestelwagen; de neus wijst naar +x, de bestuurder zit achter glas
+    var g = new THREE.Group(), wielen = [], k = d.kleur || '#3f8a3a', glas = mat('#bfe3f5', { transparent: true, opacity: 0.55 });
+    function wiel(x, z, r, br) { var w = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(r, r, br || 0.08, 16), mat('#1c1c1c'))); w.rotation.x = Math.PI / 2; w.position.set(x, r, z);
+      var naaf = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, (br || 0.08) + 0.01, 10), mat(d.vorm === 'wagen' ? '#9a9a9a' : '#e0b030')); w.add(naaf); g.add(w); wielen.push(w); }
+    function cabine(x, y, b, h, dp) { doos(g, b, 0.04, dp, k, x, y + h, 0); var ruit = new THREE.Mesh(new THREE.BoxGeometry(b, h, dp), glas); ruit.position.set(x, y + h / 2, 0); g.add(ruit);
+      var hoofd = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mat('#f1c9a5')); hoofd.position.set(x, y + h * 0.55, 0); g.add(hoofd);
+      var pet = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 10), mat('#2f4a6b')); pet.position.set(x, y + h * 0.55 + 0.05, 0); g.add(pet); }
+    if (d.vorm === 'trekker') {
+      doos(g, 0.4, 0.2, 0.28, k, 0.12, 0.14, 0); doos(g, 0.32, 0.16, 0.36, k, -0.2, 0.16, 0); cabine(-0.2, 0.32, 0.3, 0.24, 0.34);
+      var pijp = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 6), mat('#2a2a2a')); pijp.position.set(0.26, 0.47, 0.08); g.add(pijp);
+      wiel(-0.2, 0.22, 0.17, 0.1); wiel(-0.2, -0.22, 0.17, 0.1); wiel(0.24, 0.17, 0.1); wiel(0.24, -0.17, 0.1);
+    } else if (d.vorm === 'combine') {
+      doos(g, 0.56, 0.34, 0.44, k, -0.08, 0.12, 0); cabine(0.12, 0.46, 0.22, 0.2, 0.3);
+      doos(g, 0.12, 0.08, 0.8, '#8a6a2a', 0.38, 0.06, 0);
+      var haspel = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.78, 8), mat('#e0b030'))); haspel.rotation.x = Math.PI / 2; haspel.position.set(0.44, 0.2, 0); g.add(haspel); wielen.push(haspel);
+      wiel(0.06, 0.24, 0.15, 0.1); wiel(0.06, -0.24, 0.15, 0.1); wiel(-0.3, 0.2, 0.1); wiel(-0.3, -0.2, 0.1);
+    } else if (d.vorm === 'tank') {
+      doos(g, 0.3, 0.16, 0.26, k, 0.2, 0.12, 0); cabine(0.2, 0.28, 0.2, 0.18, 0.24);
+      var tank = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.42, 16), mat('#6b5a3a'))); tank.rotation.z = Math.PI / 2; tank.position.set(-0.22, 0.25, 0); g.add(tank);
+      wiel(-0.24, 0.16, 0.09); wiel(-0.24, -0.16, 0.09); wiel(0.08, 0.17, 0.12); wiel(0.08, -0.17, 0.12);
+    } else {
+      doos(g, 0.6, 0.34, 0.38, k, -0.1, 0.1, 0); doos(g, 0.6, 0.04, 0.385, '#ffffff', -0.1, 0.3, 0);
+      doos(g, 0.24, 0.14, 0.38, k, 0.32, 0.1, 0); cabine(0.32, 0.24, 0.22, 0.16, 0.36);
+      wiel(-0.26, 0.2, 0.08); wiel(-0.26, -0.2, 0.08); wiel(0.28, 0.2, 0.08); wiel(0.28, -0.2, 0.08);
+      if (k === '#c8322b') { var zw = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: 0x5fb2ff })); zw.position.set(0.3, 0.46, 0); g.add(zw); g.userData.zwaai = zw; }
+    }
+    g.userData.wielen = wielen; g.scale.setScalar(1.15);
+    var o = new THREE.Group(); o.add(g); return o;
+  }
+  function koeModel(d) {   // zwartbont, met uier, hoorntjes en een staart
+    var g = new THREE.Group(), wit = mat('#f4f1ea'), zwart = mat('#1d1d1f'), nr = d.nr || 0;
+    var lijf = schaduw(new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.34, 6, 12), wit)); lijf.rotation.z = Math.PI / 2; lijf.position.y = 0.36; g.add(lijf);
+    for (var v = 0; v < 5; v++) { var h = (nr * 7 + v * 13) % 17, r = 0.06 + (h % 4) * 0.012, a = h * 0.9, x = -0.22 + v * 0.11;
+      var vlek = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), zwart); vlek.scale.set(1, 1, 0.5);
+      vlek.position.set(x, 0.36 + Math.sin(a) * (0.15 - r * 0.45), Math.cos(a) * (0.15 - r * 0.45)); vlek.lookAt(x, 0.36, 0); g.add(vlek); }
+    [[0.17, 0.08], [0.17, -0.08], [-0.17, 0.08], [-0.17, -0.08]].forEach(function (b) { doos(g, 0.06, 0.2, 0.06, '#e9e4da', b[0], 0.03, b[1]); doos(g, 0.065, 0.04, 0.065, '#2a2a2a', b[0], 0, b[1]); });
+    var uier = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), mat('#f2b5b5')); uier.position.set(-0.06, 0.22, 0); g.add(uier);
+    var kop = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.15, 0.15), zwart)); kop.position.set(0.37, 0.44, 0); kop.rotation.z = -0.3; g.add(kop);
+    var bles = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.04), wit); bles.position.set(0.38, 0.45, 0); bles.rotation.z = -0.3; g.add(bles);
+    var snuit = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.13), mat('#e8b6a8')); snuit.position.set(0.46, 0.39, 0); g.add(snuit);
+    [-1, 1].forEach(function (k) { var hoorn = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 6), mat('#e8e0c8')); hoorn.position.set(0.34, 0.54, k * 0.06); hoorn.rotation.x = k * 0.5; g.add(hoorn);
+      var oor = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.06), zwart); oor.position.set(0.33, 0.48, k * 0.1); g.add(oor); });
+    var staart = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.22, 5), zwart); staart.position.set(-0.33, 0.28, 0); staart.rotation.z = 0.15; g.add(staart);
+    var kwast = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), zwart); kwast.position.set(-0.345, 0.17, 0); g.add(kwast);
+    g.userData.staart = staart; g.scale.setScalar(1.25);
+    var o = new THREE.Group(); o.add(g); return o;
+  }
+  function treinModel() {   // het boemeltreintje: een blauwe kop en een gele wagen, met ramen, een streep en draaistellen
+    var g = new THREE.Group();
+    [[1.1, '#1f4f9a', '#e6d34a'], [-1.1, '#e6d34a', '#1f4f9a']].forEach(function (w, n) {
+      doos(g, 2.0, 0.62, 0.68, w[1], w[0], 0.16, 0); doos(g, 2.01, 0.08, 0.69, w[2], w[0], 0.3, 0); doos(g, 1.96, 0.06, 0.64, '#d8d8d8', w[0], 0.78, 0);
+      [-1, 1].forEach(function (k) { for (var r = 0; r < 4; r++) doos(g, 0.3, 0.2, 0.01, '#cfe6f5', w[0] - 0.69 + r * 0.46, 0.46, k * 0.345); });
+      [-0.65, 0.65].forEach(function (x) { doos(g, 0.4, 0.14, 0.56, '#2a2a2a', w[0] + x, 0.02, 0); });
+      if (n === 0) { doos(g, 0.01, 0.22, 0.5, '#cfe6f5', 2.105, 0.46, 0); [-1, 1].forEach(function (k) { var l = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.08), new THREE.MeshBasicMaterial({ color: 0xfff3b0 })); l.position.set(2.11, 0.26, k * 0.22); g.add(l); }); }
+    });
+    var o = new THREE.Group(); o.add(g); return o;
+  }
+  function sluisdeurModel(d) {   // twee paar puntdeuren van de Johan Frisosluis; open = tegen de wand gedraaid, en dan vaart er een jacht door
+    var g = new THREE.Group(), hout = mat('#6b5236'), steen = mat('#4a3a2a');
+    [-0.82, 0.82].forEach(function (x) {
+      [-1, 1].forEach(function (k) {
+        var sch = new THREE.Group(); sch.position.set(x, 0, k * 1.05); sch.rotation.y = d.open ? -k * 1.35 * (x < 0 ? -1 : 1) : 0; g.add(sch);
+        var deur = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 1.05), hout)); deur.position.set(0, 0.06, -k * 0.525); sch.add(deur);
+        var balk = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 1.05), steen); balk.position.set(0, 0.29, -k * 0.525); sch.add(balk);
+      });
+      var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: d.open ? 0x4fd06a : 0xe8d44d })); lamp.position.set(x, 0.38, 1.12); g.add(lamp);
+    });
+    if (d.open) { var romp = schaduw(new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.5, 4, 10), mat('#ffffff'))); romp.rotation.z = Math.PI / 2; romp.scale.set(1, 1, 0.9); romp.position.set(0, 0.06, 0); g.add(romp);
+      doos(g, 0.28, 0.2, 0.22, '#c8322b', -0.05, 0.14, 0); }
+    var o = new THREE.Group(); o.add(g); return o;
+  }
+  function wegwijzerModel(d) {   // een paal met een wit bord, rode rand, de plaatsnaam en de pijl
+    var g = new THREE.Group(), PIJL = { oost: '→', west: '←', noord: '↑', zuid: '↓' };
+    var paal = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.25, 8), mat('#6b5236'))); paal.position.y = 0.62; g.add(paal);
+    var t = tex('ww|' + d.naam + '|' + d.pijl, 256, 84, function (c, W, H) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.strokeStyle = '#b01e1e'; c.lineWidth = 9; c.strokeRect(6, 6, W - 12, H - 12);
+      c.fillStyle = '#b01e1e'; c.font = '700 34px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((d.naam || '') + ' ' + (PIJL[d.pijl] || ''), W / 2, H / 2 + 2); });
+    var bord = schaduw(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.42, 0.04), [mat('#ffffff'), mat('#ffffff'), mat('#ffffff'), mat('#ffffff'), new THREE.MeshLambertMaterial({ map: t }), new THREE.MeshLambertMaterial({ map: t })]));
+    bord.position.set(0, 1.05, 0.05); g.add(bord);
+    var o = new THREE.Group(); o.add(g); return o;
+  }
+  function veldModel(d) {   // plat op de grond: de landingsbaan, het voetbalveld (met doelen), de ijsbaan, of de voren op de akker
+    var g = new THREE.Group(), b = d.b || 1, dp = d.d || 1, px = 24;
+    var t = tex('veld|' + d.vorm + '|' + b + '|' + dp + '|' + (d.rijen || 0), Math.round(b * px), Math.round(dp * px), function (c, W, H) {
+      if (d.vorm === 'voetbal') { for (var q = 0; q < 9; q++) { c.fillStyle = q % 2 ? '#4aa04a' : '#52aa52'; c.fillRect(q * W / 9, 0, W / 9 + 1, H); }
+        c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.strokeRect(5, 5, W - 10, H - 10); c.beginPath(); c.moveTo(W / 2, 5); c.lineTo(W / 2, H - 5); c.stroke();
+        c.beginPath(); c.arc(W / 2, H / 2, 0.6 * px, 0, 7); c.stroke(); c.strokeRect(5, H / 2 - 0.6 * px, 0.3 * px, 1.2 * px); c.strokeRect(W - 5 - 0.3 * px, H / 2 - 0.6 * px, 0.3 * px, 1.2 * px); }
+      else if (d.vorm === 'baan') { c.fillStyle = '#5a5f66'; c.fillRect(0, 0, W, H); c.fillStyle = '#e8e8e8'; for (var x = px; x < W - px; x += 1.6 * px) c.fillRect(x, H / 2 - 1, 0.8 * px, 2);
+        c.fillStyle = '#f2c230'; c.fillRect(0.2 * px, 1, 0.1 * px, H - 2); c.fillRect(W - 0.3 * px, 1, 0.1 * px, H - 2); }
+      else if (d.vorm === 'ijs') { c.fillStyle = '#d8f1ff'; c.beginPath(); c.ellipse(W / 2, H / 2, W / 2 - 2, H / 2 - 2, 0, 0, 7); c.fill(); c.strokeStyle = '#9fd0ee'; c.lineWidth = 3; c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1; for (var r = 0; r < 5; r++) { c.beginPath(); c.ellipse(W / 2, H / 2, W * (0.38 - r * 0.02), H * (0.34 - r * 0.025), 0, r, r + 2); c.stroke(); } }
+      else { c.fillStyle = 'rgba(90,60,30,.45)'; for (var i = 0; i < (d.rijen || 0); i++) c.fillRect(0, (i + 0.22) * px, W, 0.16 * px); }
+    });
+    var vlak = new THREE.Mesh(new THREE.PlaneGeometry(b, dp), new THREE.MeshLambertMaterial({ map: t, transparent: d.vorm === 'ijs' || d.vorm === 'akker', depthWrite: !(d.vorm === 'ijs' || d.vorm === 'akker') }));
+    vlak.rotation.x = -Math.PI / 2; vlak.position.y = 0.03; vlak.receiveShadow = true; vlak.renderOrder = 2; g.add(vlak);
+    if (d.vorm === 'voetbal') [-1, 1].forEach(function (k) {   // de doelen: twee palen en een lat
+      [-0.45, 0.45].forEach(function (z) { var p = schaduw(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6), mat('#ffffff'))); p.position.set(k * (b / 2 - 0.3), 0.25, z); g.add(p); });
+      var lat = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.94), mat('#ffffff'))); lat.position.set(k * (b / 2 - 0.3), 0.5, 0); g.add(lat); });
+    var o = new THREE.Group(); o.add(g); return o;
+  }
+  function vliegtuigModel() {   // een klein passagiersvliegtuig: romp, vleugels, staart, ramen, een blauwe streep
+    var g = new THREE.Group(), wit = mat('#f4f6f8');
+    var romp = schaduw(new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 1.2, 6, 14), wit)); romp.rotation.z = Math.PI / 2; romp.position.y = 0.25; g.add(romp);
+    doos(g, 1.2, 0.04, 0.27, '#2f6fb0', 0, 0.2, 0);
+    doos(g, 0.3, 0.03, 1.5, '#dfe4ea', -0.05, 0.2, 0);
+    doos(g, 0.18, 0.025, 0.55, '#dfe4ea', -0.62, 0.3, 0);
+    var vin = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.03), mat('#2f6fb0'))); vin.position.set(-0.64, 0.46, 0); vin.rotation.z = -0.3; g.add(vin);
+    [-1, 1].forEach(function (k) { for (var r = 0; r < 6; r++) doos(g, 0.07, 0.05, 0.01, '#1d3f66', -0.3 + r * 0.13, 0.28, k * 0.13); });
+    var o = new THREE.Group(); o.add(g); return o;
+  }
+
   function maakVoor(d) {
     if (d.soort === 'boom') return boomModel(d);
     if (d.soort === 'boot') return bootModel(d);
@@ -456,6 +578,14 @@ export function maakModellen(THREE, scene) {
     if (d.soort === 'schip') return schipModel(d);
     if (d.soort === 'vrachtschip') return vrachtschipModel(d);
     if (d.soort === 'wagen') return wagenModel(d);
+    if (d.soort === 'bedrijf') return bedrijfModel(d);   // 678/292
+    if (d.soort === 'voertuig') return voertuigModel(d);
+    if (d.soort === 'koe') return koeModel(d);
+    if (d.soort === 'trein') return treinModel(d);
+    if (d.soort === 'sluisdeur') return sluisdeurModel(d);
+    if (d.soort === 'wegwijzer') return wegwijzerModel(d);
+    if (d.soort === 'veld') return veldModel(d);
+    if (d.soort === 'vliegtuig') return vliegtuigModel(d);
     return huisModel(d);
   }
   var beeld = 0, aantal = 0;
@@ -473,6 +603,8 @@ export function maakModellen(THREE, scene) {
         if (u && u.wieken) u.wieken.rotation.z = -klok * 0.8;
         if (u && u.lamp) u.lamp.material.color.setHex(nacht > 0.15 ? 0xfff3b0 : 0xcfe8f0);
         if (u && u.wielen && d.rijdt) u.wielen.forEach(function (w) { w.rotation.y = -klok * 9; });   // 678/291: de wielen draaien als de wagen rijdt
+        if (u && u.zwaai) u.zwaai.material.color.setHex(Math.sin(klok * 10) > 0 ? 0x5fb2ff : 0x2a4a8a);   // 678/292: het zwaailicht van de brandweer
+        if (u && u.staart) u.staart.rotation.x = Math.sin(klok * 2.3 + d.x) * 0.4;   // de koe zwaait met haar staart
         if (u && u.benen) u.benen.forEach(function (b, i) { b.rotation.z = d.rijdt ? Math.sin(klok * 10 + i * 1.6) * 0.35 : 0; });   // het paard stapt
         if ((d.soort === 'boot' || d.soort === 'schip' || d.soort === 'vrachtschip') && c.obj.userData.romp) { c.obj.userData.romp.rotation.z = Math.sin(klok * 1.6 + d.x) * 0.05; c.obj.userData.romp.position.y = Math.sin(klok * 2 + d.y) * 0.03; }
         if (d.soort === 'pop') { var ud = c.obj.userData, sw = d.loopt ? Math.sin(klok * 11) * 0.6 : 0;
