@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 21:56 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 22:05 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,8 +37,8 @@ Gemaakt 10-12-2026 21:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 10-12 14:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.8 tok/s (1495 tokens) | schrijven 2.84 tok/s (middelste van 3, spreiding 0.50) | eerste woord 126.4 s, met cache 0.6 s | nieuwe vraag 5.0 s (24 tokens gelezen) | belasting 12.10; klok grote kern
 - 10-12 20:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 8.0 tok/s (1495 tokens) | schrijven 3.77 tok/s (middelste van 3, spreiding 0.42) | eerste woord 188.0 s, met cache 0.3 s | nieuwe vraag 4.0 s (24 tokens gelezen) | belasting 13.59; klok grote kern 
-- opwarmen: 10-12 21:46 | 10 tokens gelezen in 1.3 s
-- opwarmen: 10-12 21:53 | 10 tokens gelezen in 1.2 s
+- opwarmen: 10-12 21:59 | 10 tokens gelezen in 1.2 s
+- opwarmen: 10-12 22:05 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -76,7 +76,7 @@ Gemaakt 10-12-2026 21:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 52.1, een range vraagt onder 20)
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 100% beantwoord, 85% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - het leerlab: wisselt de trading bot van instelling: laatste 9 keer 100% beantwoord, 100% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- het gridlab: wisselt de gridbot van lijnen of afstand: laatste 8 keer 100% beantwoord, 100% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- het gridlab: wisselt de gridbot van lijnen of afstand: laatste 9 keer 100% beantwoord, 100% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de wisselbot: ja of nee tegen een kans: nog niet gemeten
 - het wissellab: wisselt de wisselbot van drempel of stop: laatste 7 keer 100% beantwoord, 100% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - de bibliotheek keuren (reclame, bouwdetails, toerist): nog niet gemeten
@@ -84,7 +84,7 @@ Gemaakt 10-12-2026 21:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
 - verhalen keuren: 8 wachten, 17 nagekeken (50 vragen, 34 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - 7 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
-  - proefversie, laatste poging (10-12 21:47): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
+  - proefversie, laatste poging (10-12 21:59): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
   - vraag 1: 17 keer gevraagd, 13 keer eens; de vaste regel zei 16 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
   - vraag 5: 17 keer gevraagd, 10 keer eens; de vaste regel zei 1 keer ja
@@ -93,7 +93,7 @@ Gemaakt 10-12-2026 21:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 2 keer gevraagd, 2 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 21:53
+- stand gemeten: 10-12 22:05
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 21,8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -134,7 +134,7 @@ Gemaakt 10-12-2026 21:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 21:53
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 22:02
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -151,4 +151,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:47:36 Leereen telefoon: blijven (brein: nee, vaste regel: nee -- kiezen won niet van vast blijven op data die het niet had gezien).
+- laatste regel in het logboek: 21:59:35 Grideen telefoon: blijven (brein: nee, vaste regel: nee -- kiezen won niet van vast blijven op data die het niet had gezien).
