@@ -20,12 +20,13 @@
   #doelPil .balk i { display: block; height: 100%; width: 0; background: #ffd23f; }
   #doelPil .ik { font-size: 26px; }
   #kaart { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); background: #fffdf4; border: 3px solid #10263a; border-radius: 18px; padding: 12px 14px 12px; box-sizing: border-box; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
-  #kaart[hidden], .scherm[hidden], #hand[hidden], #fout[hidden], #rugWeg[hidden], #autoPil[hidden] { display: none; }
+  #kaart[hidden], .scherm[hidden], #hand[hidden], #fout[hidden], #rugWeg[hidden], #autoPil[hidden], #volgPil[hidden] { display: none; }
   /* 678/317: AUTO, een knop. Aan is een vinkje, een dikke rand EN een balk bovenin; uit is een kruisje. Nooit alleen een kleur. */
   #knoppen button#autoKnop { position: relative; }
   #autoKnop small { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf4; color: #10263a; border: 2px solid #10263a; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
   #autoKnop.aan { outline: 4px solid #ffd23f; outline-offset: 1px; }
   #autoPil { pointer-events: auto; border: 3px solid #ffd23f; min-height: 48px; padding: 4px 14px; font-family: inherit; }
+  #volgPil { pointer-events: auto; border: 3px solid #fffdf4; min-height: 48px; padding: 4px 14px; font-family: inherit; }
   #kaart h2 { margin: 0 0 6px; font-size: 22px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   #kaart h2 .prijs { display: inline-flex; align-items: center; gap: 6px; font-size: 20px; }
   #kaart .regel { display: flex; align-items: center; gap: 10px; font-size: 19px; line-height: 1.25; padding: 6px 0; border-top: 2px dashed #d9d2bb; }
@@ -48,6 +49,23 @@
   .scherm button.tweede, .scherm a.tweede { background: #e6ecf1; box-shadow: 0 3px 0 #9fb0bd; }
   .scherm .rij { display: flex; gap: 8px; } .scherm .rij button { margin-top: 10px; font-size: 30px; }
   .scherm .rij button.aan { outline: 4px solid #10263a; }
+  /* 678/319: de kaart van een boot -- de waterkaart met de visgronden, en per matroos zijn vistuig */
+  .bootStand { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+  .bootStand .mist { flex-basis: 100%; background: #fff; border: 3px solid #10263a; border-radius: 12px; padding: 6px 8px; }
+  .bootZee { position: relative; height: 196px; border-radius: 14px; background: #7cc4e8; border: 3px solid #10263a; overflow: hidden; }
+  .bootZee .wal { position: absolute; left: 0; right: 0; top: 0; height: 24px; background: #e9d9a6; border-bottom: 3px solid #10263a; }
+  .bootZee .pier { position: absolute; left: 60%; top: 24px; width: 12px; height: 64px; background: #b9b2a3; border: 3px solid #10263a; border-top: 0; }
+  .bootZee .ligt { position: absolute; left: 44%; top: 20px; font-size: 26px; }
+  .scherm .bootZee button { position: absolute; width: 104px; min-height: 66px; margin: 0; flex-direction: column; gap: 0; font-size: 15px; line-height: 1.15; padding: 4px 2px; background: #fffdf4; box-shadow: 0 3px 0 #10263a; border: 2px solid #10263a; }
+  .scherm .bootZee button span { font-size: 24px; line-height: 1; }
+  .scherm .bootZee button i, .scherm .tuigRij button i, .scherm .bootBem button i { position: absolute; right: 5px; top: 3px; font-style: normal; font-size: 18px; font-weight: 800; }
+  .scherm .bootZee button.aan, .scherm .tuigRij button.aan { outline: 4px solid #10263a; background: #ffd23f; }
+  .bootBem .rol { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 10px; font-size: 19px; font-weight: 800; border: 3px dashed #10263a; border-radius: 12px; }
+  .bootBem .rol.heb { border-style: solid; background: #fff; }
+  .scherm .bootBem button { position: relative; font-size: 19px; }
+  .tuigRij { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .scherm .tuigRij button { position: relative; flex-direction: column; gap: 2px; margin: 0; min-height: 92px; font-size: 18px; background: #fffdf4; box-shadow: 0 3px 0 #9fb0bd; border: 2px solid #10263a; }
+  .scherm .tuigRij button span { font-size: 28px; line-height: 1; } .scherm .tuigRij button small, .scherm .bootBem button small { font-size: 17px; letter-spacing: 1px; }
   .eindRij { display: flex; justify-content: center; gap: 14px; font-size: 22px; font-weight: 800; flex-wrap: wrap; margin: 10px 0; }
   .eindRij span { display: inline-flex; flex-direction: column; align-items: center; font-size: 30px; } .eindRij span b { font-size: 20px; }
   #fout { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #10263a; color: #fff; font-size: 22px; text-align: center; padding: 20px; z-index: 30; }
@@ -117,6 +135,7 @@
   <div class="pil" id="rugPil"><span aria-hidden="true">🎒</span><b id="rugN">0/5</b></div>
   <button id="rugWeg" type="button" aria-label="Gooi iets weg" hidden>🗑</button>
   <button id="autoPil" class="pil" type="button" aria-label="Auto staat aan. Tik om zelf te spelen" hidden>🤖 AUTO ✓</button>
+  <button id="volgPil" class="pil" type="button" aria-label="Je kijkt mee met de boot. Tik om terug te gaan" hidden></button>
 </div>
 <div id="knoppen">
   <button id="menuKnop" type="button" aria-label="Menu">☰</button>
@@ -155,6 +174,23 @@
     <div class="boekBlad" id="boekBlad"></div>
     <div class="schildRij"><canvas id="boekSchild" width="72" height="84"></canvas><canvas id="boekVlag" width="96" height="64"></canvas><span id="boekStad">Stavoren</span></div>
     <button id="boekWeg" type="button">▶ Speel verder</button>
+  </div>
+</div>
+<div id="boot" class="scherm" hidden>
+  <div class="kaartje">
+    <h2 id="bootNaam"></h2>
+    <div id="bootStand" class="bootStand"></div>
+    <div id="bootZee" class="bootZee"></div>
+    <div id="bootBem" class="bootBem"></div>
+    <button id="bootKijk" class="tweede" type="button">👁 Kijk mee</button>
+    <button id="bootWeg" type="button">▶ Speel verder</button>
+  </div>
+</div>
+<div id="tuig" class="scherm" hidden>
+  <div class="kaartje">
+    <h2 id="tuigNaam"></h2>
+    <div id="tuigRij" class="tuigRij"></div>
+    <button id="tuigWeg" class="tweede" type="button">← Terug</button>
   </div>
 </div>
 <div id="kas" class="scherm" hidden>
@@ -434,7 +470,7 @@
     var wt = best ? wachtTekst() : '', sl = best ? best.pd.id + '|' + wt : ''; filmPad = best ? best.pd.id : null; if (sl === filmSleutel) return; filmSleutel = sl;
     var kn = $('filmKnop'); kn.hidden = !best; if (!best) return;
     var w2 = K.wieVan(best.pd); kn.classList.toggle('wacht', !!wt); kn.setAttribute('aria-disabled', wt ? 'true' : 'false');
-    $('filmTekst').textContent = wt || 'Filmpje'; $('filmWie').textContent = wt ? '' : '= ' + (best.pd.manager ? '🎩' : best.pd.oogst ? K.plekVan(best.pd.oogst).item && K.ITEMS[K.plekVan(best.pd.oogst).item].ik : '🧑') + (w2 ? ' ' + w2.beroep : '');
+    $('filmTekst').textContent = wt || 'Filmpje'; $('filmWie').textContent = wt ? '' : '= ' + (best.pd.manager ? '🎩' : best.pd.bem ? (best.pd.bem === 'kap' ? '⚓' : '🎣') : best.pd.oogst ? K.plekVan(best.pd.oogst).item && K.ITEMS[K.plekVan(best.pd.oogst).item].ik : '🧑') + (w2 ? ' ' + w2.beroep : '');
     kn.setAttribute('aria-label', wt ? 'Het volgende filmpje kan over ' + wt.replace('⏳ ', '') : 'Kijk een filmpje en krijg ' + (w2 ? w2.naam + ' de ' + w2.beroep.toLowerCase() : 'deze medewerker'));
   }
   function tekenAuto() {
@@ -459,6 +495,61 @@
     });
   }
   function toonKas() { sluitKaart(); tekenKas(); $('kas').hidden = false; }
+  // ---- 678/319: DE KAART VAN EEN BOOT. Een tik op de boot (of op zijn ligplaats): wie er aan boord is, waar hij vist (de
+  // waterkaart: tik een visgrond aan), en per matroos zijn vistuig. Bij elk tuig staat in VISJES hoe goed het op die grond past
+  // (een kruisje = werkt daar niet): een plaatje en een teken, geen kleur. Kiezen kost niets. ----
+  var bootNu = -1, tuigNu = -1, bootKaartT = 0, bootHint = false; try { bootHint = localStorage.getItem('nul_boothint') === '1'; } catch (e0) { /* geen opslag */ }
+  var FASE_TEKST = { kade: '⚓ Ligt aan', uit: '⛵ Vaart uit', vist: '🎣 Vist', terug: '⛵ Komt terug', lost: '📦 Lost' };
+  var MIST_TEKST = { kapitein: '✕ Kapitein nodig', matroos: '✕ Matroos nodig', tuig: '✕ Tuig past niet' };
+  var GROND_PLEK = { kust: 'left:24%;top:34px', zand: 'left:6px;top:122px', zee: 'right:6px;top:108px' };
+  function visjes(n) { return n > 0 ? new Array(n + 1).join('🐟') : '✕'; }
+  function el(tag, tekst, klas) { var e = document.createElement(tag); if (tekst !== undefined) e.textContent = tekst; if (klas) e.className = klas; return e; }
+  function tekenBootStand() {
+    var k = K.bootKaart(s, bootNu), st = $('bootStand'); if (!k) return; st.textContent = '';
+    st.appendChild(el('span', FASE_TEKST[k.fase])); st.appendChild(el('span', '🐟 ' + k.ruim + '/' + k.ruimMax));
+    if (k.mist) st.appendChild(el('span', MIST_TEKST[k.mist], 'mist'));
+  }
+  function tekenBootKaart() {
+    var k = K.bootKaart(s, bootNu); if (!k) { $('boot').hidden = true; return; }
+    $('bootNaam').textContent = '⛵ ' + k.naam; tekenBootStand();
+    var zee = $('bootZee'); zee.textContent = ''; zee.appendChild(el('div', undefined, 'wal')); zee.appendChild(el('div', undefined, 'pier')); zee.appendChild(el('div', '⛵', 'ligt'));
+    k.gronden.forEach(function (g) {
+      var b = el('button'); b.type = 'button'; b.dataset.grond = g.id; b.style.cssText = GROND_PLEK[g.id]; b.className = g.gekozen ? 'aan' : ''; b.setAttribute('aria-pressed', g.gekozen ? 'true' : 'false'); b.setAttribute('aria-label', 'Vis bij ' + g.naam);
+      b.appendChild(el('span', g.ik)); b.appendChild(document.createTextNode(g.naam)); b.appendChild(el('small', '⏱ ' + g.tel)); if (g.gekozen) b.appendChild(el('i', '✓'));
+      b.onclick = function () { if (K.zetGrond(s, bootNu, g.id)) { tikje(); bewaar(); tekenBootKaart(); } };
+      zee.appendChild(b);
+    });
+    var bem = $('bootBem'); bem.textContent = '';
+    bem.appendChild(el('div', k.kap ? '⚓ ' + k.kap.naam + ' · Kapitein ✓' : '⚓ Kapitein ✕', 'rol' + (k.kap ? ' heb' : '')));
+    for (var j = 0; j < K.MAT_MAX; j++) {
+      var m = k.mat[j];
+      if (!m) { bem.appendChild(el('div', '🧑 Matroos ✕', 'rol')); continue; }
+      var kn = el('button'); kn.type = 'button'; kn.dataset.matroos = j; kn.setAttribute('aria-label', m.naam + ' vist met ' + K.METHODE[m.methode].naam + '. Tik voor ander tuig.');
+      kn.appendChild(el('span', K.METHODE[m.methode].ik)); kn.appendChild(document.createTextNode(m.naam + ' · ' + K.METHODE[m.methode].naam)); kn.appendChild(el('small', visjes(m.vissen)));
+      (function (j2) { kn.onclick = function () { toonTuig(j2); }; })(j);
+      bem.appendChild(kn);
+    }
+  }
+  function toonBoot(i) { if (!s.vloot[i]) return; sluitKaart(); bootNu = i; tekenBootKaart(); $('tuig').hidden = true; $('boot').hidden = false; }
+  function toonTuig(j) {
+    var k = K.bootKaart(s, bootNu); if (!k || !k.mat[j]) return; tuigNu = j; tikje();
+    $('tuigNaam').textContent = '🧑 ' + k.mat[j].naam; var rij = $('tuigRij'); rij.textContent = '';
+    k.methoden.forEach(function (m) {
+      var aan = m.id === k.mat[j].methode, b = el('button'); b.type = 'button'; b.dataset.methode = m.id; b.className = aan ? 'aan' : ''; b.setAttribute('aria-pressed', aan ? 'true' : 'false');
+      b.setAttribute('aria-label', m.naam + (m.vissen ? ': ' + m.vissen + ' van de 4 vissen bij ' + K.VISGROND.filter(function (g) { return g.id === k.grond; })[0].naam : ': werkt hier niet'));
+      b.appendChild(el('span', m.ik)); b.appendChild(document.createTextNode(m.naam)); b.appendChild(el('small', visjes(m.vissen))); if (aan) b.appendChild(el('i', '✓'));
+      b.onclick = function () { if (K.zetMethode(s, bootNu, tuigNu, m.id)) { tikje(); bewaar(); } $('tuig').hidden = true; tekenBootKaart(); $('boot').hidden = false; geenTikTot = performance.now() + 450; };
+      rij.appendChild(b);
+    });
+    $('boot').hidden = true; $('tuig').hidden = false;
+  }
+  $('bootWeg').onclick = function () { sluitScherm('boot'); bootNu = -1; };
+  // KIJK MEE: het beeld volgt de boot (alles gebeurt aan boord, dus dat wil je zien). Sleep je of tik je op de strook, dan ben je terug.
+  var volgBoot = -1;
+  function zetVolg(i) { volgBoot = s.vloot[i] ? i : -1; var pl = $('volgPil'); pl.hidden = volgBoot < 0; if (volgBoot >= 0) pl.textContent = '👁 ' + K.BOOTNAAM[volgBoot] + ' ✕'; }
+  $('bootKijk').onclick = function () { var i = bootNu; sluitScherm('boot'); bootNu = -1; zetVolg(i); tikje(); };
+  $('volgPil').onclick = function () { zetVolg(-1); tikje(); };
+  $('tuigWeg').onclick = function () { $('tuig').hidden = true; tekenBootKaart(); $('boot').hidden = false; geenTikTot = performance.now() + 450; };
   $('kasAuto').onclick = function () { zetAutoSpel(!s.auto.aan); tekenKas(); };
   $('kasWeg').onclick = function () { sluitScherm('kas'); };
   $('menuKas').onclick = function () { $('menu').hidden = true; toonKas(); };
@@ -492,12 +583,12 @@
     var vol = s.rug.length >= s.draag;
     $('muntN').textContent = Math.floor(s.munten); $('rugN').textContent = s.rug.length + '/' + s.draag + (vol ? ' VOL' : ''); $('rugPil').classList.toggle('vol', vol); $('rugWeg').hidden = !vol;
     $('doelPil').style.display = h ? '' : 'none';
-    if (h) { $('doelIk').textContent = SOORT_IK[h.bouwt ? K.STATIONS[h.bouwt].model : h.opent ? 'zone' : h.werker || h.oogst ? 'werker' : h.tas ? 'mand' : 'extra'] || '🏗'; $('doelN').textContent = r; $('doelBalk').style.width = Math.round(100 * (1 - r / h.prijs)) + '%'; }
+    if (h) { $('doelIk').textContent = SOORT_IK[h.bouwt ? K.STATIONS[h.bouwt].model : h.opent ? 'zone' : h.werker || h.oogst || h.bem ? 'werker' : h.tas ? 'mand' : 'extra'] || '🏗'; $('doelN').textContent = r; $('doelBalk').style.width = Math.round(100 * (1 - r / h.prijs)) + '%'; }
   }
 
   // ====================== 3D ======================
   var D = null;   // alles van three.js, na het laden
-  var info = { klaar: false, chip: null, stand: null, beelden: 0, ms: 0, vliegend: 0, overgeslagen: 0, munttoren: 0, rugZicht: 0, gebouwen: 0, vakjes: [], voorwerpen: [], poort: false, vlaggen: 0, managers: 0, toeristen: 0, voertuigen: {}, kas: false, kasMunten: 0, namen: [], lijnen: 0, pijlen: 0, doelNaam: null, labels: {}, juich: 0, groeten: 0, oogsters: {}, vanzelf: [] };
+  var info = { klaar: false, chip: null, stand: null, beelden: 0, ms: 0, vliegend: 0, overgeslagen: 0, munttoren: 0, rugZicht: 0, gebouwen: 0, vakjes: [], voorwerpen: [], poort: false, vlaggen: 0, managers: 0, toeristen: 0, voertuigen: {}, kas: false, kasMunten: 0, namen: [], lijnen: 0, pijlen: 0, doelNaam: null, labels: {}, juich: 0, groeten: 0, oogsters: {}, vanzelf: [], boten: [], boeien: [] };
   Promise.all([import('./vendor/three.min.js'), import('./modellen3d.js')]).then(function (mods) { start(mods[0], mods[1].maakModellen); }).catch(function (e) { $('fout').hidden = false; info.fout = String(e); });
 
   function start(THREE, maakModellen) {
@@ -722,7 +813,7 @@
       var vl = new THREE.Mesh(new THREE.PlaneGeometry(pd.w, pd.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.95 })); vl.rotation.x = -Math.PI / 2; vl.position.set(pd.w / 2, 0.02, pd.h / 2); g.add(vl);
       var sch = null;
       if (pd.bouwt) { sch = maakSchim(gebouwModel(pd.bouwt)); var d = K.STATIONS[pd.bouwt]; sch.position.set(d.x - pd.x, 0, d.y - pd.y); g.add(sch); }
-      else if (pd.werker || pd.oogst) { sch = maakSchim(M.maak({ soort: 'pop' })); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
+      else if (pd.werker || pd.oogst || pd.bem) { sch = maakSchim(M.maak({ soort: 'pop' })); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
       else if (pd.manager) { var mp = M.maak({ soort: 'pop', hoed: false }); managerDelen(mp); sch = maakSchim(mp); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
       else if (pd.tas) { sch = maakSchim(mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.5, 12), '#fff')); sch.position.set(pd.w / 2, 0.3, pd.h / 2); g.add(sch); }
       else if (pd.opent) { sch = maakSchim(M.maak({ soort: 'boom', r: 0.6 })); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
@@ -1080,11 +1171,86 @@
       }
       info.toeristen = zicht;
     }
-    var bootZicht = [];
-    function tekenBoten() {
-      while (bootZicht.length < s.boten) { var b = M.maak({ soort: 'boot', maat: 1.5, kleur: ['#2f5d7a', '#b3261e', '#2e8b57'][bootZicht.length % 3] }); var bv = vlagPaal(1.5, false); bv.scale.setScalar(0.6); bv.position.set(0, 0.5, 0); b.add(bv); scene.add(b); bootZicht.push(b); }
-      bootZicht.forEach(function (b, i) { var a = klok * 0.25 + i * 2.1; b.position.set(18 + Math.cos(a) * (8 + i * 2), Math.sin(klok * 2 + i) * 0.04, 52.5 + Math.sin(a) * 2.4 + i); b.rotation.y = -(a + Math.PI / 2); });
+    // ---- 678/319: DE BOTEN MET BEMANNING. Elke boot ligt aan de wal met een loopplank, of vaart naar zijn visgrond. Aan dek staan
+    // de kapitein (met een pet, bij het roer) en de matrozen, elk met zijn eigen vistuig: je herkent het tuig aan zijn VORM (hengel
+    // = stok met dobber, fuik = hoepels, staand net = een rij drijvers, zegen = een ring, sleepnet = een punt achter de boot).
+    // De vangst ligt op het dek. Thuis dragen ze hem over de plank naar het krat op de kade. ----
+    var bootZicht = [], BOOT_KLEUR = ['#2f5d7a', '#b3261e', '#2e8b57'], BEM_JAS = { kap: ['#1f3a5f', '#162b47', '#1f3a5f'], mat: ['#e07a2f', '#b85f1f', '#e07a2f'] };
+    function tekstBord(tekst, ik) { var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(320, 80, function (g, w, h) {
+        g.fillStyle = '#10263a'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 22); g.fill(); g.strokeStyle = '#fffdf4'; g.lineWidth = 5; g.stroke();
+        g.fillStyle = '#fffdf4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 40px system-ui, sans-serif'; g.fillText((ik ? ik + ' ' : '') + tekst, w / 2, 43, w - 24); }), transparent: true, depthTest: false })); sp.scale.set(1.7, 0.425, 1); sp.renderOrder = 7; return sp; }
+    function drijver(x, z2, in2, kleur) { var d = mesh(new THREE.SphereGeometry(0.09, 8, 6), kleur || '#f08a2a', false); d.position.set(x, 0.02, z2); in2.add(d); return d; }
+    var netMat = new THREE.MeshLambertMaterial({ color: 0x3c2d1e, transparent: true, opacity: 0.38, side: THREE.DoubleSide });
+    function vistuig(m) {   // uitgezet in het water, gezien vanaf de reling aan stuurboord (de zeekant); +z is van de boot af
+      var g = new THREE.Group(), i;
+      if (m === 'hengel') { var st = mesh(new THREE.CylinderGeometry(0.014, 0.024, 1.7, 6), '#6b4a2b'); st.position.set(0, 0.95, 0.5); st.rotation.x = 1.0; g.add(st); var lijn = mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.95, 4), '#ffffff', false); lijn.position.set(0, 0.5, 1.2); g.add(lijn); g.userData.dob = drijver(0, 1.2, g, '#c8102e'); }
+      else if (m === 'fuik') { var f = M.maak({ soort: 'fuik' }); f.scale.setScalar(1.9); f.position.set(0, 0.08, 1.0); g.add(f); var tw = mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.9, 4), '#3c2d1e', false); tw.rotation.x = HALF; tw.position.set(0, 0.3, 0.45); g.add(tw); }
+      else if (m === 'staand') { for (i = 0; i < 6; i++) drijver(-0.9 + i * 0.36, 1.05, g); var net = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.5), netMat); net.position.set(0, -0.2, 1.05); g.add(net); doos(0.03, 0.7, 0.03, '#3b2a1a', -1.0, 0.3, 1.05, g); doos(0.03, 0.7, 0.03, '#3b2a1a', 1.0, 0.3, 1.05, g); }
+      else if (m === 'zegen') { var ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.035, 6, 24), M.mat('#3c2d1e')); ring.rotation.x = HALF; ring.position.set(0, 0.02, 1.35); g.add(ring); for (i = 0; i < 8; i++) drijver(Math.cos(i * 0.785) * 0.75, 1.35 + Math.sin(i * 0.785) * 0.75, g); }
+      else { var punt2 = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.6, 4, 1, true), netMat); punt2.rotation.z = -HALF; punt2.position.set(-2.9, -0.05, 0); g.add(punt2); [-1, 1].forEach(function (k) { var tr = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 4), '#3c2d1e', false); tr.rotation.z = HALF; tr.rotation.y = k * 0.35; tr.position.set(-1.75, 0.15, k * 0.25); g.add(tr); drijver(-2.2, k * 0.55, g); }); }
+      var bx = new THREE.Box3().setFromObject(g), bm = bx.getSize(new THREE.Vector3()); g.userData.maat = [bm.x, bm.y, bm.z].map(function (v) { return Math.round(v * 100) / 100; });
+      return g;
+    }
+    function bemPop(soort, pd, sleutel) {
+      var z = Pop(BEM_JAS[soort]); z.g.scale.setScalar(0.95); z.rug = new THREE.Group(); z.rug.position.set(0, 0.3, -0.22); z.g.add(z.rug); z.last = [];
+      if (soort === 'kap') { var pet = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 12), '#10263a'); pet.position.set(0, 0.98, 0); z.g.add(pet); var klep = mesh(new THREE.BoxGeometry(0.3, 0.03, 0.16), '#10263a'); klep.position.set(0, 0.94, 0.2); z.g.add(klep); }
+      maakBlij(z, sleutel, false, K.wieVan(pd)); return z;
+    }
+    var boeiZicht = null;
+    function tekenBoeien() {   // bij elke visgrond een boei met zijn naam (zodra je een boot hebt)
+      if (!s.boten) { if (boeiZicht) boeiZicht.forEach(function (b) { b.visible = false; }); info.boeien = []; return; }
+      if (!boeiZicht) boeiZicht = K.VISGROND.map(function (g) { var q = K.grondPlek(1, g.id), b = new THREE.Group(), pl = mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.5, 10), '#c8102e'); pl.position.y = 0.2; b.add(pl);
+        var top = mesh(new THREE.ConeGeometry(0.16, 0.5, 4), '#fffdf4'); top.position.y = 0.7; b.add(top); var nb = tekstBord(g.naam, g.ik); nb.position.y = 1.7; b.add(nb); b.position.set(q.x, 0, q.y - 1.7); scene.add(b); return b; });
+      boeiZicht.forEach(function (b, i) { b.visible = true; b.position.y = Math.sin(klok * 1.7 + i * 2) * 0.05; }); info.boeien = K.VISGROND.map(function (g) { return g.naam; });
+    }
+    function tekenBoten(dt) {
+      while (bootZicht.length < s.vloot.length) {
+        var bi = bootZicht.length, l = K.LIGPLEK[bi], z = { g: new THREE.Group(), kap: null, mat: [], tuig: [], tuigM: [] };
+        z.model = M.maak({ soort: 'boot', maat: 2.5, kleur: BOOT_KLEUR[bi % 3] }); z.g.add(z.model);
+        z.naam = tekstBord(K.BOOTNAAM[bi], '⛵'); z.naam.position.set(0, 3.5, 0); z.g.add(z.naam);
+        z.dek = Stapel(0, 0, 0, 4, 6); scene.remove(z.dek.g); z.dek.g.position.set(0.78, 0.58, -0.28); z.dek.g.scale.setScalar(0.8); z.g.add(z.dek.g);
+        z.plank = mesh(new THREE.BoxGeometry(0.5, 0.06, 1.5), '#a8743e'); z.plank.position.set(l.x - 0.2, 0.33, l.y - 0.95); z.plank.rotation.x = -0.22; scene.add(z.plank);
+        z.paal = mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.7, 8), '#3b2a1a'); z.paal.position.set(l.x + 1.9, 0.35, 46.85); scene.add(z.paal);
+        scene.add(z.g); bootZicht.push(z);
+      }
+      info.boten = [];
+      bootZicht.forEach(function (z, i) {
+        var p = K.bootPos(s, i), b = s.vloot[i]; if (!p) { z.g.visible = false; return; }
+        z.g.visible = true; z.g.position.set(p.x, Math.sin(klok * 2 + i) * 0.04, p.y); z.g.rotation.y = -p.richting; z.plank.visible = p.plank;
+        z.dek.zet('vis', p.ruim); z.dek.tik(dt);
+        // de kapitein: bij het roer, achter het stuurhuis
+        if (p.kap && !z.kap) z.kap = bemPop('kap', K.BEM[i * 3], 'b' + (i + 1) + '-kap');
+        // de matrozen en hun tuig
+        while (z.mat.length < p.mat.length) { var j0 = z.mat.length; z.mat.push(bemPop('mat', K.BEM[i * 3 + 1 + j0], 'b' + (i + 1) + '-m' + (j0 + 1))); z.tuig.push(null); z.tuigM.push(null); }
+        var wal = p.wal, dragers = p.mat.length ? z.mat : (z.kap ? [z.kap] : []), opWal = 0, rugNu = [];
+        var cs = Math.cos(p.richting), sn = Math.sin(p.richting), opDek = function (lx, lz) { return { x: p.x + lx * cs - lz * sn, y: p.y + lx * sn + lz * cs }; };
+        function aanBoord(q, lx, lz, draai, werkt, fase) {
+          if (q.g.parent !== z.g) z.g.add(q.g); q.g.position.set(lx, 0.57, lz); q.g.rotation.y = draai; q.beweeg(false, 0); q.g.position.y = 0.57;
+          var u = q.g.userData; if (werkt && u.armen) u.armen[1].rotation.x = -1.2 + Math.sin(klok * 2.4 + fase) * 0.25;
+          var w3 = opDek(lx, lz); q.px = w3.x; q.py = w3.y; while (q.last.length) q.rug.remove(q.last.pop()); blij(q, w3.x, w3.y);
+        }
+        function aanWal(q, w2, fase) {
+          if (q.g.parent !== scene) scene.add(q.g); q.g.position.x = w2.x; q.g.position.z = w2.y; q.g.rotation.y = Math.PI / 2 - w2.richting; q.beweeg(w2.loopt, klok + fase); q.px = w2.x; q.py = w2.y; blij(q, w2.x, w2.y);
+          while (q.last.length > w2.n) q.rug.remove(q.last.pop());
+          while (q.last.length < w2.n) { var m = itemMesh('vis'); m.scale.setScalar(0.72); m.position.y = 0.05 + q.last.length * ITEM_H * 0.72; q.rug.add(m); q.last.push(m); }
+          opWal++; rugNu.push(w2.n);
+        }
+        if (z.kap) { if (!p.mat.length && wal[0]) aanWal(z.kap, wal[0], 0); else aanBoord(z.kap, -1.28, 0, Math.PI / 2, false, 0); }
+        z.mat.forEach(function (q, j) {
+          if (wal[j] && p.mat.length) aanWal(q, wal[j], j * 1.7 + 1); else aanBoord(q, j ? 0.36 : 1.02, 0.2, 0, p.vist && K.METHODE[p.mat[j]].vangst[p.grond] > 0, j * 1.3);
+          // zijn tuig: uitgezet als de boot vist, anders klein opgeborgen op het dek
+          if (z.tuigM[j] !== p.mat[j]) { if (z.tuig[j]) z.g.remove(z.tuig[j]); z.tuig[j] = vistuig(p.mat[j]); z.tuigM[j] = p.mat[j]; z.g.add(z.tuig[j]); }
+          var t = z.tuig[j], uit = p.vist && K.METHODE[p.mat[j]].vangst[p.grond] > 0, sx = j ? 0.36 : 1.02;
+          if (uit) { t.scale.setScalar(1); t.position.set(p.mat[j] === 'sleep' ? 0 : sx, 0.05, p.mat[j] === 'sleep' ? (j ? 0.3 : -0.3) : 0.6 + (j && p.mat[j] !== 'hengel' ? 1.9 : 0)); if (t.userData.dob) t.userData.dob.position.y = 0.02 + Math.sin(klok * 3 + j) * 0.05; }
+          else { t.scale.setScalar(0.3); t.position.set(sx - 0.1, 0.62, -0.42 - (p.mat[j] === 'hengel' ? 0.2 : 0.35)); }
+          t.userData.uit = uit;
+        });
+        info.boten.push({ x: z.g.position.x, y: z.g.position.z, fase: p.fase, ruim: p.ruim, dek: z.dek.items.length, kap: !!z.kap, mat: p.mat.slice(), tuig: z.tuig.map(function (t) { return t ? t.userData.maat : null; }), uit: z.tuig.map(function (t) { return !!(t && t.userData.uit); }),
+          wal: opWal, rug: rugNu, plank: z.plank.visible, aanBoord: (z.kap && z.kap.g.parent === z.g ? 1 : 0) + z.mat.filter(function (q) { return q.g.parent === z.g; }).length, naam: K.BOOTNAAM[i] });
+      });
+      tekenBoeien();
       kratBak.visible = s.boten > 0; kratStapel.zet('vis', s.krat); kratStapel.tik(1 / 60);
+      if (bootNu >= 0 && !$('boot').hidden) { bootKaartT += dt; if (bootKaartT > 0.5) { bootKaartT = 0; tekenBootStand(); } }
     }
 
     // ---- de gele pijl, de ring op de grond en de stippen langs de weg ----
@@ -1222,7 +1388,9 @@
           z = stZicht[n.bij]; if (!z || !z.hoop) return; var v = K.voorVan(n.bij), tp = z.hoop.top();
           vlieg(muntMesh(), { x: v.x, y: 0.6, z: v.y - 0.45 }, tp, 0.3, function (snel) { z.hoop.veer = 1; }, 0.8); toon(880, 0.05, 'sine', 0.05);
         } else if (n.soort === 'gemaakt') { z = stZicht[n.bij]; if (z && z.uit) { z.uit.veer = 1; var tp2 = z.uit.top(); wolk(tp2.x, tp2.y, tp2.z, false, 0.5); } toon(660, 0.06, 'sine', 0.05); }
-        else if (n.soort === 'boot') { vol(); wolk(18, 0.6, 50, false, 3); }
+        else if (n.soort === 'boot') { var lb = K.LIGPLEK[n.n - 1]; vol(); wolk(lb.x, 0.6, lb.y, false, 3); }
+        else if (n.soort === 'bootuit') { toon(262, 0.3, 'sine', 0.05); if (!bootHint) { bootHint = true; try { localStorage.setItem('nul_boothint', '1'); } catch (e2) { /* geen opslag */ } toonVerhaal('⛵', K.BOOTNAAM[n.boot] + ' vaart uit', ['Tik op de boot.', 'Kies waar hij vist.']); } }
+        else if (n.soort === 'bootlos') { var bz2 = bootZicht[n.boot]; if (bz2) { var wie3 = bz2.mat[0] || bz2.kap; if (wie3) juich(wie3, wie3.px, wie3.py); } kratStapel.veer = 1; }
         else if (n.soort === 'vaart') { toon(196, 0.5, 'sawtooth', 0.06); }
         else if (n.soort === 'terug') { vol(); }
         else if (n.soort === 'ring') { vol(); for (var w2 = 0; w2 < 8; w2++) wolk(K.RINGPLEK.x, 0.8, K.RINGPLEK.y, true, 0.6); }
@@ -1251,13 +1419,15 @@
     function naarScherm(x, y, hoog) { var v = new THREE.Vector3(x, hoog || 0, y).project(camera), rr = cv.getBoundingClientRect(); return { x: rr.left + (v.x + 1) / 2 * rr.width, y: rr.top + (1 - v.y) / 2 * rr.height, z: v.z }; }
     function watDaar(w) {
       var l = K.pads(s), i;
+      // een boot: waar hij nu is, en altijd op zijn ligplaats (ook als hij op zee is)
+      for (i = 0; i < s.vloot.length; i++) { var bp = K.bootPos(s, i), lp = K.LIGPLEK[i]; if ((Math.abs(w.x - bp.x) < 2.0 && Math.abs(w.y - bp.y) < 1.3) || (Math.abs(w.x - lp.x) < 2.0 && w.y > 46.95 && w.y < 49.6)) return 'boot:' + i; }
       for (i = 0; i < l.length; i++) if (w.x >= l[i].x - 0.4 && w.x <= l[i].x + l[i].w + 0.4 && w.y >= l[i].y - 0.9 && w.y <= l[i].y + l[i].h + 0.4) return l[i].id;
       for (var sid in K.STATIONS) { var d = K.STATIONS[sid]; if (!K.staat(s, sid)) continue; if (w.x >= d.x - 0.5 && w.x <= d.x + d.w + 0.5 && w.y >= d.y - 1.6 && w.y <= d.y + d.h + 1.2) return sid; }
       return null;
     }
     tik = function (cx, cy) { if (performance.now() < geenTikTot) return; var w = naarWereld(cx, cy), id = w && watDaar(w);
       if (w && info.kas && Math.abs(w.x - (K.KAS.x - 0.5)) < 1.4 && w.y > K.KAS.y - 1.6 && w.y < K.KAS.y + 0.8) { toonKas(); tikje(); return; }
-      if (w && Math.hypot(w.x - K.VERTELLER.x, w.y - 0.8 - K.VERTELLER.y) < 1.5) { vertelHoofdstuk(laatsteHoofdstuk()); tikje(); return; } if (id) { toonKaart(id, true); tikje(); } else sluitKaart(); };
+      if (w && Math.hypot(w.x - K.VERTELLER.x, w.y - 0.8 - K.VERTELLER.y) < 1.5) { vertelHoofdstuk(laatsteHoofdstuk()); tikje(); return; } if (id && id.indexOf('boot:') === 0) { toonBoot(+id.slice(5)); tikje(); return; } if (id) { toonKaart(id, true); tikje(); } else sluitKaart(); };
     // sta je stil voor een gebouw, dan komt zijn kaartje vanzelf (en gaat weer weg als je doorloopt)
     var stilTijd = 0, loopT = 0, kaartSchuift = false;
     function autoKaart(dt) {
@@ -1313,6 +1483,7 @@
       requestAnimationFrame(beeld);
       var ms = vorige ? nu - vorige : 16; vorige = nu; var dt = Math.min(0.1, ms / 1000); klok += dt; info.beelden++; info.ms = ms;
       var inv = invoer();
+      if ((inv.dx || inv.dy) && volgBoot >= 0) zetVolg(-1);
       if (s.auto.aan) { if (inv.dx || inv.dy) zetAutoSpel(false); else inv = K.autoInvoer(s); }   // sleep je zelf, dan neem je het over
       if (auto && !filmAf) K.stap(s, dt, inv);
       teken(dt);
@@ -1322,7 +1493,7 @@
       tikDt = dt; verwerkNieuws();
       var p = s.speler; if (p.loopt) fase += dt;
       speler.g.position.x = p.x; speler.g.position.z = p.y; speler.g.rotation.y = Math.PI / 2 - p.richting; speler.beweeg(p.loopt, fase);
-      tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenOogsters(dt); tekenVanzelf(dt); tekenManagers(); tekenToeristen(); tekenBoten(); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenNamen(dt); tekenLijnen(); tekenDoel(); autoKaart(dt); tekenHud(); tekenFilmKnop();
+      tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenOogsters(dt); tekenVanzelf(dt); tekenManagers(); tekenToeristen(); tekenBoten(dt); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenNamen(dt); tekenLijnen(); tekenDoel(); autoKaart(dt); tekenHud(); tekenFilmKnop();
       if (verhaalT > 0) { verhaalT -= dt; if (verhaalRij.length && verhaalT <= 8 - VERHAAL_BEURT_S) { var vr = verhaalRij.shift(); toonVerhaal(vr[0], vr[1], vr[2], vr[3]); } else if (verhaalT <= 0) $('verhaal').hidden = true; }
       giftHoop.zet(s.gift); ringLos.visible = s.ring === 1; if (s.ring === 1) { ringLos.position.set(K.RINGPLEK.x, 0.7 + Math.sin(klok * 3) * 0.12, K.RINGPLEK.y); ringLos.rotation.y = klok * 2; }
       // wat vliegt
@@ -1335,7 +1506,8 @@
       for (i = wolken.length - 1; i >= 0; i--) { var w = wolken[i]; w.t += dt; var g = w.t / w.duur; w.sp.position.x += w.vx * dt; w.sp.position.y += w.vy * dt; w.sp.position.z += w.vz * dt; w.sp.scale.setScalar(w.groot * (0.5 + g)); w.sp.material.opacity = Math.max(0, 1 - g); if (g >= 1) { scene.remove(w.sp); w.sp.material.dispose(); wolken.splice(i, 1); } }
       // de camera: laag en schuin achter het poppetje (het zuiden), kijkend naar het noorden
       var vooruit = p.loopt ? 1.6 : 0; CAM.vx += (Math.cos(p.richting) * vooruit - CAM.vx) * Math.min(1, dt * 2.5); CAM.vy += (Math.sin(p.richting) * vooruit - CAM.vy) * Math.min(1, dt * 2.5);
-      CAM.x += (p.x + CAM.vx - CAM.x) * Math.min(1, dt * 6); CAM.y += (p.y + CAM.vy - CAM.y) * Math.min(1, dt * 6);
+      var volg = volgBoot >= 0 ? K.bootPos(s, volgBoot) : null, kx = volg ? volg.x : p.x + CAM.vx, ky = volg ? volg.y + 0.5 : p.y + CAM.vy, kv = volg ? 3 : 6;   // kijk mee: het beeld volgt de boot
+      CAM.x += (kx - CAM.x) * Math.min(1, dt * kv); CAM.y += (ky - CAM.y) * Math.min(1, dt * kv);
       if (CAM.draaiT < 1.8) { CAM.draaiT += dt; CAM.draai = Math.sin(Math.PI * Math.min(1, CAM.draaiT / 1.8)) * 0.42; } else CAM.draai = 0;
       if ($('kaart').hidden) CAM.schuifDoel = 0; CAM.schuif += (CAM.schuifDoel - CAM.schuif) * Math.min(1, dt * 6);   // een kaartje open op een smal scherm: het beeld schuift, zodat je poppetje vrij blijft
       var kijkY = 0.9 + Math.min(1.4, info.munttoren * 0.012), vlak2 = CAM.afst * Math.cos(CAM.hoek), cz = CAM.y - 1.2 + CAM.schuif;
@@ -1372,6 +1544,8 @@
     auto: function (aan) { auto = !!aan; }, stap: function (dt, inv) { K.stap(s, dt, inv || { dx: 0, dy: 0 }); },
     teken: function (dt) { if (D) D.teken(dt || 0.016); }, naarScherm: function (x, y, h) { return D ? D.naarScherm(x, y, h) : null; },
     kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; },
+    volg: function () { return volgBoot; }, zetVolg: zetVolg, cam: function () { return { x: CAM.x, y: CAM.y }; },
+    toonBoot: toonBoot, bootOpen: function () { return $('boot').hidden ? ($('tuig').hidden ? null : 'tuig') : 'boot'; },
     toonFilm: toonFilm, filmOpen: function () { return !!filmAf; }, filmS: function (n) { FILM_S = n; }, filmPad: function () { return filmPad; },
     kaartRecht: function () { var r = $('kaart').getBoundingClientRect(); return $('kaart').hidden ? null : { x: r.left, y: r.top, w: r.width, h: r.height }; }, autoAan: function () { return s.auto.aan; },
     tekenSchild: tekenSchild, tekenVlag: tekenVlag, toonKas: toonKas, toonWeg: toonWeg, weg: function () { return wegUit; }, tik: function (x, y) { tik(x, y); }, toonBoek: toonBoek, verhaal: function () { return $('verhaal').hidden ? null : verhaalTekst; }, camera: function () { return { afst: CAM.afst, hoek: CAM.hoek }; },

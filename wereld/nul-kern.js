@@ -173,9 +173,43 @@
     { id: 'm-kade', manager: 'kade', prijs: 1700, na: 'schip', x: 70, y: 42.5 },
   ];
   var KAS = { x: 44.0, y: 43.4 };
+  // ---- DE BOOT MET BEMANNING (levering 3, 678/319). Elke boot van de werf ligt aan de wal, met een loopplank. Hij vaart pas met
+  // een KAPITEIN en minstens een MATROOS; die koop je op een vakje bij de ligplaats (een eigen rij: hoogstens een tegelijk). Alles
+  // gebeurt aan boord: de matrozen vissen op het dek, de vangst ligt op het dek, en thuis dragen ze hem over de plank naar het krat.
+  // Jij kiest de VISGROND (op de waterkaart) en per matroos de VISMETHODE. Kiezen kost niets; het gaat erom wat bij elkaar past. ----
+  var BOOT_SNEL = 4.4, RUIM = 24, VIST_MAX_S = 40, LOS_DRAAGT = 4, LOS_SNEL = 3.0, MAT_MAX = 2;
+  var DRAAI_M = 1.6;
+  var LIGPLEK = [{ x: 29.3, y: 48.3 }, { x: 25.2, y: 48.3 }, { x: 21.1, y: 48.3 }];
+  var BOOTNAAM = ['De Meeuw', 'De Zeester', 'De Noordster'];
+  // de visgronden: dichtbij is weinig, ver is veel -- met het goede vistuig. plek: waar boot nul vist; elke volgende boot ligt ernaast.
+  var VISGROND = [
+    { id: 'kust', naam: 'Kust', ik: '🏖', x: 26.0, y: 51.8, dx: -4.2, via: [] },
+    { id: 'zand', naam: 'Vrouwezand', ik: '🏝', x: 18.0, y: 56.8, dx: 4.0, via: [] },
+    { id: 'zee', naam: 'Zuiderzee', ik: '🌊', x: 50.0, y: 55.5, dx: 4.0, via: [{ x: 37.0, y: 58.4 }, { x: 45.5, y: 58.4 }] },
+  ];
+  var GROND = {}; VISGROND.forEach(function (g) { GROND[g.id] = g; });
+  // de vijf vismethoden: wat een matroos per tel vangt, per visgrond. Nul = dat tuig werkt daar niet.
+  var METHODE = {
+    hengel: { naam: 'Hengel', ik: '🎣', vangst: { kust: 0.2, zand: 0.2, zee: 0.2 } },
+    fuik: { naam: 'Fuik', ik: '🪤', vangst: { kust: 0.5, zand: 0.15, zee: 0 } },
+    staand: { naam: 'Staand net', ik: '🥅', vangst: { kust: 0.3, zand: 0.45, zee: 0.5 } },
+    zegen: { naam: 'Zegen', ik: '⭕', vangst: { kust: 0.15, zand: 0.8, zee: 0.9 } },
+    sleep: { naam: 'Sleepnet', ik: '🔻', vangst: { kust: 0, zand: 0.4, zee: 2.0 } },
+  };
+  var METHODEN = ['hengel', 'fuik', 'staand', 'zegen', 'sleep'];
+  // hoe goed past dit tuig hier: 0 (werkt niet) tot 4 vissen. Dat staat als plaatjes op de kaart van de boot.
+  function vissen(m, g) { var v = METHODE[m] && GROND[g] ? METHODE[m].vangst[g] : 0; return v <= 0 ? 0 : v < 0.25 ? 1 : v < 0.5 ? 2 : v < 1 ? 3 : 4; }
+  var BEM_WIE = ['Bouwe', 'Jelmer', 'Sjoukje', 'Ids', 'Oene', 'Hidde', 'Wytse', 'Rein', 'Minke'];
+  var BEM = [];
+  LIGPLEK.forEach(function (l, i) {
+    var basis = [300, 500, 800][i];
+    [['kap', 'Kapitein', 'Vaart de boot voor jou', basis], ['m1', 'Matroos', 'Vist aan boord', Math.round(basis * 0.6)], ['m2', 'Matroos', 'Vist aan boord', Math.round(basis * 0.8)]].forEach(function (r, j) {
+      BEM.push({ id: 'b' + (i + 1) + '-' + r[0], bem: r[0] === 'kap' ? 'kap' : 'mat', boot: i, prijs: r[3], naam: r[1], doet: r[2], wie: BEM_WIE[i * 3 + j], x: l.x - 0.75, y: 44.85, w: 1.5, h: 1.5 });
+    });
+  });
   function heeftWinkel(zone) { for (var id in STATIONS) if (STATIONS[id].zone === zone && (STATIONS[id].soort === 'winkel' || STATIONS[id].soort === 'schip')) return true; return false; }
   MGR.forEach(function (p) { p.w = 1.5; p.h = 1.5; p.naam = 'Manager'; p.doet = heeftWinkel(p.manager) ? 'Geeft wagens en haalt munten' : 'Geeft wagens en meer voorraad'; });
-  var ALLE = LIJN.concat(ZIJ, MGR), PAD = {}, OOGST_VAN = {};
+  var ALLE = LIJN.concat(ZIJ, MGR, BEM), PAD = {}, OOGST_VAN = {};
   ALLE.forEach(function (p) {
     if (p.oogst) { p.w = 1.5; p.h = 1.5; OOGST_VAN[p.oogst] = p; }
     if (p.bouwt) { var d = STATIONS[p.bouwt], r = d.pad || d; p.x = r.x; p.y = r.y; p.w = r.w; p.h = r.h; p.naam = d.naam; p.doet = d.doet; }
@@ -204,7 +238,7 @@
     var s = { v: 1, tijd: 0, speler: { x: START.x, y: START.y, richting: -Math.PI / 2, loopt: 0 }, munten: 0, rug: [], draag: DRAAG_BEGIN,
       betaald: {}, klaar: {}, st: {}, bron: BRONNEN.map(function (b) { return b.max; }), gift: GIFT,
       boten: 0, krat: 0, schip: { fase: 'laden', t: 0, reizen: 0 }, ring: 0, einde: null, extra: {},
-      vond: {}, verteld: {}, hanze: { keus: 0, graan: 0 }, stad: false, kas: 0, mgr: {}, auto: { aan: false, grens: 0 }, film: { n: 0, vanaf: 0 }, oogst: {},
+      vond: {}, verteld: {}, hanze: { keus: 0, graan: 0 }, stad: false, kas: 0, mgr: {}, auto: { aan: false, grens: 0 }, film: { n: 0, vanaf: 0 }, oogst: {}, vloot: [],
       klok: { geef: 0, pak: 0 }, tellers: { verkocht: 0, verdiend: 0, gebouwd: 0, gedragen: 0 }, nieuws: [] };
     Object.keys(STATIONS).forEach(function (id) { s.st[id] = { bak: {}, uit: 0, munten: 0, klok: 0, werker: null }; });
     return s;
@@ -218,7 +252,9 @@
   function zijPads(s) { var uit = []; for (var i = 0; i < ZIJ.length && uit.length < 2; i++) { var p = ZIJ[i]; if (!s.klaar[p.id] && s.klaar[p.na] && !bezetPlek(p, uit)) uit.push(p); } return uit; }
   function bezetPlek(p, lijst) { return lijst.some(function (q) { return q.x === p.x && q.y === p.y; }); }
   function mgrPads(s) { for (var i = 0; i < MGR.length; i++) if (!s.klaar[MGR[i].id] && s.klaar[MGR[i].na]) return [MGR[i]]; return []; }
-  function pads(s) { var h = hoofdPad(s), l = zijPads(s).filter(function (p) { return !h || p.x !== h.x || p.y !== h.y; }); return (h ? [h] : []).concat(l, mgrPads(s)); }
+  // de bemanning heeft een eigen rij: hoogstens EEN vakje tegelijk, en alleen voor een boot die er ligt
+  function bemPads(s) { for (var i = 0; i < BEM.length; i++) if (!s.klaar[BEM[i].id] && BEM[i].boot < s.boten) return [BEM[i]]; return []; }
+  function pads(s) { var h = hoofdPad(s), l = zijPads(s).filter(function (p) { return !h || p.x !== h.x || p.y !== h.y; }); return (h ? [h] : []).concat(l, mgrPads(s), bemPads(s)); }
   function manager(s, zone) { return !!s.klaar['m-' + zone]; }
   // hoeveel er in de bak van een gebouw past: met een manager in de zone vier meer
   function bakVan(s, id) { var d = STATIONS[id]; return d.bak + (manager(s, d.zone) && (d.soort === 'maker' || d.soort === 'winkel' || d.soort === 'werf') ? BAK_MANAGER : 0); }
@@ -355,6 +391,7 @@
     if (pd.extra) s.extra[pd.extra] = true;
     if (pd.manager) s.mgr[pd.manager] = { fase: 'rust', t: 0, duur: 0, n: 0, bij: null };
     if (pd.oogst) s.oogst[pd.oogst] = { fase: 'rust', t: 0, duur: 0, werkS: 0, n: 0, bron: -1, krat: 0 };
+    if (pd.bem && s.vloot[pd.boot]) { if (pd.bem === 'kap') s.vloot[pd.boot].kap = true; else if (s.vloot[pd.boot].mat.length < MAT_MAX) s.vloot[pd.boot].mat.push('hengel'); }
     meld(s, { soort: 'gebouwd', pad: pd.id });
     if (pd.opent && pd.opent !== 'vrouwtje') vertel(s, pd.opent);   // hoofdstuk zeven begint pas als de ring er is
     if (pd.id === 'winkel' && !s.stad) { s.stad = true; meld(s, { soort: 'stad' }); }   // het dorp is af: Stavoren krijgt stadsrechten
@@ -365,7 +402,7 @@
   // De eerlijke grens: EEN medewerker per filmpje, en daarna FILM_WACHT_S speeltijd wachten (de kern kent geen klok: speltijd).
   // Wat je al op het vakje betaald had krijg je terug. De pagina meldt dat het filmpje helemaal gekeken is; de kern beloont alleen.
   var FILM_WACHT_S = 600;
-  function isMedewerker(pd) { return !!pd && (!!pd.werker || !!pd.manager || !!pd.oogst); }
+  function isMedewerker(pd) { return !!pd && (!!pd.werker || !!pd.manager || !!pd.oogst || !!pd.bem); }
   function filmWacht(s) { return Math.max(0, s.film.vanaf - s.tijd); }
   function filmVakjes(s) { return pads(s).filter(function (pd) { return isMedewerker(pd) && rest(s, pd) > 0; }); }   // de vakjes waar een filmpje kan
   function filmKan(s, id) { return filmWacht(s) <= 0 && filmVakjes(s).some(function (pd) { return pd.id === id; }); }
@@ -395,7 +432,7 @@
         if (!kan) { q.klok = 0; continue; }
         q.klok += dt; if (q.klok < d.tijd) continue; q.klok = 0;
         for (k in d.in) q.bak[k] -= d.in[k];
-        if (d.soort === 'werf') { s.boten++; meld(s, { soort: 'boot', n: s.boten }); } else { q.uit++; meld(s, { soort: 'gemaakt', bij: id, item: d.uit }); }
+        if (d.soort === 'werf') { s.boten++; s.vloot.push(nieuweBoot()); meld(s, { soort: 'boot', n: s.boten }); } else { q.uit++; meld(s, { soort: 'gemaakt', bij: id, item: d.uit }); }
       } else if (d.soort === 'schip') {
         if (s.schip.fase === 'laden') {
           var vol = true; for (k in d.in) if (!(q.bak[k] >= d.in[k])) vol = false;
@@ -413,7 +450,86 @@
     if (s.ring === 0 && s.schip.reizen >= REIZEN_RING && s.hanze.keus === 2) { s.ring = 1; meld(s, { soort: 'ring' }); vertel(s, 'vrouwtje'); }
     // de bronnen groeien terug; de boten vullen het krat op de kade
     for (var i = 0; i < BRONNEN.length; i++) if (BRONNEN[i].groei && s.bron[i] < BRONNEN[i].max) s.bron[i] = Math.min(BRONNEN[i].max, s.bron[i] + BRONNEN[i].groei * dt);
-    if (s.boten > 0 && s.krat < KRAT_MAX) s.krat = Math.min(KRAT_MAX, s.krat + s.boten * dt / BOOT_VIS_S);
+  }
+
+  // ---- de vloot ----
+  function nieuweBoot() { return { kap: false, mat: [], grond: 'kust', naar: 'kust', fase: 'kade', t: 0, duur: 0, ruim: 0, los: 0, lt: 0, ld: 0, n: 0 }; }
+  function grondPlek(i, g) { var q = GROND[g]; return { x: q.x + q.dx * i, y: q.y }; }
+  // de vaarweg van de ligplaats naar de visgrond: eerst recht van de wal af, dan (voor de Zuiderzee) om de pier heen
+  function vaarweg(i, g) { var l = LIGPLEK[i], q = GROND[g]; return [{ x: l.x, y: l.y }, { x: l.x, y: q.via.length ? 52.6 : 50.4 }].concat(q.via, [grondPlek(i, g)]); }
+  function wegLengte(w) { var n = 0; for (var i = 1; i < w.length; i++) n += Math.hypot(w[i].x - w[i - 1].x, w[i].y - w[i - 1].y); return n; }
+  function opWeg(w, f) {
+    var tot = wegLengte(w), doel = Math.max(0, Math.min(1, f)) * tot, n = 0;
+    for (var i = 1; i < w.length; i++) { var d = Math.hypot(w[i].x - w[i - 1].x, w[i].y - w[i - 1].y); if (n + d >= doel || i === w.length - 1) { var k = d > 0 ? Math.min(1, (doel - n) / d) : 0; return { x: w[i - 1].x + (w[i].x - w[i - 1].x) * k, y: w[i - 1].y + (w[i].y - w[i - 1].y) * k, richting: Math.atan2(w[i].y - w[i - 1].y, w[i].x - w[i - 1].x) }; } n += d; }
+    return { x: w[0].x, y: w[0].y, richting: 0 };
+  }
+  function vangstPerTel(b, g) { var n = 0; b.mat.forEach(function (m) { n += METHODE[m].vangst[g]; }); return n; }
+  // waarom vaart hij niet: geen kapitein, geen matroos, of geen van de matrozen heeft tuig dat op die visgrond werkt
+  function bootMist(s, i) { var b = s.vloot[i]; if (!b) return null; return !b.kap ? 'kapitein' : !b.mat.length ? 'matroos' : vangstPerTel(b, b.grond) <= 0 ? 'tuig' : null; }
+  // lossen: van de plank over de wal naar het viskrat op de kade
+  function losWeg(i) { var l = LIGPLEK[i]; return [{ x: l.x - 0.2, y: 46.55 }, { x: KRAT.x - 0.85, y: 46.55 }, { x: KRAT.x - 0.85, y: 46.0 }]; }
+  // VOORRANG: de vaarwegen kruisen elkaar. Een boot wacht even als hij een lagere nummer die vaart of vist te dicht nadert (nooit
+  // een boot aan de kade: die kan lang blijven liggen). Alleen voor een LAGER nummer, dus er zijn nooit twee die op elkaar wachten.
+  var VOORRANG_M = 2.4;
+  function geefVoorrang(s, i) {
+    var p = bootPos(s, i);
+    for (var j = 0; j < i; j++) { var f = s.vloot[j].fase; if (f !== 'uit' && f !== 'vist' && f !== 'terug') continue; var q = bootPos(s, j); if (Math.hypot(p.x - q.x, p.y - q.y) < VOORRANG_M) return true; }
+    return false;
+  }
+  function vloot(s, dt) {
+    for (var i = 0; i < s.vloot.length; i++) {
+      var b = s.vloot[i];
+      if (b.fase === 'kade') {
+        if (b.ruim >= 1) { b.fase = 'lost'; b.los = 0; continue; }
+        if (bootMist(s, i)) continue;
+        b.naar = b.grond; b.duur = wegLengte(vaarweg(i, b.naar)) / BOOT_SNEL; b.t = 0; b.fase = 'uit'; meld(s, { soort: 'bootuit', boot: i, grond: b.naar });
+      } else if (b.fase === 'uit') { if (!geefVoorrang(s, i)) b.t += dt; if (b.t >= b.duur) { b.t = 0; b.fase = 'vist'; } }
+      else if (b.fase === 'vist') {
+        b.t += dt; b.ruim = Math.min(RUIM, b.ruim + vangstPerTel(b, b.naar) * dt);
+        if (b.ruim >= RUIM || b.t >= VIST_MAX_S) { b.t = 0; b.fase = 'terug'; }
+      } else if (b.fase === 'terug') { if (!geefVoorrang(s, i)) b.t += dt; if (b.t >= b.duur) { b.t = 0; b.fase = 'kade'; meld(s, { soort: 'bootterug', boot: i, n: Math.floor(b.ruim) }); } }
+      else if (b.fase === 'lost') {
+        if (b.los === 0) {   // een nieuwe ronde: elke matroos (en anders de kapitein) pakt een krat van het dek
+          var n = Math.min(LOS_DRAAGT * Math.max(1, b.mat.length), Math.floor(b.ruim));
+          if (n < 1) { b.fase = 'kade'; continue; }   // een halve vis blijft in het ruim voor de volgende reis: er gaat niets verloren
+          if (KRAT_MAX - Math.floor(s.krat) < 1) continue;   // het krat op de kade is vol: wachten aan boord
+          b.ruim -= n; b.n = n; b.los = 1; b.lt = 0; b.ld = Math.max(1.6, 2 * wegLengte(losWeg(i)) / LOS_SNEL);
+        }
+        b.lt += dt;
+        if (b.los === 1 && b.lt >= b.ld / 2) {   // bij het krat: leg erin wat erin past; de rest houdt hij vast tot er plek is
+          var past = Math.min(b.n, KRAT_MAX - Math.floor(s.krat));
+          if (past >= 1) { s.krat += past; b.n -= past; meld(s, { soort: 'bootlos', boot: i, n: past }); }
+          if (b.n > 0) b.lt = b.ld / 2; else b.los = 2;
+        }
+        if (b.los === 2 && b.lt >= b.ld) { b.los = 0; b.lt = 0; }
+      }
+    }
+  }
+  // waar de boot is en wat je aan boord ziet. dek: de kapitein en de matrozen, elk met zijn tuig; wal: wie er met een krat over de wal loopt
+  function bootPos(s, i) {
+    var b = s.vloot[i]; if (!b) return null; var l = LIGPLEK[i], p = { x: l.x, y: l.y, richting: 0 }, vaart = b.fase === 'uit' || b.fase === 'terug';
+    if (vaart) { var w = vaarweg(i, b.naar), f = b.duur > 0 ? Math.min(1, b.t / b.duur) : 1; p = opWeg(w, b.fase === 'uit' ? f : 1 - f); if (b.fase === 'terug') p.richting += Math.PI;
+      // bij de ligplaats draait hij rustig bij: langs de wal, nooit met de boeg of het hek over de kade
+      var dl = Math.hypot(p.x - l.x, p.y - l.y); if (dl < DRAAI_M) p.richting = Math.atan2(Math.sin(p.richting), Math.cos(p.richting)) * dl / DRAAI_M; }
+    else if (b.fase === 'vist') { var g = grondPlek(i, b.naar); p = { x: g.x, y: g.y, richting: 0 }; }
+    var wal = [];
+    if (b.fase === 'lost' && b.los > 0) {
+      var lw = losWeg(i), fl = Math.min(1, b.lt / (b.ld / 2)), heen = b.los === 1, dragers = Math.max(1, b.mat.length), per = Math.ceil(b.n / dragers);
+      for (var j = 0; j < dragers; j++) { var fj = heen ? Math.max(0, fl - j * 0.08) : Math.min(1, 2 - Math.min(2, b.lt / (b.ld / 2)) + j * 0.08), q = opWeg(lw, fj); wal.push({ x: q.x, y: q.y, richting: heen ? q.richting : q.richting + Math.PI, n: heen ? Math.max(0, Math.min(per, b.n - j * per)) : 0, loopt: !(heen && fj >= 1 && b.n > 0) }); }
+    }
+    return { x: p.x, y: p.y, richting: p.richting, fase: b.fase, vaart: vaart, vist: b.fase === 'vist', grond: b.fase === 'kade' || b.fase === 'lost' ? b.grond : b.naar, ruim: Math.floor(b.ruim), kap: b.kap, mat: b.mat.slice(), wal: wal, plank: !vaart && b.fase !== 'vist', mist: bootMist(s, i) };
+  }
+  // de keuzes van de speler: de visgrond van een boot (geldt vanaf de volgende reis), en het tuig van een matroos
+  function zetGrond(s, i, g) { var b = s.vloot[i]; if (!b || !GROND[g]) return false; b.grond = g; return true; }
+  function zetMethode(s, i, j, m) { var b = s.vloot[i]; if (!b || !METHODE[m] || j !== Math.floor(j) || j < 0 || j >= b.mat.length) return false; b.mat[j] = m; return true; }
+  // de kaart van een boot: naam, wie er aan boord is, waar hij vist, en hoe goed elk tuig daar past (0 tot 4 vissen)
+  function bootKaart(s, i) {
+    var b = s.vloot[i]; if (!b) return null;
+    return { boot: i, naam: BOOTNAAM[i], fase: b.fase, grond: b.grond, naar: b.naar, ruim: Math.floor(b.ruim), ruimMax: RUIM, mist: bootMist(s, i),
+      kap: b.kap ? { naam: BEM[i * 3].wie } : null,
+      mat: b.mat.map(function (m, j) { return { naam: BEM[i * 3 + 1 + j].wie, methode: m, vissen: vissen(m, b.grond) }; }),
+      gronden: VISGROND.map(function (g) { return { id: g.id, naam: g.naam, ik: g.ik, gekozen: g.id === b.grond, tel: Math.round(wegLengte(vaarweg(i, g.id)) / BOOT_SNEL) }; }),
+      methoden: METHODEN.map(function (m) { return { id: m, naam: METHODE[m].naam, ik: METHODE[m].ik, vissen: vissen(m, b.grond) }; }) };
   }
 
   // ---- waar haal je iets: een stapel die klaarligt, anders de bron, anders het gebouw dat het maakt (en wat DAT mist) ----
@@ -557,6 +673,7 @@
     if (!zoneOpen(s, zone)) return false; var iets = false, id;
     for (id in STATIONS) if (STATIONS[id].zone === zone && WERKER_WIE[id]) { if (!staat(s, id) || !s.st[id].werker) return false; iets = true; }
     for (var k in OOGST_VAN) { var bz = plekVan(k).zone === 'weide' ? 'dorp' : plekVan(k).zone; if (bz === zone) { if (!s.oogst[k]) return false; iets = true; } }
+    if (zone === 'werf') for (var i = 0; i < s.vloot.length; i++) { if (!s.vloot[i].kap || s.vloot[i].mat.length < MAT_MAX) return false; iets = true; }   // elke boot die er ligt heeft zijn hele bemanning
     if (MGR_WIE[zone]) { if (!manager(s, zone)) return false; iets = true; }
     return iets;
   }
@@ -633,7 +750,7 @@
     sec = Math.max(0, Math.min(WEG_MAX, +sec || 0));
     var v0 = s.tellers.verdiend, n = Math.floor(sec * WEG_DEEL / WEG_STAP), bouwde = [], hoofdstuk = null;
     for (var i = 0; i < n; i++) {
-      s.tijd += WEG_STAP; stations(s, WEG_STAP); werkers(s, WEG_STAP); oogsters(s, WEG_STAP); managers(s, WEG_STAP); autoBouw(s);
+      s.tijd += WEG_STAP; stations(s, WEG_STAP); werkers(s, WEG_STAP); oogsters(s, WEG_STAP); vloot(s, WEG_STAP); managers(s, WEG_STAP); autoBouw(s);
       if (s.nieuws.length) { s.nieuws.forEach(function (e) { if (e.soort === 'autobetaal') bouwde.push({ pad: e.pad, n: e.n, naam: PAD[e.pad].naam }); else if (e.soort === 'hoofdstuk') hoofdstuk = e; }); s.nieuws = []; }
     }
     if (hoofdstuk) s.nieuws.push(hoofdstuk);   // het laatste hoofdstuk dat begon terwijl je weg was, hoor je alsnog
@@ -646,7 +763,7 @@
     dt = Math.max(0, Math.min(0.5, +dt || 0));
     var n = Math.max(1, Math.ceil(dt / 0.05)), d = dt / n;
     if (!s.verteld.haven) vertel(s, 'haven');
-    for (var i = 0; i < n; i++) { s.tijd += d; beweeg(s, d, inv); spelerHandel(s, d, inv); stations(s, d); werkers(s, d); oogsters(s, d); managers(s, d); autoBouw(s); }
+    for (var i = 0; i < n; i++) { s.tijd += d; beweeg(s, d, inv); spelerHandel(s, d, inv); stations(s, d); werkers(s, d); oogsters(s, d); vloot(s, d); managers(s, d); autoBouw(s); }
   }
   function gooiWeg(s) { if (!s.rug.length) return null; var it = s.rug[s.rug.length - 1]; if (it === 'ring') return null; s.rug.pop(); return it; }
 
@@ -658,7 +775,7 @@
     if (s.ring === 2) { var vb = voorVan('beeld'); return { x: vb.x, y: vb.y, wat: 'ring', ik: '💍' }; }
     if (s.ring === 1) return { x: RINGPLEK.x, y: RINGPLEK.y, wat: 'ring', ik: '💍' };
     if (s.hanze.keus === 1) return { x: HANZE_PLEK.x, y: HANZE_PLEK.y, wat: 'keus', ik: '🌾' };
-    var h = hoofdPad(s), zij = zijPads(s).concat(mgrPads(s)), hp = hopen(s), liggend = 0;
+    var h = hoofdPad(s), zij = zijPads(s).concat(mgrPads(s), bemPads(s)), hp = hopen(s), liggend = 0;
     hp.forEach(function (x) { liggend += x.n; });
     if (h && s.munten >= rest(s, h) && over >= rest(s, h)) { var m = midden(h); return { x: m.x, y: m.y, wat: 'betaal', pad: h.id, ik: '🪙' }; }
     for (i = 0; i < zij.length; i++) if (s.munten >= rest(s, zij[i]) && over >= rest(s, zij[i])) { var mz = midden(zij[i]); return { x: mz.x, y: mz.y, wat: 'betaal', pad: zij[i].id, ik: '🪙' }; }
@@ -736,7 +853,7 @@
   // wie werkt hier: de naam en het beroep van de arbeider van een gebouw, of van de manager van een zone
   // (een gebouw en een zone kunnen hetzelfde heten -- de werf -- dus je zegt erbij of je de manager bedoelt)
   function wie(id, manager) { if (manager) return MGR_WIE[id] ? { naam: MGR_WIE[id], beroep: 'Manager' } : null; return WERKER_WIE[id] ? { naam: WERKER_WIE[id], beroep: WERKER_KORT[id] } : null; }
-  function wieVan(pd) { return !pd ? null : pd.oogst ? { naam: pd.wie, beroep: pd.naam } : pd.manager ? wie(pd.manager, true) : pd.werker ? wie(pd.werker) : null; }
+  function wieVan(pd) { return !pd ? null : pd.oogst || pd.bem ? { naam: pd.wie, beroep: pd.naam } : pd.manager ? wie(pd.manager, true) : pd.werker ? wie(pd.werker) : null; }
   // de namen die op de grond staan: elk gebouw dat er staat, elk vakje dat er ligt, en elke bron in een zone die open is
   function namen(s) {
     var uit = [], id;
@@ -784,6 +901,7 @@
     return { v: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y }, munten: s.munten, rug: s.rug.slice(), draag: s.draag, betaald: s.betaald, klaar: s.klaar, st: st,
       bron: s.bron.slice(), gift: s.gift, boten: s.boten, krat: s.krat, schip: s.schip, ring: s.ring, einde: s.einde, extra: s.extra, tellers: s.tellers, vond: s.vond, verteld: s.verteld, hanze: s.hanze,
       kas: s.kas + Object.keys(s.mgr).reduce(function (n, z) { return n + (s.mgr[z].n || 0); }, 0), auto: { aan: s.auto.aan, grens: s.auto.grens }, film: { n: s.film.n, vanaf: s.film.vanaf },
+      vloot: s.vloot.map(function (b) { return { grond: b.grond, mat: b.mat.slice(), ruim: Math.min(RUIM, Math.floor(b.ruim + b.n)) }; }),
       oogst: Object.keys(s.oogst).reduce(function (u, k) { u[k] = Math.min(KRAT_BRON, Math.floor(s.oogst[k].krat + s.oogst[k].n)); return u; }, {}) };   // wat een manager draagt telt bij de kas
   }
   function getal(v, min, max, anders) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : anders; }
@@ -795,6 +913,15 @@
       var heel = true;
       LIJN.forEach(function (p) { if (heel && o.klaar && o.klaar[p.id] === true) bouw(s, p); else heel = false; });
       ZIJ.concat(MGR).forEach(function (p) { if (o.klaar && o.klaar[p.id] === true && s.klaar[p.na]) bouw(s, p); });
+      // de boten en hun bemanning: een bemanningslid telt alleen als zijn boot er ligt en iedereen voor hem er ook is
+      s.boten = staat(s, 'werf') ? Math.floor(getal(o.boten, 0, BOOT_MAX, 0)) : 0; s.vloot = []; for (var bi = 0; bi < s.boten; bi++) s.vloot.push(nieuweBoot());
+      var rij = true; BEM.forEach(function (p) { if (rij && o.klaar && o.klaar[p.id] === true && p.boot < s.boten) bouw(s, p); else if (p.boot < s.boten) rij = false; });
+      if (Array.isArray(o.vloot)) s.vloot.forEach(function (b, i2) {
+        var q = o.vloot[i2]; if (!q || typeof q !== 'object') return;
+        if (GROND[q.grond]) b.grond = b.naar = q.grond;
+        if (Array.isArray(q.mat)) b.mat = b.mat.map(function (m, j) { return METHODE[q.mat[j]] ? q.mat[j] : m; });
+        b.ruim = b.kap && b.mat.length ? Math.floor(getal(q.ruim, 0, RUIM, 0)) : 0;   // zonder bemanning is er niet gevist: dus ook geen vangst
+      });
       s.tellers.gebouwd = 0; s.nieuws = []; s.stad = !!s.klaar.winkel;
       ALLE.forEach(function (p) { if (!s.klaar[p.id] && o.betaald) { var b = Math.floor(getal(o.betaald[p.id], 0, p.prijs - 1, 0)); if (b > 0) s.betaald[p.id] = b; } });
       if (Array.isArray(o.rug)) o.rug.forEach(function (it) { if (ITEMS[it] && it !== 'ring' && s.rug.length < s.draag) s.rug.push(it); });
@@ -804,7 +931,7 @@
         s.st[id].uit = Math.floor(getal(q.uit, 0, bakVan(s, id), 0)); s.st[id].munten = Math.floor(getal(q.munten, 0, 1e9, 0));
       });
       if (Array.isArray(o.bron)) s.bron = s.bron.map(function (v, i) { return getal(o.bron[i], 0, BRONNEN[i].max, v); });
-      s.boten = staat(s, 'werf') ? Math.floor(getal(o.boten, 0, BOOT_MAX, 0)) : 0; s.krat = s.boten ? getal(o.krat, 0, KRAT_MAX, 0) : 0;
+      s.krat = s.boten ? getal(o.krat, 0, KRAT_MAX, 0) : 0;
       if (staat(s, 'schip') && o.schip) { s.schip.reizen = Math.floor(getal(o.schip.reizen, 0, 1e6, 0)); s.schip.fase = o.schip.fase === 'weg' ? 'weg' : 'laden'; s.schip.t = getal(o.schip.t, 0, REIS_S, 0); }
       if (s.schip.reizen >= 1 && o.hanze && typeof o.hanze === 'object') { s.hanze.keus = Math.max(1, Math.floor(getal(o.hanze.keus, 0, 2, 1))); s.hanze.graan = Math.floor(getal(o.hanze.graan, 0, HANZE_MAX, 0)); }
       else if (s.schip.reizen >= 1) s.hanze.keus = 1;
@@ -844,6 +971,8 @@
     tegel: tegel, zoneVan: zoneVan, zoneOpen: zoneOpen, nieuw: nieuw, staat: staat, stap: stap, kanLopen: kanLopen, pads: pads, hoofdPad: hoofdPad, zijPads: zijPads, rest: rest, schim: schim,
     hopen: hopen, stapels: stapels, voorVan: voorVan, stapelVan: stapelVan, neemtAan: neemtAan, magPakken: magPakken, opRug: opRug, haal: haal, werkerPos: werkerPos, gooiWeg: gooiWeg,
     doel: doel, kaart: kaart, recept: recept, bewaarbaar: bewaarbaar, laad: laad, eindStand: eindStand,
+    BEM: BEM, LIGPLEK: LIGPLEK, BOOTNAAM: BOOTNAAM, VISGROND: VISGROND, METHODE: METHODE, METHODEN: METHODEN, RUIM: RUIM, MAT_MAX: MAT_MAX, vissen: vissen, bemPads: bemPads, bootPos: bootPos, bootKaart: bootKaart, bootMist: bootMist,
+    zetGrond: zetGrond, zetMethode: zetMethode, vaarweg: vaarweg, losWeg: losWeg, grondPlek: grondPlek,
     OOGST_VAN: OOGST_VAN, KRAT_BRON: KRAT_BRON, oogsterPos: oogsterPos, zoneVanzelf: zoneVanzelf, plekVan: plekVan,
     FILM_WACHT_S: FILM_WACHT_S, isMedewerker: isMedewerker, filmWacht: filmWacht, filmVakjes: filmVakjes, filmKan: filmKan, filmBeloon: filmBeloon,
     BRONPLEK: BRONPLEK, WERKER_WIE: WERKER_WIE, WERKER_KORT: WERKER_KORT, MGR_WIE: MGR_WIE, bronPlek: bronPlek, doelNaam: doelNaam, lijnen: lijnen, wie: wie, wieVan: wieVan, namen: namen };
