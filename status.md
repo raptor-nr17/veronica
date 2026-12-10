@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 02:02 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 02:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -43,20 +43,20 @@ Gemaakt 10-12-2026 02:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 01:33:29 Controle: de server was weg op de telefoon. Laatste teken van de server 6 min geleden; telefoon aan sinds 6234 min; adb op de telefoon gestart 1363 min geleden; 5383 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
+- 02:03:40 Controle: de server was weg op de telefoon. Laatste teken van de server 6 min geleden; telefoon aan sinds 6265 min; adb op de telefoon gestart 1394 min geleden; 5251 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
 
 ## Laatste regels over de rollen
-- 01:37:08 Controle: de server is gestart maar antwoordt nog niet (het model laadt); de volgende ronde kijkt opnieuw.
-- 01:43:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 01:55:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
 - 01:55:07 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 01:57:37 Controle: de server draaide maar antwoordde al een kwartier niet (vastgelopen); gestopt, de waakhond start hem opnieuw.
+- 02:03:40 Controle: de server was weg op de telefoon. Laatste teken van de server 6 min geleden; telefoon aan sinds 6265 min; adb op de telefoon gestart 1394 min geleden; 5251 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
+- 02:07:10 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
+- 02:07:10 Beheerder: controle antwoordt al 30 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 
 ## Laatste start van het brein
 - 09-12 21:52, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 20:42:59 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 04-12 03:37):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
-- herstart controle (log van 10-12 01:32):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   de server kwam niet op binnen 4 minuten. Laatste regels van de telefoon: <adres> I srv  server_run_i: model loaded <adres> I srv  server_o
+- herstart controle (log van 10-12 02:08):   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
 - herstart bibliothecaris (log van 05-12 14:35): Bibliothecaris: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Bibliothecaris: de bibliothecaris-telefoon krijgt een klein embeddingmodel (zoeken op betekenis in de kennisbank); hij wordt NIET schoongeve | Bibliothecaris: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
 - herstart reserve-bibliothecaris (log van 09-12 20:58):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
@@ -88,7 +88,7 @@ Gemaakt 10-12-2026 02:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 14 keer gevraagd, 9 keer eens; de vaste regel zei 14 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 02:02
+- stand gemeten: 10-12 02:06
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 17,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -107,7 +107,12 @@ Gemaakt 10-12-2026 02:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - koersen ophalen: 10 van 22 reeksen compleet (11 munten, dag en 4 uur); BTC: 0 dagen op dagkaarsen, 29,2 dagen op 1 minuut; het lab rekent zodra alles binnen is
 
 ## Gridlab (papier)
-- uurkoersen BTC ophalen: 1291,6 dagen; het lab rekent zodra ze tot hun begin terug zijn
+- nu 10/1.0, kandidaat 16/1.2 (lijnen/afstand x ATR, filter sma100); het laatste jaar -2.6% per jaar, val -3.2% tegen -0.4% per jaar, val -1.0%
+- op ongeziene data: kiezen 3.1% per jaar, val -7.1%, vast blijven 2.1% per jaar, val -5.5%
+
+## Wissellab (papier)
+- nu 60/3, kandidaat 70/4 (drempel/stop x ATR); het laatste jaar -17.1% per jaar, val -17.5% tegen -7.6% per jaar, val -8.7%
+- op ongeziene data: kiezen -0.8% per jaar, val -23.0%, vast blijven 0.2% per jaar, val -21.4%
 
 ## Leerbot 2 minuten (papier)
 - 1000.0 nepgeld, vandaag: kas (vaste regel: kas), 2 dagen gespeeld
@@ -117,9 +122,9 @@ Gemaakt 10-12-2026 02:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 10-12 02:01
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 10-12 02:10
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
-- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
+- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De controle lag stil en kwam bij het herstarten niet op (zie Log).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - 10-12 00:20:53 | controle is 7816 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 10-12 01:13:29 | de overname-ronde duurde 149 s (een telefoon antwoordt traag op adb).
 - 10-12 01:21:26 | controle is 11449 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -131,5 +136,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:57:37 Controle: de server draaide maar antwoordde al een kwartier niet (vastgelopen); gestopt, de waakhond start hem opnieuw.
+- de snelheidsmeting
+- laatste regel in het logboek: 02:07:10 Beheerder: controle antwoordt al 30 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
