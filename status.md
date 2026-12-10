@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 01:53 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 02:02 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -36,8 +36,8 @@ Gemaakt 10-12-2026 01:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 09-12 01:36 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.3 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.05) | eerste woord 81.9 s, met cache 0.2 s | nieuwe vraag 85.1 s (1491 tokens gelezen) | belasting 15.20; klok grote ke
 - 09-12 20:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.81 tok/s (middelste van 3, spreiding 0.06) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 1.7 s (24 tokens gelezen) | belasting 15.35; klok grote kern 
-- opwarmen: 10-12 01:44 | 10 tokens gelezen in 0.7 s
-- opwarmen: 10-12 01:50 | 1 tokens gelezen in 0.2 s
+- opwarmen: 10-12 01:56 | 10 tokens gelezen in 0.6 s
+- opwarmen: 10-12 02:02 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 10-12-2026 01:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 01:33:29 Controle: de server was weg op de telefoon. Laatste teken van de server 6 min geleden; telefoon aan sinds 6234 min; adb op de telefoon gestart 1363 min geleden; 5383 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
 
 ## Laatste regels over de rollen
-- 01:27:26 Controle: de server draaide maar antwoordde al een kwartier niet (vastgelopen); gestopt, de waakhond start hem opnieuw.
-- 01:31:02 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 01:33:29 Controle: de server was weg op de telefoon. Laatste teken van de server 6 min geleden; telefoon aan sinds 6234 min; adb op de telefoon gestart 1363 min geleden; 5383 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
 - 01:37:08 Controle: de server is gestart maar antwoordt nog niet (het model laadt); de volgende ronde kijkt opnieuw.
 - 01:43:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 01:55:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 01:55:07 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 01:57:37 Controle: de server draaide maar antwoordde al een kwartier niet (vastgelopen); gestopt, de waakhond start hem opnieuw.
 
 ## Laatste start van het brein
 - 09-12 21:52, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -62,9 +62,9 @@ Gemaakt 10-12-2026 01:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart reserve-bibliothecaris (log van 09-12 20:58):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 95% beantwoord, 20% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 20 keer 95% beantwoord, 25% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 08-12 23:36 brein nee, regel ja; 08-12 23:48 brein nee, regel ja; 09-12 00:25 brein nee, regel ja
-  - sinds de vraag aangepast werd (09-12 03:01): 4 keer, 100% beantwoord, 100% eens
+  - sinds de vraag aangepast werd (09-12 03:01): 5 keer, 100% beantwoord, 100% eens
 - de volgende klus kiezen: laatste 20 keer 95% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 03-12 10:13 brein 6, regel l4; 04-12 02:23 brein 6, regel l4; 09-12 01:50 brein geen-antwoord, regel l4
 - de stand nakijken: laatste 20 keer 95% beantwoord, 25% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -72,7 +72,7 @@ Gemaakt 10-12-2026 01:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - sinds de vraag aangepast werd (08-12 01:16): 5 keer, 100% beantwoord, 100% eens
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 95% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
   - laatste verschillen: 09-12 20:21 brein trend-voorzichtig, regel niets
-- de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 54.1, een range vraagt onder 20)
+- de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 52.1, een range vraagt onder 20)
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 100% beantwoord, 75% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - het leerlab: wisselt de trading bot van instelling: nog niet gemeten
 - het gridlab: wisselt de gridbot van lijnen of afstand: nog niet gemeten
@@ -88,21 +88,20 @@ Gemaakt 10-12-2026 01:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 14 keer gevraagd, 9 keer eens; de vaste regel zei 14 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 01:49
+- stand gemeten: 10-12 02:02
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 17,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
-  - BTC staat 36,6% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 32,2% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
-  - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 54.1, een range vraagt onder 20)
+  - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 52.1, een range vraagt onder 20)
 - wisselbot (strategie per trend): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de markt daalt: in kas (spot, geen hefboom, niet short)
   - markt: omlaag; strategie: kas; score 0 (drempel 60)
 - stand volgens het brein: probleem -- er zijn meerdere problemen gemeld, inclusiveloopcontrole en telefoonadb (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
-- wacht op het besluit van het brein (porren): controle is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
 - koersen ophalen: 10 van 22 reeksen compleet (11 munten, dag en 4 uur); BTC: 0 dagen op dagkaarsen, 29,2 dagen op 1 minuut; het lab rekent zodra alles binnen is
@@ -118,7 +117,7 @@ Gemaakt 10-12-2026 01:53 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 10-12 01:52
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 10-12 02:01
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - 10-12 00:20:53 | controle is 7816 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -133,4 +132,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:43:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 01:57:37 Controle: de server draaide maar antwoordde al een kwartier niet (vastgelopen); gestopt, de waakhond start hem opnieuw.
