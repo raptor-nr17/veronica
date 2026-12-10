@@ -754,9 +754,14 @@
     var hh = hs(b.x, b.y, 9), st = STIJL[b.soort], dak = st ? st[0] : DAK[Math.floor(hh * DAK.length)], muur = st ? st[1] : MUUR[Math.floor(hs(b.x, b.y, 11) * MUUR.length)];
     return { dak: dak, muur: muur, hh: hh, licht: muur === '#e7e1d3' || muur === '#d8d2c2' || muur === '#ece6d8' };
   }
-  function gebouwModel(b) {   // wat het 3D-model van een gebouw nodig heeft
-    var st = gebouwStijl(b);
-    return { id: 'g' + b.soort + b.x + ',' + b.y, sleutel: b.soort, soort: b.soort, x: b.x, y: b.y, w: b.w, h: b.h, muur: st.muur, dak: st.dak, licht: st.licht, schoorsteen: b.soort === 'huis' && st.hh < 0.7, muurH: b.soort === 'kerk' ? 1.4 : 0.95 };
+  // 678/311: een huis krijgt een eigen VORM, deurkleur en soms een dakkapel, uit de vaste hash van zijn plek (nooit toeval)
+  var HUIS_VORMEN = ['punt', 'dwars', 'trap', 'klok'], DEUR_KLEUREN = ['#2f5d4a', '#2c3a56', '#8f3322', '#3d2a18', '#1f6f6a'];
+  function gebouwModel(b, bouw) {   // wat het 3D-model van een gebouw nodig heeft
+    var st = gebouwStijl(b), huis = b.soort === 'huis';
+    var vorm = huis ? HUIS_VORMEN[Math.floor(hs(b.x, b.y, 23) * HUIS_VORMEN.length)] : 'punt';
+    var deurKl = huis ? DEUR_KLEUREN[Math.floor(hs(b.x, b.y, 29) * DEUR_KLEUREN.length)] : null;
+    var dakkapel = huis && vorm === 'punt' && hs(b.x, b.y, 31) < 0.6;
+    return { id: 'g' + b.soort + b.x + ',' + b.y, sleutel: b.soort + '|' + vorm + (bouw ? '|b' : ''), vorm: vorm, deurKl: deurKl, dakkapel: dakkapel, bouw: !!bouw, bloem: hs(b.x, b.y, 41) > 0.5 ? '#e46fa6' : '#f2c935', soort: b.soort, x: b.x, y: b.y, w: b.w, h: b.h, muur: st.muur, dak: st.dak, licht: st.licht, schoorsteen: b.soort === 'huis' && st.hh < 0.7, muurH: b.soort === 'kerk' ? 1.4 : 0.95 };
   }
   // 678/197: een gevel met stenen, een plint, kozijnen, luiken, dakpannen, een goot, een schoorsteen met rook.
   function tekenGebouw(g, b, t, nacht) {
@@ -1826,7 +1831,7 @@
   function bouwDingen(dingen, x0, y0, x1, y1) {
     s.bouw.forEach(function (b, i) {
       var gb = bouwGeb(b); if (gb.x + gb.w < x0 - 2 || gb.x > x1 + 2 || gb.y > y1 + 3 || gb.y + gb.h < y0 - 2) return;
-      dingen.push({ y: gb.y + gb.h, o: gb, m3d: gebouwModel(gb), f: function (g, o, t, n) { tekenGebouw(g, o, t, n || 0); tekenBouwExtra(g, o, t); } });
+      dingen.push({ y: gb.y + gb.h, o: gb, m3d: gebouwModel(gb, true), f: function (g, o, t, n) { tekenGebouw(g, o, t, n || 0); tekenBouwExtra(g, o, t); } });
       var deur = { x: gb.x + gb.w / 2, y: gb.y + gb.h + 0.18 };
       if (b.soort === 'kantoor') { dingen.push({ y: deur.y, f: function (g, o, t) { tekenSpeler(g, { x: deur.x + 0.35, y: deur.y, richting: Math.PI / 2, loopt: 0, inBoot: false, pak: BEROEP.bedrijfsleider, nr: beroepNr('manager', i), arm: 0.8 + Math.sin(t * 2 + i) * 0.4 }, t); } }); return; }
       if (b.soort !== 'huis') return;
