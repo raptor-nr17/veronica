@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 22:14 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 22:23 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,8 +37,8 @@ Gemaakt 10-12-2026 22:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 10-12 14:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.8 tok/s (1495 tokens) | schrijven 2.84 tok/s (middelste van 3, spreiding 0.50) | eerste woord 126.4 s, met cache 0.6 s | nieuwe vraag 5.0 s (24 tokens gelezen) | belasting 12.10; klok grote kern
 - 10-12 20:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 8.0 tok/s (1495 tokens) | schrijven 3.77 tok/s (middelste van 3, spreiding 0.42) | eerste woord 188.0 s, met cache 0.3 s | nieuwe vraag 4.0 s (24 tokens gelezen) | belasting 13.59; klok grote kern 
-- opwarmen: 10-12 22:05 | 1 tokens gelezen in 0.2 s
 - opwarmen: 10-12 22:11 | 10 tokens gelezen in 1.4 s
+- opwarmen: 10-12 22:17 | 1 tokens gelezen in 0.4 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -93,7 +93,7 @@ Gemaakt 10-12-2026 22:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 22:05
+- stand gemeten: 10-12 22:22
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 21,8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -134,7 +134,7 @@ Gemaakt 10-12-2026 22:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 22:11
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 22:20
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -151,4 +151,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 22:10:59 Keuren: verhaal w017 vraag 8 -- vaste regel ja, het brein zei ja.
+- laatste regel in het logboek: 22:21:45 Zelfronde: 6 punten nagekeken, niets dat aandacht vraagt.
