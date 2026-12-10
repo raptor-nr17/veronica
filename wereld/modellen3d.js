@@ -29,8 +29,8 @@ export function maakModellen(THREE, scene) {
   function schaduw(m) { m.castShadow = true; m.receiveShadow = true; return m; }
 
   // ---- de gevel: baksteen met voegen, ramen met kozijnen, en een deur in het midden ----
-  function gevelTex(muur, ramen, deur, soort, licht) {
-    return tex('gevel|' + muur + '|' + ramen + '|' + deur + '|' + soort, 64 * ramen, 64, function (g, W, H) {
+  function gevelTex(muur, ramen, deur, soort, licht, deurKl) {
+    return tex('gevel|' + muur + '|' + ramen + '|' + deur + '|' + soort + '|' + (deurKl || ''), 64 * ramen, 64, function (g, W, H) {
       g.fillStyle = muur; g.fillRect(0, 0, W, H);
       if (soort === 'werf') { g.strokeStyle = 'rgba(40,26,14,.45)'; g.lineWidth = 2; for (var x = 6; x < W; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
       else { g.fillStyle = licht ? 'rgba(120,110,95,.22)' : 'rgba(40,20,14,.28)'; for (var l = 0; l * 6 < H; l++) { g.fillRect(0, l * 6, W, 1); for (var q = (l % 2) ? 6 : 0; q < W; q += 12) g.fillRect(q, l * 6, 1, 6); } }
@@ -39,7 +39,7 @@ export function maakModellen(THREE, scene) {
         var cx = r * 64 + 32;
         if (deur && r === Math.floor(ramen / 2)) {
           if (soort === 'werf') { g.fillStyle = '#3d2a18'; g.fillRect(cx - 18, 14, 36, H - 19); g.strokeStyle = '#8a6a43'; g.lineWidth = 2; g.strokeRect(cx - 18, 14, 18, H - 19); g.strokeRect(cx, 14, 18, H - 19); continue; }
-          g.fillStyle = '#f4f1e8'; g.fillRect(cx - 11, 18, 22, H - 23); g.fillStyle = '#2f5d4a'; g.fillRect(cx - 8, 22, 16, H - 27);
+          g.fillStyle = '#f4f1e8'; g.fillRect(cx - 11, 18, 22, H - 23); g.fillStyle = deurKl || '#2f5d4a'; g.fillRect(cx - 8, 22, 16, H - 27);
           g.fillStyle = '#9fc4d8'; g.fillRect(cx - 6, 24, 12, 6); g.fillStyle = '#f2b632'; g.fillRect(cx + 4, 40, 2, 2); continue;
         }
         g.fillStyle = '#f4f1e8'; g.fillRect(cx - 12, 14, 24, 24);
@@ -72,10 +72,16 @@ export function maakModellen(THREE, scene) {
   }
 
   // ---- een huis: blok met een puntdak (nok van links naar rechts), schoorsteen ----
+  // 678/311: niet elk huis hetzelfde. Een huis draagt een VORM (uit de vaste hash van zijn plek, nooit toeval): 'punt' (nok van links
+  // naar rechts, het oude huis), 'dwars' (nok naar achteren, de puntgevel aan de straat), 'trap' (een trapgevel) of 'klok' (een
+  // klokgevel met een rond venstertje); daarbij een eigen deurkleur en soms een dakkapel. Een gebouw dat de speler zelf bouwde
+  // (b.bouw) krijgt in 3D ook wat het in 2D al had: een hekje en een bloembak, een bord en een bankje, kisten, een kraampje.
   function huisModel(b) {
+    var vorm = b.vorm || 'punt';
+    if (vorm !== 'punt') return dwarsHuis(b, vorm);
     var w = b.w, d = b.h, hm = b.muurH || 0.95, dakH = Math.min(1.1, 0.45 + d * 0.32), over = 0.12, g = new THREE.Group();
     var ramen = Math.max(1, Math.round(w * 1.2));
-    var gevel = new THREE.MeshLambertMaterial({ map: gevelTex(b.muur, ramen, b.soort !== 'kerk', b.soort, b.licht) });
+    var gevel = new THREE.MeshLambertMaterial({ map: gevelTex(b.muur, ramen, b.soort !== 'kerk', b.soort, b.licht, b.deurKl) });
     var zij = zijMat(b.muur, b.licht);
     // [+x, -x, +y, -y, +z (voor), -z (achter)]
     var achter = new THREE.MeshLambertMaterial({ map: gevelTex(b.muur, ramen, false, b.soort, b.licht) });
@@ -101,7 +107,79 @@ export function maakModellen(THREE, scene) {
       var lf = schaduw(new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, 0.05, 0.45), mat(b.soort === 'afslag' ? '#2f5d7a' : '#c8322b'))); lf.position.set(w / 2, hm * 0.75, d + 0.2); lf.rotation.x = 0.25; g.add(lf);
     }
     if (b.soort === 'pakhuis') { var hb = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.6), mat('#3d2a18'))); hb.position.set(w / 2, hm + dakH * 0.7, d + 0.2); g.add(hb); }
+    if (b.dakkapel) {   // een dakkapel halverwege het voordakvlak
+      var f = 0.5, dz = d / 2 + f * (d / 2 + over), dy = hm + dakH * (1 - f);
+      var kap = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 0.4), mat(b.licht ? '#f4f1e8' : '#ece6d8'))); kap.position.set(w * 0.32, dy + 0.12, dz - 0.08); g.add(kap);
+      var kr = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.02), mat('#34495e')); kr.position.set(w * 0.32, dy + 0.12, dz + 0.13); g.add(kr);
+      var kd = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.5), mat(b.dak[1]))); kd.position.set(w * 0.32, dy + 0.33, dz - 0.06); g.add(kd);
+      g.userData.dakkapel = true;
+    }
+    if (b.bouw) bouwExtra(g, b, w, d, hm);
+    g.userData.vorm = vorm;
     return g;
+  }
+  function dwarsHuis(b, vorm) {   // 678/311: de nok naar achteren, de gevel aan de straat (+z)
+    var w = b.w, d = b.h, hm = b.muurH || 0.95, dakH = Math.min(1.25, 0.5 + w * 0.3), over = 0.12, g = new THREE.Group();
+    var ramen = Math.max(1, Math.round(w * 1.2));
+    var gevel = new THREE.MeshLambertMaterial({ map: gevelTex(b.muur, ramen, true, b.soort, b.licht, b.deurKl) });
+    var zij = zijMat(b.muur, b.licht), achter = new THREE.MeshLambertMaterial({ map: gevelTex(b.muur, ramen, false, b.soort, b.licht) });
+    var blok = schaduw(new THREE.Mesh(new THREE.BoxGeometry(w, hm, d), [zij, zij, zij, zij, gevel, achter]));
+    blok.position.set(w / 2, hm / 2, d / 2); g.add(blok);
+    var dmat = new THREE.MeshLambertMaterial({ map: dakTex(b.dak[0], b.dak[1]), side: THREE.DoubleSide });
+    var helling = Math.hypot(w / 2 + over, dakH), hoek = Math.atan2(dakH, w / 2 + over);
+    [1, -1].forEach(function (k) {
+      var vlak = schaduw(new THREE.Mesh(new THREE.BoxGeometry(helling, 0.06, d + over * 2), dmat));
+      vlak.position.set(w / 2 + k * (w / 4 + over / 2), hm + dakH / 2, d / 2); vlak.rotation.z = -k * hoek; g.add(vlak);
+    });
+    var tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.Float32BufferAttribute([-w / 2, 0, 0, w / 2, 0, 0, 0, dakH, 0], 3)); tg.computeVertexNormals();
+    [0, d].forEach(function (z) { var t = schaduw(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ color: b.muur, side: THREE.DoubleSide }))); t.position.set(w / 2, hm, z); g.add(t); });
+    var nok = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, d + over * 2 + 0.02), mat(b.dak[1])); nok.position.set(w / 2, hm + dakH + 0.01, d / 2); g.add(nok);
+    var wit = mat('#f4f1e8');
+    if (vorm === 'trap') {   // een trapgevel: treden die smaller worden, met een witte rand
+      var n = 3, th = dakH * 1.18 / n;
+      for (var i = 0; i < n; i++) {
+        var bw = w * (1 - (i + 0.6) / (n + 0.4));
+        var tr = schaduw(new THREE.Mesh(new THREE.BoxGeometry(bw, th, 0.14), mat(b.muur))); tr.position.set(w / 2, hm + th * (i + 0.5), d - 0.02); g.add(tr);
+        var rd = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.05, 0.04, 0.18), wit); rd.position.set(w / 2, hm + th * (i + 1) + 0.02, d - 0.02); g.add(rd);
+      }
+    } else if (vorm === 'klok') {   // een klokgevel: een gebogen top boven de gevel, met een rond venstertje
+      var sh = new THREE.Shape(), bx = w * 0.46, tx = w * 0.17, h1 = dakH * 0.32, h2 = dakH * 0.92, top = dakH * 1.12;
+      sh.moveTo(-bx, 0); sh.lineTo(-bx, h1); sh.quadraticCurveTo(-tx, h1, -tx, h2); sh.quadraticCurveTo(0, top + 0.12, tx, h2);
+      sh.quadraticCurveTo(tx, h1, bx, h1); sh.lineTo(bx, 0); sh.lineTo(-bx, 0);
+      var kg = schaduw(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: false, curveSegments: 8 }), mat(b.muur)));
+      kg.position.set(w / 2, hm, d - 0.1); g.add(kg);
+      var rv = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 16), wit); rv.rotation.x = Math.PI / 2; rv.position.set(w / 2, hm + dakH * 0.62, d + 0.035); g.add(rv);
+      var rb = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 16), mat('#34495e')); rb.rotation.x = Math.PI / 2; rb.position.set(w / 2, hm + dakH * 0.62, d + 0.045); g.add(rb);
+    }
+    if (b.schoorsteen) { var sc = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.2), mat('#7a3b2a'))); sc.position.set(w * 0.32, hm + dakH * 0.75, d * 0.35); g.add(sc); g.userData.rook = { x: w * 0.32, y: hm + dakH * 0.75 + 0.3, z: d * 0.35 }; }
+    if (b.bouw) bouwExtra(g, b, w, d, hm);
+    g.userData.vorm = vorm;
+    return g;
+  }
+  function bouwExtra(g, b, w, d, hm) {   // 678/311: wat een zelfgebouwd gebouw in 2D voor de deur heeft, nu ook in 3D
+    var q, bruin = mat('#6b4a2a');
+    if (b.soort === 'huis') {   // een hekje met een bloembak
+      var hek = mat('#e8dcc4');
+      for (q = 0; q < 6; q++) { var pl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.05), hek); pl.position.set(0.08 + q * 0.18, 0.09, d + 0.2); g.add(pl); }
+      var lat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.04), hek); lat.position.set(0.53, 0.13, d + 0.2); g.add(lat);
+      var bak = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.1, 0.14), bruin)); bak.position.set(w - 0.4, 0.05, d + 0.16); g.add(bak);
+      var bm = mat(b.bloem || '#e46fa6');
+      for (q = 0; q < 4; q++) { var bl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), bm); bl.position.set(w - 0.6 + q * 0.13, 0.14, d + 0.16); g.add(bl); }
+    } else if (b.soort === 'kantoor') {   // een bord met een kasboek, en een bankje
+      var bord = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.26, 0.03), mat('#f4ecd8')); bord.position.set(w / 2, hm * 0.84, d + 0.02); g.add(bord);
+      var boek = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.02), mat('#2f6b4a')); boek.position.set(w / 2, hm * 0.84, d + 0.045); g.add(boek);
+      var zit = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.16), bruin)); zit.position.set(0.37, 0.18, d + 0.22); g.add(zit);
+      [0.16, 0.58].forEach(function (x) { var poot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.05), bruin); poot.position.set(x, 0.08, d + 0.22); g.add(poot); });
+    } else if (b.soort === 'pakhuis') {   // kisten voor de deur
+      var kist = mat('#a7794a');
+      for (q = 0; q < 3; q++) { var k = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.32), kist)); k.position.set(0.32 + q * 0.38, 0.15 + (q === 1 ? 0.3 : 0), d + 0.25 - (q === 1 ? 0.0 : 0)); g.add(k); }
+    } else if (b.soort === 'winkel') {   // een kraampje met waren
+      var tafel = schaduw(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.3), bruin)); tafel.position.set(0.55, 0.3, d + 0.28); g.add(tafel);
+      [0.25, 0.85].forEach(function (x) { var poot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), bruin); poot.position.set(x, 0.15, d + 0.28); g.add(poot); });
+      ['#f2c935', '#d8343a', '#6fae3a', '#e07c24'].forEach(function (kl, i) { var v = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(kl)); v.position.set(0.32 + i * 0.16, 0.39, d + 0.28); g.add(v); });
+    }
+    g.userData.bouwExtra = b.soort;
   }
   function vuurtorenModel(b) {
     var g = new THREE.Group(), n = 6, hg = 3.0;
@@ -645,6 +723,6 @@ export function maakModellen(THREE, scene) {
       aantal = Object.keys(cache).length;
     },
     aantal: function () { return aantal; },
-    soorten: function () { var t = {}; Object.keys(cache).forEach(function (k) { var c = cache[k]; if (c.gezien === beeld) { var so = c.soort; t[so] = (t[so] || 0) + 1; if (c.obj.userData.bemanning) t.dekpop = (t.dekpop || 0) + c.obj.userData.bemanning; } }); return t; },   // 678/291: wat er nu in beeld staat, per soort (voor de check)
+    soorten: function () { var t = {}; Object.keys(cache).forEach(function (k) { var c = cache[k]; if (c.gezien === beeld) { var so = c.soort, u = c.obj.userData; t[so] = (t[so] || 0) + 1; if (u.bemanning) t.dekpop = (t.dekpop || 0) + u.bemanning; if (u.vorm && so === 'huis') t['vorm.' + u.vorm] = (t['vorm.' + u.vorm] || 0) + 1; if (u.dakkapel) t.dakkapel = (t.dakkapel || 0) + 1; if (u.bouwExtra) t['extra.' + u.bouwExtra] = (t['extra.' + u.bouwExtra] || 0) + 1; } }); return t; },   // 678/311: ook de vormen en de extra's   // 678/291: wat er nu in beeld staat, per soort (voor de check)
   };
 }
