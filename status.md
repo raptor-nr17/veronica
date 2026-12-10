@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 14:15 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 14:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -35,10 +35,10 @@ Gemaakt 10-12-2026 14:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 10-12 02:11 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.65 tok/s (middelste van 3, spreiding 0.22) | eerste woord 85.9 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 18.10; klok grote kern 
 - 10-12 08:14 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 7.9 tok/s (1495 tokens) | schrijven 2.93 tok/s (middelste van 3, spreiding 0.43) | eerste woord 188.4 s, met cache 0.4 s | nieuwe vraag 7.1 s (24 tokens gelezen) | belasting 16.71; klok grote kern 
-- opwarmen: 10-12 14:03 | 10 tokens gelezen in 1.2 s
+- 10-12 14:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.8 tok/s (1495 tokens) | schrijven 2.84 tok/s (middelste van 3, spreiding 0.50) | eerste woord 126.4 s, met cache 0.6 s | nieuwe vraag 5.0 s (24 tokens gelezen) | belasting 12.10; klok grote kern
 - opwarmen: 10-12 14:09 | 1 tokens gelezen in 1.1 s
+- opwarmen: 10-12 14:22 | 395 tokens gelezen in 28.5 s (bewaard in 48.8 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -47,11 +47,11 @@ Gemaakt 10-12-2026 14:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:02:47 Brein: de server was weg op de telefoon. Laatste teken van de server 1 min geleden; telefoon aan sinds 6924 min; adb op de telefoon gestart 539 min geleden; 5112 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 
 ## Laatste regels over de rollen
-- 13:01:54 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
-- 13:01:55 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
-- 13:01:56 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 13:02:47 Brein: de server was weg op de telefoon. Laatste teken van de server 1 min geleden; telefoon aan sinds 6924 min; adb op de telefoon gestart 539 min geleden; 5112 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 - 13:08:43 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 14:16:18 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 14:16:19 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 14:21:19 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: zelfstandig.
 
 ## Laatste start van het brein
 - 10-12 13:03, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -84,7 +84,7 @@ Gemaakt 10-12-2026 14:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
 - verhalen keuren: 10 wachten, 15 nagekeken (45 vragen, 29 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - 8 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
-  - proefversie, laatste poging (10-12 14:03): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
+  - proefversie, laatste poging (10-12 14:16): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
   - vraag 1: 15 keer gevraagd, 11 keer eens; de vaste regel zei 15 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 1 keer gevraagd, 1 keer eens
   - vraag 5: 15 keer gevraagd, 8 keer eens; de vaste regel zei 1 keer ja
@@ -93,7 +93,7 @@ Gemaakt 10-12-2026 14:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 1 keer gevraagd, 1 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 14:08
+- stand gemeten: 10-12 14:21
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -107,6 +107,7 @@ Gemaakt 10-12-2026 14:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
 - stand volgens het brein: probleem -- er zijn meerdere problemen gemeld, inclusiveloopcontrole en telefoonadb (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
+- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/15/5; laatste twee jaar -18.9% per jaar, val -39.8% tegen -2.1% per jaar, val -10.7%
@@ -128,7 +129,7 @@ Gemaakt 10-12-2026 14:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 14:12
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 14:21
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -144,5 +145,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 14:03:27 Wisseleen telefoon: blijven (brein: nee, vaste regel: nee -- kiezen won niet van vast blijven op data die het niet had gezien).
+- de zelfstandigheidsproef
+- laatste regel in het logboek: 14:21:19 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: zelfeen telefoonig.
