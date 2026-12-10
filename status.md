@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 20:15 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 20:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - verdeler: ja
 - bibliothecaris: ja
@@ -47,11 +47,11 @@ Gemaakt 10-12-2026 20:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 16:07:56 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 7109 min; adb op de telefoon gestart 724 min geleden; 5146 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 
 ## Laatste regels over de rollen
-- 14:55:54 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 14:55:55 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 16:07:56 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 7109 min; adb op de telefoon gestart 724 min geleden; 5146 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 - 18:14:16 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 20:11:52 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 20:20:13 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 20:20:14 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 
 ## Laatste start van het brein
 - 10-12 16:08, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -63,9 +63,9 @@ Gemaakt 10-12-2026 20:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart reserve-bibliothecaris (log van 09-12 20:58):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 95% beantwoord, 35% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 08-12 23:48 brein nee, regel ja; 09-12 00:25 brein nee, regel ja; 10-12 08:12 brein geen-antwoord, regel ja
-  - sinds de vraag aangepast werd (09-12 03:01): 8 keer, 87% beantwoord, 87% eens
+- besluiten of Claude gepord wordt: laatste 20 keer 90% beantwoord, 35% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 09-12 00:25 brein nee, regel ja; 10-12 08:12 brein geen-antwoord, regel ja; 10-12 20:22 brein geen-antwoord, regel ja
+  - sinds de vraag aangepast werd (09-12 03:01): 9 keer, 77% beantwoord, 77% eens
 - de volgende klus kiezen: laatste 20 keer 95% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 03-12 10:13 brein 6, regel l4; 04-12 02:23 brein 6, regel l4; 09-12 01:50 brein geen-antwoord, regel l4
 - de stand nakijken: laatste 20 keer 95% beantwoord, 30% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -84,7 +84,7 @@ Gemaakt 10-12-2026 20:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
 - verhalen keuren: 8 wachten, 17 nagekeken (49 vragen, 33 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - 7 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
-  - proefversie, laatste poging (10-12 20:09): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
+  - proefversie, laatste poging (10-12 20:22): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
   - vraag 1: 17 keer gevraagd, 13 keer eens; de vaste regel zei 16 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
   - vraag 5: 16 keer gevraagd, 9 keer eens; de vaste regel zei 1 keer ja
@@ -134,7 +134,7 @@ Gemaakt 10-12-2026 20:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 20:12
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 20:21
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -150,5 +150,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 20:11:52 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- de snelheidsmeting
+- laatste regel in het logboek: 20:22:44 Het brein antwoordde niet over het een telefoonren; de vaste regel een telefoont.
