@@ -15091,7 +15091,13 @@ try:   # 678/273: de 3D-proef (stap 1 van Vrouwezand naar echt 3D); per rol, all
             st = ', '.join('%s %s beelden/s (traagste 10%% %s ms)' % (a.get('stand'), a.get('fps'), a.get('p90')) for a in (x.get('stappen') or [])[:3] if isinstance(a, dict))
             r3.append('- %s: chip %s, begint op %s, kan aan: %s; %s' % (lab, schoon(str(x.get('chip') or '?'))[:60], x.get('start') or '?', x.get('kanAan') or 'laag (hapert)', st or 'geen meting'))
         if r3: uit += ['', '## 3D in de wereld zelf (Vrouwezand)'] + r3[:8]
-    except Exception: pass
+        else: raise ValueError
+    except Exception:   # 678/314: nog geen uitslag van de wereld: zeg wanneer de volgende poging komt, in plaats van te zwijgen
+        try: t3 = int(open(os.path.join(REK, 'proef3d.t')).read().split()[0])
+        except Exception: t3 = 0
+        uit += ['', '## 3D in de wereld zelf (Vrouwezand)', '- nog niet gemeten; %s' % (
+            ('laatste 3D-proef %s, de volgende poging vanaf %s' % (time.strftime('%d-%m %H:%M', time.localtime(t3)), time.strftime('%d-%m %H:%M', time.localtime(t3 + int(os.environ.get('PROEF3D_OPNIEUW_S') or 21600)))))
+            if t3 else 'de 3D-proef draaide nog niet')]
     else: raise ValueError
 except Exception:   # 678/274: nog geen uitslag: wanneer geprobeerd, met hoeveel rektelefoons
     try:
@@ -15410,6 +15416,14 @@ except Exception: d = {}
 d[os.environ["LAB"]] = {"fout": os.environ["ZIN"][:120], "t": int(time.time())}
 open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F"] + ".t", os.environ["F"])' 2>/dev/null || true
 }
+meet3d_noteer() {   # 678/314: $1 label, $2 een vaste zin (zelfde vorm als proef3d_noteer, in de uitslag van de wereld)
+  LAB="$1" ZIN="$2" F="$MEET3D_F" python3 -I -c '
+import os, json, time
+try: d = json.load(open(os.environ["F"]))
+except Exception: d = {}
+d[os.environ["LAB"]] = {"fout": os.environ["ZIN"][:120], "klaar": False, "t": int(time.time())}
+open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F"] + ".t", os.environ["F"])' 2>/dev/null || true
+}
 proef3d_ronde() {   # $1 waarom
   mkdir "$REK_MAP/proef3d.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/proef3d.lock" -maxdepth 0 -mmin +30 2>/dev/null)" ] && rm -rf "${REK_MAP:?}/proef3d.lock"; zeg "De 3D-proef loopt al."; return 0; }
   printf '%s\n' "$(date +%s)" >"$REK_MAP/proef3d.t"
@@ -15440,6 +15454,9 @@ except Exception: pass' 2>/dev/null || true
       LAB="$lab" F="$MEET3D_F" python3 -I -c 'import os, json, sys; sys.exit(0 if json.load(open(os.environ["F"])).get(os.environ["LAB"], {}).get("klaar") else 1)' 2>/dev/null && break
       sleep 1
     done
+    # 678/314: kwam er van de wereld NIETS terug (de pagina laadde niet, of meldde niet), dan staat dat in het verslag in plaats van niets
+    LAB="$lab" F="$MEET3D_F" python3 -I -c 'import os, json, sys; sys.exit(0 if os.environ["LAB"] in json.load(open(os.environ["F"])) else 1)' 2>/dev/null \
+      || meet3d_noteer "$lab" "geen uitslag binnen de tijd (de wereld laadde niet, of meldde niet terug)"
     timeout 8 "$ADB" -s "$s" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
     timeout 8 "$ADB" -s "$s" reverse --remove "tcp:$CONSOLE_POORT" >/dev/null 2>&1 || true
     zeg "3D-proef $lab: klaar."
