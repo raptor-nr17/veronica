@@ -105,6 +105,14 @@
   .scherm .boekRij button.heb { background: #fff4bf; box-shadow: 0 3px 0 #b9791a; }
   .scherm .boekRij button.aan { outline: 4px solid #10263a; }
   .scherm .boekRij button small { position: absolute; left: 6px; top: 4px; font-size: 13px; font-weight: 800; color: #3d4f5f; }
+  #samenLijst { max-height: 62vh; overflow-y: auto; text-align: left; }
+  #samenLijst h3 { margin: 10px 0 4px; font-size: 18px; border-bottom: 2px solid #10263a; }
+  #samenLijst .rij { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px 0; font-size: 17px; border-top: 2px dashed #d9d2bb; }
+  #samenLijst .knoop { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 2px solid #10263a; border-radius: 10px; font-weight: 700; background: #fff4bf; }
+  #samenLijst .knoop.mist { background: #fff; border-style: dashed; color: #3d4f5f; }
+  #samenLijst .pijl { font-size: 18px; font-weight: 800; }
+  #kaartGaat .knoop { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 2px solid #10263a; border-radius: 10px; font-weight: 700; margin-right: 6px; }
+  #kaartGaat .knoop.mist { border-style: dashed; }
   .boekBlad { min-height: 118px; margin-top: 10px; padding: 10px; border: 2px dashed #d9d2bb; border-radius: 14px; font-size: 18px; line-height: 1.3; text-align: left; }
   .boekBlad b { display: block; font-size: 20px; } .boekBlad .soort { display: inline-block; margin: 4px 0; padding: 2px 10px; border: 2px solid #10263a; border-radius: 999px; font-size: 15px; font-weight: 800; }
   .boekBlad .soort.echt { background: #10263a; color: #fff; }
@@ -153,6 +161,7 @@
   <h2><span id="kaartNaam"></span><span class="prijs" id="kaartPrijs"></span></h2>
   <div class="regel"><span class="nr">1</span><span id="kaartDoet"></span></div>
   <div class="regel" id="kaartNodigRij"><span class="nr">2</span><span class="recept" id="kaartNodig"></span></div>
+  <div class="regel" id="kaartGaatRij"><span class="nr">→</span><span class="recept" id="kaartGaat"></span></div>
   <div class="regel" id="kaartHiernaRij"><span class="nr">3</span><span class="schim" id="kaartSchim"></span><span id="kaartHierna"></span></div>
   <div class="knoprij"><button id="kaartWijs" type="button" hidden>➡ Wijs de weg</button><button id="kaartFilm" type="button" hidden><span aria-hidden="true">🎬</span><i class="speel" aria-hidden="true"></i><b>Filmpje</b></button><button id="kaartLees" class="tweede" type="button" aria-label="Lees voor">🔊</button><button id="kaartWeg" class="tweede" type="button" aria-label="Sluit">✕</button></div>
 </div>
@@ -173,7 +182,15 @@
     <div class="boekRij" id="boekRij"></div>
     <div class="boekBlad" id="boekBlad"></div>
     <div class="schildRij"><canvas id="boekSchild" width="72" height="84"></canvas><canvas id="boekVlag" width="96" height="64"></canvas><span id="boekStad">Stavoren</span></div>
+    <button id="samenKnop" type="button">🔗 Zo hangt het samen</button>
     <button id="boekWeg" type="button">▶ Speel verder</button>
+  </div>
+</div>
+<div id="samen" class="scherm" hidden>
+  <div class="kaartje">
+    <h2>🔗 Zo hangt het samen</h2>
+    <div id="samenLijst"></div>
+    <button id="samenWeg" type="button">◀ Terug</button>
   </div>
 </div>
 <div id="boot" class="scherm" hidden>
@@ -356,6 +373,8 @@
       if (k.nodig.uit) { if (k.nodig.in.length) n.appendChild(teken('=')); var u = K.ITEMS[k.nodig.uit] || K.PRODUCT[k.nodig.uit]; n.appendChild(ding(u.ik, k.nodig.munten ? '+' + k.nodig.munten : '', null, u.merk));
         if (k.nodig.munten && k.nodig.uit !== 'munten') { n.appendChild(teken('=')); var mm = document.createElement('i'); mm.className = 'munt'; n.appendChild(mm); } }
     }
+    var gg = $('kaartGaat'); gg.textContent = ''; $('kaartGaatRij').hidden = !k.gaat.length;
+    k.gaat.forEach(function (q) { var kn = document.createElement('span'); kn.className = 'knoop' + (q.staat ? '' : ' mist'); kn.textContent = q.ik + ' ➜ ' + (SOORT_IK[K.STATIONS[q.id].model] || '🏠') + ' ' + q.naam + (q.staat ? ' ✓' : ' ✕'); gg.appendChild(kn); });
     $('kaartHiernaRij').hidden = !k.hierna;
     if (k.hierna) { $('kaartSchim').textContent = SOORT_IK[k.hierna.soort] || '🏠'; $('kaartHierna').textContent = k.hierna.naam + '. ' + k.hierna.zin; }
     var mist = k.mist.filter(function (q) { return q.waar; })[0], wb = $('kaartWijs'); wb.hidden = !mist;
@@ -431,6 +450,25 @@
     $('boek').hidden = false;
   }
   $('boekKnop').onclick = toonBoek; $('menuBoek').onclick = function () { $('menu').hidden = true; toonBoek(); };
+  // 678/321: Zo hangt het samen -- elke verbinding "van, met dit, naar", per zone van het gebouw dat het aanneemt; wat er staat heeft een vinkje, wat nog komt een kruisje en een gestreepte rand
+  var BRON_IK = { steiger: '🎣', bos: '🌳', bosje: '🌳', graanveld: '🌾', wei: '🐑' };
+  var ZONE_NAAM = { haven: 'Haven', bos: 'Bos', land: 'Land', dorp: 'Dorp', werf: 'Werf', kade: 'Kade' };
+  function knoopTekst(n) { return (n.soort === 'bron' ? BRON_IK[n.id] || '🌱' : SOORT_IK[K.STATIONS[n.id].model] || '🏠') + ' ' + n.naam + (n.heb ? ' ✓' : ' ✕'); }
+  function toonSamen() {
+    var l = K.schema(s), vak = $('samenLijst'), zones = []; vak.textContent = ''; info.samenRijen = l.length;
+    l.forEach(function (r) { if (zones.indexOf(r.zone) < 0) zones.push(r.zone); });
+    zones.forEach(function (z) {
+      var h = document.createElement('h3'); h.textContent = ZONE_NAAM[z] || z; vak.appendChild(h);
+      l.filter(function (r) { return r.zone === z; }).forEach(function (r) {
+        var rij = document.createElement('div'); rij.className = 'rij';
+        [['knoop', r.van], ['pijl', r.item], ['knoop', r.naar]].forEach(function (q) { var e = document.createElement('span');
+          if (q[0] === 'pijl') { e.className = 'pijl'; e.textContent = '—' + K.ITEMS[q[1]].ik + (K.ITEMS[q[1]].merk || '') + '→'; } else { e.className = 'knoop' + (q[1].heb ? '' : ' mist'); e.textContent = knoopTekst(q[1]); }
+          rij.appendChild(e); });
+        vak.appendChild(rij); });
+    });
+    $('samen').hidden = false;
+  }
+  $('samenKnop').onclick = function () { toonSamen(); tikje(); }; $('samenWeg').onclick = function () { $('samen').hidden = true; tikje(); };
   $('boekWeg').onclick = function () { $('boek').hidden = true; try { window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } };
   // 678/317: AUTO, een knop (eigenaar: "ik wil een auto play knop er in"). Aan: het poppetje speelt zelf en de kas betaalt mee;
   // altijd blijft liggen wat jij wilt bewaren. Sleep je zelf, dan neem je het over (zie beeld()).

@@ -911,6 +911,24 @@
     }
     return uit;
   }
+  // 678/321 (eigenaar: "ik zie een boerderij maar hoe staat dat in verbinding met de rest"): WAAR GAAT HET HEEN. Alles wordt
+  // afgeleid uit de recepten (in/koopt) en de bronnen -- er is geen tweede lijst die stuk kan gaan. De kraam neemt ook brood aan
+  // zodra de uitbreiding "broodjes" er is.
+  function isGebruiker(id, item, s) { var d = STATIONS[id]; return !!d && id !== 'beeld' && ((d.in && d.in[item]) || (d.koopt && d.koopt[item]) || (id === 'kraam' && item === 'brood' && (!s || s.extra.broodjes))) ? true : false; }
+  function gebruikers(item, s) { var uit = []; for (var id in STATIONS) if (isGebruiker(id, item, s)) uit.push(id); return uit; }
+  function bronnenVan(item) { return BRONPLEK.filter(function (bp) { return bp.item === item; }); }
+  // het schema van het boekje: elke verbinding "van A naar B, met dit", en of beide kanten er al staan
+  function schema(s) {
+    var uit = [];
+    Object.keys(ITEMS).forEach(function (it) {
+      if (it === 'ring') return;
+      var van = [], m = maakt(it);
+      if (m) van.push({ id: m, naam: STATIONS[m].naam, soort: 'gebouw', heb: staat(s, m) });
+      else bronnenVan(it).forEach(function (bp) { van.push({ id: bp.id, naam: bp.naam, soort: 'bron', heb: zoneOpen(s, bp.zone) }); });
+      gebruikers(it, s).forEach(function (g) { van.forEach(function (v) { uit.push({ id: v.id + '>' + g + ':' + it, item: it, zone: STATIONS[g].zone, van: v, naar: { id: g, naam: STATIONS[g].naam, soort: 'gebouw', heb: staat(s, g) } }); }); });
+    });
+    return uit;
+  }
   // wie werkt hier: de naam en het beroep van de arbeider van een gebouw, of van de manager van een zone
   // (een gebouw en een zone kunnen hetzelfde heten -- de werf -- dus je zegt erbij of je de manager bedoelt)
   function wie(id, manager) { if (manager) return MGR_WIE[id] ? { naam: MGR_WIE[id], beroep: 'Manager' } : null; return WERKER_WIE[id] ? { naam: WERKER_WIE[id], beroep: WERKER_KORT[id] } : null; }
@@ -948,6 +966,10 @@
       var h = it === 'ring' ? (s.ring === 1 ? RINGPLEK : null) : haal(s, it);
       uit.mist.push({ item: it, ik: ITEMS[it].ik, naam: ITEMS[it].naam, waar: h ? { x: h.x, y: h.y } : null, via: h && (h.wacht || h.breng) ? STATIONS[h.wacht || h.breng].naam : null });
     });
+    // gaat naar: wie dit product aanneemt (een gebouw maakt het, een bronvakje opent het)
+    uit.gaat = [];
+    var itm = d && d.uit && ITEMS[d.uit] ? d.uit : (pd && pd.opent && !d) ? (function () { var bb = BRONNEN.filter(function (q) { return q.zone === pd.opent; })[0]; return bb ? bb.item : null; })() : null;
+    if (itm) gebruikers(itm, s).forEach(function (g) { var v = voorVan(g); uit.gaat.push({ id: g, naam: STATIONS[g].naam, item: itm, ik: ITEMS[itm].ik, x: v.x, y: v.y, staat: staat(s, g) }); });
     // hierna: het eerstvolgende vakje van de hoofdlijn dat er nog niet staat (na dit gebouw)
     var i = -1; LIJN.forEach(function (p, n) { if (p.id === id || p.bouwt === sid) i = n; });
     var na = null; for (var k = Math.max(0, i + 1); k < LIJN.length; k++) if (!s.klaar[LIJN[k].id]) { na = LIJN[k]; break; }
@@ -1039,6 +1061,6 @@
     zetGrond: zetGrond, zetMethode: zetMethode, vaarweg: vaarweg, losWeg: losWeg, grondPlek: grondPlek,
     OOGST_VAN: OOGST_VAN, KRAT_BRON: KRAT_BRON, oogsterPos: oogsterPos, zoneVanzelf: zoneVanzelf, plekVan: plekVan,
     FILM_WACHT_S: FILM_WACHT_S, isMedewerker: isMedewerker, filmWacht: filmWacht, filmVakjes: filmVakjes, filmKan: filmKan, filmBeloon: filmBeloon,
-    BRONPLEK: BRONPLEK, WERKER_WIE: WERKER_WIE, WERKER_KORT: WERKER_KORT, MGR_WIE: MGR_WIE, bronPlek: bronPlek, doelNaam: doelNaam, lijnen: lijnen, wie: wie, wieVan: wieVan, namen: namen };
+    BRONPLEK: BRONPLEK, WERKER_WIE: WERKER_WIE, WERKER_KORT: WERKER_KORT, MGR_WIE: MGR_WIE, bronPlek: bronPlek, doelNaam: doelNaam, lijnen: lijnen, gebruikers: gebruikers, schema: schema, wie: wie, wieVan: wieVan, namen: namen };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else wortel.NulKern = api;
 })(this);
