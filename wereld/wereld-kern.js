@@ -677,6 +677,12 @@
       stap: function (s) { return { nu: aantal(s.kisten), max: 5 }; }, klaar: function (s) { return aantal(s.kisten) >= 5; }, plek: function (w, s) { return volgendeKist(w, s); }, beloning: 60 },
     { id: 'ring', wie: '👵', reden: 'Ring van het Vrouwtje', titel: 'De ring van het Vrouwtje', tekst: 'Lang geleden gooide het rijke Vrouwtje van Stavoren haar ring in zee. Er groeide een zandbank voor de haven: het Vrouwezand. Daar ligt een kist. Vaar erheen.',
       klaar: function (s) { return !!s.kisten.ring; }, plek: function (w) { return kist(w, 'ring'); }, beloning: 150 },
+    // 678/308 (eigenaar, 10 dec: "maak de game af"): HET EINDE. Het verhaal van de ring (de sage van 678/198: het beeld, de ringvis,
+    // de ring terug) is nu een stap van de hoofdlijn, zodat de doelregel je naar het slot brengt. Is de ring terug, dan komt de
+    // eindkaart; daarna speel je gewoon verder (alle schatten is een extra).
+    { id: 'terug', wie: '👵', reden: 'Breng de ring terug', titel: 'Het verhaal van de ring', tekst: 'Het Vrouwtje gooide haar ring in zee, en hij kwam terug in een vis. Kijk bij haar beeld, vang de ringvis en breng de ring terug.',
+      stap: function (s) { return { nu: Math.min(s.sage.stap, SAGE.length), max: SAGE.length }; }, klaar: function (s) { return sageKlaar(s); },
+      plek: function (w, s) { var g = sage(w, s); return g && g.id === 'vis' ? steigers(w)[0] : poi(w, 'beeld'); }, beloning: 0 },
     { id: 'alles', wie: '👵', reden: 'Nog meer schatten', titel: 'Alle schatten van Stavoren', tekst: 'Je hebt de ring gevonden. Er liggen nog meer kisten rond het meer en op de eilanden. Vind ze allemaal.',
       stap: function (s, w) { return { nu: aantal(s.kisten), max: w.kisten.length }; }, klaar: function (s, w) { return aantal(s.kisten) >= w.kisten.length; }, plek: function (w, s) { return volgendeKist(w, s); }, beloning: 300 },
   ];
@@ -709,6 +715,7 @@
       kisten: {}, bressen: {}, bouw: [], bekers: [], spellen: { sudoku: 0, doolhof: 0, stok: 0 }, tekeningen: 0, opdracht: 0, bezocht: {}, tellers: { gevangen: 0, verkocht: 0, instappen: 0, hersteld: 0, verdiend: 0, worpen: 0, net: 0, keten: 0, huur: 0 },   // 678/306: huur ging verloren bij het laden
       voorraad: w.plekken.map(function () { return PLEK_MAX; }), herstelKlok: w.plekken.map(function () { return 0; }),
       stormen: 0, volgendeStorm: null, stormTot: null, gezien: new Uint8Array(B * H), meldingen: [],
+      einde: null,   // 678/308: de speeltijd waarop je de ring terugbracht (null = nog niet)
     };
     ontdek(w, s, s.speler.x, s.speler.y, 7);
     bezetZet(w, s);   // 678/278: een nieuwe stand heeft nog niets gebouwd
@@ -1350,6 +1357,8 @@
     var st = SAGE[s.sage.stap]; s.munten += st.beloning; s.tellers.verdiend += st.beloning; s.sage.stap++; s.sage.vanaf = s.tellers.gevangen;
     meld(s, 'Gelukt: ' + st.titel + ' (+' + st.beloning + ')', 'opdracht');
     if (sageKlaar(s)) meld(s, 'De ring is terug. Alles brengt meer op.', 'opdracht'); else meld(s, 'Nieuw: ' + SAGE[s.sage.stap].titel, 'nieuw');
+    if (sageKlaar(s) && s.einde === null) { s.einde = s.tijd; meld(s, 'De ring is terug', 'einde'); }   // 678/308: het einde van het verhaal
+    controleer(w, s);
   }
   function sageVangst(w, s) {   // na elke vis die je ZELF vangt
     if (!sageActief(s) || SAGE[s.sage.stap].id !== 'vis') return false;
@@ -1704,6 +1713,41 @@
   // wat je nu het best bouwt: wat de opdracht vraagt, anders een huis
   function bouwWens(w, s) { var o = opdracht(s); return o && o.bouw ? o.bouw : 'huis'; }
   function huurVolgendHuis(s) { var n = bouwAantal(s, 'huis'); return Math.round(BOUW.huis.basis * Math.pow(BOUW.huis.groei, n)) / (900 * Math.pow(HUUR_TRAGER, n)); }
+  // ---- 678/308: wat een gebouw OPLEVERT, als een kort getal in de bouwwolk (uit het onderzoek van 678/306: Islanders laat de opbrengst
+  // zien voor je bouwt). Hoogstens twee woorden, zodat het label met naam en prijs onder de vier blijft.
+  function bouwLevert(w, s, soort) {
+    if (soort === 'huis') return '+' + Math.max(1, Math.round(huurVolgendHuis(s) * 60)) + '/m';
+    if (soort === 'kantoor') return 'vanzelf';
+    if (soort === 'pakhuis') return 'krat +25%';
+    if (soort === 'winkel') return 'alles +5%';
+    return '';
+  }
+  // ---- 678/308: HET PROBLEEM IN DE WERELD. Een bouwstap noemt een probleem; dat zie je nu ook op de plek zelf, als een bolletje met
+  // een plaatje (geen tekst): je vissers slapen op de kade, de huur blijft in het huis liggen, het krat loopt over. Alleen zolang die
+  // opdracht loopt en het probleem echt bestaat. null = niets te zien.
+  function probleem(w, s) {
+    var o = opdracht(s); if (!o) return null;
+    var st = steigers(w), k0 = st[0];
+    if (o.id === 'huis' && bouwAantal(s, 'huis') < 1 && s.wal.vissers >= 1) { var q = st[1 % st.length]; return { id: 'huis', ik: '💤', x: q.x + 0.5, y: q.y + 0.3 }; }
+    if (o.id === 'kantoor') { for (var i = 0; i < s.bouw.length; i++) { var b = s.bouw[i]; if (b.soort === 'huis' && b.pot >= 1 && !heeftManager(s, b.z)) return { id: 'kantoor', ik: '💰', x: b.x + 1, y: b.y + 0.2 }; } return null; }
+    if (o.id === 'pakhuis' && k0) return { id: 'pakhuis', ik: '📦', x: k0.x + 1.5, y: k0.y + 0.9 };
+    if (o.id === 'drager' && k0 && s.kas >= 1) return { id: 'drager', ik: '🐟', x: k0.x + 1.5, y: k0.y + 0.9 };
+    if (o.id === 'verkoper' && s.markt >= 1) { var vk = werkplekPos(w, 'verkoper'); return { id: 'verkoper', ik: '🐟', x: vk.x + 1.3, y: vk.y + 0.3 }; }
+    return null;
+  }
+  // ---- 678/308: DE EINDKAART. Wat je hebt opgebouwd, als plaatjes met een getal (geen zinnen). Alleen rekenen.
+  function eindStand(w, s) {
+    var min = Math.max(1, Math.round((s.einde !== null ? s.einde : s.tijd) / 60));
+    return [
+      { ik: '🐟', n: s.tellers.gevangen + Math.floor(s.vangst ? s.vangst.wal + s.vangst.eigen + s.vangst.boten.reduce(function (a, b) { return a + (b || 0); }, 0) : 0) },
+      { ik: '🪙', n: Math.floor(s.tellers.verdiend) },
+      { ik: '⛵', n: s.boten.length },
+      { ik: '🏠', n: s.bouw.length },
+      { ik: '🧰', n: aantal(s.kisten), van: w.kisten.length },
+      { ik: '🏆', n: s.bekers.length, van: BEKERS.length },
+      { ik: '⏱', n: min, eenheid: 'min' },
+    ];
+  }
   function kaart(w, s, id) {
     var d = doel(w, s, id); if (!d) return null;
     var sl = d.soort === 'bouw' ? (s.bouw[d.bouw] || {}).soort : d.soort === 'bouwplek' ? bouwWens(w, s) : null;
@@ -1872,8 +1916,8 @@
         var bd = BOUW[so], a = plekAnker(so, d.X, d.Y), r = bouwReden(w, s, so, a.x, a.y), pr = bouwPrijs(w, s, so, d.zone);
         if (r === 'nog op slot') uit.push({ k: 'klaar', ik: '🔒', label: bd.naam + ' · zone ' + bd.vanaf + ' af', uit: true });
         else if (r) uit.push({ k: 'klaar', ik: bd.ik, label: bd.naam + ' · ' + r, uit: true });
-        else if (s.tekeningen > 0) uit.push({ k: 'bouw-' + so, ik: '📜', label: bd.naam + ' · tekening', uit: false });   // 678/304
-        else uit.push({ k: 'bouw-' + so, ik: bd.ik, label: bd.naam + ' · ' + pr, uit: s.munten < pr });
+        else if (s.tekeningen > 0) uit.push({ k: 'bouw-' + so, ik: '📜', label: bd.naam + ' · tekening · ' + bouwLevert(w, s, so), uit: false });   // 678/304
+        else uit.push({ k: 'bouw-' + so, ik: bd.ik, label: bd.naam + ' · ' + pr + ' · ' + bouwLevert(w, s, so), uit: s.munten < pr });   // 678/308: met wat het oplevert
       });
     } else if (d.soort === 'zone') {
       uit.push({ k: 'klaar', ik: '🔒', label: 'Eerst zone ' + d.zone + ' af', uit: true });
@@ -2291,7 +2335,7 @@
       munten: s.munten, ruim: s.ruim, niveau: s.niveau, wal: s.wal, boten: s.boten, kas: s.kas, werk: s.werk, markt: s.markt, rest: s.rest, werkKlok: s.werkKlok, leider: { uit: s.leider.uit, n: s.leider.n }, reclame: s.reclame, kisten: s.kisten, spellen: s.spellen, tekeningen: s.tekeningen, bressen: s.bressen, bouw: s.bouw.map(function (b) { return { soort: b.soort, x: b.x, y: b.y, pot: b.pot }; }), bekers: s.bekers,
       gerookt: s.gerookt, dubbelTot: s.dubbelTot, sage: s.sage, handel: s.handel, dag: s.dag, feestGehaald: s.feestGehaald, seizoen: s.seizoen, kraam: s.kraam, sluis: s.sluis, helden: s.helden, ketens: s.ketens, bedrijven: s.bedrijven, havens: s.havens, auto: { aan: s.auto.aan, n: s.auto.n, tot: s.auto.tot || 0 }, stad: s.stad, zelf: s.zelf.n, tuig: s.tuig, boek: s.boek, vangst: s.vangst,
       opdracht: s.opdracht, opdrachtId: OPDRACHTEN[s.opdracht] ? OPDRACHTEN[s.opdracht].id : 'klaar', bezocht: s.bezocht, tellers: s.tellers, voorraad: s.voorraad, stormen: s.stormen,
-      volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien) };
+      volgendeStorm: s.volgendeStorm, stormTot: s.stormTot, gezien: hexVan(s.gezien), einde: s.einde };
   }
   function getal(v, min, max, std) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : std; }
   // Alles wat binnenkomt wordt nagekeken; wat niet klopt valt terug op de beginstand.
@@ -2378,6 +2422,8 @@
     if (o.vangst && typeof o.vangst === 'object') { s.vangst.wal = getal(o.vangst.wal, 0, 1e15, 0); s.vangst.eigen = getal(o.vangst.eigen, 0, 1e15, 0); if (Array.isArray(o.vangst.boten)) s.vangst.boten = o.vangst.boten.slice(0, s.boten.length).map(function (x) { return getal(x, 0, 1e15, 0); }); }   // 678/250
     if (o.sage && typeof o.sage === 'object') { s.sage.stap = Math.floor(getal(o.sage.stap, 0, SAGE.length, 0)); s.sage.vanaf = Math.floor(getal(o.sage.vanaf, 0, 1e12, 0)); }
     if (o.kisten && typeof o.kisten === 'object') w.kisten.forEach(function (k) { var v = o.kisten[k.id]; if (typeof v === 'number' && v >= 1) s.kisten[k.id] = Math.min(3, Math.floor(v)); });
+    // 678/308: het einde. Een oude stand die de ring al terugbracht (toen bestond de eindkaart nog niet) krijgt het einde stil mee.
+    s.einde = typeof o.einde === 'number' && isFinite(o.einde) ? getal(o.einde, 0, 1e12, 0) : sageKlaar(s) && s.kisten.ring ? s.tijd : null;
     if (o.bressen && typeof o.bressen === 'object') w.bressen.forEach(function (b) { var v = o.bressen[b.id]; if (typeof v === 'number') s.bressen[b.id] = v; });
     if (o.bezocht && typeof o.bezocht === 'object') w.pois.forEach(function (q) { if (o.bezocht[q.id] === true) s.bezocht[q.id] = true; });
     if (o.tellers && typeof o.tellers === 'object') Object.keys(s.tellers).forEach(function (k) { s.tellers[k] = Math.floor(getal(o.tellers[k], 0, 1e12, 0)); });
@@ -2386,6 +2432,7 @@
     var oid = typeof o.opdrachtId === 'string' ? o.opdrachtId : null, onr = Math.floor(getal(o.opdracht, 0, OPDRACHTEN_OUD.length, 0));
     if (oid !== 'klaar' && indexVan(oid) < 0) oid = onr >= OPDRACHTEN_OUD.length ? 'klaar' : OPDRACHTEN_OUD[onr];
     s.opdracht = oid === 'klaar' ? OPDRACHTEN.length : indexVan(oid);
+    if (oid === 'alles' && s.kisten.ring && !sageKlaar(s)) s.opdracht = indexVan('terug');   // 678/308: het verhaal van de ring kwam ervoor; wie daar nog niet klaar mee was, krijgt het in de doelregel
     if (Array.isArray(o.voorraad)) s.voorraad = s.voorraad.map(function (v, i) { return getal(o.voorraad[i], 0, PLEK_MAX, v); });
     s.stormen = Math.floor(getal(o.stormen, 0, 1e6, 0));
     s.volgendeStorm = typeof o.volgendeStorm === 'number' && isFinite(o.volgendeStorm) ? o.volgendeStorm : null;
@@ -2423,6 +2470,7 @@
     WERK: WERK, werkplekken: werkplekken, werkplek: werkplek, werkplekPos: werkplekPos, plaats: plaats, verbeter: verbeter, ketenPerS: ketenPerS, knelpunten: knelpunten, BEKERS: BEKERS, bekers: bekers, bekersNa: bekersNa,
     RECLAME: RECLAME, EXTRA_WERK: EXTRA_WERK, BEDRIJVEN: BEDRIJVEN, BEHOEFTEN: BEHOEFTEN, behoefteStand: behoefteStand, bedrijfPerS: bedrijfPerS, bedrijfStand: bedrijfStand, bedrijfOpen: bedrijfOpen, loopPad: loopPad, BEDRIJF_VIS: BEDRIJF_VIS, AUTO: AUTO, HAVENS: HAVENS, HAVEN: HAVEN, havenStand: havenStand, havenPrijs: havenPrijs, schipPrijs: schipPrijs, meesterPrijs: meesterPrijs, sterPrijs: sterPrijs, sterFactor: sterFactor, havensPerS: havensPerS, havenPerS: havenPerS, koopHaven: koopHaven, koopSchip: koopSchip, koopMeester: koopMeester, koopSter: koopSter, volgendeHaven: volgendeHaven, autoKeuze: autoKeuze, autoZet: autoZet, autoFilm: autoFilm, autoRest: autoRest, autoTik: autoTik, leiderKeuze: leiderKeuze, reclameBeloning: reclameBeloning, reclameKan: reclameKan, reclameBeloon: reclameBeloon,
     KAART: KAART, KAART_IK: KAART_IK, kaart: kaart, bouwPlekVoor: bouwPlekVoor, bouwWens: bouwWens, OPDRACHTEN_OUD: OPDRACHTEN_OUD,   // 678/306
+    bouwLevert: bouwLevert, probleem: probleem, eindStand: eindStand,   // 678/308
     BOUW: BOUW, BOUW_VOLGORDE: BOUW_VOLGORDE, ZONE_KLAAR: ZONE_KLAAR, POT_S: POT_S, zones: zones, zoneVan: zoneVan, zonesOpen: zonesOpen, zonesAf: zonesAf, zoneStand: zoneStand, heeftManager: heeftManager, bouwPrijs: bouwPrijs, bouwReden: bouwReden, bouwHier: bouwHier, plekAnker: plekAnker, bouwDoelBij: bouwDoelBij, huurVan: huurVan, huurPerS: huurPerS, haalHuur: haalHuur, pakhuisFactor: pakhuisFactor, winkelFactor: winkelFactor, volgendeSoort: volgendeSoort,   // 678/278
     doelen: doelen, maakBeeld: maakBeeld, doel: doel, doelBij: doelBij, opties: opties, kies: kies,
     DUBBEL_S: DUBBEL_S, SAGE: SAGE, RING_BONUS: RING_BONUS, wegVerdubbel: wegVerdubbel, dubbelKan: dubbelKan, dubbelOver: dubbelOver, dubbelStart: dubbelStart,
