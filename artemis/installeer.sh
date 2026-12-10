@@ -982,6 +982,39 @@ def proef3d_bewaar(d):   # alleen de vaste velden; per label (de rol), nooit een
     except Exception: alle = {}
     alle[d['tel']] = x
     open(f + '.t', 'w').write(json.dumps(alle)); os.replace(f + '.t', f)
+# 678/313: DE WERELD ZELF METEN op de rektelefoons (wereld/index.html?meet=1). Alleen deze vaste bestanden, op hun pad op de site, opgehaald
+# van de eigen site en een dag bewaard; nooit een ander pad.
+MEET3D = {p: ('text/html; charset=utf-8' if p.endswith('.html') else 'application/json' if p.endswith('.json') else 'text/javascript; charset=utf-8') for p in (
+    'wereld/index.html', 'wereld/wereld-kern.js', 'wereld/spelletjes.js', 'wereld/render3d.js', 'wereld/render2d.js', 'wereld/standen3d.js',
+    'wereld/modellen3d.js', 'wereld/vendor/three.min.js', 'drie/drie-kern.js', 'drie/tekening.js', 'drie/levels.json', 'spel/geluid.js')}
+def meet3d_bestand(pad):
+    if pad not in MEET3D: return None
+    m = os.path.join(REK, 'meet3d'); f = os.path.join(m, pad.replace('/', '_'))
+    try:
+        if time.time() - os.path.getmtime(f) < 86400: return open(f, 'rb').read()
+    except Exception: pass
+    v = veronica_adres()
+    if not v: return None
+    try:
+        b = urllib.request.urlopen(urllib.request.Request(v + pad, headers={'User-Agent': 'artemis'}), timeout=30).read(4000000)
+        os.makedirs(m, exist_ok=True); open(f + '.t', 'wb').write(b); os.replace(f + '.t', f); return b
+    except Exception:
+        try: return open(f, 'rb').read()
+        except Exception: return None
+def meet3d_bewaar(d):   # alleen de vaste velden; per label (de rol), nooit een serienummer
+    if not isinstance(d, dict) or not re.fullmatch(r'[a-z0-9-]{1,20}', str(d.get('tel', ''))): raise ValueError('label')
+    g = lambda x, lo, hi: x if isinstance(x, (int, float)) and not isinstance(x, bool) and lo <= x <= hi else None
+    tk = lambda x, n: re.sub(r'[^A-Za-z0-9 .,()_/+-]', '', str(x))[:n] if x is not None else None
+    sd = lambda x: x if x in ('laag', 'midden', 'hoog', '2d') else None
+    st = [{'stand': sd(a.get('stand')), 'fps': g(a.get('fps'), 0, 500), 'p50': g(a.get('p50'), 0, 10000), 'p90': g(a.get('p90'), 0, 10000),
+           'beelden': g(a.get('beelden'), 0, 100000)} for a in (d.get('stappen') or [])[:3] if isinstance(a, dict)]
+    x = {'chip': tk(d.get('chip'), 80), 'start': sd(d.get('start')), 'kanAan': sd(d.get('kanAan')), 'stappen': st, 'dpr': g(d.get('dpr'), 0, 6),
+         'geheugen': g(d.get('geheugen'), 0, 64), 'kernen': g(d.get('kernen'), 0, 64), 'fout': tk(d.get('fout'), 120), 'klaar': d.get('klaar') is True, 't': int(time.time())}
+    f = os.path.join(REK, 'meet3d-uitslag.json')
+    try: alle = json.load(open(f))
+    except Exception: alle = {}
+    alle[d['tel']] = x
+    open(f + '.t', 'w').write(json.dumps(alle)); os.replace(f + '.t', f)
 def veronica_adres():
     # het adres van Veronica = de bron waar ARTEMIS vandaan komt (ARTEMIS_BRON bij de installatie); alleen https
     try:
@@ -2540,6 +2573,14 @@ class H(BaseHTTPRequestHandler):
                 self._schrijf(200, 'Ik weet het adres van Veronica niet (de installatie gaf geen bron). Open Veronica zelf; dit lukt na de volgende installatie met de ene regel.'); return
             self.send_response(302); self.send_header('Location', v + '#artemis-brein=' + brein_sleutel())
             self.send_header('Cache-Control', 'no-store'); self.send_header('Referrer-Policy', 'no-referrer'); self.send_header('Content-Length', '0'); self.end_headers()
+        elif p.path.startswith('/meet3d/'):
+            # 678/313: de wereld zelf meten op de rektelefoons (via adb reverse). Alleen de vaste bestanden van MEET3D.
+            pad = p.path[len('/meet3d/'):]
+            if pad not in MEET3D: self._schrijf(404, 'niet hier'); return
+            b = meet3d_bestand(pad)
+            if b is None: self._schrijf(503, 'De wereld is nog niet op de site te vinden.'); return
+            self.send_response(200); self.send_header('Content-Type', MEET3D[pad]); self.send_header('Content-Length', str(len(b)))
+            self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(b)
         elif p.path.startswith('/proef3d/'):
             # 678/273: de 3D-proef voor de rektelefoons (die komen hier via adb reverse op 127.0.0.1). Alleen drie vaste bestanden,
             # opgehaald van de eigen site (de bron van ARTEMIS) en hier bewaard; nooit een ander pad.
@@ -2695,6 +2736,13 @@ class H(BaseHTTPRequestHandler):
             self._schrijf(404, 'niet gevonden')
     def do_POST(self):
         p = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(p.query)
+        if p.path == '/meet3d-uitslag':
+            # 678/313: de uitslag van de wereldmeting (alleen JSON, zoals de proef)
+            ln = int(self.headers.get('Content-Length', 0) or 0)
+            if 'application/json' not in (self.headers.get('Content-Type') or '') or ln > 8000: self._schrijf(400, 'nee'); return
+            try: meet3d_bewaar(json.loads(self.rfile.read(ln).decode('utf-8', 'replace')))
+            except Exception: self._schrijf(400, 'nee'); return
+            self._schrijf(200, 'ok'); return
         if p.path == '/proef3d-uitslag':
             # 678/273: de uitslag van de 3D-proef (alleen JSON: een andere site kan dat niet zonder voorvraag, en die beantwoorden we niet)
             ln = int(self.headers.get('Content-Length', 0) or 0)
@@ -11165,6 +11213,7 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   lt_moet kort 3600 && kort_besluit && return 0   # 678/272: eens per dag de aanpak van de leerbot op 2 minuten voor morgen   # 678/271: wisselt de papieren bot naar een instelling die bewezen beter is   # 678/270: nakijken (elke tien minuten) en hoogstens elke vier uur een voorspelling
   lt_moet keur 900 && keur_tik && return 0   # 678/144: een vraag over een verhaal van de audioreisgids, als er een wacht
   lt_moet bieb 1800 && bieb_tik && return 0   # 678/147: een onderwerp voor de bibliotheek, als er een wacht
+  lt_moet biebkeur 900 && bieb_keur_tik && return 0   # 678/312: de lokale AI keurt een voorstel van de bibliotheek (niets wacht op de eigenaar)
   lt_moet stand 1800 && { lt_oordeel; return 0; }
   lt_moet klus 3600 && lt_kluskeus
   return 0
@@ -11843,6 +11892,76 @@ print(n, len(weg))' "$@" 2>/dev/null)" || uit=""
   elif [ "$w" -eq 0 ]; then
     echo "Bibliotheek: niets veranderd (geen open voorstel met dat nummer)."
   fi
+}
+# 678/312 (10 december): NIETS WACHT OP DE EIGENAAR. "Er moet niks op mij wachten, je hebt lokale telefoons met A.I. tot je beschikking.
+# Maak keuzes zelf, met de lokale A.I. als keurmeester (mijn regels: geen reclame, geen bouwdetails, alleen wat een toerist wil weten)."
+# Een open voorstel gaat langs het BREIN (de schrijver is de verdeler of de controle: wie schrijft keurt niet) en langs een vaste regel
+# met dezelfde drie regels; alleen als ze ALLEBEI ja zeggen gaat de zin de kennisbank in. Nee van een van de twee = afgewezen. Geen
+# antwoord van het brein en de regel zegt ja = het voorstel blijft open en komt een volgende ronde terug. Dezelfde ene stap als een mens
+# (bieb_oordeel), dus een mens kan een zin nog altijd intrekken (678/310). Het verslag noemt alleen aantallen.
+bieb_regel() {   # stdin: de zin -> ja of nee volgens de drie regels van de eigenaar (wat de code kan zien)
+  python3 -I -c '
+import re, sys
+z = " " + re.sub(r"\s+", " ", sys.stdin.read().lower()) + " "
+RECLAME = ["korting", "aanbieding", "reserveer", "reserveren", "boek nu", "bestel", "webshop", "website", "www.", "http", "€", " euro", " prijs ", " prijzen", "tarief", "openingstijden", "e-mail", "telefoonnummer", "adverteer", "sponsor"]
+BOUW = ["stijl", "dorpel", "kozijn", "baksteen", "bakstenen", "metselwerk", "dakpan", "dakkapel", "schuiframen", " ramen ", "vensters", "pilaster", "lijstgevel", "topgevel", "halsgevel", "trapgevel", "klokgevel", "zadeldak", "schilddak", "mansardedak", "travee", "kroonlijst", "balustrade", "lisene", "neoclassic", "eclectisch", "jugendstil", "art deco", "dakruiter", "plint"]
+w = len(z.split())
+print("nee" if any(x in z for x in RECLAME + BOUW) or w < 6 or w > 45 else "ja")' 2>/dev/null || echo nee
+}
+bieb_keur_tik() {   # EEN open voorstel per keer; 1 = niets te doen
+  local rij id zin ond regel uit k z
+  rij="$(BIEB_F="$BIEB_F" python3 -I -c '
+import os, json
+try: st = json.load(open(os.environ["BIEB_F"]))
+except Exception: st = {}
+l = sorted(((int(v.get("t") or 0), int(v.get("keurpogingen") or 0), k) for k, v in st.items() if isinstance(v, dict) and v.get("uitkomst") == "voorstel" and v.get("bevestigd") is None), key=lambda x: (x[1], x[0]))
+if l:
+    k = l[0][2]; v = st[k]
+    print(json.dumps({"id": k, "zin": str(v.get("zin") or "")[:300], "onderwerp": str(v.get("onderwerp") or "")[:120]}))' 2>/dev/null)"
+  [ -n "$rij" ] || return 1
+  id="$(printf '%s' "$rij" | python3 -I -c 'import sys,json; print(json.load(sys.stdin)["id"])' 2>/dev/null)"
+  case "$id" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;; *) return 1 ;; esac
+  zin="$(printf '%s' "$rij" | python3 -I -c 'import sys,json; print(json.load(sys.stdin)["zin"])' 2>/dev/null)"
+  ond="$(printf '%s' "$rij" | python3 -I -c 'import sys,json; print(json.load(sys.stdin)["onderwerp"])' 2>/dev/null)"
+  regel="$(printf '%s' "$zin" | bieb_regel)"
+  uit="$(lt_vraag bieb "Je bent de keurmeester van de bibliotheek van een audioreisgids voor toeristen. De regels van de eigenaar:
+1. geen reclame (geen prijzen, aanbiedingen, websites, reserveren);
+2. geen bouwdetails (bouwstijl, dorpels, ramen, materialen);
+3. alleen wat een toerist wil weten.
+Onderwerp: $ond
+Zin: $zin
+Voldoet de zin aan alle drie de regels? ja of nee." "ja nee" "$regel")"
+  k="$(printf '%s' "$uit" | cut -f1)"; z="$(printf '%s' "$uit" | cut -f2)"
+  BIEB_F="$BIEB_F" ID="$id" K="$k" R="$regel" python3 -I -c '
+import os, json, time
+E = os.environ; F = E["BIEB_F"]
+try: st = json.load(open(F))
+except Exception: st = {}
+v = st.get(E["ID"])
+if isinstance(v, dict):
+    v["keurpogingen"] = int(v.get("keurpogingen") or 0) + 1
+    v["keur"] = {"brein": E["K"][:20], "regel": E["R"][:4], "t": int(time.time())}
+    json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)' 2>/dev/null
+  if [ "$k" = ja ] && [ "$regel" = ja ]; then
+    bieb_oordeel ja "$id" >/dev/null; bieb_door "$id"
+    logregel "Bibliotheek: de keurmeester (lokale AI en vaste regel) keurde een zin goed."
+  elif [ "$k" = nee ] || [ "$regel" = nee ]; then
+    bieb_oordeel nee "$id" >/dev/null; bieb_door "$id"
+    logregel "Bibliotheek: de keurmeester wees een zin af (lokale AI: ${k:-?}, vaste regel: $regel)."
+  else
+    logregel "Bibliotheek: de keurmeester kreeg geen antwoord van het brein; de zin komt een volgende ronde terug."
+  fi
+  return 0
+}
+bieb_door() {   # $1 id: dit oordeel kwam van de keurmeester, niet van een mens
+  BIEB_F="$BIEB_F" ID="$1" python3 -I -c '
+import os, json
+F = os.environ["BIEB_F"]
+try: st = json.load(open(F))
+except Exception: st = {}
+v = st.get(os.environ["ID"])
+if isinstance(v, dict) and v.get("bevestigd") is not None:
+    v["door"] = "keurmeester"; json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)' 2>/dev/null
 }
 beheer_stand() {
   F="$BEHEER_F" python3 -I - <<'PY' 2>/dev/null || printf 'nog niet gedraaid\n'
@@ -14784,10 +14903,10 @@ for r, rn in (('brein', 'brein'), ('controle', 'controle'), ('verdeler', 'verdel
         uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
 VRAAG_SINDS = {'stand': 1796688994, 'por': 1796781688}   # 678/275: wanneer de vraag van die taak het laatst veranderde (678/266, 678/285)
-NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)', 'lab': 'het leerlab: wisselt de trading bot van instelling', 'labgrid': 'het gridlab: wisselt de gridbot van lijnen of afstand', 'wissel': 'de wisselbot: ja of nee tegen een kans', 'labwissel': 'het wissellab: wisselt de wisselbot van drempel of stop'}
+NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)', 'lab': 'het leerlab: wisselt de trading bot van instelling', 'labgrid': 'het gridlab: wisselt de gridbot van lijnen of afstand', 'wissel': 'de wisselbot: ja of nee tegen een kans', 'labwissel': 'het wissellab: wisselt de wisselbot van drempel of stop', 'bieb': 'de bibliotheek keuren (reclame, bouwdetails, toerist)'}
 try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
-    for tk in ('por', 'klus', 'stand', 'trader', 'range', 'keur', 'lab', 'labgrid', 'wissel', 'labwissel'):   # 678/288: lab en labgrid erbij; 678/289 de wisselbot; 678/299 het wissellab
+    for tk in ('por', 'klus', 'stand', 'trader', 'range', 'keur', 'lab', 'labgrid', 'wissel', 'labwissel', 'bieb'):   # 678/288: lab en labgrid erbij; 678/289 de wisselbot; 678/299 het wissellab
         v = lt.get(tk)
         if not v:
             _rw = ''
@@ -14812,7 +14931,7 @@ try:   # 678/147: de bibliotheek: alleen aantallen, nooit een onderwerp, zin of 
     _bv = json.load(open(os.path.join(REK, 'bieb-voorstellen.json'))) if os.path.exists(os.path.join(REK, 'bieb-voorstellen.json')) else {}
     if _bv:
         _uk = [v.get('uitkomst') for v in _bv.values()]
-        uit.append('- bibliotheek vullen: %d onderwerpen gezocht, %d voorstellen (%d wachten op een mens, %d goedgekeurd), %d afgekeurd door de code, %d niets gevonden, %d zonder zin van het model' % (len(_bv), _uk.count('voorstel'), sum(1 for v in _bv.values() if v.get('uitkomst') == 'voorstel' and v.get('bevestigd') is None), sum(1 for v in _bv.values() if v.get('bevestigd') is True), sum(1 for u in _uk if str(u).startswith('afgekeurd')), _uk.count('niets gevonden'), _uk.count('geen zin van het model') + _uk.count('geen zin van de bibliothecaris')))
+        uit.append('- bibliotheek vullen: %d onderwerpen gezocht, %d voorstellen (%d wachten op de keurmeester, %d goedgekeurd, waarvan %d door de keurmeester, %d afgewezen door de keurmeester), %d afgekeurd door de code, %d niets gevonden, %d zonder zin van het model' % (len(_bv), _uk.count('voorstel'), sum(1 for v in _bv.values() if v.get('uitkomst') == 'voorstel' and v.get('bevestigd') is None), sum(1 for v in _bv.values() if v.get('bevestigd') is True), sum(1 for v in _bv.values() if v.get('bevestigd') is True and v.get('door') == 'keurmeester'), sum(1 for v in _bv.values() if v.get('bevestigd') is False and v.get('door') == 'keurmeester'), sum(1 for u in _uk if str(u).startswith('afgekeurd')), _uk.count('niets gevonden'), _uk.count('geen zin van het model') + _uk.count('geen zin van de bibliothecaris')))
         _fr = [str(v.get('fout') or '') for v in _bv.values() if v.get('uitkomst') == 'geen zin van het model' and v.get('fout') in ('time-out', 'te kort', 'te lang', 'geen verbinding of fout van het model')]
         if _fr: uit.append('- bibliotheek, waarom geen zin (678/182): ' + ', '.join('%d %s' % (_fr.count(x), x) for x in sorted(set(_fr))))
     try:   # 678/161: of het zoeken zelf lukt (een vaste zin)
@@ -14963,6 +15082,16 @@ try:   # 678/273: de 3D-proef (stap 1 van Vrouwezand naar echt 3D); per rol, all
         st = ', '.join('scherpte %s: %s beelden/s, traagste 10%% %s ms' % (a.get('dpr'), a.get('fps'), a.get('p90')) for a in (x.get('stappen') or [])[:3] if isinstance(a, dict))
         rij.append('- %s: WebGL2 %s, chip %s; %s' % (lab, 'ja' if x.get('webgl2') else 'nee', schoon(str(x.get('chip') or '?'))[:60], st or 'geen meting'))
     if rij: uit += ['', '## 3D-proef (Vrouwezand)'] + rij[:8]
+    try:   # 678/313: de wereld zelf, per rol: welke stand het toestel aankan
+        m3 = json.load(open(os.path.join(REK, 'meet3d-uitslag.json'))); r3 = []
+        for lab in sorted(m3):
+            x = m3[lab]
+            if not re.fullmatch(r'[a-z0-9-]{1,20}', lab) or not isinstance(x, dict): continue
+            if x.get('fout'): r3.append('- %s: %s' % (lab, schoon(str(x['fout']))[:80])); continue
+            st = ', '.join('%s %s beelden/s (traagste 10%% %s ms)' % (a.get('stand'), a.get('fps'), a.get('p90')) for a in (x.get('stappen') or [])[:3] if isinstance(a, dict))
+            r3.append('- %s: chip %s, begint op %s, kan aan: %s; %s' % (lab, schoon(str(x.get('chip') or '?'))[:60], x.get('start') or '?', x.get('kanAan') or 'laag (hapert)', st or 'geen meting'))
+        if r3: uit += ['', '## 3D in de wereld zelf (Vrouwezand)'] + r3[:8]
+    except Exception: pass
     else: raise ValueError
 except Exception:   # 678/274: nog geen uitslag: wanneer geprobeerd, met hoeveel rektelefoons
     try:
@@ -15272,6 +15401,7 @@ trader_voorspel_mag() {   # ja = het brein mag vooruitkijken: minstens 30 nageke
 # de uitslag terug (POST /proef3d-uitslag). Een telefoon die op slot staat wordt NIET ontgrendeld: die meldt "op slot". Daarna gaat de telefoon
 # terug naar het beginscherm, zodat de browser niet blijft tekenen. Vanzelf EEN keer (beheerronde), en met de knop zo vaak als je wilt.
 PROEF3D_F="$REK_MAP/proef3d-uitslag.json"
+MEET3D_F="$REK_MAP/meet3d-uitslag.json"   # 678/313: de wereld zelf
 proef3d_noteer() {   # $1 label, $2 een vaste zin
   LAB="$1" ZIN="$2" F="$PROEF3D_F" python3 -I -c '
 import os, json, time
@@ -15303,6 +15433,13 @@ except Exception: pass' 2>/dev/null || true
     done
     LAB="$lab" F="$PROEF3D_F" python3 -I -c 'import os, json, sys; sys.exit(0 if os.environ["LAB"] in json.load(open(os.environ["F"])) else 1)' 2>/dev/null \
       || proef3d_noteer "$lab" "geen uitslag binnen de tijd (de browser opende niet, of tekende niet)"
+    # 678/313: daarna de WERELD zelf (laag, midden, hoog in een vol dorp; nooit bewaard), met dezelfde doorsturing
+    url="http://127.0.0.1:$CONSOLE_POORT/meet3d/wereld/index.html?meet=1&melden=/meet3d-uitslag&tel=$lab&sec=${MEET3D_SEC:-8}"
+    timeout 15 "$ADB" -s "$s" shell am start -a android.intent.action.VIEW -d "'$url'" >/dev/null 2>&1 || true
+    for i in $(seq 1 "${MEET3D_WACHT:-150}"); do
+      LAB="$lab" F="$MEET3D_F" python3 -I -c 'import os, json, sys; sys.exit(0 if json.load(open(os.environ["F"])).get(os.environ["LAB"], {}).get("klaar") else 1)' 2>/dev/null && break
+      sleep 1
+    done
     timeout 8 "$ADB" -s "$s" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
     timeout 8 "$ADB" -s "$s" reverse --remove "tcp:$CONSOLE_POORT" >/dev/null 2>&1 || true
     zeg "3D-proef $lab: klaar."
@@ -15313,7 +15450,7 @@ except Exception: pass' 2>/dev/null || true
   rm -rf "${REK_MAP:?}/proef3d.lock"
 }
 proef3d_tik() {   # beheerronde: vanzelf EEN keer (geen uitslag van een rektelefoon en de vorige poging is 6 uur oud), nooit tijdens een les
-  [ -s "$PROEF3D_F" ] && grep -q '"stappen": \[{' "$PROEF3D_F" 2>/dev/null && return 0
+  [ -s "$PROEF3D_F" ] && grep -q '"stappen": \[{' "$PROEF3D_F" 2>/dev/null && [ -s "$MEET3D_F" ] && grep -q '"klaar": true' "$MEET3D_F" 2>/dev/null && return 0   # 678/313: ook de wereld
   local t; t="$(head -1 "$REK_MAP/proef3d.t" 2>/dev/null | tr -cd '0-9')"
   [ $(( $(date +%s) - ${t:-0} )) -ge "${PROEF3D_OPNIEUW_S:-21600}" ] || return 0
   les_loopt && return 0
