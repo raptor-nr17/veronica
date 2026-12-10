@@ -697,6 +697,7 @@ export function maakModellen(THREE, scene) {
   }
   var beeld = 0, aantal = 0;
   return {
+    maak: maakVoor, mat: mat, fleur: fleur,   // 678/315: de pagina "vanaf nul" beheert haar modellen zelf (opploppen, schim)
     // lijst: [{ id, soort, x, y, w, h, ... }] van wat er nu in beeld is. Een model wordt een keer gemaakt en blijft tot het een tijd uit beeld is.
     zet: function (lijst, klok, nacht) {
       beeld++;

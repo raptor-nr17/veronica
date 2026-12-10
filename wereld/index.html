@@ -283,6 +283,7 @@
     <div class="hoe"><i>🎬</i><span>Filmpje = munten</span></div>
     <p class="klein">Gratis. Filmpje alleen als jij kiest.</p>
     <button id="welkomStart" class="groot" type="button">Begin</button>
+    <a id="welkomNul" class="groot tweede" href="nul.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box" aria-label="Nieuw spel vanaf nul">✨ Nieuw spel</a>
   </div>
 </div>
 
@@ -2273,8 +2274,10 @@
   // 678/298 (punt 13): DE STANDEN. Wat de speler koos (localStorage wereld_stand3d) is het plafond; anders zegt de chiptabel waar we
   // beginnen. Tijdens het spelen meet de regelaar hoe lang elk beeld duurt: snel omlaag als het hapert, langzaam omhoog, nooit naar 2D.
   var STAND_KEUZE = (function () { try { var k = localStorage.getItem('wereld_stand3d'); return k === 'laag' || k === 'midden' || k === 'hoog' ? k : null; } catch (e) { return null; } })(), REGEL = null;
-  function regel3d() { if (!REGEL) REGEL = window.Standen3D.regelaar({ plafond: STAND_KEUZE || window.Standen3D.chipStand(D3 && D3.info().chip) }); return REGEL; }
-  function pasStandToe(st) { if (D3) D3.zetStand(Object.assign({ naam: st }, window.Standen3D.INSTEL[st])); }
+  function regel3d() { if (!REGEL) REGEL = window.Standen3D.regelaar({ plafond: STAND_KEUZE || window.Standen3D.chipStand(D3 && D3.info().chip), bodem: 'licht' }); return REGEL; }
+  // 678/315 (meting op de Chromebook: 19 beelden per seconde): onder laag ligt nog LICHT -- alles van laag (geen versiering, geen
+  // schaduw), en minder scherp en minder ver. Alleen de regelaar komt daar; de speler kiest het niet.
+  function pasStandToe(st) { if (D3) D3.zetStand(Object.assign({ naam: st === 'licht' ? 'laag' : st }, window.Standen3D.INSTEL[st])); }
   function kiesStand3d(st) {
     try { localStorage.setItem('wereld_stand3d', st); localStorage.setItem('wereld_3d', st === '2d' ? '0' : '1'); } catch (e) { /* alleen voor nu */ }
     if ((st === '2d') !== !D3) { bewaar(); var q = new URLSearchParams(location.search); q.set('3d', st === '2d' ? '0' : '1'); location.search = q.toString(); return; }   // 2D <-> 3D: opnieuw laden (de stand is bewaard)
@@ -3705,6 +3708,8 @@
           });
         });
       }, 'groot tweede');
+      // 678/315: de nieuwe hoofdversie. Die heeft een EIGEN spelstand (nul_stand); deze wereld en haar stand blijven staan.
+      knop(v, '✨ Nieuw spel vanaf nul', false, function () { bewaar(); location.href = 'nul.html'; }, 'groot');
       var b = knop(v, 'Opnieuw beginnen', false, function () {
         if (b.dataset.zeker !== '1') { b.dataset.zeker = '1'; b.textContent = 'Zeker weten? Tik nog een keer'; return; }
         try { localStorage.removeItem(SLEUTEL); } catch (e) { /* niets */ }

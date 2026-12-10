@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Vrouwezand</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #10263a; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #spel { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .pil { display: inline-flex; align-items: center; gap: 8px; background: rgba(16, 38, 58, .82); color: #fff; border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 22px; font-weight: 800; line-height: 1; min-height: 36px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .munt { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe98a, #f5b82e 70%); border: 2px solid #b9791a; box-sizing: border-box; }
+  #hud { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; max-width: calc(100vw - 84px); }
+  #hud .breek { flex-basis: 100%; height: 0; }
+  #rugPil.vol { background: #8f1d17; outline: 3px solid #fff; }
+  #rugWeg { pointer-events: auto; border: 0; background: rgba(16,38,58,.82); color: #fff; border-radius: 999px; min-width: 64px; min-height: 64px; font-size: 28px; }
+  #knoppen { position: fixed; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; }
+  #knoppen button { width: 52px; height: 52px; border-radius: 14px; border: 0; background: rgba(16, 38, 58, .82); color: #fff; font-size: 24px; font-weight: 800; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  #doelPil .balk { width: 70px; height: 12px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; }
+  #doelPil .balk i { display: block; height: 100%; width: 0; background: #ffd23f; }
+  #doelPil .ik { font-size: 26px; }
+  #kaart { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); background: #fffdf4; border: 3px solid #10263a; border-radius: 18px; padding: 12px 14px 12px; box-sizing: border-box; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  #kaart[hidden], .scherm[hidden], #hand[hidden], #fout[hidden], #rugWeg[hidden] { display: none; }
+  #kaart h2 { margin: 0 0 6px; font-size: 22px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #kaart h2 .prijs { display: inline-flex; align-items: center; gap: 6px; font-size: 20px; }
+  #kaart .regel { display: flex; align-items: center; gap: 10px; font-size: 19px; line-height: 1.25; padding: 6px 0; border-top: 2px dashed #d9d2bb; }
+  #kaart .regel > .nr { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #10263a; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  #kaart .recept { font-size: 30px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  #kaart .recept .ding { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
+  #kaart .recept .ding small { font-size: 13px; font-weight: 700; }
+  #kaart .recept .ding.mist { outline: 3px dashed #b3261e; border-radius: 10px; background: #ffe3e0; }
+  #kaart .recept .teken { font-size: 24px; font-weight: 800; color: #5b6b78; }
+  #kaart .schim { font-size: 30px; filter: grayscale(1) brightness(.35); opacity: .6; flex: none; }
+  #kaart .knoprij { display: flex; gap: 8px; margin-top: 8px; }
+  #kaart button { flex: 1; min-height: 64px; border-radius: 14px; border: 0; background: #ffd23f; color: #10263a; font-size: 20px; font-weight: 800; box-shadow: 0 3px 0 #b9791a; }
+  #kaart button.tweede { background: #e6ecf1; box-shadow: 0 3px 0 #9fb0bd; flex: none; width: 64px; }
+  #hand { position: fixed; left: 50%; bottom: 22%; font-size: 64px; pointer-events: none; animation: sleep 1.6s ease-in-out infinite; }
+  @keyframes sleep { 0% { transform: translate(-80px, 30px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translate(40px, -50px); opacity: 1; } 100% { transform: translate(40px, -50px); opacity: 0; } }
+  .scherm { position: fixed; inset: 0; background: rgba(8, 20, 32, .6); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .scherm .kaartje { width: min(400px, calc(100vw - 28px)); background: #fffdf4; border: 3px solid #10263a; border-radius: 20px; padding: 18px; box-sizing: border-box; text-align: center; }
+  .scherm h2 { margin: 0 0 12px; font-size: 26px; }
+  .scherm button, .scherm a.knop { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; margin-top: 10px; border-radius: 14px; border: 0; background: #ffd23f; color: #10263a; font-size: 21px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 #b9791a; box-sizing: border-box; }
+  .scherm button.tweede, .scherm a.tweede { background: #e6ecf1; box-shadow: 0 3px 0 #9fb0bd; }
+  .scherm .rij { display: flex; gap: 8px; } .scherm .rij button { margin-top: 10px; font-size: 30px; }
+  .scherm .rij button.aan { outline: 4px solid #10263a; }
+  .eindRij { display: flex; justify-content: center; gap: 14px; font-size: 22px; font-weight: 800; flex-wrap: wrap; margin: 10px 0; }
+  .eindRij span { display: inline-flex; flex-direction: column; align-items: center; font-size: 30px; } .eindRij span b { font-size: 20px; }
+  #fout { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #10263a; color: #fff; font-size: 22px; text-align: center; padding: 20px; z-index: 30; }
+  #stok { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 4px solid rgba(255,255,255,.7); background: rgba(255,255,255,.12); pointer-events: none; display: none; }
+  #randPijl { position: fixed; left: 0; top: 0; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #ffd23f; border: 3px solid #10263a; color: #10263a; font-size: 28px; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+  #boekKnop { position: relative; }
+  #boekKnop small { position: absolute; right: -5px; bottom: -5px; background: #ffd23f; color: #10263a; border: 2px solid #10263a; border-radius: 11px; font-size: 13px; line-height: 1; padding: 2px 5px; font-weight: 800; }
+  #verhaal { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); pointer-events: none; background: #fffdf4; border: 3px solid #10263a; border-radius: 18px; padding: 8px 10px; box-sizing: border-box; box-shadow: 0 5px 0 rgba(0,0,0,.25); display: flex; align-items: center; gap: 10px; z-index: 6; }
+  #verhaal[hidden], #keus[hidden] { display: none; }
+  #verhaal.hoog { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 262px); }
+  #verhaal .wie { font-size: 40px; flex: none; }
+  #verhaal .tekst { flex: 1; font-size: 18px; line-height: 1.25; display: flex; flex-direction: column; gap: 2px; }
+  #verhaal .tekst b { font-size: 19px; } #verhaal .tekst small { font-size: 14px; font-weight: 800; color: #3d4f5f; }
+  #verhaal button { pointer-events: auto; flex: none; width: 52px; height: 52px; border-radius: 14px; border: 0; background: #e6ecf1; font-size: 24px; box-shadow: 0 3px 0 #9fb0bd; }
+  #keus { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); background: #fffdf4; border: 3px solid #10263a; border-radius: 18px; padding: 12px 14px; box-sizing: border-box; box-shadow: 0 6px 0 rgba(0,0,0,.25); text-align: center; z-index: 7; }
+  #keus p { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
+  #keus .knoprij { display: flex; gap: 8px; }
+  #keus button { flex: 2; min-height: 72px; border-radius: 14px; border: 0; background: #ffd23f; color: #10263a; font-size: 30px; font-weight: 800; box-shadow: 0 3px 0 #b9791a; }
+  #keus button.tweede { flex: 1; background: #e6ecf1; box-shadow: 0 3px 0 #9fb0bd; }
+  #keus button b { font-size: 26px; margin-left: 6px; }
+  #keus.schud { animation: schud .4s; } @keyframes schud { 25% { transform: translateX(calc(-50% - 8px)); } 75% { transform: translateX(calc(-50% + 8px)); } }
+  .boekRij { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .scherm .boekRij button { margin: 0; min-height: 64px; font-size: 30px; position: relative; background: #e6ecf1; box-shadow: 0 3px 0 #9fb0bd; }
+  .scherm .boekRij button.heb { background: #fff4bf; box-shadow: 0 3px 0 #b9791a; }
+  .scherm .boekRij button.aan { outline: 4px solid #10263a; }
+  .scherm .boekRij button small { position: absolute; left: 6px; top: 4px; font-size: 13px; font-weight: 800; color: #3d4f5f; }
+  .boekBlad { min-height: 118px; margin-top: 10px; padding: 10px; border: 2px dashed #d9d2bb; border-radius: 14px; font-size: 18px; line-height: 1.3; text-align: left; }
+  .boekBlad b { display: block; font-size: 20px; } .boekBlad .soort { display: inline-block; margin: 4px 0; padding: 2px 10px; border: 2px solid #10263a; border-radius: 999px; font-size: 15px; font-weight: 800; }
+  .boekBlad .soort.echt { background: #10263a; color: #fff; }
+  .scherm .boekBlad button { min-height: 56px; margin-top: 8px; font-size: 19px; }
+  .schildRij { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; font-size: 20px; font-weight: 800; }
+  #slot { font-size: 22px; font-weight: 800; margin: 6px 0 0; }
+  #kaart .recept .ding i.merk { position: absolute; right: -9px; bottom: 10px; width: 20px; height: 20px; border-radius: 50%; background: #10263a; color: #fff; font-size: 15px; font-weight: 800; font-style: normal; display: flex; align-items: center; justify-content: center; }
+  #kaart .recept .ding .vink { position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; border-radius: 50%; background: #10263a; color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  #kaart .recept .ding.mist .vink { background: #b3261e; border-radius: 4px; }
+  #stok i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255,255,255,.85); }
+</style>
+</head>
+<body>
+<canvas id="spel"></canvas>
+<div id="hud">
+  <div class="pil" id="muntPil"><i class="munt"></i><b id="muntN">0</b></div>
+  <div id="doelPil" class="pil"><span class="ik" id="doelIk">🏗</span><span class="balk"><i id="doelBalk"></i></span><i class="munt"></i><b id="doelN">10</b></div>
+  <span class="breek"></span>
+  <div class="pil" id="rugPil"><span aria-hidden="true">🎒</span><b id="rugN">0/5</b></div>
+  <button id="rugWeg" type="button" aria-label="Gooi iets weg" hidden>🗑</button>
+</div>
+<div id="knoppen">
+  <button id="menuKnop" type="button" aria-label="Menu">☰</button>
+  <button id="boekKnop" type="button" aria-label="Het verhaal van Stavoren">📖<small id="boekN">0/7</small></button>
+  <button id="zoomIn" type="button" aria-label="Dichterbij">＋</button>
+  <button id="zoomUit" type="button" aria-label="Verder weg">－</button>
+</div>
+<div id="stok"><i></i></div>
+<div id="randPijl" aria-hidden="true">➤</div>
+<div id="hand" aria-hidden="true">👆</div>
+<div id="kaart" hidden>
+  <h2><span id="kaartNaam"></span><span class="prijs" id="kaartPrijs"></span></h2>
+  <div class="regel"><span class="nr">1</span><span id="kaartDoet"></span></div>
+  <div class="regel" id="kaartNodigRij"><span class="nr">2</span><span class="recept" id="kaartNodig"></span></div>
+  <div class="regel" id="kaartHiernaRij"><span class="nr">3</span><span class="schim" id="kaartSchim"></span><span id="kaartHierna"></span></div>
+  <div class="knoprij"><button id="kaartWijs" type="button" hidden>➡ Wijs de weg</button><button id="kaartLees" class="tweede" type="button" aria-label="Lees voor">🔊</button><button id="kaartWeg" class="tweede" type="button" aria-label="Sluit">✕</button></div>
+</div>
+<div id="verhaal" hidden><span class="wie" id="verhaalWie">🧓</span><div class="tekst"><b id="verhaalTitel"></b><span id="verhaalZin"></span><small id="verhaalSoort"></small></div><button id="verhaalLees" type="button" aria-label="Lees voor">🔊</button></div>
+<div id="keus" hidden>
+  <p id="keusZin">De schipper: “Graan. Waardevoller dan goud.”</p>
+  <div class="knoprij"><button id="keusJa" type="button" aria-label="Neem het graan en bak er brood van">🌾➜🍞<b>✓</b></button><button id="keusNee" class="tweede" type="button" aria-label="Gooi het graan in zee">🌊<b>✕</b></button></div>
+</div>
+<div id="boek" class="scherm" hidden>
+  <div class="kaartje">
+    <h2>📖 Het verhaal van Stavoren</h2>
+    <div class="boekRij" id="boekRij"></div>
+    <div class="boekBlad" id="boekBlad"></div>
+    <div class="schildRij"><canvas id="boekSchild" width="72" height="84"></canvas><canvas id="boekVlag" width="96" height="64"></canvas><span id="boekStad">Stavoren</span></div>
+    <button id="boekWeg" type="button">▶ Speel verder</button>
+  </div>
+</div>
+<div id="menu" class="scherm" hidden>
+  <div class="kaartje">
+    <h2>Vrouwezand</h2>
+    <button id="menuGeluid" type="button">🔊 Geluid aan</button>
+    <div class="rij" id="menuBeeld"><button type="button" data-stand="laag" aria-label="Zuinig beeld">🐢</button><button type="button" data-stand="midden" aria-label="Gewoon beeld">🙂</button><button type="button" data-stand="hoog" aria-label="Mooi beeld">✨</button></div>
+    <button id="menuBoek" class="tweede" type="button">📖 Het verhaal</button>
+    <a class="knop tweede" id="menuOud" href="index.html?oud=1">🗺 Oude wereld</a>
+    <button id="menuNieuw" class="tweede" type="button">↺ Opnieuw beginnen</button>
+    <button id="menuWeg" type="button">▶ Speel verder</button>
+  </div>
+</div>
+<div id="einde" class="scherm" hidden>
+  <div class="kaartje">
+    <div style="font-size:72px">💍</div>
+    <h2>De ring is terug</h2>
+    <p id="slot"></p>
+    <div class="eindRij" id="eindRij"></div>
+    <button id="eindeVerder" type="button">▶ Speel verder</button>
+  </div>
+</div>
+<div id="fout" hidden>Dit toestel kan geen 3D tonen.</div>
+<script src="standen3d.js"></script>
+<script src="nul-kern.js"></script>
+<script>
+// 678/315: VROUWEZAND VANAF NUL, de pagina. De regels staan in nul-kern.js (geen klok, geen toeval); dit bestand tekent in 3D
+// (three.js r187 uit vendor/, de fleurige modellen uit modellen3d.js), laat alles in een boogje springen en bewaart de stand in
+// nul_stand -- een EIGEN sleutel, dus de stand van de oude wereld (wereld_stand) blijft apart staan. Geen extern adres.
+(function () {
+  'use strict';
+  var K = window.NulKern, S3 = window.Standen3D, SLEUTEL = 'nul_stand';
+  function $(id) { return document.getElementById(id); }
+  function lees(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function schrijf(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* alleen voor nu */ } }
+  var s = (function () { var o = null; try { o = JSON.parse(lees(SLEUTEL) || 'null'); } catch (e) { o = null; } return K.laad(o); })();
+  var auto = true, klok = 0, wegDoel = null, kaartId = null, kaartVast = false, geluidAan = lees('nul_geluid') !== 'uit';
+  function bewaar() { schrijf(SLEUTEL, JSON.stringify(K.bewaarbaar(s))); }
+  setInterval(bewaar, 3000); window.addEventListener('pagehide', bewaar);
+
+  // ---------- geluid: per stuk een kort tikje dat steeds iets hoger klinkt, en een voller geluid bij het laatste ----------
+  var AC = null, reeks = { n: 0, t: -9 };
+  function toon(freq, duur, soort, sterk, wacht) {
+    if (!geluidAan) return;
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+      var o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + (wacht || 0);
+      o.type = soort || 'triangle'; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(sterk || 0.12, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duur);
+      o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + duur + 0.02);
+    } catch (e) { /* geen geluid */ }
+  }
+  function tikje() { if (klok - reeks.t > 0.6) reeks.n = 0; reeks.t = klok; reeks.n = Math.min(reeks.n + 1, 16); toon(440 * Math.pow(2, reeks.n / 12), 0.07, 'triangle', 0.1); }
+  function vol() { [523, 659, 784, 1047].forEach(function (f, i) { toon(f, 0.32, 'triangle', 0.13, i * 0.06); }); reeks.n = 0; }
+
+  // ---------- de besturing: slepen is lopen (een stuurknuppel waar je vinger neerkomt), pijltjes en WASD ook ----------
+  var cv = $('spel'), stok = null, toetsen = {}, bewogen = false, tikBegin = null, knijp = null, vingers = {};
+  function invoer() {
+    var dx = 0, dy = 0;
+    if (stok) { dx = stok.dx; dy = stok.dy; }
+    if (toetsen.ArrowLeft || toetsen.a) dx -= 1; if (toetsen.ArrowRight || toetsen.d) dx += 1; if (toetsen.ArrowUp || toetsen.w) dy -= 1; if (toetsen.ArrowDown || toetsen.s) dy += 1;
+    return { dx: dx, dy: dy };
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    vingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(vingers);
+    if (ids.length === 2) { var a = vingers[ids[0]], b = vingers[ids[1]]; knijp = { d: Math.hypot(a.x - b.x, a.y - b.y), afst: CAM.afst }; stok = null; $('stok').style.display = 'none'; return; }
+    stok = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; tikBegin = { x: e.clientX, y: e.clientY, t: performance.now() };
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* oud */ }
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (vingers[e.pointerId]) vingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(vingers);
+    if (knijp && ids.length === 2) { var a = vingers[ids[0]], b = vingers[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y); zetAfstand(knijp.afst * knijp.d / Math.max(20, d)); return; }
+    if (!stok || stok.id !== e.pointerId) return;
+    var dx = e.clientX - stok.x0, dy = e.clientY - stok.y0, l = Math.hypot(dx, dy);
+    if (l < 12) { stok.dx = 0; stok.dy = 0; return; }
+    var m = Math.min(1, l / 50); stok.dx = dx / l * m; stok.dy = dy / l * m;
+    var st = $('stok'); st.style.display = 'block'; st.style.left = stok.x0 + 'px'; st.style.top = stok.y0 + 'px'; st.firstChild.style.transform = 'translate(' + (dx / l * Math.min(l, 40)) + 'px,' + (dy / l * Math.min(l, 40)) + 'px)';
+    if (!bewogen) { bewogen = true; $('hand').hidden = true; schrijf('nul_les', '1'); }
+  });
+  function los(e) {
+    delete vingers[e.pointerId]; if (Object.keys(vingers).length < 2) knijp = null;
+    if (stok && stok.id === e.pointerId) {
+      var was = stok; stok = null; $('stok').style.display = 'none';
+      if (tikBegin && performance.now() - tikBegin.t < 350 && Math.hypot(e.clientX - was.x0, e.clientY - was.y0) < 12) tik(e.clientX, e.clientY);
+    }
+  }
+  cv.addEventListener('pointerup', los); cv.addEventListener('pointercancel', los);
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); zetAfstand(CAM.afst * (e.deltaY > 0 ? 1.12 : 0.89)); }, { passive: false });
+  window.addEventListener('keydown', function (e) { toetsen[e.key] = true; if (!bewogen && /^Arrow|^[wasd]$/.test(e.key)) { bewogen = true; $('hand').hidden = true; } });
+  window.addEventListener('keyup', function (e) { toetsen[e.key] = false; });
+  window.addEventListener('blur', function () { toetsen = {}; stok = null; $('stok').style.display = 'none'; });
+
+  // ---------- de camera: laag en schuin, dicht achter het poppetje; verder uitzoomen kan ----------
+  var CAM = { afst: Math.max(7, Math.min(30, parseFloat(lees('nul_zoom')) || (window.innerWidth < window.innerHeight ? 12 : 10.5))), hoek: 36 * Math.PI / 180, x: s.speler.x, y: s.speler.y, vx: 0, vy: 0, draai: 0, draaiT: 9, MIN: 7, MAX: 30, FOV: 50 };
+  function zetAfstand(a) { CAM.afst = Math.max(CAM.MIN, Math.min(CAM.MAX, a)); schrijf('nul_zoom', String(Math.round(CAM.afst * 10) / 10)); }
+  $('zoomIn').onclick = function () { zetAfstand(CAM.afst * 0.82); }; $('zoomUit').onclick = function () { zetAfstand(CAM.afst * 1.22); };
+
+  // ---------- het menu ----------
+  var standKeuze = lees('nul_stand3d');
+  function tekenMenu() {
+    $('menuGeluid').textContent = geluidAan ? '🔊 Geluid aan' : '🔇 Geluid uit';
+    Array.prototype.forEach.call($('menuBeeld').children, function (b) { b.classList.toggle('aan', b.dataset.stand === standKeuze); });
+    $('menuNieuw').dataset.zeker = ''; $('menuNieuw').textContent = '↺ Opnieuw beginnen';
+  }
+  $('menuKnop').onclick = function () { tekenMenu(); $('menu').hidden = false; };
+  $('menuWeg').onclick = function () { $('menu').hidden = true; };
+  $('menuGeluid').onclick = function () { geluidAan = !geluidAan; schrijf('nul_geluid', geluidAan ? 'aan' : 'uit'); tekenMenu(); if (geluidAan) tikje(); };
+  $('menuNieuw').onclick = function () {
+    var b = $('menuNieuw'); if (b.dataset.zeker !== '1') { b.dataset.zeker = '1'; b.textContent = 'Zeker? Tik nog een keer'; return; }
+    s = K.nieuw(); bewaar(); location.reload();
+  };
+  $('eindeVerder').onclick = function () { $('einde').hidden = true; };
+  $('rugWeg').onclick = function () { var it = K.gooiWeg(s); if (it) { tikje(); } };
+
+  // ---------- het kaartje: 1 dit doet het, 2 dit heb je nodig (A + B = C), 3 hierna komt (schim + een verhaalzin) ----------
+  var SOORT_IK = { kraam: '🏪', rokerij: '🏭', molen: '🌬', bakkerij: '🥖', weverij: '🧵', winkel: '👕', werf: '⛵', schip: '🚢', beeld: '🗿', zone: '🌳', werker: '🧑', mand: '🎒', extra: '🥪', ring: '💍' };
+  // KLEURENBLIND: wat ontbreekt heeft een gestreepte rand EN een kruisje, wat er is een vinkje -- nooit alleen rood of groen.
+  function ding(ik, klein, staat, merk) {
+    var d = document.createElement('span'); d.className = 'ding' + (staat === 'mist' ? ' mist' : ''); d.textContent = ik;
+    if (merk) { var mk = document.createElement('i'); mk.className = 'merk'; mk.textContent = merk; d.appendChild(mk); }
+    if (staat) { var vk = document.createElement('span'); vk.className = 'vink'; vk.textContent = staat === 'mist' ? '✕' : '✓'; d.appendChild(vk); }
+    if (klein) { var sm = document.createElement('small'); sm.textContent = klein; d.appendChild(sm); } return d;
+  }
+  function teken(t) { var d = document.createElement('span'); d.className = 'teken'; d.textContent = t; return d; }
+  function toonKaart(id, vast) {
+    var k = K.kaart(s, id); if (!k) return sluitKaart();
+    kaartId = id; kaartVast = !!vast;
+    $('kaartNaam').textContent = k.naam; $('kaartDoet').textContent = k.doet;
+    var pr = $('kaartPrijs'); pr.textContent = ''; if (k.prijs !== null) { var m = document.createElement('i'); m.className = 'munt'; pr.appendChild(m); pr.appendChild(document.createTextNode(String(k.prijs))); }
+    var n = $('kaartNodig'); n.textContent = ''; $('kaartNodigRij').hidden = !k.nodig;
+    if (k.nodig) {
+      k.nodig.in.forEach(function (it, i) { if (i) n.appendChild(teken('+')); var aant = k.nodig.aantal && k.nodig.aantal[it] > 1 ? k.nodig.aantal[it] + '×' : ''; n.appendChild(ding(K.ITEMS[it].ik, aant, !k.staat || !K.STATIONS[id] ? null : k.mist.some(function (q) { return q.item === it; }) ? 'mist' : 'heb', K.ITEMS[it].merk)); });
+      if (k.nodig.uit) { if (k.nodig.in.length) n.appendChild(teken('=')); var u = K.ITEMS[k.nodig.uit] || K.PRODUCT[k.nodig.uit]; n.appendChild(ding(u.ik, k.nodig.munten ? '+' + k.nodig.munten : '', null, u.merk));
+        if (k.nodig.munten && k.nodig.uit !== 'munten') { n.appendChild(teken('=')); var mm = document.createElement('i'); mm.className = 'munt'; n.appendChild(mm); } }
+    }
+    $('kaartHiernaRij').hidden = !k.hierna;
+    if (k.hierna) { $('kaartSchim').textContent = SOORT_IK[k.hierna.soort] || '🏠'; $('kaartHierna').textContent = k.hierna.naam + '. ' + k.hierna.zin; }
+    var mist = k.mist.filter(function (q) { return q.waar; })[0], wb = $('kaartWijs'); wb.hidden = !mist;
+    if (mist) { wb.textContent = '➡ ' + mist.ik + ' ' + mist.naam; wb.onclick = function () { wegDoel = { x: mist.waar.x, y: mist.waar.y, ik: mist.ik, wat: 'wijs' }; sluitKaart(); tikje(); }; }
+    $('kaart').hidden = false; $('kaart').dataset.id = id; $('verhaal').classList.add('hoog');
+  }
+  function sluitKaart() { $('kaart').hidden = true; $('verhaal').classList.remove('hoog'); kaartId = null; kaartVast = false; try { window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } }
+  $('kaartWeg').onclick = sluitKaart;
+  $('kaartLees').onclick = function () {   // alleen na een tik: het kaartje voorgelezen
+    var k = kaartId && K.kaart(s, kaartId); if (!k) return;
+    try { var u = new SpeechSynthesisUtterance(k.naam + '. ' + k.doet + '.' + (k.hierna ? ' Hierna komt: ' + k.hierna.naam + '. ' + k.hierna.zin : '')); u.lang = 'nl-NL'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { /* geen stem */ }
+  };
+
+  // ---------- HET VERHAAL: de oude visser vertelt (een strook bovenaan, het spel loopt door), het boekje, en de keuze ----------
+  var verhaalT = 0, verhaalTekst = '', boekBlad = null;
+  function spreek(tekst) { try { var u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { /* geen stem */ } }
+  function toonVerhaal(wie, titel, zinnen, soort) {
+    $('verhaalWie').textContent = wie; $('verhaalTitel').textContent = titel; $('verhaalZin').textContent = zinnen.join(' '); $('verhaalSoort').textContent = soort || '';
+    verhaalTekst = titel + '. ' + zinnen.join(' ') + (soort ? ' ' + soort + '.' : ''); $('verhaal').hidden = false; verhaalT = 8;
+  }
+  function soortTekst(v) { return (v.soort === 'echt' ? '🏛 ' : '📜 ') + K.SOORT_NAAM[v.soort]; }
+  function vertelHoofdstuk(zone) { var h = K.HOOFDSTUK[zone]; if (h) toonVerhaal(K.VERTELLER.ik, h.nr + ' · ' + h.titel, h.zin); }
+  function laatsteHoofdstuk() { var b = 'haven'; Object.keys(K.HOOFDSTUK).forEach(function (z) { if (s.verteld[z] && K.HOOFDSTUK[z].nr > K.HOOFDSTUK[b].nr) b = z; }); return b; }
+  $('verhaalLees').onclick = function (e) { e.stopPropagation(); spreek(verhaalTekst); verhaalT = 12; };   // voorlezen alleen na een tik
+  function tekenBoekKnop() { var b = K.boek(s); $('boekN').textContent = b.gevonden + '/' + b.totaal; }
+  // het schild van Stavoren, eenvoudig nagetekend naar de beschrijving: boven goud, onder rood, twee abtsstaven in verwisselde
+  // kleuren, onderaan met een gouden lint gebonden. grijs = nog geen stadsrechten.
+  function tekenSchild(g, w, h, kleur) {
+    var rood = kleur ? K.STAD.rood : '#6f6f6f', geel = kleur ? K.STAD.geel : '#d0d0d0';
+    function vorm() { g.beginPath(); g.moveTo(w * 0.06, h * 0.05); g.lineTo(w * 0.94, h * 0.05); g.lineTo(w * 0.94, h * 0.5); g.quadraticCurveTo(w * 0.94, h * 0.82, w * 0.5, h * 0.97); g.quadraticCurveTo(w * 0.06, h * 0.82, w * 0.06, h * 0.5); g.closePath(); }
+    function staven() {
+      g.lineWidth = w * 0.075; g.lineCap = 'round';
+      [[0.36, 0.64, 1], [0.64, 0.36, -1]].forEach(function (q) {
+        g.beginPath(); g.moveTo(w * q[0], h * 0.86); g.lineTo(w * q[1], h * 0.3); g.stroke();
+        g.beginPath(); g.arc(w * (q[1] + q[2] * 0.085), h * 0.29, w * 0.085, q[2] > 0 ? Math.PI : 0, q[2] > 0 ? Math.PI * 2.6 : -Math.PI * 1.6, q[2] < 0); g.stroke();   // de krul van de staf, naar buiten
+      });
+    }
+    g.save(); g.clearRect(0, 0, w, h); vorm(); g.clip();
+    g.fillStyle = geel; g.fillRect(0, 0, w, h * 0.5); g.fillStyle = rood; g.fillRect(0, h * 0.5, w, h * 0.5);
+    g.save(); g.beginPath(); g.rect(0, 0, w, h * 0.5); g.clip(); g.strokeStyle = rood; staven(); g.restore();
+    g.save(); g.beginPath(); g.rect(0, h * 0.5, w, h * 0.5); g.clip(); g.strokeStyle = geel; staven(); g.restore();
+    g.fillStyle = geel; g.strokeStyle = '#10263a'; g.lineWidth = Math.max(1, w * 0.02); g.beginPath(); g.ellipse(w * 0.5, h * 0.745, w * 0.11, h * 0.035, 0, 0, 7); g.fill(); g.stroke();   // het lint
+    g.restore(); vorm(); g.strokeStyle = '#10263a'; g.lineWidth = Math.max(2, w * 0.05); g.stroke();
+  }
+  function tekenVlag(g, w, h, kleur) { K.STAD.vlag.forEach(function (k, i) { g.fillStyle = kleur === false ? (k === 'rood' ? '#6f6f6f' : '#d0d0d0') : K.STAD[k]; g.fillRect(0, i * h / 4, w, h / 4 + 0.5); }); g.strokeStyle = '#10263a'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); }
+  function toonBoek() {
+    var b = K.boek(s), rij = $('boekRij'); rij.textContent = '';
+    if (!boekBlad || !b.bladen.some(function (x) { return x.id === boekBlad; })) boekBlad = (b.bladen.filter(function (x) { return x.gevonden; })[0] || b.bladen[0]).id;
+    b.bladen.forEach(function (bl) {
+      var k = document.createElement('button'); k.type = 'button'; k.dataset.id = bl.id; k.className = (bl.gevonden ? 'heb' : '') + (bl.id === boekBlad ? ' aan' : ''); k.textContent = bl.gevonden ? bl.ik : '?';
+      k.setAttribute('aria-label', bl.gevonden ? bl.naam : 'Nog niet gevonden, zone ' + bl.zone);
+      var sm = document.createElement('small'); sm.textContent = bl.zone; k.appendChild(sm); k.onclick = function () { boekBlad = bl.id; toonBoek(); tikje(); }; rij.appendChild(k);
+    });
+    var bl = b.bladen.filter(function (x) { return x.id === boekBlad; })[0], vak = $('boekBlad'); vak.textContent = '';
+    var kop = document.createElement('b'); kop.textContent = bl.gevonden ? bl.ik + ' ' + bl.naam : '? · ' + bl.plek; vak.appendChild(kop);
+    if (bl.gevonden) {
+      var so = document.createElement('span'); so.className = 'soort ' + bl.soort; so.textContent = soortTekst(bl); vak.appendChild(so);
+      var tx = document.createElement('div'); tx.textContent = bl.tekst.join(' '); vak.appendChild(tx);
+      var lees2 = document.createElement('button'); lees2.type = 'button'; lees2.className = 'tweede'; lees2.textContent = '🔊'; lees2.setAttribute('aria-label', 'Lees voor'); lees2.onclick = function () { spreek(bl.naam + '. ' + bl.soortNaam + '. ' + bl.tekst.join(' ')); }; vak.appendChild(lees2);
+    } else {
+      var nog = document.createElement('div'); nog.textContent = 'Nog niet gevonden.'; vak.appendChild(nog);
+      var ligt = K.voorwerpen(s).filter(function (v) { return v.id === bl.id; })[0];
+      if (ligt) { var wijs = document.createElement('button'); wijs.type = 'button'; wijs.textContent = '➡ Wijs de weg'; wijs.onclick = function () { wegDoel = { x: ligt.x, y: ligt.y, ik: '📖', wat: 'wijs' }; $('boek').hidden = true; tikje(); }; vak.appendChild(wijs); }
+    }
+    tekenSchild($('boekSchild').getContext('2d'), 72, 84, b.stad.rechten); tekenVlag($('boekVlag').getContext('2d'), 96, 64, b.stad.rechten);
+    $('boekStad').textContent = b.stad.naam + (b.stad.rechten ? ' ✓ stad' : '');
+    $('boek').hidden = false;
+  }
+  $('boekKnop').onclick = toonBoek; $('menuBoek').onclick = function () { $('menu').hidden = true; toonBoek(); };
+  $('boekWeg').onclick = function () { $('boek').hidden = true; try { window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } };
+  // de keuze: het schip kwam terug met graan. Het Vrouwtje gooide het in zee; jij niet.
+  function toonKeus() { $('verhaal').classList.add('hoog'); $('keusZin').textContent = 'De schipper: “Graan. Waardevoller dan goud.”'; $('keus').hidden = false; sluitKaart(); }
+  $('keusJa').onclick = function () { if (K.kiesGraan(s)) vol(); $('keus').hidden = true; $('verhaal').classList.remove('hoog'); };
+  $('keusNee').onclick = function () { $('keusZin').textContent = 'Dat deed het Vrouwtje. Toen liep de haven dicht.'; var k = $('keus'); k.classList.remove('schud'); void k.offsetWidth; k.classList.add('schud'); toon(160, 0.25, 'sawtooth', 0.06); };
+
+  // ---------- de bovenbalk ----------
+  var hudSleutel = '';
+  function tekenHud() {
+    var h = K.hoofdPad(s), r = h ? K.rest(s, h) : 0, sl = Math.floor(s.munten) + '|' + s.rug.length + '|' + s.draag + '|' + (h ? h.id + r : 'x');
+    if (sl === hudSleutel) return; hudSleutel = sl;
+    var vol = s.rug.length >= s.draag;
+    $('muntN').textContent = Math.floor(s.munten); $('rugN').textContent = s.rug.length + '/' + s.draag + (vol ? ' VOL' : ''); $('rugPil').classList.toggle('vol', vol); $('rugWeg').hidden = !vol;
+    $('doelPil').style.display = h ? '' : 'none';
+    if (h) { $('doelIk').textContent = SOORT_IK[h.bouwt ? K.STATIONS[h.bouwt].model : h.opent ? 'zone' : h.werker ? 'werker' : h.tas ? 'mand' : 'extra'] || '🏗'; $('doelN').textContent = r; $('doelBalk').style.width = Math.round(100 * (1 - r / h.prijs)) + '%'; }
+  }
+
+  // ====================== 3D ======================
+  var D = null;   // alles van three.js, na het laden
+  var info = { klaar: false, chip: null, stand: null, beelden: 0, ms: 0, vliegend: 0, overgeslagen: 0, munttoren: 0, rugZicht: 0, gebouwen: 0, vakjes: [], voorwerpen: [], poort: false, vlaggen: 0 };
+  Promise.all([import('./vendor/three.min.js'), import('./modellen3d.js')]).then(function (mods) { start(mods[0], mods[1].maakModellen); }).catch(function (e) { $('fout').hidden = false; info.fout = String(e); });
+
+  function start(THREE, maakModellen) {
+    var r;
+    try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('fout').hidden = false; info.fout = 'geen WebGL'; return; }
+    var gl = r.getContext();
+    try { var ext = gl.getExtension('WEBGL_debug_renderer_info'); info.chip = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 80); } catch (e) { /* niet te lezen */ }
+    var scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fd3ff); scene.fog = new THREE.Fog(0x8fd3ff, 30, 70);
+    var camera = new THREE.PerspectiveCamera(CAM.FOV, 1, 0.3, 300);
+    var hemi = new THREE.HemisphereLight(0xeaf6ff, 0x9a8a5a, 1.75), zon = new THREE.DirectionalLight(0xffe9c4, 2.4);
+    zon.castShadow = true; zon.shadow.bias = -0.0008; zon.shadow.normalBias = 0.02;
+    var sc = zon.shadow.camera; sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 70;
+    scene.add(hemi, zon, zon.target);
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    var M = maakModellen(THREE, scene), B = K.B, H = K.H, PX = 20;
+    function hs(x, y, z) { var n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }   // vaste "ruis" per tegel, geen toeval
+
+    // ---- de grond: een getekende textuur; een zone die nog dicht is, is grauw ----
+    var gc = document.createElement('canvas'); gc.width = B * PX; gc.height = H * PX;
+    var gtex = new THREE.CanvasTexture(gc); gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = Math.min(4, r.capabilities.getMaxAnisotropy());
+    function tekenGrond() {
+      var g = gc.getContext('2d'), T = K.T, plein = {};
+      // voor elke deur en inleverplek een pleintje (drie bij drie tegels), en om elke graanplek een stukje akker
+      Object.keys(K.STATIONS).forEach(function (sid) { if (!K.staat(s, sid) || K.STATIONS[sid].soort === 'schip') return; var v = K.voorVan(sid); for (var yy = -1; yy <= 1; yy++) for (var xx = -1; xx <= 1; xx++) plein[(Math.floor(v.x) + xx) + ',' + (Math.floor(v.y) + yy)] = 1; });
+      K.BRONNEN.forEach(function (b) { if (b.item === 'graan') for (var yy = -1; yy <= 0; yy++) for (var xx = -1; xx <= 0; xx++) plein[(Math.floor(b.x) + xx + (b.x % 1 ? 0 : 0)) + ',' + (Math.floor(b.y) + yy)] = 2; });
+      K.VOORWERPEN.forEach(function (v) { if (v.vast) for (var yy = -1; yy <= 1; yy++) for (var xx = -1; xx <= 1; xx++) plein[(Math.floor(v.x) + xx) + ',' + (Math.floor(v.y) + yy)] = 1; });
+      for (var y = 0; y < H; y++) for (var x = 0; x < B; x++) {
+        var t = K.tegel(x, y), z = K.zoneVan(x, y), dicht = z && !K.zoneOpen(s, z), kl, h = hs(x, y, 1), pl = plein[x + ',' + y];
+        if (pl === 2 && t !== T.WEG) t = T.AKKER;
+        if (t === T.WATER) kl = h > 0.5 ? '#3fa9e6' : '#46b1ec';
+        else if (t === T.KADE) kl = h > 0.5 ? '#d9d3c8' : '#cfc8bb';
+        else if (t === T.STEIGER) kl = '#b5814d';
+        else if (t === T.WEG) kl = h > 0.5 ? '#c9b48f' : '#c2ad88';
+        else if (t === T.KLINKER) kl = h > 0.5 ? '#ecd9b0' : '#e6d2a8';
+        else if (t === T.ZAND) kl = h > 0.5 ? '#f2e2a8' : '#ecdb9e';
+        else if (t === T.BOS) kl = h > 0.5 ? '#58b862' : '#5fc069';
+        else if (t === T.AKKER) kl = h > 0.5 ? '#e2c66a' : '#dcbf60';
+        else if (t === T.WEIDE) kl = h > 0.5 ? '#9be07a' : '#92d970';
+        else if (t === T.RAND) kl = y >= 47 ? '#46b1ec' : (h > 0.5 ? '#6fbf5e' : '#68b858');
+        else kl = h > 0.5 ? '#84d86a' : '#7dd163';
+        if (pl === 1 && t !== T.WATER && t !== T.RAND) kl = h > 0.5 ? '#f6ecd2' : '#f1e6c9';
+        g.fillStyle = kl; g.fillRect(x * PX, y * PX, PX, PX);
+        if (t === T.KADE || t === T.KLINKER || t === T.WEG || pl === 1) { g.strokeStyle = t === T.KLINKER ? 'rgba(150,120,70,.16)' : 'rgba(90,80,60,.22)'; g.strokeRect(x * PX + 0.5, y * PX + 0.5, PX - 1, PX / 2); g.strokeRect(x * PX + PX / 2 + 0.5, y * PX + PX / 2 + 0.5, PX - 1, PX / 2); }
+        else if (t === T.STEIGER) { g.strokeStyle = 'rgba(60,36,14,.5)'; for (var q = 0; q < 3; q++) { g.beginPath(); g.moveTo(x * PX, y * PX + q * 7 + 0.5); g.lineTo(x * PX + PX, y * PX + q * 7 + 0.5); g.stroke(); } }
+        else if (t === T.AKKER) { g.strokeStyle = 'rgba(150,110,30,.35)'; for (var f = 0; f < 3; f++) { g.beginPath(); g.moveTo(x * PX, y * PX + 3 + f * 7); g.lineTo(x * PX + PX, y * PX + 3 + f * 7); g.stroke(); } }
+        else if (t === T.ZAND) { if (h > 0.6) { g.fillStyle = 'rgba(190,160,90,.4)'; g.fillRect(x * PX + hs(x, y, 2) * 16, y * PX + hs(x, y, 3) * 16, 2, 2); } }
+        else if (t === T.WATER) { if (h > 0.7) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x * PX + 10, y * PX + 12, 5, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); } }
+        else {   // gras: plukjes en af en toe een bloemetje
+          if (h > 0.45) { g.fillStyle = 'rgba(40,120,50,.3)'; g.fillRect(x * PX + Math.floor(hs(x, y, 2) * 15), y * PX + Math.floor(hs(x, y, 3) * 14), 2, 4); g.fillRect(x * PX + Math.floor(hs(x, y, 4) * 15) + 2, y * PX + Math.floor(hs(x, y, 5) * 14), 2, 4); }
+          if (hs(x, y, 6) > 0.88 && t !== T.RAND) { g.fillStyle = hs(x, y, 7) > 0.5 ? '#ffe14d' : '#ff8fc0'; g.beginPath(); g.arc(x * PX + 5 + hs(x, y, 8) * 10, y * PX + 5 + hs(x, y, 9) * 10, 2, 0, 7); g.fill(); }
+        }
+        if (dicht) { g.fillStyle = 'rgba(205,216,226,.62)'; g.fillRect(x * PX, y * PX, PX, PX); }
+      }
+      gtex.needsUpdate = true;
+    }
+    tekenGrond();
+    var grond = new THREE.Mesh(new THREE.PlaneGeometry(B, H), new THREE.MeshLambertMaterial({ map: gtex })); grond.rotation.x = -Math.PI / 2; grond.position.set(B / 2, 0, H / 2); grond.receiveShadow = true; scene.add(grond);
+    var zee = new THREE.Mesh(new THREE.PlaneGeometry(600, 400), new THREE.MeshLambertMaterial({ color: 0x46b1ec })); zee.rotation.x = -Math.PI / 2; zee.position.set(B / 2, -0.03, 47 + 200); scene.add(zee);
+    var land = new THREE.Mesh(new THREE.PlaneGeometry(600, 400), new THREE.MeshLambertMaterial({ color: 0x6cbc5b })); land.rotation.x = -Math.PI / 2; land.position.set(B / 2, -0.04, 47 - 200); scene.add(land);
+
+    // ---- kleine vormen: de spullen die je draagt, en de munt ----
+    function mesh(geo, kleur, sch) { var m = new THREE.Mesh(geo, M.mat(kleur)); if (sch !== false) { m.castShadow = true; } return m; }
+    // KLEURENBLIND (eigenaar, 10 dec): elk ding heeft een eigen VORM, niet alleen een eigen kleur. Een vis heeft een staart, gerookte
+    // vis zit aan een stok, hout is een stam met lichte koppen, graan een schoof met een band, meel een zak met een knoop, brood een
+    // bol brood met kerven, wol drie bolletjes, stof een gevouwen lap met een streep. Per ding EEN mesh (de delen zijn samengevoegd,
+    // de kleur zit per hoekpunt), dus honderd spullen in beeld kosten honderd tekenbeurten en niet driehonderd.
+    var GEO = { munt: new THREE.CylinderGeometry(0.11, 0.11, 0.045, 14) }, ITEM_H = 0.125, HALF = Math.PI / 2;
+    function samen(delen) {   // delen: [vorm, kleur, plek, draai, schaal]
+      var pos = [], nor = [], col = [], c = new THREE.Color(), m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
+      delen.forEach(function (d) {
+        var g = d[0].index ? d[0].toNonIndexed() : d[0].clone(), dr = d[3] || [0, 0, 0];
+        e.set(dr[0], dr[1], dr[2]); q.setFromEuler(e); m.compose(new THREE.Vector3().fromArray(d[2] || [0, 0, 0]), q, new THREE.Vector3().fromArray(d[4] || [1, 1, 1])); g.applyMatrix4(m);
+        c.set(M.fleur(d[1])); var pp = g.attributes.position.array, nn = g.attributes.normal.array, i;
+        for (i = 0; i < pp.length; i++) { pos.push(pp[i]); nor.push(nn[i]); }
+        for (i = 0; i < pp.length / 3; i++) col.push(c.r, c.g, c.b);
+        g.dispose();
+      });
+      var uit = new THREE.BufferGeometry(); uit.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); uit.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); uit.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return uit;
+    }
+    var ITEM_KL = { vis: '#9fb9cc', hout: '#9a6a3a', rookvis: '#b9793a', graan: '#f0c63a', meel: '#f6f2e6', brood: '#c98a4b', wol: '#ffffff', stof: '#4f86d9', ring: '#ffd23f' };
+    function visDelen(kl) { return [[new THREE.CapsuleGeometry(0.055, 0.17, 3, 8), kl, [0.02, 0, 0], [0, 0, HALF]], [new THREE.ConeGeometry(0.075, 0.1, 4), kl, [-0.16, 0, 0], [0, 0, -HALF], [1, 1, 0.35]]]; }
+    var ITEM_GEO = {
+      vis: samen(visDelen(ITEM_KL.vis)),
+      rookvis: samen(visDelen(ITEM_KL.rookvis).concat([[new THREE.CylinderGeometry(0.013, 0.013, 0.52, 5), '#2f2118', [0, 0, 0], [0, 0, HALF]]])),
+      hout: samen([[new THREE.CylinderGeometry(0.058, 0.058, 0.28, 8), ITEM_KL.hout, [0, 0, 0], [0, 0, HALF]], [new THREE.CylinderGeometry(0.042, 0.042, 0.3, 8), '#ecd2a0', [0, 0, 0], [0, 0, HALF]]]),
+      graan: samen([[new THREE.CylinderGeometry(0.09, 0.03, 0.3, 7), ITEM_KL.graan, [0, 0, 0], [0, 0, -HALF]], [new THREE.CylinderGeometry(0.05, 0.05, 0.045, 7), '#6b4a2a', [-0.04, 0, 0], [0, 0, HALF]]]),
+      meel: samen([[new THREE.BoxGeometry(0.2, 0.115, 0.17), ITEM_KL.meel], [new THREE.ConeGeometry(0.045, 0.08, 6), ITEM_KL.meel, [0.13, 0.01, 0], [0, 0, -HALF]], [new THREE.BoxGeometry(0.025, 0.12, 0.175), '#8a7a5a', [0.07, 0, 0]]]),
+      brood: samen([[new THREE.SphereGeometry(0.105, 10, 6, 0, Math.PI * 2, 0, HALF), ITEM_KL.brood, [0, -0.055, 0], null, [1.3, 1.05, 0.85]]].concat([-0.06, 0, 0.06].map(function (x) { return [new THREE.BoxGeometry(0.018, 0.02, 0.13), '#6b3d16', [x, 0.05 - Math.abs(x) * 0.25, 0]]; }))),
+      wol: samen([[new THREE.SphereGeometry(0.066, 8, 6), ITEM_KL.wol, [-0.07, -0.005, 0]], [new THREE.SphereGeometry(0.066, 8, 6), ITEM_KL.wol, [0.07, -0.005, 0]], [new THREE.SphereGeometry(0.06, 8, 6), ITEM_KL.wol, [0, 0.02, 0.05]], [new THREE.SphereGeometry(0.05, 8, 6), ITEM_KL.wol, [0, 0.02, -0.05]]]),
+      stof: samen([[new THREE.BoxGeometry(0.25, 0.055, 0.18), ITEM_KL.stof, [0, -0.03, 0]], [new THREE.BoxGeometry(0.21, 0.055, 0.18), ITEM_KL.stof, [-0.02, 0.028, 0]], [new THREE.BoxGeometry(0.035, 0.118, 0.185), '#ffffff', [0.02, 0, 0]]]),
+      ring: samen([[new THREE.TorusGeometry(0.09, 0.03, 8, 16), ITEM_KL.ring, [0, 0, 0], [HALF, 0, 0]], [new THREE.SphereGeometry(0.04, 8, 6), '#ffffff', [0.1, 0.02, 0]]]),
+    };
+    var itemMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    function itemMesh(item) {
+      var m = new THREE.Mesh(ITEM_GEO[item], itemMat); m.castShadow = true;
+      var g = new THREE.Group(); g.add(m); g.userData.item = item; return g;
+    }
+    var goud = new THREE.MeshLambertMaterial({ color: 0xf8c63a, emissive: 0x5a3d00 });
+    function muntMesh() { var m = new THREE.Mesh(GEO.munt, goud); m.castShadow = true; return m; }
+
+    // ---- een stapel spullen op een vaste plek: hoogstens MAX stuks getekend, de rest "zit in de stapel" ----
+    function Stapel(x, z, y0, kolommen, perKolom) {
+      var g = new THREE.Group(); g.position.set(x, y0, z); scene.add(g);
+      return { g: g, items: [], veer: 0, max: kolommen * perKolom,
+        plek: function (i) { var k = i % kolommen, laag = Math.floor(i / kolommen); return { x: (k - (kolommen - 1) / 2) * 0.34, y: 0.07 + laag * ITEM_H, z: 0 }; },
+        zet: function (item, n) {   // toon n stuks van dit ding
+          n = Math.min(this.max, Math.max(0, n));
+          while (this.items.length > n) g.remove(this.items.pop());
+          while (this.items.length < n) { var m = itemMesh(item), p = this.plek(this.items.length); m.position.set(p.x, p.y, p.z); g.add(m); this.items.push(m); }
+        },
+        top: function () { var p = this.plek(Math.min(this.items.length, this.max - 1)); return { x: g.position.x + p.x, y: g.position.y + p.y, z: g.position.z + p.z }; },
+        tik: function (dt) { if (this.veer > 0) { this.veer = Math.max(0, this.veer - dt * 5); var f = Math.sin(this.veer * Math.PI); g.scale.set(1 + f * 0.18, 1 - f * 0.22, 1 + f * 0.18); } } };
+    }
+    // een stapel munten op de grond: torentjes naast elkaar (een InstancedMesh per stapel, hoogstens 60 munten getekend)
+    function MuntHoop(x, z) {
+      var im = new THREE.InstancedMesh(GEO.munt, goud, 60), mm = new THREE.Matrix4(); im.castShadow = true; im.count = 0; im.position.set(x, 0, z); scene.add(im);
+      return { im: im, n: -1, veer: 0, zet: function (n) {
+          var z2 = Math.min(60, Math.ceil(n)); if (z2 === this.n) return; this.n = z2; im.count = z2;
+          for (var i = 0; i < z2; i++) { var t = i % 6, laag = Math.floor(i / 6); mm.makeTranslation((t % 3) * 0.25 - 0.25, 0.03 + laag * 0.047, Math.floor(t / 3) * 0.25 - 0.12); im.setMatrixAt(i, mm); }
+          im.instanceMatrix.needsUpdate = true; },
+        top: function () { return { x: x, y: 0.1 + Math.floor(Math.max(0, this.n) / 6) * 0.047, z: z }; },
+        tik: function (dt) { if (this.veer > 0) { this.veer = Math.max(0, this.veer - dt * 5); var f = Math.sin(this.veer * Math.PI); im.scale.set(1 + f * 0.15, 1 - f * 0.2, 1 + f * 0.15); } } };
+    }
+
+    // ---- wolkjes: stof bij het neerkomen, sterretjes bij het bouwen ----
+    function wolkTex(ster) {
+      var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
+      if (ster) { g.fillStyle = '#fff6b0'; g.translate(32, 32); g.beginPath(); for (var i = 0; i < 10; i++) { var rr = i % 2 ? 12 : 28, a = i * Math.PI / 5; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); }
+      else { var gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+      var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    var stofMat = new THREE.SpriteMaterial({ map: wolkTex(false), transparent: true, depthWrite: false }), sterMat = new THREE.SpriteMaterial({ map: wolkTex(true), transparent: true, depthWrite: false });
+    var wolken = [];
+    function wolk(x, y, z, ster, groot) {
+      if (wolken.length > (LICHT ? 6 : 24)) return;
+      var sp = new THREE.Sprite((ster ? sterMat : stofMat).clone()); sp.position.set(x, y, z); scene.add(sp);
+      wolken.push({ sp: sp, t: 0, duur: ster ? 0.7 : 0.35, groot: groot || 0.5, vx: ster ? (hs(x, wolken.length, klok) - 0.5) * 3 : 0, vy: ster ? 1.5 + hs(z, wolken.length, klok) * 2 : 0.3, vz: ster ? (hs(y, wolken.length, klok + 1) - 0.5) * 3 : 0 });
+    }
+
+    // ---- wat vliegt: in een boogje van A naar B, hoogstens VLIEG_MAX tegelijk (de rest komt meteen aan) ----
+    var vliegers = [], LICHT = false, VLIEG_MAX = 20;
+    function vlieg(obj, van, naar, duur, klaar, hoog) {
+      if (vliegers.length >= VLIEG_MAX) { info.overgeslagen++; if (klaar) klaar(true); return false; }
+      obj.position.set(van.x, van.y, van.z); scene.add(obj);
+      vliegers.push({ obj: obj, a: van, b: naar, t: 0, duur: duur || 0.32, klaar: klaar, hoog: hoog === undefined ? 0.9 : hoog }); return true;
+    }
+    function rugPunt() { var p = speler.g.position; return { x: p.x - Math.sin(speler.g.rotation.y) * 0.35, y: 0.75 + Math.min(2.2, zichtRug.length * ITEM_H * 1.4), z: p.z - Math.cos(speler.g.rotation.y) * 0.35 }; }
+
+    // ---- het poppetje: geel pak, grote kop; op zijn rug de spullen en de toren munten ----
+    function Pop(jas) {
+      var g = M.maak({ soort: 'pop', jas: jas }), u = g.userData;
+      scene.add(g);
+      return { g: g, beweeg: function (loopt, fase) { var sw = loopt ? Math.sin(fase * 11) * 0.6 : 0; u.benen[0].rotation.x = sw; u.benen[1].rotation.x = -sw; u.armen[0].rotation.x = -sw * 0.8; u.armen[1].rotation.x = sw * 0.8; g.position.y = loopt ? Math.abs(Math.sin(fase * 11)) * 0.05 : 0; } };
+    }
+    var speler = Pop(['#f2c230', '#d9a51c', '#e8b21f']);
+    var rugGroep = new THREE.Group(); rugGroep.position.set(0, 0.3, -0.21); speler.g.add(rugGroep);
+    var plank = mesh(new THREE.BoxGeometry(0.3, 0.03, 0.22), '#8a5a2b'); plank.position.set(0, -0.02, -0.02); rugGroep.add(plank);
+    var zichtRug = [], onderwegRug = 0;
+    var toren = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 12), goud, 80), tm = new THREE.Matrix4(); toren.castShadow = true; toren.count = 0; toren.frustumCulled = false; speler.g.add(toren);
+    var zichtMunten = s.munten;   // wat de toren toont: loopt een tel achter op vliegende munten
+    function torenAantal(m) { return m < 1 ? 0 : Math.min(80, Math.max(1, Math.round(1.6 * Math.pow(m, 0.47)))); }
+    function tekenRug(dt) {
+      // de spullen: wat de kern op de rug heeft, min wat nog onderweg is
+      var wil = Math.max(0, s.rug.length - onderwegRug), i;
+      while (zichtRug.length > wil) rugGroep.remove(zichtRug.pop());
+      while (zichtRug.length < wil) { var m = itemMesh(s.rug[zichtRug.length]); m.scale.setScalar(0.72); rugGroep.add(m); zichtRug.push(m); }
+      var wieb = s.speler.loopt ? 1 : 0.15;
+      for (i = 0; i < zichtRug.length; i++) { var it = zichtRug[i]; if (it.userData.item !== s.rug[i]) { rugGroep.remove(it); it = zichtRug[i] = itemMesh(s.rug[i]); it.scale.setScalar(0.72); rugGroep.add(it); }
+        it.position.set(Math.sin(klok * 7 + i * 0.5) * 0.004 * i * wieb, 0.05 + i * ITEM_H * 0.72, -0.004 * i * wieb); }
+      // de toren munten: hoe langer je niets uitgeeft, hoe hoger. Hij wiebelt bij het lopen.
+      zichtMunten += (s.munten - zichtMunten) * Math.min(1, dt * 10);
+      var n = torenAantal(zichtMunten); toren.count = n; info.munttoren = n; info.rugZicht = zichtRug.length;
+      for (i = 0; i < n; i++) { var f = i / 80; tm.makeTranslation(Math.sin(klok * 6 + i * 0.22) * 0.05 * f * 6 * wieb * 0.2, 0.31 + i * 0.031, -0.43 - f * 0.25 * wieb); toren.setMatrixAt(i, tm); }
+      if (n) toren.instanceMatrix.needsUpdate = true;
+    }
+
+    // ---- een vakje met gele strepen: de prijs met een slotje erboven, en de schim van wat er komt ----
+    var streepTex = (function () {
+      var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d');
+      g.fillStyle = '#ffd23f'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#2a2a2a';
+      for (var i = -128; i < 256; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 0); g.lineTo(i + 16 - 128, 128); g.lineTo(i - 128, 128); g.closePath(); g.fill(); }
+      g.fillStyle = '#fff4bf'; g.fillRect(14, 14, 100, 100);
+      var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    var schimMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, depthWrite: false });
+    function prijsBord() {
+      var c = document.createElement('canvas'); c.width = 192; c.height = 96; var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); sp.scale.set(2.0, 1.0, 1); sp.renderOrder = 10;
+      sp.userData.zet = function (n) {
+        if (sp.userData.n === n) return; sp.userData.n = n; var g = c.getContext('2d'); g.clearRect(0, 0, 192, 96);
+        g.fillStyle = 'rgba(16,38,58,.9)'; g.beginPath(); g.roundRect(4, 14, 184, 68, 30); g.fill();
+        g.fillStyle = '#f5b82e'; g.beginPath(); g.arc(40, 48, 22, 0, 7); g.fill(); g.strokeStyle = '#b9791a'; g.lineWidth = 4; g.stroke();
+        g.fillStyle = '#fff'; g.font = '800 44px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 118, 50); t.needsUpdate = true;
+      };
+      return sp;
+    }
+    function maakSchim(model) { model.traverse(function (o) { if (o.isMesh) { o.material = schimMat; o.castShadow = false; o.receiveShadow = false; } }); return model; }
+    function gebouwModel(sid) {   // het model van een gebouw, met zijn hoek op (0,0)
+      var d = K.STATIONS[sid], g = new THREE.Group(), m;
+      if (d.model === 'kraam') { m = M.maak({ soort: 'kraam' }); m.scale.setScalar(2.7); m.position.set(d.w / 2, 0, d.h / 2 + 0.2); }
+      else if (d.model === 'molen') { m = M.maak({ soort: 'molen' }); m.scale.setScalar(1.25); m.position.set(d.w / 2, 0, d.h / 2); }
+      else if (d.model === 'schip') { m = M.maak({ soort: 'vrachtschip', kleur: '#b3261e' }); m.scale.setScalar(1.9); m.position.set(d.w / 2, 0.05, d.h / 2); }
+      else if (d.model === 'beeld') {
+        m = new THREE.Group(); var voet = mesh(new THREE.BoxGeometry(0.8, 0.5, 0.8), '#9aa3ab'); voet.position.y = 0.25; m.add(voet);
+        var vr = M.maak({ soort: 'pop', jas: ['#b8c0c8', '#a8b0b8', '#b8c0c8'], huid: '#c8d0d6', haar: '#9aa3ab', laars: '#8a939b', hoed: false }); vr.position.y = 0.5; m.add(vr); m.position.set(d.w / 2, 0, d.h / 2);
+      } else {
+        var stijl = { rokerij: { soort: 'pakhuis', muur: '#8a6a4a', dak: ['#4a4a52', '#35353c'], schoorsteen: true }, bakkerij: { soort: 'winkel', muur: '#f3d9a4', dak: ['#c8553d', '#a8412d'], schoorsteen: true },
+          weverij: { soort: 'huis', muur: '#c9d6e8', dak: ['#4a6fa5', '#3a5a8a'] }, winkel: { soort: 'winkel', muur: '#fff1d0', dak: ['#e0564f', '#bf3f39'] }, werf: { soort: 'werf', muur: '#9a7248', dak: ['#5a4a3a', '#463a2e'] } }[d.model];
+        m = M.maak(Object.assign({ w: d.w, h: d.h, muurH: 1.15, licht: true, sleutel: sid }, stijl));
+      }
+      g.add(m); g.userData.model = m; return g;
+    }
+    var padZicht = {};   // id -> { g, bord, schim }
+    function maakPad(pd) {
+      var g = new THREE.Group(); g.position.set(pd.x, 0, pd.y);
+      var tex = streepTex.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 1);
+      var vl = new THREE.Mesh(new THREE.PlaneGeometry(pd.w, pd.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.95 })); vl.rotation.x = -Math.PI / 2; vl.position.set(pd.w / 2, 0.02, pd.h / 2); g.add(vl);
+      var sch = null;
+      if (pd.bouwt) { sch = maakSchim(gebouwModel(pd.bouwt)); var d = K.STATIONS[pd.bouwt]; sch.position.set(d.x - pd.x, 0, d.y - pd.y); g.add(sch); }
+      else if (pd.werker) { sch = maakSchim(M.maak({ soort: 'pop' })); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
+      else if (pd.tas) { sch = maakSchim(mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.5, 12), '#fff')); sch.position.set(pd.w / 2, 0.3, pd.h / 2); g.add(sch); }
+      else if (pd.opent) { sch = maakSchim(M.maak({ soort: 'boom', r: 0.6 })); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
+      else { sch = maakSchim(mesh(new THREE.BoxGeometry(0.6, 0.4, 0.4), '#fff')); sch.position.set(pd.w / 2, 0.25, pd.h / 2); g.add(sch); }
+      var bord = prijsBord(); bord.position.set(pd.w / 2, pd.bouwt ? 3.0 : 1.9, pd.h / 2); g.add(bord);
+      g.userData.kom = 0; g.scale.setScalar(0.01); scene.add(g);
+      return { g: g, bord: bord, pd: pd };
+    }
+    function tekenPads(dt) {
+      var nu = {}, l = K.pads(s); info.vakjes = l.map(function (p) { return p.id; });
+      l.forEach(function (pd) { nu[pd.id] = true; var z = padZicht[pd.id] || (padZicht[pd.id] = maakPad(pd)); z.bord.userData.zet(K.rest(s, pd));
+        z.g.userData.kom = Math.min(1, z.g.userData.kom + dt * 3); var k = z.g.userData.kom, v = k < 1 ? k * (1 + 0.35 * Math.sin(k * Math.PI)) : 1; z.g.scale.setScalar(Math.max(0.01, v));
+        z.bord.position.y += (Math.sin(klok * 3 + pd.x) * 0.002); });
+      Object.keys(padZicht).forEach(function (id) { if (!nu[id]) { scene.remove(padZicht[id].g); delete padZicht[id]; } });
+    }
+
+    // ---- een gebouw dat er staat: het model, de tafel met de lopende band, de stapel die het maakt, de munten ----
+    var stZicht = {};
+    function receptBord(sid) {
+      var c = document.createElement('canvas'); c.width = 256; c.height = 80; var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); sp.scale.set(2.56, 0.8, 1); sp.renderOrder = 9;
+      sp.userData.zet = function () {
+        var rc = K.recept(s, sid) || { in: ['ring'], uit: null }, q = s.st[sid], sl = rc.in.map(function (it) { return it + ((q.bak[it] || 0) >= 1 ? 1 : 0); }).join('+') + '=' + rc.uit;
+        if (sp.userData.sl === sl) return; sp.userData.sl = sl; var g = c.getContext('2d'); g.clearRect(0, 0, 256, 80);
+        var delen = []; rc.in.forEach(function (it, i) { if (i) delen.push({ t: '+' }); delen.push({ ik: K.ITEMS[it].ik, merk: K.ITEMS[it].merk, mist: !((q.bak[it] || 0) >= 1), heb: (q.bak[it] || 0) >= 1 }); });
+        if (rc.uit) { var ru = K.ITEMS[rc.uit] || K.PRODUCT[rc.uit]; delen.push({ t: '=' }); delen.push({ ik: ru.ik, merk: ru.merk }); }
+        var bw = delen.length * 44 + 20, x0 = (256 - bw) / 2;
+        g.fillStyle = 'rgba(255,253,244,.94)'; g.strokeStyle = '#10263a'; g.lineWidth = 4; g.beginPath(); g.roundRect(x0, 8, bw, 60, 22); g.fill(); g.stroke();
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        delen.forEach(function (dl, i) { var x = x0 + 10 + i * 44 + 22; if (dl.t) { g.fillStyle = '#5b6b78'; g.font = '800 30px system-ui, sans-serif'; g.fillText(dl.t, x, 40); return; }
+          if (dl.mist) { g.fillStyle = '#ffe3e0'; g.beginPath(); g.arc(x, 38, 21, 0, 7); g.fill(); g.strokeStyle = '#b3261e'; g.lineWidth = 3; g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]); }
+          g.fillStyle = '#10263a'; g.font = '30px system-ui, sans-serif'; g.fillText(dl.ik, x, 40);
+          if (dl.merk) { g.fillStyle = '#10263a'; g.beginPath(); g.arc(x + 14, 52, 10, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 15px system-ui, sans-serif'; g.fillText(dl.merk, x + 14, 53); g.fillStyle = '#10263a'; }   // het rookteken: wit op een donker rondje
+          // kleurenblind: een kruisje (vierkant) of een vinkje (rond) erbij, nooit alleen de kleur
+          if (dl.mist || dl.heb) { g.fillStyle = dl.mist ? '#b3261e' : '#10263a'; g.beginPath(); if (dl.mist) g.rect(x + 9, 12, 16, 16); else g.arc(x + 17, 20, 9, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 13px system-ui, sans-serif'; g.fillText(dl.mist ? '✕' : '✓', x + 17, 21); } });
+        t.needsUpdate = true;
+      };
+      return sp;
+    }
+    function maakStation(sid, plop) {
+      var d = K.STATIONS[sid], g = gebouwModel(sid); g.position.set(d.x, 0, d.y); scene.add(g);
+      var v = K.voorVan(sid), sp = K.stapelVan(sid), z = { g: g, d: d, plop: plop ? 0 : 1, zak: 1, bakken: {}, uit: null, hoop: null, band: null, bord: null, rook: 0 };
+      if (d.soort !== 'beeld') {
+        // de tafel: wat je afgeeft valt hierop; bij een maker is het een lopende band het gebouw in
+        var tx = v.x, tz = d.soort === 'schip' ? v.y - 0.75 : v.y - 0.45, maker = d.soort === 'maker' || d.soort === 'werf';
+        var tafel = mesh(new THREE.BoxGeometry(1.25, 0.3, 0.55), maker ? '#3a3f46' : '#9a6a3a'); tafel.position.set(tx, 0.15, tz); tafel.receiveShadow = true; scene.add(tafel); z.tafel = tafel;
+        if (maker) { var rol = mesh(new THREE.BoxGeometry(1.33, 0.08, 0.63), '#c7ccd2'); rol.position.set(tx, 0.06, tz); scene.add(rol); z.rol = rol; }
+        var lijst = Object.keys(d.in || d.koopt).concat(sid === 'kraam' ? ['brood'] : []);
+        lijst.forEach(function (it, i) { var st = Stapel(tx + (i - (lijst.length - 1) / 2) * 0.4, tz, 0.3, 1, 8); z.bakken[it] = st; });
+        if (d.soort === 'maker') { z.uit = Stapel(sp.x, sp.y, 0.08, 2, 4); var pal = mesh(new THREE.BoxGeometry(0.85, 0.08, 0.5), '#b8884f'); pal.position.set(sp.x, 0.04, sp.y); pal.receiveShadow = true; scene.add(pal); z.band = itemMesh(d.uit); z.band.visible = false; scene.add(z.band); }
+        if (d.soort === 'winkel' || d.soort === 'schip') { z.hoop = MuntHoop(sp.x, sp.y); var mat2 = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.03, 20), '#c8553d', false); mat2.position.set(sp.x, 0.015, sp.y); scene.add(mat2); }
+        z.bord = receptBord(sid); z.bord.position.set(d.x + d.w / 2, d.model === 'molen' ? 4.2 : d.model === 'schip' ? 2.6 : 3.0, d.y + d.h / 2); scene.add(z.bord);
+      }
+      g.traverse(function (o) { if (o.userData && o.userData.wieken) z.wieken = o.userData.wieken; });
+      info.gebouwen++;
+      return z;
+    }
+    var onderweg = {};   // 'sid|item' -> hoeveel er nog naartoe vliegt (dan toont de bak er zoveel minder)
+    function tekenStations(dt) {
+      Object.keys(K.STATIONS).forEach(function (sid) {
+        if (!K.staat(s, sid)) return;
+        var z = stZicht[sid] || (stZicht[sid] = maakStation(sid, false)), d = z.d, q = s.st[sid], p = s.speler;
+        // opploppen met een veertje
+        if (z.plop < 1) { z.plop = Math.min(1, z.plop + dt * 2.2); var k = z.plop, v = k < 1 ? k * (1 + 0.5 * Math.sin(k * Math.PI)) : 1; z.g.scale.set(v, v, v); }
+        else {   // sta je er vlak achter, dan zakt het gebouw even in zodat je jezelf blijft zien
+          var achter = d.soort !== 'schip' && p.x > d.x - 0.6 && p.x < d.x + d.w + 0.6 && p.y < d.y + 0.2 && p.y > d.y - 3.2;
+          z.zak += ((achter ? 0.3 : 1) - z.zak) * Math.min(1, dt * 8); z.g.scale.y = z.zak;
+        }
+        Object.keys(z.bakken).forEach(function (it) { var st = z.bakken[it]; st.zet(it, (q.bak[it] || 0) - (onderweg[sid + '|' + it] || 0)); st.tik(dt); });
+        if (z.uit) { z.uit.zet(d.uit, q.uit); z.uit.tik(dt); }
+        if (z.hoop) { z.hoop.zet(q.munten); z.hoop.tik(dt); }
+        if (z.bord) z.bord.userData.zet();
+        if (s.stad && !z.vlag && d.soort !== 'beeld') { z.vlag = vlagPaal(d.soort === 'schip' ? 1.5 : 2.9, d.soort === 'schip'); if (d.soort === 'schip') { z.vlag.position.set(d.w / 2 - 1.1, 1.0, d.h / 2); z.g.add(z.vlag); } else { z.vlag.position.set(d.x + d.w - 0.15, 0, d.y + d.h + 0.25); scene.add(z.vlag); } info.vlaggen++; }
+        if (z.vlag) z.vlag.userData.doek.rotation.y = Math.sin(klok * 2.2 + d.x) * 0.3;
+        if (z.wieken) z.wieken.rotation.z = -klok * (q.klok > 0 ? 2.2 : 0.4);
+        // de lopende band: wat er gemaakt wordt schuift zichtbaar het gebouw in
+        if (z.band) { var bezig = q.klok > 0; z.band.visible = bezig; if (bezig) { var f = q.klok / d.tijd, v2 = K.voorVan(sid); z.band.position.set(v2.x, 0.38, v2.y - 0.45 - f * 0.55); z.band.scale.setScalar(1 - f * 0.5); } }
+        // rook uit de schoorsteen als het gebouw werkt
+        if (!LICHT && q.klok > 0 && (d.model === 'rokerij' || d.model === 'bakkerij')) { z.rook -= dt; if (z.rook <= 0) { z.rook = 0.5; wolk(d.x + d.w * 0.72, 2.6, d.y + d.h * 0.35, false, 0.7); } }
+        // het schip vaart weg en komt terug
+        if (d.soort === 'schip') { var weg = s.schip.fase === 'weg' ? Math.sin(Math.PI * s.schip.t / K.GETAL.REIS_S) : 0; z.g.position.set(d.x + weg * 16, Math.sin(klok * 1.8) * 0.04, d.y + weg * 5); }
+      });
+    }
+
+    // ---- de bronnen: bomen, graan, schapen; hoe meer er staat, hoe groter ----
+    var bronZicht = K.BRONNEN.map(function (b, i) {
+      var g;
+      if (b.item === 'hout') g = M.maak({ soort: 'boom', r: 0.75, tint: hs(b.x, b.y, 1) * 0.6 });
+      else if (b.item === 'graan') { g = new THREE.Group(); for (var q = 0; q < 6; q++) { var h = mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.7, 5), '#f0c63a'); h.position.set((q % 3) * 0.22 - 0.22, 0.35, Math.floor(q / 3) * 0.24 - 0.12); g.add(h); var a = mesh(new THREE.SphereGeometry(0.08, 6, 5), '#e0a82a'); a.scale.y = 1.8; a.position.set((q % 3) * 0.22 - 0.22, 0.75, Math.floor(q / 3) * 0.24 - 0.12); g.add(a); } }
+      else if (b.item === 'wol') { g = new THREE.Group(); var lijf = mesh(new THREE.SphereGeometry(0.34, 12, 10), '#ffffff'); lijf.scale.set(1.25, 0.9, 0.9); lijf.position.y = 0.45; g.add(lijf); var kop = mesh(new THREE.SphereGeometry(0.15, 10, 8), '#3a3a3a'); kop.position.set(0.42, 0.55, 0); g.add(kop);
+        [[-0.2, -0.12], [-0.2, 0.12], [0.2, -0.12], [0.2, 0.12]].forEach(function (pp) { var poot = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 6), '#3a3a3a'); poot.position.set(pp[0], 0.13, pp[1]); g.add(poot); }); g.userData.lijf = lijf; g.rotation.y = hs(b.x, b.y, 3) * 6; }
+      else { g = new THREE.Group(); var dob = mesh(new THREE.SphereGeometry(0.13, 10, 8), '#e0342b'); dob.position.y = 0.05; g.add(dob); var wit = mesh(new THREE.SphereGeometry(0.1, 10, 8), '#ffffff'); wit.position.y = 0.16; g.add(wit); }
+      g.position.set(b.x, 0, b.y); scene.add(g); return { g: g, b: b, i: i, veer: 0 };
+    });
+    function tekenBronnen(dt) {
+      bronZicht.forEach(function (z) {
+        var b = z.b, open = K.zoneOpen(s, b.zone), f = b.groei ? Math.max(0, Math.min(1, s.bron[z.i] / b.max)) : 1; z.g.visible = true;
+        if (z.veer > 0) z.veer = Math.max(0, z.veer - dt * 4); var ve = 1 + Math.sin(z.veer * Math.PI) * 0.15;
+        if (b.item === 'hout') z.g.scale.setScalar((0.5 + 0.5 * f) * ve); else if (b.item === 'graan') z.g.scale.set(ve, 0.25 + 0.75 * f, ve); else if (b.item === 'wol') z.g.userData.lijf.scale.set(1.25 * (0.6 + 0.4 * f) * ve, 0.9 * (0.6 + 0.4 * f), 0.9 * (0.6 + 0.4 * f));
+        else z.g.position.y = Math.sin(klok * 3) * 0.05 - 0.02;
+        if (!open) z.g.scale.multiplyScalar(1);
+      });
+    }
+
+    // ---- een zone die nog dicht is ligt in de mist, achter een hek, met een slot erboven ----
+    var hekGroep = null, hekSleutel = '', mistMat = new THREE.MeshBasicMaterial({ color: 0xeef4f8, transparent: true, opacity: 0.5, depthWrite: false });
+    function slotBord() { var c = document.createElement('canvas'); c.width = c.height = 96; var g = c.getContext('2d'); g.font = '64px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🔒', 48, 52); var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); sp.scale.set(3, 3, 1); sp.renderOrder = 7; return sp; }
+    function tekenHekken() {
+      var sl = Object.keys(K.ZONES).map(function (z) { return K.zoneOpen(s, z) ? 1 : 0; }).join('');
+      if (sl === hekSleutel) return; var eerste = hekSleutel === ''; hekSleutel = sl;
+      if (hekGroep) scene.remove(hekGroep); hekGroep = new THREE.Group(); scene.add(hekGroep); if (!eerste) tekenGrond();
+      var palen = [];
+      Object.keys(K.ZONES).forEach(function (zid) {
+        var z = K.ZONES[zid]; if (K.zoneOpen(s, zid)) return;
+        // het hek staat op elke rand waar een open zone tegenaan ligt
+        function open(x, y) { var b = K.zoneVan(x, y); return !!b && K.zoneOpen(s, b); }
+        for (var x = z.x0; x <= z.x1; x++) { if (open(x, z.y0 - 1)) palen.push([x + 0.5, z.y0, 0]); if (open(x, z.y1 + 1)) palen.push([x + 0.5, z.y1 + 1, 0]); }
+        for (var y = z.y0; y <= z.y1; y++) { if (open(z.x0 - 1, y)) palen.push([z.x0, y + 0.5, 1]); if (open(z.x1 + 1, y)) palen.push([z.x1 + 1, y + 0.5, 1]); }
+        var mw = z.x1 - z.x0 + 1, mh = z.y1 - z.y0 + 1, mist = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), mistMat); mist.rotation.x = -Math.PI / 2; mist.position.set(z.x0 + mw / 2, 2.4, z.y0 + mh / 2); mist.renderOrder = 6; hekGroep.add(mist);
+        var mist2 = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), mistMat); mist2.rotation.x = -Math.PI / 2; mist2.position.set(z.x0 + mw / 2, 1.2, z.y0 + mh / 2); mist2.renderOrder = 6; hekGroep.add(mist2);
+        var slot = slotBord(); slot.position.set(z.x0 + mw / 2, 4, z.y0 + mh / 2); hekGroep.add(slot);
+      });
+      if (palen.length) {
+        var lat = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.1, 0.06), M.mat('#c98a4b'), palen.length * 2), paal = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.85, 0.14), M.mat('#8a5a2b'), palen.length), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc1 = new THREE.Vector3(1, 1, 1);
+        palen.forEach(function (p, i) { e.set(0, p[2] ? Math.PI / 2 : 0, 0); q.setFromEuler(e); mm.compose(new THREE.Vector3(p[0], 0.32, p[1]), q, sc1); lat.setMatrixAt(i * 2, mm); mm.compose(new THREE.Vector3(p[0], 0.62, p[1]), q, sc1); lat.setMatrixAt(i * 2 + 1, mm);
+          mm.makeTranslation(p[0] - (p[2] ? 0 : 0.5), 0.42, p[1] - (p[2] ? 0.5 : 0)); paal.setMatrixAt(i, mm); });
+        lat.castShadow = paal.castShadow = true; hekGroep.add(lat, paal);
+      }
+    }
+    // ---- versiering buiten de looplijnen: bomen in het bos en langs de rand (twee tekenbeurten voor allemaal) ----
+    (function () {
+      var plek = [], x, y;
+      function vrij(px, py) {
+        if (K.tegel(px, py) === K.T.WEG) return false;
+        for (var sid in K.STATIONS) { var d = K.STATIONS[sid]; if (px >= d.x - 3 && px <= d.x + d.w + 2 && py >= d.y - 2 && py <= d.y + d.h + 4) return false; }
+        for (var i = 0; i < K.BRONNEN.length; i++) if (Math.abs(K.BRONNEN[i].x - px) < 2.2 && Math.abs(K.BRONNEN[i].y - py) < 2.2) return false;
+        for (var k in K.PAD) { var pd = K.PAD[k]; if (px >= pd.x - 2 && px <= pd.x + pd.w + 2 && py >= pd.y - 2 && py <= pd.y + pd.h + 2) return false; }
+        // om een voorwerp van het verhaal een open plek, ook aan de kant van de camera (het zuiden): je moet het kunnen zien
+        for (var q = 0; q < K.VOORWERPEN.length; q++) { var vw = K.VOORWERPEN[q]; if (vw.x !== undefined && Math.abs(vw.x - px) < 3.6 && py > vw.y - 2.6 && py < vw.y + 7) return false; }
+        return true;
+      }
+      for (y = 1; y < 46; y++) for (x = 0; x < B; x++) {
+        var z = K.zoneVan(x, y), h = hs(x, y, 11);
+        if ((z === 'bos' && h > 0.86 && vrij(x, y)) || (!z && h > 0.8) || (z === 'land' && h > 0.975 && vrij(x, y)) || (z === 'dorp' && h > 0.97 && vrij(x, y))) plek.push([x + 0.5, y + 0.5, 0.8 + hs(x, y, 12) * 0.7, hs(x, y, 13)]);
+      }
+      var stam = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 0.6, 6), M.mat('#6b4a2a'), plek.length), kroon = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 9, 7), M.mat('#3f9d52'), plek.length), mm = new THREE.Matrix4();
+      plek.forEach(function (p, i) { mm.makeScale(p[2], p[2], p[2]); mm.setPosition(p[0], 0.3 * p[2], p[1]); stam.setMatrixAt(i, mm); mm.makeScale(p[2], p[2] * (0.9 + p[3] * 0.5), p[2]); mm.setPosition(p[0], 1.0 * p[2], p[1]); kroon.setMatrixAt(i, mm); kroon.setColorAt(i, M.fleur(['#3f9d52', '#4cae5e', '#62c46e', '#e88fb0'][Math.floor(p[3] * 3.99)])); });
+      stam.castShadow = kroon.castShadow = true; scene.add(stam, kroon);
+    })();
+
+    // ---- de steiger (palen), het begingeschenk, het viskrat van de boten, de ring ----
+    [[K.STEIGER.x0, 47], [K.STEIGER.x1 + 1, 47], [K.STEIGER.x0, 51], [K.STEIGER.x1 + 1, 51]].forEach(function (p) { var paal = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 8), '#6b4a2a'); paal.position.set(p[0], 0.2, p[1]); scene.add(paal); });
+    var giftHoop = MuntHoop(K.GIFT_PLEK.x, K.GIFT_PLEK.y), kratStapel = Stapel(K.KRAT.x, K.KRAT.y, 0.22, 3, 5);
+    var kratBak = mesh(new THREE.BoxGeometry(1.2, 0.22, 0.5), '#b8884f'); kratBak.position.set(K.KRAT.x, 0.11, K.KRAT.y); kratBak.visible = false; scene.add(kratBak);
+    var ringLos = itemMesh('ring'); ringLos.scale.setScalar(2.2); ringLos.visible = false; scene.add(ringLos);
+
+    // ---- HET VERHAAL IN DE WERELD: de oude visser, de voorwerpen, de vlag en het schild van Stavoren, de zandbank ----
+    function canvasTex(w, h, teken2) { var c = document.createElement('canvas'); c.width = w; c.height = h; teken2(c.getContext('2d'), w, h); var tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; }
+    var vlagMat = new THREE.MeshBasicMaterial({ map: canvasTex(64, 48, function (g, w, h) { tekenVlag(g, w, h); }), side: THREE.DoubleSide });
+    var schildMat = new THREE.MeshBasicMaterial({ map: canvasTex(144, 168, function (g, w, h) { tekenSchild(g, w, h, true); }), transparent: true, side: THREE.DoubleSide });
+    function vlagPaal(hoog, metSchild) {   // een paal met de vlag van Stavoren (vier banen rood en geel); op het schip het schild
+      var g = new THREE.Group(), paal = mesh(new THREE.CylinderGeometry(0.035, 0.045, hoog, 6), '#e9e2d0'); paal.position.y = hoog / 2; g.add(paal);
+      var doek = new THREE.Group(); doek.position.y = hoog - 0.3; g.add(doek);
+      var vl = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.52), metSchild ? schildMat : vlagMat); if (metSchild) vl.scale.set(0.72, 1.1, 1); vl.position.x = 0.42; doek.add(vl); g.userData.doek = doek; return g;
+    }
+    var havenVlag = vlagPaal(3.4, false); havenVlag.position.set(38.4, 0, 46.4); scene.add(havenVlag);
+    var visser = Pop(['#5b6b78', '#46535e', '#5b6b78']); visser.g.position.set(K.VERTELLER.x, 0, K.VERTELLER.y); visser.g.rotation.y = Math.PI * 0.85; visser.g.scale.setScalar(1.1);
+    var praat = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(96, 96, function (g) { g.font = '64px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💬', 48, 52); }), transparent: true, depthTest: false })); praat.scale.set(0.9, 0.9, 1); praat.position.set(K.VERTELLER.x, 2.3, K.VERTELLER.y); praat.renderOrder = 6; scene.add(praat);
+    var hengel = mesh(new THREE.CylinderGeometry(0.015, 0.025, 1.6, 5), '#6b4a2a'); hengel.position.set(0.3, 1.0, 0.5); hengel.rotation.x = 1.0; visser.g.add(hengel);
+    // de voorwerpen: per zone een, met een glinstering tot je het hebt. De steen van Warns blijft staan.
+    var vwZicht = {};
+    K.VOORWERPEN.forEach(function (v) {
+      if (v.x === undefined) return; var g = new THREE.Group(), m;
+      if (v.id === 'stoeptegel') { m = mesh(new THREE.BoxGeometry(0.5, 0.07, 0.5), '#f6c700'); m.material = goud; g.add(m); }
+      else if (v.id === 'steen') { m = mesh(new THREE.DodecahedronGeometry(0.95, 0), '#8e959c'); m.scale.set(1.15, 0.95, 0.8); m.position.y = 0.7; g.add(m);
+        var pl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshBasicMaterial({ map: canvasTex(256, 128, function (c2, w, h) { c2.fillStyle = '#e9e2d0'; c2.fillRect(0, 0, w, h); c2.strokeStyle = '#10263a'; c2.lineWidth = 8; c2.strokeRect(4, 4, w - 8, h - 8); c2.fillStyle = '#10263a'; c2.textAlign = 'center'; c2.font = '800 44px system-ui, sans-serif'; c2.fillText('1345', w / 2, 52); c2.font = '700 23px system-ui, sans-serif'; c2.fillText('Leaver dea as slaef', w / 2, 96); }) })); pl.position.set(0, 0.75, 0.86); g.add(pl); }
+      else if (v.id === 'aar') { m = mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.9, 5), '#cdb46a'); m.position.y = 0.45; g.add(m); var ar = mesh(new THREE.ConeGeometry(0.06, 0.3, 5), '#e6d9a8'); ar.position.set(0.05, 0.98, 0); ar.rotation.z = -0.5; g.add(ar); }
+      else if (v.id === 'klok') { m = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.3, 0.4, 12), goud); m.castShadow = true; m.position.y = 0.3; g.add(m); var kl = mesh(new THREE.SphereGeometry(0.07, 8, 6), '#3a3a3a'); kl.position.y = 0.08; g.add(kl); }
+      else if (v.id === 'kompas') { m = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16), goud); m.castShadow = true; m.position.y = 0.3; m.rotation.x = 0.5; g.add(m); var nd = mesh(new THREE.BoxGeometry(0.4, 0.03, 0.06), '#10263a'); nd.position.set(0, 0.36, 0.03); nd.rotation.x = 0.5; g.add(nd); }
+      else { m = mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.07, 14), '#a8201a'); m.position.y = 0.3; m.rotation.x = 0.5; g.add(m); var li = mesh(new THREE.BoxGeometry(0.12, 0.4, 0.02), '#f6c700'); li.position.set(0, 0.08, 0.12); g.add(li); }
+      g.position.set(v.x, 0, v.y); g.visible = false; scene.add(g); vwZicht[v.id] = { g: g, v: v, glim: hs(v.x, v.y, 5) };
+    });
+    function tekenVoorwerpen(dt) {
+      var ligt = {}; K.voorwerpen(s).forEach(function (v) { ligt[v.id] = true; }); info.voorwerpen = Object.keys(ligt);
+      Object.keys(vwZicht).forEach(function (id) {
+        var z = vwZicht[id], v = z.v, er = !!ligt[id]; z.g.visible = er || (v.vast && K.zoneOpen(s, v.zone)); if (!z.g.visible) return;
+        if (!v.vast) { z.g.position.y = 0.25 + Math.sin(klok * 2.4 + v.x) * 0.1; z.g.rotation.y = klok * 1.3; }
+        if (er) { z.glim -= dt; if (z.glim <= 0) { z.glim = LICHT ? 2.4 : 1.1; wolk(v.x + (hs(klok, v.x, 1) - 0.5) * 0.8, 1.0 + hs(klok, v.y, 2) * 0.8, v.y, true, 0.35); } }
+      });
+      praat.position.y = 2.3 + Math.sin(klok * 3) * 0.08; hengel.rotation.x = 1.0 + Math.sin(klok * 1.3) * 0.05; havenVlag.userData.doek.rotation.y = Math.sin(klok * 2.2) * 0.3;
+    }
+    // het graan dat het schip meebrengt (hoofdstuk 6)
+    var hanzeStapel = Stapel(K.HANZE_PLEK.x, K.HANZE_PLEK.y, 0.08, 3, 4), hanzePal = mesh(new THREE.BoxGeometry(1.2, 0.08, 0.5), '#b8884f'); hanzePal.position.set(K.HANZE_PLEK.x, 0.04, K.HANZE_PLEK.y); hanzePal.visible = false; scene.add(hanzePal);
+    // de stadspoort met het schild: die staat er vanaf de stadsrechten. De kloosterklok hangt erin zodra je hem gevonden hebt.
+    var poort = null;
+    function maakPoort(plop) {
+      var g = new THREE.Group(), y0 = K.ZONES.dorp.y1 + 0.6;
+      [39.5, 43.5].forEach(function (x) { var zuil = mesh(new THREE.BoxGeometry(0.7, 2.8, 0.7), '#b5523a'); zuil.position.set(x, 1.4, 0); g.add(zuil); var kap = mesh(new THREE.ConeGeometry(0.62, 0.6, 4), '#3f4a55'); kap.position.set(x, 3.1, 0); kap.rotation.y = Math.PI / 4; g.add(kap); var vp = vlagPaal(1.3, false); vp.position.set(x, 3.3, 0); g.add(vp); });
+      var balk = mesh(new THREE.BoxGeometry(4.7, 0.55, 0.6), '#e9e2d0'); balk.position.set(41.5, 2.75, 0); g.add(balk);
+      var sch = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.1), schildMat); sch.position.set(41.5, 3.55, 0.05); g.add(sch);
+      var bel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.24, 0.32, 12), goud); bel.position.set(41.5, 2.3, 0); g.add(bel); g.userData.bel = bel;
+      g.position.set(0, 0, y0); g.userData.plop = plop ? 0 : 1; scene.add(g); info.poort = true; return g;
+    }
+    function tekenStad(dt) {
+      if (s.stad && !poort) poort = maakPoort(false);
+      if (poort) { if (poort.userData.plop < 1) { poort.userData.plop = Math.min(1, poort.userData.plop + dt * 1.8); var k = poort.userData.plop; poort.scale.setScalar(k < 1 ? k * (1 + 0.4 * Math.sin(k * Math.PI)) : 1); }
+        poort.userData.bel.visible = !!s.vond.klok; if (belT > 0) { belT = Math.max(0, belT - dt); poort.userData.bel.rotation.z = Math.sin(belT * 14) * 0.5 * belT; } }
+      hanzePal.visible = s.hanze.graan >= 1; hanzeStapel.zet('graan', s.hanze.graan); hanzeStapel.tik(dt);
+    }
+    var belT = 0;
+    function luidKlok() { if (!s.vond.klok) return; belT = 1.2; toon(784, 1.1, 'sine', 0.12); toon(1568, 0.7, 'sine', 0.04, 0.02); }
+    // het Vrouwezand: de zandbank voor de haven. Hij zakt weg als de ring terug is; dan varen de grote schepen weer binnen.
+    var zandbank = mesh(new THREE.CylinderGeometry(4.4, 5.2, 0.5, 22), '#e2cf96', false); zandbank.scale.set(1.5, 1, 0.55); zandbank.position.set(50, s.einde !== null ? -1 : -0.12, 53.5); scene.add(zandbank);
+    [[47.6, 53.2], [50.4, 53.9], [52.8, 53.1]].forEach(function (q) { var ha = mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.7, 5), '#cdb46a', false); ha.position.set((q[0] - 50) / 1.5, 0.55, (q[1] - 53.5) / 0.55); ha.scale.set(1 / 1.5, 1, 1 / 0.55); zandbank.add(ha); });
+    var feest = { t: s.einde !== null ? 99 : -1, vuur: 0, schepen: [], tafel: null, kaart: s.einde !== null };
+    function beginFeest() { feest.t = 0; }
+    function tekenFeest(dt) {
+      if (feest.t < 0) return; feest.t += dt;
+      zandbank.position.y = Math.max(-1, -0.12 - feest.t * 0.16); zandbank.visible = zandbank.position.y > -0.95;
+      if (!feest.tafel) {   // het feestmaal van brood en vis, op de kade
+        var tf = new THREE.Group(), blad = mesh(new THREE.BoxGeometry(2.6, 0.12, 0.8), '#b8884f'); blad.position.y = 0.55; tf.add(blad);
+        [[-1.15, -0.3], [1.15, -0.3], [-1.15, 0.3], [1.15, 0.3]].forEach(function (q) { var po = mesh(new THREE.BoxGeometry(0.1, 0.5, 0.1), '#8a5a2b'); po.position.set(q[0], 0.25, q[1]); tf.add(po); });
+        for (var q2 = 0; q2 < 8; q2++) { var et = itemMesh(q2 % 2 ? 'vis' : 'brood'); et.position.set(-1.05 + q2 * 0.3, 0.68, (q2 % 2 ? 0.14 : -0.14)); tf.add(et); }
+        tf.position.set(38.6, 0, 41.6); scene.add(tf); feest.tafel = tf;
+        for (var n = 0; n < 2; n++) { var sch = M.maak({ soort: 'vrachtschip', kleur: n ? '#2f5d7a' : '#2e8b57' }); sch.scale.setScalar(1.7); sch.rotation.y = Math.PI; var vp = vlagPaal(1.5, true); vp.position.set(-1.1, 1.0, 0); sch.add(vp); scene.add(sch); feest.schepen.push(sch); }
+      }
+      feest.schepen.forEach(function (sch, n) { var f = Math.min(1, Math.max(0, (feest.t - 4 - n * 3) / 14)), e = 1 - (1 - f) * (1 - f); sch.position.set(86 - e * (36 - n * 9), Math.sin(klok * 1.8 + n) * 0.04, 53.5 + n * 3.2); sch.visible = feest.t > 4 + n * 3; });
+      if (feest.t < 16) { feest.vuur -= dt; if (feest.vuur <= 0) { feest.vuur = LICHT ? 0.9 : 0.4; var vx = 41.5 + (hs(feest.t, 1, 7) - 0.5) * 14, vy = 4 + hs(feest.t, 2, 7) * 3, vz = 50 + (hs(feest.t, 3, 7) - 0.5) * 6; for (var q3 = 0; q3 < (LICHT ? 3 : 7); q3++) wolk(vx, vy, vz, true, 0.8); toon(300 + hs(feest.t, 4, 7) * 500, 0.18, 'triangle', 0.05); } }
+      if (feest.t > 3.2 && !feest.kaart) { feest.kaart = true; toonEinde(); }
+    }
+
+    // ---- arbeiders en boten ----
+    var werkZicht = {}, WERK_JAS = [['#4f86d9', '#3f6fb8', '#4f86d9'], ['#e0564f', '#bf3f39', '#e0564f'], ['#4fb35a', '#3d9648', '#4fb35a'], ['#b05fd0', '#8f49ad', '#b05fd0']];
+    function tekenWerkers() {
+      Object.keys(K.STATIONS).forEach(function (sid, n) {
+        var w = K.werkerPos(s, sid); if (!w) return;
+        var z = werkZicht[sid]; if (!z) { z = werkZicht[sid] = Pop(WERK_JAS[n % WERK_JAS.length]); z.g.scale.setScalar(1.15); z.rug = new THREE.Group(); z.rug.position.set(0, 0.3, -0.22); z.g.add(z.rug); z.last = [];
+          z.kar = new THREE.Group(); var bak = mesh(new THREE.BoxGeometry(0.5, 0.16, 0.62), '#b8884f'); bak.position.set(0, 0.24, 0.62); z.kar.add(bak);
+          [-0.29, 0.29].forEach(function (wx) { var wiel = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 12), '#2a2a2a'); wiel.rotation.z = Math.PI / 2; wiel.position.set(wx, 0.14, 0.62); z.kar.add(wiel); });
+          z.lading = new THREE.Group(); z.lading.position.set(0, 0.3, 0.62); z.kar.add(z.lading); z.g.add(z.kar); }
+        z.kar.visible = !!w.kar; var drager = w.kar ? z.lading : z.rug; if (z.drager !== drager) { z.last.forEach(function (m) { m.parent.remove(m); }); z.last = []; z.drager = drager; }
+        z.g.position.x = w.x; z.g.position.z = w.y; z.g.rotation.y = Math.PI / 2 - w.richting; z.beweeg(w.loopt, klok + n);
+        while (z.last.length > w.n) drager.remove(z.last.pop());
+        while (z.last.length < w.n) { var m = itemMesh(w.item), kn = z.last.length; m.scale.setScalar(0.72); if (w.kar) m.position.set((kn % 2) * 0.22 - 0.11, 0.05 + Math.floor(kn / 2) * ITEM_H * 0.72, 0); else m.position.y = 0.05 + kn * ITEM_H * 0.72; drager.add(m); z.last.push(m); }
+      });
+    }
+    var bootZicht = [];
+    function tekenBoten() {
+      while (bootZicht.length < s.boten) { var b = M.maak({ soort: 'boot', maat: 1.5, kleur: ['#2f5d7a', '#b3261e', '#2e8b57'][bootZicht.length % 3] }); var bv = vlagPaal(1.5, false); bv.scale.setScalar(0.6); bv.position.set(0, 0.5, 0); b.add(bv); scene.add(b); bootZicht.push(b); }
+      bootZicht.forEach(function (b, i) { var a = klok * 0.25 + i * 2.1; b.position.set(18 + Math.cos(a) * (8 + i * 2), Math.sin(klok * 2 + i) * 0.04, 52.5 + Math.sin(a) * 2.4 + i); b.rotation.y = -(a + Math.PI / 2); });
+      kratBak.visible = s.boten > 0; kratStapel.zet('vis', s.krat); kratStapel.tik(1 / 60);
+    }
+
+    // ---- de gele pijl, de ring op de grond en de stippen langs de weg ----
+    var pijl = new THREE.Group(), pk = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.75, 12), new THREE.MeshBasicMaterial({ color: 0xffd23f })); pk.rotation.x = Math.PI; pk.position.y = 0.4; pijl.add(pk);
+    var ps = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.6, 10), new THREE.MeshBasicMaterial({ color: 0xffd23f })); ps.position.y = 1.05; pijl.add(ps); pijl.renderOrder = 8; scene.add(pijl);
+    var kring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false })); kring.rotation.x = -Math.PI / 2; kring.position.y = 0.04; scene.add(kring);
+    var stippen = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 10), new THREE.MeshBasicMaterial({ color: 0xfff1a8 }), 28), sm = new THREE.Matrix4(); stippen.count = 0; stippen.frustumCulled = false; scene.add(stippen);
+    var weg = { t: -9, pad: [] };
+    function zoekWeg(d) { var r = K.route(s, s.speler, d); return r ? r.slice(1, 28) : []; }
+    var doelNu = null;
+    function tekenDoel() {
+      if (wegDoel && Math.hypot(wegDoel.x - s.speler.x, wegDoel.y - s.speler.y) < 1.4) wegDoel = null;
+      var d = wegDoel || K.doel(s); doelNu = d; pijl.visible = kring.visible = !!d; if (!d) { stippen.count = 0; $('randPijl').style.display = 'none'; return; }
+      var hoog = d.wat === 'betaal' ? 3.6 : d.wat === 'munten' ? 1.5 : 2.0; pijl.position.set(d.x, hoog + Math.sin(klok * 4) * 0.18, d.y); kring.position.x = d.x; kring.position.z = d.y;
+      var pu = (klok * 1.2) % 1; kring.scale.setScalar(1 + pu * 1.2); kring.material.opacity = 1 - pu;
+      if (klok - weg.t > 0.35) { weg.t = klok; weg.pad = zoekWeg(d); }
+      var sp = naarScherm(d.x, d.y, 1), rp = $('randPijl'), W2 = window.innerWidth, H2 = window.innerHeight, buiten = sp.z > 1 || sp.x < 20 || sp.x > W2 - 20 || sp.y < 60 || sp.y > H2 - 20;
+      if (buiten) { var hx = sp.z > 1 ? -(sp.x - W2 / 2) : sp.x - W2 / 2, hy = sp.z > 1 ? Math.abs(sp.y - H2 / 2) + H2 : sp.y - H2 / 2, hk = Math.atan2(hy, hx), rx = Math.max(40, Math.min(W2 - 40, W2 / 2 + Math.cos(hk) * W2)), ry = Math.max(130, Math.min(H2 - 60, H2 / 2 + Math.sin(hk) * H2)); rp.style.display = 'flex'; rp.style.transform = 'translate(' + rx + 'px,' + ry + 'px) rotate(' + hk + 'rad)'; } else rp.style.display = 'none';
+      stippen.count = weg.pad.length; weg.pad.forEach(function (p, i) { sm.makeTranslation(p.x, 0.03 + Math.max(0, Math.sin(klok * 5 - i * 0.7)) * 0.05, p.y); stippen.setMatrixAt(i, sm); }); stippen.instanceMatrix.needsUpdate = true;
+    }
+
+    // ---- wat er in de kern gebeurde: alles springt in een boogje, niets verdwijnt zomaar ----
+    var betaalRem = 0;
+    function verwerkNieuws() {
+      var l = s.nieuws; s.nieuws = [];
+      l.forEach(function (n) {
+        var z, st, p;
+        if (n.soort === 'pak') {
+          onderwegRug++; tikje();
+          var bz = n.bron && bronZicht.filter(function (q) { return q.b.id === n.bron; })[0]; if (bz) bz.veer = 1;
+          if (!vlieg(itemMesh(n.item), { x: n.x, y: 0.5, z: n.y }, rugPunt(), 0.3, function (snel) { onderwegRug = Math.max(0, onderwegRug - 1); }, 1.0)) { /* meteen aangekomen */ } else vliegers[vliegers.length - 1].volgRug = true;
+        } else if (n.soort === 'geef') {
+          z = stZicht[n.naar]; st = z && z.bakken[n.item]; tikje(); if (!st) return;
+          var sl = n.naar + '|' + n.item; onderweg[sl] = (onderweg[sl] || 0) + 1; p = st.top();
+          vlieg(itemMesh(n.item), rugPunt(), p, 0.3, function (snel) { onderweg[sl] = Math.max(0, onderweg[sl] - 1); st.veer = 1; if (!snel) wolk(p.x, p.y + 0.05, p.z, false, 0.45); }, 0.8);
+        } else if (n.soort === 'munt') {
+          tikje(); var k = Math.min(3, n.n);
+          for (var i = 0; i < k; i++) { var mv = muntMesh(); if (vlieg(mv, { x: n.x + (i - 1) * 0.12, y: 0.25, z: n.y }, rugPunt(), 0.26 + i * 0.05, null, 1.1)) vliegers[vliegers.length - 1].volgRug = true; }
+        } else if (n.soort === 'betaal') {
+          z = padZicht[n.pad]; betaalRem -= 1; if (!z) return; tikje();
+          if (betaalRem <= 0) { betaalRem = 2; var pd = z.pd; vlieg(muntMesh(), rugPunt(), { x: pd.x + pd.w / 2 + (hs(klok, 1, 2) - 0.5) * pd.w * 0.5, y: 0.08, z: pd.y + pd.h / 2 + (hs(klok, 3, 4) - 0.5) * pd.h * 0.5 }, 0.28, null, 1.2); }
+        } else if (n.soort === 'gebouwd') {
+          var pd2 = K.PAD[n.pad]; vol();
+          for (var q = 0; q < (LICHT ? 4 : 12); q++) wolk(pd2.x + pd2.w / 2, 0.8, pd2.y + pd2.h / 2, true, 0.6);
+          wolk(pd2.x + pd2.w / 2, 0.6, pd2.y + pd2.h / 2, false, 3.2);
+          if (pd2.bouwt) { stZicht[pd2.bouwt] = maakStation(pd2.bouwt, true); tekenGrond(); CAM.draaiT = 0; }
+          if (kaartId === n.pad) sluitKaart(); hudSleutel = ''; luidKlok();
+        } else if (n.soort === 'verkocht') {
+          z = stZicht[n.bij]; if (!z || !z.hoop) return; var v = K.voorVan(n.bij), tp = z.hoop.top();
+          vlieg(muntMesh(), { x: v.x, y: 0.6, z: v.y - 0.45 }, tp, 0.3, function (snel) { z.hoop.veer = 1; }, 0.8); toon(880, 0.05, 'sine', 0.05);
+        } else if (n.soort === 'gemaakt') { z = stZicht[n.bij]; if (z && z.uit) { z.uit.veer = 1; var tp2 = z.uit.top(); wolk(tp2.x, tp2.y, tp2.z, false, 0.5); } toon(660, 0.06, 'sine', 0.05); }
+        else if (n.soort === 'boot') { vol(); wolk(18, 0.6, 50, false, 3); }
+        else if (n.soort === 'vaart') { toon(196, 0.5, 'sawtooth', 0.06); }
+        else if (n.soort === 'terug') { vol(); }
+        else if (n.soort === 'ring') { vol(); for (var w2 = 0; w2 < 8; w2++) wolk(K.RINGPLEK.x, 0.8, K.RINGPLEK.y, true, 0.6); }
+        else if (n.soort === 'einde') { vol(); luidKlok(); beginFeest(); }
+        else if (n.soort === 'hoofdstuk') { vertelHoofdstuk(n.zone); toon(523, 0.25, 'sine', 0.07); }
+        else if (n.soort === 'vond') { var vw = K.VOORWERPEN.filter(function (q5) { return q5.id === n.id; })[0]; vol(); tekenBoekKnop(); if (vw.x !== undefined) for (var w3 = 0; w3 < (LICHT ? 4 : 10); w3++) wolk(vw.x, 0.9, vw.y, true, 0.6); if (n.id !== 'ring') toonVerhaal(vw.ik, vw.naam, vw.tekst, soortTekst(vw)); }
+        else if (n.soort === 'stad') { vol(); poort = maakPoort(true); for (var w4 = 0; w4 < (LICHT ? 4 : 12); w4++) wolk(41.5, 2.5, K.ZONES.dorp.y1 + 0.6, true, 0.8); toonVerhaal('🏰', 'Stadsrechten!', ['Stavoren is weer een stad.', 'Het schild hangt boven de poort.'], '🏛 ' + K.SOORT_NAAM.echt); }
+        else if (n.soort === 'keus') { toonKeus(); }
+        else if (n.soort === 'gekozen') { $('keus').hidden = true; $('verhaal').classList.remove('hoog'); toonVerhaal(K.VERTELLER.ik, 'Goed gekozen', ['Het Vrouwtje gooide het graan in zee.', 'Jij bakt er brood van.']); }
+      });
+    }
+    function toonEinde() { sluitKaart(); $('slot').textContent = K.SLOTZIN; var rij = $('eindRij'); rij.textContent = ''; K.eindStand(s).forEach(function (e) { var sp = document.createElement('span'); sp.textContent = e.ik; var b = document.createElement('b'); b.textContent = e.n; sp.appendChild(b); rij.appendChild(sp); }); $('einde').hidden = false; bewaar(); }
+
+    // ---- een tik op de kaart: het kaartje van wat daar staat ----
+    var straal = new THREE.Raycaster(), vlak = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), raak = new THREE.Vector3();
+    function naarWereld(cx, cy) { var rr = cv.getBoundingClientRect(); straal.setFromCamera(new THREE.Vector2((cx - rr.left) / rr.width * 2 - 1, -((cy - rr.top) / rr.height) * 2 + 1), camera); return straal.ray.intersectPlane(vlak, raak) ? { x: raak.x, y: raak.z } : null; }
+    function naarScherm(x, y, hoog) { var v = new THREE.Vector3(x, hoog || 0, y).project(camera), rr = cv.getBoundingClientRect(); return { x: rr.left + (v.x + 1) / 2 * rr.width, y: rr.top + (1 - v.y) / 2 * rr.height, z: v.z }; }
+    function watDaar(w) {
+      var l = K.pads(s), i;
+      for (i = 0; i < l.length; i++) if (w.x >= l[i].x - 0.4 && w.x <= l[i].x + l[i].w + 0.4 && w.y >= l[i].y - 0.9 && w.y <= l[i].y + l[i].h + 0.4) return l[i].id;
+      for (var sid in K.STATIONS) { var d = K.STATIONS[sid]; if (!K.staat(s, sid)) continue; if (w.x >= d.x - 0.5 && w.x <= d.x + d.w + 0.5 && w.y >= d.y - 1.6 && w.y <= d.y + d.h + 1.2) return sid; }
+      return null;
+    }
+    tik = function (cx, cy) { var w = naarWereld(cx, cy), id = w && watDaar(w);
+      if (w && Math.hypot(w.x - K.VERTELLER.x, w.y - 0.8 - K.VERTELLER.y) < 1.5) { vertelHoofdstuk(laatsteHoofdstuk()); tikje(); return; } if (id) { toonKaart(id, true); tikje(); } else sluitKaart(); };
+    // sta je stil voor een gebouw, dan komt zijn kaartje vanzelf (en gaat weer weg als je doorloopt)
+    var stilTijd = 0;
+    function autoKaart(dt) {
+      if (s.speler.loopt) { stilTijd = 0; if (kaartId && !kaartVast) sluitKaart(); return; }
+      stilTijd += dt; if (stilTijd < 0.7 || kaartId) return;
+      for (var sid in K.STATIONS) if (K.staat(s, sid) && Math.hypot(K.voorVan(sid).x - s.speler.x, K.voorVan(sid).y - s.speler.y) < 1.3) { toonKaart(sid, false); return; }
+    }
+
+    // ---- de stand van 3D: de chip zegt waar we beginnen, de regelaar gaat omlaag als het hapert (ook ONDER laag: licht) ----
+    var regel = S3.regelaar({ plafond: standKeuze || S3.chipStand(info.chip), bodem: 'licht' });
+    function pasStand(st) {
+      var I = S3.INSTEL[st]; info.stand = st; LICHT = st === 'licht'; VLIEG_MAX = LICHT ? 8 : 20;
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, I.scherpte)); maat();
+      zon.castShadow = I.schaduw > 0; r.shadowMap.enabled = I.schaduw > 0; if (I.schaduw) { zon.shadow.mapSize.set(I.schaduw, I.schaduw); if (zon.shadow.map) { zon.shadow.map.dispose(); zon.shadow.map = null; } }
+      scene.traverse(function (o) { if (o.material && o.material.isMaterial) o.material.needsUpdate = true; });
+      scene.fog.near = 26 * I.zicht + CAM.afst; scene.fog.far = 70 * I.zicht + CAM.afst;
+    }
+    function maat() { var w = window.innerWidth, h = window.innerHeight; r.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    window.addEventListener('resize', maat);
+    pasStand(regel.stand());
+    Array.prototype.forEach.call($('menuBeeld').children, function (b) { b.onclick = function () { standKeuze = b.dataset.stand; schrijf('nul_stand3d', standKeuze); pasStand(regel.kies(standKeuze)); tekenMenu(); }; });
+
+    // ---- een beeld ----
+    var vorige = 0, fase = 0;
+    function beeld(nu) {
+      requestAnimationFrame(beeld);
+      var ms = vorige ? nu - vorige : 16; vorige = nu; var dt = Math.min(0.1, ms / 1000); klok += dt; info.beelden++; info.ms = ms;
+      if (auto) K.stap(s, dt, invoer());
+      teken(dt);
+      var nieuw = regel.meet(ms); if (nieuw) pasStand(nieuw);
+    }
+    function teken(dt) {
+      verwerkNieuws();
+      var p = s.speler; if (p.loopt) fase += dt;
+      speler.g.position.x = p.x; speler.g.position.z = p.y; speler.g.rotation.y = Math.PI / 2 - p.richting; speler.beweeg(p.loopt, fase);
+      tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenBoten(); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenDoel(); autoKaart(dt); tekenHud();
+      if (verhaalT > 0) { verhaalT -= dt; if (verhaalT <= 0) $('verhaal').hidden = true; }
+      giftHoop.zet(s.gift); ringLos.visible = s.ring === 1; if (s.ring === 1) { ringLos.position.set(K.RINGPLEK.x, 0.7 + Math.sin(klok * 3) * 0.12, K.RINGPLEK.y); ringLos.rotation.y = klok * 2; }
+      // wat vliegt
+      for (var i = vliegers.length - 1; i >= 0; i--) {
+        var v = vliegers[i]; v.t += dt; var f = Math.min(1, v.t / v.duur), b = v.volgRug ? rugPunt() : v.b;
+        v.obj.position.set(v.a.x + (b.x - v.a.x) * f, v.a.y + (b.y - v.a.y) * f + Math.sin(f * Math.PI) * v.hoog, v.a.z + (b.z - v.a.z) * f); v.obj.rotation.y += dt * 9;
+        if (f >= 1) { scene.remove(v.obj); vliegers.splice(i, 1); if (v.klaar) v.klaar(false); }
+      }
+      info.vliegend = vliegers.length;
+      for (i = wolken.length - 1; i >= 0; i--) { var w = wolken[i]; w.t += dt; var g = w.t / w.duur; w.sp.position.x += w.vx * dt; w.sp.position.y += w.vy * dt; w.sp.position.z += w.vz * dt; w.sp.scale.setScalar(w.groot * (0.5 + g)); w.sp.material.opacity = Math.max(0, 1 - g); if (g >= 1) { scene.remove(w.sp); w.sp.material.dispose(); wolken.splice(i, 1); } }
+      // de camera: laag en schuin achter het poppetje (het zuiden), kijkend naar het noorden
+      var vooruit = p.loopt ? 1.6 : 0; CAM.vx += (Math.cos(p.richting) * vooruit - CAM.vx) * Math.min(1, dt * 2.5); CAM.vy += (Math.sin(p.richting) * vooruit - CAM.vy) * Math.min(1, dt * 2.5);
+      CAM.x += (p.x + CAM.vx - CAM.x) * Math.min(1, dt * 6); CAM.y += (p.y + CAM.vy - CAM.y) * Math.min(1, dt * 6);
+      if (CAM.draaiT < 1.8) { CAM.draaiT += dt; CAM.draai = Math.sin(Math.PI * Math.min(1, CAM.draaiT / 1.8)) * 0.42; } else CAM.draai = 0;
+      var kijkY = 0.9 + Math.min(1.4, info.munttoren * 0.012), vlak2 = CAM.afst * Math.cos(CAM.hoek), cz = CAM.y - 1.2;
+      camera.position.set(CAM.x + Math.sin(CAM.draai) * vlak2, kijkY + CAM.afst * Math.sin(CAM.hoek), cz + Math.cos(CAM.draai) * vlak2); camera.lookAt(CAM.x, kijkY, cz);
+      zon.position.set(CAM.x - 10, 22, CAM.y + 8); zon.target.position.set(CAM.x, 0, CAM.y - 3); zon.target.updateMatrixWorld();
+      r.render(scene, camera);
+    }
+    if (lees('nul_les') || s.tellers.gebouwd > 0) $('hand').hidden = true;
+    tekenBoekKnop(); if (s.hanze.keus === 1) toonKeus();
+    // voor de test: een ding los getekend in grijstinten (64 bij 64), en een stuk van het scherm in grijstinten
+    var proefRT = null;
+    function itemBeeld(item) {
+      var rt = proefRT || (proefRT = new THREE.WebGLRenderTarget(64, 64)), sc2 = new THREE.Scene(), cam2 = new THREE.OrthographicCamera(-0.26, 0.26, 0.26, -0.26, 0.1, 5);
+      sc2.background = new THREE.Color(0x7a7a7a); sc2.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.2)); var l2 = new THREE.DirectionalLight(0xffffff, 1.6); l2.position.set(1, 2, 1.5); sc2.add(l2);
+      sc2.add(itemMesh(item)); cam2.position.set(0.5, 0.75, 1.2); cam2.lookAt(0, 0, 0);
+      r.setRenderTarget(rt); r.render(sc2, cam2); var buf = new Uint8Array(64 * 64 * 4); r.readRenderTargetPixels(rt, 0, 0, 64, 64, buf); r.setRenderTarget(null);
+      var uit = []; for (var i2 = 0; i2 < buf.length; i2 += 4) uit.push(Math.round(0.2126 * buf[i2] + 0.7152 * buf[i2 + 1] + 0.0722 * buf[i2 + 2])); return uit;
+    }
+    function schermGrijs(x, y, w, h) {   // een stuk van het beeld (in schermpixels) als grijswaarden, rij voor rij van boven naar beneden
+      teken(0); var pr = r.getPixelRatio(), bw = Math.max(1, Math.round(w * pr)), bh = Math.max(1, Math.round(h * pr)), buf = new Uint8Array(bw * bh * 4);
+      gl.readPixels(Math.round(x * pr), Math.round(gl.drawingBufferHeight - (y + h) * pr), bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      var uit = []; for (var ry = bh - 1; ry >= 0; ry--) for (var rx = 0; rx < bw; rx++) { var o = (ry * bw + rx) * 4; uit.push(Math.round(0.2126 * buf[o] + 0.7152 * buf[o + 1] + 0.0722 * buf[o + 2])); }
+      return { b: bw, h: bh, grijs: uit };
+    }
+    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs };
+    info.klaar = true; teken(0.016); requestAnimationFrame(beeld);
+  }
+  var tik = function () {};
+
+  // ---------- voor de test ----------
+  window.__nul = {
+    K: K, stand: function () { return s; }, info: function () { return info; }, doel: function () { return wegDoel || K.doel(s); },
+    zet: function (x, y) { s.speler.x = x; s.speler.y = y; CAM.x = x; CAM.y = y; },
+    auto: function (aan) { auto = !!aan; }, stap: function (dt, inv) { K.stap(s, dt, inv || { dx: 0, dy: 0 }); },
+    teken: function (dt) { if (D) D.teken(dt || 0.016); }, naarScherm: function (x, y, h) { return D ? D.naarScherm(x, y, h) : null; },
+    kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; },
+    tekenSchild: tekenSchild, tekenVlag: tekenVlag, toonBoek: toonBoek, verhaal: function () { return $('verhaal').hidden ? null : verhaalTekst; }, camera: function () { return { afst: CAM.afst, hoek: CAM.hoek }; },
+  };
+})();
+</script>
+</body>
+</html>

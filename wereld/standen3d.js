@@ -5,8 +5,13 @@
 (function (wortel) {
   'use strict';
   var STANDEN = ['laag', 'midden', 'hoog'];
+  // 678/315 (gemeten op een Chromebook met een Intel UHD: 19 beelden/s in het volle dorp, en lager dan laag kon niet): een stand
+  // ONDER laag. Minder dan een pixel per css-pixel, geen schaduw, minder ver kijken. Alleen de regelaar komt daar, en alleen als de
+  // pagina hem die bodem geeft (bodem: 'licht'); de speler kiest hem niet, en de drie standen hierboven blijven wat ze waren.
+  var ALLE = ['licht'].concat(STANDEN);
   // scherpte = hoogstens zoveel pixels per css-pixel; schaduw = de maat van de schaduwkaart (0 = geen schaduw); zicht = hoe ver de mist ligt
   var INSTEL = {
+    licht: { scherpte: 0.7, schaduw: 0, zicht: 0.6 },
     laag: { scherpte: 1, schaduw: 0, zicht: 0.8 },
     midden: { scherpte: 1.25, schaduw: 1024, zicht: 1 },
     hoog: { scherpte: 2, schaduw: 2048, zicht: 1.1 },
@@ -20,7 +25,7 @@
     [/mali-g[1-9][0-9]|adreno[^0-9]{0,12}5[0-9]{2}\b|intel|xe graphics/i, 'midden'],
     [/adreno[^0-9]{0,12}[6-9][0-9]{2}\b|apple|immortalis|xclipse|nvidia|geforce|radeon|rtx|quadro/i, 'hoog'],
   ];
-  function nummer(st) { var i = STANDEN.indexOf(st); return i < 0 ? 1 : i; }
+  function nummer(st) { var i = ALLE.indexOf(st); return i < 0 ? 2 : i; }
   function chipStand(chip) {
     var c = String(chip || '');
     for (var i = 0; i < CHIPS.length; i++) if (CHIPS[i][0].test(c)) return CHIPS[i][1];
@@ -34,28 +39,28 @@
   function traagsteTiende(lijst) { var l = lijst.slice().sort(function (a, b) { return a - b; }); return l[Math.min(l.length - 1, Math.floor(l.length * 0.9))]; }
   function regelaar(o) {
     o = o || {};
-    var plafond = nummer(o.plafond || 'hoog'), stand = Math.min(nummer(o.start || STANDEN[plafond]), plafond);
+    var bodem = o.bodem === 'licht' ? 0 : 1, plafond = Math.max(bodem, nummer(o.plafond || 'hoog')), stand = Math.max(bodem, Math.min(nummer(o.start || ALLE[plafond]), plafond));
     var raam = [], goed = 0, omhoog = OMHOOG, beelden = 0, rustTot = WACHT, dalingen = 0;
-    function verander(n) { stand = n; raam = []; goed = 0; rustTot = beelden + WACHT; return STANDEN[stand]; }
+    function verander(n) { stand = n; raam = []; goed = 0; rustTot = beelden + WACHT; return ALLE[stand]; }
     return {
-      stand: function () { return STANDEN[stand]; },
-      plafond: function () { return STANDEN[plafond]; },
-      info: function () { return { stand: STANDEN[stand], plafond: STANDEN[plafond], goed: goed, omhoog: omhoog, dalingen: dalingen }; },
+      stand: function () { return ALLE[stand]; },
+      plafond: function () { return ALLE[plafond]; },
+      info: function () { return { stand: ALLE[stand], plafond: ALLE[plafond], goed: goed, omhoog: omhoog, dalingen: dalingen }; },
       // de duur van een beeld in ms; geeft de nieuwe stand als die verandert, anders null
       meet: function (ms) {
         beelden++;
         if (!(ms > 0) || beelden <= rustTot) return null;
         raam.push(ms); if (raam.length < RAAM) return null;
         var t = traagsteTiende(raam); raam = [];
-        if (t > TRAAG) { goed = 0; if (stand > 0) { dalingen++; omhoog = Math.min(MAX_OMHOOG, omhoog * 2); return verander(stand - 1); } return null; }
+        if (t > TRAAG) { goed = 0; if (stand > bodem) { dalingen++; omhoog = Math.min(MAX_OMHOOG, omhoog * 2); return verander(stand - 1); } return null; }
         if (t < VLOT) { goed++; if (goed >= omhoog && stand < plafond) return verander(stand + 1); } else goed = 0;
         return null;
       },
       // de speler kiest: dat wordt het plafond en meteen de stand (een keuze van een mens gaat voor de meting)
-      kies: function (st) { plafond = nummer(st); omhoog = OMHOOG; return verander(plafond); },
+      kies: function (st) { plafond = Math.max(bodem, nummer(st)); omhoog = OMHOOG; return verander(plafond); },
     };
   }
-  var api = { STANDEN: STANDEN, INSTEL: INSTEL, chipStand: chipStand, regelaar: regelaar,
+  var api = { STANDEN: STANDEN, ALLE: ALLE, INSTEL: INSTEL, chipStand: chipStand, regelaar: regelaar,
     GRENZEN: { WACHT: WACHT, RAAM: RAAM, TRAAG: TRAAG, VLOT: VLOT, OMHOOG: OMHOOG, MAX_OMHOOG: MAX_OMHOOG } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else wortel.Standen3D = api;
 })(this);
