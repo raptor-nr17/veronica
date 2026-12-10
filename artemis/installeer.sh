@@ -11712,7 +11712,7 @@ bieb_zin() {   # stdin: {bron, tekst}, $1 onderwerp -> EEN korte feitzin van een
   P="$(ov_poort "$rol")" O="$1" FOUT_F="${BIEB_ZIN_FOUT_F:-}" python3 -I -c '
 import os, sys, json, re, urllib.request
 E = os.environ; j = json.load(sys.stdin)
-v = ("Schrijf EEN korte zin in het Nederlands (hoogstens 25 woorden) over: %s.\nGebruik ALLEEN wat in deze tekst staat; voeg niets toe, geen naam en geen getal dat er niet in staat.\nTEKST:\n%s\n\nAntwoord alleen met de zin." % (E["O"][:120], j["tekst"]))
+v = ("Schrijf EEN korte zin in het Nederlands (hoogstens 25 woorden) over: %s.\nGebruik ALLEEN wat in deze tekst staat; voeg niets toe, geen naam en geen getal dat er niet in staat.\nAlleen wat een toerist wil weten: geen bouwkundige details (bouwstijl, dorpels, ramen, materialen).\nTEKST:\n%s\n\nAntwoord alleen met de zin." % (E["O"][:120], j["tekst"]))
 o = {"messages": [{"role": "user", "content": v}], "max_tokens": 80, "temperature": 0, "stream": False, "chat_template_kwargs": {"enable_thinking": False}}
 try:
     r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request("http://127.0.0.1:%s/v1/chat/completions" % E["P"], data=json.dumps(o).encode(), headers={"Content-Type": "application/json"}), timeout=150)
@@ -11795,27 +11795,44 @@ l = [{"id": k, "onderwerp": str(v.get("onderwerp") or "")[:120], "zin": str(v.ge
      for k, v in st.items() if isinstance(v, dict) and v.get("uitkomst") == "voorstel" and v.get("bevestigd") is None]
 print(json.dumps(sorted(l, key=lambda x: x["t"])[:200], ensure_ascii=False))' 2>/dev/null || printf '[]\n'
 }
-bieb_oordeel() {   # $1 ja|nee, daarna ids (8 tekens hex) -> alleen een OPEN voorstel, een keer; ja = de zin met zijn adres in bieb-goed.md
+bieb_oordeel() {   # $1 ja|nee, daarna ids (8 tekens hex) -> alleen een OPEN voorstel, een keer; ja = de zin met zijn adres in bieb-goed.md; nee op een goedgekeurde = intrekken (678/310)
   local besluit="${1:-}"; shift || true
   case "$besluit" in ja|nee) ;; *) echo "stuur ja of nee, met een of meer nummers"; return 2 ;; esac
-  local n; n="$(BIEB_F="$BIEB_F" GOED="$BIEB_GOED_F" JA="$besluit" python3 -I -c '
+  local n w uit; uit="$(BIEB_F="$BIEB_F" GOED="$BIEB_GOED_F" JA="$besluit" python3 -I -c '
 import os, re, sys, json
 E = os.environ; F = E["BIEB_F"]; ja = E["JA"] == "ja"
 ids = [x for x in sys.argv[1:] if re.fullmatch(r"[0-9a-f]{8}", x)][:20]
 try: st = json.load(open(F))
 except Exception: st = {}
-n = 0
+n = 0; weg = []
+def regel(v): return "- %s (bron: %s)\n" % (re.sub(r"[\x00-\x1f`$<>]", " ", v["zin"]), re.sub(r"[\x00-\x1f`$<>\s]", "", v["bron"]))
 for i in ids:
     v = st.get(i)
-    if not isinstance(v, dict) or v.get("uitkomst") != "voorstel" or v.get("bevestigd") is not None: continue
+    if not isinstance(v, dict) or v.get("uitkomst") != "voorstel": continue
+    if v.get("bevestigd") is not None:
+        # 678/310: nee op een al GOEDGEKEURDE zin = intrekken (alleen een mens, net als goedkeuren); ja op een afgewezen zin doet niets
+        if not ja and v.get("bevestigd") is True: v["bevestigd"] = False; weg.append(regel(v))
+        continue
     v["bevestigd"] = ja; n += 1
     if ja:
-        with open(E["GOED"], "a") as fh: fh.write("- %s (bron: %s)\n" % (re.sub(r"[\x00-\x1f`$<>]", " ", v["zin"]), re.sub(r"[\x00-\x1f`$<>\s]", "", v["bron"])))
-if n:
+        with open(E["GOED"], "a") as fh: fh.write(regel(v))
+if weg:
+    try: oud = open(E["GOED"]).readlines()
+    except Exception: oud = []
+    for r in weg:
+        if r in oud: oud.remove(r)
+    with open(E["GOED"] + ".t", "w") as fh: fh.write("".join(oud))
+    os.replace(E["GOED"] + ".t", E["GOED"])
+if n or weg:
     with open(F + ".t", "w") as fh: json.dump(st, fh)
     os.replace(F + ".t", F)
-print(n)' "$@" 2>/dev/null)" || n=0
-  n="${n:-0}"
+print(n, len(weg))' "$@" 2>/dev/null)" || uit=""
+  read -r n w <<<"$uit"; n="${n:-0}"; w="${w:-0}"
+  if [ "$w" -gt 0 ]; then
+    ( setsid "$0" kennis-zet </dev/null >>"$REK_MAP/console-brein-les.log" 2>&1 & ) 2>/dev/null
+    logregel "Bibliotheek: $w eerder goedgekeurde zin(nen) ingetrokken door een mens; de kennisbank wordt bijgewerkt."
+    echo "Bibliotheek: $w eerder goedgekeurde zin(nen) ingetrokken en uit de kennisbank."
+  fi
   if [ "$besluit" = ja ] && [ "$n" -gt 0 ]; then
     ( setsid "$0" kennis-zet </dev/null >>"$REK_MAP/console-brein-les.log" 2>&1 & ) 2>/dev/null
     logregel "Bibliotheek: $n zin(nen) goedgekeurd door een mens; de kennisbank wordt bijgewerkt."
@@ -11823,7 +11840,7 @@ print(n)' "$@" 2>/dev/null)" || n=0
   elif [ "$n" -gt 0 ]; then
     logregel "Bibliotheek: $n zin(nen) afgewezen door een mens."
     echo "Bibliotheek: $n zin(nen) afgewezen."
-  else
+  elif [ "$w" -eq 0 ]; then
     echo "Bibliotheek: niets veranderd (geen open voorstel met dat nummer)."
   fi
 }
