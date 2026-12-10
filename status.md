@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 09:29 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 09:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,8 +37,8 @@ Gemaakt 10-12-2026 09:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 10-12 02:11 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.65 tok/s (middelste van 3, spreiding 0.22) | eerste woord 85.9 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 18.10; klok grote kern 
 - 10-12 08:14 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 7.9 tok/s (1495 tokens) | schrijven 2.93 tok/s (middelste van 3, spreiding 0.43) | eerste woord 188.4 s, met cache 0.4 s | nieuwe vraag 7.1 s (24 tokens gelezen) | belasting 16.71; klok grote kern 
-- opwarmen: 10-12 09:23 | 10 tokens gelezen in 1.3 s
 - opwarmen: 10-12 09:29 | 1 tokens gelezen in 0.3 s
+- opwarmen: 10-12 09:35 | 10 tokens gelezen in 1.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -47,11 +47,11 @@ Gemaakt 10-12-2026 09:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:27:54 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 6469 min; adb op de telefoon gestart 84 min geleden; 5223 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 08:33:49 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 08:45:57 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 08:58:03 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 09:10:30 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 09:22:42 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 09:34:24 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 10-12 05:28, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -83,7 +83,7 @@ Gemaakt 10-12-2026 09:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
 - verhalen keuren: 10 wachten, 15 nagekeken (44 vragen, 28 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - 8 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
-  - proefversie, laatste poging (10-12 09:26): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
+  - proefversie, laatste poging (10-12 09:37): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
   - vraag 1: 15 keer gevraagd, 11 keer eens; de vaste regel zei 15 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 1 keer gevraagd, 1 keer eens
   - vraag 5: 15 keer gevraagd, 8 keer eens; de vaste regel zei 1 keer ja
@@ -91,7 +91,7 @@ Gemaakt 10-12-2026 09:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 14 keer gevraagd, 9 keer eens; de vaste regel zei 14 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 09:17
+- stand gemeten: 10-12 09:29
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,7% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -126,7 +126,7 @@ Gemaakt 10-12-2026 09:29 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 09:26
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 09:35
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -143,4 +143,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 09:27:49 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
+- laatste regel in het logboek: 09:34:24 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
