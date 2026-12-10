@@ -147,6 +147,14 @@
   .heldRij .groot { flex: 1; min-height: 64px; margin: 0; }
   .heldRij .ikKnop { flex: none; width: 64px; font-size: 30px; padding: 0; }
   #sage i { font-style: normal; font-size: 28px; }
+  #einde .kaart { text-align: center; max-width: 440px; }   /* 678/308: de eindkaart */
+  #eindeRing { font-size: 72px; line-height: 1.1; animation: eindeRing 2.4s ease-in-out infinite; }
+  @keyframes eindeRing { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-8px) rotate(6deg); } }
+  @media (prefers-reduced-motion: reduce) { #eindeRing { animation: none; } }
+  #eindeZin { font-size: 22px; font-weight: 800; color: #ffd76a; margin: 4px 0 12px; }
+  #eindeStand { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 0 0 14px; }
+  #eindeStand div { background: rgba(255,255,255,.1); border-radius: 12px; padding: 8px 4px; font-size: 22px; font-weight: 900; }
+  #eindeStand i { font-style: normal; display: block; font-size: 32px; }
   .grootGetal { font-size: 54px; font-weight: 900; color: #ffd76a; margin: 6px 0 14px; }
   #filmVak { min-height: 190px; border-radius: 14px; background: #0d2a3c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; }
   #filmVak .groot1 { font-size: 64px; line-height: 1; }
@@ -292,6 +300,17 @@
     <div class="grootGetal" id="terugGetal">+0</div>
     <button id="terugDubbel" class="groot film" type="button"><span aria-hidden="true">🎬</span> Filmpje · x2</button>
     <button id="terugOk" class="groot tweede" type="button">OK</button>
+  </div>
+</div>
+
+<div id="einde" class="scherm" hidden>
+  <div class="kaart" role="dialog" aria-modal="true" aria-labelledby="eindeTitel">
+    <div id="eindeRing" aria-hidden="true">💍</div>
+    <h2 id="eindeTitel">De ring is terug</h2>
+    <p id="eindeZin">👵 Stavoren is weer rijk</p>
+    <div id="eindeStand"></div>
+    <button id="eindeLees" class="groot tweede" type="button">🔊 Lees voor</button>
+    <button id="eindeVerder" class="groot" type="button">Speel verder</button>
   </div>
 </div>
 
@@ -2724,6 +2743,22 @@
     bedrijfLabels(x0, y0, x1, y1);   // 678/253
     stavorenLabels(x0, y0, x1, y1);   // 678/256
     infoOpDeDingen(x0, y0, x1, y1, dt);   // 678/250, 678/251
+    probleemBol(x0, y0, x1, y1);   // 678/308
+  }
+  // 678/308: HET PROBLEEM OP DE PLEK ZELF. Wat de dorpeling in de doelregel noemt, zie je ook in de wereld: een bolletje met een plaatje
+  // dat zacht op en neer gaat (geen tekst, geen knipperen). Alleen zolang die opdracht loopt (K.probleem zegt wat en waar).
+  var probleemNu = null;
+  function probleemBol(x0, y0, x1, y1) {
+    var pr = K.probleem(W, s); probleemNu = pr;
+    if (!pr || pr.x < x0 - 1 || pr.x > x1 + 1 || pr.y < y0 - 1 || pr.y > y1 + 1) return;
+    var sp = kijk.naarScherm(pr.x, pr.y), op = Math.sin(klok * 2.4) * 4, R = 19 * dpr, x = sp.x * dpr, y = (sp.y - 34 + op) * dpr;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, sp.y * dpr - 4 * dpr, R * 0.55, R * 0.18, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff6df'; ctx.strokeStyle = '#e0533a'; ctx.lineWidth = 3 * dpr;
+    ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 6 * dpr, y + R - 2 * dpr); ctx.lineTo(x, y + R + 9 * dpr); ctx.lineTo(x + 6 * dpr, y + R - 2 * dpr); ctx.fill();
+    ctx.font = Math.round(22 * dpr) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
+    ctx.fillText(pr.ik, x, y + dpr); ctx.restore();
   }
   function tekenWeer(st, nacht) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -3234,11 +3269,32 @@
   function verwerkMeldingen() {
     ketenLeveringen(); stadFeest();
     while (s.meldingen.length) {
-      var m = s.meldingen.shift(); melding(m.tekst, m.soort);
+      var m = s.meldingen.shift(); if (m.soort === 'einde') { eindeFeest(); continue; }   // 678/308: het einde is een scherm, geen strookje
+      melding(m.tekst, m.soort);
       if (m.soort === 'opdracht') G.speel('verbeter'); else if (m.soort === 'storm') G.speel('donder');
       else if (m.soort === 'bestel') G.speel('bel'); else if (m.soort === 'gemist') G.speel('mis'); else if (m.soort === 'beker') G.speel('winst');   // 678/223: een bestelling hoor je, ook zonder te lezen
     }
   }
+
+  // ---------- 678/308: het einde ----------
+  // De ring is terug bij het Vrouwtje: vuurwerk boven het beeld, en de eindkaart met wat je opbouwde (plaatjes met een getal, geen
+  // alinea). Voorlezen alleen na een tik. "Speel verder" sluit hem; de wereld blijft van jou.
+  var EINDE_VOORLEES = 'De ring is terug. Het Vrouwtje is blij. Stavoren is weer rijk, door jouw werk. Je kunt gewoon verder spelen.';
+  function toonEinde() {
+    var v = $('eindeStand'); v.textContent = '';
+    K.eindStand(W, s).forEach(function (r) {
+      var d = document.createElement('div'), i = document.createElement('i'); i.textContent = r.ik; d.appendChild(i);
+      d.appendChild(document.createTextNode(r.van ? r.n + '/' + r.van : r.eenheid ? r.n + ' ' + r.eenheid : kort(r.n))); v.appendChild(d);
+    });
+    $('einde').hidden = false; joy = null; toetsen = {};
+  }
+  function eindeFeest() {
+    var b = K.doel(W, s, 'poi-beeld') || s.speler, KL = ['#ff9a2e', '#ffd34d', '#7fd0ff', '#ff5a8c', '#9cff7a'];
+    for (var i = 0; i < 8; i++) effect('vuurwerk', b.x + (i % 4 - 1.5) * 1.2, b.y - 2.2 - (i % 2) * 0.9, { l: 1.4 + i * 0.25, max: 1.4, kleur: KL[i % KL.length] });
+    G.speel('winst'); sluitAlles(); toonEinde();
+  }
+  $('eindeVerder').onclick = function () { G.speel('klik'); $('einde').hidden = true; };
+  $('eindeLees').onclick = function () { leesVoor(EINDE_VOORLEES); };
 
   // ---------- de HUD ----------
   var hudSleutel = '', opGezien = null, opKlaarBezig = false;
@@ -3247,7 +3303,7 @@
     $('opIk').textContent = '✔'; $('opTitel').textContent = 'Gelukt!'; $('opWie').textContent = ''; $('opReden').textContent = ''; $('opStap').hidden = true;
     setTimeout(function () { opKlaarBezig = false; e.classList.remove('klaar'); hudSleutel = ''; }, 1600);
   }
-  var OP_IK = { havenmeester: '💬', hengel: '🎣', hengel2: '🎣', visser: '🧑', drager: '📦', verkoper: '💰', boot: '🚢', bemanning: '👥', jol: '⛵', vangst: '🕸', afslag: '💰', beeld: '🗿', kist: '🗝', kotter: '🚢', vuurtoren: '🔦', eiland: '🏝', dijk: '🔨', molen: '🌾', schatten: '🗝', ring: '💍', alles: '⭐', huis: '🏠', kantoor: '🧑‍💼', zone: '🏘', pakhuis: '📦' };   // 678/306: de bouwstappen
+  var OP_IK = { havenmeester: '💬', hengel: '🎣', hengel2: '🎣', visser: '🧑', drager: '📦', verkoper: '💰', boot: '🚢', bemanning: '👥', jol: '⛵', vangst: '🕸', afslag: '💰', beeld: '🗿', kist: '🗝', kotter: '🚢', vuurtoren: '🔦', eiland: '🏝', dijk: '🔨', molen: '🌾', schatten: '🗝', ring: '💍', alles: '⭐', huis: '🏠', kantoor: '🧑‍💼', zone: '🏘', pakhuis: '📦', terug: '💍' };   // 678/306: de bouwstappen
 
   // ---------- de les: een hand laat zien wat je doet ----------
   var LES_SLEUTEL = 'wereld_les', les = { sleep: 0, knop: 0, tik: 0 }, lesWeg = 0, lesTikDoel = null, lesTikKlok = 0, lesVorig = null, lesStand = '';
@@ -3340,8 +3396,8 @@
   }
 
   // ---------- panelen ----------
-  function open() { return !$('gebouwKaart').hidden || !$('paneel').hidden || !$('kist').hidden || !$('puzzel').hidden || !$('kaartScherm').hidden || !$('welkom').hidden || !$('film').hidden; }
-  function sluitAlles() { if (!$('gebouwKaart').hidden) sluitUitleg(); if (filmAf) filmAf(false); $('filmKeus').hidden = true; $('terug').hidden = true; $('paneel').hidden = true; $('kaartScherm').hidden = true; if (!$('kist').hidden) sluitKist(); if (!$('puzzel').hidden) sluitPuzzel(); actieSleutel = ''; }
+  function open() { return !$('gebouwKaart').hidden || !$('paneel').hidden || !$('kist').hidden || !$('puzzel').hidden || !$('kaartScherm').hidden || !$('welkom').hidden || !$('film').hidden || !$('einde').hidden; }
+  function sluitAlles() { if (!$('gebouwKaart').hidden) sluitUitleg(); if (filmAf) filmAf(false); $('filmKeus').hidden = true; $('terug').hidden = true; $('paneel').hidden = true; $('kaartScherm').hidden = true; $('einde').hidden = true; if (!$('kist').hidden) sluitKist(); if (!$('puzzel').hidden) sluitPuzzel(); actieSleutel = ''; }
   $('paneelSluit').onclick = function () { G.speel('klik'); sluitAlles(); };
   function paneel(titel, vul) { $('paneelTitel').textContent = titel; var v = $('paneelInhoud'); v.textContent = ''; vul(v); $('paneel').hidden = false; joy = null; toetsen = {}; }
   function p(v, tekst, klas) { var e = document.createElement('p'); e.textContent = tekst; if (klas) e.className = klas; v.appendChild(e); return e; }
@@ -3571,6 +3627,7 @@
       if (o && o.bouw) { var kd = document.createElement('div'); kd.className = 'kaartInPaneel'; v.appendChild(kd); p(kd, K.BOUW[o.bouw].ik + ' ' + K.BOUW[o.bouw].naam, 'opVraag');
         K.KAART[o.bouw].forEach(function (t, i) { p(kd, K.KAART_IK[i] + ' ' + t); }); }
       if (o) knop(v, '🔊 Lees voor', false, function () { leesVoor(o.titel + '. ' + o.reden + '. ' + o.tekst); }).id = 'opLees';
+      if (s.einde !== null) knop(v, '💍 Het einde', false, function () { sluitAlles(); toonEinde(); }, 'groot tweede').id = 'opEinde';   // 678/308
       p(v, 'De gele pijl wijst je de weg.', 'klein');
       var lijst = document.createElement('div');
       K.OPDRACHTEN.forEach(function (x, i) { if (i < s.opdracht) p(lijst, '✓ ' + x.titel, 'klein'); });
@@ -4015,7 +4072,8 @@
   if (D3_WIL) start3d();
   requestAnimationFrame(lus);
   // voor de proef
-  window.__wereld = { effect: function (a, b, c, d) { effect(a, b, c, d); }, toonTuig: function () { toonTuig(); }, toonBoek: function () { toonBoek(); },
+  window.__wereld = { probleem: function () { return probleemNu; }, einde: function () { toonEinde(); }, // 678/308
+    effect: function (a, b, c, d) { effect(a, b, c, d); }, toonTuig: function () { toonTuig(); }, toonBoek: function () { toonBoek(); },
     beroepen: function () { return Object.keys(BEROEP); },   // 678/242: om elk pak los te bekijken en te toetsen
     tekenPop: function (g, soort, x, y, t, arm, rich) { tekenSpeler(g, { x: x, y: y, richting: rich || 0, loopt: 0, inBoot: false, pak: BEROEP[soort], jas: BEROEP[soort].jas || 'rood', nr: beroepNr(soort), arm: arm }, t); }, tekenKoe: tekenKoe,
     drie: function () { return D3 ? Object.assign(D3.info(), { regel: regel3d().info() }) : { aan: false, wil: D3_WIL, fout: D3_FOUT, tekenaar: r2().info().soort }; }, monster3d: function (x, y) { return D3 ? D3.monster(x, y) : null; }, naarWereld: kijk.naarWereld,   // 678/276
