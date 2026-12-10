@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 01:44 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 01:53 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -16,7 +16,7 @@ Gemaakt 10-12-2026 01:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 121; klaar op deze computer: code 121
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (09-12 19:45): nieuwe apk opgehaald: code 121 (was 119)
+- laatste poging van de serverlink (10-12 01:47): de server heeft niets nieuwers (304)
 - gezien (laatste dag): code 121: 4 telefoons
 
 ## Verdeler: geheugen
@@ -36,8 +36,8 @@ Gemaakt 10-12-2026 01:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 09-12 01:36 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.3 tok/s (1495 tokens) | schrijven 4.82 tok/s (middelste van 3, spreiding 0.05) | eerste woord 81.9 s, met cache 0.2 s | nieuwe vraag 85.1 s (1491 tokens gelezen) | belasting 15.20; klok grote ke
 - 09-12 20:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.81 tok/s (middelste van 3, spreiding 0.06) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 1.7 s (24 tokens gelezen) | belasting 15.35; klok grote kern 
-- opwarmen: 10-12 01:38 | 1 tokens gelezen in 0.2 s
 - opwarmen: 10-12 01:44 | 10 tokens gelezen in 0.7 s
+- opwarmen: 10-12 01:50 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -88,7 +88,7 @@ Gemaakt 10-12-2026 01:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 14 keer gevraagd, 9 keer eens; de vaste regel zei 14 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 01:37
+- stand gemeten: 10-12 01:49
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 17,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -105,10 +105,10 @@ Gemaakt 10-12-2026 01:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wacht op het besluit van het brein (porren): controle is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
-- koersen ophalen: 9 van 22 reeksen compleet (11 munten, dag en 4 uur); BTC: 0 dagen op dagkaarsen, 29,2 dagen op 1 minuut; het lab rekent zodra alles binnen is
+- koersen ophalen: 10 van 22 reeksen compleet (11 munten, dag en 4 uur); BTC: 0 dagen op dagkaarsen, 29,2 dagen op 1 minuut; het lab rekent zodra alles binnen is
 
 ## Gridlab (papier)
-- uurkoersen BTC ophalen: 1250,0 dagen; het lab rekent zodra ze tot hun begin terug zijn
+- uurkoersen BTC ophalen: 1291,6 dagen; het lab rekent zodra ze tot hun begin terug zijn
 
 ## Leerbot 2 minuten (papier)
 - 1000.0 nepgeld, vandaag: kas (vaste regel: kas), 2 dagen gespeeld
@@ -118,7 +118,7 @@ Gemaakt 10-12-2026 01:44 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 10-12 01:43
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 10-12 01:52
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - 10-12 00:20:53 | controle is 7816 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
