@@ -1,9 +1,17 @@
 # Wat Claude nu doet
 
-Bijgewerkt 10-12-2026, 07:00 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 10-12-2026, 13:30 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 604 groen, 0 rood (10 dec, t/m 678/307). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 604 groen (10 dec, t/m 678/313). Dat staat op de ontwikkeltak en op de proefplek.
+
+## 10 december, middag: zelfstandig, met de lokale AI als keurmeester
+
+- **Werkwijze vanaf nu:** er wacht niets meer op de eigenaar. Keuzes maakt Claude zelf, met de lokale AI als keurmeester (geen reclame, geen bouwdetails, alleen wat een toerist wil weten). Alleen uitrollen naar de server wacht op het woord van de eigenaar.
+- **678/310 bibliotheek:** de twintig voorstellen zijn gekeurd (twaalf ja, acht nee; een zin verbeterd). Een "nee" trekt nu ook een eerder goedgekeurde zin in.
+- **678/312 bibliotheek:** een nieuw voorstel wordt gekeurd door het brein en een vaste regel samen; alleen twee keer ja gaat de kennisbank in. ARTEMIS haalt dit zelf binnen.
+- **678/311 Vrouwezand (op de speelhal):** een gebouwd huis heeft een eigen vorm (puntdak, puntgevel, trapgevel, klokgevel), een eigen deurkleur en soms een dakkapel; hekje, bloembak, bord, bankje, kisten en kraampje staan nu ook in 3D.
+- **678/313 Vrouwezand:** de rektelefoons meten de wereld in 3D zelf (na de kale proef); de uitslag per rol komt in het verslag. Daarna wordt de standentabel bijgesteld.
 
 ## 10 december: de bots en T7
 
@@ -12,7 +20,7 @@ Testreeks: 604 groen, 0 rood (10 dec, t/m 678/307). Dat staat op de ontwikkeltak
 - **Geen slot dat blijft hangen:** een berekening die werd afgebroken toen de Chromebook uitging, hield dat lab voor altijd tegen. Zo'n slot wordt nu na 45 minuten opgeruimd.
 - **Het gridlab** heeft bijna alle uurkoersen binnen (1292 van de 1300 dagen) en gaat vandaag rekenen.
 - **T7, verhalen keuren:** set 3 (acht verhalen) is via het kanaal gestuurd. Van set 1 en 2 zijn er 15 nagekeken; het brein was het in 75% eens met de vaste regel (overdragen vraagt 90%).
-- **Open, wacht op de eigenaar:** de 20 bibliotheekvoorstellen (ja of nee per voorstel).
+- **Gedaan:** de 20 bibliotheekvoorstellen zijn gekeurd (678/310).
 - **Open op het rek:** de controle-telefoon komt niet terug (de server laadt het model en antwoordt daarna niet).
 
 ## Overdracht 9 december
