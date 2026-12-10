@@ -4083,6 +4083,15 @@
   // 678/309: de meetstand. Een vol dorp (elke werkplek bezet, een paar boten), meteen beginnen, en dan per stand meten terwijl je langs
   // de werkplekken loopt. De regelaar staat stil zolang er gemeten wordt; de uitslag komt in #meetUitslag en in window.__wereld.meting().
   var MEETUIT = null, MEETS = null, MEET_STANDEN = ['laag', 'midden', 'hoog'];
+  // 678/313: de rektelefoons meten de wereld zelf (ARTEMIS opent ?meet=1&melden=/meet3d-uitslag&tel=<label>). Zelfde regels als de
+  // proefpagina: alleen een pad op dezelfde plek, een label van hoogstens twintig tekens, en de uitslag een keer als hij klaar is.
+  var MEET_Q = new URLSearchParams(location.search), MEET_MELDEN = /^\/[A-Za-z0-9\/_-]{1,60}$/.test(MEET_Q.get('melden') || '') ? MEET_Q.get('melden') : null;
+  var MEET_TEL = /^[a-z0-9-]{1,20}$/.test(MEET_Q.get('tel') || '') ? MEET_Q.get('tel') : 'onbekend';
+  function meetMeld() {
+    if (!MEET_MELDEN) return;
+    var u = Object.assign({ tel: MEET_TEL, dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100, geheugen: navigator.deviceMemory || null, kernen: navigator.hardwareConcurrency || null }, MEETUIT);
+    try { fetch(MEET_MELDEN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(u) }).catch(function () {}); } catch (e) { }
+  }
   function meetBegin() {
     Object.keys(s.werk).forEach(function (k) { if (typeof s.werk[k] === 'number') s.werk[k] = Math.max(s.werk[k], 1); });
     for (var i = 0; i < 3; i++) s.boten.push({ soort: 'kotter', hengels: 2, personeel: 2 });
@@ -4102,7 +4111,7 @@
   }
   function meetTik(t) {
     if (!MEETS || MEETUIT.klaar) return;
-    if (!D3) { if (D3_FOUT) { MEETUIT.fout = D3_FOUT; MEETUIT.klaar = true; meetToon(); } return; }
+    if (!D3) { if (D3_FOUT) { MEETUIT.fout = D3_FOUT; MEETUIT.klaar = true; meetToon(); meetMeld(); } return; }
     if (MEETS.stap < 0) {   // de eerste keer: de chip lezen en met laag beginnen
       MEETUIT.webgl2 = true; MEETUIT.chip = D3.info().chip; MEETUIT.start = window.Standen3D.chipStand(MEETUIT.chip);
       MEETS.stap = 0; MEETS.begin = t; MEETS.tijden = []; MEETS.vorige = 0; pasStandToe(MEET_STANDEN[0]); meetToon(); return;
@@ -4122,7 +4131,7 @@
     if (MEETS.stap >= MEET_STANDEN.length) {   // de hoogste stand waarop de regelaar niet meteen omlaag zou gaan
       var grens = window.Standen3D.GRENZEN.TRAAG;
       MEETUIT.stappen.forEach(function (x) { if (x.p90 !== null && x.p90 <= grens) MEETUIT.kanAan = x.stand; });
-      MEETUIT.klaar = true; pasStandToe(MEETUIT.kanAan || 'laag'); meetToon(); return;
+      MEETUIT.klaar = true; pasStandToe(MEETUIT.kanAan || 'laag'); meetToon(); meetMeld(); return;
     }
     MEETS.begin = t; MEETS.tijden = []; MEETS.vorige = 0; pasStandToe(MEET_STANDEN[MEETS.stap]); meetToon();
   }
