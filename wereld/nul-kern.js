@@ -242,22 +242,23 @@
   // mag je er nog een pakken? Nooit meer dan er ergens in kan (dan loop je niet vast met een volle rug); wat nog NERGENS in kan
   // (het gebouw staat er nog niet) pak je tot de helft van je rug, zodat er altijd plek blijft voor vis.
   function magPakken(s, item) {
+    if (item === 'ring') return true;   // de ring past altijd, ook op een volle rug (anders sta je er voor altijd naast)
     if (s.rug.length >= s.draag) return false;
-    if (item === 'ring') return true;
     var r = ruimteVoor(s, item), heb = opRug(s, item);
     return r.iemand ? heb < r.n : heb < Math.floor(s.draag / 2);
   }
   function afstand(a, x, y) { var dx = a.x - x, dy = a.y - y; return Math.sqrt(dx * dx + dy * dy); }
 
   // ---- wat de speler doet door ergens te STAAN: betalen, munten pakken, afgeven, oppakken ----
-  function spelerHandel(s, dt) {
-    var p = s.speler, i;
+  function spelerHandel(s, dt, inv) {
+    var p = s.speler, i, bewaar = inv && inv.bewaar > 0 && s.klaar.kraam ? inv.bewaar : 0;   // de eerste kraam mag altijd: zonder kraam verdien je niets
     // 1. op een geel vakje: de munten vliegen van je rug het vakje in en het bedrag telt af
     var pl = pads(s);
     for (i = 0; i < pl.length; i++) {
       var pd = pl[i], r = rest(s, pd);
       if (r <= 0 || !inRecht(p.x, p.y, pd, 0.1) || s.munten < 1) continue;
       var n = Math.min(r, Math.floor(s.munten), Math.max(1, Math.ceil(Math.max(14, pd.prijs / 1.6) * dt)));
+      if (bewaar) { n = Math.min(n, Math.floor(s.munten) + Math.floor(s.kas) - bewaar); if (n < 1) continue; }   // Auto: wat jij wilt bewaren blijft liggen
       s.munten -= n; s.betaald[pd.id] = (s.betaald[pd.id] || 0) + n; meld(s, { soort: 'betaal', pad: pd.id, n: n });
       if (rest(s, pd) <= 0) bouw(s, pd);
       break;
@@ -508,17 +509,27 @@
     return { x: p.x - Math.sin(p.richting) * 0.42, y: p.y + Math.cos(p.richting) * 0.42, loopt: true, n: m.fase === 'breng' ? m.n : 0, richting: p.richting, rust: false };
   }
 
-  // ---- AUTO MET EEN GRENS: de kas betaalt zelf het volgende vakje, maar houdt altijd over wat JIJ wilt bewaren. Auto betaalt een
-  // vakje alleen in zijn geheel (nooit een beetje), alleen uit de kas (nooit van je rug), en pas als er een manager is. ----
-  function kanAuto(s) { return Object.keys(s.mgr).length > 0; }
+  // ---- AUTO MET EEN GRENS (678/317: EEN knop, zoals in de oude wereld). Staat Auto aan, dan speelt het poppetje zelf (hij volgt
+  // de gele pijl: vissen, dragen, verkopen, het volgende vakje betalen), en zodra er managers zijn betaalt ook de kas zelf vakjes.
+  // Altijd blijft liggen wat JIJ wilt bewaren: de grens telt over al je munten samen (op je rug en in de kas). De kas betaalt een
+  // vakje alleen in zijn geheel. Sleept de speler zelf, dan zet de pagina Auto uit. ----
+  function kanAuto(s) { return Object.keys(s.mgr).length > 0; }   // is er een kas (een manager die hem vult)
   function zetAuto(s, aan, grens) {
     if (grens !== undefined && AUTO_GRENZEN.indexOf(grens) >= 0) s.auto.grens = grens;
-    if (aan !== undefined) s.auto.aan = !!aan && kanAuto(s);
+    if (aan !== undefined) s.auto.aan = !!aan;
     return s.auto;
+  }
+  // wat het poppetje doet als Auto aan staat: naar de gele pijl lopen (over de weg), en bij de schipper het graan aannemen
+  function autoInvoer(s) {
+    var inv = { dx: 0, dy: 0, bewaar: s.auto.grens }, d = doel(s, { bewaar: s.auto.grens }), p = s.speler; if (!d) return inv;
+    var a = afstand(d, p.x, p.y);
+    if (d.wat === 'keus') { if (a < 1.4) { kiesGraan(s); return inv; } }
+    if (a > 0.3) { var r = route(s, p, d), naar = r && r.length > 1 ? r[1] : looptegel(s, d) || d, l = afstand(naar, p.x, p.y) || 1; inv.dx = (naar.x - p.x) / l; inv.dy = (naar.y - p.y) / l; }
+    return inv;
   }
   function autoBouw(s) {
     if (!s.auto.aan) return;
-    var vrij = Math.floor(s.kas) - s.auto.grens; if (vrij < 1) return;
+    var vrij = Math.min(Math.floor(s.kas), Math.floor(s.kas) + Math.floor(s.munten) - s.auto.grens); if (vrij < 1) return;
     var l = pads(s);
     for (var i = 0; i < l.length; i++) { var r = rest(s, l[i]); if (r < 1 || r > vrij) continue; s.kas -= r; s.betaald[l[i].id] = (s.betaald[l[i].id] || 0) + r; meld(s, { soort: 'autobetaal', pad: l[i].id, n: r }); bouw(s, l[i]); return; }
   }
@@ -554,25 +565,25 @@
     dt = Math.max(0, Math.min(0.5, +dt || 0));
     var n = Math.max(1, Math.ceil(dt / 0.05)), d = dt / n;
     if (!s.verteld.haven) vertel(s, 'haven');
-    for (var i = 0; i < n; i++) { s.tijd += d; beweeg(s, d, inv); spelerHandel(s, d); stations(s, d); werkers(s, d); managers(s, d); autoBouw(s); }
+    for (var i = 0; i < n; i++) { s.tijd += d; beweeg(s, d, inv); spelerHandel(s, d, inv); stations(s, d); werkers(s, d); managers(s, d); autoBouw(s); }
   }
   function gooiWeg(s) { if (!s.rug.length) return null; var it = s.rug[s.rug.length - 1]; if (it === 'ring') return null; s.rug.pop(); return it; }
 
   // ---- DE GELE PIJL: wat doe je nu. Wie de pijl volgt, speelt het spel uit (de proefspeler in de test doet precies dat). ----
   function midden(p) { return { x: p.x + p.w / 2, y: p.y + p.h / 2 }; }
-  function doel(s) {
+  function doel(s, o) {
     if (s.einde !== null) return null;
-    var p = s.speler, i;
+    var p = s.speler, i, bw = o && o.bewaar > 0 && s.klaar.kraam ? o.bewaar : 0, over = Math.floor(s.munten) + Math.floor(s.kas) - bw;   // over: wat je mag uitgeven
     if (s.ring === 2) { var vb = voorVan('beeld'); return { x: vb.x, y: vb.y, wat: 'ring', ik: '💍' }; }
     if (s.ring === 1) return { x: RINGPLEK.x, y: RINGPLEK.y, wat: 'ring', ik: '💍' };
     if (s.hanze.keus === 1) return { x: HANZE_PLEK.x, y: HANZE_PLEK.y, wat: 'keus', ik: '🌾' };
     var h = hoofdPad(s), zij = zijPads(s).concat(mgrPads(s)), hp = hopen(s), liggend = 0;
     hp.forEach(function (x) { liggend += x.n; });
-    if (h && s.munten >= rest(s, h)) { var m = midden(h); return { x: m.x, y: m.y, wat: 'betaal', pad: h.id, ik: '🪙' }; }
-    for (i = 0; i < zij.length; i++) if (s.munten >= rest(s, zij[i])) { var mz = midden(zij[i]); return { x: mz.x, y: mz.y, wat: 'betaal', pad: zij[i].id, ik: '🪙' }; }
+    if (h && s.munten >= rest(s, h) && over >= rest(s, h)) { var m = midden(h); return { x: m.x, y: m.y, wat: 'betaal', pad: h.id, ik: '🪙' }; }
+    for (i = 0; i < zij.length; i++) if (s.munten >= rest(s, zij[i]) && over >= rest(s, zij[i])) { var mz = midden(zij[i]); return { x: mz.x, y: mz.y, wat: 'betaal', pad: zij[i].id, ik: '🪙' }; }
     // munten die klaarliggen: pak ze als het (samen met wat je hebt) genoeg is, of als het een flinke stapel is
     var doelRest = h ? rest(s, h) : zij.length ? rest(s, zij[0]) : 1e9;
-    if (liggend >= 1 && (s.munten + liggend >= doelRest || liggend >= 12 || !s.klaar.kraam)) { var gr = hp.sort(function (a, b) { return b.n - a.n; })[0]; return { x: gr.x, y: gr.y, wat: 'munten', ik: '🪙' }; }
+    if (liggend >= 1 && (s.munten + liggend >= doelRest + bw || liggend >= 12 || !s.klaar.kraam)) { var gr = hp.sort(function (a, b) { return b.n - a.n; })[0]; return { x: gr.x, y: gr.y, wat: 'munten', ik: '🪙' }; }
     // nog aan het vullen bij een bron: blijf staan tot je rug vol is
     for (i = 0; i < BRONNEN.length; i++) { var b = BRONNEN[i]; if (zoneOpen(s, b.zone) && s.bron[i] >= 1 && afstand(b, p.x, p.y) < 1.3 && magPakken(s, b.item) && nuttig(s, b.item)) return { x: b.x, y: b.y, wat: 'pak', item: b.item, ik: ITEMS[b.item].ik }; }
     // iets op je rug: breng het waar het het meeste oplevert en waar plek is
@@ -679,7 +690,8 @@
       if (s.schip.reizen >= REIZEN_RING && s.hanze.keus === 2) { s.ring = ring === 3 ? 3 : ring === 2 ? 2 : 1; s.verteld.vrouwtje = true; if (s.ring >= 2) s.vond.ring = true; if (s.ring === 2) s.rug.push('ring'); if (s.ring === 3) s.einde = getal(o.einde, 0, 1e9, s.tijd); }
       if (s.ring !== 3) s.st.beeld.bak = {};   // de ring staat pas bij het beeld als het spel uit is
       if (o.speler && kanLopen(s, getal(o.speler.x, 0, B, -1), getal(o.speler.y, 0, H, -1))) { s.speler.x = o.speler.x; s.speler.y = o.speler.y; }
-      if (kanAuto(s)) { s.kas = Math.floor(getal(o.kas, 0, 1e9, 0)); if (o.auto && typeof o.auto === 'object') zetAuto(s, o.auto.aan === true, o.auto.grens); }
+      if (kanAuto(s)) s.kas = Math.floor(getal(o.kas, 0, 1e9, 0));
+      if (o.auto && typeof o.auto === 'object') zetAuto(s, o.auto.aan === true, o.auto.grens);
       if (o.tellers && typeof o.tellers === 'object') Object.keys(s.tellers).forEach(function (k) { s.tellers[k] = Math.floor(getal(o.tellers[k], 0, 1e12, 0)); });
     } catch (e) { return nieuw(); }
     s.nieuws = [];
@@ -698,7 +710,7 @@
       gevonden: VOORWERPEN.filter(function (v) { return s.vond[v.id]; }).length, totaal: VOORWERPEN.length, stad: { naam: STAD.naam, rechten: !!s.stad } };
   }
 
-  var api = { MGR: MGR, KAS: KAS, AUTO_GRENZEN: AUTO_GRENZEN, WEG_MAX: WEG_MAX, WEG_DEEL: WEG_DEEL, DRAAGT: DRAAGT, RIJDT: RIJDT, mgrPads: mgrPads, manager: manager, bakVan: bakVan, managerPos: managerPos, kanAuto: kanAuto, zetAuto: zetAuto,
+  var api = { MGR: MGR, KAS: KAS, AUTO_GRENZEN: AUTO_GRENZEN, WEG_MAX: WEG_MAX, WEG_DEEL: WEG_DEEL, DRAAGT: DRAAGT, RIJDT: RIJDT, mgrPads: mgrPads, manager: manager, bakVan: bakVan, managerPos: managerPos, kanAuto: kanAuto, zetAuto: zetAuto, autoInvoer: autoInvoer,
     toeristen: toeristen, toeristPos: toeristPos, stapWeg: stapWeg, voertuigVoor: voertuigVoor, VERTELLER: VERTELLER, HOOFDSTUK: HOOFDSTUK, VOORWERPEN: VOORWERPEN, SOORT_NAAM: SOORT_NAAM, SLOTZIN: SLOTZIN, STAD: STAD, HANZE_PLEK: HANZE_PLEK,
     voorwerpen: voorwerpen, kiesGraan: kiesGraan, boek: boek, B: B, H: H, T: T, ITEMS: ITEMS, PRODUCT: PRODUCT, ZONES: ZONES, BRONNEN: BRONNEN, STATIONS: STATIONS, LIJN: LIJN, ZIJ: ZIJ, PAD: PAD, VOLGORDE: VOLGORDE,
     KRAT: KRAT, RINGPLEK: RINGPLEK, START: START, GIFT_PLEK: GIFT_PLEK, STEIGER: STEIGER, STEIGER_ZIN: STEIGER_ZIN, WEGEN: WEGEN, route: route, looptegel: looptegel, GETAL: { LOOPSNEL: LOOPSNEL, DRAAG_BEGIN: DRAAG_BEGIN, BOOT_MAX: BOOT_MAX, REIS_S: REIS_S, REIZEN_RING: REIZEN_RING, HANDEL: HANDEL, GIFT: GIFT, BROOD_PRIJS: BROOD_PRIJS, WERKER_DRAAGT: WERKER_DRAAGT, KAR_DRAAGT: KAR_DRAAGT, KAR_VANAF: KAR_VANAF },

@@ -20,7 +20,12 @@
   #doelPil .balk i { display: block; height: 100%; width: 0; background: #ffd23f; }
   #doelPil .ik { font-size: 26px; }
   #kaart { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); background: #fffdf4; border: 3px solid #10263a; border-radius: 18px; padding: 12px 14px 12px; box-sizing: border-box; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
-  #kaart[hidden], .scherm[hidden], #hand[hidden], #fout[hidden], #rugWeg[hidden] { display: none; }
+  #kaart[hidden], .scherm[hidden], #hand[hidden], #fout[hidden], #rugWeg[hidden], #autoPil[hidden] { display: none; }
+  /* 678/317: AUTO, een knop. Aan is een vinkje, een dikke rand EN een balk bovenin; uit is een kruisje. Nooit alleen een kleur. */
+  #knoppen button#autoKnop { position: relative; }
+  #autoKnop small { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf4; color: #10263a; border: 2px solid #10263a; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  #autoKnop.aan { outline: 4px solid #ffd23f; outline-offset: 1px; }
+  #autoPil { pointer-events: auto; border: 3px solid #ffd23f; min-height: 48px; padding: 4px 14px; font-family: inherit; }
   #kaart h2 { margin: 0 0 6px; font-size: 22px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   #kaart h2 .prijs { display: inline-flex; align-items: center; gap: 6px; font-size: 20px; }
   #kaart .regel { display: flex; align-items: center; gap: 10px; font-size: 19px; line-height: 1.25; padding: 6px 0; border-top: 2px dashed #d9d2bb; }
@@ -98,9 +103,11 @@
   <span class="breek"></span>
   <div class="pil" id="rugPil"><span aria-hidden="true">🎒</span><b id="rugN">0/5</b></div>
   <button id="rugWeg" type="button" aria-label="Gooi iets weg" hidden>🗑</button>
+  <button id="autoPil" class="pil" type="button" aria-label="Auto staat aan. Tik om zelf te spelen" hidden>🤖 AUTO ✓</button>
 </div>
 <div id="knoppen">
   <button id="menuKnop" type="button" aria-label="Menu">☰</button>
+  <button id="autoKnop" type="button" aria-label="Auto: het poppetje speelt zelf" aria-pressed="false">🤖<small id="autoTeken">✕</small></button>
   <button id="boekKnop" type="button" aria-label="Het verhaal van Stavoren">📖<small id="boekN">0/7</small></button>
   <button id="zoomIn" type="button" aria-label="Dichterbij">＋</button>
   <button id="zoomUit" type="button" aria-label="Verder weg">－</button>
@@ -133,7 +140,7 @@
   <div class="kaartje">
     <h2>🧰 De kas <span id="kasN"></span></h2>
     <button id="kasAuto" type="button" aria-pressed="false">🤖 Auto <b id="kasTeken">✕ uit</b></button>
-    <p id="kasUitleg">Auto bouwt zelf. Dit blijft over:</p>
+    <p id="kasUitleg">Auto speelt zelf. Dit blijft over:</p>
     <div class="rij grensRij" id="kasGrens"></div>
     <button id="kasWeg" type="button">▶ Speel verder</button>
   </div>
@@ -244,6 +251,7 @@
 
   // ---------- de camera: laag en schuin, dicht achter het poppetje; verder uitzoomen kan ----------
   var CAM = { afst: Math.max(7, Math.min(30, parseFloat(lees('nul_zoom')) || (window.innerWidth < window.innerHeight ? 12 : 10.5))), hoek: 36 * Math.PI / 180, x: s.speler.x, y: s.speler.y, vx: 0, vy: 0, draai: 0, draaiT: 9, MIN: 7, MAX: 30, FOV: 50 };
+  CAM.schuif = 0; CAM.schuifDoel = 0;
   function zetAfstand(a) { CAM.afst = Math.max(CAM.MIN, Math.min(CAM.MAX, a)); schrijf('nul_zoom', String(Math.round(CAM.afst * 10) / 10)); }
   $('zoomIn').onclick = function () { zetAfstand(CAM.afst * 0.82); }; $('zoomUit').onclick = function () { zetAfstand(CAM.afst * 1.22); };
 
@@ -274,9 +282,15 @@
     if (klein) { var sm = document.createElement('small'); sm.textContent = klein; d.appendChild(sm); } return d;
   }
   function teken(t) { var d = document.createElement('span'); d.className = 'teken'; d.textContent = t; return d; }
+  // 678/317 (eigenaar: "dat vakje gaat niet weg"): het kaartje kwam vanzelf als je stilstond voor een gebouw -- en dus ook meteen
+  // WEER als je het wegtikte, want je stond er nog. Nu: wat dicht is blijft dicht tot je bent weggelopen en terugkomt
+  // (kaartDicht); het gaat vanzelf weg na een paar tellen en als je loopt; en het ligt nooit over je poppetje of over de plek
+  // waar je heen moet (plaatsKaart kiest een vrije hoek).
+  var kaartDicht = null, kaartT = 0, kaartPlek = null;
+  function voorWelk() { for (var sid in K.STATIONS) if (K.staat(s, sid) && Math.hypot(K.voorVan(sid).x - s.speler.x, K.voorVan(sid).y - s.speler.y) < 1.3) return sid; return null; }
   function toonKaart(id, vast) {
     var k = K.kaart(s, id); if (!k) return sluitKaart();
-    kaartId = id; kaartVast = !!vast;
+    kaartId = id; kaartVast = !!vast; kaartT = 0;
     $('kaartNaam').textContent = k.naam; $('kaartDoet').textContent = k.doet;
     var pr = $('kaartPrijs'); pr.textContent = ''; if (k.prijs !== null) { var m = document.createElement('i'); m.className = 'munt'; pr.appendChild(m); pr.appendChild(document.createTextNode(String(k.prijs))); }
     var n = $('kaartNodig'); n.textContent = ''; $('kaartNodigRij').hidden = !k.nodig;
@@ -290,9 +304,10 @@
     var mist = k.mist.filter(function (q) { return q.waar; })[0], wb = $('kaartWijs'); wb.hidden = !mist;
     if (mist) { wb.textContent = '➡ ' + mist.ik + ' ' + mist.naam; wb.onclick = function () { wegDoel = { x: mist.waar.x, y: mist.waar.y, ik: mist.ik, wat: 'wijs' }; sluitKaart(); tikje(); }; }
     $('kaart').hidden = false; $('kaart').dataset.id = id; $('verhaal').classList.add('hoog');
+    if (D && D.plaatsKaart) D.plaatsKaart(true);
   }
-  function sluitKaart() { $('kaart').hidden = true; $('verhaal').classList.remove('hoog'); kaartId = null; kaartVast = false; try { window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } }
-  $('kaartWeg').onclick = sluitKaart;
+  function sluitKaart() { if (kaartId) kaartDicht = voorWelk(); $('kaart').hidden = true; $('verhaal').classList.remove('hoog'); kaartId = null; kaartVast = false; try { window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } }
+  $('kaartWeg').onclick = function () { sluitKaart(); geenTikTot = performance.now() + 450; };
   $('kaartLees').onclick = function () {   // alleen na een tik: het kaartje voorgelezen
     var k = kaartId && K.kaart(s, kaartId); if (!k) return;
     try { var u = new SpeechSynthesisUtterance(k.naam + '. ' + k.doet + '.' + (k.hierna ? ' Hierna komt: ' + k.hierna.naam + '. ' + k.hierna.zin : '')); u.lang = 'nl-NL'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { /* geen stem */ }
@@ -355,13 +370,21 @@
   }
   $('boekKnop').onclick = toonBoek; $('menuBoek').onclick = function () { $('menu').hidden = true; toonBoek(); };
   $('boekWeg').onclick = function () { $('boek').hidden = true; try { window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } };
+  // 678/317: AUTO, een knop (eigenaar: "ik wil een auto play knop er in"). Aan: het poppetje speelt zelf en de kas betaalt mee;
+  // altijd blijft liggen wat jij wilt bewaren. Sleep je zelf, dan neem je het over (zie beeld()).
+  function tekenAuto() {
+    var aan = s.auto.aan, b = $('autoKnop'); b.classList.toggle('aan', aan); b.setAttribute('aria-pressed', aan ? 'true' : 'false'); $('autoTeken').textContent = aan ? '✓' : '✕'; $('autoPil').hidden = !aan;
+    if (!$('kas').hidden) tekenKas();
+  }
+  function zetAutoSpel(aan) { K.zetAuto(s, !!aan); if (s.auto.aan) { sluitKaart(); wegDoel = null; $('hand').hidden = true; vol(); } else tikje(); tekenAuto(); bewaar(); }
+  $('autoKnop').onclick = function () { zetAutoSpel(!s.auto.aan); }; $('autoPil').onclick = function () { zetAutoSpel(false); };
   // de kas: wat de managers brengen. Auto bouwt er zelf van, maar laat altijd liggen wat jij wilt bewaren.
   function tekenKas() {
-    var kan = K.kanAuto(s), b = $('kasAuto'), rij = $('kasGrens');
+    var b = $('kasAuto'), rij = $('kasGrens');
     $('kasN').textContent = '🪙 ' + punt(s.kas);
-    b.disabled = !kan; b.setAttribute('aria-pressed', s.auto.aan ? 'true' : 'false'); $('kasTeken').textContent = !kan ? '🔒' : s.auto.aan ? '✓ aan' : '✕ uit';
-    $('kasUitleg').textContent = kan ? 'Auto bouwt zelf. Dit blijft over:' : 'Eerst een manager.';
-    rij.textContent = ''; rij.hidden = !kan;
+    b.setAttribute('aria-pressed', s.auto.aan ? 'true' : 'false'); $('kasTeken').textContent = s.auto.aan ? '✓ aan' : '✕ uit';
+    $('kasUitleg').textContent = 'Auto speelt zelf. Dit blijft over:';
+    rij.textContent = '';
     K.AUTO_GRENZEN.forEach(function (g) {
       var k = document.createElement('button'), v = document.createElement('i'); k.type = 'button'; k.dataset.grens = g; v.textContent = s.auto.grens === g ? '✓' : '';
       k.className = s.auto.grens === g ? 'aan' : ''; k.setAttribute('aria-pressed', s.auto.grens === g ? 'true' : 'false'); k.setAttribute('aria-label', 'Bewaar ' + g + ' munten');
@@ -371,7 +394,7 @@
     });
   }
   function toonKas() { sluitKaart(); tekenKas(); $('kas').hidden = false; }
-  $('kasAuto').onclick = function () { K.zetAuto(s, !s.auto.aan); if (s.auto.aan) vol(); else tikje(); tekenKas(); bewaar(); };
+  $('kasAuto').onclick = function () { zetAutoSpel(!s.auto.aan); tekenKas(); };
   $('kasWeg').onclick = function () { sluitScherm('kas'); };
   $('menuKas').onclick = function () { $('menu').hidden = true; toonKas(); };
   function punt(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }   // 195267 -> 195.267
@@ -390,7 +413,7 @@
     $('weg').hidden = false; return true;
   }
   $('wegOk').onclick = function () { sluitScherm('weg'); tikje(); };
-  toonWeg(wegUit);
+  toonWeg(wegUit); tekenAuto();
   // de keuze: het schip kwam terug met graan. Het Vrouwtje gooide het in zee; jij niet.
   function toonKeus() { $('verhaal').classList.add('hoog'); $('keusZin').textContent = 'De schipper: “Graan. Waardevoller dan goud.”'; $('keus').hidden = false; sluitKaart(); }
   $('keusJa').onclick = function () { if (K.kiesGraan(s)) vol(); $('keus').hidden = true; $('verhaal').classList.remove('hoog'); };
@@ -958,7 +981,7 @@
     var doelNu = null;
     function tekenDoel() {
       if (wegDoel && Math.hypot(wegDoel.x - s.speler.x, wegDoel.y - s.speler.y) < 1.4) wegDoel = null;
-      var d = wegDoel || K.doel(s); doelNu = d; pijl.visible = kring.visible = !!d; if (!d) { stippen.count = 0; $('randPijl').style.display = 'none'; return; }
+      var d = wegDoel || K.doel(s, s.auto.aan ? { bewaar: s.auto.grens } : null); doelNu = d; pijl.visible = kring.visible = !!d; if (!d) { stippen.count = 0; $('randPijl').style.display = 'none'; return; }
       var hoog = d.wat === 'betaal' ? 3.6 : d.wat === 'munten' ? 1.5 : 2.0; pijl.position.set(d.x, hoog + Math.sin(klok * 4) * 0.18, d.y); kring.position.x = d.x; kring.position.z = d.y;
       var pu = (klok * 1.2) % 1; kring.scale.setScalar(1 + pu * 1.2); kring.material.opacity = 1 - pu;
       if (klok - weg.t > 0.35) { weg.t = klok; weg.pad = zoekWeg(d); }
@@ -1031,11 +1054,38 @@
       if (w && info.kas && Math.abs(w.x - (K.KAS.x - 0.5)) < 1.4 && w.y > K.KAS.y - 1.6 && w.y < K.KAS.y + 0.8) { toonKas(); tikje(); return; }
       if (w && Math.hypot(w.x - K.VERTELLER.x, w.y - 0.8 - K.VERTELLER.y) < 1.5) { vertelHoofdstuk(laatsteHoofdstuk()); tikje(); return; } if (id) { toonKaart(id, true); tikje(); } else sluitKaart(); };
     // sta je stil voor een gebouw, dan komt zijn kaartje vanzelf (en gaat weer weg als je doorloopt)
-    var stilTijd = 0;
+    var stilTijd = 0, loopT = 0, kaartSchuift = false;
     function autoKaart(dt) {
-      if (s.speler.loopt) { stilTijd = 0; if (kaartId && !kaartVast) sluitKaart(); return; }
-      stilTijd += dt; if (stilTijd < 0.7 || kaartId) return;
-      for (var sid in K.STATIONS) if (K.staat(s, sid) && Math.hypot(K.voorVan(sid).x - s.speler.x, K.voorVan(sid).y - s.speler.y) < 1.3) { toonKaart(sid, false); return; }
+      if (kaartDicht && Math.hypot(K.voorVan(kaartDicht).x - s.speler.x, K.voorVan(kaartDicht).y - s.speler.y) > 1.8) kaartDicht = null;   // weggelopen: het mag weer
+      if (s.speler.loopt) { stilTijd = 0; loopT += dt; if (kaartId && (!kaartVast || loopT > 0.3)) sluitKaart(); return; }   // loop je weg, dan gaat het dicht (ook een aangetikt kaartje)
+      loopT = 0; stilTijd += dt;
+      if (kaartId) { kaartT += dt; if (!kaartVast && kaartT > 6) sluitKaart(); else plaatsKaart(false); return; }   // vanzelf gekomen = vanzelf weer weg
+      if (stilTijd < 0.7 || s.auto.aan) return;
+      var sid = voorWelk(); if (sid && sid !== kaartDicht) toonKaart(sid, false);
+    }
+    // waar het kaartje ligt: onderin het midden, tenzij het dan over je poppetje of over je doel ligt -- dan een vrije hoek
+    function plaatsKaart(nieuw) {
+      var k = $('kaart'); if (k.hidden) return;
+      var W = window.innerWidth, H = window.innerHeight, b = k.offsetWidth, h = k.offsetHeight, d = wegDoel || K.doel(s), p = s.speler;
+      var punten = [naarScherm(p.x, p.y, 0), naarScherm(p.x, p.y, 0.8), naarScherm(p.x, p.y, 1.6)];
+      if (d) { var dp = naarScherm(d.x, d.y, 0.3); if (dp.z < 1 && dp.x > 0 && dp.x < W && dp.y > 0 && dp.y < H) punten.push(dp); }
+      var onder = H - h - 14, hudOnder = $('hud').getBoundingClientRect().bottom + 8, knopLinks = $('knoppen').getBoundingClientRect().left - 8, plekken;
+      if (W >= b * 2) plekken = [[(W - b) / 2, onder], [12, onder], [W - b - 12, onder], [Math.max(12, Math.min((W - b) / 2, knopLinks - b)), (W - b) / 2 > 270 ? 14 : hudOnder]];
+      else plekken = [[(W - b) / 2, onder], [Math.max(4, Math.min((W - b) / 2, knopLinks - b)), hudOnder]];
+      function vrij(q, alleenPop) { return (alleenPop ? punten.slice(0, 3) : punten).every(function (u) { return u.x < q[0] - 26 || u.x > q[0] + b + 26 || u.y < q[1] - 26 || u.y > q[1] + h + 26; }); }
+      if (nieuw) { kaartSchuift = false; CAM.schuifDoel = 0; }
+      var kies = kaartSchuift ? kaartPlek : !nieuw && kaartPlek && vrij(kaartPlek) ? kaartPlek : plekken.filter(function (q) { return vrij(q); })[0];
+      if (!kies) {   // geen vrije hoek (een smal scherm): het kaartje ligt aan de kant waar je doel NIET is, en het beeld schuift mee
+        kaartSchuift = true; var doelOnder = punten.length > 3 && punten[3].y > punten[0].y;
+        kies = doelOnder ? plekken[plekken.length - 1] : plekken[0];
+      }
+      if (kaartSchuift) {   // schuif het beeld tot je poppetje vrij staat (een beetje per beeld, tot het past)
+        var ppt = Math.max(8, Math.abs(naarScherm(p.x, p.y + 1, 0).y - punten[0].y)), boven = kies[1] < onder - 1;
+        var te = boven ? (kies[1] + h + 30) - punten[2].y : punten[0].y + 30 - kies[1];
+        if (te > 1) CAM.schuifDoel = Math.max(-7, Math.min(7, CAM.schuifDoel + (boven ? -1 : 1) * te / ppt));
+      }
+      kaartPlek = kies; k.style.left = Math.round(kies[0]) + 'px'; k.style.top = Math.round(kies[1]) + 'px'; k.style.bottom = 'auto'; k.style.transform = 'none';
+      $('verhaal').classList.toggle('hoog', kies[1] === onder && Math.abs(kies[0] - (W - b) / 2) < 2);
     }
 
     // ---- de stand van 3D: de chip zegt waar we beginnen, de regelaar gaat omlaag als het hapert (ook ONDER laag: licht) ----
@@ -1057,7 +1107,9 @@
     function beeld(nu) {
       requestAnimationFrame(beeld);
       var ms = vorige ? nu - vorige : 16; vorige = nu; var dt = Math.min(0.1, ms / 1000); klok += dt; info.beelden++; info.ms = ms;
-      if (auto) K.stap(s, dt, invoer());
+      var inv = invoer();
+      if (s.auto.aan) { if (inv.dx || inv.dy) zetAutoSpel(false); else inv = K.autoInvoer(s); }   // sleep je zelf, dan neem je het over
+      if (auto) K.stap(s, dt, inv);
       teken(dt);
       var nieuw = regel.meet(ms); if (nieuw) pasStand(nieuw);
     }
@@ -1080,7 +1132,8 @@
       var vooruit = p.loopt ? 1.6 : 0; CAM.vx += (Math.cos(p.richting) * vooruit - CAM.vx) * Math.min(1, dt * 2.5); CAM.vy += (Math.sin(p.richting) * vooruit - CAM.vy) * Math.min(1, dt * 2.5);
       CAM.x += (p.x + CAM.vx - CAM.x) * Math.min(1, dt * 6); CAM.y += (p.y + CAM.vy - CAM.y) * Math.min(1, dt * 6);
       if (CAM.draaiT < 1.8) { CAM.draaiT += dt; CAM.draai = Math.sin(Math.PI * Math.min(1, CAM.draaiT / 1.8)) * 0.42; } else CAM.draai = 0;
-      var kijkY = 0.9 + Math.min(1.4, info.munttoren * 0.012), vlak2 = CAM.afst * Math.cos(CAM.hoek), cz = CAM.y - 1.2;
+      if ($('kaart').hidden) CAM.schuifDoel = 0; CAM.schuif += (CAM.schuifDoel - CAM.schuif) * Math.min(1, dt * 6);   // een kaartje open op een smal scherm: het beeld schuift, zodat je poppetje vrij blijft
+      var kijkY = 0.9 + Math.min(1.4, info.munttoren * 0.012), vlak2 = CAM.afst * Math.cos(CAM.hoek), cz = CAM.y - 1.2 + CAM.schuif;
       camera.position.set(CAM.x + Math.sin(CAM.draai) * vlak2, kijkY + CAM.afst * Math.sin(CAM.hoek), cz + Math.cos(CAM.draai) * vlak2); camera.lookAt(CAM.x, kijkY, cz);
       zon.position.set(CAM.x - 10, 22, CAM.y + 8); zon.target.position.set(CAM.x, 0, CAM.y - 3); zon.target.updateMatrixWorld();
       r.render(scene, camera);
@@ -1102,7 +1155,7 @@
       var uit = []; for (var ry = bh - 1; ry >= 0; ry--) for (var rx = 0; rx < bw; rx++) { var o = (ry * bw + rx) * 4; uit.push(Math.round(0.2126 * buf[o] + 0.7152 * buf[o + 1] + 0.0722 * buf[o + 2])); }
       return { b: bw, h: bh, grijs: uit };
     }
-    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs };
+    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, plaatsKaart: plaatsKaart, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs };
     info.klaar = true; teken(0.016); requestAnimationFrame(beeld);
   }
   var tik = function () {};
@@ -1114,6 +1167,7 @@
     auto: function (aan) { auto = !!aan; }, stap: function (dt, inv) { K.stap(s, dt, inv || { dx: 0, dy: 0 }); },
     teken: function (dt) { if (D) D.teken(dt || 0.016); }, naarScherm: function (x, y, h) { return D ? D.naarScherm(x, y, h) : null; },
     kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; },
+    kaartRecht: function () { var r = $('kaart').getBoundingClientRect(); return $('kaart').hidden ? null : { x: r.left, y: r.top, w: r.width, h: r.height }; }, autoAan: function () { return s.auto.aan; },
     tekenSchild: tekenSchild, tekenVlag: tekenVlag, toonKas: toonKas, toonWeg: toonWeg, weg: function () { return wegUit; }, tik: function (x, y) { tik(x, y); }, toonBoek: toonBoek, verhaal: function () { return $('verhaal').hidden ? null : verhaalTekst; }, camera: function () { return { afst: CAM.afst, hoek: CAM.hoek }; },
   };
 })();
