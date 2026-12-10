@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 03:51 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 04:00 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
@@ -46,11 +46,11 @@ Gemaakt 10-12-2026 03:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:04:10 Controle: de server was weg op de telefoon. Laatste teken van de server 6 min geleden; telefoon aan sinds 6325 min; adb op de telefoon gestart 1454 min geleden; 5010 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
 
 ## Laatste regels over de rollen
-- 03:07:49 Controle: de server is gestart maar antwoordt nog niet (het model laadt); de volgende ronde kijkt opnieuw.
 - 03:19:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:32:39 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:44:51 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:51:10 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 04:00:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
 
 ## Laatste start van het brein
 - 10-12 02:28, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -122,7 +122,7 @@ Gemaakt 10-12-2026 03:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 10-12 03:45
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 10-12 03:45; VEROUDERD: de overname-ronde kwam er niet aan toe
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - controle wordt waargenomen door een opvolger, sinds 10-12 03:16
@@ -139,4 +139,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 03:51:10 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- laatste regel in het logboek: 04:00:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
