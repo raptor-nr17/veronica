@@ -10716,7 +10716,7 @@ brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER
   trader_plek_tik >/dev/null 2>&1 || true
   hey_tik >/dev/null 2>&1 || true   # 678/302: de wachtrij van Hey Jarvis naar Claude Code (gewone code, geen brein)
   proef3d_tik >/dev/null 2>&1 || true   # 678/273: de 3D-proef, vanzelf een keer
-  leerlab_tik >/dev/null 2>&1 || true   # 678/271: koersen bijhalen (hoogstens ~40 s) en eens per dag op de achtergrond doorrekenen
+  leerlab_tik >/dev/null 2>&1 || true   # 678/271: koersen bijhalen (678/307: op de achtergrond) en eens per dag op de achtergrond doorrekenen
   brein_beheer_tik
   rm -rf "${REK_MAP:?}/beheer.lock"
 }
@@ -15333,6 +15333,26 @@ def haal(m, bar, after=None):
     r = op.open(urllib.request.Request(u, headers={'User-Agent': 'leerlab/1'}), timeout=15)
     d = json.loads(r.read(2000000)).get('data') or []
     return [(int(x[0]), float(x[4])) for x in d if len(x) > 8 and str(x[8]) == '1']   # alleen afgesloten kaarsen
+# 678/307: BIJHALEN ZONDER GAT. OKX geeft bij alleen "before" de NIEUWSTE 100 kaarsen (niet die vlak na "before"). Na een stilte van meer
+# dan 100 kaarsen (de Chromebook stond op 9 dec twintig uur uit) bleef er dus een gat in de reeks dat nooit meer gevuld werd. Nu: het
+# nieuwste blok halen, en ligt daar een gat voor, dan wordt het gat ("gat": [laatst bekend, oudste nieuwe]) terug in de tijd gevuld met
+# "after", ook over meerdere rondes heen. -> True als er een verzoek is gedaan.
+def bijhaal(st, rij_van, stap, ouder_dan, bodem=0):
+    k = st['k']; gat = st.get('gat')
+    if gat:
+        rij = rij_van('&after=%d' % gat[1])
+        for t, c in rij: k[str(t)] = c
+        laagste = min([t for t, c in rij] or [0])
+        if not rij or laagste <= max(gat[0], bodem) + stap: st.pop('gat', None)
+        else: st['gat'] = [gat[0], laagste]
+        return True
+    ts = max([int(t) for t in k] or [0])
+    if ts and time.time() * 1000 - ts <= ouder_dan: return False
+    rij = rij_van('')
+    nieuw = [t for t, c in rij if t > ts]
+    for t, c in rij: k[str(t)] = c
+    if ts and nieuw and min(nieuw) > ts + stap: st['gat'] = [ts, min(nieuw)]
+    return bool(nieuw)   # niets nieuws: klaar (de nieuwste kaars is nog niet afgesloten)
 # 678/272: BTC op 1 minuut, de laatste LAB_1M_DAGEN dagen (voor de leerbot op 2 minuten): eerst bij, dan terug in de tijd
 f1 = os.path.join(MAP, 'BTC-1m.json')
 try: s1 = json.load(open(f1))
@@ -15341,17 +15361,19 @@ k1 = s1['k']; grens = time.time() * 1000 - float(E.get('LAB_1M_DAGEN', '30')) * 
 b1 = min(budget, int(E.get('LAB_1M_MAX', '30')))
 while b1 > 0 and time.time() < EIND:
     ts = sorted(int(t) for t in k1)
-    if ts and time.time() * 1000 - ts[-1] > 180e3: u = '&before=%d' % ts[-1]          # bij: nieuwer dan het nieuwste
-    elif ts and ts[0] > grens: u = '&after=%d' % ts[0]                                 # terug in de tijd
-    elif not ts: u = ''
-    else: break
-    b1 -= 1; budget -= 1
+    een = lambda u: [(int(x[0]), float(x[4])) for x in (json.loads(op.open(urllib.request.Request('%s/api/v5/market/history-candles?instId=BTC-USDT&bar=1m&limit=100%s' % (BRON, u), headers={'User-Agent': 'leerlab/1'}), timeout=15).read(2000000)).get('data') or []) if len(x) > 8 and str(x[8]) == '1']
     try:
-        r = op.open(urllib.request.Request('%s/api/v5/market/history-candles?instId=BTC-USDT&bar=1m&limit=100%s' % (BRON, u), headers={'User-Agent': 'leerlab/1'}), timeout=15)
-        rij = [(int(x[0]), float(x[4])) for x in (json.loads(r.read(2000000)).get('data') or []) if len(x) > 8 and str(x[8]) == '1']
+        if ts and (s1.get('gat') or time.time() * 1000 - ts[-1] > 180e3):                 # bij: nieuwer dan het nieuwste, zonder gat (678/307)
+            gedaan = bijhaal(s1, een, 60000, 180e3, grens)
+            rij = gedaan
+        elif ts and ts[0] > grens: rij = een('&after=%d' % ts[0])                        # terug in de tijd
+        elif not ts: rij = een('')
+        else: break
     except Exception: break
+    b1 -= 1; budget -= 1
     if not rij: break
-    for t, c in rij: k1[str(t)] = c
+    if rij is not True:
+        for t, c in rij: k1[str(t)] = c
     time.sleep(float(E.get('LAB_PAUZE', '0.25')))
 s1['k'] = {t: c for t, c in k1.items() if int(t) >= grens}
 with open(f1 + '.t', 'w') as o: json.dump(s1, o)
@@ -15365,16 +15387,17 @@ kg = sg['k']; gg = time.time() * 1000 - float(E.get('LAB_GRID_DAGEN', '1300')) *
 bg = min(budget, int(E.get('LAB_GRID_MAX', '10')))
 while bg > 0 and time.time() < EIND:
     ts = sorted(int(t) for t in kg)
-    if not sg['af']: u = ('&after=%d' % ts[0]) if ts else ''                                   # terug in de tijd tot de grens
-    elif ts and time.time() * 1000 - ts[-1] > 2 * 3600e3: u = '&before=%d' % ts[-1]           # bij: nieuwer dan het nieuwste (zoals de 1-minutenreeks)
-    else: break
-    bg -= 1; budget -= 1
+    uur = lambda u: [(int(x[0]), [float(x[1]), float(x[2]), float(x[3]), float(x[4])]) for x in (json.loads(op.open(urllib.request.Request('%s/api/v5/market/history-candles?instId=BTC-USDT&bar=1H&limit=100%s' % (BRON, u), headers={'User-Agent': 'leerlab/1'}), timeout=15).read(2000000)).get('data') or []) if len(x) > 8 and str(x[8]) == '1']
     try:
-        r = op.open(urllib.request.Request('%s/api/v5/market/history-candles?instId=BTC-USDT&bar=1H&limit=100%s' % (BRON, u), headers={'User-Agent': 'leerlab/1'}), timeout=15)
-        rij = [(int(x[0]), [float(x[1]), float(x[2]), float(x[3]), float(x[4])]) for x in (json.loads(r.read(2000000)).get('data') or []) if len(x) > 8 and str(x[8]) == '1']
+        if not sg['af']:                                                                          # terug in de tijd tot de grens
+            rij = uur(('&after=%d' % ts[0]) if ts else '')
+            for t, c in rij: kg[str(t)] = c
+            if not rij or min(t for t, c in rij) <= gg: sg['af'] = True
+        elif sg.get('gat') or (ts and time.time() * 1000 - ts[-1] > 2 * 3600e3):                 # bij, zonder gat (678/307)
+            rij = bijhaal(sg, uur, 3600e3, 2 * 3600e3, gg)
+        else: break
     except Exception: break
-    for t, c in rij: kg[str(t)] = c
-    if not u.startswith('&before') and (not rij or min(t for t, c in rij) <= gg): sg['af'] = True
+    bg -= 1; budget -= 1
     sg['k'] = {t: c for t, c in kg.items() if int(t) >= gg}; kg = sg['k']
     with open(fg + '.t', 'w') as o: json.dump(sg, o)
     os.replace(fg + '.t', fg)
@@ -15389,9 +15412,11 @@ for bar in ('4H', '1Dutc'):
         while budget > 0 and time.time() < EIND:
             ts = sorted(int(t) for t in k)
             if not st['af']: after = ts[0] if ts else None      # terug in de tijd tot het begin
-            else:
-                if ts and time.time() * 1000 - ts[-1] < (5 * 3600e3 if bar == '4H' else 26 * 3600e3): break   # bij
-                after = None                                      # het nieuwste stuk
+            else:                                                 # bij, zonder gat (678/307)
+                try: gedaan = bijhaal(st, lambda u: haal(m, bar, int(u[7:]) if u else None), 4 * 3600e3 if bar == '4H' else 86400e3, 8 * 3600e3 + 600e3 if bar == '4H' else 48 * 3600e3 + 600e3)   # de tijd is het BEGIN van de kaars
+                except Exception: budget = 0; break
+                if not gedaan: break
+                budget -= 1; bewaar(f, st); time.sleep(float(E.get('LAB_PAUZE', '0.25'))); continue
             budget -= 1
             try: rij = haal(m, bar, after)
             except Exception: budget = 0; break
@@ -15561,11 +15586,32 @@ try: m1 = round(len(json.load(open(os.path.join(E["MAP"], "BTC-1m.json")))["k"])
 except Exception: pass
 print(af, tot, dag, m1)' 2>/dev/null || echo "0 22 0 0"
 }
-leerlab_tik() {   # elke beheerronde: koersen bijhalen; eens per dag (op de achtergrond) doorrekenen
+# 678/307 (status 10 dec 02:02: "10 van 22 reeksen compleet" na 29 uur; BTC op dag nog 0). Twee dingen hielden het leerlab tegen:
+# (1) het ophalen kreeg per beheerronde hoogstens ~37 s, en de 1-minutenreeks en het gridlab gingen voor -- voor de elf munten bleef er
+# bijna niets over. Nu haalt het lab OP DE ACHTERGROND, met een eigen slot, hoogstens LAB_HAAL_S (240) s en LAB_HAAL_N (400) verzoeken
+# per keer (OKX staat 20 per 2 s toe; met de pauze van 0,25 s blijven we ver daaronder). De beheerronde wacht er niet meer op.
+# (2) een rekenslot (reken*.lock) dat achterbleef toen de Chromebook midden in een berekening uitging (9 dec), hield dat lab voor altijd
+# tegen. lab_slot_oud ruimt een slot op dat ouder is dan zijn eigen tijdslimiet plus een marge.
+lab_slot_oud() {   # verweesde sloten van het leerlab opruimen (de achtergrondtaken hebben een harde grens van hoogstens 30 minuten)
+  local l
+  for l in "$LAB_MAP"/*.lock; do
+    [ -d "$l" ] || continue
+    [ -n "$(find "$l" -maxdepth 0 -mmin +"${LAB_SLOT_MIN:-45}" 2>/dev/null)" ] || continue
+    rm -rf "${l:?}" && logregel "Leerlab: een verweesd slot opgeruimd ($(basename "$l" .lock)); dat lab rekent weer."
+  done
+  return 0
+}
+leerlab_tik() {   # elke beheerronde: koersen bijhalen (op de achtergrond); eens per dag (op de achtergrond) doorrekenen
   [ -f "$REK_MAP/trader-uit" ] && return 0
   mkdir -p "$LAB_MAP" 2>/dev/null || return 0
-  timeout "$(( ${LAB_HAAL_S:-45} + 15 ))" bash -c "$(declare -f leerlab_haal); LAB_MAP='$LAB_MAP' LAB_MUNTEN='$LAB_MUNTEN' LAB_HAAL_S='${LAB_HAAL_S:-45}'; leerlab_haal ${LAB_HAAL_N:-40}" 2>/dev/null || true
-  leerlab_voortgang >"$LAB_MAP/voortgang" 2>/dev/null || true   # 678/274: voor het verslag
+  lab_slot_oud
+  if mkdir "$LAB_MAP/haal.lock" 2>/dev/null; then
+    ( timeout "$(( ${LAB_HAAL_S:-240} + 15 ))" bash -c "$(declare -f leerlab_haal); LAB_MAP='$LAB_MAP' LAB_MUNTEN='$LAB_MUNTEN' LAB_HAAL_S='${LAB_HAAL_S:-240}'; leerlab_haal ${LAB_HAAL_N:-400}" 2>/dev/null
+      leerlab_voortgang >"$LAB_MAP/voortgang.a" 2>/dev/null && mv -f "$LAB_MAP/voortgang.a" "$LAB_MAP/voortgang"
+      rm -rf "${LAB_MAP:?}/haal.lock" ) </dev/null >/dev/null 2>&1 &
+  fi
+  # 678/274: voor het verslag. Via een eigen tijdelijk bestand en mv: de ophaler op de achtergrond schrijft hetzelfde bestand.
+  leerlab_voortgang >"$LAB_MAP/voortgang.r" 2>/dev/null && mv -f "$LAB_MAP/voortgang.r" "$LAB_MAP/voortgang"
   timeout 120 bash -c "$(declare -f kort_tik); LAB_MAP='$LAB_MAP' KORTBOT_F='$KORTBOT_F' TRADER_LES_F='$TRADER_LES_F' REK_MAP='$REK_MAP'; kort_tik" 2>/dev/null || true
   leerlab_grid_tik   # 678/288: het gridlab rekent op zijn eigen klok (zijn koersen zijn eerder binnen dan die van de elf munten)
   leerlab_wissel_tik   # 678/299: het wissellab, op dezelfde uurkoersen en zijn eigen klok
