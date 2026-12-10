@@ -1,0 +1,601 @@
+// 678/315 (eigenaar, 10 dec: "de versie waar je alles moet bouwen vanaf het begin en dat je de muntjes op je rug stapelt"):
+// VROUWEZAND VANAF NUL, de hoofdversie. Een lege haven, een hengel, en een vakje met gele strepen. Wat je pakt draag je op je rug;
+// munten liggen als stapel bij de kraam en springen op je rug; je betaalt door op een geel vakje te gaan staan. Elk gebouwd vakje
+// laat het volgende verschijnen (nooit alles tegelijk). Vaste recepten (A + B = C), een kaartje per gebouw, later een arbeider per
+// plek die het dragen overneemt, en als einde de ring van het Vrouwtje.
+// ALLEEN REKENEN: geen klok, geen toeval, geen scherm, geen adres. De pagina (nul.html) tekent en geeft de tijdstap en de loopkant.
+(function (wortel) {
+  'use strict';
+  var B = 82, H = 60;
+  var T = { WATER: 0, GRAS: 1, KADE: 2, STEIGER: 3, BOS: 4, AKKER: 5, WEIDE: 6, RAND: 7, WEG: 8, KLINKER: 9, ZAND: 10 };
+  var LOOPSNEL = 4.4, GEEF_S = 0.11, PAK_S = 0.11, WERKER_SNEL = 3.0, WERKER_DRAAGT = 4, KAR_DRAAGT = 8, KAR_VANAF = 22, DRAAG_BEGIN = 5, WERKER_WACHT = 18;
+  var BOOT_MAX = 3, BOOT_VIS_S = 2.2, KRAT_MAX = 20, REIS_S = 22, REIZEN_RING = 3, HANDEL = 1200, GIFT = 10;
+
+  // ---- wat je kunt dragen ----
+  // KLEURENBLIND (eigenaar, 10 dec): niets is alleen aan kleur te herkennen. Elk ding heeft een eigen plaatje EN een eigen vorm in 3D
+  // (vorm); gerookte vis is dezelfde vis met een rookteken erbij (merk), niet een vis in een andere kleur.
+  var ITEMS = {
+    vis: { naam: 'Vis', ik: '🐟', vorm: 'vis' }, hout: { naam: 'Hout', ik: '🪵', vorm: 'stam' }, rookvis: { naam: 'Gerookte vis', ik: '🐟', merk: '≋', vorm: 'vis-aan-stok' },
+    graan: { naam: 'Graan', ik: '🌾', vorm: 'schoof' }, meel: { naam: 'Meel', ik: '🍚', vorm: 'zak' }, brood: { naam: 'Brood', ik: '🍞', vorm: 'brood' },
+    wol: { naam: 'Wol', ik: '🧶', vorm: 'bolletjes' }, stof: { naam: 'Stof', ik: '🧵', vorm: 'lap' }, ring: { naam: 'De ring', ik: '💍', vorm: 'ring' },
+  };
+  // wat een winkel ervan maakt (alleen voor het kaartje): de kraam verkoopt, de winkel maakt er een T-shirt van
+  var PRODUCT = { munten: { naam: 'Munten', ik: '🪙' }, broodje: { naam: 'Broodje vis', ik: '🥪' }, tshirt: { naam: 'T-shirt Stavoren', ik: '👕' },
+    boot: { naam: 'Boot', ik: '⛵' }, handel: { naam: 'Handel', ik: '🚢' } };
+
+  // ---- DE ZEVEN ZONES (ontwerp van 10 dec). De haven is open; elke volgende ligt in de mist tot je het vakje bij het hek betaalt. ----
+  // De maten komen van het poppetje (1 P = een poppetje breed, ruim een halve tegel): een hoofdweg van 4 P, om elk gebouw 2 P vrij,
+  // voor elke deur een pleintje van 4 bij 4 P, tussen twee gebouwen minstens 5 P, en hoogstens veertig procent bebouwd.
+  var ZONES = {
+    haven: { nr: 1, x0: 28, y0: 26, x1: 53, y1: 46, open: true, naam: 'De haven', grond: 'KLINKER' },
+    bos: { nr: 2, x0: 4, y0: 12, x1: 27, y1: 40, naam: 'Het bos', grond: 'BOS' },
+    land: { nr: 3, x0: 54, y0: 12, x1: 77, y1: 40, naam: 'Het land', grond: 'GRAS' },
+    dorp: { nr: 4, x0: 28, y0: 3, x1: 53, y1: 25, naam: 'Het dorp', grond: 'WEIDE' },
+    werf: { nr: 5, x0: 4, y0: 41, x1: 27, y1: 46, naam: 'De werf', grond: 'ZAND' },
+    kade: { nr: 6, x0: 54, y0: 41, x1: 77, y1: 46, naam: 'De handelskade', grond: 'KADE' },
+    vrouwtje: { nr: 7, x0: 40, y0: 47, x1: 42, y1: 56, naam: 'Het Vrouwtje', grond: 'KADE' },
+  };
+  var WEGEN = [{ x0: 4, y0: 34, x1: 77, y1: 36 }, { x0: 40, y0: 4, x1: 42, y1: 46 }];   // de hoofdwegen: drie tegels breed
+  var STEIGER = { x0: 32, y0: 47, x1: 33, y1: 50 };
+  // ---- waar je iets haalt: de steiger (vis), bomen (hout), graan en schapen (wol). Voorraad groeit terug. ----
+  var BRONNEN = [{ id: 'steiger', item: 'vis', x: 33, y: 50.4, max: 1e9, groei: 0, pakS: 0.75, zone: 'haven' }];
+  [[9, 20], [13, 18], [17, 21], [8, 25], [12, 24], [16, 26], [10, 30], [15, 30]].forEach(function (p, i) { BRONNEN.push({ id: 'boom' + i, item: 'hout', x: p[0] + 0.5, y: p[1] + 0.5, max: 3, groei: 0.25, pakS: 0.45, zone: 'bos' }); });
+  [[71, 30], [74, 32], [72, 33]].forEach(function (p, i) { BRONNEN.push({ id: 'bosje' + i, item: 'hout', x: p[0] + 0.5, y: p[1] + 0.5, max: 3, groei: 0.2, pakS: 0.45, zone: 'land' }); });
+  [[62, 18], [66, 18], [70, 18], [62, 22], [66, 22], [70, 22], [62, 26], [66, 26], [70, 26]].forEach(function (p, i) { BRONNEN.push({ id: 'graan' + i, item: 'graan', x: p[0] + 0.5, y: p[1] + 0.5, max: 4, groei: 0.22, pakS: 0.35, zone: 'land' }); });
+  [[31, 8], [34, 7], [36, 10], [32, 12], [35, 13]].forEach(function (p, i) { BRONNEN.push({ id: 'schaap' + i, item: 'wol', x: p[0] + 0.5, y: p[1] + 0.5, max: 2, groei: 0.12, pakS: 0.5, zone: 'weide' }); });
+
+  // ---- de gebouwen. soort: winkel (verkoopt, munten op een stapel), maker (A + B = C), werf (maakt boten), schip (handel), beeld ----
+  // doet: hoogstens zes woorden. De verhaalzin staat bij het vakje (LIJN) en komt op het kaartje van het gebouw ERVOOR.
+  var STATIONS = {
+    kraam: { naam: 'Viskraam', model: 'kraam', soort: 'winkel', zone: 'haven', x: 35, y: 38, w: 3, h: 2, koopt: { vis: 3, rookvis: 24 }, bak: 10, tijd: 1.0, uit: 'munten', doet: 'Verkoopt je vis voor munten' },
+    rokerij: { naam: 'Rokerij', model: 'rokerij', soort: 'maker', zone: 'bos', x: 21, y: 29, w: 3, h: 2, in: { vis: 1, hout: 1 }, uit: 'rookvis', bak: 8, tijd: 2.4, doet: 'Rookt vis boven hout' },
+    molen: { naam: 'Molen', model: 'molen', soort: 'maker', zone: 'land', x: 58, y: 29, w: 2, h: 2, in: { graan: 1 }, uit: 'meel', bak: 8, tijd: 1.8, doet: 'Maalt graan tot meel' },
+    bakkerij: { naam: 'Bakkerij', model: 'bakkerij', soort: 'maker', zone: 'land', x: 64, y: 30, w: 3, h: 2, in: { meel: 1, hout: 1 }, uit: 'brood', bak: 8, tijd: 2.6, doet: 'Bakt brood van meel' },
+    weverij: { naam: 'Weverij', model: 'weverij', soort: 'maker', zone: 'dorp', x: 46, y: 16, w: 3, h: 2, in: { wol: 1 }, uit: 'stof', bak: 8, tijd: 2.0, doet: 'Weeft stof van wol' },
+    winkel: { naam: 'Souvenirwinkel', model: 'winkel', soort: 'winkel', zone: 'dorp', x: 46, y: 8, w: 3, h: 2, koopt: { stof: 85 }, bak: 8, tijd: 2.2, uit: 'tshirt', doet: 'Verkoopt T-shirts van Stavoren' },
+    werf: { naam: 'Werf', model: 'werf', soort: 'werf', zone: 'werf', x: 14, y: 42, w: 4, h: 2, in: { hout: 4, stof: 2 }, uit: 'boot', bak: 8, tijd: 6, doet: 'Bouwt boten die vis vangen', pad: { x: 28, y: 44, w: 2, h: 2 } },
+    schip: { naam: 'Handelsschip', model: 'schip', soort: 'schip', zone: 'kade', x: 62, y: 47, w: 4, h: 2, in: { rookvis: 6, graan: 6 }, uit: 'handel', bak: 8, tijd: REIS_S, doet: 'Vaart uit met jouw lading',
+      voor: { x: 64, y: 46.2 }, pad: { x: 52, y: 44, w: 2, h: 2 }, stapel: { x: 66.6, y: 45.6 } },
+    beeld: { naam: 'Het Vrouwtje', model: 'beeld', soort: 'beeld', zone: 'vrouwtje', x: 41, y: 55, w: 1, h: 1, in: { ring: 1 }, uit: null, bak: 1, doet: 'Wacht op haar ring', vast: true, voor: { x: 41.5, y: 54.2 } },
+  };
+  var BROOD_PRIJS = 100;   // brood + gerookte vis = een broodje vis (alleen met de uitbreiding "broodjes")
+  function voorVan(id) { var d = STATIONS[id]; return d.voor || { x: d.x + d.w / 2, y: d.y + d.h + 0.75 }; }
+  function stapelVan(id) { var d = STATIONS[id]; return d.stapel || { x: d.x + d.w + 0.8, y: d.y + d.h + 0.1 }; }
+  var START = { x: 36.5, y: 44.5 }, GIFT_PLEK = { x: 38.6, y: 43.2 }, STEIGER_ZIN = 'De zee geeft. Begin met vissen.';
+
+  // ---- HET VERHAAL VAN STAVOREN (eigenaar, 10 dec: "maak hier een prachtig verhaal van, uit de historie van Friesland") ----
+  // Een rode draad door de zeven zones: het Vrouwtje gooide graan en haar ring in zee, de haven verzandde, en JIJ maakt goed wat zij
+  // fout deed. Een vaste verteller (de oude visser bij de steiger) zegt per zone een of twee korte zinnen; het spel staat daarbij
+  // nooit stil. Per zone ligt er EEN voorwerp met een stukje verhaal; bij elk staat of het een sage is of echt gebeurd.
+  var VERTELLER = { naam: 'De oude visser', ik: '🧓', x: 34.6, y: 46.3 };
+  var HOOFDSTUK = {
+    haven: { nr: 1, titel: 'De verzande haven', zin: ['Het Vrouwtje gooide haar ring in zee.', 'Toen liep de haven dicht. Laat hem weer leven.'] },
+    bos: { nr: 2, titel: 'Het Rode Klif', zin: ['Hier vochten de Friezen in 1345 voor hun vrijheid.', 'Zoek de grote steen.'] },
+    land: { nr: 3, titel: 'Het vrouwenkoren', zin: ['Op dit zand groeit koren met lege aren.', 'Laat hier weer echt graan groeien.'] },
+    dorp: { nr: 4, titel: 'De oudste stad', zin: ['Stavoren is de oudste stad van Friesland.', 'Maak het dorp af. Dan krijg je stadsrechten.'] },
+    werf: { nr: 5, titel: 'Koene schippers', zin: ['De Friezen waren de beste zeelieden.', 'Bouw hier je eerste boot.'] },
+    kade: { nr: 6, titel: 'De Hanze', zin: ['Je schip vaart naar de Oostzee.', 'Het komt terug met graan.'] },
+    vrouwtje: { nr: 7, titel: 'De ring', zin: ['Er zat een gouden ring in een vis!', 'Breng hem naar het Vrouwtje.'] },
+  };
+  // soort: 'sage' (een oud verhaal) of 'echt' (geschiedenis). als: wanneer het voorwerp er ligt (leeg = zodra de zone open is).
+  var VOORWERPEN = [
+    { id: 'stoeptegel', zone: 'haven', naam: 'Gouden stoeptegel', ik: '🟨', x: 49.5, y: 31.5, soort: 'sage', tekst: ['Stavoren was zo rijk.', 'De stoepen waren van goud, zegt men.'] },
+    { id: 'steen', zone: 'bos', naam: 'De steen van Warns', ik: '🪨', x: 19.5, y: 16.5, soort: 'echt', vast: true, tekst: ['Leaver dea as slaef.', 'Liever dood dan slaaf: de Friezen bleven vrij, in 1345.'] },
+    { id: 'aar', zone: 'land', naam: 'Lege korenaar', ik: '🌾', x: 74.5, y: 16.5, soort: 'sage', tekst: ['Waar het graan in zee viel, kwam een zandbank.', 'Daar groeit koren zonder korrel.'] },
+    { id: 'klok', zone: 'dorp', naam: 'De kloosterklok', ik: '🔔', x: 50.5, y: 19.5, soort: 'echt', als: 'weverij', tekst: ['Bij Stavoren stond het klooster van Sint Odulf.', 'Het water nam het mee. De klok is van dit spel.'] },
+    { id: 'kompas', zone: 'werf', naam: 'Scheepskompas', ik: '🧭', x: 10.5, y: 44.5, soort: 'echt', tekst: ['Friese schippers voeren heel ver.', 'Tot in de Oostzee.'] },
+    { id: 'zegel', zone: 'kade', naam: 'Hanzezegel', ik: '📜', x: 58.5, y: 44.5, soort: 'echt', als: 'reis', tekst: ['Stavoren was een Hanzestad.', 'Kooplieden uit veel steden hielpen elkaar.'] },
+    { id: 'ring', zone: 'vrouwtje', naam: 'De ring', ik: '💍', soort: 'sage', als: 'ring', tekst: ['Zo min als deze ring terugkomt, word ik arm, zei ze.', 'De ring kwam terug, in een vis.'] },
+  ];
+  var SOORT_NAAM = { sage: 'Sage', echt: 'Echt gebeurd' }, SLOTZIN = 'Wie deelt, wordt rijk.';
+  // De stad van de speler. Het wapen (opgezocht, niet verzonnen): doorsneden, boven goud en onder rood, met twee abtsstaven (van Sint
+  // Odulf) in verwisselde kleuren, onderaan met een gouden lint gebonden. De vlag: vier even hoge banen, rood en geel (1962).
+  var STAD = { naam: 'Stavoren', rood: '#c8102e', geel: '#f6c700', vlag: ['rood', 'geel', 'rood', 'geel'], wapen: { boven: 'geel', onder: 'rood', staven: 2, lint: 'geel' } };
+  var HANZE_PLEK = { x: 60.4, y: 45.6 }, HANZE_GRAAN = 6, HANZE_MAX = 12;
+  function ligtEr(s, v) {   // ligt dit voorwerp er nu (en is het nog niet gevonden)
+    if (s.vond[v.id] || v.x === undefined || !zoneOpen(s, v.zone)) return false;
+    if (v.als === 'reis') return s.schip.reizen >= 1; if (v.als) return !!s.klaar[v.als];
+    return true;
+  }
+  function voorwerpen(s) { return VOORWERPEN.filter(function (v) { return ligtEr(s, v); }); }
+  function vertel(s, zone) { if (HOOFDSTUK[zone] && !s.verteld[zone]) { s.verteld[zone] = true; meld(s, { soort: 'hoofdstuk', zone: zone }); } }
+  function vind(s, id) { if (!s.vond[id]) { s.vond[id] = true; meld(s, { soort: 'vond', id: id }); } }
+  // de keuze van het Vrouwtje, nu aan jou: het schip komt terug met graan. Er is een goed antwoord: neem het aan (en bak er brood van).
+  function kiesGraan(s) { if (s.hanze.keus !== 1) return false; s.hanze.keus = 2; meld(s, { soort: 'gekozen' }); return true; }
+
+  // ---- DE VAKJES. De hoofdlijn: een voor een, het volgende verschijnt pas als het vorige betaald is. ----
+  // bouwt: een gebouw; opent: een zone (of de schapenwei); tas: draagvermogen; werker: een arbeider bij dat gebouw; extra: een uitbreiding
+  var LIJN = [
+    { id: 'kraam', bouwt: 'kraam', prijs: 10, zin: 'De eerste klanten staan al te wachten.' },
+    { id: 'tas1', tas: 8, prijs: 25, x: 45, y: 40, w: 2, h: 2, naam: 'Draagmand', doet: 'Draag meer op je rug', zin: 'Je rug is klein. Met een mand draag je meer.' },
+    { id: 'bos', opent: 'bos', prijs: 40, x: 28, y: 34.5, w: 2, h: 2, naam: 'Het bos', doet: 'Hier hak je hout', zin: 'Zonder hout geen vuur en geen boten.' },
+    { id: 'rokerij', bouwt: 'rokerij', prijs: 90, zin: 'Verse vis bederft. Rook hem, dan kan hij mee op het schip.' },
+    { id: 'w-kraam', werker: 'kraam', prijs: 130, zin: 'Jij hebt meer te doen. Een visser vist voor de kraam.' },
+    { id: 'land', opent: 'land', prijs: 220, x: 52, y: 34.5, w: 2, h: 2, naam: 'Het land', doet: 'Hier groeit graan', zin: 'Het dorp wil ook brood op tafel.' },
+    { id: 'molen', bouwt: 'molen', prijs: 320, zin: 'De wind doet het zware werk.' },
+    { id: 'bakkerij', bouwt: 'bakkerij', prijs: 480, zin: 'De oven brandt op jouw hout.' },
+    { id: 'dorp', opent: 'dorp', prijs: 450, x: 40.5, y: 26, w: 2, h: 2, naam: 'Het dorp', doet: 'Hier komen de bezoekers', zin: 'Het dorp groeit. Er komen toeristen.' },
+    { id: 'broodjes', extra: 'broodjes', prijs: 500, x: 32.6, y: 38.2, w: 1.6, h: 1.6, naam: 'Broodje vis', doet: 'Brood met vis verkoopt beter', zin: 'Toeristen betalen graag meer voor een broodje.' },
+    { id: 'weide', opent: 'weide', prijs: 600, x: 37, y: 15, w: 2, h: 2, naam: 'De schapenwei', doet: 'Schapen geven wol', zin: 'Het is koud op zee. Er is wol nodig.' },
+    { id: 'weverij', bouwt: 'weverij', prijs: 800, zin: 'Van stof maak je kleren en zeilen.' },
+    { id: 'winkel', bouwt: 'winkel', prijs: 1000, zin: 'Wie hier geweest is, wil iets mee naar huis.' },
+    { id: 'werf', bouwt: 'werf', opent: 'werf', prijs: 1400, zin: 'Met een boot kom je bij de grote vis.' },
+    { id: 'schip', bouwt: 'schip', opent: 'kade', prijs: 2000, zin: 'Het schip vaart uit en komt terug met goud.' },   // de schipper zegt straks: met iets beters dan goud
+    { id: 'vrouwtje', opent: 'vrouwtje', prijs: 1000, x: 40.5, y: 44.6, w: 2, h: 2, naam: 'Het Vrouwtje', doet: 'Haar beeld op het havenhoofd', zin: 'Breng de ring terug en het dorp viert feest.' },
+  ];
+  // Zijvakjes: arbeiders en grotere manden. Ze komen als het vakje "na" gebouwd is; er staan er hoogstens twee tegelijk.
+  var ZIJ = [
+    { id: 'w-rokerij', werker: 'rokerij', prijs: 200, na: 'land' },
+    { id: 'tas2', tas: 12, prijs: 300, na: 'molen', x: 45, y: 40, w: 2, h: 2, naam: 'Grote mand', doet: 'Draag nog meer' },
+    { id: 'w-molen', werker: 'molen', prijs: 350, na: 'bakkerij' },
+    { id: 'w-bakkerij', werker: 'bakkerij', prijs: 450, na: 'broodjes' },
+    { id: 'w-weverij', werker: 'weverij', prijs: 800, na: 'winkel' },
+    { id: 'tas3', tas: 18, prijs: 900, na: 'winkel', x: 45, y: 40, w: 2, h: 2, naam: 'Reuzenmand', doet: 'Draag het meest' },
+    { id: 'w-winkel', werker: 'winkel', prijs: 1000, na: 'werf' },
+    { id: 'w-werf', werker: 'werf', prijs: 1200, na: 'schip' },
+    { id: 'w-schip', werker: 'schip', prijs: 1400, na: 'schip' },
+  ];
+  var WERKER_NAAM = { kraam: 'Visser', rokerij: 'Roker', molen: 'Molenaarsknecht', bakkerij: 'Bakkersknecht', weverij: 'Wever', winkel: 'Winkelhulp', werf: 'Sjouwer', schip: 'Stuwadoor' };
+  var ALLE = LIJN.concat(ZIJ), PAD = {};
+  ALLE.forEach(function (p) {
+    if (p.bouwt) { var d = STATIONS[p.bouwt], r = d.pad || d; p.x = r.x; p.y = r.y; p.w = r.w; p.h = r.h; p.naam = d.naam; p.doet = d.doet; }
+    if (p.werker) { var q = STATIONS[p.werker], v = voorVan(p.werker); p.x = v.x - q.w / 2 - 1.7; p.y = v.y - 0.75; p.w = 1.5; p.h = 1.5; p.naam = WERKER_NAAM[p.werker]; p.doet = 'Draagt voor de ' + q.naam.toLowerCase(); }
+    PAD[p.id] = p;
+  });
+
+  // ---- de kaart (vast): water in het zuiden, de kade, en per zone een eigen grond (steen, zand, gras), met de hoofdwegen erdoor ----
+  function inZ(z, x, y) { return x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1; }
+  function zoneVan(x, y) { for (var k in ZONES) if (inZ(ZONES[k], x, y)) return k; return null; }
+  var TEGELS = (function () {
+    var t = new Uint8Array(B * H);
+    for (var y = 0; y < H; y++) for (var x = 0; x < B; x++) {
+      var z = zoneVan(x, y), v = y >= 47 ? T.WATER : T.RAND;
+      if (z) { v = T[ZONES[z].grond]; if (y >= 44 && y <= 46 && z !== 'werf') v = T.KADE; }
+      if (inZ(STEIGER, x, y)) v = T.STEIGER;
+      if (z && z !== 'vrouwtje') WEGEN.forEach(function (w) { if (inZ(w, x, y) && y < 44) v = T.WEG; });
+      t[y * B + x] = v;
+    }
+    return t;
+  })();
+  function tegel(x, y) { return x < 0 || y < 0 || x >= B || y >= H ? T.RAND : TEGELS[y * B + x]; }
+
+  // ---- een nieuwe stand: niets gebouwd, een hengel, tien munten op de grond als begin ----
+  function nieuw() {
+    var s = { v: 1, tijd: 0, speler: { x: START.x, y: START.y, richting: -Math.PI / 2, loopt: 0 }, munten: 0, rug: [], draag: DRAAG_BEGIN,
+      betaald: {}, klaar: {}, st: {}, bron: BRONNEN.map(function (b) { return b.max; }), gift: GIFT,
+      boten: 0, krat: 0, schip: { fase: 'laden', t: 0, reizen: 0 }, ring: 0, einde: null, extra: {},
+      vond: {}, verteld: {}, hanze: { keus: 0, graan: 0 }, stad: false,
+      klok: { geef: 0, pak: 0 }, tellers: { verkocht: 0, verdiend: 0, gebouwd: 0, gedragen: 0 }, nieuws: [] };
+    Object.keys(STATIONS).forEach(function (id) { s.st[id] = { bak: {}, uit: 0, munten: 0, klok: 0, werker: null }; });
+    return s;
+  }
+  function staat(s, id) { return !!STATIONS[id] && (STATIONS[id].vast || !!s.klaar[id]); }
+  function zoneOpen(s, z) { return ZONES[z] ? (!!ZONES[z].open || !!s.klaar[z]) : !!s.klaar[z]; }
+  function meld(s, o) { if (s.nieuws.length < 80) s.nieuws.push(o); }
+
+  // ---- welke vakjes zie je nu: het eerstvolgende van de hoofdlijn, en hoogstens twee zijvakjes ----
+  function hoofdPad(s) { for (var i = 0; i < LIJN.length; i++) if (!s.klaar[LIJN[i].id]) return LIJN[i]; return null; }
+  function zijPads(s) { var uit = []; for (var i = 0; i < ZIJ.length && uit.length < 2; i++) { var p = ZIJ[i]; if (!s.klaar[p.id] && s.klaar[p.na] && !bezetPlek(p, uit)) uit.push(p); } return uit; }
+  function bezetPlek(p, lijst) { return lijst.some(function (q) { return q.x === p.x && q.y === p.y; }); }
+  function pads(s) { var h = hoofdPad(s), l = zijPads(s).filter(function (p) { return !h || p.x !== h.x || p.y !== h.y; }); return (h ? [h] : []).concat(l); }
+  function rest(s, p) { return Math.max(0, p.prijs - (s.betaald[p.id] || 0)); }
+  function schim(s) {   // wat er NA het vakje van nu komt: de plek en het gebouw, als schim
+    var h = hoofdPad(s); if (!h) return null; var i = LIJN.indexOf(h); return LIJN[i + 1] || null;
+  }
+
+  // ---- lopen ----
+  function inRecht(x, y, r, m) { m = m || 0; return x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m; }
+  function kanLopen(s, x, y) {
+    var tx = Math.floor(x), ty = Math.floor(y), t = tegel(tx, ty);
+    if (t === T.WATER || t === T.RAND) return false;
+    if (t !== T.STEIGER) { var z = zoneVan(tx, ty); if (!z || !zoneOpen(s, z)) return false; }
+    else if (!inZ(STEIGER, tx, ty)) return false;
+    for (var id in STATIONS) { var d = STATIONS[id]; if (d.soort !== 'schip' && staat(s, id) && inRecht(x, y, d, 0.02)) return false; }
+    return true;
+  }
+  function beweeg(s, dt, inv) {
+    var p = s.speler, dx = inv ? +inv.dx || 0 : 0, dy = inv ? +inv.dy || 0 : 0, l = Math.sqrt(dx * dx + dy * dy);
+    if (!(l > 0.05)) { p.loopt = 0; return; }
+    if (l > 1) { dx /= l; dy /= l; }
+    var nx = p.x + dx * LOOPSNEL * dt, ny = p.y + dy * LOOPSNEL * dt, r = 0.28, bewoog = false;
+    function vrij(x, y) { return kanLopen(s, x - r, y - r) && kanLopen(s, x + r, y - r) && kanLopen(s, x - r, y + r) && kanLopen(s, x + r, y + r); }
+    if (vrij(nx, p.y)) { p.x = nx; bewoog = true; }
+    if (vrij(p.x, ny)) { p.y = ny; bewoog = true; }
+    p.richting = Math.atan2(dy, dx); p.loopt = bewoog ? 1 : 0;
+  }
+
+  // ---- wie kan wat gebruiken ----
+  function neemtAan(s, id, item) {   // neemt gebouw id dit ding aan, en hoeveel plek is er nog
+    if (!staat(s, id)) return 0;
+    var d = STATIONS[id], b = s.st[id].bak[item] || 0, max = 0;
+    if (d.soort === 'winkel') { if (d.koopt[item] !== undefined || (id === 'kraam' && item === 'brood' && s.extra.broodjes)) max = d.bak; }
+    else if (d.soort === 'beeld') max = item === 'ring' && s.ring === 2 ? 1 : 0;
+    else if (d.soort === 'schip') max = d.in[item] !== undefined && s.schip.fase === 'laden' ? d.in[item] : 0;
+    else if (d.soort === 'werf') max = d.in[item] !== undefined && s.boten < BOOT_MAX ? d.bak : 0;
+    else if (d.in[item] !== undefined) max = d.bak;
+    return Math.max(0, max - b);
+  }
+  function ruimteVoor(s, item) { var n = 0, iemand = false; for (var id in STATIONS) { var r = neemtAan(s, id, item); n += r; if (r > 0 || gebruikt(s, id, item)) iemand = true; } return { n: n, iemand: iemand }; }
+  function gebruikt(s, id, item) { var d = STATIONS[id]; return staat(s, id) && ((d.in && d.in[item] !== undefined) || (d.koopt && d.koopt[item] !== undefined)); }
+  function opRug(s, item) { var n = 0; for (var i = 0; i < s.rug.length; i++) if (s.rug[i] === item) n++; return n; }
+  // mag je er nog een pakken? Nooit meer dan er ergens in kan (dan loop je niet vast met een volle rug); wat nog NERGENS in kan
+  // (het gebouw staat er nog niet) pak je tot de helft van je rug, zodat er altijd plek blijft voor vis.
+  function magPakken(s, item) {
+    if (s.rug.length >= s.draag) return false;
+    if (item === 'ring') return true;
+    var r = ruimteVoor(s, item), heb = opRug(s, item);
+    return r.iemand ? heb < r.n : heb < Math.floor(s.draag / 2);
+  }
+  function afstand(a, x, y) { var dx = a.x - x, dy = a.y - y; return Math.sqrt(dx * dx + dy * dy); }
+
+  // ---- wat de speler doet door ergens te STAAN: betalen, munten pakken, afgeven, oppakken ----
+  function spelerHandel(s, dt) {
+    var p = s.speler, i;
+    // 1. op een geel vakje: de munten vliegen van je rug het vakje in en het bedrag telt af
+    var pl = pads(s);
+    for (i = 0; i < pl.length; i++) {
+      var pd = pl[i], r = rest(s, pd);
+      if (r <= 0 || !inRecht(p.x, p.y, pd, 0.1) || s.munten < 1) continue;
+      var n = Math.min(r, Math.floor(s.munten), Math.max(1, Math.ceil(Math.max(14, pd.prijs / 1.6) * dt)));
+      s.munten -= n; s.betaald[pd.id] = (s.betaald[pd.id] || 0) + n; meld(s, { soort: 'betaal', pad: pd.id, n: n });
+      if (rest(s, pd) <= 0) bouw(s, pd);
+      break;
+    }
+    // 1b. een voorwerp van het verhaal: loop erheen en je hebt het (het kost niets en houdt niets tegen)
+    for (i = 0; i < VOORWERPEN.length; i++) { var vw = VOORWERPEN[i]; if (ligtEr(s, vw) && afstand(vw, p.x, p.y) < 1.5) vind(s, vw.id); }
+    // 2. munten op de grond springen op je rug
+    hopen(s).forEach(function (h) {
+      if (h.n < 1 || afstand(h, p.x, p.y) > 1.35) return;
+      var k = Math.min(Math.floor(h.n), Math.max(1, Math.ceil(Math.max(30, h.n * 4) * dt)));
+      if (h.id === 'gift') s.gift -= k; else s.st[h.id].munten -= k;
+      s.munten += k; meld(s, { soort: 'munt', van: h.id, n: k, x: h.x, y: h.y });
+    });
+    // 3. afgeven: sta je voor een gebouw, dan valt wat het aanneemt een voor een van je rug in de bak
+    s.klok.geef -= dt;
+    if (s.klok.geef <= 0 && s.rug.length) {
+      for (var id in STATIONS) {
+        if (!staat(s, id) || afstand(voorVan(id), p.x, p.y) > 1.55) continue;
+        var gaf = false;
+        for (i = s.rug.length - 1; i >= 0; i--) {
+          var it = s.rug[i]; if (neemtAan(s, id, it) < 1) continue;
+          s.rug.splice(i, 1); s.st[id].bak[it] = (s.st[id].bak[it] || 0) + 1; s.klok.geef = GEEF_S; s.tellers.gedragen++; gaf = true;
+          meld(s, { soort: 'geef', item: it, naar: id });
+          if (id === 'beeld') { s.ring = 3; s.einde = s.tijd; meld(s, { soort: 'einde' }); }
+          break;
+        }
+        if (gaf) break;
+      }
+    }
+    // 4. oppakken: wat een gebouw gemaakt heeft, de vis uit het krat van de boten, de ring; en anders van de bron waar je staat
+    s.klok.pak -= dt;
+    if (s.klok.pak > 0) return;
+    var st = stapels(s);
+    for (i = 0; i < st.length; i++) {
+      var h = st[i]; if (h.n < 1 || afstand(h, p.x, p.y) > 1.3 || !magPakken(s, h.item)) continue;
+      if (h.id === 'ring') { s.ring = 2; vind(s, 'ring'); } else neemStapel(s, h.id, 1);
+      s.rug.push(h.item); s.klok.pak = PAK_S; meld(s, { soort: 'pak', item: h.item, x: h.x, y: h.y }); return;
+    }
+    for (i = 0; i < BRONNEN.length; i++) {
+      var b = BRONNEN[i]; if (s.bron[i] < 1 || !zoneOpen(s, b.zone) || afstand(b, p.x, p.y) > 1.3 || !magPakken(s, b.item)) continue;
+      if (b.groei) s.bron[i] -= 1; s.rug.push(b.item); s.klok.pak = b.pakS; meld(s, { soort: 'pak', item: b.item, x: b.x, y: b.y, bron: b.id }); return;
+    }
+  }
+  // de muntstapels op de grond: het begingeschenk, en bij elke winkel wat er verkocht is (bij het schip: de handel)
+  function hopen(s) {
+    var uit = []; if (s.gift >= 1) uit.push({ id: 'gift', x: GIFT_PLEK.x, y: GIFT_PLEK.y, n: s.gift });
+    for (var id in STATIONS) if (staat(s, id) && s.st[id].munten >= 1) { var q = stapelVan(id); uit.push({ id: id, x: q.x, y: q.y, n: s.st[id].munten }); }
+    return uit;
+  }
+  // de stapels spullen die je kunt oppakken: wat een maker af heeft, het viskrat van de boten, de ring op de kade
+  function stapels(s) {
+    var uit = [];
+    for (var id in STATIONS) { var d = STATIONS[id]; if (d.soort === 'maker' && staat(s, id) && s.st[id].uit >= 1) { var q = stapelVan(id); uit.push({ id: id, item: d.uit, x: q.x, y: q.y, n: s.st[id].uit }); } }
+    if (s.krat >= 1) uit.push({ id: 'krat', item: 'vis', x: KRAT.x, y: KRAT.y, n: s.krat });
+    if (s.hanze.keus === 2 && s.hanze.graan >= 1) uit.push({ id: 'hanze', item: 'graan', x: HANZE_PLEK.x, y: HANZE_PLEK.y, n: s.hanze.graan });
+    if (s.ring === 1) uit.push({ id: 'ring', item: 'ring', x: RINGPLEK.x, y: RINGPLEK.y, n: 1 });
+    return uit;
+  }
+  function neemStapel(s, id, n) { if (id === 'krat') s.krat -= n; else if (id === 'hanze') s.hanze.graan -= n; else s.st[id].uit -= n; }
+  // de ring ligt in een vis bij het viskrat op de kade, naast de oude visser (later: een matroos vangt hem aan boord)
+  var KRAT = { x: 30.5, y: 45.4 }, RINGPLEK = { x: 36.4, y: 45.6 };
+
+  function bouw(s, pd) {
+    s.klaar[pd.id] = true; s.tellers.gebouwd++;
+    if (pd.opent) s.klaar[pd.opent] = true;
+    if (pd.bouwt) { s.klaar[pd.bouwt] = true; var v = voorVan(pd.bouwt), d = STATIONS[pd.bouwt]; if (inRecht(s.speler.x, s.speler.y, d, 0.3)) { s.speler.x = v.x; s.speler.y = v.y; } }
+    if (pd.tas) s.draag = Math.max(s.draag, pd.tas);
+    if (pd.werker) s.st[pd.werker].werker = { fase: 'kies', t: 0, duur: 0, item: null, n: 0, vx: 0, vy: 0 };
+    if (pd.extra) s.extra[pd.extra] = true;
+    meld(s, { soort: 'gebouwd', pad: pd.id });
+    if (pd.opent && pd.opent !== 'vrouwtje') vertel(s, pd.opent);   // hoofdstuk zeven begint pas als de ring er is
+    if (pd.id === 'winkel' && !s.stad) { s.stad = true; meld(s, { soort: 'stad' }); }   // het dorp is af: Stavoren krijgt stadsrechten
+  }
+
+  // ---- de gebouwen werken ----
+  function stations(s, dt) {
+    for (var id in STATIONS) {
+      if (!staat(s, id)) continue;
+      var d = STATIONS[id], q = s.st[id], k;
+      if (d.soort === 'winkel') {
+        var wat = null, prijs = 0;
+        if (id === 'kraam' && s.extra.broodjes && q.bak.brood >= 1 && q.bak.rookvis >= 1) { wat = 'broodje'; prijs = BROOD_PRIJS; }
+        else { for (k in d.koopt) if (q.bak[k] >= 1 && d.koopt[k] > prijs) { wat = k; prijs = d.koopt[k]; } }
+        if (!wat) { q.klok = 0; continue; }
+        q.klok += dt; if (q.klok < d.tijd) continue; q.klok = 0;
+        if (wat === 'broodje') { q.bak.brood--; q.bak.rookvis--; } else q.bak[wat]--;
+        q.munten += prijs; s.tellers.verkocht++; s.tellers.verdiend += prijs; meld(s, { soort: 'verkocht', bij: id, wat: wat, n: prijs });
+      } else if (d.soort === 'maker' || d.soort === 'werf') {
+        var kan = d.soort === 'werf' ? s.boten < BOOT_MAX : q.uit < d.bak;
+        for (k in d.in) if (!(q.bak[k] >= d.in[k])) kan = false;
+        if (!kan) { q.klok = 0; continue; }
+        q.klok += dt; if (q.klok < d.tijd) continue; q.klok = 0;
+        for (k in d.in) q.bak[k] -= d.in[k];
+        if (d.soort === 'werf') { s.boten++; meld(s, { soort: 'boot', n: s.boten }); } else { q.uit++; meld(s, { soort: 'gemaakt', bij: id, item: d.uit }); }
+      } else if (d.soort === 'schip') {
+        if (s.schip.fase === 'laden') {
+          var vol = true; for (k in d.in) if (!(q.bak[k] >= d.in[k])) vol = false;
+          if (vol) { for (k in d.in) q.bak[k] = 0; s.schip.fase = 'weg'; s.schip.t = 0; meld(s, { soort: 'vaart' }); }
+        } else {
+          s.schip.t += dt;
+          if (s.schip.t >= REIS_S) {
+            s.schip.fase = 'laden'; s.schip.t = 0; s.schip.reizen++; q.munten += HANDEL; s.tellers.verdiend += HANDEL; meld(s, { soort: 'terug', n: HANDEL, reis: s.schip.reizen });
+            s.hanze.graan = Math.min(HANZE_MAX, s.hanze.graan + HANZE_GRAAN);
+            if (s.hanze.keus === 0) { s.hanze.keus = 1; meld(s, { soort: 'keus' }); }
+          }
+        }
+      }
+    }
+    if (s.ring === 0 && s.schip.reizen >= REIZEN_RING && s.hanze.keus === 2) { s.ring = 1; meld(s, { soort: 'ring' }); vertel(s, 'vrouwtje'); }
+    // de bronnen groeien terug; de boten vullen het krat op de kade
+    for (var i = 0; i < BRONNEN.length; i++) if (BRONNEN[i].groei && s.bron[i] < BRONNEN[i].max) s.bron[i] = Math.min(BRONNEN[i].max, s.bron[i] + BRONNEN[i].groei * dt);
+    if (s.boten > 0 && s.krat < KRAT_MAX) s.krat = Math.min(KRAT_MAX, s.krat + s.boten * dt / BOOT_VIS_S);
+  }
+
+  // ---- waar haal je iets: een stapel die klaarligt, anders de bron, anders het gebouw dat het maakt (en wat DAT mist) ----
+  function maakt(item) { for (var id in STATIONS) if (STATIONS[id].soort === 'maker' && STATIONS[id].uit === item) return id; return null; }
+  function haal(s, item, diep) {
+    var i, st = stapels(s);
+    for (i = 0; i < st.length; i++) if (st[i].item === item && st[i].n >= 1) return { x: st[i].x, y: st[i].y, item: item, stapel: st[i].id };
+    var best = null;
+    for (i = 0; i < BRONNEN.length; i++) { var b = BRONNEN[i]; if (b.item !== item || !zoneOpen(s, b.zone)) continue; if (!best || s.bron[i] > best.v) best = { x: b.x, y: b.y, item: item, bron: i, v: s.bron[i] }; }
+    if (best) return best;
+    var m = maakt(item); if (!m || !staat(s, m) || (diep || 0) > 4) return null;
+    var d = STATIONS[m], q = s.st[m];
+    for (var k in d.in) if (!(q.bak[k] >= d.in[k])) { if (opRug(s, k) > 0) { var v = voorVan(m); return { x: v.x, y: v.y, item: k, breng: m }; } return haal(s, k, (diep || 0) + 1); }
+    var v2 = voorVan(m); return { x: v2.x, y: v2.y, item: item, wacht: m };
+  }
+
+  // ---- de weg van A naar B over tegels waar je kunt lopen (voor de arbeiders en voor de stippen van de gele pijl) ----
+  var routeCache = {}, routeStand = '';
+  function looptegel(s, d) {   // de dichtste tegel bij een punt waar je kunt staan
+    if (kanLopen(s, d.x, d.y)) return { x: d.x, y: d.y };
+    var b = null;
+    for (var yy = -2; yy <= 2; yy++) for (var xx = -2; xx <= 2; xx++) { var px = Math.floor(d.x) + xx + 0.5, py = Math.floor(d.y) + yy + 0.5; if (!kanLopen(s, px, py)) continue; var dd = (px - d.x) * (px - d.x) + (py - d.y) * (py - d.y); if (!b || dd < b.dd) b = { x: px, y: py, dd: dd }; }
+    return b ? { x: b.x, y: b.y } : null;
+  }
+  function route(s, van, naar) {   // een lijst punten (tegelmiddens) van "van" naar "naar"; null als er geen weg is
+    var st = Object.keys(s.klaar).length + ''; if (st !== routeStand) { routeStand = st; routeCache = {}; }
+    var a = looptegel(s, van), b = looptegel(s, naar); if (!a || !b) return null;
+    var sx = Math.floor(a.x), sy = Math.floor(a.y), tx = Math.floor(b.x), ty = Math.floor(b.y), sl = sx + ',' + sy + '>' + tx + ',' + ty;
+    if (routeCache[sl] !== undefined) return routeCache[sl];
+    var v = new Int32Array(B * H), rij = [ty * B + tx], uit = null; for (var q = 0; q < v.length; q++) v[q] = -1; v[rij[0]] = rij[0];
+    for (var k = 0; k < rij.length; k++) {
+      var c = rij[k], cx = c % B, cy = (c - cx) / B; if (cx === sx && cy === sy) break;
+      for (var r = 0; r < 4; r++) { var nx = cx + (r === 0 ? 1 : r === 1 ? -1 : 0), ny = cy + (r === 2 ? 1 : r === 3 ? -1 : 0), n = ny * B + nx; if (nx < 0 || ny < 0 || nx >= B || ny >= H || v[n] >= 0 || !kanLopen(s, nx + 0.5, ny + 0.5)) continue; v[n] = c; rij.push(n); }
+    }
+    var c2 = sy * B + sx;
+    if (v[c2] >= 0) { uit = [{ x: sx + 0.5, y: sy + 0.5 }]; for (var i = 0; i < B * H && v[c2] !== c2; i++) { c2 = v[c2]; uit.push({ x: (c2 % B) + 0.5, y: Math.floor(c2 / B) + 0.5 }); } }
+    routeCache[sl] = uit; return uit;
+  }
+  function routeLengte(r) { return r ? Math.max(1, r.length - 1) : 0; }
+  function opRoute(r, f) {   // het punt op fractie f van de route, en de kijkrichting daar
+    if (!r || r.length < 2) return r && r[0] ? { x: r[0].x, y: r[0].y, richting: 0 } : null;
+    var p = Math.max(0, Math.min(1, f)) * (r.length - 1), i = Math.min(r.length - 2, Math.floor(p)), g = p - i, a = r[i], b = r[i + 1];
+    return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g, richting: Math.atan2(b.y - a.y, b.x - a.x) };
+  }
+
+  // ---- de arbeiders: per gebouw een die haalt wat het gebouw nodig heeft. Hij loopt echt over de weg heen en terug, alleen als er
+  // iets te dragen is; ver weg neemt hij een handkar (dan draagt hij meer). Wat hij draagt zie je (de pagina tekent de stapel). ----
+  function werkers(s, dt) {
+    for (var id in STATIONS) {
+      var w = s.st[id].werker; if (!w || !staat(s, id)) continue;
+      var d = STATIONS[id], q = s.st[id], v = voorVan(id);
+      if (w.fase === 'kies') {
+        var wil = Object.keys(d.in || d.koopt).concat(id === 'kraam' && s.extra.broodjes ? ['brood'] : []), beste = null;
+        wil.forEach(function (it) {
+          var plek = neemtAan(s, id, it); if (plek < 1) return;
+          var h = werkHaal(s, it); if (!h) return;
+          var vol = (q.bak[it] || 0) / Math.max(1, (d.in && d.in[it]) || 1);
+          if (!beste || vol < beste.vol) beste = { it: it, h: h, vol: vol };
+        });
+        if (!beste) continue;
+        var r = route(s, v, beste.h); if (!r) continue;
+        w.item = beste.it; w.vx = beste.h.x; w.vy = beste.h.y; w.lang = routeLengte(r); w.kar = w.lang >= KAR_VANAF; w.duur = Math.max(0.6, w.lang / WERKER_SNEL); w.t = 0; w.n = 0; w.fase = 'heen';
+      } else if (w.fase === 'heen') {
+        w.t += dt; if (w.t < w.duur) continue;
+        var h2 = werkHaal(s, w.item), n = 0;
+        if (h2 && Math.abs(h2.x - w.vx) + Math.abs(h2.y - w.vy) < 0.01) {
+          n = Math.min(w.kar ? KAR_DRAAGT : WERKER_DRAAGT, Math.floor(h2.voorraad), neemtAan(s, id, w.item));
+          if (n > 0) { if (h2.bron !== undefined) { if (BRONNEN[h2.bron].groei) s.bron[h2.bron] -= n; } else neemStapel(s, h2.stapel, n); }
+        }
+        // niets te halen: hij wacht even bij de stapel (anders loopt hij een lange weg voor niets en pakt een ander het weg)
+        if (n < 1 && (w.wacht = (w.wacht || 0) + dt) < WERKER_WACHT) continue;
+        w.wacht = 0; w.n = Math.max(0, n); w.t = 0; w.fase = 'terug';
+      } else {
+        w.t += dt; if (w.t < w.duur) continue;
+        if (w.n > 0) { q.bak[w.item] = (q.bak[w.item] || 0) + Math.min(w.n, neemtAan(s, id, w.item)); meld(s, { soort: 'werker', bij: id, item: w.item, n: w.n }); }
+        w.n = 0; w.fase = 'kies';
+      }
+    }
+  }
+  function werkHaal(s, item) {   // waar een arbeider dit haalt: een stapel met voorraad, anders de bron met de meeste voorraad
+    var st = stapels(s), i;
+    for (i = 0; i < st.length; i++) if (st[i].item === item && st[i].n >= 1 && st[i].id !== 'ring') return { x: st[i].x, y: st[i].y, stapel: st[i].id, voorraad: st[i].n };
+    var best = null;
+    for (i = 0; i < BRONNEN.length; i++) { var b = BRONNEN[i]; if (b.item !== item || !zoneOpen(s, b.zone) || s.bron[i] < 1) continue; if (!best || s.bron[i] > best.voorraad) best = { x: b.x, y: b.y, bron: i, voorraad: s.bron[i] }; }
+    return best;
+  }
+  function werkerPos(s, id) {   // waar de arbeider nu loopt, wat hij draagt, en of hij een kar heeft. Hij houdt rechts.
+    var w = s.st[id].werker; if (!w || !staat(s, id)) return null; var v = voorVan(id);
+    if (w.fase === 'kies') return { x: v.x - 1.0, y: v.y + 0.3, loopt: false, item: null, n: 0, richting: -Math.PI / 2, kar: false, rust: true };
+    var r = route(s, v, { x: w.vx, y: w.vy }), f = Math.min(1, w.t / w.duur), p = opRoute(r, w.fase === 'heen' ? f : 1 - f);
+    if (!p) return { x: v.x - 1.0, y: v.y + 0.3, loopt: false, item: null, n: 0, richting: -Math.PI / 2, kar: false, rust: true };
+    var ri = w.fase === 'heen' ? p.richting : p.richting + Math.PI;
+    return { x: p.x - Math.sin(ri) * 0.38, y: p.y + Math.cos(ri) * 0.38, loopt: !(w.fase === 'heen' && f >= 1), wacht: w.fase === 'heen' && f >= 1, item: w.fase === 'terug' ? w.item : null, n: w.fase === 'terug' ? w.n : 0, richting: ri, kar: !!w.kar, rust: false };
+  }
+
+  // ---- de tijdstap ----
+  function stap(s, dt, inv) {
+    dt = Math.max(0, Math.min(0.5, +dt || 0));
+    var n = Math.max(1, Math.ceil(dt / 0.05)), d = dt / n;
+    if (!s.verteld.haven) vertel(s, 'haven');
+    for (var i = 0; i < n; i++) { s.tijd += d; beweeg(s, d, inv); spelerHandel(s, d); stations(s, d); werkers(s, d); }
+  }
+  function gooiWeg(s) { if (!s.rug.length) return null; var it = s.rug[s.rug.length - 1]; if (it === 'ring') return null; s.rug.pop(); return it; }
+
+  // ---- DE GELE PIJL: wat doe je nu. Wie de pijl volgt, speelt het spel uit (de proefspeler in de test doet precies dat). ----
+  function midden(p) { return { x: p.x + p.w / 2, y: p.y + p.h / 2 }; }
+  function doel(s) {
+    if (s.einde !== null) return null;
+    var p = s.speler, i;
+    if (s.ring === 2) { var vb = voorVan('beeld'); return { x: vb.x, y: vb.y, wat: 'ring', ik: '💍' }; }
+    if (s.ring === 1) return { x: RINGPLEK.x, y: RINGPLEK.y, wat: 'ring', ik: '💍' };
+    if (s.hanze.keus === 1) return { x: HANZE_PLEK.x, y: HANZE_PLEK.y, wat: 'keus', ik: '🌾' };
+    var h = hoofdPad(s), zij = zijPads(s), hp = hopen(s), liggend = 0;
+    hp.forEach(function (x) { liggend += x.n; });
+    if (h && s.munten >= rest(s, h)) { var m = midden(h); return { x: m.x, y: m.y, wat: 'betaal', pad: h.id, ik: '🪙' }; }
+    for (i = 0; i < zij.length; i++) if (s.munten >= rest(s, zij[i])) { var mz = midden(zij[i]); return { x: mz.x, y: mz.y, wat: 'betaal', pad: zij[i].id, ik: '🪙' }; }
+    // munten die klaarliggen: pak ze als het (samen met wat je hebt) genoeg is, of als het een flinke stapel is
+    var doelRest = h ? rest(s, h) : zij.length ? rest(s, zij[0]) : 1e9;
+    if (liggend >= 1 && (s.munten + liggend >= doelRest || liggend >= 12 || !s.klaar.kraam)) { var gr = hp.sort(function (a, b) { return b.n - a.n; })[0]; return { x: gr.x, y: gr.y, wat: 'munten', ik: '🪙' }; }
+    // nog aan het vullen bij een bron: blijf staan tot je rug vol is
+    for (i = 0; i < BRONNEN.length; i++) { var b = BRONNEN[i]; if (zoneOpen(s, b.zone) && s.bron[i] >= 1 && afstand(b, p.x, p.y) < 1.3 && magPakken(s, b.item) && nuttig(s, b.item)) return { x: b.x, y: b.y, wat: 'pak', item: b.item, ik: ITEMS[b.item].ik }; }
+    // iets op je rug: breng het waar het het meeste oplevert en waar plek is
+    var beste = null;
+    for (i = s.rug.length - 1; i >= 0; i--) {
+      var it = s.rug[i];
+      VOLGORDE.forEach(function (id, rang) { if (neemtAan(s, id, it) >= 1 && (!beste || rang < beste.rang)) beste = { id: id, rang: rang, item: it }; });
+    }
+    if (beste && (s.rug.length >= s.draag || !kanMeer(s))) { var v = voorVan(beste.id); return { x: v.x, y: v.y, wat: 'breng', naar: beste.id, item: beste.item, ik: ITEMS[beste.item].ik }; }
+    var w = wens(s); if (w) return w;
+    if (beste) { var v3 = voorVan(beste.id); return { x: v3.x, y: v3.y, wat: 'breng', naar: beste.id, item: beste.item, ik: ITEMS[beste.item].ik }; }
+    if (liggend >= 1) { var g2 = hp[0]; return { x: g2.x, y: g2.y, wat: 'munten', ik: '🪙' }; }
+    return null;
+  }
+  // de volgorde waarin gebouwen iets van je rug krijgen (en waarin je voor ze gaat halen): wat het meeste oplevert eerst
+  var VOLGORDE = ['beeld', 'schip', 'werf', 'winkel', 'weverij', 'bakkerij', 'molen', 'rokerij', 'kraam'];
+  function nuttig(s, item) { var r = ruimteVoor(s, item); return r.iemand && r.n > opRug(s, item); }
+  function kanMeer(s) { return s.rug.length < s.draag && !!wens(s, true); }
+  // wat ga je halen: voor het gebouw dat het meeste oplevert en nog iets mist
+  function wens(s, alleenHalen) {
+    for (var i = 0; i < VOLGORDE.length; i++) {
+      var id = VOLGORDE[i]; if (!staat(s, id) || id === 'beeld') continue;
+      var d = STATIONS[id], lijst = Object.keys(d.in || d.koopt).concat(id === 'kraam' && s.extra.broodjes ? ['brood'] : []);
+      // het ding waar de bak het leegst van is eerst (dan blijft een recept met twee dingen in evenwicht)
+      lijst.sort(function (a, b) { return ((s.st[id].bak[a] || 0) + opRug(s, a)) - ((s.st[id].bak[b] || 0) + opRug(s, b)); });
+      for (var k = 0; k < lijst.length; k++) {
+        var it = lijst[k]; if (id === 'kraam' && it === 'vis' && s.klaar.rokerij && VOLGORDE.some(function (x) { return x !== 'kraam' && staat(s, x) && x !== 'beeld' && kanIets(s, x); })) continue;
+        if (neemtAan(s, id, it) - opRug(s, it) < 1 || !magPakken(s, it)) continue;
+        var h = haal(s, it); if (!h || h.wacht || (alleenHalen && h.breng)) continue;
+        if (h.breng) return { x: h.x, y: h.y, wat: 'breng', naar: h.breng, item: h.item, ik: ITEMS[h.item].ik };
+        if (h.bron !== undefined && s.bron[h.bron] < 1) continue;
+        return { x: h.x, y: h.y, wat: 'pak', item: h.item, voor: id, ik: ITEMS[h.item].ik };
+      }
+    }
+    return null;
+  }
+  function kanIets(s, id) { var d = STATIONS[id], l = Object.keys(d.in || d.koopt); return l.some(function (it) { if (neemtAan(s, id, it) - opRug(s, it) < 1) return false; var h = haal(s, it); return !!h && !h.wacht && !(h.bron !== undefined && s.bron[h.bron] < 1); }); }
+
+  // ---- HET KAARTJE van een gebouw of een vakje: drie vaste regels ----
+  // 1 doet (hoogstens zes woorden), 2 nodig: A + B = C als plaatjes, 3 hierna: het volgende gebouw (als schim) met een verhaalzin.
+  // mist: wat er nu ontbreekt en waar je het haalt (de pagina wijst er met een pijl heen).
+  function recept(s, id) {
+    var d = STATIONS[id]; if (!d) return null;
+    if (d.soort === 'winkel') {
+      if (id === 'kraam' && s.extra.broodjes) return { in: ['brood', 'rookvis'], uit: 'broodje', munten: BROOD_PRIJS };
+      if (id === 'kraam') return s.klaar.rokerij ? { in: ['rookvis'], uit: 'munten', munten: d.koopt.rookvis } : { in: ['vis'], uit: 'munten', munten: d.koopt.vis };
+      return { in: Object.keys(d.koopt), uit: d.uit, munten: d.koopt[Object.keys(d.koopt)[0]] };
+    }
+    return { in: Object.keys(d.in || {}), uit: d.uit, aantal: d.in };
+  }
+  function kaart(s, id) {
+    var pd = PAD[id], sid = STATIONS[id] ? id : pd && pd.bouwt, d = sid ? STATIONS[sid] : null, uit;
+    if (!d && !pd) return null;
+    uit = { id: id, naam: d ? d.naam : pd.naam, doet: d ? d.doet : pd.doet, staat: d ? staat(s, sid) : !!s.klaar[id], prijs: pd && !s.klaar[pd.id] ? rest(s, pd) : null, nodig: null, mist: [], hierna: null };
+    if (d && d.soort !== 'beeld') uit.nodig = recept(s, sid);
+    if (d && d.soort === 'beeld') uit.nodig = { in: ['ring'], uit: null };
+    if (pd && pd.opent && !d) { var bz = BRONNEN.filter(function (b) { return b.zone === pd.opent; })[0]; if (bz) uit.nodig = { in: [], uit: bz.item }; }
+    if (d && staat(s, sid) && uit.nodig) uit.nodig.in.forEach(function (it) {
+      if ((s.st[sid].bak[it] || 0) >= 1 || opRug(s, it) > 0) return;
+      var h = it === 'ring' ? (s.ring === 1 ? RINGPLEK : null) : haal(s, it);
+      uit.mist.push({ item: it, ik: ITEMS[it].ik, naam: ITEMS[it].naam, waar: h ? { x: h.x, y: h.y } : null, via: h && (h.wacht || h.breng) ? STATIONS[h.wacht || h.breng].naam : null });
+    });
+    // hierna: het eerstvolgende vakje van de hoofdlijn dat er nog niet staat (na dit gebouw)
+    var i = -1; LIJN.forEach(function (p, n) { if (p.id === id || p.bouwt === sid) i = n; });
+    var na = null; for (var k = Math.max(0, i + 1); k < LIJN.length; k++) if (!s.klaar[LIJN[k].id]) { na = LIJN[k]; break; }
+    if (na) uit.hierna = { id: na.id, naam: na.naam, zin: na.zin, soort: na.bouwt ? STATIONS[na.bouwt].model : na.opent ? 'zone' : na.werker ? 'werker' : na.tas ? 'mand' : 'extra' };
+    else if (s.einde === null) uit.hierna = { id: 'ring', naam: 'De ring', soort: 'ring', zin: 'Er zit een ring in een vis. Breng hem naar het Vrouwtje.' };
+    return uit;
+  }
+
+  // ---- bewaren en laden: alles wordt nagekeken, een kapotte stand wordt een nieuw begin ----
+  function bewaarbaar(s) {
+    var st = {}; Object.keys(STATIONS).forEach(function (id) { var q = s.st[id]; st[id] = { bak: q.bak, uit: q.uit, munten: q.munten, werker: !!q.werker }; });
+    return { v: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y }, munten: s.munten, rug: s.rug.slice(), draag: s.draag, betaald: s.betaald, klaar: s.klaar, st: st,
+      bron: s.bron.slice(), gift: s.gift, boten: s.boten, krat: s.krat, schip: s.schip, ring: s.ring, einde: s.einde, extra: s.extra, tellers: s.tellers, vond: s.vond, verteld: s.verteld, hanze: s.hanze };
+  }
+  function getal(v, min, max, anders) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : anders; }
+  function laad(o) {
+    var s = nieuw(); if (!o || typeof o !== 'object' || o.v !== 1) return s;
+    try {
+      s.tijd = getal(o.tijd, 0, 1e9, 0); s.munten = Math.floor(getal(o.munten, 0, 1e9, 0)); s.gift = Math.floor(getal(o.gift, 0, GIFT, 0));
+      // de hoofdlijn is een rij: een vakje telt alleen als alle vakjes ervoor ook betaald zijn
+      var heel = true;
+      LIJN.forEach(function (p) { if (heel && o.klaar && o.klaar[p.id] === true) bouw(s, p); else heel = false; });
+      ZIJ.forEach(function (p) { if (o.klaar && o.klaar[p.id] === true && s.klaar[p.na]) bouw(s, p); });
+      s.tellers.gebouwd = 0; s.nieuws = []; s.stad = !!s.klaar.winkel;
+      ALLE.forEach(function (p) { if (!s.klaar[p.id] && o.betaald) { var b = Math.floor(getal(o.betaald[p.id], 0, p.prijs - 1, 0)); if (b > 0) s.betaald[p.id] = b; } });
+      if (Array.isArray(o.rug)) o.rug.forEach(function (it) { if (ITEMS[it] && it !== 'ring' && s.rug.length < s.draag) s.rug.push(it); });
+      Object.keys(STATIONS).forEach(function (id) {
+        var q = o.st && o.st[id], d = STATIONS[id]; if (!q || !staat(s, id)) return;
+        if (q.bak && typeof q.bak === 'object') Object.keys(ITEMS).forEach(function (it) { var n = Math.floor(getal(q.bak[it], 0, 99, 0)); if (n > 0 && (gebruikt(s, id, it) || (id === 'kraam' && it === 'brood'))) s.st[id].bak[it] = Math.min(n, d.bak); });
+        s.st[id].uit = Math.floor(getal(q.uit, 0, d.bak, 0)); s.st[id].munten = Math.floor(getal(q.munten, 0, 1e9, 0));
+      });
+      if (Array.isArray(o.bron)) s.bron = s.bron.map(function (v, i) { return getal(o.bron[i], 0, BRONNEN[i].max, v); });
+      s.boten = staat(s, 'werf') ? Math.floor(getal(o.boten, 0, BOOT_MAX, 0)) : 0; s.krat = s.boten ? getal(o.krat, 0, KRAT_MAX, 0) : 0;
+      if (staat(s, 'schip') && o.schip) { s.schip.reizen = Math.floor(getal(o.schip.reizen, 0, 1e6, 0)); s.schip.fase = o.schip.fase === 'weg' ? 'weg' : 'laden'; s.schip.t = getal(o.schip.t, 0, REIS_S, 0); }
+      if (s.schip.reizen >= 1 && o.hanze && typeof o.hanze === 'object') { s.hanze.keus = Math.max(1, Math.floor(getal(o.hanze.keus, 0, 2, 1))); s.hanze.graan = Math.floor(getal(o.hanze.graan, 0, HANZE_MAX, 0)); }
+      else if (s.schip.reizen >= 1) s.hanze.keus = 1;
+      // het verhaal: een hoofdstuk van een open zone is verteld (anders begint een oude stand met het begin van het verhaal)
+      Object.keys(HOOFDSTUK).forEach(function (z) { if (z !== 'vrouwtje' && zoneOpen(s, z) && (z !== 'haven' || s.tijd > 0)) s.verteld[z] = true; });
+      VOORWERPEN.forEach(function (v) { if (o.vond && o.vond[v.id] === true && v.x !== undefined && zoneOpen(s, v.zone) && (!v.als || (v.als === 'reis' ? s.schip.reizen >= 1 : !!s.klaar[v.als]))) s.vond[v.id] = true; });
+      var ring = Math.floor(getal(o.ring, 0, 3, 0));
+      if (s.schip.reizen >= REIZEN_RING && s.hanze.keus === 2) { s.ring = ring === 3 ? 3 : ring === 2 ? 2 : 1; s.verteld.vrouwtje = true; if (s.ring >= 2) s.vond.ring = true; if (s.ring === 2) s.rug.push('ring'); if (s.ring === 3) s.einde = getal(o.einde, 0, 1e9, s.tijd); }
+      if (s.ring !== 3) s.st.beeld.bak = {};   // de ring staat pas bij het beeld als het spel uit is
+      if (o.speler && kanLopen(s, getal(o.speler.x, 0, B, -1), getal(o.speler.y, 0, H, -1))) { s.speler.x = o.speler.x; s.speler.y = o.speler.y; }
+      if (o.tellers && typeof o.tellers === 'object') Object.keys(s.tellers).forEach(function (k) { s.tellers[k] = Math.floor(getal(o.tellers[k], 0, 1e12, 0)); });
+    } catch (e) { return nieuw(); }
+    s.nieuws = [];
+    return s;
+  }
+  // de eindkaart: wat je hebt opgebouwd, als plaatjes met een getal
+  function eindStand(s) {
+    var w = 0; Object.keys(STATIONS).forEach(function (id) { if (s.st[id].werker) w++; });
+    return [{ ik: '🏠', n: LIJN.filter(function (p) { return p.bouwt && s.klaar[p.id]; }).length }, { ik: '🧑', n: w }, { ik: '⛵', n: s.boten }, { ik: '🚢', n: s.schip.reizen }, { ik: '🪙', n: Math.floor(s.tellers.verdiend) }];
+  }
+
+  // het boekje "Het verhaal van Stavoren": de zeven voorwerpen (gevonden of nog niet), elk met zijn stukje verhaal en of het een
+  // sage is of echt gebeurd; en het schild van de stad (kleurt in bij de stadsrechten)
+  function boek(s) {
+    return { bladen: VOORWERPEN.map(function (v) { var z = ZONES[v.zone]; return { id: v.id, zone: z.nr, plek: z.naam, gevonden: !!s.vond[v.id], naam: v.naam, ik: v.ik, soort: v.soort, soortNaam: SOORT_NAAM[v.soort], tekst: v.tekst.slice() }; }),
+      gevonden: VOORWERPEN.filter(function (v) { return s.vond[v.id]; }).length, totaal: VOORWERPEN.length, stad: { naam: STAD.naam, rechten: !!s.stad } };
+  }
+
+  var api = { VERTELLER: VERTELLER, HOOFDSTUK: HOOFDSTUK, VOORWERPEN: VOORWERPEN, SOORT_NAAM: SOORT_NAAM, SLOTZIN: SLOTZIN, STAD: STAD, HANZE_PLEK: HANZE_PLEK,
+    voorwerpen: voorwerpen, kiesGraan: kiesGraan, boek: boek, B: B, H: H, T: T, ITEMS: ITEMS, PRODUCT: PRODUCT, ZONES: ZONES, BRONNEN: BRONNEN, STATIONS: STATIONS, LIJN: LIJN, ZIJ: ZIJ, PAD: PAD, VOLGORDE: VOLGORDE,
+    KRAT: KRAT, RINGPLEK: RINGPLEK, START: START, GIFT_PLEK: GIFT_PLEK, STEIGER: STEIGER, STEIGER_ZIN: STEIGER_ZIN, WEGEN: WEGEN, route: route, looptegel: looptegel, GETAL: { LOOPSNEL: LOOPSNEL, DRAAG_BEGIN: DRAAG_BEGIN, BOOT_MAX: BOOT_MAX, REIS_S: REIS_S, REIZEN_RING: REIZEN_RING, HANDEL: HANDEL, GIFT: GIFT, BROOD_PRIJS: BROOD_PRIJS, WERKER_DRAAGT: WERKER_DRAAGT, KAR_DRAAGT: KAR_DRAAGT, KAR_VANAF: KAR_VANAF },
+    tegel: tegel, zoneVan: zoneVan, zoneOpen: zoneOpen, nieuw: nieuw, staat: staat, stap: stap, kanLopen: kanLopen, pads: pads, hoofdPad: hoofdPad, zijPads: zijPads, rest: rest, schim: schim,
+    hopen: hopen, stapels: stapels, voorVan: voorVan, stapelVan: stapelVan, neemtAan: neemtAan, magPakken: magPakken, opRug: opRug, haal: haal, werkerPos: werkerPos, gooiWeg: gooiWeg,
+    doel: doel, kaart: kaart, recept: recept, bewaarbaar: bewaarbaar, laad: laad, eindStand: eindStand };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else wortel.NulKern = api;
+})(this);

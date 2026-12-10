@@ -2213,7 +2213,12 @@
   }
 
   // ---- opdrachten nalopen ----
+  // 678/315 (meting op de Chromebook: een stand met 577.000 munten kreeg "Ga naar de havenmeester"): wie al veel verdiend heeft
+  // (Auto bouwde door terwijl de speler de eerste opdrachten nooit deed) begint niet met het doel van een nieuwe speler. De
+  // leeropdrachten worden dan stil overgeslagen, zonder beloning.
+  var LEER_OPDRACHTEN = ['havenmeester', 'hengel', 'afslag', 'visser', 'drager', 'verkoper', 'jol', 'vangst', 'boot', 'bemanning'], GEVORDERD_VANAF = 50000;
   function controleer(w, s) {
+    while (s.opdracht < OPDRACHTEN.length && s.tellers.verdiend >= GEVORDERD_VANAF && LEER_OPDRACHTEN.indexOf(OPDRACHTEN[s.opdracht].id) >= 0 && !OPDRACHTEN[s.opdracht].klaar(s, w)) s.opdracht++;
     while (s.opdracht < OPDRACHTEN.length && OPDRACHTEN[s.opdracht].klaar(s, w)) {
       var o = OPDRACHTEN[s.opdracht];
       s.munten += o.beloning; s.tellers.verdiend += o.beloning;
