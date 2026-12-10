@@ -1,9 +1,19 @@
 # Wat Claude nu doet
 
-Bijgewerkt 09-12-2026, 16:20 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 10-12-2026, 07:00 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 602 groen, 0 rood (9 dec, t/m 678/302). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 604 groen, 0 rood (10 dec, t/m 678/307). Dat staat op de ontwikkeltak en op de proefplek.
+
+## 10 december: de bots en T7
+
+- **678/307 het leerlab van de trading bot (papier, op de proefplek):** het haalde per ronde maar ~37 s koersen op, en de 1-minutenreeks en het gridlab gingen voor. Na 29 uur waren 10 van de 22 reeksen binnen en rekende het lab nog niet. Nu haalt het op de achtergrond (4 minuten per keer); binnen een uur na het bijwerken van ARTEMIS horen alle 22 reeksen binnen te zijn, en dan rekent het lab en kiest het brein mee.
+- **Geen gat meer na een stilte:** OKX geeft bij het bijhalen de nieuwste 100 kaarsen; na een stilte van de Chromebook bleef er een gat in de reeks. Dat gat wordt nu vanzelf gevuld.
+- **Geen slot dat blijft hangen:** een berekening die werd afgebroken toen de Chromebook uitging, hield dat lab voor altijd tegen. Zo'n slot wordt nu na 45 minuten opgeruimd.
+- **Het gridlab** heeft bijna alle uurkoersen binnen (1292 van de 1300 dagen) en gaat vandaag rekenen.
+- **T7, verhalen keuren:** set 3 (acht verhalen) is via het kanaal gestuurd. Van set 1 en 2 zijn er 15 nagekeken; het brein was het in 75% eens met de vaste regel (overdragen vraagt 90%).
+- **Open, wacht op de eigenaar:** de 20 bibliotheekvoorstellen (ja of nee per voorstel).
+- **Open op het rek:** de controle-telefoon komt niet terug (de server laadt het model en antwoordt daarna niet).
 
 ## Overdracht 9 december
 
