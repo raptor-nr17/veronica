@@ -9,6 +9,9 @@
   var B = 82, H = 60;
   var T = { WATER: 0, GRAS: 1, KADE: 2, STEIGER: 3, BOS: 4, AKKER: 5, WEIDE: 6, RAND: 7, WEG: 8, KLINKER: 9, ZAND: 10 };
   var LOOPSNEL = 4.4, GEEF_S = 0.11, PAK_S = 0.11, WERKER_SNEL = 3.0, WERKER_DRAAGT = 4, KAR_DRAAGT = 8, KAR_VANAF = 22, DRAAG_BEGIN = 5, WERKER_WACHT = 18;
+  // 678/316 (levering 2): voertuigen, een manager per zone, de kas, Auto met een grens, en wat er gebeurt terwijl je weg bent
+  var DRAAGT = { voet: WERKER_DRAAGT, kar: KAR_DRAAGT, heftruck: 8, vrachtwagen: 12 }, RIJDT = { voet: WERKER_SNEL, kar: WERKER_SNEL, heftruck: 4.2, vrachtwagen: 5.5 };
+  var BAK_MANAGER = 4, MGR_SNEL = 3.4, MGR_VANAF = 20, AUTO_GRENZEN = [0, 200, 1000, 5000], WEG_MAX = 7200, WEG_STAP = 0.2, WEG_DEEL = 0.25;
   var BOOT_MAX = 3, BOOT_VIS_S = 2.2, KRAT_MAX = 20, REIS_S = 22, REIZEN_RING = 3, HANDEL = 1200, GIFT = 10;
 
   // ---- wat je kunt dragen ----
@@ -136,7 +139,21 @@
     { id: 'w-schip', werker: 'schip', prijs: 1400, na: 'schip' },
   ];
   var WERKER_NAAM = { kraam: 'Visser', rokerij: 'Roker', molen: 'Molenaarsknecht', bakkerij: 'Bakkersknecht', weverij: 'Wever', winkel: 'Winkelhulp', werf: 'Sjouwer', schip: 'Stuwadoor' };
-  var ALLE = LIJN.concat(ZIJ), PAD = {};
+  // DE MANAGERS (levering 2): per zone een. Hij geeft de arbeiders van zijn zone een wagen (een vorkheftruck dichtbij, een
+  // vrachtwagen ver weg), maakt de voorraad groter, en draagt de munten van de winkels in zijn zone naar de KAS op het havenplein.
+  // Een eigen rij: er staat hoogstens EEN managervakje tegelijk, en pas als het vakje "na" gebouwd is.
+  var MGR = [
+    { id: 'm-haven', manager: 'haven', prijs: 700, na: 'dorp', x: 30.5, y: 30 },
+    { id: 'm-bos', manager: 'bos', prijs: 900, na: 'weverij', x: 23, y: 24 },
+    { id: 'm-land', manager: 'land', prijs: 1100, na: 'winkel', x: 56.5, y: 24 },
+    { id: 'm-dorp', manager: 'dorp', prijs: 1300, na: 'werf', x: 44.5, y: 21 },
+    { id: 'm-werf', manager: 'werf', prijs: 1500, na: 'schip', x: 21, y: 42.5 },
+    { id: 'm-kade', manager: 'kade', prijs: 1700, na: 'schip', x: 70, y: 42.5 },
+  ];
+  var KAS = { x: 44.0, y: 43.4 };
+  function heeftWinkel(zone) { for (var id in STATIONS) if (STATIONS[id].zone === zone && (STATIONS[id].soort === 'winkel' || STATIONS[id].soort === 'schip')) return true; return false; }
+  MGR.forEach(function (p) { p.w = 1.5; p.h = 1.5; p.naam = 'Manager'; p.doet = heeftWinkel(p.manager) ? 'Geeft wagens en haalt munten' : 'Geeft wagens en meer voorraad'; });
+  var ALLE = LIJN.concat(ZIJ, MGR), PAD = {};
   ALLE.forEach(function (p) {
     if (p.bouwt) { var d = STATIONS[p.bouwt], r = d.pad || d; p.x = r.x; p.y = r.y; p.w = r.w; p.h = r.h; p.naam = d.naam; p.doet = d.doet; }
     if (p.werker) { var q = STATIONS[p.werker], v = voorVan(p.werker); p.x = v.x - q.w / 2 - 1.7; p.y = v.y - 0.75; p.w = 1.5; p.h = 1.5; p.naam = WERKER_NAAM[p.werker]; p.doet = 'Draagt voor de ' + q.naam.toLowerCase(); }
@@ -164,7 +181,7 @@
     var s = { v: 1, tijd: 0, speler: { x: START.x, y: START.y, richting: -Math.PI / 2, loopt: 0 }, munten: 0, rug: [], draag: DRAAG_BEGIN,
       betaald: {}, klaar: {}, st: {}, bron: BRONNEN.map(function (b) { return b.max; }), gift: GIFT,
       boten: 0, krat: 0, schip: { fase: 'laden', t: 0, reizen: 0 }, ring: 0, einde: null, extra: {},
-      vond: {}, verteld: {}, hanze: { keus: 0, graan: 0 }, stad: false,
+      vond: {}, verteld: {}, hanze: { keus: 0, graan: 0 }, stad: false, kas: 0, mgr: {}, auto: { aan: false, grens: 0 },
       klok: { geef: 0, pak: 0 }, tellers: { verkocht: 0, verdiend: 0, gebouwd: 0, gedragen: 0 }, nieuws: [] };
     Object.keys(STATIONS).forEach(function (id) { s.st[id] = { bak: {}, uit: 0, munten: 0, klok: 0, werker: null }; });
     return s;
@@ -177,7 +194,11 @@
   function hoofdPad(s) { for (var i = 0; i < LIJN.length; i++) if (!s.klaar[LIJN[i].id]) return LIJN[i]; return null; }
   function zijPads(s) { var uit = []; for (var i = 0; i < ZIJ.length && uit.length < 2; i++) { var p = ZIJ[i]; if (!s.klaar[p.id] && s.klaar[p.na] && !bezetPlek(p, uit)) uit.push(p); } return uit; }
   function bezetPlek(p, lijst) { return lijst.some(function (q) { return q.x === p.x && q.y === p.y; }); }
-  function pads(s) { var h = hoofdPad(s), l = zijPads(s).filter(function (p) { return !h || p.x !== h.x || p.y !== h.y; }); return (h ? [h] : []).concat(l); }
+  function mgrPads(s) { for (var i = 0; i < MGR.length; i++) if (!s.klaar[MGR[i].id] && s.klaar[MGR[i].na]) return [MGR[i]]; return []; }
+  function pads(s) { var h = hoofdPad(s), l = zijPads(s).filter(function (p) { return !h || p.x !== h.x || p.y !== h.y; }); return (h ? [h] : []).concat(l, mgrPads(s)); }
+  function manager(s, zone) { return !!s.klaar['m-' + zone]; }
+  // hoeveel er in de bak van een gebouw past: met een manager in de zone vier meer
+  function bakVan(s, id) { var d = STATIONS[id]; return d.bak + (manager(s, d.zone) && (d.soort === 'maker' || d.soort === 'winkel' || d.soort === 'werf') ? BAK_MANAGER : 0); }
   function rest(s, p) { return Math.max(0, p.prijs - (s.betaald[p.id] || 0)); }
   function schim(s) {   // wat er NA het vakje van nu komt: de plek en het gebouw, als schim
     var h = hoofdPad(s); if (!h) return null; var i = LIJN.indexOf(h); return LIJN[i + 1] || null;
@@ -208,11 +229,11 @@
   function neemtAan(s, id, item) {   // neemt gebouw id dit ding aan, en hoeveel plek is er nog
     if (!staat(s, id)) return 0;
     var d = STATIONS[id], b = s.st[id].bak[item] || 0, max = 0;
-    if (d.soort === 'winkel') { if (d.koopt[item] !== undefined || (id === 'kraam' && item === 'brood' && s.extra.broodjes)) max = d.bak; }
+    if (d.soort === 'winkel') { if (d.koopt[item] !== undefined || (id === 'kraam' && item === 'brood' && s.extra.broodjes)) max = bakVan(s, id); }
     else if (d.soort === 'beeld') max = item === 'ring' && s.ring === 2 ? 1 : 0;
     else if (d.soort === 'schip') max = d.in[item] !== undefined && s.schip.fase === 'laden' ? d.in[item] : 0;
-    else if (d.soort === 'werf') max = d.in[item] !== undefined && s.boten < BOOT_MAX ? d.bak : 0;
-    else if (d.in[item] !== undefined) max = d.bak;
+    else if (d.soort === 'werf') max = d.in[item] !== undefined && s.boten < BOOT_MAX ? bakVan(s, id) : 0;
+    else if (d.in[item] !== undefined) max = bakVan(s, id);
     return Math.max(0, max - b);
   }
   function ruimteVoor(s, item) { var n = 0, iemand = false; for (var id in STATIONS) { var r = neemtAan(s, id, item); n += r; if (r > 0 || gebruikt(s, id, item)) iemand = true; } return { n: n, iemand: iemand }; }
@@ -247,7 +268,7 @@
     hopen(s).forEach(function (h) {
       if (h.n < 1 || afstand(h, p.x, p.y) > 1.35) return;
       var k = Math.min(Math.floor(h.n), Math.max(1, Math.ceil(Math.max(30, h.n * 4) * dt)));
-      if (h.id === 'gift') s.gift -= k; else s.st[h.id].munten -= k;
+      if (h.id === 'gift') s.gift -= k; else if (h.id === 'kas') s.kas -= k; else s.st[h.id].munten -= k;
       s.munten += k; meld(s, { soort: 'munt', van: h.id, n: k, x: h.x, y: h.y });
     });
     // 3. afgeven: sta je voor een gebouw, dan valt wat het aanneemt een voor een van je rug in de bak
@@ -283,6 +304,7 @@
   // de muntstapels op de grond: het begingeschenk, en bij elke winkel wat er verkocht is (bij het schip: de handel)
   function hopen(s) {
     var uit = []; if (s.gift >= 1) uit.push({ id: 'gift', x: GIFT_PLEK.x, y: GIFT_PLEK.y, n: s.gift });
+    if (s.kas >= 1) uit.push({ id: 'kas', x: KAS.x, y: KAS.y, n: s.kas });
     for (var id in STATIONS) if (staat(s, id) && s.st[id].munten >= 1) { var q = stapelVan(id); uit.push({ id: id, x: q.x, y: q.y, n: s.st[id].munten }); }
     return uit;
   }
@@ -306,6 +328,7 @@
     if (pd.tas) s.draag = Math.max(s.draag, pd.tas);
     if (pd.werker) s.st[pd.werker].werker = { fase: 'kies', t: 0, duur: 0, item: null, n: 0, vx: 0, vy: 0 };
     if (pd.extra) s.extra[pd.extra] = true;
+    if (pd.manager) s.mgr[pd.manager] = { fase: 'rust', t: 0, duur: 0, n: 0, bij: null };
     meld(s, { soort: 'gebouwd', pad: pd.id });
     if (pd.opent && pd.opent !== 'vrouwtje') vertel(s, pd.opent);   // hoofdstuk zeven begint pas als de ring er is
     if (pd.id === 'winkel' && !s.stad) { s.stad = true; meld(s, { soort: 'stad' }); }   // het dorp is af: Stavoren krijgt stadsrechten
@@ -325,7 +348,7 @@
         if (wat === 'broodje') { q.bak.brood--; q.bak.rookvis--; } else q.bak[wat]--;
         q.munten += prijs; s.tellers.verkocht++; s.tellers.verdiend += prijs; meld(s, { soort: 'verkocht', bij: id, wat: wat, n: prijs });
       } else if (d.soort === 'maker' || d.soort === 'werf') {
-        var kan = d.soort === 'werf' ? s.boten < BOOT_MAX : q.uit < d.bak;
+        var kan = d.soort === 'werf' ? s.boten < BOOT_MAX : q.uit < bakVan(s, id);
         for (k in d.in) if (!(q.bak[k] >= d.in[k])) kan = false;
         if (!kan) { q.klok = 0; continue; }
         q.klok += dt; if (q.klok < d.tijd) continue; q.klok = 0;
@@ -410,14 +433,14 @@
         });
         if (!beste) continue;
         var r = route(s, v, beste.h); if (!r) continue;
-        w.item = beste.it; w.vx = beste.h.x; w.vy = beste.h.y; w.lang = routeLengte(r); w.kar = w.lang >= KAR_VANAF; w.duur = Math.max(0.6, w.lang / WERKER_SNEL); w.t = 0; w.n = 0; w.fase = 'heen';
+        w.item = beste.it; w.vx = beste.h.x; w.vy = beste.h.y; w.bron = beste.h.bron === undefined ? -1 : beste.h.bron; w.stapel = beste.h.stapel || null; w.lang = routeLengte(r);
+        w.voertuig = voertuigVoor(s, id, w.lang); w.kar = !!w.voertuig; w.duur = Math.max(0.6, w.lang / RIJDT[w.voertuig || 'voet']); w.t = 0; w.n = 0; w.fase = 'heen';
       } else if (w.fase === 'heen') {
         w.t += dt; if (w.t < w.duur) continue;
-        var h2 = werkHaal(s, w.item), n = 0;
-        if (h2 && Math.abs(h2.x - w.vx) + Math.abs(h2.y - w.vy) < 0.01) {
-          n = Math.min(w.kar ? KAR_DRAAGT : WERKER_DRAAGT, Math.floor(h2.voorraad), neemtAan(s, id, w.item));
-          if (n > 0) { if (h2.bron !== undefined) { if (BRONNEN[h2.bron].groei) s.bron[h2.bron] -= n; } else neemStapel(s, h2.stapel, n); }
-        }
+        // hij laadt wat er in zijn wagen (of op zijn rug) past en wat het gebouw nog kan hebben: van het hele veld, of van de stapel
+        var wil2 = Math.min(DRAAGT[w.voertuig || 'voet'], neemtAan(s, id, w.item)), n = 0;
+        if (w.bron >= 0) n = oogst(s, w.bron, wil2);
+        else { var ligt = stapels(s).filter(function (x) { return x.id === w.stapel && x.item === w.item; })[0]; n = ligt ? Math.min(wil2, Math.floor(ligt.n)) : 0; if (n > 0) neemStapel(s, w.stapel, n); }
         // niets te halen: hij wacht even bij de stapel (anders loopt hij een lange weg voor niets en pakt een ander het weg)
         if (n < 1 && (w.wacht = (w.wacht || 0) + dt) < WERKER_WACHT) continue;
         w.wacht = 0; w.n = Math.max(0, n); w.t = 0; w.fase = 'terug';
@@ -428,6 +451,15 @@
       }
     }
   }
+  // welk voertuig: te voet dichtbij, een handkar ver weg; met een manager in de zone een vorkheftruck dichtbij en een vrachtwagen ver weg
+  function voertuigVoor(s, id, lang) { var ver = lang >= KAR_VANAF; return manager(s, STATIONS[id].zone) ? (ver ? 'vrachtwagen' : 'heftruck') : (ver ? 'kar' : null); }
+  // oogsten: van de bron waar hij staat, en dan van de andere van dezelfde soort in die zone (een boom geeft maar drie stammen)
+  function oogst(s, bi, n) {
+    var b = BRONNEN[bi], kreeg = 0; if (!b.groei) return Math.max(0, n);
+    var lijst = [bi]; for (var i = 0; i < BRONNEN.length; i++) if (i !== bi && BRONNEN[i].item === b.item && BRONNEN[i].zone === b.zone) lijst.push(i);
+    lijst.forEach(function (k) { var m = Math.min(n - kreeg, Math.floor(s.bron[k])); if (m > 0) { s.bron[k] -= m; kreeg += m; } });
+    return kreeg;
+  }
   function werkHaal(s, item) {   // waar een arbeider dit haalt: een stapel met voorraad, anders de bron met de meeste voorraad
     var st = stapels(s), i;
     for (i = 0; i < st.length; i++) if (st[i].item === item && st[i].n >= 1 && st[i].id !== 'ring') return { x: st[i].x, y: st[i].y, stapel: st[i].id, voorraad: st[i].n };
@@ -437,11 +469,84 @@
   }
   function werkerPos(s, id) {   // waar de arbeider nu loopt, wat hij draagt, en of hij een kar heeft. Hij houdt rechts.
     var w = s.st[id].werker; if (!w || !staat(s, id)) return null; var v = voorVan(id);
-    if (w.fase === 'kies') return { x: v.x - 1.0, y: v.y + 0.3, loopt: false, item: null, n: 0, richting: -Math.PI / 2, kar: false, rust: true };
+    if (w.fase === 'kies') return { x: v.x - 1.0, y: v.y + 0.3, loopt: false, item: null, n: 0, richting: -Math.PI / 2, kar: false, voertuig: null, rust: true };
     var r = route(s, v, { x: w.vx, y: w.vy }), f = Math.min(1, w.t / w.duur), p = opRoute(r, w.fase === 'heen' ? f : 1 - f);
-    if (!p) return { x: v.x - 1.0, y: v.y + 0.3, loopt: false, item: null, n: 0, richting: -Math.PI / 2, kar: false, rust: true };
+    if (!p) return { x: v.x - 1.0, y: v.y + 0.3, loopt: false, item: null, n: 0, richting: -Math.PI / 2, kar: false, voertuig: null, rust: true };
     var ri = w.fase === 'heen' ? p.richting : p.richting + Math.PI;
-    return { x: p.x - Math.sin(ri) * 0.38, y: p.y + Math.cos(ri) * 0.38, loopt: !(w.fase === 'heen' && f >= 1), wacht: w.fase === 'heen' && f >= 1, item: w.fase === 'terug' ? w.item : null, n: w.fase === 'terug' ? w.n : 0, richting: ri, kar: !!w.kar, rust: false };
+    // een eigen baan: een wagen rijdt vlak rechts van het midden, wie loopt houdt de rand. Nooit meer dan een halve tegel opzij:
+    // dan blijft hij op zijn tegel (op de steiger van twee breed loopt niemand over het water).
+    var baan = w.voertuig ? 0.2 : 0.42;
+    return { x: p.x - Math.sin(ri) * baan, y: p.y + Math.cos(ri) * baan, loopt: !(w.fase === 'heen' && f >= 1), wacht: w.fase === 'heen' && f >= 1, item: w.fase === 'terug' ? w.item : null, n: w.fase === 'terug' ? w.n : 0, richting: ri, kar: !!w.voertuig, voertuig: w.voertuig || null, rust: false };
+  }
+
+  // ---- DE MANAGERS: hij loopt van zijn plek naar de winkel met de meeste munten, draagt ze naar de kas, en loopt terug ----
+  function mgrPlek(zone) { var p = PAD['m-' + zone]; return { x: p.x + p.w / 2, y: p.y + p.h / 2 }; }
+  function mgrBeen(s, m, van, naar, fase) { var r = route(s, van, naar); if (!r) return false; m.ax = van.x; m.ay = van.y; m.bx = naar.x; m.by = naar.y; m.duur = Math.max(0.6, routeLengte(r) / MGR_SNEL); m.t = 0; m.fase = fase; return true; }
+  function managers(s, dt) {
+    for (var z in s.mgr) {
+      var m = s.mgr[z];
+      if (m.fase === 'rust') {
+        var beste = null; for (var id in STATIONS) if (STATIONS[id].zone === z && staat(s, id) && s.st[id].munten >= MGR_VANAF && (!beste || s.st[id].munten > s.st[beste].munten)) beste = id;
+        if (beste && mgrBeen(s, m, mgrPlek(z), stapelVan(beste), 'heen')) m.bij = beste;
+        continue;
+      }
+      m.t += dt; if (m.t < m.duur) continue;
+      if (m.fase === 'heen') {
+        m.n = Math.floor(s.st[m.bij].munten); s.st[m.bij].munten -= m.n; if (m.n > 0) meld(s, { soort: 'mgrpak', zone: z, bij: m.bij, n: m.n });
+        if (!mgrBeen(s, m, stapelVan(m.bij), m.n > 0 ? KAS : mgrPlek(z), m.n > 0 ? 'breng' : 'terug')) { s.kas += m.n; m.n = 0; m.fase = 'rust'; }
+      } else if (m.fase === 'breng') {
+        s.kas += m.n; meld(s, { soort: 'kas', zone: z, n: m.n }); m.n = 0;
+        if (!mgrBeen(s, m, KAS, mgrPlek(z), 'terug')) m.fase = 'rust';
+      } else m.fase = 'rust';
+    }
+  }
+  function managerPos(s, zone) {   // waar de manager van een zone nu is, en hoeveel munten hij draagt
+    var m = s.mgr[zone]; if (!m) return null; var pl = mgrPlek(zone);
+    if (m.fase === 'rust') return { x: pl.x, y: pl.y, loopt: false, n: 0, richting: Math.PI / 2, rust: true };
+    var r = route(s, { x: m.ax, y: m.ay }, { x: m.bx, y: m.by }), p = opRoute(r, Math.min(1, m.t / m.duur));
+    if (!p) return { x: pl.x, y: pl.y, loopt: false, n: 0, richting: Math.PI / 2, rust: true };
+    return { x: p.x - Math.sin(p.richting) * 0.42, y: p.y + Math.cos(p.richting) * 0.42, loopt: true, n: m.fase === 'breng' ? m.n : 0, richting: p.richting, rust: false };
+  }
+
+  // ---- AUTO MET EEN GRENS: de kas betaalt zelf het volgende vakje, maar houdt altijd over wat JIJ wilt bewaren. Auto betaalt een
+  // vakje alleen in zijn geheel (nooit een beetje), alleen uit de kas (nooit van je rug), en pas als er een manager is. ----
+  function kanAuto(s) { return Object.keys(s.mgr).length > 0; }
+  function zetAuto(s, aan, grens) {
+    if (grens !== undefined && AUTO_GRENZEN.indexOf(grens) >= 0) s.auto.grens = grens;
+    if (aan !== undefined) s.auto.aan = !!aan && kanAuto(s);
+    return s.auto;
+  }
+  function autoBouw(s) {
+    if (!s.auto.aan) return;
+    var vrij = Math.floor(s.kas) - s.auto.grens; if (vrij < 1) return;
+    var l = pads(s);
+    for (var i = 0; i < l.length; i++) { var r = rest(s, l[i]); if (r < 1 || r > vrij) continue; s.kas -= r; s.betaald[l[i].id] = (s.betaald[l[i].id] || 0) + r; meld(s, { soort: 'autobetaal', pad: l[i].id, n: r }); bouw(s, l[i]); return; }
+  }
+
+  // ---- TOERISTEN: zodra het dorp open is lopen er bezoekers tussen de kraam, de winkels en de steiger. Alleen om te zien. ----
+  function toeristen(s) { return !s.klaar.dorp ? 0 : Math.min(8, 2 + (s.extra.broodjes ? 1 : 0) + (s.klaar.weverij ? 1 : 0) + (s.stad ? 2 : 0) + (s.einde !== null ? 2 : 0)); }
+  function toeristPlekken(s) { var l = [voorVan('kraam'), { x: 41.5, y: 20.5 }, { x: 33.5, y: 46.4 }]; if (staat(s, 'winkel')) l.push(voorVan('winkel')); if (staat(s, 'weverij')) l.push(voorVan('weverij')); if (staat(s, 'bakkerij')) l.push(voorVan('bakkerij')); return l; }
+  function toeristPos(s, i) {
+    if (i >= toeristen(s)) return null;
+    var pl = toeristPlekken(s), a = pl[i % pl.length], b = pl[(i * 2 + 1) % pl.length]; if (a === b) b = pl[(i + 1) % pl.length];
+    var r = route(s, a, b); if (!r || r.length < 2) return null;
+    var lang = routeLengte(r), om = (s.tijd * 1.5 / lang + i * 0.37) % 2, heen = om < 1, p = opRoute(r, heen ? om : 2 - om), ri = heen ? p.richting : p.richting + Math.PI;
+    return { x: p.x - Math.sin(ri) * 0.45, y: p.y + Math.cos(ri) * 0.45, richting: ri, loopt: true };
+  }
+
+  // ---- TERWIJL JE WEG WAS: alles werkt door (de arbeiders, de winkels, de managers, Auto), jij staat stil. De pagina zegt hoe
+  // lang je weg was; de kern kent geen klok. Zonder de baas gaat het op een kwart van het tempo, en hoogstens twee uur telt (anders
+  // speelt het spel zichzelf uit terwijl je slaapt). Geeft terug wat er verdiend is en wat Auto betaald en gebouwd heeft. ----
+  function stapWeg(s, sec) {
+    sec = Math.max(0, Math.min(WEG_MAX, +sec || 0));
+    var v0 = s.tellers.verdiend, n = Math.floor(sec * WEG_DEEL / WEG_STAP), bouwde = [], hoofdstuk = null;
+    for (var i = 0; i < n; i++) {
+      s.tijd += WEG_STAP; stations(s, WEG_STAP); werkers(s, WEG_STAP); managers(s, WEG_STAP); autoBouw(s);
+      if (s.nieuws.length) { s.nieuws.forEach(function (e) { if (e.soort === 'autobetaal') bouwde.push({ pad: e.pad, n: e.n, naam: PAD[e.pad].naam }); else if (e.soort === 'hoofdstuk') hoofdstuk = e; }); s.nieuws = []; }
+    }
+    if (hoofdstuk) s.nieuws.push(hoofdstuk);   // het laatste hoofdstuk dat begon terwijl je weg was, hoor je alsnog
+    var uitgaf = 0; bouwde.forEach(function (b) { uitgaf += b.n; });
+    return { sec: sec, gewerkt: n * WEG_STAP, verdiend: s.tellers.verdiend - v0, bouwde: bouwde, uitgaf: uitgaf, kas: Math.floor(s.kas) };
   }
 
   // ---- de tijdstap ----
@@ -449,7 +554,7 @@
     dt = Math.max(0, Math.min(0.5, +dt || 0));
     var n = Math.max(1, Math.ceil(dt / 0.05)), d = dt / n;
     if (!s.verteld.haven) vertel(s, 'haven');
-    for (var i = 0; i < n; i++) { s.tijd += d; beweeg(s, d, inv); spelerHandel(s, d); stations(s, d); werkers(s, d); }
+    for (var i = 0; i < n; i++) { s.tijd += d; beweeg(s, d, inv); spelerHandel(s, d); stations(s, d); werkers(s, d); managers(s, d); autoBouw(s); }
   }
   function gooiWeg(s) { if (!s.rug.length) return null; var it = s.rug[s.rug.length - 1]; if (it === 'ring') return null; s.rug.pop(); return it; }
 
@@ -461,7 +566,7 @@
     if (s.ring === 2) { var vb = voorVan('beeld'); return { x: vb.x, y: vb.y, wat: 'ring', ik: '💍' }; }
     if (s.ring === 1) return { x: RINGPLEK.x, y: RINGPLEK.y, wat: 'ring', ik: '💍' };
     if (s.hanze.keus === 1) return { x: HANZE_PLEK.x, y: HANZE_PLEK.y, wat: 'keus', ik: '🌾' };
-    var h = hoofdPad(s), zij = zijPads(s), hp = hopen(s), liggend = 0;
+    var h = hoofdPad(s), zij = zijPads(s).concat(mgrPads(s)), hp = hopen(s), liggend = 0;
     hp.forEach(function (x) { liggend += x.n; });
     if (h && s.munten >= rest(s, h)) { var m = midden(h); return { x: m.x, y: m.y, wat: 'betaal', pad: h.id, ik: '🪙' }; }
     for (i = 0; i < zij.length; i++) if (s.munten >= rest(s, zij[i])) { var mz = midden(zij[i]); return { x: mz.x, y: mz.y, wat: 'betaal', pad: zij[i].id, ik: '🪙' }; }
@@ -542,7 +647,8 @@
   function bewaarbaar(s) {
     var st = {}; Object.keys(STATIONS).forEach(function (id) { var q = s.st[id]; st[id] = { bak: q.bak, uit: q.uit, munten: q.munten, werker: !!q.werker }; });
     return { v: 1, tijd: s.tijd, speler: { x: s.speler.x, y: s.speler.y }, munten: s.munten, rug: s.rug.slice(), draag: s.draag, betaald: s.betaald, klaar: s.klaar, st: st,
-      bron: s.bron.slice(), gift: s.gift, boten: s.boten, krat: s.krat, schip: s.schip, ring: s.ring, einde: s.einde, extra: s.extra, tellers: s.tellers, vond: s.vond, verteld: s.verteld, hanze: s.hanze };
+      bron: s.bron.slice(), gift: s.gift, boten: s.boten, krat: s.krat, schip: s.schip, ring: s.ring, einde: s.einde, extra: s.extra, tellers: s.tellers, vond: s.vond, verteld: s.verteld, hanze: s.hanze,
+      kas: s.kas + Object.keys(s.mgr).reduce(function (n, z) { return n + (s.mgr[z].n || 0); }, 0), auto: { aan: s.auto.aan, grens: s.auto.grens } };   // wat een manager draagt telt bij de kas
   }
   function getal(v, min, max, anders) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : anders; }
   function laad(o) {
@@ -552,14 +658,14 @@
       // de hoofdlijn is een rij: een vakje telt alleen als alle vakjes ervoor ook betaald zijn
       var heel = true;
       LIJN.forEach(function (p) { if (heel && o.klaar && o.klaar[p.id] === true) bouw(s, p); else heel = false; });
-      ZIJ.forEach(function (p) { if (o.klaar && o.klaar[p.id] === true && s.klaar[p.na]) bouw(s, p); });
+      ZIJ.concat(MGR).forEach(function (p) { if (o.klaar && o.klaar[p.id] === true && s.klaar[p.na]) bouw(s, p); });
       s.tellers.gebouwd = 0; s.nieuws = []; s.stad = !!s.klaar.winkel;
       ALLE.forEach(function (p) { if (!s.klaar[p.id] && o.betaald) { var b = Math.floor(getal(o.betaald[p.id], 0, p.prijs - 1, 0)); if (b > 0) s.betaald[p.id] = b; } });
       if (Array.isArray(o.rug)) o.rug.forEach(function (it) { if (ITEMS[it] && it !== 'ring' && s.rug.length < s.draag) s.rug.push(it); });
       Object.keys(STATIONS).forEach(function (id) {
         var q = o.st && o.st[id], d = STATIONS[id]; if (!q || !staat(s, id)) return;
-        if (q.bak && typeof q.bak === 'object') Object.keys(ITEMS).forEach(function (it) { var n = Math.floor(getal(q.bak[it], 0, 99, 0)); if (n > 0 && (gebruikt(s, id, it) || (id === 'kraam' && it === 'brood'))) s.st[id].bak[it] = Math.min(n, d.bak); });
-        s.st[id].uit = Math.floor(getal(q.uit, 0, d.bak, 0)); s.st[id].munten = Math.floor(getal(q.munten, 0, 1e9, 0));
+        if (q.bak && typeof q.bak === 'object') Object.keys(ITEMS).forEach(function (it) { var n = Math.floor(getal(q.bak[it], 0, 99, 0)); if (n > 0 && (gebruikt(s, id, it) || (id === 'kraam' && it === 'brood'))) s.st[id].bak[it] = Math.min(n, bakVan(s, id)); });
+        s.st[id].uit = Math.floor(getal(q.uit, 0, bakVan(s, id), 0)); s.st[id].munten = Math.floor(getal(q.munten, 0, 1e9, 0));
       });
       if (Array.isArray(o.bron)) s.bron = s.bron.map(function (v, i) { return getal(o.bron[i], 0, BRONNEN[i].max, v); });
       s.boten = staat(s, 'werf') ? Math.floor(getal(o.boten, 0, BOOT_MAX, 0)) : 0; s.krat = s.boten ? getal(o.krat, 0, KRAT_MAX, 0) : 0;
@@ -573,6 +679,7 @@
       if (s.schip.reizen >= REIZEN_RING && s.hanze.keus === 2) { s.ring = ring === 3 ? 3 : ring === 2 ? 2 : 1; s.verteld.vrouwtje = true; if (s.ring >= 2) s.vond.ring = true; if (s.ring === 2) s.rug.push('ring'); if (s.ring === 3) s.einde = getal(o.einde, 0, 1e9, s.tijd); }
       if (s.ring !== 3) s.st.beeld.bak = {};   // de ring staat pas bij het beeld als het spel uit is
       if (o.speler && kanLopen(s, getal(o.speler.x, 0, B, -1), getal(o.speler.y, 0, H, -1))) { s.speler.x = o.speler.x; s.speler.y = o.speler.y; }
+      if (kanAuto(s)) { s.kas = Math.floor(getal(o.kas, 0, 1e9, 0)); if (o.auto && typeof o.auto === 'object') zetAuto(s, o.auto.aan === true, o.auto.grens); }
       if (o.tellers && typeof o.tellers === 'object') Object.keys(s.tellers).forEach(function (k) { s.tellers[k] = Math.floor(getal(o.tellers[k], 0, 1e12, 0)); });
     } catch (e) { return nieuw(); }
     s.nieuws = [];
@@ -591,7 +698,8 @@
       gevonden: VOORWERPEN.filter(function (v) { return s.vond[v.id]; }).length, totaal: VOORWERPEN.length, stad: { naam: STAD.naam, rechten: !!s.stad } };
   }
 
-  var api = { VERTELLER: VERTELLER, HOOFDSTUK: HOOFDSTUK, VOORWERPEN: VOORWERPEN, SOORT_NAAM: SOORT_NAAM, SLOTZIN: SLOTZIN, STAD: STAD, HANZE_PLEK: HANZE_PLEK,
+  var api = { MGR: MGR, KAS: KAS, AUTO_GRENZEN: AUTO_GRENZEN, WEG_MAX: WEG_MAX, WEG_DEEL: WEG_DEEL, DRAAGT: DRAAGT, RIJDT: RIJDT, mgrPads: mgrPads, manager: manager, bakVan: bakVan, managerPos: managerPos, kanAuto: kanAuto, zetAuto: zetAuto,
+    toeristen: toeristen, toeristPos: toeristPos, stapWeg: stapWeg, voertuigVoor: voertuigVoor, VERTELLER: VERTELLER, HOOFDSTUK: HOOFDSTUK, VOORWERPEN: VOORWERPEN, SOORT_NAAM: SOORT_NAAM, SLOTZIN: SLOTZIN, STAD: STAD, HANZE_PLEK: HANZE_PLEK,
     voorwerpen: voorwerpen, kiesGraan: kiesGraan, boek: boek, B: B, H: H, T: T, ITEMS: ITEMS, PRODUCT: PRODUCT, ZONES: ZONES, BRONNEN: BRONNEN, STATIONS: STATIONS, LIJN: LIJN, ZIJ: ZIJ, PAD: PAD, VOLGORDE: VOLGORDE,
     KRAT: KRAT, RINGPLEK: RINGPLEK, START: START, GIFT_PLEK: GIFT_PLEK, STEIGER: STEIGER, STEIGER_ZIN: STEIGER_ZIN, WEGEN: WEGEN, route: route, looptegel: looptegel, GETAL: { LOOPSNEL: LOOPSNEL, DRAAG_BEGIN: DRAAG_BEGIN, BOOT_MAX: BOOT_MAX, REIS_S: REIS_S, REIZEN_RING: REIZEN_RING, HANDEL: HANDEL, GIFT: GIFT, BROOD_PRIJS: BROOD_PRIJS, WERKER_DRAAGT: WERKER_DRAAGT, KAR_DRAAGT: KAR_DRAAGT, KAR_VANAF: KAR_VANAF },
     tegel: tegel, zoneVan: zoneVan, zoneOpen: zoneOpen, nieuw: nieuw, staat: staat, stap: stap, kanLopen: kanLopen, pads: pads, hoofdPad: hoofdPad, zijPads: zijPads, rest: rest, schim: schim,
