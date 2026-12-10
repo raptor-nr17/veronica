@@ -13,6 +13,16 @@ Testreeks: 604 groen (10 dec, t/m 678/313). Dat staat op de ontwikkeltak en op d
 - **678/311 Vrouwezand (op de speelhal):** een gebouwd huis heeft een eigen vorm (puntdak, puntgevel, trapgevel, klokgevel), een eigen deurkleur en soms een dakkapel; hekje, bloembak, bord, bankje, kisten en kraampje staan nu ook in 3D.
 - **678/313 Vrouwezand:** de rektelefoons meten de wereld in 3D zelf (na de kale proef); de uitslag per rol komt in het verslag. Daarna wordt de standentabel bijgesteld.
 
+## 10 december, avond: Vrouwezand vanaf nul (678/315 t/m 318)
+
+Testreeks: 605 groen, 0 rood (t/m 678/318). Staat op de ontwikkeltak en op de speelhal (Pages).
+
+- **Een eigen spel naast de oude wereld** (`wereld/nul.html`): rond, vrolijk, 3D; je begint met niets en betaalt door op een vakje met gele strepen te staan. Zeven zones met het verhaal van Stavoren.
+- **Managers, wagens, de kas en Auto (316/317):** een manager per zone, wagens met zichtbare lading, een Auto-knop met een grens (alleen uit de kas, alleen hele vakjes), en terwijl je weg was gaat het spel een tijd door. Het kaartje gaat weg als je het sluit.
+- **678/318:** looplijn en vaste lijnen op de grond (met vorm, niet alleen kleur), namen bij elk gebouw en elke bron, en een medewerker bij elke bron: hengelaar, houthakker, maaier, scheerder, elk met eigen gereedschap, krat, naam en beroep boven het hoofd. Heeft alles in een zone een medewerker, dan draait de zone vanzelf.
+- **De eerlijke grens voor het filmpje (op verzoek van de eigenaar: een medewerker via een filmpje):** alleen op eigen keuze van de speler, nooit ongevraagd, nooit door Auto. EEN medewerker per filmpje. Daarna tien minuten speeltijd wachten voor het volgende (het eerste filmpje kan meteen). Is een medewerker al gedeeltelijk betaald, dan krijg je dat terug. Stop je het filmpje voor het einde, dan krijg je niets en hoef je ook niet te wachten. Het spel staat stil tijdens het filmpje. Zolang er geen echt advertentienetwerk is, speelt een nette proefvulling (vijf tellen). Een netwerk koppelen aan `window.VrouwezandReclame.toon(vak, klaar)` is een besluit van de eigenaar.
+- **Volgende:** de boot met bemanning (kapitein en matrozen aan boord, een visgrond kiezen op de kaart, per matroos een vismethode), daarna het plan van 8 uur: tot vier werkers per plek, de boerderij met koeien, kaas en mest die aan de haven hangt, en een bladzijde "Zo hangt het samen" in het boekje.
+
 ## 10 december: de bots en T7
 
 - **678/307 het leerlab van de trading bot (papier, op de proefplek):** het haalde per ronde maar ~37 s koersen op, en de 1-minutenreeks en het gridlab gingen voor. Na 29 uur waren 10 van de 22 reeksen binnen en rekende het lab nog niet. Nu haalt het op de achtergrond (4 minuten per keer); binnen een uur na het bijwerken van ARTEMIS horen alle 22 reeksen binnen te zijn, en dan rekent het lab en kiest het brein mee.
