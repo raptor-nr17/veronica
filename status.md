@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 08:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 08:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -35,8 +35,8 @@ Gemaakt 10-12-2026 08:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **bibliothecaris**: de kennis gekozen op betekenis
 
 ## Eerste woord (vaste meting, nieuwste)
-- 09-12 20:01 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1495 tokens) | schrijven 4.81 tok/s (middelste van 3, spreiding 0.06) | eerste woord 82.7 s, met cache 0.2 s | nieuwe vraag 1.7 s (24 tokens gelezen) | belasting 15.35; klok grote kern 
 - 10-12 02:11 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.65 tok/s (middelste van 3, spreiding 0.22) | eerste woord 85.9 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 18.10; klok grote kern 
+- 10-12 08:14 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 7.9 tok/s (1495 tokens) | schrijven 2.93 tok/s (middelste van 3, spreiding 0.43) | eerste woord 188.4 s, met cache 0.4 s | nieuwe vraag 7.1 s (24 tokens gelezen) | belasting 16.71; klok grote kern 
 - opwarmen: 10-12 07:58 | 10 tokens gelezen in 1.7 s
 - opwarmen: 10-12 08:04 | 1 tokens gelezen in 0.7 s
 
@@ -47,11 +47,11 @@ Gemaakt 10-12-2026 08:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:27:54 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 6469 min; adb op de telefoon gestart 84 min geleden; 5223 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 07:27:59 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 07:32:57 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 07:45:35 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 07:52:24 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 07:57:33 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 08:09:31 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 08:09:32 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 
 ## Laatste start van het brein
 - 10-12 05:28, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -63,9 +63,9 @@ Gemaakt 10-12-2026 08:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart reserve-bibliothecaris (log van 09-12 20:58):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 100% beantwoord, 30% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 08-12 23:36 brein nee, regel ja; 08-12 23:48 brein nee, regel ja; 09-12 00:25 brein nee, regel ja
-  - sinds de vraag aangepast werd (09-12 03:01): 6 keer, 100% beantwoord, 100% eens
+- besluiten of Claude gepord wordt: laatste 20 keer 95% beantwoord, 30% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 08-12 23:48 brein nee, regel ja; 09-12 00:25 brein nee, regel ja; 10-12 08:12 brein geen-antwoord, regel ja
+  - sinds de vraag aangepast werd (09-12 03:01): 7 keer, 85% beantwoord, 85% eens
 - de volgende klus kiezen: laatste 20 keer 95% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 03-12 10:13 brein 6, regel l4; 04-12 02:23 brein 6, regel l4; 09-12 01:50 brein geen-antwoord, regel l4
 - de stand nakijken: laatste 20 keer 95% beantwoord, 25% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -83,7 +83,7 @@ Gemaakt 10-12-2026 08:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
 - verhalen keuren: 10 wachten, 15 nagekeken (44 vragen, 28 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - 8 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
-  - proefversie, laatste poging (10-12 08:01): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
+  - proefversie, laatste poging (10-12 08:12): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
   - vraag 1: 15 keer gevraagd, 11 keer eens; de vaste regel zei 15 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 1 keer gevraagd, 1 keer eens
   - vraag 5: 15 keer gevraagd, 8 keer eens; de vaste regel zei 1 keer ja
@@ -126,7 +126,7 @@ Gemaakt 10-12-2026 08:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 08:04
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 08:13
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -143,4 +143,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 07:59:35 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 08:16:20 Stem via de kabel: <toestel>: het stemmodel staat erop (358 beeen telefoonen, nagekeken door JARVIS); hij laadt het nu. Zet de stem aan om hem te gebruiken.
