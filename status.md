@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 03:42 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 03:51 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
+- brein: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - controle: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - verdeler: ja
 - bibliothecaris: nee
@@ -46,11 +46,11 @@ Gemaakt 10-12-2026 03:42 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:04:10 Controle: de server was weg op de telefoon. Laatste teken van de server 6 min geleden; telefoon aan sinds 6325 min; adb op de telefoon gestart 1454 min geleden; 5010 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
 
 ## Laatste regels over de rollen
-- 03:04:10 Controle: de server was weg op de telefoon. Laatste teken van de server 6 min geleden; telefoon aan sinds 6325 min; adb op de telefoon gestart 1454 min geleden; 5010 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
-- 03:07:40 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:07:49 Controle: de server is gestart maar antwoordt nog niet (het model laadt); de volgende ronde kijkt opnieuw.
 - 03:19:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 03:32:39 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 03:44:51 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 03:51:10 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 10-12 02:28, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -88,7 +88,7 @@ Gemaakt 10-12-2026 03:42 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - vraag 8: 14 keer gevraagd, 9 keer eens; de vaste regel zei 14 keer ja
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 03:38
+- stand gemeten: 10-12 03:50
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 17,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -122,8 +122,9 @@ Gemaakt 10-12-2026 03:42 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler-1: WebGL2 ja, chip ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2); scherpte 1: 61 beelden/s, traagste 10% 16.6 ms, scherpte 1.5: 61 beelden/s, traagste 10% 16.6 ms, scherpte 2: 61 beelden/s, traagste 10% 16.6 ms
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 10-12 03:41
-- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 10-12 03:45
+- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - controle wordt waargenomen door een opvolger, sinds 10-12 03:16
   - antwoordt nu: nee; eigen telefoon bereikbaar: ja; laatste start: fout: De server kwam niet op (zie Log).
 - 10-12 03:14:23 | de overname-ronde duurde 149 s (een telefoon antwoordt traag op adb).
@@ -138,4 +139,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 03:32:39 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 03:51:10 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
