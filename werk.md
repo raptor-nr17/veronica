@@ -1,6 +1,6 @@
 # Wat Claude nu doet
 
-Bijgewerkt 10-12-2026, 13:30 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 10-12-2026, 22:15 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
 Testreeks: 604 groen (10 dec, t/m 678/313). Dat staat op de ontwikkeltak en op de proefplek.
@@ -15,13 +15,14 @@ Testreeks: 604 groen (10 dec, t/m 678/313). Dat staat op de ontwikkeltak en op d
 
 ## 10 december, avond: Vrouwezand vanaf nul (678/315 t/m 318)
 
-Testreeks: 605 groen, 0 rood (t/m 678/318). Staat op de ontwikkeltak en op de speelhal (Pages).
+Testreeks: 605 groen, 0 rood (t/m 678/320). Staat op de ontwikkeltak en op de speelhal (Pages).
 
 - **Een eigen spel naast de oude wereld** (`wereld/nul.html`): rond, vrolijk, 3D; je begint met niets en betaalt door op een vakje met gele strepen te staan. Zeven zones met het verhaal van Stavoren.
 - **Managers, wagens, de kas en Auto (316/317):** een manager per zone, wagens met zichtbare lading, een Auto-knop met een grens (alleen uit de kas, alleen hele vakjes), en terwijl je weg was gaat het spel een tijd door. Het kaartje gaat weg als je het sluit.
 - **678/318:** looplijn en vaste lijnen op de grond (met vorm, niet alleen kleur), namen bij elk gebouw en elke bron, en een medewerker bij elke bron: hengelaar, houthakker, maaier, scheerder, elk met eigen gereedschap, krat, naam en beroep boven het hoofd. Heeft alles in een zone een medewerker, dan draait de zone vanzelf.
 - **De eerlijke grens voor het filmpje (op verzoek van de eigenaar: een medewerker via een filmpje):** alleen op eigen keuze van de speler, nooit ongevraagd, nooit door Auto. EEN medewerker per filmpje. Daarna tien minuten speeltijd wachten voor het volgende (het eerste filmpje kan meteen). Is een medewerker al gedeeltelijk betaald, dan krijg je dat terug. Stop je het filmpje voor het einde, dan krijg je niets en hoef je ook niet te wachten. Het spel staat stil tijdens het filmpje. Zolang er geen echt advertentienetwerk is, speelt een nette proefvulling (vijf tellen). Een netwerk koppelen aan `window.VrouwezandReclame.toon(vak, klaar)` is een besluit van de eigenaar.
 - **678/319 de boot met bemanning:** een nieuwe boot ligt leeg tot je een kapitein en twee matrozen koopt. Drie visgronden, vijf tuigen (hengel, fuik, staand net, zegen, sleepnet), je kiest de grond op de kaart van de boot en het tuig per matroos; alles gebeurt aan boord, de matrozen lossen over de plank. Voorrang op zee, Kijk mee. Testreeks 605 groen, 0 rood.
+- **678/320 meer werkers op elke plek:** tot vier werkers per plek (elke volgende ongeveer 1,6 keer zo duur, de vierde ook via een filmpje dat je zelf kiest), met twee verbeteringen in drie stappen, Sneller en Sterker. Alle werkers lopen zichtbaar met hun stapel. Loopt een stapel vol en haalt niemand hem weg, dan staat er een zandloper boven en licht het vakje voor een extra werker op. Wat nog komt: looplijnen van akker naar haven, boerenkar, koeien en kaas, mest, en een bladzijde die laat zien hoe alles samenhangt.
 - **Volgende (plan van 8 uur):** tot vier werkers per plek met Sneller en Sterker en een wachtteken bij een flessenhals; de boerderij met koeien, kaas en mest die aan de haven hangt; een bladzijde "Zo hangt het samen" in het boekje.
 
 ## 10 december: de bots en T7
