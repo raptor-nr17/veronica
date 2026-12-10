@@ -807,13 +807,17 @@
       g.fillStyle = '#10263a'; g.beginPath(); g.roundRect(6, 10, 84, 76, 12); g.fill(); g.fillStyle = '#fffdf4'; g.fillRect(14, 26, 68, 44);
       for (var i = 0; i < 5; i++) { g.fillRect(14 + i * 15, 15, 8, 6); g.fillRect(14 + i * 15, 75, 8, 6); }   // de gaatjes van de filmstrook
       g.fillStyle = '#10263a'; g.beginPath(); g.moveTo(40, 34); g.lineTo(62, 48); g.lineTo(40, 62); g.closePath(); g.fill(); })); }
+    var plusTexEen = null;
+    function plusTex() { return plusTexEen || (plusTexEen = canvasTex(96, 96, function (g) { g.fillStyle = '#10263a'; g.beginPath(); g.arc(48, 48, 42, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(40, 20, 16, 56); g.fillRect(20, 40, 56, 16); })); }
     function maakPad(pd) {
       var g = new THREE.Group(); g.position.set(pd.x, 0, pd.y);
       var tex = streepTex.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 1);
       var vl = new THREE.Mesh(new THREE.PlaneGeometry(pd.w, pd.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.95 })); vl.rotation.x = -Math.PI / 2; vl.position.set(pd.w / 2, 0.02, pd.h / 2); g.add(vl);
       var sch = null;
       if (pd.bouwt) { sch = maakSchim(gebouwModel(pd.bouwt)); var d = K.STATIONS[pd.bouwt]; sch.position.set(d.x - pd.x, 0, d.y - pd.y); g.add(sch); }
-      else if (pd.werker || pd.oogst || pd.bem) { sch = maakSchim(M.maak({ soort: 'pop' })); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
+      else if (pd.snel) { var sg = new THREE.Group(); [[-0.16, 0], [0.16, 0]].forEach(function (q) { var sc = mesh(new THREE.BoxGeometry(0.22, 0.14, 0.48), '#fff'); sc.position.set(q[0], 0.1, q[1]); sg.add(sc); var pnt = mesh(new THREE.ConeGeometry(0.1, 0.22, 4), '#fff'); pnt.rotation.x = HALF; pnt.position.set(q[0], 0.1, 0.34); sg.add(pnt); }); sch = maakSchim(sg); sch.position.set(pd.w / 2, 0.05, pd.h / 2); g.add(sch); }
+      else if (pd.sterk) { var mg = new THREE.Group(); mg.add(mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.42, 10), '#fff')); var hk = mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 12, Math.PI), '#fff'); hk.position.y = 0.21; mg.add(hk); sch = maakSchim(mg); sch.position.set(pd.w / 2, 0.25, pd.h / 2); g.add(sch); }
+      else if (pd.werker || pd.oogst || pd.bem || pd.meer) { sch = maakSchim(M.maak({ soort: 'pop' })); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
       else if (pd.manager) { var mp = M.maak({ soort: 'pop', hoed: false }); managerDelen(mp); sch = maakSchim(mp); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
       else if (pd.tas) { sch = maakSchim(mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.5, 12), '#fff')); sch.position.set(pd.w / 2, 0.3, pd.h / 2); g.add(sch); }
       else if (pd.opent) { sch = maakSchim(M.maak({ soort: 'boom', r: 0.6 })); sch.position.set(pd.w / 2, 0, pd.h / 2); g.add(sch); }
@@ -821,15 +825,34 @@
       var bord = prijsBord(); bord.position.set(pd.w / 2, pd.bouwt ? 3.0 : 1.9, pd.h / 2); g.add(bord);
       // 678/318: bij een medewerker staat er een TWEEDE bordje naast de prijs: een filmstrook met een afspeel-driehoek (munten OF een filmpje)
       if (K.isMedewerker(pd)) { bord.position.x -= 0.55; var fb = new THREE.Sprite(new THREE.SpriteMaterial({ map: filmTex(), transparent: true, depthTest: false })); fb.scale.set(0.95, 0.95, 1); fb.position.set(pd.w / 2 + 1.05, 1.9, pd.h / 2); fb.renderOrder = 10; g.add(fb); g.userData.film = fb; }
+      if (pd.station) { var pl = new THREE.Sprite(new THREE.SpriteMaterial({ map: plusTex(), transparent: true, depthTest: false })); pl.scale.set(0.9, 0.9, 1); pl.position.set(pd.w / 2 - 0.1, 2.9, pd.h / 2); pl.renderOrder = 11; pl.visible = false; g.add(pl); g.userData.plus = pl;
+        var kr = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.12, 28), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.9, side: THREE.DoubleSide })); kr.rotation.x = -Math.PI / 2; kr.position.set(pd.w / 2, 0.04, pd.h / 2); kr.visible = false; g.add(kr); g.userData.kring = kr; }
       g.userData.kom = 0; g.scale.setScalar(0.01); scene.add(g);
       return { g: g, bord: bord, pd: pd };
     }
+    var flesNu = null, flesT = 0;
     function tekenPads(dt) {
       var nu = {}, l = K.pads(s); info.vakjes = l.map(function (p) { return p.id; });
+      flesT += dt; if (flesT >= 0.4 || !flesNu) { flesT = 0; flesNu = K.flesHals(s); }
       l.forEach(function (pd) { nu[pd.id] = true; var z = padZicht[pd.id] || (padZicht[pd.id] = maakPad(pd)); z.bord.userData.zet(K.rest(s, pd));
+        if (z.g.userData.plus) { var licht = !!flesNu[pd.station]; z.g.userData.plus.visible = licht; z.g.userData.kring.visible = licht; if (licht) { var puls = 1 + 0.12 * Math.sin(klok * 5); z.g.userData.plus.scale.set(0.9 * puls, 0.9 * puls, 1); z.g.userData.kring.scale.setScalar(puls); } }
         z.g.userData.kom = Math.min(1, z.g.userData.kom + dt * 3); var k = z.g.userData.kom, v = k < 1 ? k * (1 + 0.35 * Math.sin(k * Math.PI)) : 1; z.g.scale.setScalar(Math.max(0.01, v));
         z.bord.position.y += (Math.sin(klok * 3 + pd.x) * 0.002); });
       Object.keys(padZicht).forEach(function (id) { if (!nu[id]) { scene.remove(padZicht[id].g); delete padZicht[id]; } });
+      info.licht = l.filter(function (p) { return p.station && flesNu[p.station]; }).map(function (p) { return p.id; });
+      info.lichtZicht = l.filter(function (p) { var z = padZicht[p.id]; return z && z.g.userData.plus && z.g.userData.plus.visible && z.g.userData.kring.visible; }).map(function (p) { return p.id; });
+      tekenFles(dt);
+    }
+    // HET WACHTTEKEN: waar iets zich opstapelt en niemand het ophaalt, staat een zandloper boven de stapel (en licht het vakje voor een extra werker op)
+    var flesZicht = {}, zandTexEen = null;
+    function zandTex() { return zandTexEen || (zandTexEen = canvasTex(96, 96, function (g) { g.fillStyle = '#10263a'; g.beginPath(); g.arc(48, 48, 42, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(26, 22); g.lineTo(70, 22); g.lineTo(52, 48); g.lineTo(70, 74); g.lineTo(26, 74); g.lineTo(44, 48); g.closePath(); g.fill(); g.fillStyle = '#10263a'; g.fillRect(24, 18, 48, 4); })); }
+    function tekenFles(dt) {
+      var st = K.stapels(s), nuS = {}; info.fles = [];
+      Object.keys(flesNu).forEach(function (sid) { var f = flesNu[sid], x = null; st.forEach(function (q) { if (q.id === f.stapel && q.item === f.item) x = q; }); if (!x) return; nuS[f.stapel] = true; info.fles.push({ station: sid, stapel: f.stapel, item: f.item, n: f.n });
+        var z = flesZicht[f.stapel]; if (!z) { z = flesZicht[f.stapel] = new THREE.Sprite(new THREE.SpriteMaterial({ map: zandTex(), transparent: true, depthTest: false })); z.scale.set(0.8, 0.8, 1); z.renderOrder = 11; scene.add(z); }
+        z.visible = true; z.position.set(x.x, 2.1 + Math.sin(klok * 3) * 0.06, x.y); });
+      Object.keys(flesZicht).forEach(function (id) { if (!nuS[id]) flesZicht[id].visible = false; });
+      info.zandZicht = Object.keys(flesZicht).filter(function (id) { return flesZicht[id].visible; });
     }
 
     // ---- een gebouw dat er staat: het model, de tafel met de lopende band, de stapel die het maakt, de munten ----
@@ -1069,19 +1092,23 @@
       return { kar: kar, heftruck: hef, vrachtwagen: vr };
     }
     function tekenWerkers() {
+      info.team = {};
       Object.keys(K.STATIONS).forEach(function (sid, n) {
-        var w = K.werkerPos(s, sid); if (!w) return;
-        var z = werkZicht[sid]; if (!z) { z = werkZicht[sid] = Pop(WERK_JAS[n % WERK_JAS.length]); z.g.scale.setScalar(1.15); z.rug = new THREE.Group(); z.rug.position.set(0, 0.3, -0.22); z.g.add(z.rug); z.last = [];
-          z.wagens = maakWagens(); Object.keys(z.wagens).forEach(function (k) { z.wagens[k].visible = false; z.g.add(z.wagens[k]); }); maakBlij(z, sid); }
-        Object.keys(z.wagens).forEach(function (k) { z.wagens[k].visible = w.voertuig === k; });
-        var wagen = w.voertuig ? z.wagens[w.voertuig] : null, drager = wagen ? wagen.userData.lading : z.rug; if (z.drager !== drager) { z.last.forEach(function (m) { m.parent.remove(m); }); z.last = []; z.drager = drager; }
-        info.voertuigen[sid] = w.voertuig || (w.rust ? null : 'voet');
-        // in een heftruck of een vrachtwagen ZIT hij: de benen staan stil
-        z.g.position.x = w.x; z.g.position.z = w.y; z.g.rotation.y = Math.PI / 2 - w.richting; z.beweeg(w.loopt && w.voertuig !== 'heftruck' && w.voertuig !== 'vrachtwagen', klok + n); z.px = w.x; z.py = w.y; blij(z, w.x, w.y);
-        while (z.last.length > w.n) drager.remove(z.last.pop());
-        while (z.last.length < w.n) { var m = itemMesh(w.item), kn = z.last.length, rij = wagen ? wagen.userData.rij : 1; m.scale.setScalar(0.72);
-          if (wagen) m.position.set((kn % 2) * 0.24 - 0.12, 0.05 + Math.floor(kn / (2 * rij)) * ITEM_H * 0.72, rij > 1 ? (Math.floor(kn / 2) % rij - 1) * 0.4 : 0); else m.position.y = 0.05 + kn * ITEM_H * 0.72;
-          drager.add(m); z.last.push(m); }
+        for (var jj = 0; jj < K.TEAM_MAX; jj++) {
+          var w = K.werkerPos(s, sid, jj); if (!w) { if (!jj) return; break; }
+          var sl = jj ? sid + '#' + jj : sid, z = werkZicht[sl]; if (!z) { z = werkZicht[sl] = Pop(WERK_JAS[n % WERK_JAS.length]); z.g.scale.setScalar(1.15); z.rug = new THREE.Group(); z.rug.position.set(0, 0.3, -0.22); z.g.add(z.rug); z.last = [];
+            z.wagens = maakWagens(); Object.keys(z.wagens).forEach(function (k) { z.wagens[k].visible = false; z.g.add(z.wagens[k]); }); if (jj) maakBlij(z, 'x' + (jj + 1) + '-' + sid, false, K.wieVan(K.PAD['x' + (jj + 1) + '-' + sid])); else maakBlij(z, sid); }
+          Object.keys(z.wagens).forEach(function (k) { z.wagens[k].visible = w.voertuig === k; });
+          var wagen = w.voertuig ? z.wagens[w.voertuig] : null, drager = wagen ? wagen.userData.lading : z.rug; if (z.drager !== drager) { z.last.forEach(function (m) { m.parent.remove(m); }); z.last = []; z.drager = drager; }
+          if (!jj) info.voertuigen[sid] = w.voertuig || (w.rust ? null : 'voet');
+          (info.team[sid] = info.team[sid] || []).push({ x: w.x, y: w.y, n: w.n, rust: !!w.rust, voertuig: w.voertuig || null });
+          // in een heftruck of een vrachtwagen ZIT hij: de benen staan stil
+          z.g.position.x = w.x; z.g.position.z = w.y; z.g.rotation.y = Math.PI / 2 - w.richting; z.beweeg(w.loopt && w.voertuig !== 'heftruck' && w.voertuig !== 'vrachtwagen', klok + n + jj * 0.9); z.px = w.x; z.py = w.y; blij(z, w.x, w.y);
+          while (z.last.length > w.n) drager.remove(z.last.pop());
+          while (z.last.length < w.n) { var m = itemMesh(w.item), kn = z.last.length, rij = wagen ? wagen.userData.rij : 1; m.scale.setScalar(0.72);
+            if (wagen) m.position.set((kn % 2) * 0.24 - 0.12, 0.05 + Math.floor(kn / (2 * rij)) * ITEM_H * 0.72, rij > 1 ? (Math.floor(kn / 2) % rij - 1) * 0.4 : 0); else m.position.y = 0.05 + kn * ITEM_H * 0.72;
+            drager.add(m); z.last.push(m); }
+        }
       });
     }
     // ---- 678/318: DE MEDEWERKERS BIJ DE BRON. Elk met zijn eigen GEREEDSCHAP (een vorm, geen kleur): de hengelaar een hengel, de
