@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 10-12-2026 19:21 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 10-12-2026 19:30 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,8 +37,8 @@ Gemaakt 10-12-2026 19:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 10-12 08:14 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 7.9 tok/s (1495 tokens) | schrijven 2.93 tok/s (middelste van 3, spreiding 0.43) | eerste woord 188.4 s, met cache 0.4 s | nieuwe vraag 7.1 s (24 tokens gelezen) | belasting 16.71; klok grote kern 
 - 10-12 14:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.8 tok/s (1495 tokens) | schrijven 2.84 tok/s (middelste van 3, spreiding 0.50) | eerste woord 126.4 s, met cache 0.6 s | nieuwe vraag 5.0 s (24 tokens gelezen) | belasting 12.10; klok grote kern
-- opwarmen: 10-12 19:14 | 1 tokens gelezen in 0.4 s
 - opwarmen: 10-12 19:21 | 10 tokens gelezen in 0.8 s
+- opwarmen: 10-12 19:27 | 1 tokens gelezen in 1.4 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -93,7 +93,7 @@ Gemaakt 10-12-2026 19:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 2 keer gevraagd, 2 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 10-12 19:14
+- stand gemeten: 10-12 19:26
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 22,4% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -134,7 +134,7 @@ Gemaakt 10-12-2026 19:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 19:18
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 10-12 19:27
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
