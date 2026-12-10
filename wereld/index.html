@@ -395,13 +395,18 @@
     k = q ? q[1] : k; return K.KAARTEN.indexOf(k) >= 0 ? k : K.KAART_STANDAARD; })();
   var W = K.wereld(KAART), T = K.T, B = K.B, H = K.H;
   var SLEUTEL = KAART === K.KAART_STANDAARD ? 'wereld_stand' : 'wereld_stand_' + KAART;
+  // 678/309: DE MEETSTAND (?meet=1). Meet 3D met de wereld zelf (dorp, boten, poppetjes), niet de kale proef van proef3d.html: per stand
+  // (laag, midden, hoog) een aantal seconden beelden tellen terwijl je door het dorp loopt. Een eigen, vol dorp dat NOOIT wordt bewaard:
+  // de stand van de speler blijft ongemoeid. Geen adres, geen melding naar buiten: de uitslag staat op het scherm.
+  var MEET = /[?&]meet=1(&|$)/.test(location.search);
+  var MEET_SEC = (function () { var m = /[?&]sec=([0-9]+)/.exec(location.search); return Math.min(20, Math.max(2, m ? +m[1] : 8)); })();
   function $(id) { return document.getElementById(id); }
 
   // ---------- de stand ----------
   var s, wegMelding = null;
   (function () {
     var o = null;
-    try { o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null'); } catch (e) { o = null; }
+    if (!MEET) try { o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null'); } catch (e) { o = null; }
     s = K.laad(W, o);
     if (o && typeof o.bewaard === 'number') {
       var sec = (Date.now() - o.bewaard) / 1000;
@@ -415,6 +420,7 @@
   K.dagBegin(s, dagNr());
   setInterval(function () { if (K.dagBegin(s, dagNr())) hudSleutel = ''; }, 60000);
   function bewaar() {
+    if (MEET) return;   // 678/309: het meetdorp wordt nooit bewaard
     var o = K.bewaarbaar(W, s); o.bewaard = Date.now();
     try { localStorage.setItem(SLEUTEL, JSON.stringify(o)); } catch (e) { /* alleen voor nu */ }
   }
@@ -4018,7 +4024,8 @@
   var ketenVorig = (s.tellers && s.tellers.keten) || 0, ketenBij = 0, ketenKlok = 0, leiderN = null, autoN = null;
   function lus(t) {
     requestAnimationFrame(lus);
-    if (D3 && gestart && !document.hidden) { var nieuweStand = regel3d().meet(t - laatst); if (nieuweStand) { pasStandToe(nieuweStand); standRijBij(); } }   // 678/298: de regelaar meet elk beeld
+    if (MEET) meetTik(t);
+    if (D3 && gestart && !document.hidden && !MEET) { var nieuweStand = regel3d().meet(t - laatst); if (nieuweStand) { pasStandToe(nieuweStand); standRijBij(); } }   // 678/298: de regelaar meet elk beeld
     var dt = Math.min(0.1, Math.max(0, (t - (laatst || t)) / 1000)); laatst = t; klok += dt;
     if (gestart) {
       if (!open()) { leesInvoer(); K.beweeg(W, s, invoer.x, invoer.y, dt); hengelTik(dt); } if (zelfBezig > 0) zelfBezig -= dt; else { invoer.x = invoer.y = 0; s.speler.loopt = 0; }
@@ -4068,11 +4075,58 @@
     if (wegMelding) melding(wegMelding, 'opdracht');
     if (s.wegBonus > 0) { $('terugGetal').textContent = '+' + Math.floor(s.wegBonus); $('terug').hidden = false; joy = null; toetsen = {}; }
   };
+  // 678/309: de meetstand. Een vol dorp (elke werkplek bezet, een paar boten), meteen beginnen, en dan per stand meten terwijl je langs
+  // de werkplekken loopt. De regelaar staat stil zolang er gemeten wordt; de uitslag komt in #meetUitslag en in window.__wereld.meting().
+  var MEETUIT = null, MEETS = null, MEET_STANDEN = ['laag', 'midden', 'hoog'];
+  function meetBegin() {
+    Object.keys(s.werk).forEach(function (k) { if (typeof s.werk[k] === 'number') s.werk[k] = Math.max(s.werk[k], 1); });
+    for (var i = 0; i < 3; i++) s.boten.push({ soort: 'kotter', hengels: 2, personeel: 2 });
+    MEETS = { route: K.werkplekken(W, s).map(function (wp) { return { x: wp.x + 0.5, y: wp.y + 1.5 }; }), stap: -1, begin: 0, tijden: [], vorige: 0, pos: 0 };
+    $('welkom').hidden = true; gestart = true;
+    MEETUIT = { v: 1, webgl2: false, chip: null, start: null, stappen: [], kanAan: null, klaar: false, fout: null };
+    var vak = document.createElement('div'); vak.id = 'meetUitslag'; vak.setAttribute('role', 'status');
+    vak.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:100;background:rgba(15,23,42,.88);color:#fff;padding:12px 14px;border-radius:12px;white-space:pre-wrap;font:18px system-ui,sans-serif;pointer-events:none';
+    vak.textContent = '3D meten...'; document.body.appendChild(vak);
+  }
+  function meetToon() {
+    var u = MEETUIT, r = u.fout ? 'Fout: ' + u.fout + '\n' : '';
+    r += 'Chip: ' + (u.chip || '?') + '\nBegint op: ' + (u.start || '?') + '\n';
+    r += u.stappen.map(function (st) { return st.stand + ': ' + st.fps + ' beelden/s, traagste 10% ' + st.p90 + ' ms'; }).join('\n');
+    if (u.klaar && !u.fout) r += '\nKan aan: ' + (u.kanAan || 'laag (hapert)');
+    $('meetUitslag').textContent = r;
+  }
+  function meetTik(t) {
+    if (!MEETS || MEETUIT.klaar) return;
+    if (!D3) { if (D3_FOUT) { MEETUIT.fout = D3_FOUT; MEETUIT.klaar = true; meetToon(); } return; }
+    if (MEETS.stap < 0) {   // de eerste keer: de chip lezen en met laag beginnen
+      MEETUIT.webgl2 = true; MEETUIT.chip = D3.info().chip; MEETUIT.start = window.Standen3D.chipStand(MEETUIT.chip);
+      MEETS.stap = 0; MEETS.begin = t; MEETS.tijden = []; MEETS.vorige = 0; pasStandToe(MEET_STANDEN[0]); meetToon(); return;
+    }
+    // langs de werkplekken lopen (anderhalve seconde per stuk); de camera volgt de speler
+    var n = MEETS.route.length;
+    if (n) { MEETS.pos += 1 / 90; var i = Math.floor(MEETS.pos), a = MEETS.route[i % n], b = MEETS.route[(i + 1) % n], f = MEETS.pos - i;
+      s.speler.x = a.x + (b.x - a.x) * f; s.speler.y = a.y + (b.y - a.y) * f; s.speler.inBoot = false; s.speler.loopt = 1; K.ontdek(W, s, s.speler.x, s.speler.y, 6); }
+    var verstreken = t - MEETS.begin;
+    if (verstreken > 1500 && MEETS.vorige) MEETS.tijden.push(t - MEETS.vorige);   // de eerste anderhalve seconde telt niet: dan wordt de grond gebouwd
+    MEETS.vorige = t;
+    if (verstreken < 1500 + MEET_SEC * 1000) return;
+    var l = MEETS.tijden.slice().sort(function (x, y) { return x - y; });
+    function p(fr) { return l.length ? Math.round(l[Math.min(l.length - 1, Math.floor(l.length * fr))] * 10) / 10 : null; }
+    MEETUIT.stappen.push({ stand: MEET_STANDEN[MEETS.stap], beelden: l.length, p50: p(0.5), p90: p(0.9), fps: l.length ? Math.round(1000 / p(0.5)) : 0 });
+    MEETS.stap++;
+    if (MEETS.stap >= MEET_STANDEN.length) {   // de hoogste stand waarop de regelaar niet meteen omlaag zou gaan
+      var grens = window.Standen3D.GRENZEN.TRAAG;
+      MEETUIT.stappen.forEach(function (x) { if (x.p90 !== null && x.p90 <= grens) MEETUIT.kanAan = x.stand; });
+      MEETUIT.klaar = true; pasStandToe(MEETUIT.kanAan || 'laag'); meetToon(); return;
+    }
+    MEETS.begin = t; MEETS.tijden = []; MEETS.vorige = 0; pasStandToe(MEET_STANDEN[MEETS.stap]); meetToon();
+  }
+  if (MEET) meetBegin();
   maat();
-  if (D3_WIL) start3d();
+  if (D3_WIL || MEET) start3d();
   requestAnimationFrame(lus);
   // voor de proef
-  window.__wereld = { probleem: function () { return probleemNu; }, einde: function () { toonEinde(); }, // 678/308
+  window.__wereld = { meting: function () { return MEETUIT; }, probleem: function () { return probleemNu; }, einde: function () { toonEinde(); }, // 678/308
     effect: function (a, b, c, d) { effect(a, b, c, d); }, toonTuig: function () { toonTuig(); }, toonBoek: function () { toonBoek(); },
     beroepen: function () { return Object.keys(BEROEP); },   // 678/242: om elk pak los te bekijken en te toetsen
     tekenPop: function (g, soort, x, y, t, arm, rich) { tekenSpeler(g, { x: x, y: y, richting: rich || 0, loopt: 0, inBoot: false, pak: BEROEP[soort], jas: BEROEP[soort].jas || 'rood', nr: beroepNr(soort), arm: arm }, t); }, tekenKoe: tekenKoe,
