@@ -39,6 +39,14 @@
   button.rood { background:#9a3412 !important; }
   #einde { position:fixed; inset:0; background:rgba(2,6,23,.88); display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; font-size:28px; font-weight:800; padding:20px; }
   #einde button { font-size:20px; padding:12px 20px; }
+  #menu, #brief { position:fixed; inset:0; background:rgba(8,15,30,.98); display:none; overflow:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; z-index:5; }
+  .bin { max-width:560px; margin:0 auto; padding:18px 14px 40px; }
+  .bin h1 { font-size:30px; margin:0 0 6px; } .bin h2 { font-size:22px; margin:26px 0 4px; color:var(--goud); } .bin h3 { font-size:15px; margin:14px 0 6px; color:var(--zacht); } .bin p { margin:0 0 12px; color:var(--zacht); font-size:16px; }
+  .bin button.groot { width:100%; font-size:21px; min-height:64px; background:#15803d; margin:8px 0; }
+  .bin .rijtje { display:flex; flex-wrap:wrap; gap:6px; }
+  .bin button.klein { flex:1 1 auto; min-width:84px; min-height:48px; background:#1e293b; border:2px solid rgba(255,255,255,.2); }
+  .bin button.klein.actief { background:#facc15; color:#1d1606; border-color:#facc15; } .bin button.klein.actief small { color:#4a3a05; }
+  .bin button.klein:disabled { opacity:.45; }
 </style>
 </head>
 <body>
@@ -57,7 +65,8 @@
   <div class="rij" id="rGroep" style="grid-template-columns:repeat(4,1fr)"></div>
   <div class="rij" id="rBest" style="grid-template-columns:1.5fr 1fr 1fr 1fr 1fr"></div>
 </div>
-<div id="einde"><div id="eindtekst"></div><button onclick="location.reload()">Opnieuw spelen</button></div>
+<div id="menu"></div><div id="brief"></div>
+<div id="einde"><div id="eindtekst"></div><button id="eVolg" style="display:none">Volgende missie</button><button onclick="location.reload()">Opnieuw spelen</button><button id="eMenu">Menu</button></div>
 <script type="module">
 // Havenoorlog: een echt oorlogsspel in de sfeer van de klassieke bouw-en-vecht-spellen, met een eigen Fries thema (turf in plaats van erts).
 // Jij en de vijand hebben elk een eigen kleur (kies hem met de knop Kleur). Je bouwt een basis, oogst turf voor munten, maakt soldaten en pantserwagens en vernietigt de vijandelijke basis.
@@ -68,7 +77,32 @@ const Q = new URLSearchParams(location.search);
 const SNEL = Math.min(20, Math.max(1, +(Q.get('snel') || 1)));
 
 // ---------- gegevens ----------
-const MX = 60, MZ = 40; // 120 bij 80: vier keer zo groot als de eerste proef
+// Kaarten (skirmish: kies er zelf een) en verhaalmissies. Alles komt uit de adresbalk, zodat het menu gewoon een nieuwe pagina laadt.
+const KAARTEN = {
+  kade:      { naam: 'De Kade', tekst: 'klein en snel', MX: 30, MZ: 20, bomen: 70, basis: [[-22, 12], [22, -12]], velden: [[-13, 14], [13, -14], [0, 1], [-9, -7], [9, 7]] },
+  stavoren:  { naam: 'Stavoren', tekst: 'middelgroot', MX: 45, MZ: 30, bomen: 160, basis: [[-36, 22], [36, -22]], velden: [[-28, 25], [28, -25], [0, 0], [-14, -8], [14, 8], [-30, 0], [30, 0]] },
+  friesland: { naam: 'Friesland', tekst: 'groot', MX: 60, MZ: 40, bomen: 320, basis: [[-48, 30], [48, -30]], velden: [[-38, 34], [-53, 20], [38, -34], [53, -20], [0, 0], [-22, 6], [22, -6], [-18, -22], [18, 22], [-36, -10], [36, 10], [0, -31], [0, 31]] },
+  dijk:      { naam: 'De Dijk', tekst: 'groot, de legers staan recht tegenover elkaar', MX: 60, MZ: 40, bomen: 260, basis: [[-50, 0], [50, 0]], velden: [[-42, 12], [-42, -12], [42, -12], [42, 12], [0, 0], [-20, 20], [20, -20], [-20, -22], [20, 22], [0, -30], [0, 30]] },
+};
+const MISSIES = [
+  { naam: 'De Kade', kaart: 'kade', geld: 800, moeilijk: 'makkelijk', silo: false, tekst: 'Zandroevers hebben de kade van Stavoren ingenomen. Bouw een Kazerne, train soldaten en verdrijf ze. Houd je Turfstekers in leven, want turf is geld.' },
+  { naam: 'Het Dorp', kaart: 'stavoren', geld: 700, moeilijk: 'makkelijk', silo: false, tekst: 'De roevers trekken landinwaarts naar het dorp. Bouw een Fabriek en gebruik pantserwagens om hun verdediging te breken.' },
+  { naam: 'De Dijk', kaart: 'dijk', geld: 600, moeilijk: 'normaal', silo: false, tekst: 'Aan beide kanten van de dijk staan legers klaar. Pak eerst de turfvelden in het midden, en zet Torens neer om je basis te dekken.' },
+  { naam: 'Het Grote Land', kaart: 'friesland', geld: 600, moeilijk: 'normaal', silo: true, tekst: 'Een groot veld en een nieuw wapen: de Raketsilo. Na 150 seconden slaat jouw raket toe waar je maar wilt. Pas op, de vijand heeft er ook een.' },
+  { naam: 'De Laatste Slag', kaart: 'friesland', geld: 500, moeilijk: 'zwaar', silo: true, tekst: 'De leider van de roevers heeft al zijn manschappen verzameld. Dit is de zwaarste strijd. Gebruik alles wat je hebt: zware tanks, sluipschutters en je raketsilo.' },
+];
+const MOE = { makkelijk: { tempo: 0.6, bonus: 0 }, normaal: { tempo: 1, bonus: 0 }, zwaar: { tempo: 1.5, bonus: 600 } };
+const MODUS = Q.has('missie') ? 'verhaal' : 'skirmish';
+const MISSIE = Math.max(0, Math.min(MISSIES.length - 1, parseInt(Q.get('missie'), 10) || 0));
+const M = MODUS === 'verhaal' ? MISSIES[MISSIE] : null;
+const KAART = M ? M.kaart : (KAARTEN[Q.get('kaart')] ? Q.get('kaart') : 'friesland');
+const K = KAARTEN[KAART];
+const MOEILIJK = M ? M.moeilijk : (MOE[Q.get('moeilijk')] ? Q.get('moeilijk') : 'normaal');
+const TEMPO = MOE[MOEILIJK].tempo;
+const STARTGELD = M ? M.geld : Math.max(200, Math.min(10000, parseInt(Q.get('geld'), 10) || 600));
+const SILO_AAN = M ? M.silo : Q.get('silo') !== '0';
+const MENU = !(Q.has('kaart') || Q.has('missie') || Q.has('start'));
+const MX = K.MX, MZ = K.MZ;
 // Spelerskleuren zoals in Red Alert: alleen een deel van elke eenheid wordt in de kleur van de speler geverfd (TCM licht, TDM donker).
 // De vijand krijgt altijd een kleur die er ver van af zit (blauw tegen oranje), want kleurenblind kijken moet kunnen.
 const KLEUREN = [
@@ -98,6 +132,7 @@ const BOUW = {
 const MV = { soldaat: 'Soldaten', raket: 'Raketwerpers', sluip: 'Sluipschutters', tank: 'Pantserwagens', zwaar: 'Zware tanks', jeep: 'Jeeps', oogster: 'Turfstekers' };
 const LIJST = { bouw: ['centrale', 'kazerne', 'fabriek', 'toren', 'silo'], sold: ['soldaat', 'raket', 'sluip'], voer: ['oogster', 'jeep', 'tank', 'zwaar'] };
 const SILO_TIJD = 150; // seconden spelttijd om de raket op te laden
+if (!SILO_AAN) LIJST.bouw = LIJST.bouw.filter((k) => k !== 'silo');
 const EENH = {
   soldaat: { naam: 'Soldaat',      kost: 40,  tijd: 4, hp: 60,  dmg: 7,  reload: 0.7, range: 4.5, snel: 3.2, bouw: 'kazerne' },
   raket:   { naam: 'Raketwerper',  kost: 90,  tijd: 6, hp: 45,  dmg: 22, reload: 1.7, range: 8.5, snel: 2.6, bouw: 'kazerne' },
@@ -107,12 +142,12 @@ const EENH = {
   jeep:    { naam: 'Jeep',          kost: 80,  tijd: 4, hp: 90,  dmg: 6,  reload: 0.35, range: 5,  snel: 6.2, bouw: 'fabriek' },
   zwaar:   { naam: 'Zware tank',    kost: 320, tijd: 13, hp: 520, dmg: 46, reload: 1.5, range: 7.5, snel: 2.4, bouw: 'fabriek', rr: 1.0 },
 };
-const BASIS = [{ x: -48, z: 30 }, { x: 48, z: -30 }];
+const BASIS = K.basis.map(([x, z]) => ({ x, z }));
 const OFFS = [[-7, 0], [7, 0], [0, -7], [0, 7], [-7, -7], [7, 7], [-7, 7], [7, -7], [-13, 0], [13, 0], [0, 13], [0, -13], [-13, -7], [13, 7]];
 const CAP = 40;
 
 // ---------- toestand ----------
-const teams = [0, 1].map((i) => ({ geld: 600, bouw: null, slots: OFFS.map((o) => ({ x: BASIS[i].x + o[0], z: BASIS[i].z + o[1], bezet: null })).filter((s) => Math.abs(s.x) < MX - 1.5 && Math.abs(s.z) < MZ - 1.5) }));
+const teams = [0, 1].map((i) => ({ geld: STARTGELD + (i ? MOE[MOEILIJK].bonus : 0), bouw: null, slots: OFFS.map((o) => ({ x: BASIS[i].x + o[0], z: BASIS[i].z + o[1], bezet: null })).filter((s) => Math.abs(s.x) < MX - 1.5 && Math.abs(s.z) < MZ - 1.5) }));
 const ents = [];
 let nid = 1, spelAan = true, pauze = false, kader = false, tijd = 0;
 let richt = false, tabNu = 'bouw', laatsteTik = { id: 0, t: 0 };
@@ -156,10 +191,10 @@ scene.add(doos(MX * 2, 1.04, MZ * 2, 0x6aa84f, 0, -0.5, 0));
 function boom(x, z) { const g = new THREE.Group(); g.add(cyl(0.12, 0.16, 0.8, 0x6b4423, 0, 0.4, 0, 6)); const k = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.8, 6), mat(0x2f7d32)); k.position.y = 1.6; g.add(k); g.position.set(x, 0, z); scene.add(g); }
 function rots(x, z, s) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s), mat(0x7b8088)); m.position.set(x, s * 0.5, z); m.scale.y = 0.7; scene.add(m); }
 let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-for (let i = 0; i < 320; i++) { const x = (rnd() * 2 - 1) * (MX - 2), z = (rnd() * 2 - 1) * (MZ - 2); if (BASIS.some((b) => Math.hypot(x - b.x, z - b.z) < 12)) continue; if (rnd() < 0.8) boom(x, z); else rots(x, z, 0.5 + rnd() * 0.8); }
+for (let i = 0; i < K.bomen; i++) { const x = (rnd() * 2 - 1) * (MX - 2), z = (rnd() * 2 - 1) * (MZ - 2); if (BASIS.some((b) => Math.hypot(x - b.x, z - b.z) < 12)) continue; if (rnd() < 0.8) boom(x, z); else rots(x, z, 0.5 + rnd() * 0.8); }
 
 // turfvelden
-const velden = [[-38, 34], [-53, 20], [38, -34], [53, -20], [0, 0], [-22, 6], [22, -6], [-18, -22], [18, 22], [-36, -10], [36, 10], [0, -31], [0, 31]].map((p) => {
+const velden = K.velden.map((p) => {
   const m = cyl(3, 3.2, 0.12, 0x5a3b22, p[0], 0.06, p[1], 14); scene.add(m);
   const v = { x: p[0], z: p[1], rest: 2600, max: 2600, m }; for (let i = 0; i < 7; i++) m.add(doos(0.5, 0.2, 0.9, 0x3b2616, (rnd() - .5) * 3.8, 0.15, (rnd() - .5) * 3.8)); return v;
 });
@@ -322,6 +357,7 @@ function scheiding() {
 // bouwen en produceren
 function vrijeSlot(t) { return teams[t].slots.find((s) => !s.bezet); }
 function kanBouwen(t, k) {
+  if (k === 'silo' && !SILO_AAN) return false;
   const B = BOUW[k], T = teams[t]; if (T.bouw || !B.kost || T.geld < B.kost) return false;
   if (B.eerst && !leeg(t, B.eerst).length) return false;
   if (leeg(t, k).length + (T.bouw && T.bouw.kind === k ? 1 : 0) >= B.max) return false; return !!vrijeSlot(t);
@@ -345,7 +381,7 @@ function koop(t, k) {
 }
 
 // vijand
-const AIS = [{ t: 0, tik: 0, golf: 12, volgende: 200, gestuurd: 0 }, { t: 0, tik: 0, golf: 6, volgende: 210, gestuurd: 0 }];
+const AIS = [{ t: 0, tik: 0, golf: 12, volgende: 200, gestuurd: 0 }, { t: 0, tik: 0, golf: 6, volgende: 210 / TEMPO, gestuurd: 0 }];
 const AI = AIS[1];
 const auto = [false, true]; // team 1 is altijd de computer; team 0 alleen als de knop Auto aan staat
 function aiLeger(t) { return ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst).length + ents.filter((e) => e.team === t && e.b && !e.dood).reduce((a, e) => a + e.q.filter((k) => k !== 'oogster').length, 0); }
@@ -360,12 +396,12 @@ function aiTeam(t, dt) {
     for (const [k, w] of wensen) { if (leeg(t, k).length < w) { if (kanBouwen(t, k)) startBouw(t, k); break; } }
   }
   const og = leeg(t, 'oogster').length + ents.filter((e) => e.team === t && e.q.includes('oogster')).length; if (og < 2) koop(t, 'oogster');
-  else { const kies = ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar'][Math.floor(Math.random() * 8)]; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t / (t ? 45 : 30)); const spaar = A.t > 240 && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && T.geld > EENH[kies].kost + 30 && (!spaar || T.geld > 1000)) koop(t, kies); }
+  else { const kies = ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar'][Math.floor(Math.random() * 8)]; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t * (t ? TEMPO : 1) / (t ? 45 : 30)); const spaar = A.t > 240 && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && T.geld > EENH[kies].kost + 30 && (!spaar || T.geld > 1000)) koop(t, kies); }
   const leger = ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst);
   const vijand = ents.filter((e) => e.team === v && !e.b && !e.dood && !e.D.oogst).length;
   if (A.t > A.volgende && leger.length >= A.golf && (t || leger.length >= Math.min(CAP - 3, vijand * 1.5 + 3))) {
     const doel = ents.find((e) => e.team === v && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === v && !e.dood);
-    if (doel) { leger.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90; melding(t ? 'De vijand valt aan!' : 'Auto: je leger valt aan', 2.5); }
+    if (doel) { leger.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90 / (t ? TEMPO : 1); melding(t ? 'De vijand valt aan!' : 'Auto: je leger valt aan', 2.5); }
   }
 }
 function aiStap(dt) { if (auto[0]) aiTeam(0, dt); aiTeam(1, dt); }
@@ -404,7 +440,7 @@ function knop(rij, id, fn, cls) { const b = document.createElement('button'); b.
 LIJST.bouw.forEach((k) => knop('rBouw', 'b' + k, () => { if (!startBouw(0, k)) melding('Nog niet mogelijk', 1.2); hud(); }, 'tb'));
 LIJST.sold.forEach((k) => knop('rSold', 'e' + k, () => { if (!koop(0, k)) melding('Nog niet mogelijk', 1.2); hud(); }, 'te'));
 LIJST.voer.forEach((k) => knop('rVoer', 'e' + k, () => { if (!koop(0, k)) melding('Nog niet mogelijk', 1.2); hud(); }, 'te'));
-$('rVoer').style.gridTemplateColumns = 'repeat(4,1fr)';
+$('rVoer').style.gridTemplateColumns = 'repeat(4,1fr)'; $('rBouw').style.gridTemplateColumns = 'repeat(' + LIJST.bouw.length + ',1fr)';
 [['bouw', 'Bouwen (Q)'], ['sold', 'Soldaten (W)'], ['voer', 'Voertuigen (E)']].forEach(([n, t]) => { const b = knop('rTabs', 'tab' + n, () => toonTab(n), 'tab'); b.className = 'tab'; b.textContent = t; });
 knop('rSilo', 'silo', () => { richt = !richt; if (richt) melding('Tik op de plek waar de raket moet inslaan', 2.5); hud(); }, 'te');
 function toonTab(n) { tabNu = n; hud(); }
@@ -463,7 +499,7 @@ function hint() {
   if (tijd < 30) t = 'Tik op je eigen eenheden om ze te kiezen, dubbel tikken kiest alle van dat soort. Tik op de grond om ze te sturen, op een vijand (driehoekje) om aan te vallen. Houd een groepsknop ingedrukt om je keuze te bewaren.';
   else if (!leeg(0, 'kazerne').length) t = 'Bouw een Kazerne en maak soldaten.';
   else if (!leeg(0, 'fabriek').length) t = 'Bouw een Fabriek voor pantserwagens. Houd je Turfstekers in leven.';
-  else t = 'Vernietig alle vijandelijke gebouwen om te winnen. Het vijandelijke hoofdkwartier staat rechtsboven. Bouw een Raketsilo voor je superwapen.';
+  else t = (M && tijd < 120 ? M.naam + ': ' : '') + 'Vernietig alle vijandelijke gebouwen om te winnen. Zoek ze op de minikaart: de driehoekjes zijn de vijand.' + (SILO_AAN ? ' Bouw een Raketsilo voor je superwapen.' : '');
   $('hint').textContent = t;
 }
 
@@ -551,7 +587,9 @@ for (let t = 0; t < 2; t++) {
 let vorige = performance.now(), hudT = 0, eindeGetoond = false;
 function eindeCheck() {
   if (eindeGetoond) return; const mijn = ents.some((e) => e.team === 0 && e.b && !e.dood), zijn = ents.some((e) => e.team === 1 && e.b && !e.dood);
-  if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; $('eindtekst').textContent = zijn ? 'Verloren. Je basis is vernietigd.' : 'Gewonnen! De vijandelijke basis is weg.'; $('einde').style.display = 'flex'; }
+  if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; const gewonnen = !zijn; $('eindtekst').textContent = gewonnen ? 'Gewonnen! De vijandelijke basis is weg.' : 'Verloren. Je basis is vernietigd.';
+    if (gewonnen && M) { try { localStorage.setItem('oorlog-missie', String(Math.max(vrij, MISSIE + 1))); } catch (e) { /* geen opslag */ } if (MISSIE + 1 < MISSIES.length) $('eVolg').style.display = ''; else $('eindtekst').textContent += ' Het verhaal is uitgespeeld!'; }
+    $('einde').style.display = 'flex'; }
 }
 function frame(nu) {
   const dt = Math.min(0.1, (nu - vorige) / 1000) * SNEL; vorige = nu;
@@ -564,8 +602,50 @@ function frame(nu) {
   }
   zetCamera(); R.render(scene, cam); teken(); requestAnimationFrame(frame);
 }
+// ---------- startmenu: verhaal (standaard) of skirmish ----------
+let vrij = 0; try { vrij = Math.max(0, parseInt(localStorage.getItem('oorlog-missie'), 10) || 0); } catch (e) { /* geen opslag */ }
+const snelStr = SNEL > 1 ? '&snel=' + SNEL : '';
+$('eVolg').onclick = () => { location.search = '?missie=' + (MISSIE + 1) + snelStr; };
+$('eMenu').onclick = () => { location.href = location.pathname + (SNEL > 1 ? '?snel=' + SNEL : ''); };
+function el(tag, cls, html, fn) { const x = document.createElement(tag); if (cls) x.className = cls; if (html != null) x.innerHTML = html; if (fn) x.onclick = fn; return x; }
+function bouwMenu() {
+  const m = $('menu'); m.innerHTML = ''; const bin = el('div', 'bin'); m.appendChild(bin);
+  bin.appendChild(el('h1', '', 'Havenoorlog'));
+  bin.appendChild(el('p', '', 'Het verhaal begint bij missie 1. Wil je zelf alles kiezen, zoals in een skirmish van vroeger, scroll dan naar beneden.'));
+  const v = Math.min(vrij, MISSIES.length - 1);
+  bin.appendChild(el('button', 'groot', '▶ Verhaal<small>Missie ' + (v + 1) + ': ' + MISSIES[v].naam + '</small>', () => { location.search = '?missie=' + v + snelStr; }));
+  const lijst = el('div', 'rijtje');
+  MISSIES.forEach((ms, i) => { const b = el('button', 'klein', (i + 1) + '<small>' + ms.naam + '</small>', () => { location.search = '?missie=' + i + snelStr; }); if (i > vrij) { b.disabled = true; b.innerHTML = '🔒<small>' + ms.naam + '</small>'; } lijst.appendChild(b); });
+  bin.appendChild(lijst);
+  bin.appendChild(el('h2', '', 'Skirmish'));
+  bin.appendChild(el('p', '', 'Kies zelf de kaart, de tegenstander, het startgeld en of het superwapen mee doet.'));
+  const sk = { kaart: 'friesland', moeilijk: 'normaal', geld: 800, silo: 1, snel: Math.min(3, SNEL) };
+  const groep = (titel, sleutel, opties) => {
+    bin.appendChild(el('h3', '', titel)); const r = el('div', 'rijtje');
+    opties.forEach(([w, t, sub]) => { const b = el('button', 'klein' + (sk[sleutel] === w ? ' actief' : ''), t + (sub ? '<small>' + sub + '</small>' : ''), () => { sk[sleutel] = w; [...r.children].forEach((c) => c.classList.remove('actief')); b.classList.add('actief'); }); r.appendChild(b); });
+    bin.appendChild(r);
+  };
+  groep('Kaart', 'kaart', Object.keys(KAARTEN).map((k) => [k, KAARTEN[k].naam, KAARTEN[k].tekst]));
+  groep('Tegenstander', 'moeilijk', [['makkelijk', 'Makkelijk'], ['normaal', 'Normaal'], ['zwaar', 'Zwaar']]);
+  groep('Startgeld', 'geld', [[400, '400'], [800, '800'], [1500, '1500'], [3000, '3000']]);
+  groep('Superwapen', 'silo', [[1, 'Aan'], [0, 'Uit']]);
+  groep('Snelheid', 'snel', [[1, 'Normaal'], [2, 'Snel'], [3, 'Sneller']]);
+  bin.appendChild(el('h3', '', 'Jouw kleur')); const kl = el('div', 'rijtje');
+  KLEUREN.forEach((k, i) => { const b = el('button', 'klein' + (i === kleurKeuze ? ' actief' : ''), k.naam, () => { zetKleuren(i); [...kl.children].forEach((c) => c.classList.remove('actief')); b.classList.add('actief'); }); b.style.borderLeft = '10px solid ' + k.css; kl.appendChild(b); });
+  bin.appendChild(kl);
+  bin.appendChild(el('button', 'groot', '⚔ Start skirmish', () => { location.search = '?kaart=' + sk.kaart + '&moeilijk=' + sk.moeilijk + '&geld=' + sk.geld + '&silo=' + sk.silo + (sk.snel > 1 ? '&snel=' + sk.snel : ''); }));
+  m.style.display = 'block';
+}
+function briefing() {
+  const b = $('brief'); b.innerHTML = ''; const bin = el('div', 'bin'); b.appendChild(bin);
+  bin.appendChild(el('h1', '', 'Missie ' + (MISSIE + 1) + ': ' + M.naam)); bin.appendChild(el('p', '', M.tekst));
+  bin.appendChild(el('p', '', 'Kaart: ' + K.naam + ' (' + K.tekst + '). Tegenstander: ' + MOEILIJK + '. Startgeld: ' + STARTGELD + '.' + (SILO_AAN ? '' : ' Geen superwapen in deze missie.')));
+  bin.appendChild(el('button', 'groot', 'Start missie', () => { b.style.display = 'none'; spelAan = true; }));
+  b.style.display = 'block';
+}
+if (MENU) { spelAan = false; bouwMenu(); } else if (M) { spelAan = false; briefing(); }
 hud(); hint(); requestAnimationFrame(frame);
-window.__oorlog = { lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, kn };
+window.__oorlog = { MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, kn };
 </script>
 </body>
 </html>
