@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 00:09 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 00:18 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -56,8 +56,8 @@ Gemaakt 12-12-2026 00:09 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 23:56:44 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: moe-meet.
 
 ## Laatste start van het brein
-- 11-12 18:54, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 00:07:45 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- 12-12 00:15, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
+- laatste stap bij het zoeken van de telefoon: 00:16:48 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 11-12 16:56):   16:56:58 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   16:56:58 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 11-12 18:16):   gekozen: ibm-granite/granite-3.3-2b-instruct-GGUF (granite-3.3-2b-instruct-Q4_K_M.gguf, 1545 MB), context 2048, 4 draden, alleen op de tel |   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod
 - herstart verdeler (log van 11-12 22:01):   22:01:47   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   22:01:48 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
@@ -134,8 +134,9 @@ Gemaakt 12-12-2026 00:09 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 12-12 00:06
-- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 12-12 00:15
+- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: antwoord zonder ok (http 503)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 11-12 20:35:24 | verdeler is 363 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 11-12 21:46:19 | verdeler is 364 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -148,5 +149,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel
-- laatste regel in het logboek: 00:01:59 Stem via de kabel: <toestel>: het stemmodel staat erop (358 beeen telefoonen, nagekeken door JARVIS); hij laadt het nu. Zet de stem aan om hem te gebruiken.
+- een proef of modelwissel, de snelheidsmeting
+- laatste regel in het logboek: 00:16:46 Bijgewerkt vanaf de site (http 200).
