@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 11-12-2026 23:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 11-12-2026 23:22 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -17,10 +17,10 @@ Gemaakt 11-12-2026 23:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
-- vrijgegeven: code 121; klaar op deze computer: code 121
+- vrijgegeven: code 123; klaar op deze computer: code 123
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (11-12 22:28): de server heeft niets nieuwers (304)
-- gezien (laatste dag): code 121: 3 telefoons
+- laatste poging van de serverlink (11-12 23:14): nieuwe apk opgehaald: code 123 (was 121)
+- gezien (laatste dag): code 123: 1 telefoon, code 121: 2 telefoons
 
 ## Verdeler: geheugen
 - 1449 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 09-12 22:22)
@@ -57,7 +57,7 @@ Gemaakt 11-12-2026 23:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Laatste start van het brein
 - 11-12 18:54, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 23:08:23 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 23:20:29 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 11-12 16:56):   16:56:58 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   16:56:58 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 11-12 18:16):   gekozen: ibm-granite/granite-3.3-2b-instruct-GGUF (granite-3.3-2b-instruct-Q4_K_M.gguf, 1545 MB), context 2048, 4 draden, alleen op de tel |   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod
 - herstart verdeler (log van 11-12 22:01):   22:01:47   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   22:01:48 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
@@ -93,10 +93,10 @@ Gemaakt 11-12-2026 23:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 11-12 23:08
+- stand gemeten: 11-12 23:19
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
-  - BTC staat 22,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 22% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 36,7% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
@@ -134,7 +134,7 @@ Gemaakt 11-12-2026 23:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 11-12 23:08
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 11-12 23:19
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 11-12 20:35:24 | verdeler is 363 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -149,4 +149,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les, een proef of modelwissel
-- laatste regel in het logboek: 22:51:17 Modelproef: begint (nu Qwen3-4B-Q4_K_M.gguf); elke kandidaat wordt gemeten op snelheid en met beide lesrijen.
+- laatste regel in het logboek: 23:16:08 <toestel>: de webserver van JARVIS luisterde niet; pagina geopend, nu luistert hij weer.
