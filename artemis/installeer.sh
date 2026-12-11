@@ -14025,10 +14025,17 @@ warmte_lees() {   # [$1 kanaal-id]
 moe_meet() {   # [$1 kanaal-id] [$2 "kabel"] -- de meting; de uitslag in $MOE_MAP/uitslag.txt (na ELK model bijgewerkt) en terug over het kanaal
   local id="${1:-}" alleen="${2:-}" lock="$REK_MAP/moe-meet.lock"
   mkdir -p "$MOE_MAP" 2>/dev/null || true
-  slot_neem "$lock" || { zeg "De MoE-meting draait al."; return 0; }
+  # 678/334: nooit stil -- draait er al een, dan zegt het kanaal dat ook (met wat er tot nu toe gemeten is)
+  if ! slot_neem "$lock"; then
+    zeg "De MoE-meting draait al."
+    if [ -n "$id" ]; then { echo "De MoE-meting draait al (een eerdere meting is nog bezig). Wat er tot nu toe gemeten is:"; cat "$MOE_MAP/uitslag.txt" 2>/dev/null; } >"$MOE_MAP/bezig.txt"; kanaal_tekst_terug "$id" "$MOE_MAP/bezig.txt" deel >/dev/null 2>&1 || true; fi
+    return 0
+  fi
   local uitslag="$MOE_MAP/uitslag.txt" regel repo mnaam msha mgroot pad s sid naam big mask bigN sd brein_s brein_m rolmee ruw t0 vrij ops
   : > "$uitslag"
   echo "MoE-meting $(date '+%d-%m-%Y %H:%M')$([ "$alleen" = kabel ] && echo ' (alleen de telefoon aan de kabel)')" >>"$uitslag"
+  # 678/334: meteen een teken van leven over het kanaal: de meting is begonnen (een model kan ruim een uur duren)
+  [ -n "$id" ] && { cp "$uitslag" "$MOE_MAP/begonnen.txt"; echo "Begonnen; de eerste getallen komen na het eerste model (dat kan ruim een uur duren)." >>"$MOE_MAP/begonnen.txt"; kanaal_tekst_terug "$id" "$MOE_MAP/begonnen.txt" deel >/dev/null 2>&1 || true; }
   brein_s="$(brein_nu 2>/dev/null)"; brein_m="$(head -1 "$REK_MAP/brein-model" 2>/dev/null | tr -d '\r\n ')"
   for s in $(verbonden); do
     is_f8 "$s" && continue
