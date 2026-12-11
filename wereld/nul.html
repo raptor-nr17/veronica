@@ -11,6 +11,18 @@
   .pil { display: inline-flex; align-items: center; gap: 8px; background: rgba(16, 38, 58, .82); color: #fff; border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 22px; font-weight: 800; line-height: 1; min-height: 36px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
   .munt { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe98a, #f5b82e 70%); border: 2px solid #b9791a; box-sizing: border-box; }
   #hud { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; max-width: calc(100vw - 84px); }
+  #opdrachten { display: flex; flex-direction: column; gap: 6px; max-width: min(300px, calc(100vw - 84px)); pointer-events: auto; }
+  #opdrachten button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 2px solid #10263a; border-radius: 14px; background: rgba(255,255,255,.92); color: #10263a; font: 700 16px system-ui, sans-serif; text-align: left; }
+  #opdrachten button.nu { background: #ffd23f; font-size: 19px; min-height: 52px; box-shadow: 0 2px 0 #10263a; }
+  #opdrachten button.volg { opacity: .85; font-size: 15px; }
+  #opdrachten .ik { font-size: 24px; }
+  #opdrachten .nr { font-weight: 800; }
+  #watNu { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 330px; width: 56px; min-height: 56px; border-radius: 28px; border: 2px solid #10263a; background: #fff; color: #10263a; font-size: 24px; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .klaarBord { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); background: #ffd23f; color: #10263a; border: 3px solid #10263a; border-radius: 18px; padding: 8px 18px; font: 800 30px system-ui, sans-serif; z-index: 9; pointer-events: none; animation: klaarOp 1.6s ease-out forwards; }
+  @keyframes klaarOp { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); } }
+  .munt.vlieg { position: fixed; z-index: 9; pointer-events: none; transition: transform .65s cubic-bezier(.5,-0.2,.6,1), opacity .65s; }
+  #muntPil.kreeg { transform: scale(1.15); }
+  #watNu small { font: 700 11px system-ui, sans-serif; }
   #hud .breek { flex-basis: 100%; height: 0; }
   #rugPil.vol { background: #8f1d17; outline: 3px solid #fff; }
   #rugWeg { pointer-events: auto; border: 0; background: rgba(16,38,58,.82); color: #fff; border-radius: 999px; min-width: 64px; min-height: 64px; font-size: 28px; }
@@ -144,6 +156,8 @@
   <button id="rugWeg" type="button" aria-label="Gooi iets weg" hidden>🗑</button>
   <button id="autoPil" class="pil" type="button" aria-label="Auto staat aan. Tik om zelf te spelen" hidden>🤖 AUTO ✓</button>
   <button id="volgPil" class="pil" type="button" aria-label="Je kijkt mee met de boot. Tik om terug te gaan" hidden></button>
+  <span class="breek"></span>
+  <div id="opdrachten" aria-live="polite"></div>
 </div>
 <div id="knoppen">
   <button id="menuKnop" type="button" aria-label="Menu">☰</button>
@@ -152,6 +166,7 @@
   <button id="zoomIn" type="button" aria-label="Dichterbij">＋</button>
   <button id="zoomUit" type="button" aria-label="Verder weg">－</button>
 </div>
+<button id="watNu" type="button" aria-label="Wat moet ik doen?">❓<small>Wat nu?</small></button>
 <div id="stok"><i></i></div>
 <div id="randPijl" aria-hidden="true">➤</div>
 <div id="randNaam" aria-hidden="true"></div>
@@ -347,7 +362,7 @@
   $('rugWeg').onclick = function () { var it = K.gooiWeg(s); if (it) { tikje(); } };
 
   // ---------- het kaartje: 1 dit doet het, 2 dit heb je nodig (A + B = C), 3 hierna komt (schim + een verhaalzin) ----------
-  var SOORT_IK = { kraam: '🏪', rokerij: '🏭', molen: '🌬', bakkerij: '🥖', weverij: '🧵', winkel: '👕', werf: '⛵', schip: '🚢', beeld: '🗿', zone: '🌳', werker: '🧑', mand: '🎒', extra: '🥪', ring: '💍' };
+  var SOORT_IK = { kraam: '🏪', rokerij: '🏭', molen: '🌬', bakkerij: '🥖', weverij: '🧵', winkel: '👕', werf: '⛵', kaasmakerij: '🧀', boerderij: '🚜', schip: '🚢', beeld: '🗿', zone: '🌳', werker: '🧑', mand: '🎒', extra: '🥪', ring: '💍' };
   // KLEURENBLIND: wat ontbreekt heeft een gestreepte rand EN een kruisje, wat er is een vinkje -- nooit alleen rood of groen.
   function ding(ik, klein, staat, merk) {
     var d = document.createElement('span'); d.className = 'ding' + (staat === 'mist' ? ' mist' : ''); d.textContent = ik;
@@ -374,7 +389,7 @@
         if (k.nodig.munten && k.nodig.uit !== 'munten') { n.appendChild(teken('=')); var mm = document.createElement('i'); mm.className = 'munt'; n.appendChild(mm); } }
     }
     var gg = $('kaartGaat'); gg.textContent = ''; $('kaartGaatRij').hidden = !k.gaat.length;
-    k.gaat.forEach(function (q) { var kn = document.createElement('span'); kn.className = 'knoop' + (q.staat ? '' : ' mist'); kn.textContent = q.ik + ' ➜ ' + (SOORT_IK[K.STATIONS[q.id].model] || '🏠') + ' ' + q.naam + (q.staat ? ' ✓' : ' ✕'); gg.appendChild(kn); });
+    k.gaat.forEach(function (q) { var kn = document.createElement('span'); kn.className = 'knoop' + (q.staat ? '' : ' mist'); kn.textContent = q.ik + ' ' + (q.pijl || '➜') + ' ' + (SOORT_IK[K.STATIONS[q.id].model] || '🏠') + ' ' + q.naam + (q.staat ? ' ✓' : ' ✕'); gg.appendChild(kn); });
     $('kaartHiernaRij').hidden = !k.hierna;
     if (k.hierna) { $('kaartSchim').textContent = SOORT_IK[k.hierna.soort] || '🏠'; $('kaartHierna').textContent = k.hierna.naam + '. ' + k.hierna.zin; }
     var mist = k.mist.filter(function (q) { return q.waar; })[0], wb = $('kaartWijs'); wb.hidden = !mist;
@@ -615,8 +630,49 @@
 
   // ---------- de bovenbalk ----------
   var hudSleutel = '';
+  // ---- 678/324: WAT NU: een opdracht vooraan, de twee erna; tik = uitleg (waarom en wat daarna); de knop herhaalt het altijd ----
+  var opdrKey = '';
+  // ---- 678/324: UITLEG OP HET MOMENT: de eerste keer dat je iets doet krijg je een korte zin, en daarna nooit meer ----
+  var uitgelegd = {}; try { uitgelegd = JSON.parse(localStorage.getItem('nul_uitleg') || '{}') || {}; } catch (e0) { uitgelegd = {}; }
+  function eersteKeer(sl, ik, titel, zin) {
+    if (uitgelegd[sl] || !$('verhaal').hidden) return false; uitgelegd[sl] = 1; try { localStorage.setItem('nul_uitleg', JSON.stringify(uitgelegd)); } catch (e1) { /* geen opslag */ }
+    toonVerhaal(ik, titel, [zin]); return true;
+  }
+  var opdrT = 0;
+  function tekenOpdrachten() {
+    var nu = performance.now(); if (nu - opdrT < 300) return; opdrT = nu;
+    var l = K.opdrachten(s, s.auto.aan ? { bewaar: s.auto.grens } : null), sl = l.map(function (o) { return o.tekst + o.ik; }).join('|') + (wegDoel ? 'w' : '');
+    if (sl === opdrKey) return; opdrKey = sl; var el = $('opdrachten'); el.textContent = '';
+    l.forEach(function (o, n) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = o.nu ? 'nu' : 'volg';
+      var ik = document.createElement('span'); ik.className = 'ik'; ik.textContent = o.model && SOORT_IK[o.model] ? SOORT_IK[o.model] : o.ik; b.appendChild(ik);
+      var t = document.createElement('span'); t.textContent = o.tekst; b.appendChild(t);
+      b.onclick = function () { legUit(o); }; el.appendChild(b);
+    });
+  }
+  // 678/324: KLAAR = BELONING. Een vinkje met het bedrag in het midden, en munten die naar je teller vliegen.
+  var vliegN = 0;
+  function vliegMunten(n) {
+    var doel = $('muntPil').getBoundingClientRect(), bw = window.innerWidth, bh = window.innerHeight;
+    var bord = document.createElement('div'); bord.className = 'klaarBord'; bord.textContent = '✔ +' + n; document.body.appendChild(bord);
+    setTimeout(function () { bord.remove(); }, 1600);
+    var aantal = Math.min(8, 3 + Math.floor(n / 150));
+    for (var i = 0; i < aantal; i++) {
+      if (vliegN > 24) break; vliegN++;
+      var m = document.createElement('i'); m.className = 'munt vlieg';
+      var sx = bw / 2 + (i - aantal / 2) * 18, sy = bh / 2 + ((i * 37) % 40) - 20;
+      m.style.left = sx + 'px'; m.style.top = sy + 'px'; document.body.appendChild(m);
+      (function (m, i) {
+        setTimeout(function () { m.style.transform = 'translate(' + (doel.left + doel.width * 0.2 - sx) + 'px,' + (doel.top + doel.height / 2 - sy) + 'px) scale(.7)'; m.style.opacity = '0.4'; }, 60 + i * 70);
+        setTimeout(function () { m.remove(); vliegN--; $('muntPil').classList.add('kreeg'); setTimeout(function () { $('muntPil').classList.remove('kreeg'); }, 200); }, 760 + i * 70);
+      })(m, i);
+    }
+  }
+  function legUit(o) { if (!o) return; toonVerhaal(K.VERTELLER.ik, o.tekst, [o.waarom, o.daarna].filter(Boolean)); verhaalT = 12; if (o.x !== undefined && !o.nu) { wegDoel = { x: o.x, y: o.y, ik: o.ik, wat: 'wijs' }; } }
+  $('watNu').onclick = function () { var l = K.opdrachten(s, s.auto.aan ? { bewaar: s.auto.grens } : null); if (l[0]) { legUit(l[0]); spreek(l[0].tekst + '. ' + l[0].waarom + ' ' + l[0].daarna); } };
   function tekenHud() {
     var h = K.hoofdPad(s), r = h ? K.rest(s, h) : 0, sl = Math.floor(s.munten) + '|' + s.rug.length + '|' + s.draag + '|' + (h ? h.id + r : 'x');
+    tekenOpdrachten();
     if (sl === hudSleutel) return; hudSleutel = sl;
     var vol = s.rug.length >= s.draag;
     $('muntN').textContent = Math.floor(s.munten); $('rugN').textContent = s.rug.length + '/' + s.draag + (vol ? ' VOL' : ''); $('rugPil').classList.toggle('vol', vol); $('rugWeg').hidden = !vol;
@@ -706,7 +762,7 @@
       });
       var uit = new THREE.BufferGeometry(); uit.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); uit.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); uit.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return uit;
     }
-    var ITEM_KL = { vis: '#9fb9cc', hout: '#9a6a3a', rookvis: '#b9793a', graan: '#f0c63a', meel: '#f6f2e6', brood: '#c98a4b', wol: '#ffffff', stof: '#4f86d9', ring: '#ffd23f' };
+    var ITEM_KL = { vis: '#9fb9cc', hout: '#9a6a3a', rookvis: '#b9793a', graan: '#f0c63a', meel: '#f6f2e6', brood: '#c98a4b', wol: '#ffffff', stof: '#4f86d9', ring: '#ffd23f', melk: '#cfe6ff', kaas: '#f2a516', mest: '#4a2f1a' };
     function visDelen(kl) { return [[new THREE.CapsuleGeometry(0.055, 0.17, 3, 8), kl, [0.02, 0, 0], [0, 0, HALF]], [new THREE.ConeGeometry(0.075, 0.1, 4), kl, [-0.16, 0, 0], [0, 0, -HALF], [1, 1, 0.35]]]; }
     var ITEM_GEO = {
       vis: samen(visDelen(ITEM_KL.vis)),
@@ -717,6 +773,9 @@
       brood: samen([[new THREE.SphereGeometry(0.105, 10, 6, 0, Math.PI * 2, 0, HALF), ITEM_KL.brood, [0, -0.055, 0], null, [1.3, 1.05, 0.85]]].concat([-0.06, 0, 0.06].map(function (x) { return [new THREE.BoxGeometry(0.018, 0.02, 0.13), '#6b3d16', [x, 0.05 - Math.abs(x) * 0.25, 0]]; }))),
       wol: samen([[new THREE.SphereGeometry(0.066, 8, 6), ITEM_KL.wol, [-0.07, -0.005, 0]], [new THREE.SphereGeometry(0.066, 8, 6), ITEM_KL.wol, [0.07, -0.005, 0]], [new THREE.SphereGeometry(0.06, 8, 6), ITEM_KL.wol, [0, 0.02, 0.05]], [new THREE.SphereGeometry(0.05, 8, 6), ITEM_KL.wol, [0, 0.02, -0.05]]]),
       stof: samen([[new THREE.BoxGeometry(0.25, 0.055, 0.18), ITEM_KL.stof, [0, -0.03, 0]], [new THREE.BoxGeometry(0.21, 0.055, 0.18), ITEM_KL.stof, [-0.02, 0.028, 0]], [new THREE.BoxGeometry(0.035, 0.118, 0.185), '#ffffff', [0.02, 0, 0]]]),
+      melk: samen([[new THREE.CylinderGeometry(0.075, 0.095, 0.24, 10), ITEM_KL.melk], [new THREE.CylinderGeometry(0.05, 0.075, 0.05, 10), '#33506b', [0, 0.145, 0]], [new THREE.TorusGeometry(0.06, 0.015, 6, 10), '#33506b', [0.115, 0, 0]]]),
+      kaas: samen([[new THREE.CylinderGeometry(0.13, 0.13, 0.09, 14), ITEM_KL.kaas], [new THREE.BoxGeometry(0.09, 0.095, 0.07), '#fff3c4', [0.1, 0, 0.07]], [new THREE.SphereGeometry(0.02, 6, 4), '#7a4b00', [-0.04, 0.045, 0.03]]]),
+      mest: samen([[new THREE.SphereGeometry(0.13, 9, 6, 0, Math.PI * 2, 0, HALF), ITEM_KL.mest, [0, -0.06, 0], null, [1.2, 0.9, 1]], [new THREE.SphereGeometry(0.075, 8, 5, 0, Math.PI * 2, 0, HALF), '#6b4a2a', [0.02, 0.02, 0.02], null, [1, 0.9, 1]], [new THREE.BoxGeometry(0.02, 0.1, 0.02), '#d9c25a', [0.1, 0.06, 0], [0, 0, 0.5]]]),
       ring: samen([[new THREE.TorusGeometry(0.09, 0.03, 8, 16), ITEM_KL.ring, [0, 0, 0], [HALF, 0, 0]], [new THREE.SphereGeometry(0.04, 8, 6), '#ffffff', [0.1, 0.02, 0]]]),
     };
     var itemMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -834,7 +893,8 @@
         var vr = M.maak({ soort: 'pop', jas: ['#b8c0c8', '#a8b0b8', '#b8c0c8'], huid: '#c8d0d6', haar: '#9aa3ab', laars: '#8a939b', hoed: false }); vr.position.y = 0.5; m.add(vr); m.position.set(d.w / 2, 0, d.h / 2);
       } else {
         var stijl = { rokerij: { soort: 'pakhuis', muur: '#8a6a4a', dak: ['#4a4a52', '#35353c'], schoorsteen: true }, bakkerij: { soort: 'winkel', muur: '#f3d9a4', dak: ['#c8553d', '#a8412d'], schoorsteen: true },
-          weverij: { soort: 'huis', muur: '#c9d6e8', dak: ['#4a6fa5', '#3a5a8a'] }, winkel: { soort: 'winkel', muur: '#fff1d0', dak: ['#e0564f', '#bf3f39'] }, werf: { soort: 'werf', muur: '#9a7248', dak: ['#5a4a3a', '#463a2e'] } }[d.model];
+          weverij: { soort: 'huis', muur: '#c9d6e8', dak: ['#4a6fa5', '#3a5a8a'] }, winkel: { soort: 'winkel', muur: '#fff1d0', dak: ['#e0564f', '#bf3f39'] }, werf: { soort: 'werf', muur: '#9a7248', dak: ['#5a4a3a', '#463a2e'] },
+          kaasmakerij: { soort: 'pakhuis', muur: '#f2e3b0', dak: ['#c8553d', '#a8412d'], schoorsteen: true }, boerderij: { soort: 'huis', muur: '#b5543a', dak: ['#2f4a3a', '#243a2d'] } }[d.model];
         m = M.maak(Object.assign({ w: d.w, h: d.h, muurH: 1.15, licht: true, sleutel: sid }, stijl));
       }
       g.add(m); g.userData.model = m; return g;
@@ -1426,7 +1486,7 @@
     // ---- wat er in de kern gebeurde: alles springt in een boogje, niets verdwijnt zomaar ----
     var betaalRem = 0;
     function verwerkNieuws() {
-      var l = s.nieuws; s.nieuws = []; verhaalBundel = 1;
+      var l = s.nieuws; s.nieuws = []; verhaalBundel = 1; var tipLater = null;   // een tip wacht achter het verhaal van dezelfde tik
       l.forEach(function (n) {
         var z, st, p;
         if (n.soort === 'pak') {
@@ -1434,9 +1494,11 @@
           var bz = n.bron && bronZicht.filter(function (q) { return q.b.id === n.bron; })[0]; if (bz) bz.veer = 1;
           if (!vlieg(itemMesh(n.item), { x: n.x, y: 0.5, z: n.y }, rugPunt(), 0.3, function (snel) { onderwegRug = Math.max(0, onderwegRug - 1); }, 1.0)) { /* meteen aangekomen */ } else vliegers[vliegers.length - 1].volgRug = true;
         } else if (n.soort === 'geef') {
+          eersteKeer('geef', '🎒', 'Inleveren', 'Wat je draagt, geef je aan het gebouw. Het gebouw maakt er iets van.');
           z = stZicht[n.naar]; st = z && z.bakken[n.item]; tikje(); if (!st) return;
           var sl = n.naar + '|' + n.item; onderweg[sl] = (onderweg[sl] || 0) + 1; p = st.top();
           vlieg(itemMesh(n.item), rugPunt(), p, 0.3, function (snel) { onderweg[sl] = Math.max(0, onderweg[sl] - 1); st.veer = 1; if (!snel) wolk(p.x, p.y + 0.05, p.z, false, 0.45); }, 0.8);
+        } else if (n.soort === 'beloning') { vliegMunten(n.n); toon(988, 0.12, 'sine', 0.06);
         } else if (n.soort === 'munt') {
           tikje(); var k = Math.min(3, n.n);
           for (var i = 0; i < k; i++) { var mv = muntMesh(); if (vlieg(mv, { x: n.x + (i - 1) * 0.12, y: 0.25, z: n.y }, rugPunt(), 0.26 + i * 0.05, null, 1.1)) vliegers[vliegers.length - 1].volgRug = true; }
@@ -1445,6 +1507,7 @@
           if (betaalRem <= 0) { betaalRem = 2; var pd = z.pd; vlieg(muntMesh(), rugPunt(), { x: pd.x + pd.w / 2 + (hs(klok, 1, 2) - 0.5) * pd.w * 0.5, y: 0.08, z: pd.y + pd.h / 2 + (hs(klok, 3, 4) - 0.5) * pd.h * 0.5 }, 0.28, null, 1.2); }
         } else if (n.soort === 'gebouwd') {
           var pd2 = K.PAD[n.pad]; vol();
+          if (pd2.werker || pd2.oogst) eersteKeer('werker', '🧑', 'Je eerste hulp', 'Een helper doet het werk voor jou. Kijk maar, hij loopt zelf.'); else if (pd2.bouwt) eersteKeer('gebouw', '🏠', 'Een nieuw gebouw', 'Een gebouw maakt van iets een product. Tik erop voor uitleg.');
           for (var q = 0; q < (LICHT ? 4 : 12); q++) wolk(pd2.x + pd2.w / 2, 0.8, pd2.y + pd2.h / 2, true, 0.6);
           wolk(pd2.x + pd2.w / 2, 0.6, pd2.y + pd2.h / 2, false, 3.2);
           if (pd2.bouwt) { stZicht[pd2.bouwt] = maakStation(pd2.bouwt, true); tekenGrond(); CAM.draaiT = 0; }
@@ -1454,7 +1517,7 @@
           vlieg(muntMesh(), { x: v.x, y: 0.6, z: v.y - 0.45 }, tp, 0.3, function (snel) { z.hoop.veer = 1; }, 0.8); toon(880, 0.05, 'sine', 0.05);
         } else if (n.soort === 'gemaakt') { z = stZicht[n.bij]; if (z && z.uit) { z.uit.veer = 1; var tp2 = z.uit.top(); wolk(tp2.x, tp2.y, tp2.z, false, 0.5); } toon(660, 0.06, 'sine', 0.05); }
         else if (n.soort === 'boot') { var lb = K.LIGPLEK[n.n - 1]; vol(); wolk(lb.x, 0.6, lb.y, false, 3); }
-        else if (n.soort === 'bootuit') { toon(262, 0.3, 'sine', 0.05); if (!bootHint) { bootHint = true; try { localStorage.setItem('nul_boothint', '1'); } catch (e2) { /* geen opslag */ } toonVerhaal('⛵', K.BOOTNAAM[n.boot] + ' vaart uit', ['Tik op de boot.', 'Kies waar hij vist.']); } }
+        else if (n.soort === 'bootuit') { toon(262, 0.3, 'sine', 0.05); if (!bootHint) { bootHint = true; try { localStorage.setItem('nul_boothint', '1'); } catch (e2) { /* geen opslag */ } tipLater = ['⛵', K.BOOTNAAM[n.boot] + ' vaart uit', ['Tik op de boot.', 'Kies waar hij vist.']]; } }
         else if (n.soort === 'bootlos') { var bz2 = bootZicht[n.boot]; if (bz2) { var wie3 = bz2.mat[0] || bz2.kap; if (wie3) juich(wie3, wie3.px, wie3.py); } kratStapel.veer = 1; }
         else if (n.soort === 'vaart') { toon(196, 0.5, 'sawtooth', 0.06); }
         else if (n.soort === 'terug') { vol(); }
@@ -1474,6 +1537,7 @@
         }
         else if (n.soort === 'gekozen') { $('keus').hidden = true; $('verhaal').classList.remove('hoog'); toonVerhaal(K.VERTELLER.ik, 'Goed gekozen', ['Het Vrouwtje gooide het graan in zee.', 'Jij bakt er brood van.']); }
       });
+      if (tipLater) toonVerhaal(tipLater[0], tipLater[1], tipLater[2]);
       verhaalBundel = 0;
     }
     function toonEinde() { sluitKaart(); $('slot').textContent = K.SLOTZIN; var rij = $('eindRij'); rij.textContent = ''; K.eindStand(s).forEach(function (e) { var sp = document.createElement('span'); sp.textContent = e.ik; var b = document.createElement('b'); b.textContent = e.n; sp.appendChild(b); rij.appendChild(sp); }); $('einde').hidden = false; bewaar(); }
