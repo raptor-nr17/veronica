@@ -37,7 +37,7 @@
 <div id="paneel">
   <div class="rij" id="rBouw"></div>
   <div class="rij" id="rEenh"></div>
-  <div class="rij" id="rBest"></div>
+  <div class="rij" id="rBest" style="grid-template-columns:1.5fr 1fr 1fr 1fr 1fr"></div>
 </div>
 <div id="einde"><div id="eindtekst"></div><button onclick="location.reload()">Opnieuw spelen</button></div>
 <script type="module">
@@ -219,7 +219,7 @@ function gebouwStap(e, dt) {
     if (e.qt >= U.tijd) {
       e.qt = 0; e.q.shift(); const r = e.r + 1.4, dx = MX * 0 - e.x, dz = 0 - e.z, l = Math.hypot(dx, dz) || 1;
       const u = maak(e.team, k, e.x + dx / l * r + (Math.random() - .5), e.z + dz / l * r + (Math.random() - .5));
-      if (e.team === 1 && !U.oogst) u.order = { t: 'am', x: BASIS[1].x - 4 + (Math.random() - .5) * 6, z: BASIS[1].z + 4 + (Math.random() - .5) * 6 };
+      if (auto[e.team] && !U.oogst) u.order = rally(e.team);
     }
   }
 }
@@ -259,23 +259,28 @@ function koop(t, k) {
 }
 
 // vijand
-const AI = { t: 0, tik: 0, golf: 6, volgende: 210, gestuurd: 0 };
-function aiLeger() { return ents.filter((e) => e.team === 1 && !e.b && !e.dood && !e.D.oogst).length + ents.filter((e) => e.team === 1 && e.b && !e.dood).reduce((a, e) => a + e.q.filter((k) => k !== 'oogster').length, 0); }
-function aiStap(dt) {
-  AI.t += dt; AI.tik += dt; if (AI.tik < 1) return; AI.tik = 0;
-  const T = teams[1];
+const AIS = [{ t: 0, tik: 0, golf: 12, volgende: 200, gestuurd: 0 }, { t: 0, tik: 0, golf: 6, volgende: 210, gestuurd: 0 }];
+const AI = AIS[1];
+const auto = [false, true]; // team 1 is altijd de computer; team 0 alleen als de knop Auto aan staat
+function aiLeger(t) { return ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst).length + ents.filter((e) => e.team === t && e.b && !e.dood).reduce((a, e) => a + e.q.filter((k) => k !== 'oogster').length, 0); }
+function rally(t) { const d = t ? -1 : 1; return { t: 'am', x: BASIS[t].x + d * 4 + (Math.random() - .5) * 6, z: BASIS[t].z - d * 4 + (Math.random() - .5) * 6 }; }
+function aiTeam(t, dt) {
+  const A = AIS[t], T = teams[t], v = 1 - t;
+  A.t += dt; A.tik += dt; if (A.tik < 1) return; A.tik = 0;
   if (!T.bouw) {
-    const wensen = [['centrale', 1], ['kazerne', 1], ['fabriek', 1], ['toren', 1], ['centrale', 2], ['kazerne', 2], ['toren', Math.min(6, 2 + Math.floor(AI.t / 120))]];
-    for (const [k, w] of wensen) { if (leeg(1, k).length < w) { if (kanBouwen(1, k)) startBouw(1, k); break; } }
+    const wensen = [['centrale', 1], ['kazerne', 1], ['fabriek', 1], ['toren', 1], ['centrale', 2], ['kazerne', 2], ['toren', Math.min(6, 2 + Math.floor(A.t / 120))]];
+    for (const [k, w] of wensen) { if (leeg(t, k).length < w) { if (kanBouwen(t, k)) startBouw(t, k); break; } }
   }
-  const og = leeg(1, 'oogster').length + ents.filter((e) => e.team === 1 && e.q.includes('oogster')).length; if (og < 2) koop(1, 'oogster');
-  else { const kies = ['soldaat', 'soldaat', 'raket', 'tank', 'tank'][Math.floor(Math.random() * 5)]; const grens = Math.min(CAP - 4, 4 + AI.t / 45); if (aiLeger() < grens && T.geld > EENH[kies].kost + 30) koop(1, kies); }
-  const leger = ents.filter((e) => e.team === 1 && !e.b && !e.dood && !e.D.oogst);
-  if (AI.t > AI.volgende && leger.length >= AI.golf) {
-    const doel = ents.find((e) => e.team === 0 && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === 0 && !e.dood);
-    if (doel) { leger.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); AI.gestuurd++; AI.golf += 2; AI.volgende = AI.t + 90; melding('De vijand valt aan!', 2.5); }
+  const og = leeg(t, 'oogster').length + ents.filter((e) => e.team === t && e.q.includes('oogster')).length; if (og < 2) koop(t, 'oogster');
+  else { const kies = ['soldaat', 'soldaat', 'raket', 'tank', 'tank'][Math.floor(Math.random() * 5)]; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t / (t ? 45 : 30)); if (aiLeger(t) < grens && T.geld > EENH[kies].kost + 30) koop(t, kies); }
+  const leger = ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst);
+  const vijand = ents.filter((e) => e.team === v && !e.b && !e.dood && !e.D.oogst).length;
+  if (A.t > A.volgende && leger.length >= A.golf && (t || leger.length >= Math.min(CAP - 3, vijand * 1.5 + 3))) {
+    const doel = ents.find((e) => e.team === v && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === v && !e.dood);
+    if (doel) { leger.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90; melding(t ? 'De vijand valt aan!' : 'Auto: je leger valt aan', 2.5); }
   }
 }
+function aiStap(dt) { if (auto[0]) aiTeam(0, dt); aiTeam(1, dt); }
 
 // ---------- scherm ----------
 function melding(t, s) { const b = $('bericht'); b.textContent = t; b.style.opacity = 1; clearTimeout(melding.h); melding.h = setTimeout(() => { b.style.opacity = 0; }, (s || 2) * 1000); }
@@ -291,6 +296,7 @@ function knop(rij, id, fn) { const b = document.createElement('button'); b.oncli
 knop('rBest', 'alles', () => { sel.clear(); ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && !e.D.oogst) sel.add(e.id); }); hud(); });
 knop('rBest', 'kader', () => { kader = !kader; hud(); });
 knop('rBest', 'stop', () => { ents.forEach((e) => { if (sel.has(e.id)) { e.order = null; e.tgt = null; } }); });
+knop('rBest', 'auto', () => { auto[0] = !auto[0]; if (auto[0]) { AIS[0].t = 0; AIS[0].tik = 0; AIS[0].golf = 12; AIS[0].volgende = 200; melding('Auto spelen aan: jouw basis bouwt, maakt een leger en valt aan', 3); } else melding('Auto spelen uit', 1.5); hud(); });
 knop('rBest', 'pauze', () => { pauze = !pauze; hud(); });
 function hud() {
   const T = teams[0];
@@ -306,7 +312,7 @@ function hud() {
   }
   kn.alles.innerHTML = 'Alle soldaten<small>' + ents.filter((e) => e.team === 0 && !e.b && !e.dood && !e.D.oogst).length + '/' + CAP + '</small>';
   kn.kader.innerHTML = 'Kader<small>' + (kader ? 'aan: sleep' : 'uit') + '</small>'; kn.kader.className = kader ? 'aan' : '';
-  kn.stop.innerHTML = 'Stop'; kn.pauze.innerHTML = pauze ? 'Verder' : 'Pauze'; kn.pauze.className = pauze ? 'rood' : '';
+  kn.stop.innerHTML = 'Stop'; kn.auto.innerHTML = 'Auto<small>' + (auto[0] ? 'aan' : 'uit') + '</small>'; kn.auto.className = auto[0] ? 'aan' : ''; kn.pauze.innerHTML = pauze ? 'Verder' : 'Pauze'; kn.pauze.className = pauze ? 'rood' : '';
 }
 function hint() {
   let t;
@@ -398,7 +404,7 @@ function frame(nu) {
   zetCamera(); R.render(scene, cam); teken(); requestAnimationFrame(frame);
 }
 hud(); hint(); requestAnimationFrame(frame);
-window.__oorlog = { teams, ents, startBouw, koop, sel, AI, velden, get tijd() { return tijd; }, kn };
+window.__oorlog = { teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, kn };
 </script>
 </body>
 </html>
