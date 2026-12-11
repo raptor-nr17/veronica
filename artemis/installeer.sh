@@ -2162,7 +2162,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-koppel>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-koppel>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -13694,7 +13694,15 @@ BREIN_MODELPROEF_KANDIDATEN='unsloth/Qwen3-4B-GGUF Qwen3-4B-Q4_0.gguf 92f4a83cdf
 unsloth/Qwen3-4B-GGUF Qwen3-4B-IQ4_NL.gguf 51fa8380d1c9a7dd47876dbed6c963fffeceec54a0065feeb6a8f3c113e1a562 Qwen3-4B-IQ4_NL.gguf -
 unsloth/Qwen3.5-4B-GGUF Qwen3.5-4B-Q4_0.gguf 298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb Qwen3.5-4B-Q4_0.gguf -
 unsloth/Qwen3.5-4B-MTP-GGUF Qwen3.5-4B-Q4_0.gguf 14e6ef39302330c63c2c1a1ab548c7f6f1b7e36b3150ca8b42cab7193b0c3669 Qwen3.5-4B-MTP-Q4_0.gguf --spec-type draft-mtp
-huidig - - - -md Qwen3-0.6B-Q4_0.gguf'
+huidig - - - -md Qwen3-0.6B-Q4_0.gguf
+LiquidAI/LFM2.5-8B-A1B-GGUF LFM2.5-8B-A1B-Q4_K_M.gguf 4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0 LFM2.5-8B-A1B-Q4_K_M.gguf -
+ibm-granite/granite-4.0-h-tiny-GGUF granite-4.0-h-tiny-Q4_K_M.gguf 5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd granite-4.0-h-tiny-Q4_K_M.gguf -
+allenai/OLMoE-1B-7B-0125-Instruct-GGUF OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf 4ddc0e53159ed512b8dd67914a66e27bc618f694672ba43a9a0454eabd9c684f OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf -'
+# 678/328 (11 dec, eigenaar: "mix-van-experts, sterker en sneller, maar het praten mag niet trager"): de drie MoE hierboven (namen en sha256 uit
+# de modelmeting van 11 dec) worden alleen het brein als ze MINSTENS zo snel schrijven als het huidige brein EN beter scoren. Scoren ze beter
+# maar schrijven ze trager, dan worden ze een ACHTERGRONDMODEL (moe-achtergrond: keuren, nachtwerk, samenvatten), nooit het gespreksbrein.
+BREIN_MOE_NAMEN='LFM2.5-8B-A1B-Q4_K_M.gguf granite-4.0-h-tiny-Q4_K_M.gguf OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf'
+is_moe_model() { case " $BREIN_MOE_NAMEN " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 BREIN_VOORUITRADER='unsloth/Qwen3-0.6B-GGUF Qwen3-0.6B-Q4_0.gguf 33bcc57074ec7b6eada5a90651ee546ec0c2b271002c22baf9f1b2dd1e8f75cb'
 MODELPROEF_LOG_F="$REK_MAP/modelproef.log"
 # 678 (22 nov, eigenaar: "elke wissel eerst meten met llama-bench en de vaste toets"): de modelproef meet slimheid nu met DE VASTE TOETS (lesrij 11,
@@ -13773,7 +13781,7 @@ brein_modelproef() {
   curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' || return 0
   local s sig oud_m oud_mx regel repo naam sha lokaal mx pad dpad r tps score best_m best_mx best_tps best_score basis_tps grens drep dnaam dsha k mem
   s="$(brein_nu)"; [ -n "$s" ] && ! is_f8 "$s" || return 0
-  sig="$(printf '%s|v5' "$BREIN_MODELPROEF_KANDIDATEN" | sha256sum | cut -c1-16)"   # 678/97 (25 nov): v5 = MTP zonder mlock, met een schone telling van mislukte metingen; 678 (17 nov): v2 = na de meetslot-fix; v3 (23 nov) = na de toets-botsing (08:59: toets 0/40 zonder te meten); v4 (24 nov) = na de opruimer-fix (drie kandidaten kregen "te weinig ruimte" terwijl de oude opruimer de modellen wiste; nu 60 GB vrij)
+  sig="$(printf '%s|v6' "$BREIN_MODELPROEF_KANDIDATEN" | sha256sum | cut -c1-16)"   # 678/97 (25 nov): v5 = MTP zonder mlock, met een schone telling van mislukte metingen; 678 (17 nov): v2 = na de meetslot-fix; v3 (23 nov) = na de toets-botsing (08:59: toets 0/40 zonder te meten); v4 (24 nov) = na de opruimer-fix (drie kandidaten kregen "te weinig ruimte" terwijl de oude opruimer de modellen wiste; nu 60 GB vrij)
   [ "$(head -1 "$REK_MAP/modelproef.sig" 2>/dev/null)" = "$sig" ] && return 0
   brein_slot_neem || return 0
   oud_m="$(head -1 "$REK_MAP/brein-model" 2>/dev/null | tr -d '\r\n ')"; oud_mx="$(head -1 "$REK_MAP/brein-model-extra" 2>/dev/null)"
@@ -13791,7 +13799,7 @@ brein_modelproef() {
     rm -rf "$REK_MAP/brein.lock"; return 0
   fi
   printf '%s | %s%s (nu) | schrijven %s tok/s | toets %s/40%s\n' "$(date '+%d-%m %H:%M')" "$oud_m" "${oud_mx:+ $oud_mx}" "$tps" "$score" "$eerder" >>"$MODELPROEF_LOG_F"
-  best_m="$oud_m"; best_mx="$oud_mx"; best_tps="$tps"; best_score="$score"; basis_tps="$tps"
+  best_m="$oud_m"; best_mx="$oud_mx"; best_tps="$tps"; best_score="$score"; basis_tps="$tps"; local basis_score_mp="$score"
   grens="$(awk "BEGIN{g = $basis_tps * 0.8; print (g < 3 ? g : 3)}")"
   # 678 (18 nov): via fd 3 -- adb shell (in brein_tel_zet, brein_herstart_met en de meting) las de rest van de kandidatenlijst van stdin op, en
   # zo werd op 17 nov alleen de eerste kandidaat gemeten (Qwen3.5-4B, MTP en de vooruitrader kwamen nooit aan de beurt)
@@ -13858,7 +13866,14 @@ brein_modelproef() {
       brein_herstart_met "$s" "$oud_m" >/dev/null 2>&1; rm -rf "$REK_MAP/brein.lock"; return 0
     fi
     printf '%s | %s%s | schrijven %s tok/s | toets %s/40%s\n' "$(date '+%d-%m %H:%M')" "$lokaal" "${mx:+ $mx}" "$tps" "$score" "$eerder" >>"$MODELPROEF_LOG_F"
-    if awk "BEGIN{exit !($tps >= $grens && ($score > $best_score || ($score == $best_score && $tps > $best_tps)))}"; then
+    # 678/328: een mix-van-experts mag het brein alleen worden als hij NIET trager schrijft dan het huidige brein; anders, met een betere
+    # score, het achtergrondmodel (keuren, nachtwerk, samenvatten) -- het gesprek blijft op het snelle dichte model.
+    if is_moe_model "$lokaal" && ! awk "BEGIN{exit !($tps >= $basis_tps)}"; then
+      if awk "BEGIN{exit !($score > $basis_score_mp)}"; then
+        printf '%s %s %s\n' "$lokaal" "$tps" "$score" >"$REK_MAP/moe-achtergrond"
+        printf '%s | %s | mix-van-experts: beter (%s/40) maar trager (%s tegen %s tok/s): achtergrondmodel, niet het brein\n' "$(date '+%d-%m %H:%M')" "$lokaal" "$score" "$tps" "$basis_tps" >>"$MODELPROEF_LOG_F"
+      fi
+    elif awk "BEGIN{exit !($tps >= $grens && ($score > $best_score || ($score == $best_score && $tps > $best_tps)))}"; then
       best_m="$lokaal"; best_mx="$mx"; best_tps="$tps"; best_score="$score"
     fi
   done 3<<EOF_KAND
@@ -13878,6 +13893,166 @@ EOF_KAND
   printf '%s\n' "$sig" >"$REK_MAP/modelproef.sig"
   rm -rf "$REK_MAP/brein.lock"
   logregel "Modelproef klaar: gekozen $best_m${best_mx:+ $best_mx} (toets $best_score/40, schrijven $best_tps tok/s; was $oud_m)."
+}
+# 678/328 (11 dec, eigenaar: "mix-van-experts gebruiken om het rek sterker en sneller te maken -- eerst meten"). DE MOE-METING. Per
+# rektelefoon (nooit de F8): de kale schrijf- en leessnelheid van het INTERNE geheugen en van de SD-kaart (512 MB met dd; met O_DIRECT als
+# de telefoon dat kent, anders staat erbij dat het uit het werkgeheugen kan komen), en dan llama-bench met mmap op een kleine
+# mix-van-experts, EEN keer met het model op het interne geheugen en EEN keer op de SD-kaart. Echte getallen, nooit geschat: lukt een
+# stap niet, dan staat er waarom. Draait op de telefoon LOSGEKOPPELD (nohup -> bestand); ARTEMIS pollt.
+# - Op de BREIN-telefoon neemt de meting het brein-slot, stopt het brein en zet het daarna terug (zoals de modelproef).
+# - Op een telefoon met een andere rol alleen als het model er NAAST past (vrij geheugen > model + 1 GB); anders alleen de opslag.
+# - Het model komt van Hugging Face met naam en sha256 uit de modelmeting (MOE_MEET_MODEL); een geraden naam bestaat hier niet.
+MOE_MAP="$REK_MAP/moe"
+MOE_UIT_TEL="/data/local/tmp/moe.uit"
+MOE_SH_TEL="/data/local/tmp/moe.sh"
+MOE_MAP_TEL="/data/local/tmp/moe"
+MOE_MAXW="${MOE_MAXW:-3600}"
+MOE_POLL="${MOE_POLL:-30}"
+# "repo naam sha grootte" -- de kleinste kandidaat; de waarde komt uit de modelmeting van 11 dec (tools/model-meting/verzoek.txt)
+MOE_MEET_MODEL="${MOE_MEET_MODEL:-LiquidAI/LFM2.5-8B-A1B-GGUF LFM2.5-8B-A1B-Q4_K_M.gguf 4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0 0}"
+moe_sd_pad() {   # $1 serienummer -> een schrijfbare map op de SD-kaart, of niets (geen kaart, of niet te beschrijven)
+  "$ADB" -s "$1" shell 'for d in /storage/*; do case "$d" in /storage/emulated|/storage/self) continue ;; esac; [ -d "$d" ] || continue; for m in "$d/moe-meet" "$d/Android/media/moe-meet"; do mkdir -p "$m" 2>/dev/null && touch "$m/.t" 2>/dev/null && { rm -f "$m/.t"; echo "$m"; exit 0; }; done; done' 2>/dev/null | tr -d '\r' | head -1
+}
+moe_vrij_kb() {   # $1 serienummer, $2 map -> vrije ruimte in kB (of niets)
+  "$ADB" -s "$1" shell "df -k $2 2>/dev/null | tail -1" 2>/dev/null | tr -d '\r' | awk '{print $4}' | tr -cd '0-9'
+}
+# het script op de telefoon: alleen dd, taskset en llama-bench. ms() valt terug op hele seconden als date geen %N kent.
+moe_tel_script() {
+  cat <<'SH'
+#!/system/bin/sh
+B="$1"; T="$2"; M="$3"; I="$4"; S="$5"; SDM="$6"; U="${MOE_U:-/data/local/tmp/moe.uit}"; IN="${MOE_INTERN:-/data/local/tmp}"
+: > "$U"
+ms() { x="$(date +%s%N 2>/dev/null)"; case "$x" in *N*|'') echo $(( $(date +%s) * 1000 )) ;; *) echo "${x%??????}" ;; esac; }
+opslag() {   # $1 map, $2 naam
+  f="$1/moe-lees.bin"
+  a=$(ms); dd if=/dev/zero of="$f" bs=1048576 count=512 conv=fsync 2>/dev/null || dd if=/dev/zero of="$f" bs=1048576 count=512 2>/dev/null; sync; b=$(ms)
+  echo "SCHRIJF $2 $((b-a)) 512" >>"$U"
+  a=$(ms); if dd if="$f" of=/dev/null bs=1048576 iflag=direct 2>/dev/null; then d=ja; else dd if="$f" of=/dev/null bs=1048576 2>/dev/null; d=nee; fi; b=$(ms)
+  echo "LEES $2 $((b-a)) 512 $d" >>"$U"
+  rm -f "$f"
+}
+opslag "$IN" intern
+[ -n "$SDM" ] && opslag "$SDM" sd
+for p in "$I" "$S"; do
+  [ -n "$p" ] && [ -s "$p" ] || continue
+  if [ "$p" = "$I" ]; then w=intern; else w=sd; fi
+  echo "BENCH-BEGIN $w" >>"$U"
+  a=$(ms); timeout 1500 taskset "$M" "$B" -m "$p" -p 64 -n 64 -t "$T" -r 2 -mmp 1 -o md >>"$U" 2>&1; rc=$?; b=$(ms)
+  echo "BENCH-EIND $w $((b-a)) rc=$rc" >>"$U"
+done
+echo KLAAR >>"$U"
+SH
+}
+# llama-bench-uitvoer + de opslagregels -> korte regels voor mensen (getallen uit de meting, niets erbij verzonnen)
+moe_samenvat() {   # $1 naam, $2 bestand met de ruwe uitvoer
+  NAAM="$1" "$(rek_py)" -I - "$2" <<'PY'
+import os, re, sys
+naam = os.environ.get('NAAM', '?')
+try: t = open(sys.argv[1], errors='replace').read()
+except Exception: t = ''
+uit = []
+for m in re.finditer(r'^SCHRIJF (\w+) (\d+) (\d+)$', t, re.M):
+    ms = max(int(m.group(2)), 1); uit.append('%s | %s | schrijven %.0f MB/s' % (naam, m.group(1), int(m.group(3)) * 1000.0 / ms))
+for m in re.finditer(r'^LEES (\w+) (\d+) (\d+) (ja|nee)$', t, re.M):
+    ms = max(int(m.group(2)), 1)
+    uit.append('%s | %s | lezen %.0f MB/s%s' % (naam, m.group(1), int(m.group(3)) * 1000.0 / ms, '' if m.group(4) == 'ja' else ' (zonder O_DIRECT: kan deels uit het werkgeheugen komen, dus een bovengrens)'))
+for blok in re.finditer(r'^BENCH-BEGIN (\w+)$(.*?)^BENCH-EIND \w+ (\d+) rc=(\d+)$', t, re.M | re.S):
+    waar, tekst, ms, rc = blok.group(1), blok.group(2), int(blok.group(3)), blok.group(4)
+    r = {}
+    for regel in tekst.splitlines():
+        c = [x.strip() for x in regel.strip().strip('|').split('|')]
+        if len(c) >= 7 and re.fullmatch(r'(pp|tg)\d+', c[-2]):
+            r[c[-2][:2]] = c[-1]; r['model'] = c[0]; r['grootte'] = c[1]
+    if r.get('tg'):
+        uit.append('%s | model op %s | %s (%s) | lezen prompt %s tok/s | schrijven %s tok/s | totaal %.0f s (met laden)' % (naam, waar, r.get('model', '?'), r.get('grootte', '?'), r.get('pp', '?'), r['tg'], ms / 1000.0))
+    else:
+        fout = [x for x in tekst.splitlines() if re.search(r'error|failed|unknown|cannot|killed|out of memory', x, re.I)][:1]
+        uit.append('%s | model op %s | geen meting (afsluitcode %s%s)' % (naam, waar, rc, ('; ' + fout[0].strip()[:160]) if fout else ''))
+print('\n'.join(uit) if uit else '%s | niets gemeten' % naam)
+PY
+}
+moe_meet() {   # [$1 kanaal-id] -- de meting; de uitslag in $MOE_MAP/uitslag.txt en (met een id) terug over het kanaal
+  local id="${1:-}" lock="$REK_MAP/moe-meet.lock"
+  mkdir -p "$MOE_MAP" 2>/dev/null || true
+  slot_neem "$lock" || { zeg "De MoE-meting draait al."; return 0; }
+  local uitslag="$MOE_MAP/uitslag.txt" repo mnaam msha mgroot pad s sid naam big mask bigN sd brein_s brein_m rolmee ruw t0 vrij
+  : > "$uitslag"
+  echo "MoE-meting $(date '+%d-%m-%Y %H:%M')" >>"$uitslag"
+  set -- $MOE_MEET_MODEL; repo="${1:-}"; mnaam="${2:-}"; msha="${3:-}"; mgroot="${4:-0}"
+  pad=""
+  if [ -n "$repo" ] && [ -n "$mnaam" ] && [ -n "$msha" ]; then
+    pad="$(brein_model_haal "$repo" "$mnaam" "$msha" "$mgroot" "moe-$mnaam" 2>/dev/null)" || pad=""
+    [ -n "$pad" ] || echo "Het meetmodel ($mnaam) is nog niet binnen op deze computer; ik meet nu alleen de opslag. Druk later opnieuw." >>"$uitslag"
+  else
+    echo "Er is nog geen meetmodel ingesteld (naam en sha256 uit de modelmeting); ik meet nu alleen de opslag." >>"$uitslag"
+  fi
+  brein_s="$(brein_nu 2>/dev/null)"; brein_m="$(head -1 "$REK_MAP/brein-model" 2>/dev/null | tr -d '\r\n ')"
+  for s in $(verbonden); do
+    is_f8 "$s" && continue
+    sid="$(toestel_id "$s")"; naam="$(toestel_naam "$s")"; [ -n "$naam" ] || naam="$sid"
+    case "$s" in 127.0.0.1:56[0-9][0-9]) : ;; *) toegestaan "$sid" || continue ;; esac
+    ruw="$MOE_MAP/$(printf '%s' "$naam" | tr ' /:' '___').ruw"
+    zeg "  $naam: MoE-meting (opslag$([ -n "$pad" ] && echo ' en model')) begint..."
+    big="$("$ADB" -s "$s" shell 'm=0; for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=$(cat "$f" 2>/dev/null||echo 0); [ "$v" -gt "$m" ] 2>/dev/null && m=$v; done; t=$(( m*9/10 )); b=""; for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=$(cat "$f" 2>/dev/null||echo 0); c=${f#/sys/devices/system/cpu/cpu}; c=${c%%/*}; [ "$v" -ge "$t" ] 2>/dev/null && b="$b,$c"; done; echo ${b#,}' 2>/dev/null | tr -d '\r')"
+    [ -n "$big" ] || big="0,1"
+    mask=0; local _c; for _c in ${big//,/ }; do case "$_c" in ''|*[!0-9]*) : ;; *) mask=$(( mask | (1 << _c) )) ;; esac; done
+    bigN="$(printf '%s' "$big" | tr ',' '\n' | grep -c .)"
+    sd="$(moe_sd_pad "$s")"
+    [ -n "$sd" ] || echo "$naam | sd | geen schrijfbare SD-kaart gevonden" >>"$uitslag"
+    local mi="" ms_sd="" stop_brein=0
+    if [ -n "$pad" ]; then
+      bench_zorg >/dev/null 2>&1 && timeout 120 "$ADB" -s "$s" push "$BENCH_LOK" "$MEET_BENCH" >/dev/null 2>&1 && "$ADB" -s "$s" shell chmod 755 "$MEET_BENCH" >/dev/null 2>&1
+      if ! "$ADB" -s "$s" shell "[ -x $MEET_BENCH ]" >/dev/null 2>&1; then
+        echo "$naam | llama-bench ontbreekt op de telefoon (Data bouwen: llama-bench)" >>"$uitslag"
+      else
+        rolmee="$("$ADB" -s "$s" shell 'pidof llama-server 2>/dev/null | wc -w' 2>/dev/null | tr -cd '0-9')"
+        vrij="$(mem_vrij_kb "$s")"; case "$vrij" in ''|*[!0-9]*) vrij=0 ;; esac
+        local nodig=$(( $(stat -c %s "$pad" 2>/dev/null || echo 0) / 1024 + 1048576 ))
+        if [ "${rolmee:-0}" -gt 0 ] && [ "$s" = "$brein_s" ]; then
+          if brein_slot_neem; then stop_brein=1; "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1; sleep 5
+          else echo "$naam | het brein is bezig (les of proef); de modelmeting op deze telefoon later" >>"$uitslag"; fi
+        elif [ "${rolmee:-0}" -gt 0 ] && [ "$vrij" -lt "$nodig" ]; then
+          echo "$naam | er draait een rol en het model past er niet naast ($((vrij / 1024)) MB vrij); alleen de opslag gemeten" >>"$uitslag"
+        fi
+        if [ "$stop_brein" = 1 ] || [ "${rolmee:-0}" = 0 ] || [ "$vrij" -ge "$nodig" ]; then
+          [ "${rolmee:-0}" -gt 0 ] && [ "$stop_brein" = 0 ] && echo "$naam | let op: gemeten NAAST een draaiende rol (die deelt de kernen)" >>"$uitslag"
+          "$ADB" -s "$s" shell "mkdir -p $MOE_MAP_TEL" >/dev/null 2>&1
+          if [ "$(moe_vrij_kb "$s" "$MOE_MAP_TEL")" -gt $(( nodig - 1048576 + 524288 )) ] 2>/dev/null; then
+            mi="$MOE_MAP_TEL/$mnaam"; timeout 3600 "$ADB" -s "$s" push "$pad" "$mi" >/dev/null 2>&1 || { echo "$naam | model op intern: de adb-push mislukte" >>"$uitslag"; mi=""; }
+          else echo "$naam | intern: te weinig ruimte voor het model" >>"$uitslag"; fi
+          if [ -n "$sd" ]; then
+            if [ "$(moe_vrij_kb "$s" "$sd")" -gt $(( nodig - 1048576 + 524288 )) ] 2>/dev/null; then
+              ms_sd="$sd/$mnaam"; timeout 3600 "$ADB" -s "$s" push "$pad" "$ms_sd" >/dev/null 2>&1 || { echo "$naam | model op de SD-kaart: de adb-push mislukte" >>"$uitslag"; ms_sd=""; }
+            else echo "$naam | sd: te weinig ruimte voor het model" >>"$uitslag"; fi
+          fi
+        fi
+      fi
+    fi
+    moe_tel_script > "$MOE_MAP/moe.sh"
+    "$ADB" -s "$s" push "$MOE_MAP/moe.sh" "$MOE_SH_TEL" >/dev/null 2>&1 && "$ADB" -s "$s" shell chmod 755 "$MOE_SH_TEL" >/dev/null 2>&1
+    "$ADB" -s "$s" shell "nohup sh $MOE_SH_TEL $MEET_BENCH $bigN $(printf '%x' "$mask") '$mi' '$ms_sd' '$sd' >/dev/null 2>&1 &" >/dev/null 2>&1
+    t0="$(date +%s)"
+    while :; do
+      sleep "$MOE_POLL"
+      timeout 30 "$ADB" -s "$s" shell "cat $MOE_UIT_TEL 2>/dev/null" 2>/dev/null | tr -d '\r' > "$ruw" || true
+      grep -qx KLAAR "$ruw" && break
+      [ $(( $(date +%s) - t0 )) -ge "$MOE_MAXW" ] && { echo "$naam | de meting duurde langer dan $((MOE_MAXW / 60)) minuten; dit is een deeluitslag" >>"$uitslag"; break; }
+    done
+    moe_samenvat "$naam" "$ruw" >>"$uitslag"
+    # opruimen: de modelkopieen weer weg (het brein en de rollen houden hun eigen modellen)
+    [ -n "$mi" ] && "$ADB" -s "$s" shell "rm -f '$mi'" >/dev/null 2>&1
+    [ -n "$ms_sd" ] && "$ADB" -s "$s" shell "rm -f '$ms_sd'" >/dev/null 2>&1
+    if [ "$stop_brein" = 1 ]; then
+      brein_herstart_met "$s" "$brein_m" >/dev/null 2>&1 || logregel "MoE-meting: het brein startte niet meteen terug; de waakhond probeert het opnieuw."
+      rm -rf "$REK_MAP/brein.lock"
+    fi
+    zeg "  $naam: klaar."
+  done
+  rm -rf "$lock"
+  logregel "MoE-meting klaar: $(grep -c ' | ' "$uitslag") regels in $uitslag."
+  while IFS= read -r r; do zeg "  $r"; done < "$uitslag"
+  [ -n "$id" ] && kanaal_tekst_terug "$id" "$uitslag"
+  return 0
 }
 # 678 (18 nov, eigenaar punt 3: "sneller brein: meet MTP, threads en kv-cache, kies het snelste"). DE SNELHEIDSPROEF: een voor een, steeds de
 # vaste meting (brein_meet --nu): zoals nu, 3 en 2 draden, de KV-cache in f16 en q4_0 (nu q8_0), het huidige model met Qwen3-0.6B als
@@ -16865,6 +17040,14 @@ if vraag.get('soort') == 'rollen':   # 678 (18 nov, punt 6): de rollen-les (cont
     except Exception:
         pass
     raise SystemExit(0)
+if vraag.get('soort') == 'moe':   # 678/328: de MoE-meting op de achtergrond; de uitslag komt terug over het kanaal
+    import subprocess
+    try:
+        with open(os.environ['GEZIEN'], 'a') as fh: fh.write(vraag['id'] + '\n')
+        subprocess.Popen([os.environ['AREK'], 'moe-meet', vraag['id']], stdin=subprocess.DEVNULL, stdout=open(os.environ['LESLOG'], 'ab'), stderr=subprocess.STDOUT, start_new_session=True)
+    except Exception:
+        pass
+    raise SystemExit(0)
 if vraag.get('soort') == 'snelheid':   # 678 (18 nov, punt 3): de snelheidsproef van het brein; zelfde regels als probeer
     import subprocess
     if _les_leeft_z(os.environ['LESLOT']):
@@ -18385,6 +18568,7 @@ case "${1:-status}" in
   beheerder-opslag) beheerder_opslag ;;      # 609: de lokale beheerder -- vanzelf de opslag van de rektelefoons bewaken + veilig opruimen
   beheerder) beheerder_ronde ;;              # 675: de lokale beheerder -- weggevallen rektelefoon zelf draadloos terughalen, anders de eigenaar via Veronica (kabel/tik)
   hardware) hardware ;;                      # 594: RAM/chip/opslag per rektelefoon -- kan een oude telefoon de F8 vervangen?
+  moe-meet) moe_meet "${2:-}" ;;                    # 678/328: mix-van-experts: opslag en llama-bench, intern en SD-kaart, nooit de F8
   motor-meet) motor_meet ;;                   # 678 stap 1b: echte modelsnelheid meten (llama-bench, CPU, grote kernen), nooit de F8
   kabel-koppel) kabel_koppel ;;                  # 678 (13 nov): het onderwerp van Veronica via adb aan JARVIS geven (geen tik op de telefoon)
   kabel-koppel-auto) kabel_koppel_auto >/dev/null 2>&1 || true ;;
