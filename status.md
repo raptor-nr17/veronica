@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 11-12-2026 06:17 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 11-12-2026 16:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - verdeler: ja
-- bibliothecaris: ja
+- bibliothecaris: nee
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
@@ -37,8 +37,8 @@ Gemaakt 11-12-2026 06:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 11-12 02:28 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 11-12 02:54 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.5 tok/s (1495 tokens) | schrijven 3.44 tok/s (middelste van 3, spreiding 0.45) | eerste woord 130.1 s, met cache 0.4 s | nieuwe vraag 6.4 s (24 tokens gelezen) | belasting 15.87; klok grote kern
-- opwarmen: 11-12 06:05 | 10 tokens gelezen in 1.8 s
-- opwarmen: 11-12 06:11 | 1 tokens gelezen in 1.4 s
+- opwarmen: 11-12 06:17 | 10 tokens gelezen in 1.2 s
+- opwarmen: 11-12 06:23 | 1 tokens gelezen in 0.5 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -47,11 +47,11 @@ Gemaakt 11-12-2026 06:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:42:26 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 7923 min; adb op de telefoon gestart 1539 min geleden; 4931 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen f
 
 ## Laatste regels over de rollen
-- 05:52:18 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 05:59:31 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 06:04:13 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 06:11:33 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 06:16:16 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 06:23:38 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 06:24:30 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 16:19:49 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 11-12 05:42, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -93,7 +93,7 @@ Gemaakt 11-12-2026 06:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 11-12 06:11
+- stand gemeten: 11-12 06:23
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 22,8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -106,6 +106,8 @@ Gemaakt 11-12-2026 06:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - staat stil: de trend is onduidelijk: wachten
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
 - let op: geen uurkoersen
+- let op: deze stand is 9 uur oud; de telefoon met de bots meldt niets (op slot na een herstart, of JARVIS uit). Na twee uur zet ARTEMIS de bots op een andere rektelefoon.
+- neerzetten (07-12 20:27): de bots staan op een rektelefoon (neergezet)
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
@@ -135,7 +137,7 @@ Gemaakt 11-12-2026 06:17 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 11-12 06:14
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 11-12 06:23; VEROUDERD: de overname-ronde kwam er niet aan toe
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -152,4 +154,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 06:16:16 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 16:19:49 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
