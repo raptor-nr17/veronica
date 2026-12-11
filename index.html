@@ -314,6 +314,20 @@
 #priveSchermen figure { text-align: center; } #priveSchermen figcaption { text-align: left; }
 #priveSchermen figcaption { padding: 10px 12px; font-size: 18px; }
 #priveSchermen .slotOpen { color: #7ee0a0; } #priveSchermen .slotDicht { color: #ffd27d; }
+/* 678/329 (11 dec, eigenaar: "veel te veel knoppen en leeswerk"): HET PRAATSCHERM. Bij het openen alleen de vorm (de grote spreekknop), het
+   vraagveld en het antwoord, groot. Al het andere zit achter EEN knop: "☰ Meer" (dat is de oude Live-knop, en daarachter staat alles nog).
+   De NOODSTOP blijft altijd in beeld. */
+.alleenSimpel { display: none; }
+body.simpel .alleenSimpel { display: inline; }
+body.simpel .nietSimpel { display: none; }
+body.simpel #statusRegel, body.simpel #lnaUitleg, body.simpel #vindUitleg, body.simpel #volLokaalBalk, body.simpel #alleenLokaalBalk,
+body.simpel #tab-gesprek, body.simpel #tab-prive, body.simpel #meerKnop, body.simpel #lnaRegel, body.simpel #avengersPaneel { display: none !important; }
+body.simpel #veronicaZin { display: none !important; }
+body.simpel #hoofdKnoppen > :not(#veronicaVorm):not(#veronicaZin):not(#stemReden):not(#vraagRij):not(#vraagStatus):not(#voorleesKnop) { display: none !important; }
+body.simpel #tab-live { font-size: 22px; min-height: 56px; min-width: 120px; }
+body.simpel #veronicaVorm { width: min(240px, 60vw); height: min(240px, 60vw); }
+body.simpel #hoofdVraag { font-size: 24px; min-height: 60px; }
+body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-height: 1.35; }
 </style>
 </head>
 <body>
@@ -330,10 +344,11 @@
 <div id="alleenLokaalBalk" hidden role="status" style="background:#0d47a1;color:#fff;padding:8px 16px;font-weight:600">🏠 Alleen lokaal staat AAN: niets gaat naar Claude of een ander model buiten huis. Alleen de Gemma's op je telefoons rekenen; lukt iets daar niet, dan zeg ik dat.</div>
 <div id="wandBalk"><span id="wandKlok"></span><span id="wandZin"></span><button id="wandUit">← Terug</button></div>
 <nav>
-  <button id="tab-live" data-proef="tab-live" aria-pressed="true">Live</button>
+  <button id="tab-live" data-proef="tab-live" aria-pressed="true"><span class="nietSimpel">Live</span><span class="alleenSimpel" aria-hidden="true">☰ Meer</span></button>
   <button id="tab-gesprek" data-proef="tab-gesprek" aria-pressed="false">💬 Gesprek</button>
   <button id="tab-prive" aria-pressed="false">🔒 Mijn privé-hoek</button>
   <button type="button" id="meerKnop" data-proef="meer-openen" aria-pressed="false">Meer</button>
+  <button type="button" id="tab-praat" class="nietSimpel" aria-pressed="false">🎤 Praten</button>
 </nav>
 <main>
   <!-- 549: de grote knop staat BUITEN de vaste kop (die moet laag blijven: hij ligt over de pagina). -->
@@ -348,7 +363,7 @@
     </button>
     <p id="veronicaZin" aria-live="polite"></p>
     <p id="stemReden" role="status" hidden></p>
-    <div id="vraagRij"><label for="hoofdVraag" class="verborgen">Vraag of opdracht</label><input id="hoofdVraag" type="text" autocomplete="off" maxlength="12000" placeholder="Vraag iets, of geef een opdracht"> <button id="micKnop" data-proef="mic" aria-pressed="false" aria-label="Spreek een opdracht in">🎤</button> <button type="button" id="vraagKnop" data-proef="vraag">Vraag</button></div>
+    <div id="vraagRij"><label for="hoofdVraag" class="verborgen">Vraag of opdracht</label><input id="hoofdVraag" type="text" autocomplete="off" maxlength="12000" placeholder="Vraag of zeg iets"> <button id="micKnop" data-proef="mic" aria-pressed="false" aria-label="Spreek een opdracht in">🎤</button> <button type="button" id="vraagKnop" data-proef="vraag">Vraag</button></div>
     <p id="vraagStatus" role="status" aria-live="polite" hidden></p>
     <button type="button" id="voorleesKnop" data-proef="voorlezen" aria-label="Lees het antwoord voor" hidden>▶ Lees voor</button>
     <div id="rekDokter" hidden></div>
@@ -1050,6 +1065,8 @@
 <script src="afnemers.js"></script>
 <script src="kaartje.js"></script>
 <script src="zelftest.js"></script>
+<script src="rekenhulp.js"></script>
+<script src="spraakopdrachten.js"></script>
 <script src="kern.js"></script>
 <script src="qrcode.js"></script>
 <!-- 1.9.12: de QR-LEZER (jsQR, Apache-2.0, dezelfde als in JARVIS). Chrome heeft alleen op ChromeOS, macOS en

@@ -1911,6 +1911,12 @@
       if (b.soort === 'ja') { await noodstop(); return 'noodstop'; }
       zeg('noodstopAf'); return 'noodstop-af';
     }
+    // 678/327: DE GEDEELDE LIJST SPRAAKOPDRACHTEN (spraakopdrachten.js, ook in JARVIS). Een noodstop, ja/nee, de wandstand, status en roep (die er al waren) blijven voorgaan.
+    if (!['noodstop', 'ja', 'nee', 'wand-aan', 'wand-uit'].includes(b.soort) && rekenhulpDoe(tekst)) return 'rekenhulp';   // 678/329: een som meteen
+    if (window.Spraakopdrachten && !['noodstop', 'ja', 'nee', 'wand-aan', 'wand-uit', 'status', 'roep'].includes(b.soort)) {
+      const o = window.Spraakopdrachten.herken(tekst);
+      if (o) return voerOpdrachtUit(o);
+    }
     switch (b.soort) {
       case 'leeg': case 'ja': case 'nee': zeg('nietVerstaan'); return 'niet-verstaan';
       case 'status': { const st = statusNu(); zeg('status', st); return 'status'; }
@@ -1932,6 +1938,84 @@
       }
     }
   }
+  // 678/327: WAT EEN SPRAAKOPDRACHT DOET. Elke tak gebruikt een knop die er al was; lukt iets niet, dan zegt ze hardop waarom en wat er nu
+  // gebeurt (nooit stil). Alles lokaal: zoeken kijkt EERST in het geheugen van deze computer en het brein op het pantser, en pas daarna (en
+  // alleen als er telefoons zijn) via de eigen zoekmachine van het pantser naar buiten -- nooit iets dat geld kost.
+  async function voerOpdrachtUit(o) {
+    const zegHet = (z) => { spreek(z, 'antwoord'); try { $('spraakZin').textContent = `🔊 ${z}`; } catch (e) { /* niets */ } HoofdV.voorlees = z; return z; };
+    switch (o.id) {
+      case 'help': zegHet(window.Spraakopdrachten.hulpZin()); return 'help';
+      case 'pantser': { const st = statusNu(); zegHet(S.telefoons.length ? st.feiten : 'Er zit nog geen telefoon in het pantser. Open Veronica op een rektelefoon, of tik op Meer en dan op Koppelen.'); return 'pantser'; }
+      case 'stil': try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* al stil */ } return 'stil';
+      case 'voorlees': {
+        const z = String(HoofdV.voorlees || '').trim();
+        if (!z) { zegHet('Ik heb nog niets om voor te lezen.'); return 'voorlees-leeg'; }
+        spreek(z.slice(0, 600), 'antwoord'); return 'voorlees';
+      }
+      case 'notitie': {
+        const z = String(o.arg || '').trim();
+        if (!z) { zegHet('Wat moet ik noteren? Zeg bijvoorbeeld: noteer brood kopen.'); return 'notitie-leeg'; }
+        let l = []; try { l = (await Opslag.lees('notities')) || []; } catch (e) { l = []; }
+        l.push({ t: nu(), tekst: z.slice(0, 500) }); while (l.length > 200) l.shift();
+        try { await Opslag.schrijf('notities', l); } catch (e) { zegHet('Dat lukte niet: ik kon de notitie niet bewaren op deze computer.'); return 'notitie-fout'; }
+        zegHet(`Genoteerd: ${z}.`); return 'notitie';
+      }
+      case 'wek': {
+        if (!S.telefoons.length) { zegHet('Er zit nog geen telefoon in het pantser om wakker te maken.'); return 'wek-leeg'; }
+        const r = await roepOp(true);
+        zegHet(r ? `Ik heb ze geroepen: ${r.ja.length} ${r.ja.length === 1 ? 'telefoon antwoordt' : 'telefoons antwoorden'}${r.nee.length ? `, ${r.nee.length} nog niet; ik probeer het straks weer` : ''}.` : 'Ik kon de telefoons nu niet roepen; ik probeer het bij de volgende ronde opnieuw.');
+        return 'wek';
+      }
+      case 'toevoegen': toonScherm('koppel'); zegHet('Ik zet de koppel-QR klaar. Scan hem met JARVIS op de nieuwe telefoon; daarna gaat het vanzelf.'); return 'toevoegen';
+      case 'herstart-rol': {
+        const rol = o.arg;
+        if (!rol) { zegHet(`Welke rol? Zeg bijvoorbeeld: start het brein opnieuw. De rollen zijn ${window.Spraakopdrachten.ROLLEN.join(', ')}.`); return 'herstart-leeg'; }
+        // De beheerder op de computer (ARTEMIS) start een rol die niet antwoordt zelf opnieuw (de nakijkronde, elke tien minuten). Veronica
+        // zet hem nooit hard uit: ze zegt eerlijk wat er gebeurt.
+        zegHet(`Het ${rol} wordt door de beheerder nagekeken: antwoordt hij niet, dan start die hem binnen tien minuten vanzelf opnieuw. Zeg "hoe staat het pantser" om te horen hoe het ervoor staat.`);
+        try { logRegel(`Gevraagd met de stem: de rol ${rol} opnieuw starten.`); } catch (e) { /* log later */ }
+        return 'herstart-rol';
+      }
+      case 'bouw': {
+        try {
+          // De eigenaar komt uit het adres van de site zelf (<eigenaar>.github.io), nooit uit de code.
+          const eig = /\.github\.io$/i.test(location.hostname) ? location.hostname.split('.')[0] : '';
+          if (!eig) { zegHet('Het bouwverslag lees ik alleen op de site zelf. Het pantser werkt gewoon door.'); return 'bouw'; }
+          const ab = new AbortController(); const k = setTimeout(() => ab.abort(), 6000);
+          const r = await fetch(`https://raw.githubusercontent.com/${eig}/veronica/status/werk.md`, { cache: 'no-store', signal: ab.signal }); clearTimeout(k);
+          const tx = r.ok ? await r.text() : '';
+          const regel = (tx.split('\n').find((x) => /^- \*\*/.test(x)) || '').replace(/\*\*/g, '').replace(/^- /, '').replace(/`/g, '').slice(0, 400);
+          zegHet(regel ? `Het laatste over de bouw: ${regel}` : 'Ik kon niets over de bouw vinden.');
+        } catch (e) { zegHet('Ik kan nu niet bij het bouwverslag: er is geen internet. Het pantser werkt gewoon door.'); }
+        return 'bouw';
+      }
+      case 'zoek': return zoekMetStem(o.arg);
+      default: return 'onbekend';
+    }
+  }
+  // 678/327: LOKAAL ZOEKEN MET DE STEM. 1) het geheugen van deze computer (eerdere zoekresultaten), 2) het brein op het pantser (met de
+  // bibliotheek), 3) pas dan de eigen zoekmachine via de telefoons. Het antwoord gaat hardop, met waar het vandaan komt.
+  async function zoekMetStem(vraag) {
+    const q = String(vraag || '').trim();
+    const zegHet = (z) => { spreek(z, 'antwoord'); try { $('spraakZin').textContent = `🔊 ${z}`; } catch (e) { /* niets */ } HoofdV.voorlees = z; };
+    if (!q) { zegHet('Wat moet ik zoeken? Zeg bijvoorbeeld: zoek de vuurtoren.'); return 'zoek-leeg'; }
+    try {
+      if (!zoekGeheugen && window.ZoekGeheugen) zoekGeheugen = window.ZoekGeheugen.maak({ opslag: { lees: () => Opslag.lees('zoekgeheugen'), schrijf: (t2) => Opslag.schrijf('zoekgeheugen', t2) } });
+      const l = zoekGeheugen ? await zoekGeheugen.zoek(q, 1) : [];
+      if (l && l[0]) { zegHet(`${String(l[0].tekst || l[0].titel || '').slice(0, 300)} Dat komt uit het geheugen van deze computer${l[0].url ? `, oorspronkelijk van ${String(l[0].url).replace(/^https?:\/\//, '').split('/')[0]}` : ''}.`); return 'zoek-geheugen'; }
+    } catch (e) { /* door naar het brein */ }
+    try {
+      const b = await breinVraag(`Wat weet je over: ${q}? Antwoord kort in het Nederlands en zeg waar het vandaan komt.`, false);
+      if (b && b.tekst) { zegHet(`${String(b.tekst).slice(0, 500)} Dat komt van het brein op het pantser.`); return 'zoek-brein'; }
+    } catch (e) { /* door naar de telefoons */ }
+    if (zoeker && S.telefoons.length) {
+      zegHet('In het geheugen en bij het brein vond ik niets; ik laat de telefoons zoeken met de eigen zoekmachine. Dat duurt even.');
+      try { const v = $('zoekVraag'); if (v) { v.value = q; const k = $('zoekKnop'); if (k) k.click(); } } catch (e) { /* niets */ }
+      return 'zoek-telefoons';
+    }
+    zegHet('Ik vond niets over ' + q + ': niet in het geheugen, het brein antwoordde niet en er zijn geen telefoons om verder te zoeken.');
+    return 'zoek-niets';
+  }
   // Het antwoord op een gesproken vraag: letterlijk wat de Gemma zei, zonder karakter.
   function antwoordTik() {
     if (!Spr.vraagId) return;
@@ -1949,6 +2033,18 @@
     const k = $('handenvrijKnop'); if (k) { k.textContent = `Handenvrij luisteren: ${Hv.aan ? 'aan' : 'uit'}`; k.setAttribute('aria-pressed', String(Hv.aan)); }
     const z = $('handenvrijZin'); if (z) z.textContent = Hv.aan ? 'Ik luister na elk antwoord vanzelf opnieuw. Zeg "stop" of "klaar" om te stoppen.' : '';
     if (Hv.aan && !stil) luister().catch(() => {});   // de knop-tik is het gebaar waarmee de microfoon mag
+  }
+  // 678/327: OPENEN IS PRATEN. Bij het openen luistert Veronica meteen -- maar ALLEEN als de microfoon al eerder is toegestaan (geen
+  // toestemmingsvraag zonder tik), niet in de proefstand en niet met 'veronica-open-luister' = 'uit'. Een keer per opening.
+  async function openLuister() {
+    try { if (localStorage.getItem('veronica-open-luister') === 'uit') return false; } catch (e) { /* geen opslag */ }
+    if (Proef.aan || !navigator.permissions || typeof navigator.permissions.query !== 'function' || !navigator.mediaDevices) return false;
+    let st = '';
+    try { st = (await navigator.permissions.query({ name: 'microphone' })).state; } catch (e) { return false; }
+    if (st !== 'granted') return false;
+    S.openGeluisterd = nu();
+    luister(true).catch(() => {});
+    return true;
   }
   // 645: de lus hervat zodra het antwoord echt is uitgesproken (stem vrij) en er niet al geluisterd wordt.
   function handenvrijTik() {
@@ -6225,8 +6321,9 @@
     volgKlok = setInterval(volgNieuweTelefoons, 5000);
   }
   function toonScherm(naam) {
+    document.body.classList.toggle('simpel', naam === 'praat');   // 678/329: het praatscherm (alleen spreekknop, veld en antwoord)
     for (const s of ['live', 'wachtrij', 'koppel', 'prive', 'meer', 'gesprek']) { $(`scherm-${s}`).hidden = s !== naam; const t = $(s === 'meer' ? 'meerKnop' : `tab-${s}`); if (t) t.setAttribute('aria-pressed', String(s === naam)); }   // 556: Meer is een eigen scherm
-    if ($('hoofdKnoppen')) $('hoofdKnoppen').hidden = naam !== 'live';
+    if ($('hoofdKnoppen')) $('hoofdKnoppen').hidden = naam !== 'live' && naam !== 'praat';
     if (naam === 'gesprek') gesprekStand().catch(() => {});   // 678/153
     if (naam === 'meer') tekenLokaalKeus();   // 549: de grote knoppen en de LNA-regel alleen op Live (Koppelen houdt zijn QR in beeld)
     if ($('lnaRegel')) tekenLna();
@@ -7156,6 +7253,7 @@
     $('qrPlakKnop').addEventListener('click', () => koppelMetQrTekst($('qrTekst').value));
     $('taakKnop').addEventListener('click', () => { voegTakenToe($('taakTekst').value, $('taakSoort') ? $('taakSoort').value : 'vraag'); $('taakTekst').value = ''; });
     for (const s of ['live', 'wachtrij', 'koppel', 'prive', 'gesprek']) $(`tab-${s}`).addEventListener('click', () => toonScherm(s));
+    $('tab-praat').addEventListener('click', () => toonScherm('praat'));   // 678/329: terug naar het praatscherm
     $('gesprekStuur').addEventListener('click', () => { gesprekStuur().catch(() => {}); });   // 678/153
     $('gesprekStop').addEventListener('click', () => { if (GesprekV.ab) GesprekV.ab.abort(); });
     $('gesprekNieuw').addEventListener('click', () => { if (GesprekV.ab) GesprekV.ab.abort(); GesprekV.geschiedenis = []; $('gesprekLijst').textContent = ''; $('gesprekVeld').focus(); });
@@ -7244,7 +7342,10 @@
     uitlegInkorten(document);   // 556b
     hoekAansluiten();   // 558
     priveRekAansluiten();   // 659: het rek op het privé-hoek-tabblad zelf
+    // 678/329: bij het openen het PRAATSCHERM (tenzij de eigenaar het uitzette: veronica-simpel = uit). "☰ Meer" brengt alles terug.
+    try { if ((localStorage.getItem('veronica-simpel') || window.__veronicaSimpelStandaard) !== 'uit' && !Wand.aan) toonScherm('praat'); } catch (e) { /* geen opslag: zoals altijd */ }
     S.klaar = true;   // 553: het opstarten is klaar (opslag gelezen, knoppen aangesloten); browsertests wachten hierop
+    openLuister().catch(() => {});   // 678/327
   }
   function vulVervang() {
     const keus = $('vervangKeus');
@@ -7912,13 +8013,24 @@
   // HET VRAAGVELD. Een opdracht die Veronica kent (status, noodstop, wandstand, ...) doet ze meteen. Al het andere gaat naar Fenna: met het
   // pantser aan en een groene telefoon knipt ze het in stukjes over de telefoons (de trap van 553, zij kiest de soort klus zelf en stuurt
   // dubbel als de controle faalt); anders wordt het een gewone klus in de wachtrij.
+  // 678/329: een gewone som (12 keer 7) antwoordt de code meteen en exact; hardop en in beeld. Geen som = false.
+  function rekenhulpDoe(t) {
+    const r = window.Rekenhulp ? window.Rekenhulp.reken(t) : null;
+    if (!r) return false;
+    HoofdV.vraagId = null; HoofdV.trap = { zin: `Antwoord (uitgerekend door de code): ${r.zin}`, soort: 'klaar', tekst: r.zin }; HoofdV.voorlees = r.zin; vraagStatusTik();
+    spreek(r.zin, 'antwoord');
+    return true;
+  }
   async function vraagDoe(tekst, opties) {
     const t = String(tekst || '').trim();
     if (!t) { meld('Typ of zeg eerst wat je wilt.'); return 'leeg'; }
+    if (rekenhulpDoe(t)) return 'rekenhulp';   // 678/329: een som rekent de code meteen uit, zonder telefoon
     // 678 (15 nov): een vraag over het rek ("wat is er mis met het rek?", "waarom valt de S10 weg?") gaat naar de REKDOKTER (rekdokter.js).
     if (window.Rekdokter && window.Rekdokter.isRekVraag(t, rekDokNamen())) return rekDokterDoe(t);
+    // de vaste soorten (noodstop, status, ja/nee, ...) gaan voor de nieuwe opdrachten van 678/327
     const b = K.begrijp(t);
     if (b && b.soort && b.soort !== 'taak' && !['leeg', 'ja', 'nee'].includes(b.soort) && b.soort !== 'vraag') return verwerkSpraak(t, 'vraagveld');
+    if (window.Spraakopdrachten) { const o = window.Spraakopdrachten.herken(t); if (o && o.id !== 'stil') return voerOpdrachtUit(o); }   // 678/327
     // 653 (HOOGSTE PRIO, veldwerk Cowork): een VRAAG in het hoofdveld gaat ALTIJD naar het gewone antwoordpad. Vroeger werd elke
     // vraag naar de trap ("klein-naar-groot") gestuurd zodra het pantser aan stond én een trap-kaartje groen was -- maar de trap
     // toont niets in het hoofdveld, dus "Hoeveel is 12 keer 7?" gaf geen antwoord en niets in beeld. De trap blijft bestaan, maar
@@ -8183,11 +8295,56 @@
         invaller: ['weg', 'bezig'].includes(d.invaller) ? d.invaller : '' } : null;
     } catch (e) { return null; } finally { clearTimeout(klok); }
   }
+  // 678/329 (11 dec, foutrapport: "Ik denk na... (brein op SM-G973F)" bleef staan; die telefoon had geen model). DE WACHTER: het brein krijgt
+  // BREIN_EERSTE_MS om te BEGINNEN met schrijven (de stroom van /brein/chat); komt er niets, dan zegt Veronica hardop waarom, slaat ze het brein
+  // twee minuten over en vraagt ze de telefoons die wel klaar zijn. Onderweg staan de telefoon en de seconden in beeld, nooit een stilstaande zin.
+  const BREIN_EERSTE_MS = Number(window.__veronicaBreinEersteMs) || 20000, BREIN_TOTAAL_MS = 240000, BREIN_OVERSLAAN_MS = 120000;   // de haak is alleen voor de test
+  function bezigZin(wie, sinds) { const s = Math.round((nu() - sinds) / 1000); return `Ik denk na… (${wie}${s >= 2 ? `, ${s} s` : ''})`; }
+  function bezigKlok(wie) {
+    const sinds = nu();
+    HoofdV.trap = { zin: bezigZin(wie, sinds), soort: 'bezig' }; vraagStatusTik();
+    const k = setInterval(() => { if (HoofdV.trap && HoofdV.trap.soort === 'bezig') { HoofdV.trap.zin = bezigZin(wie, sinds); vraagStatusTik(); } else clearInterval(k); }, 1000);
+    return () => clearInterval(k);
+  }
+  async function breinVraagStroom(vraag) {   // -> zoals breinVraag, of { geenBegin: true } als het brein binnen 20 s niets schreef
+    if (!artemisGebruikt() || !(S.code || breinSleutel()) || !window.Gesprek) return breinVraag(vraag, true);
+    const gesch = BreinV.geschiedenis.slice(-8);
+    const url = ARTEMIS_ADRES + 'brein/chat';
+    const ab = new AbortController(); let begon = false, geenBegin = false;
+    const wachter = setTimeout(() => { if (!begon) { geenBegin = true; ab.abort(); } }, BREIN_EERSTE_MS);
+    const klok = setTimeout(() => ab.abort(), BREIN_TOTAAL_MS);
+    let r = null, deel = '';
+    try {
+      r = await window.Gesprek.vraag({ fetch: (u, o) => fetch(u, o), url, signal: ab.signal, extra: K.lnaOpties(url),
+        lijf: { code: S.code || '', sleutel: breinSleutel(), messages: window.Gesprek.berichten(BreinV.ROL, gesch, String(vraag).slice(0, 4000)), max_tokens: 400 },
+        opStuk: (tot) => { begon = true; deel = tot; } });
+    } catch (e) { r = null; } finally { clearTimeout(wachter); clearTimeout(klok); }
+    if (geenBegin) return { geenBegin: true };
+    if (!r || !r.tekst) {
+      if (r && r.status === 503) { BreinV.antwoordt = false; const g = r.antwoord && typeof r.antwoord.geheugen === 'string' ? r.antwoord.geheugen.trim().slice(0, 1500) : ''; BreinV.geheugen = g ? { tekst: g, t: nu() } : null; }
+      if (deel) return { tekst: K.zonderDenken(deel).trim(), tps: null, ms: 0, controle: null, controleId: '', bron: 'brein', model: '', invaller: '' };
+      return null;
+    }
+    const d = r.antwoord || {};
+    return { tekst: K.zonderDenken(String(r.tekst)).trim(), tps: typeof d.tps === 'number' ? d.tps : null, ms: Number(d.ms) || 0, controle: controleUit(d.controle),
+      controleId: /^[0-9a-f]{16}$/.test(String(d.controle_id || '')) ? String(d.controle_id) : '',
+      bron: ['verdeler', 'verdeler-model', 'controle-model', 'rekenhulp'].includes(d.bron) ? d.bron : 'brein', model: String(d.model || '').slice(0, 80),
+      invaller: ['weg', 'bezig'].includes(d.invaller) ? d.invaller : '' };
+  }
   async function breinHoofd(t) {
-    HoofdV.vraagId = null; HoofdV.trap = { zin: `Ik denk na… (brein${BreinV.telefoon ? ` op ${BreinV.telefoon}` : ''})`, soort: 'bezig' }; vraagStatusTik();
+    HoofdV.vraagId = null;
+    if (BreinV.overslaanTot && nu() < BreinV.overslaanTot) return null;   // 678/329: het brein antwoordde net niet; meteen de telefoons die klaar zijn
+    const wie = `brein${BreinV.telefoon ? ` op ${BreinV.telefoon}` : ''}`;
+    const stopKlok = bezigKlok(wie);
     BreinV.bezig = true;
     try {
-      let a = await breinVraag(t, true);
+      let a = await breinVraagStroom(t);
+      if (a && a.geenBegin) {
+        BreinV.overslaanTot = nu() + BREIN_OVERSLAAN_MS;
+        const z = `Het ${wie} geeft binnen twintig seconden geen antwoord. Ik vraag het aan een andere telefoon.`;
+        spreek(z, 'antwoord'); try { logRegel(z); } catch (e) { /* later */ }
+        return null;
+      }
       // de taalcontrole (stap 9): Engels of een verzonnen gevoel = EEN keer opnieuw met de regel erbij
       if (a && window.Fenna && typeof window.Fenna.taalHerkans === 'function' && window.Fenna.taalHerkans(t, a.tekst)) {
         const b = await breinVraag(window.Fenna.metHerkans(t), true);
@@ -8210,7 +8367,7 @@
       if (!a.controle && a.controleId) controleVolg(a.controleId, a.tekst, basis).catch(() => {});
       spreek(a.tekst.replace(/[#*_`>]+/g, ' ').slice(0, 600), 'antwoord');
       return 'brein';
-    } finally { BreinV.bezig = false; }
+    } finally { BreinV.bezig = false; stopKlok(); }
   }
 
   // ===================================================================
@@ -8319,9 +8476,9 @@
     let uit = false; try { uit = localStorage.getItem('veronica-trap-hoofd') === 'uit'; } catch (e) { /* aan */ }
     if (uit || !window.Cascade || !window.Antwoordlog) return null;
     HoofdV.vraagId = null;
-    HoofdV.trap = { zin: 'Ik denk na… (lokale AI)', soort: 'bezig' }; vraagStatusTik();
+    const stopTrapKlok = bezigKlok('de telefoons die klaar zijn');
     let r = null;
-    try { r = await CascadeV.vraag(t, { haast: true }); } catch (e) { r = null; }
+    try { r = await CascadeV.vraag(t, { haast: true }); } catch (e) { r = null; } finally { stopTrapKlok(); }
     const a = r && typeof r.antwoord === 'string' ? r.antwoord.trim() : '';
     if (a && ['geheugen', 'regels', 'model', 'f8'].includes(r.bron)) {
       const wie = r.telefoon ? ((S.telefoons.find((x) => x.id === r.telefoon) || {}).naam || 'een telefoon') : '';
@@ -8366,8 +8523,8 @@
     const k = $('voorleesKnop'); const ss = window.speechSynthesis;
     if (!kanSpreken()) { $('spraakZin').textContent = 'Deze browser kan niet voorlezen.'; return false; }
     if (ss.speaking || ss.pending) { ss.cancel(); if (k) k.textContent = '▶ Lees voor'; return false; }   // nog eens klikken = stoppen
-    const lok = lokaleStemmen();
-    if (!lok.length) { $('spraakZin').textContent = 'Er is op deze computer geen Nederlandse stem die zelf (zonder internet) voorleest; ik stuur de tekst niet naar buiten.'; return false; }
+    const lok = StemV.internetMag() && !lokaleStemmen().length ? stemmen() : lokaleStemmen();
+    if (!lok.length && stemmen().length) { StemV.reden = 'internet'; tekenStemReden(); $('spraakZin').textContent = 'Er is op deze computer alleen een Nederlandse stem die via internet werkt. Tik op "Gebruik die stem" als dat mag.'; return false; }
     const zinnen = window.Fenna && typeof window.Fenna.voorTeLezen === 'function' ? window.Fenna.voorTeLezen(tekst) : [String(tekst || '')];
     const stem = lok.find((v) => v.name === S.spraak.stem) || lok[0];
     const vorm = $('veronicaVorm');
@@ -8414,14 +8571,16 @@
     const p = $('vraagStatus');
     if (!p) return;
     voorleesZet(HoofdV.trap ? (HoofdV.trap.tekst || '') : (() => { const tk = HoofdV.vraagId && S.taken.find((x) => x.id === HoofdV.vraagId); return tk && tk.status === 'klaar' ? String(tk.uitkomst || '') : ''; })());
-    if (HoofdV.trap) { if (p.textContent !== HoofdV.trap.zin) p.textContent = HoofdV.trap.zin; p.className = HoofdV.trap.soort; p.hidden = false; return; }   // 678: de trap antwoordt in dit veld
+    // 678/329: op het praatscherm alleen het ANTWOORD zelf, zonder uitleg ervoor (minder leeswerk); "bezig" en een reden blijven heel
+    const simpelZin = (z, kaal) => (document.body.classList.contains('simpel') && kaal ? kaal : z);
+    if (HoofdV.trap) { const z = simpelZin(HoofdV.trap.zin, HoofdV.trap.soort === 'klaar' ? HoofdV.trap.tekst : ''); if (p.textContent !== z) p.textContent = z; p.className = HoofdV.trap.soort; p.hidden = false; return; }   // 678: de trap antwoordt in dit veld
     if (!HoofdV.vraagId) { if (!p.hidden) { p.hidden = true; p.className = ''; } return; }
     const taak = S.taken.find((x) => x.id === HoofdV.vraagId);
     const zet = (zin, soort) => { if (p.textContent !== zin) p.textContent = zin; p.className = soort || ''; p.hidden = false; };
     if (!taak) { HoofdV.vraagId = null; p.hidden = true; return; }
     if (taak.status === 'klaar') {
       const a = String(taak.uitkomst || '').trim();
-      zet(a ? `Antwoord (${taak.telefoon || 'een telefoon'}): ${a}` : 'Klaar, maar er kwam geen tekst terug.', 'klaar');
+      zet(a ? simpelZin(`Antwoord (${taak.telefoon || 'een telefoon'}): ${a}`, a) : 'Klaar, maar er kwam geen tekst terug.', 'klaar');
       if (!HoofdV.gesproken && a) { HoofdV.gesproken = true; spreek(a.replace(/[#*_`>]+/g, ' ').slice(0, 600), 'antwoord'); }
       return;
     }
