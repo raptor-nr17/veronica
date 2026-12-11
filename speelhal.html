@@ -10,9 +10,22 @@ a.spel{display:block;background:var(--kaart);color:var(--tekst);text-decoration:
 a.spel:focus,a.spel:hover{border-color:var(--accent)} a.spel b{font-size:22px;display:block}
 a.groot{background:var(--accent);color:#1d1606;padding:24px 20px} a.groot b{font-size:26px}
 h2{font-size:20px;margin:28px 0 10px;opacity:.85}
+.kies{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 8px}
+@media(max-width:420px){.kies{grid-template-columns:1fr}}
+a.genre{margin:0;padding:16px;font-size:16px;line-height:1.35}
+a.genre b{font-size:20px;margin-bottom:4px} a.genre .vink{display:none;color:var(--accent);font-size:14px;margin-top:6px}
+a.genre.laatst{border-color:var(--accent)} a.genre.laatst .vink{display:block}
 </style></head><body><main>
 <h1>Speelhal</h1>
 <p>Proefversies om te spelen. Zonder reclame en zonder account; je voortgang blijft op dit toestel.</p>
+<h2>Kies jouw soort spel</h2>
+<p>Eén haven van Stavoren, vier manieren om hem te spelen. Kies wat bij jou past.</p>
+<div class="kies">
+<a class="spel genre" data-g="oorlog" href="wereld/oorlog.html"><b>⚔️ Oorlog</b>Bouw gebouwen, koop soldaten en tanks en commandeer ze. Voor wie van strategie houdt.<span class="vink">Laatst gespeeld</span></a>
+<a class="spel genre" data-g="boerderij" href="wereld/nul.html"><b>🌾 Boerderij en haven</b>Bouw vanaf nul: de boerderij, de kaas, de vis en het dorp, met arbeiders die voor je werken.<span class="vink">Laatst gespeeld</span></a>
+<a class="spel genre" data-g="puzzel" href="drie/index.html"><b>🧩 Puzzel</b>Drie op een rij met het thema van de haven. Rustig, korte rondes.<span class="vink">Laatst gespeeld</span></a>
+<a class="spel genre" data-g="vissers" href="wereld/index.html"><b>🎣 Vissers van Stavoren</b>De visserhaven in 2D en 3D: vissen, verkopen, boten kopen en uitbreiden.<span class="vink">Laatst gespeeld</span></a>
+</div>
 <a class="spel groot" href="wereld/nul.html"><b>🌊 Vrouwezand</b>Het nieuwe spel, vanaf nul: een lege haven, een hengel en een geel vakje. Draag vis en munten op je rug, bouw de haven, het dorp en de werf, en breng de ring terug naar het Vrouwtje. Met het verhaal van Stavoren. Geen reclame in het spel.</a>
 <a class="spel" href="wereld/index.html"><b>Vrouwezand: de oude wereld</b>De open wereld rond Stavoren van voor het nieuwe spel. Je oude spelstand staat hier nog.</a>
 <h2>Eerdere proefspellen</h2>
@@ -23,4 +36,18 @@ h2{font-size:20px;margin:28px 0 10px;opacity:.85}
 <a class="spel" href="vissen/index.html"><b>Vissers van Stavoren</b>Het vissersspel.</a>
 <a class="spel" href="drie/index.html"><b>Havenschat</b>Drie op een rij.</a>
 <a class="spel" href="havenbaas/index.html"><b>Havenbaas</b>Bouw vijf havens uit.</a>
-</main></body></html>
+</main>
+<script>
+(function(){
+  var kaarten=document.querySelectorAll('a.genre');
+  var laatst=null;
+  try{laatst=localStorage.getItem('speelhal-genre');}catch(e){}
+  for(var i=0;i<kaarten.length;i++){
+    (function(k){
+      if(k.getAttribute('data-g')===laatst)k.className+=' laatst';
+      k.addEventListener('click',function(){try{localStorage.setItem('speelhal-genre',k.getAttribute('data-g'));}catch(e){}});
+    })(kaarten[i]);
+  }
+})();
+</script>
+</body></html>
