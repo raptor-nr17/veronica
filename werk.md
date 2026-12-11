@@ -3,7 +3,11 @@
 Bijgewerkt 10-12-2026, 23:40 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 604 groen (10 dec, t/m 678/313). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 605 groen (11 dec, t/m 678/322). Dat staat op de ontwikkeltak en op de proefplek.
+
+## 11 december
+
+- **678/322 verhalen keuren:** de proefversie van een verhaal kwam bijna nooit aan de beurt (de nakijkronde was al op). Nu schrijft het rek er om de andere ronde vooraan een, als er daarna nog ruimte voor het brein blijft. Alles blijft advies. De bots staan op papier, het rek en de beslissingen volgen de vaste regel; volgende: de bots verder bijsturen met het lokale brein.
 
 ## 10 december, middag: zelfstandig, met de lokale AI als keurmeester
 
