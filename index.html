@@ -84,6 +84,8 @@
   #meldRegel[hidden] { display: none; }
   /* 563: Veronica als levende vorm (geen echt gezicht). Blauw rustig, oranje bezig, rood probleem; meebewegen als ze praat. */
   #veronicaVorm { display: block; margin: 8px auto 2px; width: 140px; height: 140px; padding: 0; border: none; background: none; cursor: pointer; }
+  #stemReden { margin: 4px auto; max-width: 560px; text-align: center; font-size: 18px; }
+  #stemReden button { min-height: 48px; margin-left: 6px; font-size: 18px; }
   #veronicaVorm svg { width: 100%; height: 100%; display: block; }
   #vormBol { fill: var(--vormKleur, #2b7fff); transform-origin: 60px 60px; transition: fill .6s ease; animation: vormAdem 4s ease-in-out infinite; }
   #vormGolf { stroke: #fff; stroke-width: 3; opacity: .85; stroke-linecap: round; }
@@ -345,6 +347,7 @@
       </svg>
     </button>
     <p id="veronicaZin" aria-live="polite"></p>
+    <p id="stemReden" role="status" hidden></p>
     <div id="vraagRij"><label for="hoofdVraag" class="verborgen">Vraag of opdracht</label><input id="hoofdVraag" type="text" autocomplete="off" maxlength="12000" placeholder="Vraag iets, of geef een opdracht"> <button id="micKnop" data-proef="mic" aria-pressed="false" aria-label="Spreek een opdracht in">🎤</button> <button type="button" id="vraagKnop" data-proef="vraag">Vraag</button></div>
     <p id="vraagStatus" role="status" aria-live="polite" hidden></p>
     <button type="button" id="voorleesKnop" data-proef="voorlezen" aria-label="Lees het antwoord voor" hidden>▶ Lees voor</button>
