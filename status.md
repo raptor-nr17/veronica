@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 11-12-2026 02:01 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 11-12-2026 02:10 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - verdeler: ja
 - bibliothecaris: ja
@@ -17,7 +17,7 @@ Gemaakt 11-12-2026 02:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 121; klaar op deze computer: code 121
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (10-12 19:59): de server heeft niets nieuwers (304)
+- laatste poging van de serverlink (11-12 02:03): de server heeft niets nieuwers (304)
 - gezien (laatste dag): code 121: 4 telefoons
 
 ## Verdeler: geheugen
@@ -37,8 +37,8 @@ Gemaakt 11-12-2026 02:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 10-12 14:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.8 tok/s (1495 tokens) | schrijven 2.84 tok/s (middelste van 3, spreiding 0.50) | eerste woord 126.4 s, met cache 0.6 s | nieuwe vraag 5.0 s (24 tokens gelezen) | belasting 12.10; klok grote kern
 - 10-12 20:25 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 8.0 tok/s (1495 tokens) | schrijven 3.77 tok/s (middelste van 3, spreiding 0.42) | eerste woord 188.0 s, met cache 0.3 s | nieuwe vraag 4.0 s (24 tokens gelezen) | belasting 13.59; klok grote kern 
-- opwarmen: 11-12 01:49 | 10 tokens gelezen in 1.8 s
-- opwarmen: 11-12 01:55 | 1 tokens gelezen in 0.3 s
+- opwarmen: 11-12 02:01 | 10 tokens gelezen in 0.8 s
+- opwarmen: 11-12 02:07 | 1 tokens gelezen in 0.4 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -47,11 +47,11 @@ Gemaakt 11-12-2026 02:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 01:17:08 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 7658 min; adb op de telefoon gestart 1274 min geleden; 5068 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen f
 
 ## Laatste regels over de rollen
-- 01:36:01 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 01:43:17 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 01:48:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 01:55:25 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 01:59:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 02:07:27 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 11-12 01:17, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -73,7 +73,7 @@ Gemaakt 11-12-2026 02:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - sinds de vraag aangepast werd (08-12 01:16): 6 keer, 100% beantwoord, 100% eens
 - de papierhandel bijstellen: laatste 20 keer 100% beantwoord, 95% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
   - laatste verschillen: 09-12 20:21 brein trend-voorzichtig, regel niets
-- de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 52.1, een range vraagt onder 20)
+- de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 50.3, een range vraagt onder 20)
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 100% beantwoord, 90% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
 - het leerlab: wisselt de trading bot van instelling: laatste 11 keer 100% beantwoord, 100% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - het gridlab: wisselt de gridbot van lijnen of afstand: laatste 11 keer 100% beantwoord, 100% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -93,15 +93,15 @@ Gemaakt 11-12-2026 02:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 11-12 01:55
+- stand gemeten: 11-12 02:07
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 22,5% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
-  - BTC staat 32,2% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 36,7% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
-  - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 52.1, een range vraagt onder 20)
+  - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 50.3, een range vraagt onder 20)
 - wisselbot (strategie per trend): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de trend is onduidelijk: wachten
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
@@ -114,7 +114,7 @@ Gemaakt 11-12-2026 02:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Gridlab (papier)
 - nu 10/1.0, kandidaat 16/1.2 (lijnen/afstand x ATR, filter sma100); het laatste jaar -2.6% per jaar, val -3.2% tegen -0.4% per jaar, val -1.0%
-- op ongeziene data: kiezen 3.1% per jaar, val -7.1%, vast blijven 2.1% per jaar, val -5.5%
+- op ongeziene data: kiezen 3.1% per jaar, val -7.1%, vast blijven 2.0% per jaar, val -5.5%
 
 ## Wissellab (papier)
 - nu 60/3, kandidaat 70/4 (drempel/stop x ATR); het laatste jaar -17.1% per jaar, val -17.5% tegen -7.6% per jaar, val -8.7%
@@ -134,7 +134,7 @@ Gemaakt 11-12-2026 02:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 11-12 01:58
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 11-12 02:07
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -151,4 +151,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:59:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- laatste regel in het logboek: 02:08:32 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
