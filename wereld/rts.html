@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Vrouwezand bouwen en kopen (variant)</title>
+<style>
+  :root { --bg:#0f172a; --tekst:#f8fafc; --zacht:#cbd5e1; --goud:#facc15; --knop:#1d4ed8; --uit:#334155; }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--tekst); font:18px/1.35 system-ui, sans-serif; touch-action:none; -webkit-user-select:none; user-select:none; }
+  #beeld { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .kaart { background:rgba(15,23,42,.92); border-radius:14px; padding:8px 12px; }
+  #boven { position:fixed; left:8px; right:8px; top:8px; display:flex; gap:8px; align-items:stretch; }
+  #munten { font-size:24px; font-weight:800; white-space:nowrap; color:var(--goud); display:flex; align-items:center; }
+  #doel { flex:1; font-size:17px; }
+  #doel b { color:var(--goud); }
+  #onder { position:fixed; left:8px; right:8px; bottom:8px; max-height:38vh; overflow:auto; padding:6px 10px; }
+  #onder h2 { margin:0 0 2px; font-size:18px; }
+  #onder p { margin:2px 0 6px; color:var(--zacht); font-size:15px; line-height:1.25; }
+  .rij { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  button { font:inherit; font-weight:700; color:#fff; background:var(--knop); border:0; border-radius:12px; padding:6px 8px; min-height:46px; font-size:16px; }
+  button:disabled { background:var(--uit); color:#94a3b8; }
+  button.goud { background:#a16207; }
+  button.aan { background:#15803d; }
+  .klein { font-weight:400; font-size:12px; line-height:1.15; display:block; color:#dbeafe; }
+  button:disabled .klein { color:#94a3b8; }
+  .vlieg { position:fixed; pointer-events:none; font-weight:800; font-size:22px; color:var(--goud); text-shadow:0 2px 3px #000; transition:transform 1s ease-out, opacity 1s ease-out; }
+  #filmpje { position:fixed; inset:0; background:rgba(2,6,23,.9); display:none; align-items:center; justify-content:center; text-align:center; padding:24px; font-size:22px; }
+</style>
+</head>
+<body>
+<canvas id="beeld"></canvas>
+<div id="boven">
+  <div class="kaart" id="munten"><span id="muntjes">0</span>&nbsp;munten</div>
+  <div class="kaart" id="doel"></div>
+</div>
+<div class="kaart" id="onder"></div>
+<div id="filmpje"><div>Hier komt later een echt reclamefilmpje.<br>Dit is nu een proef.<br><br><b id="filmtel">3</b></div></div>
+<script type="module">
+// Vrouwezand, variant "bouwen en kopen": je bouwt gebouwen en koopt er poppetjes en voertuigen bij die zelf werken.
+// Los bestand: raakt de andere versies niet. three.js komt lokaal uit ./vendor. Geen extern adres, geen echte reclame (alleen een proef-knop).
+import * as THREE from './vendor/three.min.js';
+const $ = (id) => document.getElementById(id);
+
+// ---------- gegevens ----------
+const BOUW = {
+  hut:     { naam: 'Vissershut', kosten: 0,   pos: [-9, 0],  eerst: null,      uitleg: 'Hier begint alles. Je vissers vissen aan de steiger en brengen de vis weg.' },
+  kraam:   { naam: 'Viskraam',   kosten: 40,  pos: [2, 5],   eerst: 'hut',     uitleg: 'Hier wordt vis verkocht. Iedere verkoper maakt alles 25% meer waard.' },
+  rokerij: { naam: 'Rokerij',    kosten: 120, pos: [-1, -5], eerst: 'kraam',   uitleg: 'Vissers brengen hun vis hierheen. De rokerij maakt er gerookte vis van, die veel meer waard is. Die moet wel met een wagen naar de kraam.' },
+  loods:   { naam: 'Loods',      kosten: 250, pos: [8, -1],  eerst: 'rokerij', uitleg: 'Hier koop je bestelbussen en vrachtwagens. Die halen gerookte vis bij de rokerij en brengen die naar de kraam.' },
+};
+const ORDE = ['hut', 'kraam', 'rokerij', 'loods'];
+const EENH = {
+  visser:   { naam: 'Visser',       bouw: 'hut',     basis: 10,  cap: 1, snel: 2.2, max: 10, kleur: 0x2563eb, uitleg: 'Vist zelf en brengt 1 vis per keer.' },
+  kar:      { naam: 'Visserskar',   bouw: 'hut',     basis: 70,  cap: 3, snel: 2.6, max: 8,  kleur: 0x1d4ed8, uitleg: 'Voertuig: brengt 3 vissen per rit.', voertuig: true },
+  verkoper: { naam: 'Verkoper',     bouw: 'kraam',   basis: 50,  max: 8, vast: true, kleur: 0xdc2626, uitleg: 'Staat bij de kraam. Alles 25% meer waard.' },
+  knecht:   { naam: 'Rokersknecht', bouw: 'rokerij', basis: 60,  max: 8, vast: true, kleur: 0x78350f, uitleg: 'Werkt in de rokerij. Rookt sneller.' },
+  bus:      { naam: 'Bestelbus',    bouw: 'loods',   basis: 70,  cap: 2, snel: 5,   max: 8, kleur: 0xf8fafc, uitleg: 'Snel voertuig: 2 gerookte vis per rit.', voertuig: true },
+  wagen:    { naam: 'Vrachtwagen',  bouw: 'loods',   basis: 140, cap: 5, snel: 3.6, max: 8, kleur: 0xea580c, uitleg: 'Zwaar voertuig: 5 gerookte vis per rit.', voertuig: true },
+};
+const PRIJS = { vis: 3, gerookt: 9 };
+const PIER = [-14.6, 0];
+const NAMEN = ['Sjoerd', 'Hindrik', 'Wietze', 'Pieter', 'Anke', 'Tjitske', 'Durk', 'Jelle', 'Fenna', 'Lolke', 'Marijke', 'Douwe', 'Sytske', 'Gerben', 'Klaas', 'Trijntje'];
+const STAPPEN = [
+  { t: 'Koop je eerste visser bij de Vissershut.', doel: 'hut', klaar: () => n('visser') >= 1 },
+  { t: 'Bouw de Viskraam. Daar verkoop je je vis.', doel: 'kraam', klaar: () => S.gebouwd.kraam },
+  { t: 'Koop twee vissers erbij. Meer vissers is meer vis.', doel: 'hut', klaar: () => n('visser') >= 3 },
+  { t: 'Bouw de Rokerij. Gerookte vis is veel meer waard.', doel: 'rokerij', klaar: () => S.gebouwd.rokerij },
+  { t: 'Bouw de Loods. Daar koop je wagens.', doel: 'loods', klaar: () => S.gebouwd.loods },
+  { t: 'Koop een Bestelbus of Vrachtwagen. Die brengt de gerookte vis naar de kraam.', doel: 'loods', klaar: () => n('bus') + n('wagen') >= 1 },
+  { t: 'Bouw het dorp uit: meer verkopers, knechten en wagens. Of zet Auto bouwen aan.', doel: null, klaar: () => false },
+];
+
+// ---------- toestand ----------
+const S = { munten: 20, gebouwd: { hut: true }, tel: {}, vis: 0, gerookt: 0, rokBezig: 0, boost: 0, auto: false };
+const eenheden = [];
+function n(t) { return S.tel[t] || 0; }
+function prijs(t) { return Math.round(EENH[t].basis * Math.pow(1.35, n(t))); }
+function mult() { return (1 + 0.25 * Math.min(n('verkoper'), 8)) * (S.boost > 0 ? 2 : 1); }
+function opslaan() { try { localStorage.setItem('vrouwezand-rts-1', JSON.stringify({ m: S.munten, g: S.gebouwd, t: S.tel, v: S.vis, r: S.gerookt })); } catch (e) {} }
+function laden() {
+  try {
+    const o = JSON.parse(localStorage.getItem('vrouwezand-rts-1') || 'null');
+    if (!o) return;
+    S.munten = o.m; S.gebouwd = Object.assign({ hut: true }, o.g); S.vis = o.v || 0; S.gerookt = o.r || 0;
+    for (const t in o.t) for (let i = 0; i < o.t[t]; i++) maakEenheid(t, true);
+  } catch (e) {}
+}
+
+// ---------- 3D ----------
+const doek = $('beeld');
+const R = new THREE.WebGLRenderer({ canvas: doek, antialias: true, powerPreference: 'default' });
+R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbfdff0);
+scene.fog = new THREE.Fog(0xbfdff0, 45, 110);
+scene.add(new THREE.HemisphereLight(0xfff6e5, 0x5b8a8a, 1.7));
+const zon = new THREE.DirectionalLight(0xfff0cc, 1.5); zon.position.set(20, 40, 15); scene.add(zon);
+const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 200);
+const kijk = { x: -2, z: 0, d: 40 };
+const TILT = 0.95; // hoek schuin van boven, in radialen
+function zetCamera() {
+  const off = window.innerWidth < window.innerHeight ? kijk.d * 0.1 : 0; // op een staande telefoon de wereld boven het paneel houden
+  cam.position.set(kijk.x, Math.sin(TILT) * kijk.d, kijk.z + off + Math.cos(TILT) * kijk.d);
+  cam.lookAt(kijk.x, 0, kijk.z + off);
+}
+function pas() {
+  const w = window.innerWidth, h = window.innerHeight;
+  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  if (w < h) kijk.d = Math.max(kijk.d, 56);
+}
+window.addEventListener('resize', pas); pas(); zetCamera();
+
+const mats = new Map();
+function mat(kleur, spook) {
+  const k = kleur + (spook ? 'g' : '');
+  if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: kleur, flatShading: true, transparent: !!spook, opacity: spook ? 0.38 : 1 }));
+  return mats.get(k);
+}
+function doos(b, h, d, kleur, x, y, z, spook) { const m = new THREE.Mesh(new THREE.BoxGeometry(b, h, d), mat(kleur, spook)); m.position.set(x, y, z); return m; }
+function cyl(rt, rb, h, kleur, x, y, z, seg = 10, spook) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(kleur, spook)); m.position.set(x, y, z); return m; }
+function bol(r, kleur, x, y, z, spook) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat(kleur, spook)); m.position.set(x, y, z); return m; }
+
+// water en land
+const water = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshLambertMaterial({ color: 0x3b82c4 }));
+water.rotation.x = -Math.PI / 2; water.position.y = -0.45; scene.add(water);
+const land = doos(30, 1, 20, 0x6aa84f, 3, -0.5, 0); scene.add(land);
+const zand = doos(1.2, 1.02, 20.2, 0xe8d8a0, -11.4, -0.5, 0); scene.add(zand);
+// steiger
+for (let i = 0; i < 6; i++) scene.add(doek_plank(-12.4 - i * 0.7));
+function doek_plank(x) { return doos(0.6, 0.15, 1.6, 0x92602f, x, 0.05, 0); }
+for (let i = 0; i < 6; i++) { scene.add(cyl(0.12, 0.12, 1, 0x5b3a1a, -12.4 - i * 0.7, -0.4, 0.75, 6)); scene.add(cyl(0.12, 0.12, 1, 0x5b3a1a, -12.4 - i * 0.7, -0.4, -0.75, 6)); }
+
+// wegen tussen de gebouwen
+function stop(id) { const p = BOUW[id].pos; return [p[0], p[1] + 2.4]; }
+function weg(a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+  const m = doos(1.3, 0.06, len, 0x8b8f96, (a[0] + b[0]) / 2, 0.03, (a[1] + b[1]) / 2);
+  m.rotation.y = Math.atan2(dx, dz); scene.add(m);
+}
+weg(PIER, stop('hut')); weg(stop('hut'), stop('rokerij')); weg(stop('hut'), stop('kraam')); weg(stop('rokerij'), stop('kraam')); weg(stop('loods'), stop('rokerij')); weg(stop('loods'), stop('kraam'));
+
+// tekstlabels
+const labelCache = new Map();
+function label(tekst, breed = 3.6, klein = false) {
+  const k = tekst + (klein ? 's' : '');
+  let tex = labelCache.get(k);
+  if (!tex) {
+    const c = document.createElement('canvas'); c.width = 384; c.height = 96;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(15,23,42,.86)';
+    g.beginPath(); g.roundRect ? g.roundRect(4, 8, 376, 80, 22) : g.rect(4, 8, 376, 80); g.fill();
+    g.fillStyle = '#f8fafc'; g.font = 'bold ' + (klein ? 38 : 46) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(tekst, 192, 50, 360);
+    tex = new THREE.CanvasTexture(c); labelCache.set(k, tex);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  s.scale.set(breed, breed / 4, 1); s.renderOrder = 10; return s;
+}
+
+// gebouwen
+const gebouw = {}; // id -> { groep, spook }
+function bouwMesh(id, spook) {
+  const g = new THREE.Group(); const sp = spook;
+  if (id === 'hut') {
+    g.add(doos(3.4, 1.7, 2.6, 0x9c6b3f, 0, 0.85, 0, sp));
+    const dak = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.5, 4), mat(0x1d4ed8, sp)); dak.rotation.y = Math.PI / 4; dak.position.y = 2.4; dak.scale.set(1, 1, 0.8); g.add(dak);
+    g.add(doos(0.7, 1.1, 0.1, 0x4a2f14, 0, 0.55, 1.32, sp));
+  } else if (id === 'kraam') {
+    g.add(doos(3.2, 1.0, 1.6, 0xb08968, 0, 0.5, 0, sp));
+    for (let i = 0; i < 6; i++) g.add(doos(0.55, 0.12, 1.9, i % 2 ? 0xf8fafc : 0xdc2626, -1.4 + i * 0.56, 2.0, 0.1, sp));
+    g.add(cyl(0.07, 0.07, 1.6, 0x6b4423, -1.5, 1.2, 0.8, 6, sp)); g.add(cyl(0.07, 0.07, 1.6, 0x6b4423, 1.5, 1.2, 0.8, 6, sp));
+    for (let i = 0; i < 4; i++) g.add(doos(0.5, 0.12, 0.22, 0x93c5fd, -1.0 + i * 0.66, 1.08, 0.3, sp));
+  } else if (id === 'rokerij') {
+    g.add(doos(3.2, 2.0, 2.6, 0xa14a3a, 0, 1.0, 0, sp));
+    const dak = new THREE.Mesh(new THREE.ConeGeometry(2.7, 1.1, 4), mat(0x3f3f46, sp)); dak.rotation.y = Math.PI / 4; dak.position.y = 2.55; dak.scale.set(1, 1, 0.85); g.add(dak);
+    g.add(doos(0.6, 2.0, 0.6, 0x7f3a2d, 1.0, 2.6, -0.5, sp));
+    g.userData.rook = [];
+    if (!sp) for (let i = 0; i < 3; i++) { const b = bol(0.35, 0xd4d4d8, 1.0, 3.8 + i * 0.6, -0.5); g.add(b); g.userData.rook.push(b); }
+  } else if (id === 'loods') {
+    g.add(doos(4.6, 2.0, 3.2, 0x64748b, 0, 1.0, 0, sp));
+    const dak = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 4.7, 10, 1, false, 0, Math.PI), mat(0x475569, sp)); dak.rotation.z = Math.PI / 2; dak.rotation.y = 0; dak.position.set(0, 2.0, 0); dak.rotation.order = 'ZYX'; g.add(dak);
+    g.add(doos(2.0, 1.5, 0.1, 0xfacc15, 0, 0.75, 1.62, sp));
+  }
+  const nm = BOUW[id].naam + (spook ? ' (' + BOUW[id].kosten + ')' : '');
+  const l = label(nm, spook ? 4.4 : 3.8); l.position.set(0, id === 'rokerij' ? 5.2 : 4.0, 0); g.add(l);
+  g.position.set(BOUW[id].pos[0], 0, BOUW[id].pos[1]);
+  g.userData.id = id; g.traverse((o) => { o.userData.id = id; });
+  return g;
+}
+function zetGebouw(id) {
+  if (gebouw[id]) scene.remove(gebouw[id]);
+  const g = bouwMesh(id, !S.gebouwd[id]); gebouw[id] = g; scene.add(g);
+}
+ORDE.forEach(zetGebouw);
+
+// versiering: huisjes, bomen, vuurtoren
+function huis(x, z, kleur, dak) { const g = new THREE.Group(); g.add(doos(1.6, 1.2, 1.4, kleur, 0, 0.6, 0)); const d = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.9, 4), mat(dak)); d.rotation.y = Math.PI / 4; d.position.y = 1.65; g.add(d); g.position.set(x, 0, z); scene.add(g); }
+function boom(x, z) { scene.add(cyl(0.12, 0.16, 0.8, 0x6b4423, x, 0.4, z, 6)); const k = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.7, 6), mat(0x2f7d32)); k.position.set(x, 1.5, z); scene.add(k); }
+huis(10, 6.5, 0xe9d8b4, 0xb91c1c); huis(13, 3.5, 0xf1e0c5, 0x7c3a2d); huis(14, -4, 0xe9d8b4, 0x1e3a8a); huis(-5, 7, 0xf1e0c5, 0xb91c1c); huis(5, -7, 0xe9d8b4, 0x7c3a2d);
+[[7, 8], [-3, 8], [11, 0], [12, -7], [-7, -7], [-6, 4], [16, 5], [4, 1], [-4, 1], [15, -1]].forEach((p) => boom(p[0], p[1]));
+{ const v = new THREE.Group(); v.add(cyl(0.6, 0.9, 3.2, 0xf8fafc, 0, 1.6, 0)); v.add(cyl(0.62, 0.78, 0.7, 0xdc2626, 0, 1.0, 0)); v.add(cyl(0.7, 0.7, 0.5, 0x1f2937, 0, 3.4, 0)); const t = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.8, 8), mat(0xdc2626)); t.position.y = 4.0; v.add(t); v.position.set(-11, 0, -7.5); scene.add(v); }
+const zeilboten = [];
+for (let i = 0; i < 2; i++) { const b = new THREE.Group(); b.add(doos(2.2, 0.5, 0.8, 0x8b5a2b, 0, 0.1, 0)); b.add(cyl(0.05, 0.05, 2.4, 0x5b3a1a, 0, 1.3, 0, 6)); const z = doos(1.2, 1.7, 0.05, 0xf8fafc, 0.55, 1.4, 0); b.add(z); b.position.set(-19 - i * 5, -0.3, 6 - i * 10); b.userData.ph = i * 2; scene.add(b); zeilboten.push(b); }
+
+// stapels bij de rokerij (voorraad zichtbaar)
+const stapel = new THREE.Group(); stapel.position.set(BOUW.rokerij.pos[0] - 2.8, 0, BOUW.rokerij.pos[1] + 1.2); scene.add(stapel);
+function zetStapel() {
+  while (stapel.children.length) stapel.remove(stapel.children[0]);
+  const a = Math.min(S.vis, 8), b = Math.min(S.gerookt, 8);
+  for (let i = 0; i < a; i++) stapel.add(doos(0.5, 0.22, 0.28, 0x93c5fd, (i % 4) * 0.55, 0.12 + Math.floor(i / 4) * 0.24, 0));
+  for (let i = 0; i < b; i++) stapel.add(doos(0.36, 0.36, 0.36, 0xf97316, (i % 4) * 0.45, 0.2 + Math.floor(i / 4) * 0.38, 0.8));
+  stapel.visible = !!S.gebouwd.rokerij;
+}
+
+// pijl en selectiering
+const pijl = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.4, 4), new THREE.MeshBasicMaterial({ color: 0xfacc15, depthTest: false })); pijl.rotation.x = Math.PI; pijl.renderOrder = 11; scene.add(pijl);
+const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.0, 28), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.visible = false; scene.add(ring);
+
+// eenheden
+function poppetje(kleur) { const g = new THREE.Group(); g.add(cyl(0.28, 0.34, 0.8, kleur, 0, 0.4, 0, 8)); g.add(bol(0.26, 0xf2c9a0, 0, 1.05, 0)); g.add(cyl(0.3, 0.3, 0.1, 0xfacc15, 0, 1.3, 0, 8)); return g; }
+function voertuigMesh(t) {
+  const E = EENH[t], g = new THREE.Group();
+  if (t === 'kar') { g.add(doos(0.9, 0.35, 1.3, 0x92602f, 0, 0.45, 0)); [-0.5, 0.5].forEach((x) => { const w = cyl(0.28, 0.28, 0.1, 0x1f2937, x, 0.28, 0.1, 10); w.rotation.z = Math.PI / 2; g.add(w); }); g.add(doos(0.08, 0.08, 0.9, 0x5b3a1a, 0, 0.75, -0.95)); }
+  if (t === 'bus') { g.add(doos(1.2, 0.8, 2.2, E.kleur, 0, 0.7, 0)); g.add(doos(1.0, 0.5, 0.8, 0x93c5fd, 0, 1.2, 0.6)); [[-0.65, 0.7], [0.65, 0.7], [-0.65, -0.7], [0.65, -0.7]].forEach((p) => { const w = cyl(0.3, 0.3, 0.2, 0x1f2937, p[0], 0.3, p[1], 10); w.rotation.z = Math.PI / 2; g.add(w); }); }
+  if (t === 'wagen') { g.add(doos(1.5, 0.9, 1.0, E.kleur, 0, 0.95, 1.2)); g.add(doos(1.3, 0.4, 0.5, 0x93c5fd, 0, 1.2, 1.45)); g.add(doos(1.6, 1.3, 2.4, 0xe2e8f0, 0, 1.1, -0.5)); [[-0.8, 1.2], [0.8, 1.2], [-0.8, -1.0], [0.8, -1.0]].forEach((p) => { const w = cyl(0.38, 0.38, 0.25, 0x1f2937, p[0], 0.38, p[1], 10); w.rotation.z = Math.PI / 2; g.add(w); }); }
+  return g;
+}
+function maakEenheid(t, stil) {
+  const E = EENH[t]; const i = n(t); S.tel[t] = i + 1;
+  const g = new THREE.Group();
+  const naam = NAMEN[(eenheden.length * 7 + i * 3) % NAMEN.length];
+  const body = E.voertuig ? voertuigMesh(t) : poppetje(E.kleur); g.add(body);
+  const tag = E.voertuig ? E.naam + ' ' + (i + 1) : naam + ' · ' + E.naam;
+  const l = label(tag, 2.9, true); l.position.set(0, E.voertuig ? (t === 'wagen' ? 3.0 : 2.5) : 2.1, 0); g.add(l);
+  const lading = new THREE.Group(); lading.position.y = E.voertuig ? (t === 'wagen' ? 2.0 : 1.6) : 1.6; g.add(lading);
+  const start = E.bouw === 'hut' ? [PIER[0] + 1.0, 0] : stop(E.bouw);
+  const u = { t, E, g, body, lading, x: start[0] + (Math.random() - 0.5) * 0.8, z: start[1] + (Math.random() - 0.5) * 0.8, st: E.vast ? 'vast' : (E.bouw === 'hut' ? 'naarvis' : 'naarrok'), tm: 0, cargo: 0, item: '', ph: Math.random() * 6 };
+  if (E.vast) { const b = BOUW[E.bouw].pos; const k = n(t) - 1; u.x = b[0] - 1.6 + (k % 4) * 1.0; u.z = b[1] + 1.7 + Math.floor(k / 4) * 0.8; }
+  g.position.set(u.x, 0, u.z); scene.add(g); eenheden.push(u);
+  if (!stil) { S.vis = S.vis; }
+  return u;
+}
+function zetLading(u) {
+  while (u.lading.children.length) u.lading.remove(u.lading.children[0]);
+  for (let i = 0; i < u.cargo; i++) {
+    const m = u.item === 'vis' ? doos(0.5, 0.2, 0.3, 0x93c5fd, 0, i * 0.22, 0) : doos(0.4, 0.4, 0.4, 0xf97316, 0, i * 0.42, 0);
+    u.lading.add(m);
+  }
+}
+function loop(u, tx, tz, dt) {
+  const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz), stap = u.E.snel * dt;
+  if (d <= stap) { u.x = tx; u.z = tz; return true; }
+  u.x += dx / d * stap; u.z += dz / d * stap; u.g.rotation.y = Math.atan2(dx, dz); return false;
+}
+function afnemer() { return S.gebouwd.rokerij ? 'rokerij' : (S.gebouwd.kraam ? 'kraam' : null); }
+function beloon(bedrag, x, z) { S.munten += bedrag; vlieg('+' + Math.round(bedrag), x, z); dirty = true; }
+function werk(u, dt, T) {
+  const E = u.E;
+  if (E.vast) { u.g.position.y = Math.abs(Math.sin(T * 2 + u.ph)) * 0.06; return; }
+  let loopt = false;
+  if (u.st === 'naarvis') { loopt = !loop(u, PIER[0], PIER[1], dt); if (!loopt) { u.st = 'vissen'; u.tm = 2.5; } }
+  else if (u.st === 'vissen') { u.tm -= dt; if (u.tm <= 0) { u.cargo = E.cap; u.item = 'vis'; zetLading(u); u.st = 'bezorg'; } }
+  else if (u.st === 'bezorg') {
+    const a = afnemer();
+    if (a) { const s = stop(a); loopt = !loop(u, s[0], s[1], dt); if (!loopt) {
+      if (a === 'rokerij') { S.vis += u.cargo; zetStapel(); } else beloon(u.cargo * PRIJS.vis * mult(), u.x, u.z);
+      u.cargo = 0; zetLading(u); u.st = 'naarvis'; } }
+  } else if (u.st === 'naarrok') {
+    if (!S.gebouwd.rokerij) { u.tm -= dt; return; }
+    const s = stop('rokerij'); loopt = !loop(u, s[0] + 1.4, s[1], dt);
+    if (!loopt) { u.tm -= dt; if (u.tm <= 0) { const take = Math.min(E.cap, S.gerookt); if (take > 0) { S.gerookt -= take; u.cargo = take; u.item = 'gerookt'; zetLading(u); zetStapel(); u.st = 'naarkraam'; } else u.tm = 0.8; } }
+  } else if (u.st === 'naarkraam') {
+    if (!S.gebouwd.kraam) return;
+    const s = stop('kraam'); loopt = !loop(u, s[0] + 1.4, s[1], dt);
+    if (!loopt) { beloon(u.cargo * PRIJS.gerookt * mult(), u.x, u.z); u.cargo = 0; zetLading(u); u.st = 'naarrok'; u.tm = 0; }
+  }
+  u.g.position.set(u.x, loopt && !E.voertuig ? Math.abs(Math.sin(T * 9 + u.ph)) * 0.1 : 0, u.z);
+}
+
+// ---------- spelregels ----------
+let dirty = true, gekozen = 'hut';
+function kanBouwen(id) { const b = BOUW[id]; return !S.gebouwd[id] && (!b.eerst || S.gebouwd[b.eerst]) && S.munten >= b.kosten; }
+function bouw(id) { if (!kanBouwen(id)) return false; S.munten -= BOUW[id].kosten; S.gebouwd[id] = true; zetGebouw(id); zetStapel(); gekozen = id; dirty = true; opslaan(); return true; }
+function koop(t) { const E = EENH[t]; if (!S.gebouwd[E.bouw] || n(t) >= E.max || S.munten < prijs(t)) return false; S.munten -= prijs(t); maakEenheid(t); dirty = true; opslaan(); return true; }
+function zetBoost() {
+  $('filmpje').style.display = 'flex'; let s = 3; $('filmtel').textContent = s;
+  const iv = setInterval(() => { s--; $('filmtel').textContent = s; if (s <= 0) { clearInterval(iv); $('filmpje').style.display = 'none'; S.boost = 60; dirty = true; } }, 1000);
+}
+let autoTik = 0;
+function autoBouw() {
+  const volg = ORDE.find((id) => !S.gebouwd[id]);
+  if (volg && BOUW[volg].eerst && !S.gebouwd[BOUW[volg].eerst]) { /* nog niet aan de beurt */ }
+  if (volg && kanBouwen(volg)) { bouw(volg); return; }
+  const kand = Object.keys(EENH).filter((t) => S.gebouwd[EENH[t].bouw] && n(t) < EENH[t].max && prijs(t) <= S.munten).sort((a, b) => prijs(a) - prijs(b));
+  if (!kand.length) return;
+  const t = kand[0];
+  if (volg && BOUW[volg].kosten > 0 && prijs(t) > BOUW[volg].kosten * 0.5 && n(t) > 1) return; // sparen voor het volgende gebouw
+  koop(t);
+}
+
+// ---------- scherm ----------
+function huidigeStap() { return STAPPEN.find((s) => !s.klaar()); }
+function teken() {
+  $('muntjes').textContent = Math.floor(S.munten);
+  const st = huidigeStap();
+  $('doel').innerHTML = '<b>Doel:</b> ' + st.t + (st.doel ? ' <button id="ganaar" style="min-height:36px;padding:4px 10px">Toon</button>' : '');
+  if ($('ganaar')) $('ganaar').onclick = () => { gekozen = st.doel; kijk.x = BOUW[st.doel].pos[0]; kijk.z = BOUW[st.doel].pos[1]; dirty = true; };
+  const b = BOUW[gekozen]; let h = '<h2>' + b.naam + '</h2><p>' + b.uitleg + '</p>';
+  if (gekozen === 'rokerij' && S.gebouwd.rokerij) h += '<p>Vis wacht: ' + S.vis + '. Gerookte vis klaar: ' + S.gerookt + '.</p>';
+  h += '<div class="rij">';
+  if (!S.gebouwd[gekozen]) {
+    const slot = b.eerst && !S.gebouwd[b.eerst];
+    h += '<button data-bouw="' + gekozen + '"' + (kanBouwen(gekozen) ? '' : ' disabled') + '>Bouw ' + b.naam + ' (' + b.kosten + ')' + (slot ? '<span class="klein">eerst: ' + BOUW[b.eerst].naam + '</span>' : '') + '</button>';
+  } else {
+    for (const t in EENH) { const E = EENH[t]; if (E.bouw !== gekozen) continue;
+      const vol = n(t) >= E.max;
+      h += '<button data-koop="' + t + '"' + (vol || S.munten < prijs(t) ? ' disabled' : '') + '>' + E.naam + ' ' + n(t) + '/' + E.max + ' · ' + (vol ? 'vol' : prijs(t)) + '<span class="klein">' + E.uitleg + '</span></button>'; }
+  }
+  h += '</div><div class="rij" style="margin-top:8px">';
+  h += '<button class="' + (S.auto ? 'aan' : '') + '" id="auto">Auto bouwen: ' + (S.auto ? 'aan' : 'uit') + '</button>';
+  h += '<button class="goud" id="boost"' + (S.boost > 0 ? ' disabled' : '') + '>' + (S.boost > 0 ? 'Dubbel geld nog ' + Math.ceil(S.boost) + ' s' : 'Filmpje: 60 s dubbel geld') + '</button>';
+  h += '</div>';
+  $('onder').innerHTML = h;
+  $('onder').querySelectorAll('[data-bouw]').forEach((e) => { e.onclick = () => bouw(e.dataset.bouw); });
+  $('onder').querySelectorAll('[data-koop]').forEach((e) => { e.onclick = () => koop(e.dataset.koop); });
+  $('auto').onclick = () => { S.auto = !S.auto; dirty = true; };
+  $('boost').onclick = zetBoost;
+}
+function vlieg(tekst, x, z) {
+  const v = new THREE.Vector3(x, 2.4, z).project(cam);
+  const e = document.createElement('div'); e.className = 'vlieg'; e.textContent = tekst;
+  e.style.left = ((v.x + 1) / 2 * window.innerWidth) + 'px'; e.style.top = ((1 - v.y) / 2 * window.innerHeight) + 'px';
+  document.body.appendChild(e); requestAnimationFrame(() => { e.style.transform = 'translateY(-50px)'; e.style.opacity = '0'; });
+  setTimeout(() => e.remove(), 1100);
+}
+
+// ---------- bediening: slepen, knijpen, tikken ----------
+const ptr = new Map(); let start = null, knijp = 0;
+doek.addEventListener('pointerdown', (e) => { doek.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, t: performance.now(), v: 0 }; else { start = null; const p = [...ptr.values()]; knijp = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); } });
+doek.addEventListener('pointermove', (e) => {
+  if (!ptr.has(e.pointerId)) return;
+  const o = ptr.get(e.pointerId), nx = e.clientX, ny = e.clientY; ptr.set(e.pointerId, [nx, ny]);
+  if (ptr.size === 1) {
+    const dx = nx - o[0], dy = ny - o[1]; if (start) start.v += Math.abs(dx) + Math.abs(dy);
+    const wpp = 2 * kijk.d * Math.tan(cam.fov * Math.PI / 360) / window.innerHeight;
+    kijk.x -= dx * wpp; kijk.z -= dy * wpp / Math.sin(TILT);
+  } else if (ptr.size === 2) {
+    const p = [...ptr.values()], d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+    if (knijp) kijk.d *= knijp / d; knijp = d;
+  }
+  kijk.x = Math.max(-16, Math.min(14, kijk.x)); kijk.z = Math.max(-9, Math.min(9, kijk.z)); kijk.d = Math.max(14, Math.min(64, kijk.d));
+});
+const ray = new THREE.Raycaster();
+function eind(e) {
+  const tik = start && start.v < 12 && performance.now() - start.t < 600; ptr.delete(e.pointerId); if (ptr.size < 2) knijp = 0;
+  if (tik) {
+    const r = doek.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
+    const hit = ray.intersectObjects(ORDE.map((i) => gebouw[i]), true)[0];
+    if (hit && hit.object.userData.id) { gekozen = hit.object.userData.id; dirty = true; }
+  }
+  if (!ptr.size) start = null;
+}
+doek.addEventListener('pointerup', eind); doek.addEventListener('pointercancel', eind);
+doek.addEventListener('wheel', (e) => { e.preventDefault(); kijk.d = Math.max(14, Math.min(64, kijk.d * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
+
+// ---------- hoofdlus ----------
+laden(); zetStapel(); dirty = true;
+let vorige = performance.now(), T = 0, sec = 0, bewaar = 0;
+function frame(nu) {
+  const dt = Math.min(0.1, (nu - vorige) / 1000); vorige = nu; T += dt;
+  for (const u of eenheden) werk(u, dt, T);
+  if (S.gebouwd.rokerij) {
+    if (S.rokBezig > 0) { S.rokBezig -= dt; if (S.rokBezig <= 0) { S.gerookt++; zetStapel(); dirty = true; } }
+    else if (S.vis > 0) { S.vis--; S.rokBezig = 3 / (1 + 0.5 * n('knecht')); zetStapel(); }
+    const rk = gebouw.rokerij.userData.rook; if (rk) rk.forEach((b, i) => { b.position.y = 3.8 + ((T * 0.8 + i * 0.35) % 1.2); b.scale.setScalar(1 - ((T * 0.8 + i * 0.35) % 1.2) / 2); });
+  }
+  if (S.boost > 0) S.boost = Math.max(0, S.boost - dt);
+  sec += dt; if (sec >= 0.5) { sec = 0; dirty = true; }
+  autoTik += dt; if (S.auto && autoTik > 0.8) { autoTik = 0; autoBouw(); }
+  bewaar += dt; if (bewaar > 6) { bewaar = 0; opslaan(); }
+  zeilboten.forEach((b) => { b.position.y = -0.3 + Math.sin(T * 1.2 + b.userData.ph) * 0.08; b.rotation.z = Math.sin(T * 1.1 + b.userData.ph) * 0.05; });
+  const st = huidigeStap();
+  pijl.visible = !!st.doel; if (st.doel) pijl.position.set(BOUW[st.doel].pos[0], 6.2 + Math.sin(T * 4) * 0.4, BOUW[st.doel].pos[1]);
+  ring.visible = true; ring.position.x = BOUW[gekozen].pos[0]; ring.position.z = BOUW[gekozen].pos[1];
+  if (dirty) { dirty = false; teken(); }
+  zetCamera(); R.render(scene, cam); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__rts = { S, eenheden, bouw, koop, BOUW, EENH, fout: null };
+window.addEventListener('error', (e) => { window.__rts.fout = String(e.message); });
+</script>
+</body>
+</html>
