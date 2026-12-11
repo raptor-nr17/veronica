@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 11-12-2026 16:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 11-12-2026 16:38 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -47,15 +47,15 @@ Gemaakt 11-12-2026 16:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:42:26 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 7923 min; adb op de telefoon gestart 1539 min geleden; 4931 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen f
 
 ## Laatste regels over de rollen
-- 06:16:16 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 06:23:38 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 06:24:30 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 16:19:49 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 16:19:58 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 16:31:45 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 16:34:45 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
 
 ## Laatste start van het brein
 - 11-12 05:42, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 05:19:13   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- laatste stap bij het zoeken van de telefoon: 16:38:03 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 10-12 04:02):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 - herstart controle (log van 10-12 04:20):   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod | Controle: dat is de brein-telefoon zelf. Kies een andere telefoon (de controle moet een tweede, ander model zijn).
 - herstart verdeler (log van 30-11 14:55): Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere. | Verdeler: dat is de brein- of de controle-telefoon. Kies een andere.
@@ -93,10 +93,10 @@ Gemaakt 11-12-2026 16:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 11-12 06:23
+- stand gemeten: 11-12 16:31
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
-  - BTC staat 22,8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 21,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 36,7% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
@@ -105,9 +105,6 @@ Gemaakt 11-12-2026 16:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wisselbot (strategie per trend): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de trend is onduidelijk: wachten
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
-- let op: geen uurkoersen
-- let op: deze stand is 10 uur oud; de telefoon met de bots meldt niets (op slot na een herstart, of JARVIS uit). Na twee uur zet ARTEMIS de bots op een andere rektelefoon.
-- neerzetten (07-12 20:27): de bots staan op een rektelefoon (neergezet)
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
@@ -137,7 +134,7 @@ Gemaakt 11-12-2026 16:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 11-12 16:20
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 11-12 16:20; VEROUDERD: de overname-ronde kwam er niet aan toe
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 10-12 04:01
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -154,4 +151,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 16:19:58 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- laatste regel in het logboek: 16:37:52 Zelfronde: 6 punten nagekeken, aandacht voor: bijwerken.
