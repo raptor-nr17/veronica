@@ -6625,6 +6625,24 @@ _bh_waarom_set() {
   [ -n "$2" ] && printf '%s\t%s\n' "$1" "$2" >>"$f.t"
   mv -f "$f.t" "$f" 2>/dev/null || true
 }
+# 678/326 (11 dec, eigenaar: "kun je veronica lokaal bouwen in de rektelefoons ... maak duidelijk welk adres hij moet openen"): VERONICA OP HET
+# PANTSER. JARVIS (vanaf 1.9.115) geeft de pagina van Veronica uit op poort 8080, achter de koppelcode. Per rektelefoon EEN adres: eerst het
+# eigen wifi (192.168/10/172.16-31), anders Tailscale (100.x). Alleen hier in de console; NOOIT in het openbare meldkanaal (adressen).
+veronica_adressen_zeg() {
+  [ -s "$BEHEERDER_IPS_F" ] || { zeg "Veronica op het pantser: nog geen adres bekend (sluit een rektelefoon een keer aan of wacht op Zoek telefoons)."; return 0; }
+  local id ips ip n=0
+  while read -r id ips; do
+    [ -n "$ips" ] || continue
+    ip="$(printf '%s' "$ips" | tr ',' '\n' | grep -E '^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)' | head -1)"
+    [ -n "$ip" ] || ip="$(printf '%s' "$ips" | tr ',' '\n' | head -1)"
+    [ -n "$ip" ] || continue
+    n=$((n + 1))
+    [ "$n" -eq 1 ] && zeg "Veronica op het pantser (werkt ook zonder internet; een keer de koppelcode typen, dan onthoudt hij het een jaar):"
+    zeg "  http://$ip:8080/veronica/"
+  done < "$BEHEERDER_IPS_F"
+  [ "$n" -gt 0 ] || zeg "Veronica op het pantser: nog geen adres bekend."
+  return 0
+}
 bh_onthoud_ips() {
   local s id ips
   for s in $(verbonden); do
@@ -8157,6 +8175,7 @@ status() {
   if artemis_draait; then
     local p poorten open_poort; p="$(artemis_pid)"   # 592j: echte pid -- ook als het pid-bestand leeg/verouderd is maar 8000 luistert
     zeg "ARTEMIS draait (pid ${p:-onbekend})."
+    veronica_adressen_zeg   # 678/326: welk adres opent Veronica op het pantser zelf
     # 592j: draait ARTEMIS wel maar het verplichte vangnet NIET, waarschuw dan LUID -- dan staat de oude ARTEMIS zonder vangnet
     # (de bug van 592j). Een alleen-kijken-/handel-taak mag zo niet draaien; Stop + Start herstelt het schoon.
     if vangnet_vereist && ! proxy_draait; then

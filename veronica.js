@@ -1626,6 +1626,29 @@
     return { ja: [...ja], nee: [...nee] };
   }
 
+  // 678/326 (11 dec, eigenaar: "kun je veronica lokaal bouwen in de rektelefoons"): VERONICA OP HET PANTSER. Komt deze pagina van een
+  // rektelefoon (http://<telefoon>:8080/veronica/), dan koppelt ze zichzelf: de code komt van die telefoon (de pagina zat al achter de
+  // koppelcode, een keer typen en een jaar onthouden) en die telefoon komt in de lijst. De rest van het pantser volgt zoals altijd uit de
+  // lijst van de beheerder en de hartslagen. Op Pages (https) doet dit niets.
+  function opPantser() { try { return location.protocol === 'http:' && /^\/veronica\//.test(location.pathname); } catch (e) { return false; } }
+  async function zelfKoppelOpPantser() {
+    if (!opPantser()) return false;
+    const r = await fetch('/veronica/koppel.json', { cache: 'no-store', credentials: 'same-origin' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    const code = typeof j.code === 'string' && /^\d{4,12}$/.test(j.code) ? j.code : null;
+    if (!code) return false;
+    if (S.code !== code) { S.code = code; await Opslag.schrijf('code', S.code); }
+    const host = location.hostname, jarvis = location.origin;
+    if (!S.telefoons.some((x) => x.jarvis === jarvis || String(x.adres || '').includes(`//${host}:`))) {
+      let id = null, naam = '';
+      try { const s = await (await fetch('/jarvis/status', { cache: 'no-store' })).json(); id = s && s.toestel && typeof s.toestel.id === 'string' ? s.toestel.id : null; naam = String((s && (s.naam || (s.toestel && s.toestel.naam))) || '').slice(0, 40); } catch (e) { /* zonder id */ }
+      S.telefoons.push({ id, naam: naam || `Telefoon ${host.split('.').pop()}`, adres: `http://${host}:8081`, jarvis, motor: true, uitPantser: true });
+      await Opslag.schrijf('telefoons', S.telefoons);
+      try { logRegel(`Ik draai op het pantser zelf (${host}); deze telefoon staat in de lijst en ik zoek de rest.`); } catch (e) { /* log later */ }
+    }
+    return true;
+  }
   // ---- SPRAAK UIT: voorlezen (speechSynthesis, nl-NL) ----
   // Chrome laat een pagina pas praten na de eerste tik; wat daarvoor komt (de begroeting) wacht
   // tot dan. In de stille uren (dezelfde als ntfy) alleen een noodstop of ROOD.
@@ -1642,7 +1665,57 @@
   // zelf draait (localService); een stem van Chrome die de tekst naar een server stuurt ("Google Nederlands") wordt NOOIT gebruikt, ook niet als standaard. Zijn er wel
   // Nederlandse stemmen maar geen enkele lokale, dan blijft ze stil (en zegt dat een keer) in plaats van tekst naar buiten te sturen.
   const lokaleStemmen = () => stemmen().filter((v) => v.localService !== false);
-  const StemV = { gemeld: false };
+  const StemV = { gemeld: false, reden: '', internetMag() { try { return localStorage.getItem('veronica-stem-internet') === 'aan'; } catch (e) { return false; } } };
+  // 678/325: DE STEM VAN HET REK. Piper op een rektelefoon (POST /zeg op 8082, Bearer = de rij-code). Alleen als de pagina over http draait
+  // (Veronica op het rek zelf) of de telefoon https heeft: een https-pagina mag geen http-adres aanroepen. Faalt het, dan de stem van dit apparaat.
+  const PiperV = { mis: 0, kanAdres() {
+    const kand = S.telefoons.map((x) => x.adres).filter(Boolean);
+    try { if (location.protocol === 'http:' && /^\d+\.\d+\.\d+\.\d+$|^localhost$/.test(location.hostname) && !kand.includes(location.hostname)) kand.unshift(location.hostname); } catch (e) { /* niets */ }
+    return kand.map((a) => String(a).replace(/^https?:\/\//, '').replace(/:\d+.*$/, '')).filter((a) => /^[\w.-]+$/.test(a));
+  }, kan() {
+    if (!S.code || nu() - PiperV.mis < 5 * 60 * 1000) return false;
+    try { if (location.protocol !== 'http:') return false; } catch (e) { return false; }
+    return PiperV.kanAdres().length > 0;
+  } };
+  async function piperZeg(tekst) {
+    for (const host of PiperV.kanAdres().slice(0, 4)) {
+      try {
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
+        const r = await fetch(`http://${host}:8082/zeg`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'text/plain', Authorization: `Bearer ${S.code}` }, body: JSON.stringify({ tekst }) });
+        clearTimeout(tm);
+        if (!r.ok) continue;
+        const b = await r.blob(); const url = URL.createObjectURL(b); const a = new Audio(url); a.volume = Math.max(0, Math.min(1, S.spraak.volume));
+        const vorm = $('veronicaVorm'); if (vorm) vorm.classList.add('praat');
+        await new Promise((klaar) => { a.onended = klaar; a.onerror = klaar; a.play().catch(klaar); });
+        if (vorm) vorm.classList.remove('praat'); URL.revokeObjectURL(url);
+        StemV.reden = ''; tekenStemReden(); return true;
+      } catch (e) { /* volgende telefoon */ }
+    }
+    PiperV.mis = nu(); return false;
+  }
+  // 678/325: WAAROM ZWIJGT ZE? Een regel onder de vorm, met een knop die het meteen goed zet. Leeg = ze kan praten.
+  function stemRedenNu() {
+    if (!kanSpreken() && !PiperV.kan()) return { zin: 'Deze browser kan niet praten.', knop: '' };
+    if (!S.spraak.aan) return { zin: 'Mijn stem staat uit.', knop: 'Zet mijn stem aan', doe: () => { S.spraak.aan = true; bewaarSpraak().catch(() => {}); zegEnToon('Ik praat weer.', 'proef'); } };
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return { zin: 'De browser laat me pas praten na een tik.', knop: 'Tik hier, dan praat ik', doe: () => { const w = Spr.wacht.splice(0); if (w.length) w.forEach(([z, s]) => spreek(z, s)); else zegEnToon('Hallo, ik ben Veronica.', 'proef'); } };
+    if (StemV.reden === 'internet') return { zin: 'Op deze computer is alleen een Nederlandse stem die via internet werkt.', knop: 'Gebruik die stem', doe: () => { try { localStorage.setItem('veronica-stem-internet', 'aan'); } catch (e) { /* alleen nu */ } StemV.reden = ''; zegEnToon('Zo kan ik praten.', 'proef'); } };
+    const stil = !!(S.ntfy && K.Ntfy.inStilleUren(new Date(), S.ntfy.stil));
+    if (stil) return { zin: 'Het is stil-tijd: ik praat alleen bij een noodgeval.', knop: '' };
+    return null;
+  }
+  function tekenStemReden() {
+    const p = $('stemReden'); if (!p) return;
+    const r = stemRedenNu();
+    if (!r) { if (!p.hidden) p.hidden = true; return; }
+    const sleutel = r.zin + '|' + r.knop;
+    if (p.dataset.sleutel !== sleutel) {
+      p.dataset.sleutel = sleutel;
+      const kn = r.knop ? el('button', '', r.knop) : null;
+      if (kn) { kn.type = 'button'; kn.id = 'stemRedenKnop'; kn.addEventListener('click', () => { r.doe(); setTimeout(tekenStemReden, 100); }); }
+      p.replaceChildren(el('span', '', `🔇 ${r.zin} `), ...(kn ? [kn] : []));
+    }
+    p.hidden = false;
+  }
   // 678 (20 nov): zeggen EN laten zien -- voor knoppen die een zin laten horen. Kan de stem nu niet, dan staat erbij waarom.
   function zegEnToon(zin, soort) {
     const ok = spreek(zin, soort);
@@ -1655,17 +1728,27 @@
     const stil = !!(S.ntfy && K.Ntfy.inStilleUren(new Date(), S.ntfy.stil));
     if (!K.magSpreken({ aan: S.spraak.aan, stil, soort })) return false;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) { Spr.wacht.push([tekst, soort]); return false; }
+    // 678/325 (11 dec, eigenaar: "veronica praat niet"): EERST de stem van het rek (Piper op poort 8082), lokaal en Nederlands.
+    if (PiperV.kan()) { piperZeg(tekst.slice(0, 600)).then((ok) => { if (!ok) spreekBrowser(tekst); }); $('spraakZin').textContent = `🔊 ${tekst}`; return true; }
+    return spreekBrowser(tekst);
+  }
+  // De stem van dit apparaat. Een Nederlandse stem die OP dit apparaat draait gaat voor; is er alleen een internetstem (Chrome op een
+  // Chromebook), dan alleen na een tik van de eigenaar ("Gebruik die stem", onthouden). Zonder enige Nederlandse stem: de
+  // standaardstem van het apparaat met nl-NL -- liever een stem met een accent dan zwijgen.
+  function spreekBrowser(tekst) {
+    if (!kanSpreken()) return false;
     const nlStemmen = stemmen(); const lok = lokaleStemmen();
-    if (nlStemmen.length && !lok.length) {
-      if (!StemV.gemeld) { StemV.gemeld = true; meld('Deze computer heeft alleen een stem die via internet werkt. Die gebruik ik niet: de stem komt straks van de Cat, helemaal lokaal.'); }
-      return false;
+    let stem = lok.find((v) => v.name === S.spraak.stem) || lok[0] || null;
+    if (!stem && nlStemmen.length) {
+      if (!StemV.internetMag()) { StemV.reden = 'internet'; tekenStemReden(); return false; }
+      stem = nlStemmen.find((v) => v.name === S.spraak.stem) || nlStemmen[0];
     }
+    StemV.reden = ''; tekenStemReden();
     const u = new window.SpeechSynthesisUtterance(tekst.slice(0, 600));
     u.lang = 'nl-NL';
     u.rate = S.spraak.tempo;
     u.volume = S.spraak.volume;
-    const stem = lok.find((v) => v.name === S.spraak.stem) || lok[0];
-    if (stem) u.voice = stem;
+    if (stem) try { u.voice = stem; } catch (e) { /* een stem die niet past: dan de standaardstem met nl-NL */ }
     // 563: de levende vorm beweegt mee zolang ze praat.
     const vorm = $('veronicaVorm');
     u.onstart = () => { if (vorm) vorm.classList.add('praat'); };
@@ -6897,6 +6980,7 @@
       // 450: een eerder bewaarde lijst met de baas op een fout adres (10.x): meteen goedzetten op het adres van de baas.
       if (S.kern) S.telefoons = K.herstelKernAdres(S.telefoons, S.kern);
       S.code = (await Opslag.lees('code')) || null;
+      try { await zelfKoppelOpPantser(); } catch (e) { /* gewoon verder, zoals op Pages */ }   // 678/326
       S.download = K.leesNieuweTelefoon(await Opslag.lees('download'));
       tekenKoppelStand();
       S.updateRepo = (await Opslag.lees('updateRepo')) || null;
@@ -7011,7 +7095,8 @@
     });
     if (kanSpreken()) window.speechSynthesis.onvoiceschanged = tekenSpraak;
     // Wat moest wachten op de eerste tik (de begroeting), komt nu.
-    document.addEventListener('pointerdown', () => { const w = Spr.wacht.splice(0); setTimeout(() => w.forEach(([z, s]) => spreek(z, s)), 50); }, { once: true });
+    document.addEventListener('pointerdown', () => { const w = Spr.wacht.splice(0); setTimeout(() => { w.forEach(([z, s]) => spreek(z, s)); tekenStemReden(); }, 50); }, { once: true });
+    setInterval(tekenStemReden, 2000); setTimeout(tekenStemReden, 300);
     // Wie iets aanraakt, is er: de klok voor "vanzelf" begint opnieuw. In de wandstand maakt de
     // eerste tik het scherm echt vol (dat mag een browser alleen na een tik).
     // Ook scrollen telt als "er is iemand": anders springt de wandstand aan tijdens het lezen.
@@ -8346,6 +8431,7 @@
     if (taak.status === 'bezig') { zet(hind ? `Nog geen antwoord na ${wacht} seconden. ${hind}` : `Ik denk na over je vraag… (${taak.telefoon || 'een telefoon'})${wacht >= 30 ? ` -- al ${wacht} seconden; een telefoon doet er soms een minuut over.` : ''}`, hind ? 'fout' : 'bezig'); return; }
     // nog in de wachtrij: na een korte tijd zeggen WAAROM als niemand hem oppakt
     zet(nu() - HoofdV.sinds < 3500 ? 'Je vraag staat klaar; ik zoek een telefoon…' : (hind ? `Nog geen antwoord na ${wacht} seconden. ${hind}` : vraagStatusReden()), hind ? 'fout' : 'bezig');
+    if (nu() - HoofdV.sinds >= 3500 && HoofdV.redenVan !== HoofdV.vraagId) { HoofdV.redenVan = HoofdV.vraagId; spreek(String(hind || vraagStatusReden()).slice(0, 300), 'antwoord'); }   // 678/325: ze zwijgt nooit stil
   }
   function hoofdschermStart() {
     $('meerKnop').addEventListener('click', () => { toonScherm($('scherm-meer').hidden ? 'meer' : 'live'); if (!$('scherm-meer').hidden) { artemisKijk().then((d) => { if (d) { lokaalZet().catch(() => {}); relayZet().catch(() => {}); } }).catch(() => {}); searxKijk().catch(() => {}); } });
