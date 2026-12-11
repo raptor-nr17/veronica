@@ -819,8 +819,8 @@
     const temp = getal(i.temperatuur);
     const status = Number.isInteger(i.hitte) ? i.hitte : null;
     if (head === null && temp === null && status === null) return null;
-    if ((status !== null && status >= 3) || (temp !== null && temp >= 40)) return 'rood';
-    if ((head !== null && head > 0.95) || (temp !== null && temp >= 38)) return 'oranje';
+    if ((status !== null && status >= 3) || (temp !== null && temp >= 45)) return 'rood';   // 678/331: was 40 (en oranje 38), gelijk met hitte.js
+    if ((head !== null && head > 0.95) || (temp !== null && temp >= 43)) return 'oranje';
     if ((head !== null && head >= 0.85) || (temp !== null && temp >= 35)) return 'geel';
     return 'groen';
   }
@@ -1242,7 +1242,7 @@
   const GEEN_LNA_ZIN = 'Chrome laat Veronica de telefoon niet bereiken: toegang tot het lokale netwerk staat uit. Klik links van het adres op het slotje, dan Site-instellingen, en zet "Lokaal netwerk" op Toestaan. Laad de pagina daarna opnieuw.';
   const BRIEF_WACHT_MS = 15000, ZOEK_LANG_MS = 30000, BRIEF_FOUTEN = 3;
   // 449: het versienummer van Veronica, zichtbaar op Koppelen (zo is te zien dat de nieuwe er is).
-  const VERONICA_VERSIE = '1.9.150';
+  const VERONICA_VERSIE = '1.9.151';
   // 460: de ENE officiele plek waar OlliteRT vandaan komt (gratis, Apache 2.0). Veronica toont er een QR van; er wordt niets gedownload.
   const OLLITERT_PAGINA = 'https://github.com/NightMean/OlliteRT/releases/latest';
   const WACHT_ZIN = 'Scan deze QR met JARVIS (de knop Koppel met Veronica). De telefoon geeft daarna zelf zijn adres door; ik wacht daarop en raad niets.';
@@ -1859,7 +1859,7 @@
   // 1.9.14 (stap a, 12 oktober): HET REK IN EEN OOGOPSLAG. Elke rektelefoon ligt op een eigen ventilator;
   // hier is te zien of dat genoeg koelt. Per rektelefoon de temperatuur en de accu (alleen verse metingen), en een zin.
   // De grenzen zijn die van de ventilator in JARVIS: aan vanaf 35 graden; vanaf 38 is het te warm.
-  const REK_WARM = 35, REK_HEET = 38;
+  const REK_WARM = 35, REK_HEET = 45;   // 678/331: 'te warm' pas bij 45 (38 onder werk is normaal); warm = de ventilator hoort aan te staan
   // 1.9.14: de reserve (de schuif): 30 of 50, standaard 50. Zelfde getallen als stroom.js in JARVIS.
   const RESERVES = [30, 50];
   function reserveZin(r) {
@@ -1959,16 +1959,16 @@
   const BIJWERK_NU_VANAF = '1.9.69';
   // 556: DE KORTE REGEL OP DE TEGEL: accu, warmte, model, wat hij doet, snelheid, slimheid en (op de geheugen-telefoon) de laatste
   // kopie. Alles gemeten; wat er niet is heet "onbekend" of "nog niet gemeten", nooit een gok.
-  // 556: ONDERDEEL VANZELF VERVANGEN. Te warm (vanaf 42 graden) of bijna leeg zonder lader (onder 15%) = even geen werk; terug zodra
-  // hij is afgekoeld (onder 38) en weer genoeg accu heeft (20% of aan de lader). Alleen uit een VERSE hartslag; onbekend = niets doen.
+  // 556: ONDERDEEL VANZELF VERVANGEN. Te warm (vanaf 45 graden; 678/331: was 42, de bewaking slaat aan bij 45) of bijna leeg zonder lader (onder 15%) = even geen werk; terug zodra
+  // hij is afgekoeld (onder 42) en weer genoeg accu heeft (20% of aan de lader). Alleen uit een VERSE hartslag; onbekend = niets doen.
   // Een onderdeel dat een mens zelf vervangt (de knop op Meer) blijft vervangen tot een mens het terugzet.
   function vervangBesluit(h, nu, o) {
     const x = o || {};
     if (!h || !h.t || (nu || Date.now()) - h.t > (x.versMs || 10 * 60 * 1000)) return null;
-    const warm = typeof h.temp === 'number' && h.temp >= 42;
+    const warm = typeof h.temp === 'number' && h.temp >= 45;
     const leeg = typeof h.accu === 'number' && h.accu < 15 && h.laadt !== true;
     if (!x.vervangen && (warm || leeg)) return { doe: 'vervang', zin: warm ? `te warm (${String(Math.round(h.temp * 10) / 10).replace('.', ',')} °C); hij krijgt geen werk tot hij is afgekoeld` : `bijna leeg (${Math.round(h.accu)}%, niet aan de lader); hij krijgt geen werk tot hij weer laadt` };
-    const koel = typeof h.temp !== 'number' || h.temp < 38;
+    const koel = typeof h.temp !== 'number' || h.temp < 42;
     const genoeg = h.laadt === true || typeof h.accu !== 'number' || h.accu >= 20;
     if (x.vervangen && x.vanzelf && koel && genoeg) return { doe: 'terug', zin: 'weer afgekoeld en genoeg accu; hij doet weer mee' };
     return null;
@@ -1982,12 +1982,23 @@
     if (d.getHours() >= 2 && d.getHours() < 5 && x.nachtDag !== dag) return { meet: true, reden: 'de nachtmeting', dag };
     return { meet: false, dag };
   }
+  // 678/331 (11 dec, eigenaar: "check de temperaturen"): WAT IS NORMAAL. 38 graden onder werk is gewoon; de bewaking slaat aan bij 45.
+  // Het woord staat er altijd bij (nooit alleen een kleur). warmteAlarm: een keer per half uur per telefoon hardop, alleen boven de grens.
+  const WARMTE_WARM = 42, WARMTE_TE_WARM = 45, WARMTE_ALARM_MS = 30 * 60 * 1000;
+  function warmteWoord(t) { return typeof t !== 'number' || !Number.isFinite(t) ? '' : t >= WARMTE_TE_WARM ? 'te warm' : t >= WARMTE_WARM ? 'warm' : 'normaal'; }
+  function warmteAlarm(h, vorige, tijd) {
+    const t = h && typeof h.temp === 'number' ? h.temp : null;
+    if (t === null || t < WARMTE_TE_WARM) return null;
+    if (vorige && (tijd || Date.now()) - vorige < WARMTE_ALARM_MS) return null;
+    const naam = String((h && h.naam) || 'Een telefoon').slice(0, 40);
+    return { zin: `Let op: ${naam} is ${String(Math.round(t * 10) / 10).replace('.', ',')} graden. Dat is te warm; vanaf 45 graden gaat hij even uit de rij tot hij is afgekoeld.` };
+  }
   function tegelKort(o, tijd) {
     const x = o || {};
     const komma = (v) => String(v).replace('.', ',');
     const delen = [];
     delen.push(typeof x.accu === 'number' ? `accu ${Math.round(x.accu)}%${x.laadt ? ' (laadt)' : ''}` : 'accu onbekend');
-    delen.push(typeof x.temp === 'number' ? `${komma(Math.round(x.temp * 10) / 10)} °C` : 'warmte onbekend');
+    delen.push(typeof x.temp === 'number' ? `accu ${komma(Math.round(x.temp * 10) / 10)} °C (${warmteWoord(x.temp)})` : 'warmte onbekend');
     delen.push(x.model ? String(x.model).slice(0, 40) : 'geen model');
     delen.push(x.doet ? String(x.doet).slice(0, 80) : 'rustig');
     delen.push(typeof x.tps === 'number' && x.tps > 0 ? `±${komma(Math.round(x.tps * 10) / 10)} tokens per seconde` : 'snelheid nog niet gemeten');
@@ -2325,6 +2336,6 @@
     SLEUTEL_RE, VERONICA_QR_MS, veronicaQrTekst, BRIEF_SERVER, briefOnderwerp, ledenOnderwerp, leesLedenBrief, metLedenBrief, metHartslagen, hartslagVers, HARTSLAG_VERS_MS, ledenBriefVers, LEDEN_VERS_MS, briefPollUrl, briefStroomUrl, netVan, leesBrief, eigenAdresUitKandidaat, subnetAdressen, nieuweSleutel, veronicaBewijs, veronicaOpen,
     MAX_LEEFTIJD_MS, JARVIS_POORT, OLLITERT_POORT, HITTE,
     leesSamenwerken, TREDE_ZIN, motorKandidaat, magNaarBuiten, leesVolLokaal, leesNalees, meting, vakje, leeftijdZin, klokZin, leesHealth, leesStatus, leesStekker, motorKlaarZin, meterZin, leesTarief, leesKast, leesTokenprijs, TOKENPRIJS_STANDAARD, verbruikRegel, TARIEF_STANDAARD, scanZin, hitteNaam, ruweStand,
-    vervangBesluit, slimMeetBesluit, stekkerKort, tegelKort, bijwerkRegel, herstelRegel, heyRegel, HEY_VANAF, locatieRegel, gastbudgetRegel, BIJWERK_NU_VANAF, isEigenNet, normaalAdres, leesBrievenbus, brievenbusUitleg, leesVertrouwd, leesNieuweTelefoon, overzicht, leesNieuwKoppel, leesPostbusAdres, adresGetekend, postbusQrTekst, adresVers, leesPlakCode, ADRES_GELDIG_MS, leesApkAdres, pakUit, leesMail, geldigTot, nogGeldig, totZin, bijwerkHulp, VERS_ADRES_VANAF, gekoppeldZin, nieuweNamen, GANGBARE_NETTEN, isThuisNet, thuisAdressenUitKandidaten, zoekPlan, zoekZin, NOG_NIET_ZIN, koppelStand, GEEN_LNA_ZIN, BRIEF_WACHT_MS, VERONICA_VERSIE, OLLITERT_PAGINA, WACHT_ZIN, rekOverzicht, REK_WARM, REK_HEET, RESERVES, reserveZin, leesQr, geenAntwoordZin, proefAdres, lnaOpties, kiesTelefoon, maakSseLezer, zonderDenken,
+    vervangBesluit, slimMeetBesluit, stekkerKort, tegelKort, warmteWoord, warmteAlarm, WARMTE_TE_WARM, bijwerkRegel, herstelRegel, heyRegel, HEY_VANAF, locatieRegel, gastbudgetRegel, BIJWERK_NU_VANAF, isEigenNet, normaalAdres, leesBrievenbus, brievenbusUitleg, leesVertrouwd, leesNieuweTelefoon, overzicht, leesNieuwKoppel, leesPostbusAdres, adresGetekend, postbusQrTekst, adresVers, leesPlakCode, ADRES_GELDIG_MS, leesApkAdres, pakUit, leesMail, geldigTot, nogGeldig, totZin, bijwerkHulp, VERS_ADRES_VANAF, gekoppeldZin, nieuweNamen, GANGBARE_NETTEN, isThuisNet, thuisAdressenUitKandidaten, zoekPlan, zoekZin, NOG_NIET_ZIN, koppelStand, GEEN_LNA_ZIN, BRIEF_WACHT_MS, VERONICA_VERSIE, OLLITERT_PAGINA, WACHT_ZIN, rekOverzicht, REK_WARM, REK_HEET, RESERVES, reserveZin, leesQr, geenAntwoordZin, proefAdres, lnaOpties, kiesTelefoon, maakSseLezer, zonderDenken,
   };
 }));
