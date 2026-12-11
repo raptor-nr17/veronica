@@ -198,7 +198,7 @@ JARVIS_PKG="nl.eigen.jarvis"   # 590: het ENIGE pakket dat de JARVIS-waakhond oo
 # 678 (14 nov, eigenaar): EERST EEN PROEF OP EEN TELEFOON. ARTEMIS zet op een rektelefoon nooit een JARVIS boven de VRIJGEGEVEN versie,
 # behalve op de PROEFTELEFOON (die een mens in de console aanwijst, aan de USB-kabel). Een proefversie wordt ook nooit geoogst om naar
 # de andere telefoons te gaan. Vrijgeven = deze code verhogen (gelijk met tools/gemma-telefoonrij/app/vrijgegeven.txt).
-JARVIS_VRIJ_CODE=121   # 1.9.114 (678/302: Hey Jarvis, spraakbediening aan de lader)
+JARVIS_VRIJ_CODE=123   # 1.9.116 (vrijgegeven na de proef op de proeftelefoon)
 JARVIS_PROEF_F="$REK_MAP/jarvis-proef"   # het toestel-id (serienummer) van de proeftelefoon; leeg/afwezig = geen proef
 LOKAAL_POORT="${ARTEMIS_LOKAAL_POORT:-8791}"   # 592: lokale poort op deze computer die via adb naar het model op een rektelefoon wijst
 # 592h: een kleine VERTAAL- EN VANGNET-proxy tussen ARTEMIS en het lokale model (OlliteRT/Gemma). Gemma geeft een actie terug
@@ -14000,13 +14000,15 @@ PY
 # (dumpsys battery, in tienden), de warmste chipsensor (thermal_zone, alleen met een naam die op de processor wijst) en de laagste klok
 # van de grote kernen in procenten van hun maximum. Normaal is tot 42 graden; warm 42-45; te warm vanaf 45 (dan gaat hij uit de rij).
 warmte_lees() {   # [$1 kanaal-id]
-  local id="${1:-}" uit="$MOE_MAP/warmte.txt" s sid naam ruw acc chip kl tijd woord
+  local id="${1:-}" uit="$MOE_MAP/warmte.txt" s sid naam ruw acc chip kl tijd woord gezien=" "
   mkdir -p "$MOE_MAP" 2>/dev/null || true
   echo "Temperaturen $(date '+%d-%m-%Y %H:%M') (normaal tot 42 graden, warm 42-45, te warm vanaf 45)" > "$uit"
   for s in $(verbonden); do
     is_f8 "$s" && continue
     sid="$(toestel_id "$s")"; naam="$(toestel_naam "$s")"; [ -n "$naam" ] || naam="$sid"
     case "$s" in 127.0.0.1:56[0-9][0-9]) : ;; *) toegestaan "$sid" || continue ;; esac
+    # 678/333: een telefoon aan de kabel EN via wifi-adb staat er twee keer in verbonden: een keer meten
+    case "$gezien" in *" $sid "*) continue ;; esac; gezien="$gezien$sid "
     ruw="$(timeout 20 "$ADB" -s "$s" shell 'a=$(dumpsys battery 2>/dev/null | grep -m1 "temperature:" | tr -cd "0-9"); c=0; n=""; for z in /sys/class/thermal/thermal_zone*; do ty=$(cat $z/type 2>/dev/null); case "$ty" in *cpu*|*CPU*|*soc*|*SOC*|*big*|*BIG*|*little*|*mid*|*tsens*|*apss*|*cluster*|*gpu*) v=$(cat $z/temp 2>/dev/null); case "$v" in ""|*[!0-9]*) continue ;; esac; [ "$v" -gt 1000 ] && v=$((v/1000)); [ "$v" -lt 150 ] && [ "$v" -gt "$c" ] && { c=$v; n=$ty; } ;; esac; done; m=0; for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=$(cat $f 2>/dev/null||echo 0); [ "$v" -gt "$m" ] 2>/dev/null && m=$v; done; k=""; for d in /sys/devices/system/cpu/cpu*/cpufreq; do mx=$(cat $d/cpuinfo_max_freq 2>/dev/null||echo 0); [ "$mx" -ge $((m*9/10)) ] 2>/dev/null || continue; cu=$(cat $d/scaling_cur_freq 2>/dev/null||echo 0); [ "$mx" -gt 0 ] || continue; p=$((cu*100/mx)); { [ -z "$k" ] || [ "$p" -lt "$k" ]; } && k=$p; done; echo "$a $c ${n:-?} ${k:-?}"' 2>/dev/null | tr -d '\r' | tail -1)"
     tijd="$(date '+%H:%M')"
     set -- $ruw; acc="${1:-}"; chip="${2:-0}"; kl="${4:-?}"
@@ -14015,6 +14017,7 @@ warmte_lees() {   # [$1 kanaal-id]
     woord="$(awk -v a="$acc" -v c="$chip" 'BEGIN{m=a; if (c>m && c<150) m=c; if (m>=45) print "TE WARM"; else if (m>=42) print "warm"; else print "normaal"}')"
     printf '%s | accu %s graden | chip %s | klok grote kernen %s | %s | %s\n' "$naam" "${acc/./,}" "$([ "$chip" -gt 0 ] 2>/dev/null && echo "$chip graden" || echo 'geeft de telefoon niet')" "$([ "$kl" = '?' ] && echo 'onbekend' || { [ "$kl" -lt 90 ] 2>/dev/null && echo "$kl% (teruggeklokt of in rust)" || echo "$kl%"; })" "$tijd" "$woord" >> "$uit"
   done
+  echo "Een telefoon zonder adb staat hier niet; zijn accuwarmte staat in Veronica (uit de hartslag)." >> "$uit"
   while IFS= read -r r; do zeg "  $r"; done < "$uit"
   [ -n "$id" ] && kanaal_tekst_terug "$id" "$uit"
   return 0
