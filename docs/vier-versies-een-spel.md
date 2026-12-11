@@ -9,6 +9,7 @@ Idee van Jeffrey, 11 dec 2026: de game krijgt alle versies, en later wordt het Ã
 4. Vissers van Stavoren: wereld/index.html (2D en 3D visserhaven) en vissen/index.html.
 
 ## Stand
+- Oorlogsversie: start in verhaalmodus (5 missies, voortgang op het toestel) met skirmish als optie in het menu (4 kaarten, 3 tegenstanders, startgeld, superwapen aan of uit, snelheid, kleur).
 - Kiesscherm bovenaan speelhal.html; onthoudt het laatst gekozen genre op het toestel.
 
 ## Volgende stappen
