@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 11-12-2026 18:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 11-12-2026 18:40 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 11-12-2026 18:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 11-12 02:28 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 11-12 02:54 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.5 tok/s (1495 tokens) | schrijven 3.44 tok/s (middelste van 3, spreiding 0.45) | eerste woord 130.1 s, met cache 0.4 s | nieuwe vraag 6.4 s (24 tokens gelezen) | belasting 15.87; klok grote kern
-- opwarmen: 11-12 18:20 | 1 tokens gelezen in 2.3 s
 - opwarmen: 11-12 18:29 | 1 tokens gelezen in 0.3 s (teruggezet uit het bestand in 25.0 s)
+- opwarmen: 11-12 18:34 | 10 tokens gelezen in 11.1 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -57,7 +57,7 @@ Gemaakt 11-12-2026 18:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Laatste start van het brein
 - 11-12 17:31, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 18:29:41 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 18:38:44 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 11-12 16:56):   16:56:58 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   16:56:58 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 11-12 18:16):   gekozen: ibm-granite/granite-3.3-2b-instruct-GGUF (granite-3.3-2b-instruct-Q4_K_M.gguf, 1545 MB), context 2048, 4 draden, alleen op de tel |   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod
 - herstart verdeler (log van 11-12 17:55):   17:55:30   == Rek via Tailscale (vaste 100.x-adressen; werkt op elk netwerk) == |   17:55:33 adb ziet nu: <toestel>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   == Rek via Tailscale (vaste 100.x-adressen; werkt op elk netwerk) ==
@@ -86,7 +86,7 @@ Gemaakt 11-12-2026 18:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
 - verhalen keuren: 7 wachten, 18 nagekeken (52 vragen, 36 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - 3 daarvan wachten nog op een proefversie van het rek (de verdeler of de controle schrijft, het brein keurt)
-  - proefversie, laatste poging (11-12 18:15): niet aan de beurt, te weinig tijd over in de nakijkronde (de schrijver krijgt 200 s)
+  - proefversie, laatste poging (11-12 18:35): de controle gaf geen bruikbaar antwoord (te kort, te lang of niet op tijd)
   - vraag 1: 18 keer gevraagd, 14 keer eens; de vaste regel zei 17 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 4 keer gevraagd, 4 keer eens
   - vraag 5: 17 keer gevraagd, 10 keer eens; de vaste regel zei 1 keer ja
@@ -95,7 +95,7 @@ Gemaakt 11-12-2026 18:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 11-12 18:20
+- stand gemeten: 11-12 18:31
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 22,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,7 +137,7 @@ Gemaakt 11-12-2026 18:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 11-12 18:28
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 11-12 18:37
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 11-12 17:38:28 | de overname-ronde duurde 359 s (een telefoon antwoordt traag op adb).
@@ -152,4 +152,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - de zelfstandigheidsproef
-- laatste regel in het logboek: 18:31:39 Zelfeen telefoonigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS).
+- laatste regel in het logboek: 18:35:44 Keuren: nog geen proefversie van verhaal w022 (geen pratende rol, of geen bruikbaar antwoord).
