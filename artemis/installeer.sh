@@ -10765,6 +10765,11 @@ brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER
   hey_tik >/dev/null 2>&1 || true   # 678/302: de wachtrij van Hey Jarvis naar Claude Code (gewone code, geen brein)
   proef3d_tik >/dev/null 2>&1 || true   # 678/273: de 3D-proef, vanzelf een keer
   leerlab_tik >/dev/null 2>&1 || true   # 678/271: koersen bijhalen (678/307: op de achtergrond) en eens per dag op de achtergrond doorrekenen
+  # 678/322 (T7, status 12 dec: 6 verhalen wachten op een proefversie, steeds "te weinig tijd over"): achteraan kwam de schrijver (200 s) bijna
+  # nooit aan de beurt, want de vraag aan het brein en de taken hadden de ronde al op. Een proefversie schrijft een ANDERE rol dan het brein;
+  # om de andere ronde dus VOORAAN, alleen als er daarna nog ruimte voor de vraag van het brein blijft (385 s = 215 + 170).
+  KEUR_VROEG_N="$(( $(head -1 "$REK_MAP/keur-vroeg.n" 2>/dev/null | tr -cd '0-9' | sed 's/^$/0/') + 1 ))"; printf '%s\n' "$KEUR_VROEG_N" >"$REK_MAP/keur-vroeg.n"
+  if [ $((KEUR_VROEG_N % 2)) -eq 1 ] && [ "$(beheer_over)" -ge 385 ]; then keur_maak_extra >/dev/null 2>&1 || true; fi
   brein_beheer_tik
   rm -rf "${REK_MAP:?}/beheer.lock"
 }
@@ -11665,7 +11670,7 @@ keur_maak_extra() {   # 678/189: los van de taak van het brein EEN proefversie p
   for f in "$KEUR_IN"/*.json; do
     [ -f "$f" ] || continue; id="$(basename "$f" .json)"
     python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if not str(d.get("versie") or "").strip() and int(d.get("mis") or 0) < 3 else 1)' "$f" 2>/dev/null || continue
-    if keur_maak "$f"; then logregel "Keuren: het rek schreef een proefversie van verhaal $id; het brein keurt hem de volgende rondes."
+    if keur_maak "$f"; then KEUR_GEMAAKT_NU=1; logregel "Keuren: het rek schreef een proefversie van verhaal $id; het brein keurt hem de volgende rondes."
     else logregel "Keuren: nog geen proefversie van verhaal $id (geen pratende rol, of geen bruikbaar antwoord)."; fi
     return 0
   done
