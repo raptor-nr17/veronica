@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 11-12-2026 20:23 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 11-12-2026 20:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,14 +39,14 @@ Gemaakt 11-12-2026 20:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 11-12 02:54 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.5 tok/s (1495 tokens) | schrijven 3.44 tok/s (middelste van 3, spreiding 0.45) | eerste woord 130.1 s, met cache 0.4 s | nieuwe vraag 6.4 s (24 tokens gelezen) | belasting 15.87; klok grote kern
 - 11-12 19:56 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 7.3 tok/s (1495 tokens) | schrijven 2.37 tok/s (middelste van 3, spreiding 0.51) | eerste woord 204.4 s, met cache 0.5 s | nieuwe vraag 5.5 s (24 tokens gelezen) | belasting 15.85; klok grote kern 
-- opwarmen: 11-12 19:43 | 1 tokens gelezen in 0.2 s
 - opwarmen: 11-12 19:50 | 10 tokens gelezen in 1.2 s
+- opwarmen: 11-12 20:29 | 10 tokens gelezen in 0.9 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 18:54:15 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 150 min; adb op de telefoon gestart 20 min geleden; 3538 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
+- 20:26:59 Modelproef: de vaste toets van het huidige brein kwam niet rond; de modelproef begint later opnieuw.
 
 ## Laatste regels over de rollen
 - 19:50:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
@@ -57,7 +57,7 @@ Gemaakt 11-12-2026 20:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Laatste start van het brein
 - 11-12 18:54, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 20:23:18 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 20:30:24 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 11-12 16:56):   16:56:58 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   16:56:58 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 11-12 18:16):   gekozen: ibm-granite/granite-3.3-2b-instruct-GGUF (granite-3.3-2b-instruct-Q4_K_M.gguf, 1545 MB), context 2048, 4 draden, alleen op de tel |   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod
 - herstart verdeler (log van 11-12 19:26):   19:26:25   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   19:26:28 adb ziet nu: <toestel>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
@@ -135,7 +135,7 @@ Gemaakt 11-12-2026 20:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 11-12 20:20
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 11-12 20:29
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 11-12 17:59:00 | verdeler is 1391 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -149,5 +149,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een les, een proef of modelwissel
-- laatste regel in het logboek: 20:12:11 Bijgewerkt vanaf de site (http 200).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 20:26:59 Modelproef: de vaste toets van het huidige brein kwam niet rond; de modelproef begint later opnieuw.
