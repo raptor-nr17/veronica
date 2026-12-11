@@ -1,9 +1,15 @@
 # Wat Claude nu doet
 
-Bijgewerkt 10-12-2026, 23:40 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
+Bijgewerkt 11-12-2026, 17:30 (Nederlandse tijd). Alleen om te lezen. De stand van het rek zelf staat in `status.md` (ARTEMIS, elke tien minuten,
 zodra het schrijftoken in de console staat).
 
-Testreeks: 605 groen (11 dec, t/m 678/322). Dat staat op de ontwikkeltak en op de proefplek.
+Testreeks: 606 groen (11 dec, t/m 678/324). Dat staat op de ontwikkeltak en op de proefplek.
+
+## 11 december, middag
+
+- **678/323 Vrouwezand:** de boerderij: koeien geven melk, melken laat mest achter, de boerderij maakt van mest weer graan, melk wordt kaas (derde handelswaar op het schip). Op het kaartje wijst een pijl waar het heen gaat.
+- **678/324 Vrouwezand:** linksboven staan altijd drie opdrachten (wat nu, en de twee erna), met waarom en wat daarna; de knop "Wat nu?" herhaalt het en leest het voor. Een stap af = een kleine beloning met vliegende munten. De eerste keer inleveren, een hulp kopen en een gebouw krijgen een korte zin, daarna nooit meer.
+- **Volgende, in deze volgorde:** Veronica en JARVIS praten altijd hardop in het Nederlands (met de reden op het scherm als het niet kan); Veronica lokaal op het pantser; JARVIS helemaal lokaal met een eigen zoekmachine en alles met de stem; daarna verder met Vrouwezand (uitleg-pijl, wegen, voertuigen, een grotere wereld, bestelbord).
 
 ## 11 december
 
