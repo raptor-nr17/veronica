@@ -22,8 +22,17 @@
   button small { display:block; font-weight:400; font-size:12px; color:#dbeafe; }
   button:disabled { background:var(--uit); color:#94a3b8; }
   button:disabled small { color:#94a3b8; }
-  button.aan { background:#15803d; }
-  button.rood { background:#9a3412; }
+  button.tile { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; min-height:62px; padding:3px 1px; border:2px solid rgba(255,255,255,.22); box-shadow:0 4px 0 rgba(0,0,0,.5); transition:transform .05s; }
+  button.tile:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.5); }
+  button.tile svg { width:34px; height:26px; flex:none; }
+  #rActies button.tile { min-height:52px; } #rActies button.tile .nm { font-size:13px; }
+  button.tile .nm { font-size:12px; line-height:1.05; }
+  button.tile small { font-size:12px; }
+  button.tb { background:#4338ca; } button.te { background:#0f766e; } button.tc { background:#475569; }
+  button.tile:disabled { background:#334155; opacity:.8; }
+  button.tile:disabled svg { opacity:.45; }
+  button.aan { background:#15803d !important; }
+  button.rood { background:#9a3412 !important; }
   #einde { position:fixed; inset:0; background:rgba(2,6,23,.88); display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; font-size:28px; font-weight:800; padding:20px; }
   #einde button { font-size:20px; padding:12px 20px; }
 </style>
@@ -35,6 +44,7 @@
 <canvas id="mini" width="240" height="164"></canvas>
 <div id="bericht"></div>
 <div id="paneel">
+  <div class="rij" id="rActies" style="grid-template-columns:2fr 1fr 1fr;display:none"></div>
   <div class="rij" id="rBouw"></div>
   <div class="rij" id="rEenh"></div>
   <div class="rij" id="rBest" style="grid-template-columns:1.5fr 1fr 1fr 1fr 1fr"></div>
@@ -59,6 +69,7 @@ const BOUW = {
   fabriek: { naam: 'Fabriek',       hp: 480, r: 2.5, kost: 300, tijd: 10, eerst: 'kazerne', max: 2 },
   toren:   { naam: 'Toren',         hp: 320, r: 1.2, kost: 140, tijd: 5,  eerst: 'kazerne', max: 6, dmg: 14, reload: 0.9, range: 9.5 },
 };
+const MV = { soldaat: 'Soldaten', raket: 'Raketwerpers', tank: 'Pantserwagens', oogster: 'Turfstekers' };
 const EENH = {
   soldaat: { naam: 'Soldaat',      kost: 40,  tijd: 4, hp: 60,  dmg: 7,  reload: 0.7, range: 4.5, snel: 3.2, bouw: 'kazerne' },
   raket:   { naam: 'Raketwerper',  kost: 90,  tijd: 6, hp: 45,  dmg: 22, reload: 1.7, range: 8.5, snel: 2.6, bouw: 'kazerne' },
@@ -84,7 +95,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfdff0); s
 scene.add(new THREE.HemisphereLight(0xfff6e5, 0x5b8a8a, 1.7));
 const zon = new THREE.DirectionalLight(0xfff0cc, 1.5); zon.position.set(20, 40, 15); scene.add(zon);
 const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 300);
-const kijk = { x: BASIS[0].x + 5, z: BASIS[0].z - 6, d: 50 };
+const kijk = { x: BASIS[0].x + 4, z: BASIS[0].z - 5, d: 40 };
 const TILT = 1.0;
 function zetCamera() {
   const off = 0;
@@ -95,7 +106,7 @@ function pas() {
   const w = window.innerWidth, h = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
   R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   laag.width = w * dpr; laag.height = h * dpr; g2.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (w < h) kijk.d = Math.max(kijk.d, 52);
+  if (w < h) kijk.d = Math.max(kijk.d, 40);
 }
 window.addEventListener('resize', pas); pas(); zetCamera();
 
@@ -122,16 +133,36 @@ const velden = [[-13, 14], [13, -14], [0, 1], [-9, -7], [9, 7]].map((p) => {
 
 // ---------- eenheden en gebouwen ----------
 function poppetje(t, wapen) {
-  const g = new THREE.Group(); g.add(cyl(0.26, 0.32, 0.75, TC[t], 0, 0.38, 0, 8)); g.add(bol(0.24, 0xf2c9a0, 0, 0.98, 0)); g.add(cyl(0.27, 0.27, 0.14, TD[t], 0, 1.2, 0, 8));
-  if (wapen === 'raket') { const b = cyl(0.1, 0.1, 1.2, 0x374151, 0.3, 0.95, 0.1, 6); b.rotation.x = Math.PI / 2; g.add(b); } else g.add(doos(0.1, 0.1, 0.7, 0x1f2937, 0.28, 0.65, 0.3));
+  const g = new THREE.Group();
+  g.add(doos(0.17, 0.5, 0.2, 0x1f2937, -0.13, 0.27, 0)); g.add(doos(0.17, 0.5, 0.2, 0x1f2937, 0.13, 0.27, 0));
+  g.add(doos(0.19, 0.12, 0.3, 0x111827, -0.13, 0.06, 0.05)); g.add(doos(0.19, 0.12, 0.3, 0x111827, 0.13, 0.06, 0.05));
+  g.add(doos(0.54, 0.55, 0.32, TC[t], 0, 0.8, 0)); g.add(doos(0.56, 0.09, 0.34, 0x111827, 0, 0.58, 0));
+  g.add(doos(0.38, 0.42, 0.2, 0x4b5563, 0, 0.82, -0.26));
+  g.add(doos(0.15, 0.46, 0.17, TC[t], -0.35, 0.8, 0.06)); g.add(doos(0.15, 0.46, 0.17, TC[t], 0.35, 0.86, 0.14));
+  g.add(bol(0.2, 0xf2c9a0, 0, 1.22, 0.02));
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 5, 0, 6.3, 0, 1.55), mat(TD[t])); h.position.set(0, 1.25, 0.02); g.add(h);
+  g.add(doos(0.5, 0.05, 0.12, TD[t], 0, 1.27, 0.2));
+  if (wapen === 'raket') { const b = cyl(0.12, 0.12, 1.5, 0x374151, 0.3, 1.2, 0.05, 8); b.rotation.x = Math.PI / 2; g.add(b); const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 8), mat(0xdc2626)); c.rotation.x = Math.PI / 2; c.position.set(0.3, 1.2, 0.98); g.add(c); g.add(doos(0.12, 0.2, 0.12, 0x111827, 0.3, 1.0, 0.2)); }
+  else { g.add(doos(0.09, 0.12, 0.85, 0x111827, 0.33, 0.9, 0.42)); g.add(doos(0.1, 0.2, 0.1, 0x111827, 0.33, 0.8, 0.3)); }
   return g;
 }
+function wielen(g, xs, zs, y, r, br) { xs.forEach((x) => zs.forEach((z) => { const w = cyl(r, r, br, 0x111827, x, y, z, 10); w.rotation.z = Math.PI / 2; g.add(w); })); }
 function mesh(e) {
   const t = e.team, k = e.kind, g = new THREE.Group();
   if (k === 'soldaat') g.add(poppetje(t, 's'));
   else if (k === 'raket') g.add(poppetje(t, 'raket'));
-  else if (k === 'tank') { g.add(doos(1.5, 0.55, 2.2, TD[t], 0, 0.5, 0)); g.add(doos(1.0, 0.45, 1.1, TC[t], 0, 1.0, -0.1)); const l = cyl(0.1, 0.1, 1.5, 0x1f2937, 0, 1.0, 1.0, 6); l.rotation.x = Math.PI / 2; g.add(l); [-0.85, 0.85].forEach((x) => g.add(doos(0.25, 0.5, 2.3, 0x1f2937, x, 0.28, 0))); }
-  else if (k === 'oogster') { g.add(doos(1.3, 0.7, 2.0, 0xd6a31a, 0, 0.55, -0.1)); g.add(doos(1.1, 0.5, 0.7, TC[t], 0, 0.95, 0.75)); g.add(doos(1.3, 0.25, 0.4, 0x6b7280, 0, 0.3, 1.1)); e.last = doos(0.9, 0.4, 1.0, 0x3b2616, 0, 1.0, -0.4); e.last.visible = false; g.add(e.last); [-0.7, 0.7].forEach((x) => g.add(doos(0.22, 0.5, 2.0, 0x1f2937, x, 0.27, 0))); }
+  else if (k === 'tank') {
+    [-1, 1].forEach((sd) => { g.add(doos(0.42, 0.5, 2.7, 0x1f2937, sd * 0.98, 0.32, 0)); for (let i = 0; i < 5; i++) { const w = cyl(0.24, 0.24, 0.46, 0x374151, sd * 0.98, 0.27, -1.0 + i * 0.5, 10); w.rotation.z = Math.PI / 2; g.add(w); } g.add(doos(0.06, 0.18, 1.2, 0xfacc15, sd * 0.78, 0.7, 0)); });
+    g.add(doos(1.5, 0.45, 2.5, TD[t], 0, 0.62, 0)); g.add(doos(1.3, 0.25, 1.2, TD[t], 0, 0.95, 0.9)); g.add(doos(1.4, 0.2, 1.0, 0x1f2937, 0, 0.9, -1.0));
+    g.add(doos(1.1, 0.5, 1.3, TC[t], 0, 1.2, -0.1)); g.add(doos(0.9, 0.2, 0.9, TC[t], 0, 1.55, -0.2));
+    g.add(cyl(0.22, 0.22, 0.14, 0x374151, 0.25, 1.68, -0.35, 10)); g.add(cyl(0.025, 0.025, 1.1, 0x111827, -0.4, 2.1, -0.55, 4));
+    const l = cyl(0.11, 0.11, 1.8, 0x1f2937, 0, 1.25, 1.15, 8); l.rotation.x = Math.PI / 2; g.add(l); const m = cyl(0.17, 0.17, 0.32, 0x111827, 0, 1.25, 2.1, 8); m.rotation.x = Math.PI / 2; g.add(m);
+  }
+  else if (k === 'oogster') {
+    g.add(doos(1.4, 0.8, 2.3, 0xd6a31a, 0, 0.75, -0.3)); g.add(doos(1.3, 0.85, 0.95, TC[t], 0, 1.05, 0.95)); g.add(doos(1.05, 0.32, 0.06, 0x93c5fd, 0, 1.25, 1.44));
+    g.add(doos(1.6, 0.3, 0.55, 0x6b7280, 0, 0.38, 1.65)); [-0.65, 0.65].forEach((x) => g.add(doos(0.08, 0.5, 2.0, 0x92400e, x, 1.35, -0.3))); g.add(doos(1.4, 0.5, 0.08, 0x92400e, 0, 1.35, -1.3));
+    e.last = doos(1.1, 0.4, 1.7, 0x3b2616, 0, 1.2, -0.3); e.last.visible = false; g.add(e.last); wielen(g, [-0.78, 0.78], [-0.85, 0.85], 0.32, 0.34, 0.26);
+  }
   else if (k === 'hq') { g.add(doos(4.2, 1.6, 4.2, 0x9ca3af, 0, 0.8, 0)); g.add(doos(2.6, 1.2, 2.6, 0xcbd5e1, 0, 2.2, 0)); g.add(doos(3.0, 0.3, 3.0, TC[t], 0, 3.0, 0)); g.add(cyl(0.06, 0.06, 2.4, 0x374151, 1.6, 4.0, 1.6, 6)); g.add(doos(1.1, 0.7, 0.05, TC[t], 2.15, 4.7, 1.6)); }
   else if (k === 'centrale') { g.add(doos(3.4, 1.3, 2.4, 0x9ca3af, 0, 0.65, 0.4)); g.add(cyl(0.9, 0.9, 2.6, 0xd1d5db, -1.1, 1.3, -1.2, 10)); g.add(cyl(0.9, 0.9, 2.6, 0xd1d5db, 1.1, 1.3, -1.2, 10)); g.add(doos(3.4, 0.25, 2.4, TC[t], 0, 1.4, 0.4)); g.add(cyl(0.25, 0.3, 2.2, 0x6b7280, 0, 2.3, 1.0, 8)); }
   else if (k === 'kazerne') { g.add(doos(4.0, 1.4, 2.6, 0x9ca3af, 0, 0.7, 0)); const d = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.2, 4), mat(TC[t])); d.rotation.y = Math.PI / 4; d.position.y = 2.0; d.scale.set(1.3, 1, 0.9); g.add(d); g.add(doos(0.8, 1.0, 0.1, 0x374151, 0, 0.5, 1.32)); }
@@ -143,7 +174,7 @@ function mesh(e) {
 function maak(team, kind, x, z) {
   const b = !!BOUW[kind], D = b ? BOUW[kind] : EENH[kind];
   const e = { id: nid++, team, kind, b, D, hp: D.hp, max: D.hp, x, z, r: b ? D.r : 0.7, order: null, tgt: null, reload: 0, q: [], qt: 0, st: 'zoek', last: null, load: 0, tm: 0, veld: null, slot: null, dood: false, y: 0 };
-  e.g = mesh(e); e.g.position.set(x, 0, z); scene.add(e.g); ents.push(e); return e;
+  e.g = mesh(e); if (!b) e.g.scale.setScalar(1.35); e.g.position.set(x, 0, z); scene.add(e.g); ents.push(e); return e;
 }
 function leeg(t, kind) { return ents.filter((e) => e.team === t && e.kind === kind && !e.dood); }
 function aantalEenheden(t) { return ents.filter((e) => e.team === t && !e.b && !e.dood).length + ents.filter((e) => e.team === t && e.b && !e.dood).reduce((a, e) => a + e.q.length, 0); }
@@ -290,29 +321,58 @@ function zweef(t, x, z) {
   document.body.appendChild(e); requestAnimationFrame(() => { e.style.transform = 'translateY(-40px)'; e.style.opacity = 0; }); setTimeout(() => e.remove(), 1100);
 }
 const kn = {};
-function knop(rij, id, fn) { const b = document.createElement('button'); b.onclick = fn; $(rij).appendChild(b); kn[id] = b; return b; }
-['centrale', 'kazerne', 'fabriek', 'toren'].forEach((k) => knop('rBouw', 'b' + k, () => { if (!startBouw(0, k)) melding('Nog niet mogelijk', 1.2); hud(); }));
-['soldaat', 'raket', 'tank', 'oogster'].forEach((k) => knop('rEenh', 'e' + k, () => { if (!koop(0, k)) melding('Nog niet mogelijk', 1.2); hud(); }));
-knop('rBest', 'alles', () => { sel.clear(); ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && !e.D.oogst) sel.add(e.id); }); hud(); });
-knop('rBest', 'kader', () => { kader = !kader; hud(); });
-knop('rBest', 'stop', () => { ents.forEach((e) => { if (sel.has(e.id)) { e.order = null; e.tgt = null; } }); });
-knop('rBest', 'auto', () => { auto[0] = !auto[0]; if (auto[0]) { AIS[0].t = 0; AIS[0].tik = 0; AIS[0].golf = 12; AIS[0].volgende = 200; melding('Auto spelen aan: jouw basis bouwt, maakt een leger en valt aan', 3); } else melding('Auto spelen uit', 1.5); hud(); });
-knop('rBest', 'pauze', () => { pauze = !pauze; hud(); });
+const I = (x) => '<svg viewBox="0 0 34 26" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">' + x + '</svg>';
+const ICON = {
+  centrale: I('<rect x="3" y="9" width="10" height="15" rx="3" fill="#e2e8f0"/><rect x="15" y="9" width="10" height="15" rx="3" fill="#e2e8f0"/><rect x="2" y="21" width="28" height="4" fill="#94a3b8" stroke="none"/><rect x="27" y="4" width="4" height="18" fill="#94a3b8"/><path d="M5 6l4-3 4 3M17 6l4-3 4 3" fill="none"/>'),
+  kazerne: I('<path d="M3 13L15 3l12 10z" fill="#e2e8f0"/><rect x="6" y="13" width="18" height="11" fill="#cbd5e1"/><rect x="12" y="17" width="6" height="7" fill="#475569" stroke="none"/><path d="M28 24V5" fill="none"/><path d="M28 5h5l-2 3 2 3h-5z"/>'),
+  fabriek: I('<path d="M2 24V10l7 4V10l7 4V10l7 4v10z" fill="#e2e8f0"/><rect x="25" y="3" width="5" height="21" fill="#94a3b8"/><rect x="8" y="18" width="4" height="6" fill="#475569" stroke="none"/>'),
+  toren: I('<path d="M10 24l2-12h10l2 12z" fill="#e2e8f0"/><rect x="9" y="6" width="16" height="7" rx="1" fill="#cbd5e1"/><rect x="24" y="8" width="9" height="3" fill="#94a3b8"/>'),
+  soldaat: I('<circle cx="14" cy="6" r="3.5" fill="#fde68a"/><path d="M9 5a5 5 0 0 1 10 0z" fill="#e2e8f0"/><rect x="9" y="10" width="10" height="9" rx="2" fill="#e2e8f0"/><path d="M10 19v5M18 19v5" fill="none"/><path d="M19 13l11-2" fill="none" stroke-width="2.6"/>'),
+  raket: I('<circle cx="12" cy="6" r="3.5" fill="#fde68a"/><path d="M7 5a5 5 0 0 1 10 0z" fill="#e2e8f0"/><rect x="7" y="10" width="10" height="9" rx="2" fill="#e2e8f0"/><path d="M8 19v5M16 19v5" fill="none"/><rect x="10" y="7" width="22" height="4" rx="2" fill="#cbd5e1" transform="rotate(-18 10 9)"/><path d="M30 2l3 1-1 3z" fill="#ef4444" stroke="#ef4444"/>'),
+  tank: I('<rect x="2" y="15" width="30" height="8" rx="4" fill="#cbd5e1"/><rect x="8" y="9" width="16" height="7" rx="2" fill="#e2e8f0"/><rect x="22" y="11" width="11" height="3" fill="#94a3b8"/><circle cx="8" cy="19" r="1.5" fill="#334155" stroke="none"/><circle cx="17" cy="19" r="1.5" fill="#334155" stroke="none"/><circle cx="26" cy="19" r="1.5" fill="#334155" stroke="none"/>'),
+  oogster: I('<rect x="2" y="7" width="18" height="12" rx="2" fill="#fcd34d"/><path d="M20 10h8l4 5v4H20z" fill="#e2e8f0"/><circle cx="9" cy="21" r="3.2" fill="#1e293b"/><circle cx="26" cy="21" r="3.2" fill="#1e293b"/><rect x="5" y="9" width="12" height="4" fill="#78350f" stroke="none"/>'),
+  alles: I('<circle cx="8" cy="7" r="3" fill="#fde68a"/><circle cx="17" cy="6" r="3" fill="#fde68a"/><circle cx="26" cy="7" r="3" fill="#fde68a"/><rect x="4" y="11" width="8" height="10" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="22" y="11" width="8" height="10" rx="2"/>'),
+  kader: I('<rect x="4" y="3" width="26" height="20" rx="2" fill="none" stroke-dasharray="4 3" stroke-width="2.4"/><circle cx="12" cy="13" r="3"/><circle cx="23" cy="13" r="3"/>'),
+  stop: I('<path d="M11 3h12l8 8v4l-8 8H11L3 15v-4z" fill="#ef4444" stroke="#fff"/><rect x="11" y="10" width="12" height="6" fill="#fff" stroke="none"/>'),
+  auto: I('<rect x="7" y="7" width="20" height="14" rx="4" fill="#e2e8f0"/><circle cx="13" cy="13" r="2.4" fill="#0f172a" stroke="none"/><circle cx="21" cy="13" r="2.4" fill="#0f172a" stroke="none"/><path d="M13 18h8" stroke="#0f172a" fill="none"/><path d="M17 7V3" fill="none"/><circle cx="17" cy="2.5" r="1.6"/>'),
+  pauze: I('<rect x="9" y="4" width="6" height="18" rx="1.5"/><rect x="19" y="4" width="6" height="18" rx="1.5"/>'),
+  verder: I('<path d="M10 3l16 10-16 10z"/>'),
+};
+function tegel(id, icoon, naam, klein) { const h = ICON[icoon] + '<span class="nm">' + naam + '</span><small>' + klein + '</small>'; if (kn[id]._h !== h) { kn[id]._h = h; kn[id].innerHTML = h; } }
+function knop(rij, id, fn, cls) { const b = document.createElement('button'); b.className = 'tile ' + cls; b.onclick = fn; $(rij).appendChild(b); kn[id] = b; return b; }
+['centrale', 'kazerne', 'fabriek', 'toren'].forEach((k) => knop('rBouw', 'b' + k, () => { if (!startBouw(0, k)) melding('Nog niet mogelijk', 1.2); hud(); }, 'tb'));
+['soldaat', 'raket', 'tank', 'oogster'].forEach((k) => knop('rEenh', 'e' + k, () => { if (!koop(0, k)) melding('Nog niet mogelijk', 1.2); hud(); }, 'te'));
+knop('rBest', 'alles', () => { sel.clear(); ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && !e.D.oogst) sel.add(e.id); }); hud(); }, 'tc');
+knop('rBest', 'kader', () => { kader = !kader; hud(); }, 'tc');
+knop('rBest', 'stop', () => { ents.forEach((e) => { if (sel.has(e.id)) { e.order = null; e.tgt = null; } }); }, 'tc');
+knop('rBest', 'auto', () => { auto[0] = !auto[0]; if (auto[0]) { AIS[0].t = 0; AIS[0].tik = 0; AIS[0].golf = 12; AIS[0].volgende = 200; melding('Auto spelen aan: jouw basis bouwt, maakt een leger en valt aan', 3); } else melding('Auto spelen uit', 1.5); hud(); }, 'tc');
+knop('rBest', 'pauze', () => { pauze = !pauze; hud(); }, 'tc');
+knop('rActies', 'soort', () => { const k = new Set(gekozenEenh().map((e) => e.kind)); sel.clear(); ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && k.has(e.kind)) sel.add(e.id); }); hud(); }, 'tc');
+knop('rActies', 'aanval', () => { const doel = ents.find((e) => e.team === 1 && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === 1 && e.b && !e.dood); if (!doel) return; gekozenEenh().forEach((u) => { if (!u.D.oogst) { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; } }); rimpel(doel.x, doel.z, 0xef4444); }, 'te');
+knop('rActies', 'terug', () => { gekozenEenh().forEach((u, i) => { if (!u.D.oogst) { u.order = { t: 'move', x: BASIS[0].x + 5 + (i % 5) * 1.4, z: BASIS[0].z - 5 - Math.floor(i / 5) * 1.4 }; u.tgt = null; } }); }, 'tc');
+function gekozenEenh() { return ents.filter((e) => sel.has(e.id) && !e.dood && !e.b); }
 function hud() {
   const T = teams[0];
+  { const g = gekozenEenh(); $('rActies').style.display = g.length ? 'grid' : 'none';
+    if (g.length) { const soorten = [...new Set(g.map((e) => e.kind))]; const naam = soorten.length === 1 ? MV[soorten[0]] : 'eenheden';
+      const totaal = ents.filter((e) => e.team === 0 && !e.b && !e.dood && soorten.includes(e.kind)).length;
+      tegel('soort', soorten[0] === 'tank' ? 'tank' : soorten[0] === 'oogster' ? 'oogster' : soorten[0] === 'raket' ? 'raket' : 'soldaat', 'Alle ' + naam + ' kiezen', g.length + ' van ' + totaal + ' gekozen');
+      kn.soort.disabled = g.length >= totaal; tegel('aanval', 'tank', 'Aanvallen', 'naar vijand'); kn.aanval.disabled = g.every((e) => e.D.oogst); tegel('terug', 'kazerne', 'Terug', 'naar basis'); kn.terug.disabled = g.every((e) => e.D.oogst); } }
   $('geld').textContent = Math.floor(T.geld) + ' munten';
   for (const k of ['centrale', 'kazerne', 'fabriek', 'toren']) {
     const b = kn['b' + k], B = BOUW[k];
-    if (T.bouw && T.bouw.kind === k) { b.innerHTML = B.naam + '<small>' + Math.round(100 * T.bouw.t / B.tijd) + '%</small>'; b.disabled = true; }
-    else { const slot = B.eerst && !leeg(0, B.eerst).length; b.innerHTML = B.naam + '<small>' + (slot ? 'eerst ' + BOUW[B.eerst].naam : B.kost) + '</small>'; b.disabled = !kanBouwen(0, k); }
+    if (T.bouw && T.bouw.kind === k) { tegel('b' + k, k, B.naam, Math.round(100 * T.bouw.t / B.tijd) + '%'); b.disabled = true; }
+    else { const slot = B.eerst && !leeg(0, B.eerst).length; tegel('b' + k, k, B.naam, slot ? 'eerst ' + BOUW[B.eerst].naam : B.kost); b.disabled = !kanBouwen(0, k); }
   }
   for (const k of ['soldaat', 'raket', 'tank', 'oogster']) {
     const b = kn['e' + k], U = EENH[k], n = ents.filter((e) => e.team === 0 && e.q.includes(k)).reduce((a, e) => a + e.q.filter((x) => x === k).length, 0);
-    b.innerHTML = U.naam + '<small>' + (leeg(0, U.bouw).length ? U.kost + (n ? ' · ' + n + ' in bouw' : '') : 'eerst ' + BOUW[U.bouw].naam) + '</small>'; b.disabled = !kanKopen(0, k);
+    tegel('e' + k, k, U.naam, leeg(0, U.bouw).length ? U.kost + (n ? ' · ' + n + ' bezig' : '') : 'eerst ' + BOUW[U.bouw].naam); b.disabled = !kanKopen(0, k);
   }
-  kn.alles.innerHTML = 'Alle soldaten<small>' + ents.filter((e) => e.team === 0 && !e.b && !e.dood && !e.D.oogst).length + '/' + CAP + '</small>';
-  kn.kader.innerHTML = 'Kader<small>' + (kader ? 'aan: sleep' : 'uit') + '</small>'; kn.kader.className = kader ? 'aan' : '';
-  kn.stop.innerHTML = 'Stop'; kn.auto.innerHTML = 'Auto<small>' + (auto[0] ? 'aan' : 'uit') + '</small>'; kn.auto.className = auto[0] ? 'aan' : ''; kn.pauze.innerHTML = pauze ? 'Verder' : 'Pauze'; kn.pauze.className = pauze ? 'rood' : '';
+  tegel('alles', 'alles', 'Alle soldaten', ents.filter((e) => e.team === 0 && !e.b && !e.dood && !e.D.oogst).length + '/' + CAP);
+  tegel('kader', 'kader', 'Kader', kader ? 'aan: sleep' : 'uit'); kn.kader.classList.toggle('aan', kader);
+  tegel('stop', 'stop', 'Stop', '');
+  tegel('auto', 'auto', 'Auto', auto[0] ? 'aan' : 'uit'); kn.auto.classList.toggle('aan', auto[0]);
+  tegel('pauze', pauze ? 'verder' : 'pauze', pauze ? 'Verder' : 'Pauze', ''); kn.pauze.classList.toggle('rood', pauze);
 }
 function hint() {
   let t;
@@ -330,7 +390,7 @@ let kaderBox = null;
 function teken() {
   g2.clearRect(0, 0, innerWidth, innerHeight);
   for (const e of ents) {
-    if (e.dood) continue; const p = scherm(e.x, e.b ? 3.6 : 2.0, e.z); if (p[2] > 1) continue;
+    if (e.dood) continue; const p = scherm(e.x, e.b ? 3.6 : (e.kind === 'tank' ? 3.0 : 2.5), e.z); if (p[2] > 1) continue;
     const gekozen = sel.has(e.id) || selGebouw === e;
     if (gekozen) { const a = scherm(e.x, 0, e.z), r = (e.r + 0.4) * (innerHeight / (kijk.d * 0.55)); g2.strokeStyle = '#fff'; g2.lineWidth = 2; g2.beginPath(); g2.ellipse(a[0], a[1], r, r * 0.6, 0, 0, 6.3); g2.stroke(); }
     if (e.hp < e.max || gekozen) {
@@ -349,7 +409,7 @@ function teken() {
 
 // ---------- bediening ----------
 const ptr = new Map(); let start = null, knijp = 0;
-function grens() { kijk.x = Math.max(-MX, Math.min(MX, kijk.x)); kijk.z = Math.max(-MZ, Math.min(MZ, kijk.z)); kijk.d = Math.max(20, Math.min(78, kijk.d)); }
+function grens() { kijk.x = Math.max(-MX, Math.min(MX, kijk.x)); kijk.z = Math.max(-MZ, Math.min(MZ, kijk.z)); kijk.d = Math.max(12, Math.min(78, kijk.d)); }
 doek.addEventListener('pointerdown', (e) => { doek.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, t: performance.now(), v: 0 }; else { start = null; kaderBox = null; const p = [...ptr.values()]; knijp = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); } });
 doek.addEventListener('pointermove', (e) => {
   if (!ptr.has(e.pointerId)) return; const o = ptr.get(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
@@ -404,7 +464,7 @@ function frame(nu) {
   zetCamera(); R.render(scene, cam); teken(); requestAnimationFrame(frame);
 }
 hud(); hint(); requestAnimationFrame(frame);
-window.__oorlog = { teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, kn };
+window.__oorlog = { kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, kn };
 </script>
 </body>
 </html>
