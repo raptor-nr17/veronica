@@ -490,6 +490,7 @@
     if (CodeHerstelV.vingerCode !== sl) { try { CodeHerstelV.vinger = await window.Hartslag.codeVinger(S.ntfy.onderwerp, S.code); CodeHerstelV.vingerCode = sl; } catch (e) { return null; } }
     return CodeHerstelV.vinger ? h.codeVinger !== CodeHerstelV.vinger : null;
   }
+  const WarmteV = { gezegd: {} };   // 678/331: wanneer het warmte-alarm per telefoon voor het laatst klonk
   async function hartslagRegel(o, regel) {
     if (!window.Hartslag) return false;
     const h = await window.Hartslag.leesHartslag(o, regel);
@@ -508,6 +509,7 @@
     geefRelay(h).catch(() => {});   // 529: het relay-adres (of uit) als zijn hartslag iets anders zegt
     MeetV.boek = K.meetboekBij(MeetV.boek, h, nu()); Opslag.schrijf('meetboek', MeetV.boek).catch(() => {});   // 529: meetplan B en D
     if (WensV.per[h.id]) werkerWensTik(h.id, { rol: h.rol, voorkeur: null, dagelijks: !!h.dagelijks }, null).catch(() => {});   // 525
+    try { const wa = K.warmteAlarm(h, WarmteV.gezegd[h.id], nu()); if (wa) { WarmteV.gezegd[h.id] = nu(); logRegel(wa.zin); spreek(wa.zin, 'rood'); } } catch (e) { /* de volgende hartslag */ }   // 678/331
     dagelijksCorrigeer(h).catch(() => {});   // 564: er is maar één dagelijkse telefoon (de F8); zet elke andere die op dagelijks staat terug op werker
     try { tekenLive(); } catch (e) { /* de volgende keer */ }
     return true;
