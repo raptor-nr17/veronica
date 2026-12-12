@@ -29,6 +29,7 @@
   #rActies button.tile { min-height:52px; } #rActies button.tile .nm { font-size:13px; }
   button.tile .nm { font-size:12px; line-height:1.05; }
   button.tile small { font-size:12px; }
+  button.tile .tempoX { font:900 20px/1 system-ui, sans-serif; }
   /* 678/340: de bouwrij -- elke tik telt; een rond bordje met x-getal rechtsboven op de knop (vorm + tekst, niet alleen kleur) */
   button.tile { position:relative; }
   /* 678/341: het klokje -- een rondje dat volloopt (taartpunt, geen balkje) met de seconden die nog over zijn erin */
@@ -43,6 +44,8 @@
   button.tab.actief { background:#facc15; color:#1d1606; border-color:#facc15; }
   button.grp { min-height:42px; flex-direction:row; gap:6px; } button.grp svg { width:24px; height:18px; }
   button.grp .nm { font-size:12px; } button.grp small { font-size:10px; }
+  button.grp { min-width:0; overflow:hidden; }
+  @media (max-width: 560px) { button.grp { flex-direction:column; gap:0; } button.grp svg { display:none; } button.grp .tempoX { font-size:16px; } }
   button.rood { background:#9a3412 !important; }
   #einde { position:fixed; inset:0; background:rgba(2,6,23,.88); display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; font-size:28px; font-weight:800; padding:20px; }
   #einde button { font-size:20px; padding:12px 20px; }
@@ -81,7 +84,7 @@
   <div class="rij" id="rBouw" style="grid-template-columns:repeat(5,1fr)"></div>
   <div class="rij" id="rSold" style="grid-template-columns:repeat(3,1fr);display:none"></div>
   <div class="rij" id="rVoer" style="display:none"></div>
-  <div class="rij" id="rGroep" style="grid-template-columns:repeat(4,1fr)"></div>
+  <div class="rij" id="rGroep" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
   <div class="rij" id="rBest" style="grid-template-columns:1.3fr 1.3fr 1fr 1fr 1fr 1fr"></div>
 </div>
 <div id="menu"></div><div id="brief"></div>
@@ -94,6 +97,8 @@ import * as THREE from './vendor/three.min.js';
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const SNEL = Math.min(20, Math.max(1, +(Q.get('snel') || 1)));
+// 678/344: de snelheid is ook TIJDENS het spel te kiezen (knop Snelheid: 1x -> 2x -> 4x). SNEL is alleen de beginstand uit de adresbalk.
+let tempo = SNEL; const TEMPI = [1, 2, 4];
 
 // ---------- gegevens ----------
 // Kaarten (skirmish: kies er zelf een) en verhaalmissies. Alles komt uit de adresbalk, zodat het menu gewoon een nieuwe pagina laadt.
@@ -101,6 +106,9 @@ const KAARTEN = {
   kade:      { naam: 'De Kade', tekst: 'klein en snel', MX: 30, MZ: 20, bomen: 70, basis: [[-22, 12], [22, -12]], velden: [[-13, 14], [13, -14], [0, 1], [-9, -7], [9, 7]] },
   stavoren:  { naam: 'Stavoren', tekst: 'middelgroot', MX: 45, MZ: 30, bomen: 160, basis: [[-36, 22], [36, -22]], velden: [[-28, 25], [28, -25], [0, 0], [-14, -8], [14, 8], [-30, 0], [30, 0]] },
   friesland: { naam: 'Friesland', tekst: 'groot', MX: 60, MZ: 40, bomen: 320, basis: [[-48, 30], [48, -30]], velden: [[-38, 34], [-53, 20], [38, -34], [53, -20], [0, 0], [-22, 6], [22, -6], [-18, -22], [18, 22], [-36, -10], [36, 10], [0, -31], [0, 31]] },
+  // 678/345 (eigenaar: "die kaarten waren veel groter, die voertuigen moesten veel verder rijden"): HEEL GROOT = Friesland twee keer zo ver.
+  // Van basis naar basis is het twee keer zo ver als op Friesland; de bomen groeien bewust minder hard mee (anders wordt het traag).
+  heelgroot: { naam: 'Heel groot', tekst: 'twee keer zo ver rijden als op Friesland', MX: 120, MZ: 80, bomen: 420, basis: [[-96, 60], [96, -60]], velden: [[-76, 68], [-106, 40], [76, -68], [106, -40], [0, 0], [-44, 12], [44, -12], [-36, -44], [36, 44], [-72, -20], [72, 20], [0, -62], [0, 62], [-100, -60], [100, 60]] },
   dijk:      { naam: 'De Dijk', tekst: 'groot, de legers staan recht tegenover elkaar', MX: 60, MZ: 40, bomen: 260, basis: [[-50, 0], [50, 0]], velden: [[-42, 12], [-42, -12], [42, -12], [42, 12], [0, 0], [-20, 20], [20, -20], [-20, -22], [20, 22], [0, -30], [0, 30]] },
 };
 const MISSIES = [
@@ -115,9 +123,9 @@ const MODUS = Q.has('missie') ? 'verhaal' : 'skirmish';
 const MISSIE = Math.max(0, Math.min(MISSIES.length - 1, parseInt(Q.get('missie'), 10) || 0));
 const M = MODUS === 'verhaal' ? MISSIES[MISSIE] : null;
 const KAART = M ? M.kaart : (KAARTEN[Q.get('kaart')] ? Q.get('kaart') : 'friesland');
-// 12 dec (eigenaar, na zijn eigen skirmish): het speelveld van een skirmish nog eens TWEE KEER zo groot (bovenop de 4x van a6b05985).
+// 12 dec (eigenaar, na zijn eigen skirmish): het speelveld nog eens TWEE KEER zo groot (bovenop de 4x van a6b05985); sinds 678/345 ook in het verhaal.
 // Alles schaalt mee: rand, bases, turfvelden; de bomen x3 (oppervlak x4, maar niet zo vol dat het traag wordt). De verhaalmissies blijven zoals ze zijn.
-const VELD_X = MODUS === 'skirmish' ? 2 : 1;
+const VELD_X = 2;   // 678/345: ook de verhaalmissies (eigenaar: de kaarten moeten groot zijn, ook in het verhaal)
 const K = ((k) => VELD_X === 1 ? k : Object.assign({}, k, { MX: k.MX * VELD_X, MZ: k.MZ * VELD_X, bomen: k.bomen * 3,
   basis: k.basis.map(([x, z]) => [x * VELD_X, z * VELD_X]),
   velden: k.velden.map(([x, z]) => [x * VELD_X, z * VELD_X]).concat(k.velden.filter(([x, z]) => x || z).map(([x, z]) => [x * VELD_X * 0.5, z * VELD_X * 0.5])) }))(KAARTEN[KAART]);
@@ -333,19 +341,64 @@ function loopNaar(e, x, z, dt, stop = 0.3) {
   if (d <= stop + 0.06) return true; const stap = Math.min(d - stop, e.D.snel * dt);
   e.x += dx / d * stap; e.z += dz / d * stap; e.g.rotation.y = Math.atan2(dx, dz); return false;
 }
-function dichtsteVeld(e) { let b = null, bd = 1e9; for (const v of velden) { if (v.rest <= 0) continue; const d = Math.hypot(v.x - e.x, v.z - e.z); if (d < bd) { bd = d; b = v; } } return b; }
+// 678/342: de Turfstekers. Vroeger moesten ze lossen op EEN punt tot op 0,46 m, terwijl scheiding() eenheden altijd een meter uit elkaar
+// duwt: met veel Turfstekers kwam niemand meer op dat punt en stond de helft voor altijd vast (gemeten: 10-11 van 17). Nu heeft elke
+// centrale drie losplekken vooraan, wie geen plek heeft wacht in rijen van drie erachter, en het eerste in de rij krijgt de volgende plek.
+// Op een turfveld laden ze aan de rand (het veld is drie meter breed), en een druk veld telt als verder weg, zodat ze zich verdelen.
+function dichtsteVeld(e) {
+  let b = null, bd = 1e9;
+  for (const v of velden) { if (v.rest <= 0) continue; const druk = ents.filter((o) => o !== e && !o.dood && o.team === e.team && o.D.oogst && o.veld === v && (o.st === 'naar' || o.st === 'laden')).length;
+    const d = Math.hypot(v.x - e.x, v.z - e.z) + druk * 8 + (v === e.veldMijd ? 30 : 0); if (d < bd) { bd = d; b = v; } }
+  return b;
+}
+const DOK = [[-2.1, 3.2], [0, 3.4], [2.1, 3.2]];
+// een losplek die buiten het veld valt (centrale aan de rand) wordt nooit uitgedeeld: daar komt een Turfsteker nooit aan (gevonden in missie 2)
+const binnen = (x, z) => Math.abs(x) <= MX - 1.3 && Math.abs(z) <= MZ - 1.3;
+function dokZuiver(c) {
+  if (!c.dok) { c.dok = DOK.map(([dx, dz]) => binnen(c.x + dx, c.z + dz) ? 0 : -1); c.wacht = []; }
+  const geldig = (id) => { const o = ents.find((x) => x.id === id); return o && !o.dood && o.lc === c && (o.st === 'terug' || o.st === 'lossen') && !o.order; };
+  if (c.dokDicht) for (const i in c.dokDicht) if (tijd > c.dokDicht[i]) { delete c.dokDicht[i]; if (c.dok[i] === -2) c.dok[i] = 0; }
+  c.dok = c.dok.map((id) => id < 0 ? id : (id && geldig(id) ? id : 0)); c.wacht = c.wacht.filter(geldig);
+}
+function losVrij(e) { const c = e.lc; e.lc = null; if (c && c.dok) { c.dok = c.dok.map((id) => id === e.id ? 0 : id); c.wacht = c.wacht.filter((id) => id !== e.id); } }
+function kiesCentrale(e) {
+  let b = null, bd = 1e9; for (const c of leeg(e.team, 'centrale')) { dokZuiver(c); const d = afstand(c, e) + 6 * (c.wacht.length + c.dok.filter((id) => id > 0).length); if (d < bd) { bd = d; b = c; } } return b;
+}
 function oogsten(e, dt) {
+  // vangnet: wie acht seconden speltijd niet vooruitkomt (buiten laden en lossen) laat zijn plek los en kiest opnieuw;
+  // een losplek waar hij niet bij kon gaat een minuut dicht
+  if (e.st === 'naar' || e.st === 'terug') {
+    if (e.stilX == null || Math.hypot(e.x - e.stilX, e.z - e.stilZ) > 0.4) { e.stilX = e.x; e.stilZ = e.z; e.stilT = 0; }
+    else if ((e.stilT += dt) > 8) {
+      e.stilT = 0; const c = e.lc;
+      if (e.st === 'terug' && c && c.dok) { const i = c.dok.indexOf(e.id); if (i >= 0) { c.dok[i] = -2; (c.dokDicht = c.dokDicht || {})[i] = tijd + 60; } }
+      losVrij(e); if (e.st === 'naar') { e.veldMijd = e.veld; e.st = 'zoek'; }
+    }
+  } else e.stilT = 0;
   if (e.st === 'zoek') { e.veld = dichtsteVeld(e); if (e.veld) e.st = 'naar'; }
-  else if (e.st === 'naar') { if (!e.veld || e.veld.rest <= 0) { e.st = 'zoek'; return; } if (loopNaar(e, e.veld.x, e.veld.z, dt, 1.0)) { e.st = 'laden'; e.tm = 2.5; } }
-  else if (e.st === 'laden') { e.tm -= dt; if (e.tm <= 0) { const n = Math.min(100, e.veld.rest); e.veld.rest -= n; e.load = n; e.last.visible = true; e.veld.m.scale.set(0.35 + 0.65 * e.veld.rest / e.veld.max, 1, 0.35 + 0.65 * e.veld.rest / e.veld.max); e.st = 'terug'; } }
+  else if (e.st === 'naar') { if (!e.veld || e.veld.rest <= 0) { e.st = 'zoek'; return; } if (Math.hypot(e.veld.x - e.x, e.veld.z - e.z) <= 2.7 || loopNaar(e, e.veld.x, e.veld.z, dt, 2.2)) { e.st = 'laden'; e.tm = 2.5; } }
+  else if (e.st === 'laden') { e.tm -= dt; if (e.tm <= 0) { if (!e.veld || e.veld.rest <= 0) { e.st = e.load ? 'terug' : 'zoek'; return; } const n = Math.min(100, e.veld.rest); e.veld.rest -= n; e.load = n; e.last.visible = true; e.veld.m.scale.set(0.35 + 0.65 * e.veld.rest / e.veld.max, 1, 0.35 + 0.65 * e.veld.rest / e.veld.max); e.st = 'terug'; } }
   else if (e.st === 'terug') {
-    const c = leeg(e.team, 'centrale').sort((a, b) => afstand(a, e) - afstand(b, e))[0];
-    if (!c) return; if (loopNaar(e, c.x, c.z + 2.6, dt, 0.4)) { teams[e.team].geld += e.load; if (e.team === 0) zweef('+' + e.load, e.x, e.z); e.load = 0; e.last.visible = false; e.st = 'zoek'; }
+    if (!e.lc || e.lc.dood) { losVrij(e); e.lc = kiesCentrale(e); }
+    const c = e.lc; if (!c) return; dokZuiver(c);
+    let i = c.dok.indexOf(e.id);
+    if (i < 0) { if (!c.wacht.includes(e.id)) c.wacht.push(e.id); const vrij = c.dok.indexOf(0); if (vrij >= 0 && c.wacht[0] === e.id) { c.wacht.shift(); c.dok[vrij] = e.id; i = vrij; } }
+    if (i >= 0) { const px = c.x + DOK[i][0], pz = c.z + DOK[i][1]; if (Math.hypot(px - e.x, pz - e.z) <= 0.9 || loopNaar(e, px, pz, dt, 0.3)) { e.st = 'lossen'; e.tm = 0.7; } }
+    else { const rk = c.wacht.indexOf(e.id); const wx = Math.max(-MX + 1.3, Math.min(MX - 1.3, c.x - 2.1 + (rk % 3) * 2.1)), wz = Math.max(-MZ + 1.3, Math.min(MZ - 1.3, c.z + 5.6 + Math.floor(rk / 3) * 1.6)); loopNaar(e, wx, wz, dt, 0.3); }
+  }
+  else if (e.st === 'lossen') {
+    e.tm -= dt; if (e.tm > 0) return;
+    teams[e.team].geld += e.load; if (e.team === 0) zweef('+' + e.load, e.x, e.z); e.load = 0; e.last.visible = false; losVrij(e); e.st = 'zoek';
   }
 }
 function eenheidStap(e, dt) {
   e.reload = Math.max(0, e.reload - dt);
-  if (e.D.oogst) return oogsten(e, dt);
+  if (e.D.oogst) {   // 678/342: een bevel gaat altijd voor oogsten en lossen
+    const o = e.order;
+    if (o && (o.t === 'move' || o.t === 'am')) { if (e.lc) losVrij(e); if (loopNaar(e, o.x, o.z, dt, 1.0)) { e.order = null; e.st = e.load > 0 ? 'terug' : 'zoek'; } return; }
+    if (o) e.order = null;
+    return oogsten(e, dt);
+  }
   const D = e.D, o = e.order;
   if (o && o.t === 'att') { if (levend(o.tgt)) e.tgt = o.tgt; else { e.order = null; e.tgt = null; } }
   if (!levend(e.tgt)) e.tgt = null;
@@ -497,9 +550,9 @@ function rijErbij(k) {
 }
 // het klokje per knop: hoe ver het ding is dat als eerste klaar komt, en hoeveel echte seconden het nog duurt
 function klokVoor(k) {
-  if (BOUW[k]) { const b = teams[0].bouw; return b && b.kind === k ? { f: b.t / BOUW[k].tijd, rest: (BOUW[k].tijd - b.t) / SNEL } : null; }
+  if (BOUW[k]) { const b = teams[0].bouw; return b && b.kind === k ? { f: b.t / BOUW[k].tijd, rest: (BOUW[k].tijd - b.t) / tempo } : null; }
   let qt = -1; for (const e of ents) if (e.team === 0 && e.b && !e.dood && e.q[0] === k && e.qt > qt) qt = e.qt;
-  return qt < 0 ? null : { f: qt / EENH[k].tijd, rest: (EENH[k].tijd - qt) / SNEL };
+  return qt < 0 ? null : { f: qt / EENH[k].tijd, rest: (EENH[k].tijd - qt) / tempo };
 }
 function klokTik() {
   for (const k of [...LIJST.bouw, ...LIJST.sold, ...LIJST.voer]) {
@@ -542,6 +595,8 @@ function groepKies(i, erbij) {
   b.onpointerup = () => { if (b._lp) { clearTimeout(b._lp); b._lp = null; groepKies(i); } };
   b.onpointerleave = () => { if (b._lp) { clearTimeout(b._lp); b._lp = null; } }; });
 knop('rGroep', 'kleur', () => { zetKleuren((kleurKeuze + 1) % KLEUREN.length); hud(); }, 'tc grp');
+function zetTempo(v) { tempo = v; melding('Snelheid ' + v + 'x', 1.2); hud(); }
+knop('rGroep', 'tempo', () => { const i = TEMPI.indexOf(tempo); zetTempo(TEMPI[(i + 1) % TEMPI.length] || 1); }, 'tc grp');
 // 12 dec (eigenaar): "Alle eenheden" kiest ALLES wat geen gebouw is (soldaten, voertuigen en Turfstekers); een bevel slaat de Turfstekers
 // daarna vanzelf over, zodat ze blijven oogsten. "Allemaal aanvallen" doet kiezen en sturen in EEN tik.
 function alleEenheden() { sel.clear(); selGebouw = null; ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood) sel.add(e.id); }); }
@@ -594,6 +649,7 @@ function hud() {
     tegel('silo', 'silo', klaar ? (richt ? 'Tik op de kaart: waar slaat hij in?' : 'Raket afvuren') : 'Raketsilo laadt op', klaar ? (richt ? 'tik hier om te stoppen' : 'klaar!') : Math.ceil(SILO_TIJD - s0.laad) + ' s'); kn.silo.disabled = !klaar && !richt; kn.silo.classList.toggle('rood', richt); }
   else richt = false;
   for (let i = 0; i < 3; i++) { const n = groepen[i].filter((id) => ents.some((e) => e.id === id && !e.dood)).length; tegel('g' + i, 'alles', 'Groep ' + (i + 1), n ? n + ' stuks' : 'leeg'); }
+  { const h = '<span class="nm">Snelheid</span><b class="tempoX">' + tempo + 'x</b>'; if (kn.tempo._h !== h) { kn.tempo._h = h; kn.tempo.innerHTML = h; kn.tempo.classList.toggle('aan', tempo > 1); kn.tempo.title = 'Snelheid ' + tempo + 'x. Tik voor ' + (TEMPI[(TEMPI.indexOf(tempo) + 1) % TEMPI.length] || 1) + 'x.'; } }
   { const h = '<span class="nm">Kleur</span><small>' + KLEUREN[kleurKeuze].naam + '</small>'; if (kn.kleur._h !== h) { kn.kleur._h = h; kn.kleur.innerHTML = h; } }
   for (const [n, rij] of [['bouw', 'rBouw'], ['sold', 'rSold'], ['voer', 'rVoer']]) { $(rij).style.display = tabNu === n ? 'grid' : 'none'; kn['tab' + n].classList.toggle('actief', tabNu === n); }
 }
@@ -633,7 +689,9 @@ function teken() {
 
 // ---------- bediening ----------
 const ptr = new Map(); let start = null, knijp = 0;
-function grens() { kijk.x = Math.max(-MX, Math.min(MX, kijk.x)); kijk.z = Math.max(-MZ, Math.min(MZ, kijk.z)); kijk.d = Math.max(12, Math.min(135 * (VELD_X > 1 ? 1.6 : 1), kijk.d)); }
+// 678/345: niet meer het hele veld in een keer: je ziet een stuk en schuift, zoals in de klassiekers. Het overzicht is het minikaartje (tik = daarheen).
+const ZOOM_MAX = 85;
+function grens() { kijk.x = Math.max(-MX, Math.min(MX, kijk.x)); kijk.z = Math.max(-MZ, Math.min(MZ, kijk.z)); kijk.d = Math.max(12, Math.min(ZOOM_MAX, kijk.d)); }
 doek.addEventListener('pointerdown', (e) => { doek.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, t: performance.now(), v: 0 }; else { start = null; kaderBox = null; const p = [...ptr.values()]; knijp = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); } });
 doek.addEventListener('pointermove', (e) => {
   if (!ptr.has(e.pointerId)) return; const o = ptr.get(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
@@ -663,7 +721,13 @@ function eind(e) {
       else { sel.clear(); selGebouw = null; if (t.b) selGebouw = t; else sel.add(t.id); laatsteTik = { id: t.id, t: nu }; }
     }
     else if (t && t.team === 1) { let n = 0; ents.forEach((u) => { if (sel.has(u.id) && !u.D.oogst) { u.order = { t: 'att', tgt: t }; n++; } }); if (n) rimpel(t.x, t.z, 0xef4444); }
-    else if (p && sel.size) { const lst = ents.filter((u) => sel.has(u.id) && !u.D.oogst); lst.forEach((u, i) => { const a = i * 2.4, r = Math.sqrt(i) * 1.1; u.order = { t: 'am', x: Math.max(-MX + 1, Math.min(MX - 1, p.x + Math.cos(a) * r)), z: Math.max(-MZ + 1, Math.min(MZ - 1, p.z + Math.sin(a) * r)) }; u.tgt = null; }); if (lst.length) rimpel(p.x, p.z, 0x22c55e); }
+    else if (p && sel.size && ents.some((u) => sel.has(u.id) && u.D.oogst) && velden.some((v) => v.rest > 0 && Math.hypot(v.x - p.x, v.z - p.z) < 3.4)) {
+      // tik op een turfveld met Turfstekers gekozen: die gaan daar oogsten; de rest loopt erheen
+      const v = velden.find((q) => q.rest > 0 && Math.hypot(q.x - p.x, q.z - p.z) < 3.4);
+      ents.forEach((u) => { if (!sel.has(u.id) || u.dood) return; if (u.D.oogst) { if (u.lc) losVrij(u); u.order = null; u.veld = v; u.st = u.load > 0 ? 'terug' : 'naar'; } else { u.order = { t: 'am', x: v.x, z: v.z }; u.tgt = null; } });
+      rimpel(v.x, v.z, 0x22c55e);
+    }
+    else if (p && sel.size) { const lst = ents.filter((u) => sel.has(u.id)); lst.forEach((u, i) => { const a = i * 2.4, r = Math.sqrt(i) * 1.1; u.order = { t: 'am', x: Math.max(-MX + 1, Math.min(MX - 1, p.x + Math.cos(a) * r)), z: Math.max(-MZ + 1, Math.min(MZ - 1, p.z + Math.sin(a) * r)) }; u.tgt = null; }); if (lst.length) rimpel(p.x, p.z, 0x22c55e); }
     hud();
   }
   kaderBox = null; if (!ptr.size) start = null;
@@ -672,11 +736,11 @@ doek.addEventListener('pointerup', eind); doek.addEventListener('pointercancel',
 doek.addEventListener('wheel', (e) => { e.preventDefault(); kijk.d *= 1 + Math.sign(e.deltaY) * 0.1; grens(); }, { passive: false });
 $('mini').addEventListener('pointerdown', (e) => { const r = e.target.getBoundingClientRect(); kijk.x = ((e.clientX - r.left) / r.width * 2 - 1) * MX; kijk.z = ((e.clientY - r.top) / r.height * 2 - 1) * MZ; grens(); e.stopPropagation(); });
 
-// toetsenbord, zoals in de klassiekers: 1-9 groepen (Ctrl bewaart, Shift voegt toe), P alle eenheden, A allemaal aanvallen, T zelfde soort, H naar je basis, S stop, Q/W/E tabs, pijltjes scrollen
+// toetsenbord, zoals in de klassiekers: 1-9 groepen (Ctrl bewaart, Shift voegt toe), P alle eenheden, A allemaal aanvallen, F snelheid, T zelfde soort, H naar je basis, S stop, Q/W/E tabs, pijltjes scrollen
 window.addEventListener('keydown', (ev) => {
   const k = ev.key.toLowerCase();
   if (/^[1-9]$/.test(k)) { const i = +k - 1; if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); if (sel.size) groepZet(i); } else groepKies(i, ev.shiftKey); }
-  else if (k === 'p') kn.alles.click(); else if (k === 'a') kn.aanvalAlles.click(); else if (k === 't') kn.soort.click(); else if (k === 's') kn.stop.click();
+  else if (k === 'p') kn.alles.click(); else if (k === 'a') kn.aanvalAlles.click(); else if (k === 'f') kn.tempo.click(); else if (k === 't') kn.soort.click(); else if (k === 's') kn.stop.click();
   else if (k === 'h') { kijk.x = BASIS[0].x + 4; kijk.z = BASIS[0].z - 5; grens(); }
   else if (k === 'q') toonTab('bouw'); else if (k === 'w') toonTab('sold'); else if (k === 'e') toonTab('voer');
   else if (k === 'escape') { richt = false; kader = false; hud(); }
@@ -708,8 +772,9 @@ function simStap(dt) {
 function frame(nu) {
   requestAnimationFrame(frame);
   laatsteFrame = performance.now();
-  let dt = Math.min(0.1, (nu - vorige) / 1000) * SNEL; vorige = nu; if (!(dt >= 0)) dt = 0;
-  if (spelAan && !pauze && !vastStop) { try { simStap(dt); fouten = 0; } catch (e) { spelFout(e); } }
+  let dt = Math.min(0.1, (nu - vorige) / 1000) * tempo; vorige = nu; if (!(dt >= 0)) dt = 0;
+  // in stukjes van hoogstens 0,1 s speltijd: zo is 4x net zo stabiel als 1x (niemand springt door een ander heen)
+  if (spelAan && !pauze && !vastStop) { try { const n = Math.max(1, Math.ceil(dt / 0.1 - 1e-9)); for (let i = 0; i < n; i++) simStap(dt / n); fouten = 0; } catch (e) { spelFout(e); } }
   try { zetCamera(); R.render(scene, cam); teken(); klokTik(); } catch (e) { spelFout(e); }
 }
 let vastStop = false;
@@ -728,7 +793,7 @@ setInterval(() => {
   if (document.hidden) { vorige = nu; laatsteFrame = nu; laatsteVoortgang = nu; return; }
   if (!spelAan || pauze || vastStop) { laatsteVoortgang = nu; vorigeTijd = tijd; return; }
   if (nu - laatsteFrame > 3000) {
-    try { for (let i = 0; i < 10; i++) simStap(0.1 * SNEL); fouten = 0; hud(); } catch (e) { spelFout(e); }
+    try { for (let i = 0; i < 10 * tempo; i++) simStap(0.1); fouten = 0; hud(); } catch (e) { spelFout(e); }
     toonVast('Het beeld staat stil, maar het spel rekent door. Lukt het niet, herstart dan: je bewaarde stand blijft.', true);
   } else if ($('vastMelding').style.display === 'flex' && fouten === 0 && tijd > vorigeTijd) verbergVast();
   if (tijd > vorigeTijd) { vorigeTijd = tijd; laatsteVoortgang = nu; }
@@ -749,7 +814,7 @@ function bewaar() {
     const sl = (e) => e.slot ? teams[e.team].slots.indexOf(e.slot) : -1;
     const d = { v: 1, zoek: ZOEK, wanneer: Date.now(), tijd, nid, kijk: { x: kijk.x, z: kijk.z, d: kijk.d },
       teams: teams.map((T) => ({ geld: T.geld, bouw: T.bouw ? { kind: T.bouw.kind, t: T.bouw.t, slot: teams[teams.indexOf(T)].slots.indexOf(T.bouw.slot) } : null })),
-      rij: { e: RIJ.e.slice(), b: RIJ.b.slice() }, velden: velden.map((v) => v.rest), AIS: AIS.map((a) => Object.assign({}, a)), groepen,
+      rij: { e: RIJ.e.slice(), b: RIJ.b.slice() }, tempo, velden: velden.map((v) => v.rest), AIS: AIS.map((a) => Object.assign({}, a)), groepen,
       ents: ents.filter((e) => !e.dood).map((e) => ({ id: e.id, team: e.team, kind: e.kind, x: e.x, z: e.z, hp: e.hp, q: e.q, qt: e.qt, laad: e.laad, load: e.load, reload: e.reload, slot: sl(e),
         order: e.order ? (e.order.t === 'att' ? { t: 'att', tgt: e.order.tgt && e.order.tgt.id } : { t: e.order.t, x: e.order.x, z: e.order.z }) : null })) };
     localStorage.setItem(BEWAAR, JSON.stringify(d));
@@ -764,13 +829,14 @@ function hervat(d) {
   for (const x of d.ents) {
     const e = maak(x.team, x.kind, x.x, x.z); e.id = x.id; Object.assign(e, { hp: x.hp, q: x.q || [], qt: x.qt || 0, laad: x.laad || 0, load: x.load || 0, reload: x.reload || 0 });
     if (x.slot >= 0 && teams[x.team].slots[x.slot]) { e.slot = teams[x.team].slots[x.slot]; e.slot.bezet = e.id; }
-    if (e.D.oogst && e.load > 0) { e.st = 'terug'; if (e.last) e.last.visible = true; }
+    if (e.D.oogst && e.load > 0) { e.st = 'terug'; if (e.last) e.last.visible = true; }   // de losplek kiest hij opnieuw
     opId.set(e.id, e);
   }
   for (const x of d.ents) { if (!x.order) continue; const e = opId.get(x.id); if (x.order.t === 'att') { const tg = opId.get(x.order.tgt); if (tg) e.order = { t: 'att', tgt: tg }; } else e.order = { t: x.order.t, x: x.order.x, z: x.order.z }; }
   d.teams.forEach((b, t) => { if (!b.bouw) return; const s = teams[t].slots[b.bouw.slot]; if (!s) return; s.bezet = 'gereserveerd'; teams[t].bouw = { kind: b.bouw.kind, t: b.bouw.t, slot: s, spook: t === 0 ? bouwSpook(b.bouw.kind, s) : null }; });
   velden.forEach((v, i) => { if (d.velden[i] != null) { v.rest = d.velden[i]; const f = 0.35 + 0.65 * v.rest / v.max; v.m.scale.set(f, 1, f); } });
   if (d.rij) { RIJ.e = d.rij.e || []; RIJ.b = d.rij.b || []; }
+  if (TEMPI.includes(d.tempo)) tempo = d.tempo;
   d.AIS.forEach((a, i) => Object.assign(AIS[i], a)); (d.groepen || []).forEach((g, i) => { groepen[i] = g; });
   tijd = d.tijd; vorigeTijd = tijd; nid = Math.max(d.nid, ...d.ents.map((x) => x.id + 1)); Object.assign(kijk, d.kijk); grens();
   hud(); hint(); melding('Verder waar je was', 2);
@@ -841,7 +907,7 @@ else if (BEWAARD && BEWAARD.zoek === ZOEK) {
 else if (M) { spelAan = false; AS.toon(false); briefing(); }
 autoRuimte(); window.addEventListener('resize', autoRuimte);
 hud(); hint(); requestAnimationFrame(frame);
-window.__oorlog = { MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, kn,
+window.__oorlog = { MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
   meet: () => ({ ents: ents.length, eff: effecten.length, scene: scene.children.length, geo: R.info.memory.geometries, tex: R.info.memory.textures, calls: R.info.render.calls, tris: R.info.render.triangles }) };
 </script>
 </body>
