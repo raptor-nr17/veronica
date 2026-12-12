@@ -82,6 +82,13 @@
     schot: { cat: 'wapen', duur: 0.15, maak: (n, t) => { klap(n, t, 0.8, 1800, 0.06); dreun(n, t, 0.35, 220, 90, 0.1); } },
     zwaar: { cat: 'wapen', duur: 0.35, maak: (n, t) => { klap(n, t, 0.9, 900, 0.08); dreun(n, t, 0.7, 120, 45, 0.3); staart(n, t + 0.02, 0.25, 1400, 0.3); } },
     plof: { cat: 'wapen', duur: 0.4, maak: (n, t) => { dreun(n, t, 0.9, 160, 55, 0.3); klap(n, t, 0.5, 700, 0.05); } },   // 678/369: de mortier vuurt af (hol, laag)
+    // 678/373: de aliens -- laag en zacht, geen schelle tonen: een sis (ruis door een laagdoorlaat), een beet (korte doffe klap) en een ei dat kraakt
+    sis: { cat: 'wapen', duur: 0.35, maak: (n, t) => { staart(n, t, 0.35, 1800, 0.32); } },
+    beet: { cat: 'wapen', duur: 0.15, maak: (n, t) => { dreun(n, t, 0.5, 220, 90, 0.1); } },
+    // 678/376: de machines -- een servo (lage zoem die even stijgt) en een metalen stap (korte doffe klik), niet schel
+    servo: { cat: 'wapen', duur: 0.3, maak: (n, t) => { dreun(n, t, 0.35, 140, 210, 0.25); } },
+    staal: { cat: 'wapen', duur: 0.12, maak: (n, t) => { klap(n, t, 0.25, 900, 0.03); dreun(n, t, 0.3, 160, 110, 0.08); } },
+    kraak: { cat: 'wapen', duur: 0.25, maak: (n, t) => { klap(n, t, 0.3, 600, 0.05); dreun(n, t + 0.05, 0.4, 180, 70, 0.15); } },
     raket: { cat: 'wapen', duur: 0.5, maak: (n, t) => { staart(n, t, 0.45, 3000, 0.45); dreun(n, t, 0.25, 400, 160, 0.4); } },
     knal: { cat: 'ontploffing', duur: 0.9, maak: (n, t) => { klap(n, t, 1, 500, 0.1); dreun(n, t, 0.9, 90, 32, 0.6); staart(n, t + 0.04, 0.5, 2200, 0.85); } },
     groot: { cat: 'ontploffing', duur: 1.8, maak: (n, t) => { klap(n, t, 1, 300, 0.15); dreun(n, t, 1, 70, 22, 1.2); staart(n, t + 0.05, 0.8, 1800, 1.7); } },
