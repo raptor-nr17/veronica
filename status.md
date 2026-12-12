@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 05:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 05:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -94,7 +94,7 @@ Gemaakt 12-12-2026 05:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 12-12 05:07
+- stand gemeten: 12-12 05:19
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 21,3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -135,7 +135,7 @@ Gemaakt 12-12-2026 05:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 05:16
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 05:25
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-IQ4_NL.gguf
@@ -152,5 +152,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een les, een proef of modelwissel
+- een proef of modelwissel
 - laatste regel in het logboek: 05:17:39 Bijgewerkt vanaf de site (http 200).
