@@ -15,16 +15,30 @@ h2{font-size:20px;margin:28px 0 10px;opacity:.85}
 a.genre{margin:0;padding:16px;font-size:16px;line-height:1.35}
 a.genre b{font-size:20px;margin-bottom:4px} a.genre .vink{display:none;color:var(--accent);font-size:14px;margin-top:6px}
 a.genre.laatst{border-color:var(--accent)} a.genre.laatst .vink{display:block}
+.genreKaart{background:var(--kaart);border-radius:14px;border:2px solid transparent;display:flex;flex-direction:column}
+.genreKaart.laatst{border-color:var(--accent)}
+.genreKaart a.genre{background:none;border:0;flex:1}
+.genreKaart svg.plaat{display:block;width:100%;height:72px;margin:0 0 8px}
+.opties{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.opties button{font:700 16px system-ui,sans-serif;min-height:48px;border-radius:12px;border:2px solid #9fc3d6;background:#0e2a3a;color:var(--tekst);padding:4px 12px;cursor:pointer}
+.opties button.door{background:var(--accent);color:#1d1606;border-color:var(--accent);flex:1 1 auto}
+.opties button.nieuw{flex:1 1 auto}
+.opties button.wissel{display:inline-flex;align-items:center;gap:8px}
+.schuif{position:relative;width:44px;height:24px;border-radius:12px;background:#47606e;flex:none}
+.schuif i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;color:#0e2a3a;font:900 14px/20px system-ui;text-align:center;font-style:normal;transition:left .15s}
+.aan .schuif{background:var(--accent)} .aan .schuif i{left:22px}
+.zeker{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;font-size:16px}
+.zeker button.ja{background:#c2410c;border-color:#c2410c}
 </style></head><body><main>
 <h1>Speelhal</h1>
 <p>Proefversies om te spelen. Zonder reclame en zonder account; je voortgang blijft op dit toestel.</p>
 <h2>Kies jouw soort spel</h2>
 <p>Eén haven van Stavoren, vier manieren om hem te spelen. Kies wat bij jou past.</p>
 <div class="kies">
-<a class="spel genre" data-g="oorlog" href="wereld/oorlog.html"><b>⚔️ Oorlog</b>Begin in het verhaal met vijf missies, of kies skirmish: elke kaart, elke tegenstander. Soldaten, jeeps, zware tanks en een raketsilo.<span class="vink">Laatst gespeeld</span></a>
-<a class="spel genre" data-g="boerderij" href="wereld/nul.html"><b>🌾 Boerderij en haven</b>Bouw vanaf nul: de boerderij, de kaas, de vis en het dorp, met arbeiders die voor je werken.<span class="vink">Laatst gespeeld</span></a>
-<a class="spel genre" data-g="puzzel" href="drie/index.html"><b>🧩 Puzzel</b>Drie op een rij met het thema van de haven. Rustig, korte rondes.<span class="vink">Laatst gespeeld</span></a>
-<a class="spel genre" data-g="vissers" href="wereld/index.html"><b>🎣 Vissers van Stavoren</b>De visserhaven in 2D en 3D: vissen, verkopen, boten kopen en uitbreiden.<span class="vink">Laatst gespeeld</span></a>
+<div class="genreKaart" data-g="oorlog"><a class="spel genre" data-g="oorlog" href="wereld/oorlog.html"><svg class="plaat" viewBox="0 0 200 72" aria-hidden="true"><rect y="56" width="200" height="16" fill="#3f6b3a"/><rect x="58" y="34" width="84" height="20" rx="6" fill="#64748b"/><rect x="80" y="22" width="40" height="16" rx="5" fill="#475569"/><rect x="118" y="26" width="52" height="6" rx="3" fill="#475569"/><g fill="#1e293b"><circle cx="70" cy="56" r="7"/><circle cx="90" cy="56" r="7"/><circle cx="110" cy="56" r="7"/><circle cx="130" cy="56" r="7"/></g><path d="M20 20l6 10h-12z" fill="#facc15"/></svg><b>⚔️ Oorlog</b>Begin in het verhaal met vijf missies, of kies skirmish: elke kaart, elke tegenstander. Soldaten, jeeps, zware tanks en een raketsilo.<span class="vink">Laatst gespeeld</span></a><div class="opties"></div></div>
+<div class="genreKaart" data-g="boerderij"><a class="spel genre" data-g="boerderij" href="wereld/nul.html"><svg class="plaat" viewBox="0 0 200 72" aria-hidden="true"><rect y="54" width="200" height="18" fill="#a3c45a"/><path d="M60 30l24-18 24 18v26H60z" fill="#b91c1c"/><rect x="76" y="38" width="16" height="18" fill="#fde68a"/><path d="M60 30l24-18 24 18" fill="none" stroke="#fff" stroke-width="3"/><g stroke="#ca8a04" stroke-width="3"><path d="M130 56v-22M140 56v-26M150 56v-20M160 56v-24"/></g><circle cx="30" cy="18" r="10" fill="#facc15"/></svg><b>🌾 Boerderij en haven</b>Bouw vanaf nul: de boerderij, de kaas, de vis en het dorp, met arbeiders die voor je werken.<span class="vink">Laatst gespeeld</span></a><div class="opties"></div></div>
+<div class="genreKaart" data-g="puzzel"><a class="spel genre" data-g="puzzel" href="drie/index.html"><svg class="plaat" viewBox="0 0 200 72" aria-hidden="true"><g><circle cx="70" cy="14" r="9" fill="#38bdf8"/><rect x="91" y="5" width="18" height="18" rx="3" fill="#facc15"/><path d="M130 5l9 9-9 9-9-9z" fill="#f472b6"/><path d="M61 45l9-9 9 9-9 9z" fill="#f472b6"/><circle cx="100" cy="36" r="9" fill="#38bdf8"/><circle cx="130" cy="36" r="9" fill="#38bdf8"/><rect x="61" y="49" width="18" height="18" rx="3" fill="#facc15"/><circle cx="100" cy="58" r="9" fill="#38bdf8"/><path d="M121 58l9-9 9 9-9 9z" fill="#f472b6"/></g></svg><b>🧩 Puzzel</b>Drie op een rij met het thema van de haven. Rustig, korte rondes.<span class="vink">Laatst gespeeld</span></a><div class="opties"></div></div>
+<div class="genreKaart" data-g="vissers"><a class="spel genre" data-g="vissers" href="wereld/index.html"><svg class="plaat" viewBox="0 0 200 72" aria-hidden="true"><rect y="44" width="200" height="28" fill="#1d4ed8"/><path d="M50 40h80l-12 14H62z" fill="#92400e"/><rect x="88" y="10" width="4" height="30" fill="#e5e7eb"/><path d="M92 12l26 24H92z" fill="#f8fafc"/><path d="M150 60c8-8 20-8 26 0-6 8-18 8-26 0zm26 0l8-6v12z" fill="#fb923c"/></svg><b>🎣 Vissers van Stavoren</b>De visserhaven in 2D en 3D: vissen, verkopen, boten kopen en uitbreiden.<span class="vink">Laatst gespeeld</span></a><div class="opties"></div></div>
 </div>
 <a class="spel groot" href="wereld/nul.html"><b>🌊 Vrouwezand</b>Het nieuwe spel, vanaf nul: een lege haven, een hengel en een geel vakje. Draag vis en munten op je rug, bouw de haven, het dorp en de werf, en breng de ring terug naar het Vrouwtje. Met het verhaal van Stavoren. Geen reclame in het spel.</a>
 <a class="spel" href="wereld/index.html"><b>Vrouwezand: de oude wereld</b>De open wereld rond Stavoren van voor het nieuwe spel. Je oude spelstand staat hier nog.</a>
@@ -39,13 +53,53 @@ a.genre.laatst{border-color:var(--accent)} a.genre.laatst .vink{display:block}
 </main>
 <script>
 (function(){
-  var kaarten=document.querySelectorAll('a.genre');
-  var laatst=null;
-  try{laatst=localStorage.getItem('speelhal-genre');}catch(e){}
+  // 678/343: het startscherm met de spelopties. Per spel: doorgaan of opnieuw (alleen als er een stand is,
+  // en opnieuw pas na een tweede tik hier op de pagina), geluid aan/uit en Auto (waar het spel Auto bewaart).
+  // Alleen de eigen sleutels van elk spel; dezelfde waarden als het spel zelf schrijft.
+  function lees(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function zet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function weg(k){try{localStorage.removeItem(k);}catch(e){}}
+  function jsonVan(k){try{return JSON.parse(lees(k)||'null');}catch(e){return null;}}
+  var SPELLEN={
+    oorlog:{url:'wereld/oorlog.html',stand:'oorlog-wedstrijd',geluid:'oorlog_geluid',auto:'auto_oorlog',
+      verder:function(d){return 'wereld/oorlog.html?'+(d&&d.zoek?d.zoek+'&':'')+'hervat=1';},
+      zin:function(d){return d&&d.teams?Math.floor(d.teams[0].geld)+' munten':'';}},
+    boerderij:{url:'wereld/nul.html',stand:'nul_stand',geluid:'nul_geluid'},
+    puzzel:{url:'drie/index.html',stand:'drie_voortgang',geluid:'drie_geluid',
+      zin:function(d){var n=0;for(var k in d||{})n+=d[k];return n?n+' sterren':'';},
+      leeg:function(d){for(var k in d||{})return false;return true;}},
+    vissers:{url:'wereld/index.html',stand:'wereld_stand',geluid:'wereld_geluid'}
+  };
+  var laatst=lees('speelhal-genre');
+  function knop(cls,html,doe){var b=document.createElement('button');b.type='button';b.className=cls;b.innerHTML=html;b.onclick=doe;return b;}
+  function wissel(naam,isAan,teken,doe){
+    var b=knop('wissel'+(isAan?' aan':''),'<span class="schuif"><i>'+(isAan?'✓':'✕')+'</i></span>'+teken(isAan)+' '+naam,doe);
+    b.setAttribute('aria-pressed',isAan?'true':'false');return b;}
+  function teken(kaart){
+    var g=kaart.getAttribute('data-g'),sp=SPELLEN[g],vak=kaart.querySelector('.opties');vak.innerHTML='';
+    var ruw=lees(sp.stand),d=jsonVan(sp.stand),heeft=!!ruw&&!(sp.leeg&&sp.leeg(d));
+    var onthoud=function(){zet('speelhal-genre',g);};
+    if(heeft){
+      var zin=sp.zin?sp.zin(d):'';
+      vak.appendChild(knop('door','▶ Doorgaan'+(zin?' ('+zin+')':''),function(){onthoud();location.href=sp.verder?sp.verder(d):sp.url;}));
+      vak.appendChild(knop('nieuw','↺ Nieuw spel',function(){
+        vak.innerHTML='';var z=document.createElement('div');z.className='zeker';
+        z.appendChild(document.createTextNode(g==='puzzel'?'Je sterren gaan weg. Zeker?':'Je stand gaat weg. Zeker?'));
+        z.appendChild(knop('ja','Ja, opnieuw',function(){weg(sp.stand);onthoud();location.href=sp.url;}));
+        z.appendChild(knop('','Nee',function(){teken(kaart);}));vak.appendChild(z);}));
+    }
+    var gAan=lees(sp.geluid)!=='uit';
+    vak.appendChild(wissel('Geluid',gAan,function(a){return a?'🔊':'🔇';},function(){zet(sp.geluid,gAan?'uit':'aan');teken(kaart);}));
+    if(sp.auto){var aAan=lees(sp.auto)==='1';
+      vak.appendChild(wissel('Auto',aAan,function(){return '🤖';},function(){zet(sp.auto,aAan?'0':'1');teken(kaart);}));}
+  }
+  var kaarten=document.querySelectorAll('.genreKaart');
   for(var i=0;i<kaarten.length;i++){
     (function(k){
-      if(k.getAttribute('data-g')===laatst)k.className+=' laatst';
-      k.addEventListener('click',function(){try{localStorage.setItem('speelhal-genre',k.getAttribute('data-g'));}catch(e){}});
+      var g=k.getAttribute('data-g');
+      if(g===laatst){k.className+=' laatst';k.querySelector('a.genre').className+=' laatst';}
+      k.querySelector('a.genre').addEventListener('click',function(){zet('speelhal-genre',g);});
+      teken(k);
     })(kaarten[i]);
   }
 })();
