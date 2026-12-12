@@ -12181,7 +12181,7 @@ controle_rol() {   # de controle-telefoon starten (zijn serienummer staat in con
   local v b
   v="$(head -1 "$CONTROLE_MAP/brein-vast" 2>/dev/null | tr -d '\r\n ')"; b="$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')"
   [ -n "$v" ] || { zeg "Controle: nog geen controle-telefoon gekozen. Typ zijn serienummer in het veld 'Controle-telefoon' in deze console."; return 0; }
-  [ "$v" != "$b" ] || { zeg "Controle: dat is de brein-telefoon zelf. Kies een andere telefoon (de controle moet een tweede, ander model zijn)."; return 0; }
+  [ "$v" != "$b" ] || ov_naast_ok controle "$v" || { zeg "Controle: dat is de brein-telefoon zelf. Kies een andere telefoon (de controle moet een tweede, ander model zijn)."; return 0; }
   zeg "Controle: de controle-telefoon ($v) krijgt een model uit een andere familie dan het brein; hij wordt NIET schoongeveegd."
   als_controle brein_rol
 }
@@ -12396,7 +12396,7 @@ verdeler_rol() {
   local v b c
   verdeler_kies || { zeg "Verdeler: geen telefoon met het standaard-modelnummer aangesloten (en geen gekozen serienummer)."; return 0; }
   v="$(head -1 "$VERDELER_MAP/brein-vast" 2>/dev/null | tr -d '\r\n ')"; b="$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')"; c="$(head -1 "$CONTROLE_MAP/brein-vast" 2>/dev/null | tr -d '\r\n ')"
-  [ "$v" != "$b" ] && [ "$v" != "$c" ] || { zeg "Verdeler: dat is de brein- of de controle-telefoon. Kies een andere."; return 0; }
+  { [ "$v" != "$b" ] && [ "$v" != "$c" ]; } || ov_naast_ok verdeler "$v" || { zeg "Verdeler: dat is de brein- of de controle-telefoon. Kies een andere."; return 0; }
   zeg "Verdeler: $v krijgt een klein, snel model (deelt vragen in en beantwoordt korte); hij wordt NIET schoongeveegd."
   als_verdeler brein_rol
 }
@@ -13942,7 +13942,18 @@ opslag() {   # $1 map, $2 naam
   echo "LEES $2 $((b-a)) 512 $d" >>"$U"
   rm -f "$f"
 }
-if [ "$OPS" = ja ]; then opslag "$IN" intern; [ -n "$SDM" ] && opslag "$SDM" sd; fi
+# 678/336 (12 dec, eigenaar: "de map moet groter"): het werkgeheugen en swap/zRAM, ECHT geprobeerd -- nooit aangenomen
+memv() { sed -n "s/^$1: *\([0-9]*\).*/\1/p" /proc/meminfo 2>/dev/null | head -1; }
+majf() { sed -n 's/^pgmajfault \([0-9]*\)$/\1/p' /proc/vmstat 2>/dev/null | head -1; }
+if [ "$OPS" = ja ]; then
+  opslag "$IN" intern; [ -n "$SDM" ] && opslag "$SDM" sd
+  zr=nee; for z in /sys/block/zram*/disksize; do v=$(cat "$z" 2>/dev/null); case "$v" in ''|0|*[!0-9]*) : ;; *) zr=$((v / 1048576)) ;; esac; done
+  echo "GEHEUGEN $(memv MemTotal) $(memv MemAvailable) $(memv SwapTotal) $zr" >>"$U"
+  sf="$IN/moe-swap.bin"; dd if=/dev/zero of="$sf" bs=1048576 count=16 2>/dev/null
+  r=$( { ${MOE_MKSWAP:-mkswap} "$sf" && ${MOE_SWAPON:-swapon} "$sf"; } 2>&1 | tail -1 | tr -cd 'A-Za-z0-9 :._/()-' | cut -c1-120 )
+  if grep -q "$sf" "${MOE_SWAPS:-/proc/swaps}" 2>/dev/null; then ${MOE_SWAPOFF:-swapoff} "$sf" 2>/dev/null; echo "SWAPON kan" >>"$U"; else echo "SWAPON kan-niet ${r:-geen melding}" >>"$U"; fi
+  rm -f "$sf"
+fi
 for p in "$I" "$S"; do
   [ -n "$p" ] && [ -s "$p" ] || continue
   if [ "$p" = "$I" ]; then w=intern; else w=sd; fi
@@ -13952,7 +13963,13 @@ for p in "$I" "$S"; do
   rm -f "$U.stop"; echo "$(warm) $(klok)" > "$U.w"
   ( tm=0; km=""; while [ ! -f "$U.stop" ]; do t=$(warm); k=$(klok); [ "$t" -gt "$tm" ] && tm=$t; case "$k" in *[!0-9]*|'') : ;; *) { [ -z "$km" ] || [ "$k" -lt "$km" ]; } && km=$k ;; esac; echo "$tm ${km:-?}" > "$U.w"; sleep 5; done ) &
   sp=$!
-  a=$(ms); timeout 1500 taskset "$M" "$B" -m "$p" -p 64 -n 64 -t "$T" -r 2 -mmp 1 -o md >>"$U" 2>&1; rc=$?; b=$(ms)
+  # 678/336: mmap (-mmp 1) leest het model vanaf de opslag en houdt alleen de gebruikte stukken in het geheugen (de paginacache van Android is
+  # dan de expert-cache: zo groot als het vrije geheugen). Past het model OOK helemaal in het vrije geheugen, dan ook -mmp 0 ernaast.
+  mk=$(( $(stat -c %s "$p" 2>/dev/null || echo 0) / 1024 )); vr=$(memv MemAvailable); vr=${vr:-0}
+  if [ $((mk + 524288)) -lt "$vr" ]; then mm="0,1"; else mm=1; echo "PAST-NIET $w $((mk / 1024)) $((vr / 1024))" >>"$U"; fi
+  f0=$(majf)
+  a=$(ms); timeout 1500 taskset "$M" "$B" -m "$p" -p 64 -n 64 -t "$T" -r 2 -mmp "$mm" -o md >>"$U" 2>&1; rc=$?; b=$(ms)
+  f1=$(majf); echo "OPSLAG-LEZEN $w $(( ${f1:-0} - ${f0:-0} ))" >>"$U"
   : > "$U.stop"; wait "$sp" 2>/dev/null; read tmax kmin < "$U.w"; rm -f "$U.stop" "$U.w"
   echo "BENCH-EIND $w $((b-a)) rc=$rc" >>"$U"
   echo "WARMTE $w ${tmax:-0} ${kmin:-?}" >>"$U"
@@ -13968,6 +13985,12 @@ naam = os.environ.get('NAAM', '?')
 try: t = open(sys.argv[1], errors='replace').read()
 except Exception: t = ''
 uit = []
+g = re.search(r'^GEHEUGEN (\d*) (\d*) (\d*) (\S+)$', t, re.M)
+if g:
+    mb = lambda x: ('%d MB' % (int(x) // 1024)) if x else 'onbekend'
+    uit.append('%s | geheugen | totaal %s, vrij %s, swap %s, zRAM %s' % (naam, mb(g.group(1)), mb(g.group(2)), mb(g.group(3)), 'nee' if g.group(4) == 'nee' else g.group(4) + ' MB (door het systeem ingesteld)'))
+sw = re.search(r'^SWAPON (kan-niet|kan) ?(.*)$', t, re.M)
+if sw: uit.append('%s | eigen swap aanzetten | %s' % (naam, 'kan (zonder root)' if sw.group(1) == 'kan' else 'kan niet zonder root (' + (sw.group(2).strip() or 'geen melding') + ')'))
 for m in re.finditer(r'^SCHRIJF (\w+) (\d+) (\d+)$', t, re.M):
     ms = max(int(m.group(2)), 1); uit.append('%s | %s | schrijven %.0f MB/s' % (naam, m.group(1), int(m.group(3)) * 1000.0 / ms))
 for m in re.finditer(r'^LEES (\w+) (\d+) (\d+) (ja|nee)$', t, re.M):
@@ -13975,11 +13998,14 @@ for m in re.finditer(r'^LEES (\w+) (\d+) (\d+) (ja|nee)$', t, re.M):
     uit.append('%s | %s | lezen %.0f MB/s%s' % (naam, m.group(1), int(m.group(3)) * 1000.0 / ms, '' if m.group(4) == 'ja' else ' (zonder O_DIRECT: kan deels uit het werkgeheugen komen, dus een bovengrens)'))
 for blok in re.finditer(r'^BENCH-BEGIN (\w+)$(.*?)^BENCH-EIND \w+ (\d+) rc=(\d+)$', t, re.M | re.S):
     waar, tekst, ms, rc = blok.group(1), blok.group(2), int(blok.group(3)), blok.group(4)
-    r = {}
+    r = {}; per = {}; kop = []
     for regel in tekst.splitlines():
         c = [x.strip() for x in regel.strip().strip('|').split('|')]
+        if 'test' in c and 't/s' in c: kop = c; continue
         if len(c) >= 7 and re.fullmatch(r'(pp|tg)\d+', c[-2]):
             r[c[-2][:2]] = c[-1]; r['model'] = c[0]; r['grootte'] = c[1]
+            mm = c[kop.index('mmap')] if 'mmap' in kop and len(c) == len(kop) else '1'
+            per.setdefault(mm, {})[c[-2][:2]] = c[-1]
     wm = re.search(r'^WARMTE %s (\d+) (\d+|\?)$' % waar, t[blok.end():], re.M)
     km = re.search(r'^AFKOELEN %s (\d+) (\d+)$' % waar, t[:blok.start()][-400:], re.M)
     warm = ''
@@ -13987,7 +14013,14 @@ for blok in re.finditer(r'^BENCH-BEGIN (\w+)$(.*?)^BENCH-EIND \w+ (\d+) rc=(\d+)
         kl = wm.group(2)
         warm = ' | warmte tot %s graden%s' % (wm.group(1), '' if kl == '?' else (' | klok laagst %s%% (%s)' % (kl, 'teruggeklokt' if int(kl) < 90 else 'niet teruggeklokt')))
     if km and int(km.group(1)) > 0: warm += ' | eerst %s s afgekoeld' % km.group(1)
-    if r.get('tg'):
+    pn = re.search(r'^PAST-NIET %s (\d+) (\d+)$' % waar, t[:blok.start()][-400:], re.M)
+    ol = re.search(r'^OPSLAG-LEZEN %s (-?\d+)$' % waar, t[blok.end():], re.M)
+    if ol: warm += ' | %s keer een stuk van de opslag gelezen' % ol.group(1)
+    if pn: warm += ' | groter dan het vrije geheugen (%s MB tegen %s MB vrij): draait via mmap vanaf de opslag' % (pn.group(1), pn.group(2))
+    if r.get('tg') and len(per) > 1:
+        for mm in sorted(per):
+            uit.append('%s | model op %s | %s (%s) | %s | lezen prompt %s tok/s | schrijven %s tok/s%s' % (naam, waar, r.get('model', '?'), r.get('grootte', '?'), 'mmap aan (vanaf de opslag)' if mm == '1' else 'mmap uit (helemaal in het geheugen)', per[mm].get('pp', '?'), per[mm].get('tg', '?'), (' | totaal %.0f s (met laden)%s' % (ms / 1000.0, warm)) if mm == '1' else ''))
+    elif r.get('tg'):
         uit.append('%s | model op %s | %s (%s) | lezen prompt %s tok/s | schrijven %s tok/s | totaal %.0f s (met laden)%s' % (naam, waar, r.get('model', '?'), r.get('grootte', '?'), r.get('pp', '?'), r['tg'], ms / 1000.0, warm))
     else:
         fout = [x for x in tekst.splitlines() if re.search(r'error|failed|unknown|cannot|killed|out of memory', x, re.I)][:1]
@@ -14031,7 +14064,7 @@ moe_meet() {   # [$1 kanaal-id] [$2 "kabel"] -- de meting; de uitslag in $MOE_MA
     if [ -n "$id" ]; then { echo "De MoE-meting draait al (een eerdere meting is nog bezig). Wat er tot nu toe gemeten is:"; cat "$MOE_MAP/uitslag.txt" 2>/dev/null; } >"$MOE_MAP/bezig.txt"; kanaal_tekst_terug "$id" "$MOE_MAP/bezig.txt" deel >/dev/null 2>&1 || true; fi
     return 0
   fi
-  local uitslag="$MOE_MAP/uitslag.txt" regel repo mnaam msha mgroot pad s sid naam big mask bigN sd brein_s brein_m rolmee ruw t0 vrij ops
+  local meet_uit="" uitslag="$MOE_MAP/uitslag.txt" regel repo mnaam msha mgroot pad s sid naam big mask bigN sd brein_s brein_m rolmee ruw t0 vrij ops
   : > "$uitslag"
   echo "MoE-meting $(date '+%d-%m-%Y %H:%M')$([ "$alleen" = kabel ] && echo ' (alleen de telefoon aan de kabel)')" >>"$uitslag"
   # 678/334: meteen een teken van leven over het kanaal: de meting is begonnen (een model kan ruim een uur duren)
@@ -14052,13 +14085,26 @@ moe_meet() {   # [$1 kanaal-id] [$2 "kabel"] -- de meting; de uitslag in $MOE_MA
     echo "$naam | draden op de grote kernen: $bigN (kernen $big)" >>"$uitslag"
     sd="$(moe_sd_pad "$s")"
     [ -n "$sd" ] || echo "$naam | sd | geen schrijfbare SD-kaart gevonden" >>"$uitslag"
-    local stop_brein=0 heeft_bench=0
+    local heeft_bench=0
     bench_zorg >/dev/null 2>&1 && timeout 120 "$ADB" -s "$s" push "$BENCH_LOK" "$MEET_BENCH" >/dev/null 2>&1 && "$ADB" -s "$s" shell chmod 755 "$MEET_BENCH" >/dev/null 2>&1
     if "$ADB" -s "$s" shell "[ -x $MEET_BENCH ]" >/dev/null 2>&1; then heeft_bench=1; else echo "$naam | llama-bench ontbreekt op de telefoon (Data bouwen: llama-bench); alleen de opslag" >>"$uitslag"; fi
     rolmee="$("$ADB" -s "$s" shell 'pidof llama-server 2>/dev/null | wc -w' 2>/dev/null | tr -cd '0-9')"
-    if [ "$heeft_bench" = 1 ] && [ "${rolmee:-0}" -gt 0 ] && [ "$s" = "$brein_s" ]; then
-      if brein_slot_neem; then stop_brein=1; "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1; sleep 5; rolmee=0
-      else echo "$naam | het brein is bezig (les of proef); de modelmeting op deze telefoon later" >>"$uitslag"; heeft_bench=0; fi
+    # 678/335 (besluit 12 dec): draait hier een rol, dan gaat die STIL voor de meting en neemt een opvolger hem over (de overname van 678/136).
+    # Merkteken meet-uit.<rol>.<id>: de eigen waakhond start hem niet opnieuw, de overname kiest deze telefoon niet als opvolger en geeft de
+    # rol niet terug zolang de meting loopt. Na de meting gaan de merktekens weg en geeft de overname de rol netjes terug.
+    if [ "$heeft_bench" = 1 ] && [ "${rolmee:-0}" -gt 0 ]; then
+      if ov_slot_bezig; then echo "$naam | het brein is bezig (les of proef); de modelmeting op deze telefoon later" >>"$uitslag"; heeft_bench=0
+      else
+        local _r _stil=""; mkdir -p "$OVERNAME_MAP" 2>/dev/null
+        for _r in brein controle verdeler bibliothecaris; do
+          [ "$(ov_nu_tel "$_r")" = "$sid" ] || [ "$(ov_eigen "$_r")" = "$sid" ] || continue
+          printf '%s\n' "$(date +%s)" >"$OVERNAME_MAP/meet-uit.$_r.$sid"; meet_uit="$meet_uit $_r.$sid"; _stil="$_stil $_r"
+        done
+        ov_stop_op "$s" "" ""; sleep 5
+        rolmee="$("$ADB" -s "$s" shell 'pidof llama-server 2>/dev/null | wc -w' 2>/dev/null | tr -cd '0-9')"
+        echo "$naam | de rol op deze telefoon ligt stil voor de meting (${_stil# }); een opvolger neemt hem zolang over" >>"$uitslag"
+        logregel "MoE-meting: de rol op $naam (${_stil# }) ligt stil voor de meting; de overname zet een opvolger in en geeft hem daarna terug."
+      fi
     fi
     moe_tel_script > "$MOE_MAP/moe.sh"
     "$ADB" -s "$s" push "$MOE_MAP/moe.sh" "$MOE_SH_TEL" >/dev/null 2>&1 && "$ADB" -s "$s" shell chmod 755 "$MOE_SH_TEL" >/dev/null 2>&1
@@ -14111,9 +14157,11 @@ moe_meet() {   # [$1 kanaal-id] [$2 "kabel"] -- de meting; de uitslag in $MOE_MA
     done <<EOF_MOE
 $MOE_MEET_MODELLEN
 EOF_MOE
-    if [ "$stop_brein" = 1 ]; then
-      brein_herstart_met "$s" "$brein_m" >/dev/null 2>&1 || logregel "MoE-meting: het brein startte niet meteen terug; de waakhond probeert het opnieuw."
-      rm -rf "$REK_MAP/brein.lock"
+    # 678/335: de merktekens weg -- de eigen waakhond mag weer, en de overname geeft de rol terug (na zijn gewone wachttijd)
+    if [ -n "$meet_uit" ]; then
+      local _m; for _m in $meet_uit; do ov_weg "meet-uit.$_m"; done; meet_uit=""
+      echo "$naam | de meting is klaar: de rol gaat terug naar deze telefoon (de overname doet dat binnen ongeveer vijf minuten)" >>"$uitslag"
+      logregel "MoE-meting op $naam klaar; de rol mag terug."
     fi
     zeg "  $naam: klaar."
   done
@@ -14630,9 +14678,12 @@ ov_poort_terug() {
 ov_eigen() { local a="$OVERNAME_MAP/$1.actief"; if [ -s "$a" ]; then sed -n 1p "$a" | tr -d '\r\n '; else ov_lees "$(ov_map "$1")/brein-vast"; fi; }
 ov_nu_tel() { ov_lees "$(ov_map "$1")/brein-vast"; }   # wie de rol NU draagt (de eigen telefoon, of de waarnemer)
 # een rol op deze telefoon ligt stil omdat de telefoon een HOGERE rol waarneemt (of omdat de overname-proef hem uit zette)
+# 678/335: een rol ligt stil voor een MoE-meting op die telefoon (meet-uit.<rol>.<id>): telt alleen zolang de meting echt loopt
+ov_meet_uit() { [ -f "$OVERNAME_MAP/meet-uit.$1.$2" ] && slot_levend "${REK_MAP_BASIS:-$REK_MAP}/moe-meet.lock"; }
 ov_gepauzeerd() {
   local id p; id="$(ov_lees "$BREIN_VAST_F")"; [ -n "$id" ] || return 1
   [ -f "$OVERNAME_MAP/proef-uit.${BREIN_ROLNAAM:-brein}.$id" ] && return 0
+  ov_meet_uit "${BREIN_ROLNAAM:-brein}" "$id" && return 0
   p="$(ov_lees "$OVERNAME_MAP/pauze.$id")"; [ -n "$p" ] && [ "$p" != "${BREIN_ROLNAAM:-brein}" ]
 }
 ov_ram() {   # $1 toestel-id -> MemTotal in kB (gemeten op de telefoon, bewaard); leeg = nog nooit gemeten
@@ -14759,6 +14810,8 @@ ov_pauze_schoon() {
     [ -s "$OVERNAME_MAP/$r.actief" ] && [ "$(ov_nu_tel "$r")" = "$id" ] && continue
     ov_weg "pauze.$id"; ov_log "een achtergebleven pauze opgeruimd (de overname van $r loopt niet meer); de eigen rol van die telefoon mag weer."
   done
+  # 678/335: een merkteken van een MoE-meting die niet meer loopt (afgebroken) gaat weg
+  slot_levend "${REK_MAP_BASIS:-$REK_MAP}/moe-meet.lock" || for f in "$OVERNAME_MAP"/meet-uit.*; do [ -f "$f" ] && ov_weg "${f##*/}"; done
   slot_levend "$REK_MAP/overname-proef.lock" && return 0
   for f in "$OVERNAME_MAP"/proef-uit.*; do
     [ -f "$f" ] || continue; ov_weg "${f##*/}"; ov_log "een achtergebleven merkteken van de overname-proef opgeruimd (er loopt geen proef)."
@@ -14766,7 +14819,32 @@ ov_pauze_schoon() {
   return 0
 }
 ov_start() { ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" "$1-rol" </dev/null >>"$REK_MAP/console-$1-rol.log" 2>&1 & ) 2>/dev/null; }
-ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was (s)
+# 678/344 (12 dec, rek-melding 11:41: de verdeler stond vast op een telefoon die offline was in Tailscale, en twee andere rektelefoons hadden na een
+# herstart geen adb over wifi -- dus GEEN enkele opvolger van een lagere rol, en de verdeler bleef weg). DE LAATSTE TREDE: NAAST.
+# Is er geen gewone opvolger, dan draait de rol NAAST een andere rol op een telefoon die WEL te bereiken is -- alleen als zijn model daar
+# naast past (vrij geheugen >= model + 1 GB, dezelfde regel als het klaarzetten van 678/136), nooit de F8, alleen een telefoon van de
+# lijst. De rol van die telefoon zelf gaat NIET stil (geen pauze): elke rol heeft een eigen poort en map, en stoppen gebeurt per map.
+# Zodra de eigen telefoon weer gezond is gaat de rol terug (ov_terug stopt alleen de map van deze rol). Gemeld in Veronica en hardop.
+OVERNAME_NAAST_MARGE_KB="${OVERNAME_NAAST_MARGE_KB:-1048576}"
+ov_rol_kb() { case "$1" in verdeler) echo 524288 ;; bibliothecaris) echo 348160 ;; controle) echo 1572864 ;; *) echo 2621440 ;; esac; }   # kleinste model van de rol
+ov_vrij_kb() { timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$1" shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | awk '/^MemAvailable:/ {print $2}' | tr -cd '0-9'; }
+ov_naast_ok() { [ -n "$2" ] && [ "$(ov_lees "$OVERNAME_MAP/$1.naast")" = "$2" ]; }   # $1 rol, $2 id: draait de rol hier met opzet naast een andere
+ov_naast_kies() {   # $1 rol, $2 eigen, $3 waar -> de bereikbare telefoon met het meeste vrije geheugen waar de rol naast past
+  local rol="$1" eigen="$2" waar="$3" s id vrij nodig beste="" bv=0 lijst
+  nodig=$(( $(ov_rol_kb "$rol") + OVERNAME_NAAST_MARGE_KB ))
+  if [ -n "${OV_KAART:-}" ] && [ -f "$OV_KAART" ]; then lijst="$(cat "$OV_KAART")"; else lijst="$(for s in $(verbonden); do printf '%s %s\n' "$s" "$(toestel_id "$s")"; done)"; fi
+  while read -r s id; do
+    [ -n "$s" ] && [ -n "$id" ] || continue; case "$id" in adb:*) continue ;; esac
+    { [ "$id" = "$eigen" ] || [ "$id" = "$waar" ]; } && continue
+    is_f8 "$s" && continue; toegestaan "$id" || continue
+    [ -f "$OVERNAME_MAP/proef-uit.$rol.$id" ] && continue; ov_meet_uit "$rol" "$id" && continue; ov_mislukt "$rol" "$id" && continue
+    ov_kan_rol "$s" "$rol" || continue
+    vrij="$(ov_vrij_kb "$s")"; [ -n "$vrij" ] && [ "$vrij" -ge "$nodig" ] || { ov_log_uur "$rol.naast.$id" "$rol kan niet naast een rol op $(toestel_naam "$s" 2>/dev/null || printf '%s' "$id"): te weinig vrij geheugen (${vrij:-?} kB, nodig $nodig kB)."; continue; }
+    [ "$vrij" -gt "$bv" ] && { beste="$id"; bv="$vrij"; }
+  done <<<"$lijst"
+  [ -n "$beste" ] && printf '%s' "$beste"
+}
+ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was (s), $4 'naast' = naast de eigen rol van die telefoon (678/344)
   local rol="$1" nieuw="$2" weg="$3" map eigen s nu oud
   map="$(ov_map "$rol")"; eigen="$(ov_eigen "$rol")"; oud="$(ov_nu_tel "$rol")"; nu="$(date +%s)"
   mkdir -p "$OVERNAME_MAP" 2>/dev/null; chmod 700 "$OVERNAME_MAP" 2>/dev/null || true
@@ -14778,15 +14856,18 @@ ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was 
   # 678/138f: nam de nieuwe telefoon een LAGERE rol waar, dan is die rol vanaf nu verweesd (hij gaat hier stil): die zoekt zelf een opvolger
   local lager; lager="$(ov_lees "$OVERNAME_MAP/pauze.$nieuw")"
   [ -n "$lager" ] && [ "$lager" != "$rol" ] && [ -s "$OVERNAME_MAP/$lager.actief" ] && ov_log "$lager was waargenomen door deze opvolger; die rol zoekt nu een andere opvolger."
-  printf '%s\n' "$rol" >"$OVERNAME_MAP/pauze.$nieuw"
-  s="$(brein_adb "$nieuw")"; [ -n "$s" ] && ov_stop_op "$s" "/data/local/tmp/$rol" ""   # zijn eigen, lagere rol stil: geheugen vrij
+  s="$(brein_adb "$nieuw")"
+  if [ "${4:-}" = naast ]; then printf '%s\n' "$nieuw" >"$OVERNAME_MAP/$rol.naast"   # 678/344: zijn eigen rol blijft draaien
+  else ov_weg "$rol.naast"; printf '%s\n' "$rol" >"$OVERNAME_MAP/pauze.$nieuw"
+    [ -n "$s" ] && ov_stop_op "$s" "/data/local/tmp/$rol" ""; fi   # zijn eigen, lagere rol stil: geheugen vrij
   if [ "$rol" = brein ]; then [ -f "$REK_MAP/brein-tid" ] && mv -f "$REK_MAP/brein-tid" "$OVERNAME_MAP/brein-tid.bewaar"; rm -f "${REK_MAP:?}/brein-serial"; fi
   rm -f "${map:?}/brein-aan"; printf '%s\n' "$nu" >"$map/brein-poging.t"   # 678/138: de waakhond start niet het model van de eigen telefoon op de opvolger, en niet tegelijk met de rolstart
   ov_weg "$rol.laad"
   printf '%s\n' "$nieuw" >"$map/brein-vast"; chmod 600 "$map/brein-vast" 2>/dev/null || true
   ov_weg "$rol.weg" "$rol.terug" "$rol.gezien"
   [ "$oud" = "$eigen" ] && ov_bewijs "$rol" "$eigen"   # 678/190: alleen bij de eerste overname (de eigen telefoon viel weg)
-  ov_log "$rol was $weg s weg; de opvolger $(toestel_naam "${s:-$nieuw}" 2>/dev/null || printf '%s' "$nieuw") neemt het over (met het model dat daar klaar staat)."
+  ov_log "$rol was $weg s weg; de opvolger $(toestel_naam "${s:-$nieuw}" 2>/dev/null || printf '%s' "$nieuw") neemt het over (met het model dat daar klaar staat)$([ "${4:-}" = naast ] && printf ', naast zijn eigen rol')."
+  [ "${4:-}" = naast ] && ov_hardop "$rol" "De $rol was onbereikbaar. Hij draait nu naast een andere rol op een telefoon die wel bereikbaar is. Het pantser werkt door."
   ov_start "$rol"
 }
 # 678/190 (nacht van 4 dec, 00:49-03:37: vijf keer "de opvolger neemt het over" en vijf keer "de rol gaat terug"): TERUGGEVEN MET OPLOPEND
@@ -14809,7 +14890,9 @@ ov_terug() {   # $1 rol: de eigen telefoon is weer gezond -> de rol terug, de op
   map="$(ov_map "$rol")"; eigen="$(sed -n 1p "$OVERNAME_MAP/$rol.actief" | tr -d '\r\n ')"; waar="$(ov_nu_tel "$rol")"
   [ -n "$eigen" ] || return 1
   s="$(brein_adb "$waar")"; [ -n "$s" ] && ov_stop_op "$s" "" "/data/local/tmp/$rol"
-  ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien" "$rol.laad"
+  local wasnaast=""; ov_naast_ok "$rol" "$waar" && wasnaast=1
+  ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien" "$rol.laad" "$rol.naast"
+  [ -n "$wasnaast" ] && ov_hardop "$rol" "De eigen telefoon van de $rol is weer bereikbaar. De $rol gaat terug naar zijn vaste plek."
   local pw; pw="$(ov_lees "$OVERNAME_MAP/pauze.$waar")"
   printf '%s\n' "$eigen" >"$map/brein-vast"
   printf '%s\n' "$(( $(date +%s) + OVERNAME_START_S - OVERNAME_NA_S ))" >"$OVERNAME_MAP/$rol.weg"   # de eigen telefoon krijgt de starttijd
@@ -14833,7 +14916,7 @@ ov_tik_rol() {   # $1 rol
   if [ -s "$a" ]; then   # er loopt een overname: kan de rol terug?
     eigen="$(sed -n 1p "$a" | tr -d '\r\n ')"
     s="$(brein_adb "$eigen")"
-    if [ -n "$s" ] && ! is_f8 "$s" && [ ! -f "$OVERNAME_MAP/proef-uit.$rol.$eigen" ]; then
+    if [ -n "$s" ] && ! is_f8 "$s" && [ ! -f "$OVERNAME_MAP/proef-uit.$rol.$eigen" ] && ! ov_meet_uit "$rol" "$eigen"; then
       t="$(ov_lees "$OVERNAME_MAP/$rol.terug")"; [ -n "$t" ] || { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.terug"; t="$nu"; }
       [ $((nu - t)) -ge "$(ov_terug_wacht "$rol")" ] && { ov_terug "$rol"; return 0; }
     else ov_weg "$rol.terug"; fi
@@ -14855,12 +14938,15 @@ ov_tik_rol() {   # $1 rol
   for id in $(ov_volgorde "$rol"); do
     { [ "$id" = "$eigen" ] || [ "$id" = "$waar" ]; } && continue
     [ -f "$OVERNAME_MAP/proef-uit.$rol.$id" ] && continue
+    ov_meet_uit "$rol" "$id" && continue   # 678/335: daar loopt een MoE-meting
     ov_mislukt "$rol" "$id" && continue   # 678/142d
     if [ -f "$OVERNAME_MAP/pauze.$id" ] && [ "$(ov_rang "$(ov_lees "$OVERNAME_MAP/pauze.$id")")" -le "$(ov_rang "$rol")" ]; then continue; fi   # neemt al iets belangrijkers waar
     s="$(brein_adb "$id")"; [ -n "$s" ] && ! is_f8 "$s" || continue
     ov_kan_rol "$s" "$rol" || { ov_log_uur "$rol.kan.$id" "opvolger voor $rol overgeslagen: $(ov_kan_reden "$s")"; continue; }   # 678/138g
     kand="$id"; break
   done
+  local naast=""
+  if [ -z "$kand" ] && { [ ! -s "$a" ] || ! ov_naast_ok "$rol" "$waar"; }; then kand="$(ov_naast_kies "$rol" "$eigen" "$waar")"; [ -n "$kand" ] && naast=naast; fi   # 678/344
   if [ -z "$kand" ] && [ -s "$a" ] && [ -n "$waar" ] && [ "$waar" != "$eigen" ]; then   # 678/142d
     ov_mislukt_zet "$rol" "$waar"; ov_laat_los "$rol" "hij antwoordt niet, en er is geen andere opvolger"; return 0
   fi
@@ -14869,7 +14955,14 @@ ov_tik_rol() {   # $1 rol
     return 0
   fi
   [ -s "$a" ] && { ov_log "de opvolger van $rol kwam niet op: $(ov_waarom "$rol")"; [ -n "$waar" ] && ov_mislukt_zet "$rol" "$waar"; }   # 678/138b, 142d
-  ov_neem "$rol" "$kand" "$((nu - w))"
+  ov_neem "$rol" "$kand" "$((nu - w))" "$naast"
+}
+# 678/344: een overname die de eigenaar moet weten: in Veronica (de relay-melding) en hardop (Veronica spreekt een melding die met
+# "Pantser:" begint). Hoogstens eens per tien minuten per rol, zodat een wankele telefoon geen spraakwaterval wordt. Geen naam, geen adres.
+ov_hardop() {   # $1 rol, $2 zin
+  local f="$OVERNAME_MAP/hardop.$1" t; t="$(ov_lees "$f")"
+  [ $(( $(date +%s) - ${t:-0} )) -ge 600 ] || return 0
+  printf '%s\n' "$(date +%s)" >"$f"; relay_meld "Pantser: $2"
 }
 ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, regels)
   local niv zin em nm b c v

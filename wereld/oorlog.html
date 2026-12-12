@@ -236,9 +236,17 @@ let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 for (let i = 0; i < K.bomen; i++) { const x = (rnd() * 2 - 1) * (MX - 2), z = (rnd() * 2 - 1) * (MZ - 2); if (BASIS.some((b) => Math.hypot(x - b.x, z - b.z) < 12)) continue; if (rnd() < 0.8) boom(x, z); else rots(x, z, 0.5 + rnd() * 0.8); }
 
 // turfvelden
+// het verste ~30% van de velden (gemeten tot de dichtstbijzijnde basis) is rijk, minstens een
+const RIJK_DREMPEL = (() => { const v = K.velden.map((p) => Math.min(...BASIS.map((b) => Math.hypot(p[0] - b.x, p[1] - b.z)))).sort((x, y) => y - x); return v[Math.max(0, Math.round(v.length * 0.3) - 1)]; })();
 const velden = K.velden.map((p) => {
-  const m = cyl(3, 3.2, 0.12, 0x5a3b22, p[0], 0.06, p[1], 14); scene.add(m);
-  const v = { x: p[0], z: p[1], rest: 2600, max: 2600, m }; for (let i = 0; i < 7; i++) m.add(doos(0.5, 0.2, 0.9, 0x3b2616, (rnd() - .5) * 3.8, 0.15, (rnd() - .5) * 3.8)); return v;
+  // 678/348: RIJKE TURF -- de velden in het betwiste midden (ver van beide bases) brengen twee keer zoveel op per vracht. Een andere VORM
+  // (puntige kristallen op een lichte rand, op het minikaartje een ruit), niet alleen een andere kleur.
+  const rijk = Math.min(...BASIS.map((b) => Math.hypot(p[0] - b.x, p[1] - b.z))) >= RIJK_DREMPEL;
+  const m = cyl(3, 3.2, 0.12, rijk ? 0x8a6a2e : 0x5a3b22, p[0], 0.06, p[1], 14); scene.add(m);
+  const v = { x: p[0], z: p[1], rest: 2600, max: 2600, m, rijk };
+  if (rijk) { const km = new THREE.MeshLambertMaterial({ color: 0xfbbf24, emissive: 0x7c4a03 }); for (let i = 0; i < 6; i++) { const k = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 + rnd() * 0.2), km); k.scale.y = 1.8; k.position.set((rnd() - .5) * 3.6, 0.55, (rnd() - .5) * 3.6); m.add(k); } }
+  else for (let i = 0; i < 7; i++) m.add(doos(0.5, 0.2, 0.9, 0x3b2616, (rnd() - .5) * 3.8, 0.15, (rnd() - .5) * 3.8));
+  return v;
 });
 
 // ---------- eenheden en gebouwen ----------
@@ -366,7 +374,7 @@ function loopNaar(e, x, z, dt, stop = 0.3) {
 function dichtsteVeld(e) {
   let b = null, bd = 1e9;
   for (const v of velden) { if (v.rest <= 0) continue; const druk = ents.filter((o) => o !== e && !o.dood && o.team === e.team && o.D.oogst && o.veld === v && (o.st === 'naar' || o.st === 'laden')).length;
-    const d = Math.hypot(v.x - e.x, v.z - e.z) + druk * 8 + (v === e.veldMijd ? 30 : 0); if (d < bd) { bd = d; b = v; } }
+    const d = Math.hypot(v.x - e.x, v.z - e.z) * (v.rijk ? 0.6 : 1) + druk * 8 + (v === e.veldMijd ? 30 : 0); /* rijk telt als dichterbij */ if (d < bd) { bd = d; b = v; } }
   return b;
 }
 const DOK = [[-2.1, 3.2], [0, 3.4], [2.1, 3.2]];
@@ -395,7 +403,7 @@ function oogsten(e, dt) {
   } else e.stilT = 0;
   if (e.st === 'zoek') { e.veld = dichtsteVeld(e); if (e.veld) e.st = 'naar'; }
   else if (e.st === 'naar') { if (!e.veld || e.veld.rest <= 0) { e.st = 'zoek'; return; } if (Math.hypot(e.veld.x - e.x, e.veld.z - e.z) <= 2.7 || loopNaar(e, e.veld.x, e.veld.z, dt, 2.2)) { e.st = 'laden'; e.tm = 2.5; } }
-  else if (e.st === 'laden') { e.tm -= dt; if (e.tm <= 0) { if (!e.veld || e.veld.rest <= 0) { e.st = e.load ? 'terug' : 'zoek'; return; } const n = Math.min(100, e.veld.rest); e.veld.rest -= n; e.load = n; e.last.visible = true; e.veld.m.scale.set(0.35 + 0.65 * e.veld.rest / e.veld.max, 1, 0.35 + 0.65 * e.veld.rest / e.veld.max); e.st = 'terug'; } }
+  else if (e.st === 'laden') { e.tm -= dt; if (e.tm <= 0) { if (!e.veld || e.veld.rest <= 0) { e.st = e.load ? 'terug' : 'zoek'; return; } const n = Math.min(100, e.veld.rest); e.veld.rest -= n; e.load = n * (e.veld.rijk ? 2 : 1); e.last.visible = true; e.veld.m.scale.set(0.35 + 0.65 * e.veld.rest / e.veld.max, 1, 0.35 + 0.65 * e.veld.rest / e.veld.max); e.st = 'terug'; } }
   else if (e.st === 'terug') {
     if (!e.lc || e.lc.dood) { losVrij(e); e.lc = kiesCentrale(e); }
     const c = e.lc; if (!c) return; dokZuiver(c);
@@ -755,7 +763,7 @@ function teken() {
   if (kaderBox) { g2.strokeStyle = '#facc15'; g2.lineWidth = 2; g2.setLineDash([6, 4]); g2.strokeRect(kaderBox[0], kaderBox[1], kaderBox[2] - kaderBox[0], kaderBox[3] - kaderBox[1]); g2.setLineDash([]); }
   const m = $('mini').getContext('2d'), W = 240, H = 160; m.fillStyle = '#2f6b3a'; m.fillRect(0, 0, W, H);
   const mx = (x) => (x + MX) / (2 * MX) * W, mz = (z) => (z + MZ) / (2 * MZ) * H;
-  m.fillStyle = '#5a3b22'; velden.forEach((v) => { if (v.rest > 0) { m.beginPath(); m.arc(mx(v.x), mz(v.z), 6, 0, 6.3); m.fill(); } });
+  velden.forEach((v) => { if (v.rest <= 0) return; m.beginPath(); if (v.rijk) { m.fillStyle = '#fbbf24'; const cx = mx(v.x), cy = mz(v.z); m.moveTo(cx, cy - 8); m.lineTo(cx + 7, cy); m.lineTo(cx, cy + 8); m.lineTo(cx - 7, cy); m.closePath(); } else { m.fillStyle = '#5a3b22'; m.arc(mx(v.x), mz(v.z), 6, 0, 6.3); } m.fill(); });
   for (const e of ents) { if (e.dood) continue; m.fillStyle = CSSK[e.team]; const s = e.b ? 8 : 5, cx = mx(e.x), cy = mz(e.z); if (e.team) { m.beginPath(); m.moveTo(cx, cy - s * 0.7); m.lineTo(cx + s * 0.7, cy + s * 0.6); m.lineTo(cx - s * 0.7, cy + s * 0.6); m.closePath(); m.fill(); } else m.fillRect(cx - s / 2, cy - s / 2, s, s); }
   m.strokeStyle = '#fff'; m.lineWidth = 2; const bw = kijk.d * 0.9 * (innerWidth / innerHeight), bh = kijk.d * 0.8; m.strokeRect(mx(kijk.x - bw / 2), mz(kijk.z - bh / 2), bw / (2 * MX) * W, bh / (2 * MZ) * H);
 }
