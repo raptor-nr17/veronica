@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 10:10 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 10:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 12-12-2026 10:10 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 12-12 09:56 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (TimeoutError)
 - 12-12 10:08 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 8.2 tok/s (1501 tokens) | schrijven 3.75 tok/s (middelste van 3, spreiding 0.41) | eerste woord 183.4 s, met cache 0.3 s | nieuwe vraag 3.5 s (24 tokens gelezen) | belasting 12.46; klok grote kern 
-- opwarmen: 12-12 03:18 | 1 tokens gelezen in 0.2 s
 - opwarmen: 12-12 09:31 | 378 tokens gelezen in 19.9 s
+- opwarmen: 12-12 10:10 | 403 tokens gelezen in 22.1 s (bewaard in 3.4 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,25 +49,25 @@ Gemaakt 12-12-2026 10:10 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:28:53 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 605 min; adb op de telefoon gestart 52 min geleden; 3201 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 09:15:19 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
-- 09:28:27 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
-- 09:59:15 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 10:03:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
-- 10:04:28 Beheerder (lokale AI): 3 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 10:16:13 Beheerder: verdeler antwoordt al 41 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 10:16:16 Beheerder: bibliothecaris antwoordt al 41 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 10:17:59 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 10:18:21 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 10:18:34 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
 - 12-12 09:46, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
 - laatste stap bij het zoeken van de telefoon: 02:46:46 Bereikt: een telefoon (serie <toestel>) via <toestel>, route kabel. Nu het brein starten.
 - herstart brein (log van 12-12 02:47):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 - herstart controle (log van 12-12 00:42):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
-- herstart verdeler (log van 12-12 03:00):   03:00:34   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   03:00:35 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
-- herstart bibliothecaris (log van 12-12 03:00):   03:00:37   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   03:00:37 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
+- herstart verdeler (log van 12-12 10:18):   10:17:29   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   10:17:56 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
+- herstart bibliothecaris (log van 12-12 10:18):   10:18:20   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   10:18:32 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
 - herstart reserve-bibliothecaris (log van 11-12 17:57):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 55% beantwoord, 45% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 11-12 20:38 brein geen-antwoord, regel ja; 11-12 22:01 brein geen-antwoord, regel ja; 12-12 01:23 brein geen-antwoord, regel ja
-  - sinds de vraag aangepast werd (09-12 03:01): 18 keer, 50% beantwoord, 50% eens
+- besluiten of Claude gepord wordt: laatste 20 keer 50% beantwoord, 45% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 11-12 22:01 brein geen-antwoord, regel ja; 12-12 01:23 brein geen-antwoord, regel ja; 12-12 10:19 brein geen-antwoord, regel ja
+  - sinds de vraag aangepast werd (09-12 03:01): 19 keer, 47% beantwoord, 47% eens
 - de volgende klus kiezen: laatste 20 keer 95% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 03-12 10:13 brein 6, regel l4; 04-12 02:23 brein 6, regel l4; 09-12 01:50 brein geen-antwoord, regel l4
 - de stand nakijken: laatste 20 keer 95% beantwoord, 30% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -94,7 +94,7 @@ Gemaakt 12-12-2026 10:10 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 12-12 09:57
+- stand gemeten: 12-12 10:10
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -109,7 +109,6 @@ Gemaakt 12-12-2026 10:10 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - let op: geen 4-uurskoersen
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
-- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/15/5; laatste twee jaar -19.5% per jaar, val -39.8% tegen -2.6% per jaar, val -10.7%
@@ -137,15 +136,15 @@ Gemaakt 12-12-2026 10:10 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 10:07
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 10:19
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_0.gguf
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De controle draait op <toestel> (context 2048; 2729 MB vrij bij het starten).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 12-12 02:33:04 | de overname-ronde duurde 137 s (een telefoon antwoordt traag op adb).
-- 12-12 02:40:45 | verdeler is 408 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 12-12 02:46:46 | brein was 360 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
+- 12-12 10:11:25 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
+- 12-12 10:12:14 | de overname-ronde duurde 114 s (een telefoon antwoordt traag op adb).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -154,5 +153,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 10:04:28 Beheerder (lokale AI): 3 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- een proef of modelwissel, de snelheidsmeting
+- laatste regel in het logboek: 10:19:09 Het brein antwoordde niet over het een telefoonren; de vaste regel een telefoont.
