@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 10:40 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 10:49 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,8 +37,8 @@ Gemaakt 12-12-2026 10:40 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✗ **bibliothecaris**: de kennis gekozen op woorden
 
 ## Eerste woord (vaste meting, nieuwste)
-- 12-12 10:30 | Qwen3-4B-IQ4_NL.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 8.0 tok/s (1501 tokens) | schrijven 3.90 tok/s (middelste van 3, spreiding 0.54) | eerste woord 187.4 s, met cache 0.4 s | nieuwe vraag 4.0 s (24 tokens gelezen) | belasting 16.12; klok grote kern 
 - 12-12 10:37 | Qwen3.5-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 14.1 tok/s (1373 tokens) | schrijven 5.14 tok/s (middelste van 3, spreiding 0.97) | eerste woord 97.5 s, met cache 75.5 s | nieuwe vraag 103.4 s (1374 tokens gelezen) | belasting 16.67; klok grote 
+- 12-12 10:48 | Qwen3.5-4B-MTP-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --spec-type draft-mtp | meting mislukt (TimeoutError)
 - opwarmen: 12-12 09:31 | 378 tokens gelezen in 19.9 s
 - opwarmen: 12-12 10:10 | 403 tokens gelezen in 22.1 s (bewaard in 3.4 s)
 
@@ -136,10 +136,10 @@ Gemaakt 12-12-2026 10:40 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 10:37
-- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 12-12 10:46
+- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
-  - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3.5-4B-Q4_0.gguf
+  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3.5-4B-MTP-Q4_0.gguf
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De controle draait op <toestel> (context 2048; 2729 MB vrij bij het starten).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 12-12 02:46:46 | brein was 360 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
@@ -153,5 +153,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de snelheidsmeting
+- een proef of modelwissel
 - laatste regel in het logboek: Overgeslagen: <adres> (Tailscale-meettunnel, adb-shell bezig) -- geen STOP, tunnel blijft staan.
