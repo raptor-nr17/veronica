@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Havenoorlog (proef)</title>
 <script src="../spel/auto-schakelaar.js"></script>
+<script src="../spel/geluid-mixer.js"></script>
 <style>
   :root { --bg:#0f172a; --tekst:#f8fafc; --zacht:#cbd5e1; --goud:#facc15; --knop:#1d4ed8; --uit:#334155; }
   html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--tekst); font:17px/1.3 system-ui, sans-serif; touch-action:none; -webkit-user-select:none; user-select:none; }
@@ -308,10 +309,11 @@ function lanceer(t, x, z) {
   const q = siloKlaar(t); if (!q) return false; q.laad = 0;
   const m = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30 })); m.position.set(q.x, 3.4, q.z); scene.add(m);
   effecten.push({ m, t: 0, dur: 2.4, a: [q.x, 3.4, q.z], b: [x, 0.5, z], soort: 'missile', na: () => inslag(t, x, z) }); rimpel(x, z, 0xff3b30);
-  if (t === 1) melding('Let op: een vijandelijke raket is onderweg!', 2.5); return true;
+  if (window.Geluid) Geluid.speel('raket');
+  if (t === 1) { melding('Let op: een vijandelijke raket is onderweg!', 2.5); if (window.Geluid) Geluid.speel('alarm'); zeg('raket', 'Let op, een vijandelijke raket is onderweg'); } return true;
 }
 function inslag(t, x, z) {
-  knal(x, z, 9); rimpel(x, z, 0xff3b30);
+  knal(x, z, 9); rimpel(x, z, 0xff3b30); klink('groot', x, z);
   for (const o of ents) { if (o.dood || o.team === t) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < 9) schade(o, (o.b ? 260 : 420) * (1 - d / 14), null); }
 }
 
@@ -328,14 +330,21 @@ function dichtsteVijand(e, bereik) {
 function ruimOp(o, metMat) { o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (metMat && x.material && x.material.dispose) x.material.dispose(); }); }
 function doodMaken(e) {
   if (e.dood) return; e.dood = true; scene.remove(e.g); ruimOp(e.g, false); sel.delete(e.id); if (selGebouw === e) selGebouw = null;
-  knal(e.x, e.z, e.b ? 3.2 : 1.2); if (e.b && e.slot) e.slot.bezet = null;
+  knal(e.x, e.z, e.b ? 3.2 : 1.2); klink(e.b ? 'groot' : 'knal', e.x, e.z); if (e.b && e.slot) e.slot.bezet = null;
+  if (e.b && e.team === 0) zeg('gebouw-weg', 'We zijn een gebouw kwijt');
 }
 function schade(doel, n, door) {
   if (!levend(doel)) return; doel.hp -= n;
   if (doel.hp <= 0) doodMaken(doel);
   else if (!doel.b && doel.team === 1 && door && !doel.tgt && !doel.D.oogst) doel.tgt = door;
 }
-function vuur(e, doel) { e.reload = e.D.reload; schot(e, doel, e.kind === 'raket' ? 0xf97316 : 0xfef08a, e.kind === 'raket' ? 0.22 : 0.13); schade(doel, e.D.dmg, e); }
+// 678/343: het geluid. Alles via de gedeelde mixer (Geluid): vaste volumes per soort, nooit te veel tegelijk, links/rechts
+// naar waar het op het scherm gebeurt, en wat buiten beeld gebeurt is stil. Eigen klanken, geen bestanden van een ander spel.
+let vechtT = 0;
+function klink(id, x, z) { if (!window.Geluid) return; const p = scherm(x, 1, z); if (p[2] > 1) return; Geluid.speel(id, { x: p[0] / innerWidth, y: p[1] / innerHeight }); }
+function zeg(id, tekst) { if (window.Geluid) Geluid.omroep(id, tekst); }
+function vuur(e, doel) { e.reload = e.D.reload; schot(e, doel, e.kind === 'raket' ? 0xf97316 : 0xfef08a, e.kind === 'raket' ? 0.22 : 0.13); schade(doel, e.D.dmg, e);
+  vechtT = Math.min(30, vechtT + 1); klink(e.kind === 'raket' ? 'raket' : (e.kind === 'tank' || e.kind === 'zwaar' || e.b) ? 'zwaar' : 'schot', e.x, e.z); }
 function loopNaar(e, x, z, dt, stop = 0.3) {
   const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz);
   if (d <= stop + 0.06) return true; const stap = Math.min(d - stop, e.D.snel * dt);
@@ -449,7 +458,7 @@ function startBouw(t, k) {
 function bouwSpook(k, s) { const tmp = { team: 0, kind: k, b: true, D: BOUW[k] }; const g = mesh(tmp); g.position.set(s.x, 0, s.z); g.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.4; } }); scene.add(g); return g; }
 function bouwStap(t, dt) {
   const T = teams[t], b = T.bouw; if (!b) return; b.t += dt;
-  if (b.t >= BOUW[b.kind].tijd) { if (b.spook) { scene.remove(b.spook); ruimOp(b.spook, true); } const e = maak(t, b.kind, b.slot.x, b.slot.z); e.slot = b.slot; b.slot.bezet = e.id; T.bouw = null; if (t === 0) melding(BOUW[b.kind].naam + ' is klaar', 1.6); }
+  if (b.t >= BOUW[b.kind].tijd) { if (b.spook) { scene.remove(b.spook); ruimOp(b.spook, true); } const e = maak(t, b.kind, b.slot.x, b.slot.z); e.slot = b.slot; b.slot.bezet = e.id; T.bouw = null; if (t === 0) { melding(BOUW[b.kind].naam + ' is klaar', 1.6); if (window.Geluid) Geluid.speel('klaar'); zeg('gebouw-klaar', BOUW[b.kind].naam + ' is klaar'); } }
 }
 function kanKopen(t, k) {
   const U = EENH[k], T = teams[t]; if (T.geld < U.kost || aantalEenheden(t) >= CAP) return false;
@@ -481,7 +490,7 @@ function aiTeam(t, dt) {
   const vijand = ents.filter((e) => e.team === v && !e.b && !e.dood && !e.D.oogst).length;
   if (A.t > A.volgende && leger.length >= A.golf && (t || leger.length >= Math.min(CAP - 3, vijand * 1.5 + 3))) {
     const doel = ents.find((e) => e.team === v && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === v && !e.dood);
-    if (doel) { leger.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90 / (t ? TEMPO : 1); melding(t ? 'De vijand valt aan!' : 'Auto: je leger valt aan', 2.5); }
+    if (doel) { leger.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); if (t === 1 && window.Geluid) { Geluid.speel('alarm'); zeg('aanval', 'De vijand valt aan'); } A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90 / (t ? TEMPO : 1); melding(t ? 'De vijand valt aan!' : 'Auto: je leger valt aan', 2.5); }
   }
 }
 function aiStap(dt) { if (auto[0]) aiTeam(0, dt); aiTeam(1, dt); }
@@ -517,7 +526,7 @@ const ICON = {
   verder: I('<path d="M10 3l16 10-16 10z"/>'),
 };
 function tegel(id, icoon, naam, klein, rijN) { const h = ICON[icoon] + '<span class="nm">' + naam + '</span><small>' + klein + '</small>' + (rijN ? '<span class="rijTel">x' + rijN + '</span>' : ''); if (kn[id]._h !== h) { kn[id]._h = h; kn[id].innerHTML = h; if (kn[id]._klok) kn[id].appendChild(kn[id]._klok); } }
-function knop(rij, id, fn, cls) { const b = document.createElement('button'); b.className = 'tile ' + cls; b.onclick = fn; $(rij).appendChild(b); kn[id] = b; return b; }
+function knop(rij, id, fn, cls) { const b = document.createElement('button'); b.className = 'tile ' + cls; b.onclick = fn; b.addEventListener('click', () => { if (window.Geluid) Geluid.speel('klik'); }); $(rij).appendChild(b); kn[id] = b; return b; }
 // 678/340: de BOUWRIJ (eigenaar, 12 dec). Elke tik op een bouw- of eenheidsknop gaat in de rij, ook zonder geld of zonder plek in de
 // kazerne; de rij betaalt pas als het echt gebouwd gaat worden, en een voor een. Het bordje "x10" op de knop telt af tot ze klaar zijn.
 // Lang indrukken haalt er een uit de rij (wat al betaald en bezig is blijft).
@@ -754,7 +763,7 @@ for (let t = 0; t < 2; t++) {
 let vorige = performance.now(), hudT = 0, eindeGetoond = false;
 function eindeCheck() {
   if (eindeGetoond) return; const mijn = ents.some((e) => e.team === 0 && e.b && !e.dood), zijn = ents.some((e) => e.team === 1 && e.b && !e.dood);
-  if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; wisBewaard(); const gewonnen = !zijn; $('eindtekst').textContent = gewonnen ? 'Gewonnen! De vijandelijke basis is weg.' : 'Verloren. Je basis is vernietigd.';
+  if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; wisBewaard(); const gewonnen = !zijn; zeg(gewonnen ? 'gewonnen' : 'verloren', gewonnen ? 'Gewonnen!' : 'Verloren.'); $('eindtekst').textContent = gewonnen ? 'Gewonnen! De vijandelijke basis is weg.' : 'Verloren. Je basis is vernietigd.';
     if (gewonnen && M) { try { localStorage.setItem('oorlog-missie', String(Math.max(vrij, MISSIE + 1))); } catch (e) { /* geen opslag */ } if (MISSIE + 1 < MISSIES.length) $('eVolg').style.display = ''; else $('eindtekst').textContent += ' Het verhaal is uitgespeeld!'; }
     $('einde').style.display = 'flex'; }
 }
@@ -762,7 +771,7 @@ function eindeCheck() {
 // stopte vroeger de hele requestAnimationFrame-keten (geen beweging, munten stil, terwijl knoppen gewoon bleven reageren).
 let laatsteFrame = performance.now(), laatsteVoortgang = performance.now(), vorigeTijd = 0, fouten = 0, laatsteFout = '';
 function simStap(dt) {
-  tijd += dt; rijTik(); bouwStap(0, dt); bouwStap(1, dt); aiStap(dt);
+  tijd += dt; vechtT = Math.max(0, vechtT - dt * 1.5); if (window.Geluid) Geluid.spanning(vechtT / 20); rijTik(); bouwStap(0, dt); bouwStap(1, dt); aiStap(dt);
   for (const e of ents) { if (e.dood) continue; if (e.b) gebouwStap(e, dt); else eenheidStap(e, dt); }
   scheiding(); for (const e of ents) if (!e.dood) e.g.position.set(e.x, 0, e.z);
   for (let i = ents.length - 1; i >= 0; i--) if (ents[i].dood) ents.splice(i, 1);
@@ -886,25 +895,27 @@ function briefing() {
   bin.appendChild(el('h1', '', 'Missie ' + (MISSIE + 1) + ': ' + M.naam)); bin.appendChild(el('p', '', M.tekst));
   bin.appendChild(el('p', '', 'Kaart: ' + K.naam + ' (' + K.tekst + '). Tegenstander: ' + MOEILIJK + '. Startgeld: ' + STARTGELD + '.' + (SILO_AAN ? '' : ' Geen superwapen in deze missie.')));
   AutoSchakelaar.menu(bin, 'oorlog', 'Auto aan: jouw basis bouwt, maakt een leger en valt zelf aan. Je kunt altijd zelf meespelen.');
-  bin.appendChild(el('button', 'groot', 'Start missie', () => { b.style.display = 'none'; spelAan = true; AS.toon(true); autoRuimte(); }));
+  bin.appendChild(el('button', 'groot', 'Start missie', () => { b.style.display = 'none'; spelAan = true; toonSch(true); autoRuimte(); }));
   b.style.display = 'block';
 }
 // 678/337: de gedeelde Auto-schakelaar (zelfde plek en pictogram in elk spel); rechtsboven in het spel, groot op het startmenu en de briefing
 const AS = AutoSchakelaar.maak('oorlog', { bijWissel: zetAuto });
+const GS = window.Geluid ? Geluid.maak('oorlog') : { knop: { offsetWidth: 0, offsetHeight: 0 }, toon() {}, plaats() {} };
+const toonSch = (ja) => { AS.toon(ja); GS.toon(ja); };
 // smal scherm: de balk met munten en tip schuift onder de schakelaar (anders wordt de tip een smal torentje); breed: ernaast
-const autoRuimte = () => { const st = document.documentElement.style, smal = innerWidth < 700 && AS.knop.offsetWidth > 0;
-  st.setProperty('--autoBreed', smal || !AS.knop.offsetWidth ? '6px' : (AS.knop.offsetWidth + 14) + 'px'); st.setProperty('--autoTop', smal ? (AS.knop.offsetHeight + 14) + 'px' : '6px'); };
+const autoRuimte = () => { GS.plaats(); const st = document.documentElement.style, smal = innerWidth < 700 && AS.knop.offsetWidth > 0, gb = GS.knop.offsetWidth ? GS.knop.offsetWidth + 10 : 0, gh = GS.knop.offsetHeight ? GS.knop.offsetHeight + 8 : 0;
+  st.setProperty('--autoBreed', smal || !AS.knop.offsetWidth ? '6px' : (AS.knop.offsetWidth + 14 + gb) + 'px'); st.setProperty('--autoTop', smal ? (AS.knop.offsetHeight + 14 + gh) + 'px' : '6px'); };
 const BEWAARD = MENU ? null : leesBewaard();
-if (MENU) { spelAan = false; AS.toon(false); bouwMenu(); }
+if (MENU) { spelAan = false; toonSch(false); bouwMenu(); }
 else if (BEWAARD && BEWAARD.zoek === ZOEK && Q.has('hervat')) { hervat(BEWAARD); }
 else if (BEWAARD && BEWAARD.zoek === ZOEK) {
   spelAan = false; const min = Math.max(1, Math.round((Date.now() - BEWAARD.wanneer) / 60000));
   $('hervatTekst').textContent = 'Je hebt hier een wedstrijd staan van ' + (min < 60 ? min + ' minuten' : Math.round(min / 60) + ' uur') + ' geleden (' + Math.floor(BEWAARD.teams[0].geld) + ' munten). Verder spelen?';
   $('hervatKaart').style.display = 'flex';
-  $('hervatJa').onclick = () => { $('hervatKaart').style.display = 'none'; hervat(BEWAARD); spelAan = true; AS.toon(true); autoRuimte(); };
-  $('hervatNee').onclick = () => { wisBewaard(); $('hervatKaart').style.display = 'none'; if (M) briefing(); else { spelAan = true; AS.toon(true); autoRuimte(); } };
+  $('hervatJa').onclick = () => { $('hervatKaart').style.display = 'none'; hervat(BEWAARD); spelAan = true; toonSch(true); autoRuimte(); };
+  $('hervatNee').onclick = () => { wisBewaard(); $('hervatKaart').style.display = 'none'; if (M) briefing(); else { spelAan = true; toonSch(true); autoRuimte(); } };
 }
-else if (M) { spelAan = false; AS.toon(false); briefing(); }
+else if (M) { spelAan = false; toonSch(false); briefing(); }
 autoRuimte(); window.addEventListener('resize', autoRuimte);
 hud(); hint(); requestAnimationFrame(frame);
 window.__oorlog = { MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
