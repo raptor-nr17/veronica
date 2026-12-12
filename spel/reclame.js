@@ -31,6 +31,9 @@
   function laadInstellingen() {
     if (inst) return Promise.resolve(inst);
     if (typeof fetch !== 'function') return Promise.resolve(inst = {});
+    // 678/349: op een statische site (de speelhal op GitHub Pages) is er geen server: niet vragen, dan ook geen 404 in de console. Zonder
+    // instellingen staat de reclame uit -- precies wat het antwoord {} hieronder ook zou geven.
+    try { if (/\.github\.io$/i.test(location.hostname)) return Promise.resolve(inst = {}); } catch (e) { /* geen location */ }
     return fetch('/api/instellingen', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : {}; })
       .catch(function () { return {}; })

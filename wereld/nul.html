@@ -11,13 +11,19 @@
   .pil { display: inline-flex; align-items: center; gap: 8px; background: rgba(16, 38, 58, .82); color: #fff; border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 22px; font-weight: 800; line-height: 1; min-height: 36px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
   .munt { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe98a, #f5b82e 70%); border: 2px solid #b9791a; box-sizing: border-box; }
   #hud { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; max-width: calc(100vw - 84px); }
+  /* smal scherm: de schakelaar zakt naar de tweede regel van de balk (de eerste regel, munten en doel, past er niet naast); de strook AUTO
+     is daar niet nodig: de schakelaar zelf zegt het al met vinkje en AAN */
+  @media (max-width: 699px) { :root { --autoZak: 58px; } #knoppen { top: calc(max(10px, env(safe-area-inset-top)) + 122px) !important; } #watNu { top: 452px !important; } #autoPil { display: none !important; } }
+  @media (min-width: 700px) { #hud { max-width: calc(100vw - 290px); } }
+  /* 678/339: een liggende telefoon (laag scherm): Wat nu? naast de knoppenkolom in plaats van eronder, anders valt hij van het scherm */
+  @media (max-height: 520px) { #watNu { top: calc(max(10px, env(safe-area-inset-top)) + 64px) !important; right: calc(max(10px, env(safe-area-inset-right)) + 62px) !important; } }
   #opdrachten { display: flex; flex-direction: column; gap: 6px; max-width: min(300px, calc(100vw - 84px)); pointer-events: auto; }
   #opdrachten button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 2px solid #10263a; border-radius: 14px; background: rgba(255,255,255,.92); color: #10263a; font: 700 16px system-ui, sans-serif; text-align: left; }
   #opdrachten button.nu { background: #ffd23f; font-size: 19px; min-height: 52px; box-shadow: 0 2px 0 #10263a; }
   #opdrachten button.volg { opacity: .85; font-size: 15px; }
   #opdrachten .ik { font-size: 24px; }
   #opdrachten .nr { font-weight: 800; }
-  #watNu { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 330px; width: 56px; min-height: 56px; border-radius: 28px; border: 2px solid #10263a; background: #fff; color: #10263a; font-size: 24px; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #watNu { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 394px; width: 56px; min-height: 56px; border-radius: 28px; border: 2px solid #10263a; background: #fff; color: #10263a; font-size: 24px; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .klaarBord { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); background: #ffd23f; color: #10263a; border: 3px solid #10263a; border-radius: 18px; padding: 8px 18px; font: 800 30px system-ui, sans-serif; z-index: 9; pointer-events: none; animation: klaarOp 1.6s ease-out forwards; }
   @keyframes klaarOp { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); } }
   .munt.vlieg { position: fixed; z-index: 9; pointer-events: none; transition: transform .65s cubic-bezier(.5,-0.2,.6,1), opacity .65s; }
@@ -26,7 +32,8 @@
   #hud .breek { flex-basis: 100%; height: 0; }
   #rugPil.vol { background: #8f1d17; outline: 3px solid #fff; }
   #rugWeg { pointer-events: auto; border: 0; background: rgba(16,38,58,.82); color: #fff; border-radius: 999px; min-width: 64px; min-height: 64px; font-size: 28px; }
-  #knoppen { position: fixed; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; }
+  /* 678/337: de gedeelde Auto-schakelaar staat rechtsboven (zelfde plek in elk spel); de knoppenkolom begint eronder */
+  #knoppen { position: fixed; right: max(10px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 64px); display: flex; flex-direction: column; gap: 8px; }
   #knoppen button { width: 52px; height: 52px; border-radius: 14px; border: 0; background: rgba(16, 38, 58, .82); color: #fff; font-size: 24px; font-weight: 800; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
   #doelPil .balk { width: 70px; height: 12px; border-radius: 6px; background: rgba(255,255,255,.25); overflow: hidden; }
   #doelPil .balk i { display: block; height: 100%; width: 0; background: #ffd23f; }
@@ -264,6 +271,7 @@
   </div>
 </div>
 <div id="fout" hidden>Dit toestel kan geen 3D tonen.</div>
+<script src="../spel/auto-schakelaar.js"></script>
 <script src="standen3d.js"></script>
 <script src="nul-kern.js"></script>
 <script>
@@ -527,11 +535,16 @@
     kn.setAttribute('aria-label', wt ? 'Het volgende filmpje kan over ' + wt.replace('⏳ ', '') : 'Kijk een filmpje en krijg ' + (w2 ? w2.naam + ' de ' + w2.beroep.toLowerCase() : 'deze medewerker'));
   }
   function tekenAuto() {
-    var aan = s.auto.aan, b = $('autoKnop'); b.classList.toggle('aan', aan); b.setAttribute('aria-pressed', aan ? 'true' : 'false'); $('autoTeken').textContent = aan ? '✓' : '✕'; $('autoPil').hidden = !aan;
+    var aan = s.auto.aan; AutoSchakelaar.toonStand('vrouwezand', aan); $('autoPil').hidden = !aan;   // 678/337: de gedeelde schakelaar
     if (!$('kas').hidden) tekenKas();
   }
   function zetAutoSpel(aan) { K.zetAuto(s, !!aan); if (s.auto.aan) { sluitKaart(); wegDoel = null; $('hand').hidden = true; vol(); } else tikje(); tekenAuto(); bewaar(); }
-  $('autoKnop').onclick = function () { zetAutoSpel(!s.auto.aan); }; $('autoPil').onclick = function () { zetAutoSpel(false); };
+  // 678/337: de bestaande Auto-knop WORDT de gedeelde schakelaar (schuif met kruisje/vinkje, het woord Auto en AAN/UIT, rechtsboven)
+  AutoSchakelaar.maak('vrouwezand', { knop: $('autoKnop'), tekenId: 'autoTeken', bijWissel: zetAutoSpel, begin: false });
+  (function () { var kj = $('menu').querySelector('.kaartje'), h = kj.querySelector('h2'), tmp = document.createElement('div');   // ook in het menu, onder de titel
+    AutoSchakelaar.menu(tmp, 'vrouwezand', 'Aan: het poppetje speelt zelf en houdt de kas boven je grens. Je kunt altijd zelf meespelen.');
+    var ref = h.nextSibling; while (tmp.firstChild) kj.insertBefore(tmp.firstChild, ref); })();
+  $('autoPil').onclick = function () { zetAutoSpel(false); };
   // de kas: wat de managers brengen. Auto bouwt er zelf van, maar laat altijd liggen wat jij wilt bewaren.
   function tekenKas() {
     var b = $('kasAuto'), rij = $('kasGrens');
@@ -1613,7 +1626,7 @@
       var ms = vorige ? nu - vorige : 16; vorige = nu; var dt = Math.min(0.1, ms / 1000); klok += dt; info.beelden++; info.ms = ms;
       var inv = invoer();
       if ((inv.dx || inv.dy) && volgBoot >= 0) zetVolg(-1);
-      if (s.auto.aan) { if (inv.dx || inv.dy) zetAutoSpel(false); else inv = K.autoInvoer(s); }   // sleep je zelf, dan neem je het over
+      if (s.auto.aan && !(inv.dx || inv.dy)) inv = K.autoInvoer(s);   // 678/337 (regel eigenaar): sleep je zelf, dan stuur JIJ -- Auto blijft aan en neemt het daarna weer over
       if (auto && !filmAf) K.stap(s, dt, inv);
       teken(dt);
       var nieuw = regel.meet(ms); if (nieuw) pasStand(nieuw);

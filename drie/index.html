@@ -53,6 +53,10 @@
   #toestemming[hidden] { display: none; }
   #toestemming .rij { display: flex; gap: 8px; margin-top: 8px; }
   #toestemming button { flex: 1; min-height: 48px; border-radius: 10px; border: 0; font-weight: 600; background: var(--zee3); }
+  /* 678/349: de gedeelde Auto-schakelaar staat rechtsboven (zelfde plek in elk spel). Op een smal scherm krijgt hij een eigen strook boven de
+     kop en boven elk scherm; ook op een breed scherm (een regel, overal gelijk). Zo ligt hij nooit over een knop of over de doelen. */
+  body { padding-top: 66px; background: var(--zee2); }
+  .scherm { top: 66px; }
 </style>
 </head>
 <body>
@@ -122,6 +126,7 @@
 <script src="tekening.js"></script>
 <script src="../spel/reclame.js"></script>
 <script src="../spel/geluid.js"></script>
+<script src="../spel/auto-schakelaar.js"></script>
 <script>
 (function () {
   'use strict';
@@ -353,10 +358,24 @@
       return true;
     });
   }
+  // 678/349 (regel eigenaar 11 dec: "elk spel een Auto-schakelaar"): AUTO SPEELT DE BESTE ZET van de kern (dezelfde als de proefspeler), rustig
+  // (een zet per ruim een seconde, zodat je kunt meekijken), met een kort bericht per zet. Zelf vegen of tikken mag altijd en zet Auto niet uit.
+  // Auto STOPT op het eindscherm van een level: daar staat de reclame, en een Auto die daar zelf doorklikt zou reclame laten zien aan niemand.
+  // De speler tikt zelf op "Volgend level"; daarna speelt Auto dat level weer.
+  var AUTO = window.AutoSchakelaar ? AutoSchakelaar.maak('havenschat', {}) : null, autoT = 0;
+  function autoTik() {
+    if (!AUTO || !AUTO.aan() || !s || bezig || s.status !== 'spelen') return;
+    if (!$('pauze').hidden || !$('pauzeMenu').hidden || !$('introScherm').hidden || !$('kaartScherm').hidden) return;
+    if (klok - rustSinds < 1.1 || klok < autoT) return;
+    autoT = klok + 1.1;
+    var z = K.besteZet(s); if (!z) return;
+    meld('Auto: ' + (K.NAMEN[s.raster[z[1]][z[0]] && s.raster[z[1]][z[0]].t] || 'een stuk') + ' gewisseld');
+    doeZet(z[0], z[1], z[2], z[3]);
+  }
   function lus(t) {
     requestAnimationFrame(lus);
     var dt = Math.min(0.1, (t - (laatste || t)) / 1000); laatste = t; klok += dt;
-    teken(dt);
+    teken(dt); autoTik();
   }
 
   fetch('levels.json').then(function (r) { return r.json(); }).then(function (j) {
