@@ -1466,16 +1466,29 @@
   }
   // Terug: { id, adres, jarvis, motor } (het nieuwe), { id } (alleen het id: de hartslag noemt geen thuisadres), of null.
   // o: { nu, code, netten: ['a.b.c', ...] (de eigen thuisnetten van deze computer, als bekend: die gaan voor) }
+  // 678/347 (#39, eigenaar: "dat trucje ook naar me F8 met Tailscale"): BUITENSHUIS. JARVIS zet sinds 1.9.80 zijn Tailscale-adres in de
+  // hartslag (veld tailscale, 100.64-100.127). Zit Veronica op een net waar GEEN thuisadres van de telefoon op ligt (ze weet haar eigen netten),
+  // of meldt de telefoon geen thuisadres, dan gaat ze via dat Tailscale-adres -- zonder dat iemand een adres typt. Onbekende eigen netten = thuis
+  // (het oude gedrag). Alleen voor het BEREIKEN van een telefoon: de F8 zelf krijgt hierdoor nooit een rol (dat beslist ARTEMIS, en die weigert hem).
+  function isTailscale(ip) { const d = String(ip || '').split('.').map(Number); return d.length === 4 && d.every((x) => Number.isInteger(x) && x >= 0 && x <= 255) && d[0] === 100 && d[1] >= 64 && d[1] <= 127; }
+  function hartHost(h, netten, huidig) {
+    const thuis = (Array.isArray(h.adressen) ? h.adressen : []).filter(isThuisNet);
+    const ts = isTailscale(h.tailscale) ? h.tailscale : '';
+    const net = (ip) => ip.split('.').slice(0, 3).join('.');
+    const opNet = thuis.find((ip) => netten.includes(net(ip)));
+    if (ts && (!thuis.length || (netten.length && !opNet))) return { host: ts, via: 'tailscale' };
+    if (!thuis.length) return null;
+    return { host: thuis.includes(huidig) && (!netten.length || opNet) ? huidig : (opNet || thuis[0]), via: 'thuis' };
+  }
   function volgHart(t, h, o) {
     const op = o || {};
     const tijd = op.nu || Date.now();
     if (!t || !h || !h.id || !h.t || tijd - h.t > HARTSLAG_VERS_MS) return null;
-    const thuis = (Array.isArray(h.adressen) ? h.adressen : []).filter(isThuisNet);
-    if (!thuis.length) return { id: h.id };
     const netten = Array.isArray(op.netten) ? op.netten : [];
-    const net = (ip) => ip.split('.').slice(0, 3).join('.');
     const huidig = hostVan(t.jarvis) || hostVan(t.adres);
-    const host = thuis.includes(huidig) ? huidig : (thuis.find((ip) => netten.includes(net(ip))) || thuis[0]);
+    const k = hartHost(h, netten, huidig);
+    if (!k) return { id: h.id };
+    const host = k.host;
     const jarvis = `http://${host}:${Number(h.poort) || JARVIS_POORT}`;
     const motor = !!(h.motor && h.motor.klaar) && !!op.code;
     const adres = motor ? `http://${host}:${MOTOR_POORT}` : `http://${host}:${poortVan(t.adres) || OLLITERT_POORT}`;
@@ -1498,8 +1511,9 @@
       if (!h || !h.id || !h.t || tijd - h.t > HARTSLAG_VERS_MS) continue;
       if (lijst.some((t) => t.id === h.id) || uit.some((k) => k.id === h.id)) continue;
       const thuis = (Array.isArray(h.adressen) ? h.adressen : []).filter(isThuisNet);
-      if (!thuis.length || thuis.some((ip) => hosts.has(ip))) continue;
-      const host = thuis.find((ip) => netten.includes(net(ip))) || thuis[0];
+      const k = hartHost(h, netten, '');   // 678/347: buitenshuis via het Tailscale-adres uit de hartslag
+      if (!k || thuis.some((ip) => hosts.has(ip)) || hosts.has(k.host)) continue;
+      const host = k.host;
       const motor = !!(h.motor && h.motor.klaar) && !!op.code;
       uit.push({ id: h.id, naam: String(h.naam || '').trim().slice(0, 40) || `Telefoon ${host.split('.')[3]}`,
         adres: motor ? `http://${host}:${MOTOR_POORT}` : `http://${host}:${OLLITERT_POORT}`, jarvis: `http://${host}:${Number(h.poort) || JARVIS_POORT}`,
@@ -2330,7 +2344,7 @@
     (Array.isArray(t.alternatieven) ? t.alternatieven : []).forEach(voeg);
     return uit.slice(0, 6);
   }
-  return { verwachtElke, wegRedenen, OUDE_RELAY_ELKE_MS, verbinding, VERBINDING_GROEN_MS, VERBINDING_ORANJE_MS, kaartenUitHarten, hartVoorTelefoon, volgHart, hartMeting, leesLedenIds, MOTOR_POORT, meetuurZin, meetboekBij, meetSamenvatting, stopZin, slaapZin, gezienZin, STOP_REDEN, rekBesluit, rekBesluitHart, kiesHotspotDownloader, wieRekent, tpsVan, wieDoetWat, gidsSamenvatting, werkerWensStap, wifiUitleg, WERKER_WENS_MS, WERKER_WIFI_MS, WERKER_BUS_MS, rekWerker, rekWerkerKnop, proefPerTelefoon, REK_KIJK_MS, REK_MOTOR_MS, rijBriefOnderwerp, rijBriefVerzoek,
+  return { isTailscale, hartHost, verwachtElke, wegRedenen, OUDE_RELAY_ELKE_MS, verbinding, VERBINDING_GROEN_MS, VERBINDING_ORANJE_MS, kaartenUitHarten, hartVoorTelefoon, volgHart, hartMeting, leesLedenIds, MOTOR_POORT, meetuurZin, meetboekBij, meetSamenvatting, stopZin, slaapZin, gezienZin, STOP_REDEN, rekBesluit, rekBesluitHart, kiesHotspotDownloader, wieRekent, tpsVan, wieDoetWat, gidsSamenvatting, werkerWensStap, wifiUitleg, WERKER_WENS_MS, WERKER_WIFI_MS, WERKER_BUS_MS, rekWerker, rekWerkerKnop, proefPerTelefoon, REK_KIJK_MS, REK_MOTOR_MS, rijBriefOnderwerp, rijBriefVerzoek,
     alternatieveAdressen, toestelZin, leesMotor, motorZin, motorAdres, MOTOR_FASEN, leesAikern, kernZin, begrijp, magSpreken, wavVan, dagdeel, statusFeiten, leesEigenaar, PLEK_NAAM, rolZin, jongsteMeting, oudZin, Ntfy, leesNtfy, KARAKTERS, veronicaZin, baasUitStatus, lnaUitleg, herstelKernAdres, wisselKern, JARVIS_NIEUWSTE, rolNaam, thuisModus, vraagWachtReden, isStopwoord, ontdubbelTelefoons, ruimSpokenOp, SPOOK_MS, vergelijkVersie, nieuwsteVersie, versieZin, leesLeden, rondvraagLijst, voegBekendToe, vindUitleg, MAX_BEKEND, herstelPlan, herstelZin, GANGBARE_NETTEN,
     gezondSamenvatting, GEZOND_VERS_MS, leesZonStroom, stekkerSleutels, stekkerSleutel, dubbeleStekkerNamen, leesPakket, koppelQrTekst, leesUpdateSleutel,
     SLEUTEL_RE, VERONICA_QR_MS, veronicaQrTekst, BRIEF_SERVER, briefOnderwerp, ledenOnderwerp, leesLedenBrief, metLedenBrief, metHartslagen, hartslagVers, HARTSLAG_VERS_MS, ledenBriefVers, LEDEN_VERS_MS, briefPollUrl, briefStroomUrl, netVan, leesBrief, eigenAdresUitKandidaat, subnetAdressen, nieuweSleutel, veronicaBewijs, veronicaOpen,

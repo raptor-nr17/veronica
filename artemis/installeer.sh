@@ -583,10 +583,18 @@ BREIN_LOK = int(os.environ.get('BREIN_POORT_LOK', '18093'))
 import socket
 OFFLINE = [0.0]
 _ECHTE_VERBINDING = socket.create_connection
+def eigen_wifi(h):   # 678/347: het EIGEN wifi (10/8, 172.16/12, 192.168/16) mag ook: zonder internet werkt dat nog. Tailscale (100.64/10) NIET:
+    # die bouwt zonder internet geen nieuwe verbinding op, dus wat daarover gaat bewijst niets. Een naam (geen getal) telt nooit als eigen wifi.
+    try:
+        d = [int(x) for x in h.split('.')]
+        if len(d) != 4 or any(x < 0 or x > 255 for x in d): return False
+    except Exception:
+        return False
+    return d[0] == 10 or (d[0] == 172 and 16 <= d[1] <= 31) or (d[0] == 192 and d[1] == 168)
 def _verbinding(adres, *a, **k):
     if OFFLINE[0] > time.time():
         h = str((adres or ('',))[0])
-        if not (h.startswith('127.') or h in ('localhost', '::1')):
+        if not (h.startswith('127.') or h in ('localhost', '::1') or eigen_wifi(h)):
             raise OSError('zelfstandigheidsproef: geen internet (%s)' % h)
     return _ECHTE_VERBINDING(adres, *a, **k)
 socket.create_connection = _verbinding
@@ -9972,12 +9980,24 @@ rol_jarvis_kan() {   # $1 serie: draait hier een JARVIS die zelf een rol kan dra
 rol_ts_adres() {   # $1 serie -> het Tailscale-adres (100.64-100.127) van die telefoon, gelezen van de telefoon zelf
   "$ADB" -s "$1" shell ip -o -4 addr show 2>/dev/null | tr -d '\r' | grep -oE 'inet 100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}' | head -1 | cut -d' ' -f2
 }
+rol_lan_adres() {   # $1 serie -> het adres van die telefoon op het EIGEN wifi (10/8, 172.16/12, 192.168/16), gelezen van de telefoon zelf
+  # 678/347: het laatst gelezen adres wordt onthouden (lan-<serie>, alleen lokaal): zonder internet valt juist adb over Tailscale weg.
+  local a c="$REK_MAP/lan-$(printf '%s' "$1" | tr -c 'A-Za-z0-9' '_')"
+  a="$(timeout 8 "$ADB" -s "$1" shell ip -o -4 addr show 2>/dev/null | tr -d '\r' | grep -oE 'inet (10\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{1,3}\.[0-9]{1,3}' | head -1 | cut -d' ' -f2)"
+  if [ -n "$a" ]; then printf '%s\n' "$a" >"$c" 2>/dev/null; printf '%s\n' "$a"; else head -1 "$c" 2>/dev/null | tr -cd '0-9.'; fi
+}
 rol_tok() { head -1 "${REK_MAP_BASIS:-$REK_MAP}/rek-token.conf" 2>/dev/null | tr -d '\r\n '; }
 rol_roep() {   # $1 Tailscale-adres, $2 json, [$3 serie voor de adb-terugval] -> 0 als JARVIS hem aannam. Eerst rechtstreeks over Tailscale.
   local ts="$1" body="$2" s="${3:-}" tok c
   tok="$(rol_tok)"; [ -n "$tok" ] || return 1
   if [ -n "$ts" ]; then
     c="$(curl -sS -m 10 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$body" "http://$ts:$ROL_WEB_POORT/jarvis/roep" 2>/dev/null)"
+    case "$c" in 2??) return 0 ;; esac
+  fi
+  # 678/347: ZONDER INTERNET. Tailscale bouwt geen nieuwe verbinding op zonder internet; het eigen wifi werkt dan nog wel.
+  local lan; lan="$( [ -n "$s" ] && ! is_f8 "$s" && rol_lan_adres "$s")"
+  if [ -n "$lan" ]; then
+    c="$(curl -sS -m 10 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$body" "http://$lan:$ROL_WEB_POORT/jarvis/roep" 2>/dev/null)"
     case "$c" in 2??) return 0 ;; esac
   fi
   [ -n "$s" ] && ! is_f8 "$s" || return 1
@@ -9992,8 +10012,16 @@ rol_brug_py() {   # schrijft de brug (een keer per versie van dit script)
   cat >"$f.t" <<'PY'
 # 678/143: de brug van de eigen poort van een rol (127.0.0.1) naar JARVIS op de telefoon (Tailscale-adres:8081). De rij-code komt uit een
 # bestand (nooit op de opdrachtregel: die is voor elk proces leesbaar) en gaat mee als Bearer. Geen logboek met inhoud.
-import sys, http.server, socketserver, urllib.request, urllib.error
-poort, ts, tokf, mp = int(sys.argv[1]), sys.argv[2], sys.argv[3], int(sys.argv[4])
+# 678/347: ts mag een lijst zijn ("tailscale,lan"); de brug neemt het eerste adres dat verbinding geeft en onthoudt het een minuut.
+import sys, http.server, socketserver, urllib.request, urllib.error, socket, time
+poort, tss, tokf, mp = int(sys.argv[1]), [x for x in sys.argv[2].split(',') if x], sys.argv[3], int(sys.argv[4])
+GOED = {'h': None, 't': 0}
+def kies():
+    if GOED['h'] and time.time() - GOED['t'] < 60: return GOED['h']
+    for h in tss:
+        try: socket.create_connection((h, mp), timeout=3).close(); GOED['h'], GOED['t'] = h, time.time(); return h
+        except Exception: continue
+    return tss[0] if tss else '127.0.0.1'
 OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -10001,13 +10029,13 @@ class H(http.server.BaseHTTPRequestHandler):
         try: tok = open(tokf).read().strip()
         except Exception: tok = ''
         n = int(self.headers.get('Content-Length') or 0); lijf = self.rfile.read(n) if n > 0 else None
-        req = urllib.request.Request('http://%s:%d%s' % (ts, mp, self.path), data=lijf, method=self.command)
+        ts = kies(); req = urllib.request.Request('http://%s:%d%s' % (ts, mp, self.path), data=lijf, method=self.command)
         req.add_header('Authorization', 'Bearer ' + tok)
         if lijf is not None: req.add_header('Content-Type', self.headers.get('Content-Type') or 'application/json')
         try:
             r = OPEN.open(req, timeout=900); code, data, ct = r.status, r.read(), r.headers.get('Content-Type') or 'application/json'
         except urllib.error.HTTPError as e: code, data, ct = e.code, e.read(), e.headers.get('Content-Type') or 'application/json'
-        except Exception: code, data, ct = 502, b'{"error":"de telefoon antwoordt niet over Tailscale"}', 'application/json'
+        except Exception: GOED['h'] = None; code, data, ct = 502, b'{"error":"de telefoon antwoordt niet over Tailscale of het eigen wifi"}', 'application/json'
         self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
     do_GET = do_POST = _door
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True; allow_reuse_address = True
@@ -10018,6 +10046,7 @@ PY
 rol_brug_zorg() {   # houdt de brug van deze rol in de lucht (eigen poort -> Tailscale-adres:8081); 0 = draait
   local ts pf pid py arg
   ts="$(head -1 "$REK_MAP/brein-jarvis" 2>/dev/null | tr -d '\r\n ')"; [ -n "$ts" ] || return 1
+  local lan; lan="$(sed -n 2p "$REK_MAP/brein-jarvis" 2>/dev/null | tr -d '\r\n ')"; [ -n "$lan" ] && ts="$ts,$lan"   # 678/347: ook over het eigen wifi
   pf="$REK_MAP/rol-brug.pid"; pid="$(head -1 "$pf" 2>/dev/null | tr -cd '0-9')"; arg="$BREIN_POORT_LOK $ts $ROL_MOTOR_POORT"
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && [ "$(sed -n 2p "$pf" 2>/dev/null)" = "$arg" ]; then return 0; fi
   [ -n "$pid" ] && kill "$pid" 2>/dev/null
@@ -10062,7 +10091,7 @@ brein_start_jarvis() {   # $1 serie, $2 keus (repo naam sha groot [ctx]), $3 ctx
   rol_weg_zet "JARVIS: de rol draait in JARVIS zelf (blijvend, over Tailscale)"
   printf '%s\n' "$(date +%s)" >"$REK_MAP/brein-jarvis-stil"   # 678/162: vanaf nu telt de geduld-klok tot de rol in JARVIS antwoordt
   "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true   # de oude llama-server van deze rol (uit /data/local/tmp) uit: geheugen
-  printf '%s\n' "$ts" >"$REK_MAP/brein-jarvis"; printf '%s\n' "$keus" >"$REK_MAP/brein-keus"
+  printf '%s\n%s\n' "$ts" "$(rol_lan_adres "$s")" >"$REK_MAP/brein-jarvis"; printf '%s\n' "$keus" >"$REK_MAP/brein-keus"   # 678/347: regel 2 = het eigen wifi
   rol_brug_zorg
   zeg "  de rol $rol draait nu in JARVIS zelf (blijvend: na een herstart komt hij vanzelf terug), bereikbaar over Tailscale. JARVIS haalt het model zelf als het er nog niet staat."
   for i in $(seq 1 100); do
@@ -13283,12 +13312,38 @@ zelfstandig_proef() {   # [kanaal-id]
   link="$(head -1 "$REK_MAP/apk-link" 2>/dev/null | tr -d '\r\n ')"
   code="$(printf '%s' "$link" | sed -n 's#^https://[a-z0-9.-]*/jarvis-app/\([a-z2-9]\{10\}\)$#\1#p')"
   base="$(head -1 "$REK_RELAY_F" 2>/dev/null | tr -d '\r\n ')"
-  zeg "Zelfstandigheidsproef: het internet gaat voor de console uit; vier proeven (gewone vraag, brein bezig, brein weg, herstel). Dit duurt hoogstens een half uur."
-  CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" REKTOKEN="$REK_MAP/rek-token.conf" AREK="$0" BLOK="$BREIN_POORT_LOK" CLOK="$CONTROLE_POORT_LOK" VLOK="$VERDELER_POORT_LOK" BILOK="$BIBLIO_POORT_LOK" \
+  zeg "Zelfstandigheidsproef: het internet gaat voor de console uit; alleen deze computer en het eigen wifi mogen nog. Proeven: gewone vraag, de stem, Veronica op een rektelefoon, brein bezig, brein weg, herstel. Dit duurt hoogstens een half uur."
+  BIPS="$BEHEERDER_IPS_F" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" REKTOKEN="$REK_MAP/rek-token.conf" AREK="$0" BLOK="$BREIN_POORT_LOK" CLOK="$CONTROLE_POORT_LOK" VLOK="$VERDELER_POORT_LOK" BILOK="$BIBLIO_POORT_LOK" \
     ID="$id" CODE="$code" BASE="$base" UIT="$ZELFSTANDIG_F" HERSTEL_MAX="${ZELFSTANDIG_HERSTEL_MAX:-900}" "$(rek_py)" -I - <<'PY' 2>&1 | while IFS= read -r L; do zeg "  $L"; done
-import os, json, time, re, hashlib, threading, subprocess, urllib.request, urllib.error
+import os, json, time, re, hashlib, threading, subprocess, urllib.request, urllib.error, socket, struct
 op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 P = os.environ['CPOORT']
+# 678/347: ook DEZE proef mag het internet niet gebruiken: alleen deze computer (127.x) en het eigen wifi (10/8, 172.16/12, 192.168/16).
+# Tailscale (100.64/10) telt niet: die bouwt zonder internet geen nieuwe verbinding op. Het terugzetten van de uitslag (de relay) gaat pas NA de proef.
+def eigen_wifi(h):
+    try:
+        d = [int(x) for x in h.split('.')]
+        if len(d) != 4 or any(x < 0 or x > 255 for x in d): return False
+    except Exception:
+        return False
+    return d[0] == 10 or (d[0] == 172 and 16 <= d[1] <= 31) or (d[0] == 192 and d[1] == 168)
+_ECHT = socket.create_connection
+DICHT = [True]
+def _alleen_lokaal(adres, *a, **k):
+    h = str((adres or ('',))[0])
+    if DICHT[0] and not (h.startswith('127.') or h in ('localhost', '::1') or eigen_wifi(h)): raise OSError('proef: geen internet')
+    return _ECHT(adres, *a, **k)
+socket.create_connection = _alleen_lokaal
+LOOP = os.environ.get('PROEF_LOOPBACK') == '1'   # ALLEEN de check (een nagebootste telefoon op 127.x); de console zet dit nooit
+SP, VP = int(os.environ.get('PROEF_STEM_POORT') or 8082), int(os.environ.get('PROEF_WEB_POORT') or 8080)
+def wifi_ips():   # de eigen-wifi-adressen van de rektelefoons, zoals ze zich bij ARTEMIS meldden (beheerder-ips); nooit in de uitslag
+    uit = []
+    try:
+        for regel in open(os.environ.get('BIPS', '')):
+            d = regel.split()
+            if len(d) >= 2: uit += [x for x in d[1].split(',') if eigen_wifi(x) or (LOOP and x.startswith('127.'))]
+    except Exception: pass
+    return list(dict.fromkeys(uit))
 def lees(f):
     try: return open(os.environ.get(f, '')).read().strip()
     except Exception: return ''
@@ -13319,6 +13374,36 @@ else:
     punt('offline', True, 'de console weigert nu elke verbinding naar buiten deze computer')
     rollen = ['%s %s' % (n, 'ja' if gezond(p) else 'NEE') for n, p in (('brein', os.environ['BLOK']), ('controle', os.environ['CLOK']), ('verdeler', os.environ['VLOK']), ('bibliothecaris', os.environ['BILOK']))]
     punt('rollen', all(x.endswith('ja') for x in rollen[:2]), 'antwoorden op hun poort: ' + ', '.join(rollen))
+    # 678/347: DE STEM over het eigen wifi -- de spraakserver van JARVIS (8082) maakt een zin; een WAV van minstens 0,3 s telt.
+    ips = wifi_ips(); stem = None; codes = []
+    for ip in ips:
+        try:
+            r = op.open(urllib.request.Request('http://%s:%d/zeg' % (ip, SP), data=json.dumps({'tekst': 'Het rek werkt ook zonder internet.'}).encode(),
+                        headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CD}), timeout=60)
+            b = r.read(4000000)
+            if len(b) > 44 and b[:4] == b'RIFF':
+                rate = struct.unpack('<I', b[24:28])[0] or 1; kan = struct.unpack('<H', b[22:24])[0] or 1; bps = struct.unpack('<H', b[34:36])[0] or 16
+                sec = (len(b) - 44) / float(max(1, rate * kan * bps // 8))
+                if sec >= 0.3: stem = sec; break
+                codes.append('stil')
+            else: codes.append('geen wav')
+        except urllib.error.HTTPError as e: codes.append(str(e.code))
+        except Exception: codes.append('geen verbinding')
+    punt('stem', stem is not None, ('een rektelefoon sprak %.1f s over het eigen wifi (Piper in JARVIS)' % stem) if stem else
+         ('geen rektelefoon op het eigen wifi bekend' if not ips else 'geen stem over het eigen wifi (%s; 401 = andere rij-code)' % ', '.join(codes)))
+    # 678/347: VERONICA op een rektelefoon (JARVIS 8080/veronica/), over het eigen wifi. Een antwoord achter de koppelcode telt ook.
+    ver = None; codes = []
+    for ip in ips:
+        try:
+            r = op.open('http://%s:%d/veronica/' % (ip, VP), timeout=10); b = r.read(400000); c = r.status
+            if c == 200 and b'eronica' in b: ver = c; break
+            codes.append(str(c))
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403): ver = e.code; break
+            codes.append(str(e.code))
+        except Exception: codes.append('geen verbinding')
+    punt('veronica', ver is not None, ('Veronica opent van een rektelefoon over het eigen wifi (HTTP %s%s)' % (ver, ', achter de koppelcode' if ver != 200 else '')) if ver else
+         ('geen rektelefoon op het eigen wifi bekend' if not ips else 'Veronica opende niet van een rektelefoon (%s; 404 = JARVIS ouder dan 1.9.115)' % ', '.join(codes)))
     # 1. een gewone vraag
     st, j, t = chat('Wat doet de controle-telefoon in het rek? Antwoord in een zin.')
     punt('gewone vraag', st == 200 and bool(j.get('tekst')) and not j.get('invaller') and j.get('offline') is True,
@@ -13357,8 +13442,9 @@ else:
         time.sleep(15)
     punt('herstel', terug, ('het brein is na %d s vanzelf terug (de waakhond, zonder internet)' % (time.time() - t0)) if terug else 'het brein kwam niet binnen %d s terug' % int(os.environ.get('HERSTEL_MAX', '900')))
     post('/intern/offline', {'aan': False}, 10)
+DICHT[0] = False   # de proef is klaar: alleen nu mag de uitslag naar het kanaal
 goed = sum(1 for x in R if x[1]); tekst = '\n'.join('- %s **%s**: %s' % ('✓' if g else '✗', n, z) for n, g, z in R)
-samen = 'Zelfstandigheidsproef %s: %d van %d goed (zonder Claude, het internet uit voor de console).' % (time.strftime('%d-%m %H:%M'), goed, len(R))
+samen = 'Zelfstandigheidsproef %s: %d van %d goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).' % (time.strftime('%d-%m %H:%M'), goed, len(R))
 print(samen)
 with open(os.environ['UIT'], 'w') as fh: fh.write(samen + '\n' + tekst + '\n')
 code = os.environ.get('CODE', ''); base = os.environ.get('BASE', '').rstrip('/'); kid = os.environ.get('ID', '')

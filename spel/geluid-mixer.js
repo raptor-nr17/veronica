@@ -106,12 +106,15 @@
   function zetSpanning(v) { spanning = Math.max(0, Math.min(1, +v || 0)); }
 
   // ---------- omroep: voorgebakken bestand, anders de browserstem, nooit twee tegelijk ----------
+  // 678/350: ALLEEN de ids hieronder hebben een bestand. Vroeger probeerde de mixer bij elke omroep eerst <id>.mp3, en zolang die
+  // bestanden er niet zijn gaf dat een 404 in de console bij elke melding. Komen de Piper-bestanden er, dan zet de maker hun id hier.
+  const OMROEP_KLAAR = [];
   const bestanden = {}; let omroepTot = 0;
   function omroep(id, tekst) {
     if (!aanNu) return false; const nu = Date.now(); if (nu < omroepTot) return false; omroepTot = nu + 2500;
     const pad = (window.GELUID_OMROEP_MAP || '../spel/omroep/') + id + '.mp3';
     const valTerug = () => { try { if (!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL'; u.rate = 1.05; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) { /* geen stem */ } };
-    if (bestanden[id] === false) { valTerug(); return true; }
+    if (bestanden[id] === false || !OMROEP_KLAAR.includes(id)) { valTerug(); return true; }
     try { const a = bestanden[id] || new Audio(pad); bestanden[id] = a; a.volume = CAT.omroep.vol; a.currentTime = 0; a.play().catch(() => { bestanden[id] = false; valTerug(); }); a.onerror = () => { bestanden[id] = false; valTerug(); }; }
     catch (e) { bestanden[id] = false; valTerug(); }
     return true;
@@ -166,5 +169,5 @@
     return { knop: b, plaats, toon: (ja) => { b.style.display = ja === false ? 'none' : ''; plaats(); } };
   }
 
-  window.Geluid = { maak, zet, aan: () => aanNu, speel, omroep, spanning: zetSpanning, plaats, CAT, _stand: () => ({ ctx: ctx ? ctx.state : null, bezig: Object.assign({}, bezig), spanning, muziek: !!muziek }) };
+  window.Geluid = { OMROEP_KLAAR, maak, zet, aan: () => aanNu, speel, omroep, spanning: zetSpanning, plaats, CAT, _stand: () => ({ ctx: ctx ? ctx.state : null, bezig: Object.assign({}, bezig), spanning, muziek: !!muziek }) };
 })();
