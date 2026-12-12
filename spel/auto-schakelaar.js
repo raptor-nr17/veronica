@@ -21,11 +21,11 @@
 .autoSch.aan .aBaan { background:#fde047; }
 .autoSch.aan .aKnop { left:33px; }
 .autoSch .aStand { min-width:42px; text-align:left; }
-.autoSch.vast { position:fixed; top:max(8px, env(safe-area-inset-top)); right:max(8px, env(safe-area-inset-right)); z-index:9000; }
+.autoSch.vast { position:fixed; top:calc(max(8px, env(safe-area-inset-top)) + var(--autoZak, 0px)); right:max(8px, env(safe-area-inset-right)); z-index:9000; }
 .autoSch.menu { font-size:24px; min-height:64px; padding:8px 16px 8px 10px; margin:10px 0; }
 .autoSch.menu .aBaan { width:76px; height:40px; border-radius:20px; } .autoSch.menu .aKnop { width:34px; height:34px; }
 .autoSch.menu.aan .aKnop { left:39px; }
-.autoSchUitleg { font:600 16px system-ui,sans-serif; color:#cbd5e1; margin:-4px 0 8px; }
+.autoSchUitleg { font:600 16px system-ui,sans-serif; color:inherit; opacity:.85; margin:-4px 0 8px; }
 `;
   const ICOON = '<svg class="aIc" viewBox="0 0 34 34" aria-hidden="true"><rect x="6" y="10" width="22" height="16" rx="4" fill="#e2e8f0"/>' +
     '<circle cx="13" cy="17" r="2.6" fill="#0f172a"/><circle cx="21" cy="17" r="2.6" fill="#0f172a"/><path d="M13 22h8" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>' +
@@ -37,16 +37,16 @@
   function bewaar(spel, aan) { try { localStorage.setItem(sleutel(spel), aan ? '1' : '0'); } catch (e) { /* zonder opslag: alleen deze keer */ } }
   function teken(b, aan) {
     b.classList.toggle('aan', aan);
-    b.setAttribute('aria-checked', aan ? 'true' : 'false');
+    b.setAttribute('aria-checked', aan ? 'true' : 'false'); b.setAttribute('aria-pressed', aan ? 'true' : 'false');
     b.querySelector('.aKnop').textContent = aan ? '✓' : '✕';
     b.querySelector('.aStand').textContent = aan ? 'AAN' : 'UIT';
     b.title = aan ? 'Auto staat AAN: het spel speelt zichzelf. Tik om uit te zetten.' : 'Auto staat UIT. Tik om het spel zichzelf te laten spelen.';
   }
-  function knop(spel, soort) {
+  function knop(spel, soort, bestaand, tekenId) {
     css();
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'autoSch ' + soort; b.setAttribute('role', 'switch'); b.dataset.autoSpel = spel;
-    b.innerHTML = ICOON + '<span class="aNaam">Auto</span><span class="aBaan"><span class="aKnop"></span></span><span class="aStand"></span>';
+    const b = bestaand || document.createElement('button');
+    b.type = 'button'; b.classList.add('autoSch', soort); b.setAttribute('role', 'switch'); b.dataset.autoSpel = spel; b.onclick = null;
+    b.innerHTML = ICOON + '<span class="aNaam">Auto</span><span class="aBaan"><span class="aKnop"' + (tekenId ? ' id="' + tekenId + '"' : '') + '></span></span><span class="aStand"></span>';
     b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); zet(spel, !lees(spel)); });
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
     teken(b, lees(spel));
@@ -61,8 +61,9 @@
   // de schakelaar IN het spel (rechtsboven, vast). opties.bijWissel(aan) zet Auto in het spel echt aan of uit.
   function maak(spel, opties) {
     const o = opties || {}; spellen[spel] = { bijWissel: o.bijWissel };
+    // o.knop: een bestaande Auto-knop van het spel wordt DEZE schakelaar (zelfde id, dus bestaande tests en verwijzingen blijven kloppen)
     let b = document.querySelector('.autoSch.vast[data-auto-spel="' + spel + '"]');
-    if (!b) { b = knop(spel, 'vast'); (o.ouder || document.body).appendChild(b); }
+    if (!b) { b = knop(spel, 'vast', o.knop, o.tekenId); (o.ouder || document.body).appendChild(b); }
     if (o.begin !== false && lees(spel) && o.bijWissel) { try { o.bijWissel(true); } catch (e) { /* idem */ } }
     return { aan: () => lees(spel), zet: (a) => zet(spel, a), knop: b, toon: (ja) => { b.style.display = ja === false ? 'none' : ''; } };
   }
@@ -72,5 +73,7 @@
     const p = document.createElement('div'); p.className = 'autoSchUitleg'; p.textContent = uitleg || 'Aan: het spel speelt zichzelf. Je kunt altijd zelf meespelen.';
     ouder.appendChild(p); return b;
   }
-  window.AutoSchakelaar = { maak, menu, zet, aan: lees };
+  // de stand alleen TONEN en onthouden, zonder het spel opnieuw te roepen (als het spel zelf Auto omzette, bv. met een eigen knop)
+  function toonStand(spel, aan) { bewaar(spel, !!aan); document.querySelectorAll('.autoSch').forEach((b) => { if (b.dataset.autoSpel === spel) teken(b, !!aan); }); }
+  window.AutoSchakelaar = { maak, menu, zet, toonStand, aan: lees };
 })();

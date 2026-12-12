@@ -97,7 +97,12 @@ const MODUS = Q.has('missie') ? 'verhaal' : 'skirmish';
 const MISSIE = Math.max(0, Math.min(MISSIES.length - 1, parseInt(Q.get('missie'), 10) || 0));
 const M = MODUS === 'verhaal' ? MISSIES[MISSIE] : null;
 const KAART = M ? M.kaart : (KAARTEN[Q.get('kaart')] ? Q.get('kaart') : 'friesland');
-const K = KAARTEN[KAART];
+// 12 dec (eigenaar, na zijn eigen skirmish): het speelveld van een skirmish nog eens TWEE KEER zo groot (bovenop de 4x van a6b05985).
+// Alles schaalt mee: rand, bases, turfvelden; de bomen x3 (oppervlak x4, maar niet zo vol dat het traag wordt). De verhaalmissies blijven zoals ze zijn.
+const VELD_X = MODUS === 'skirmish' ? 2 : 1;
+const K = ((k) => VELD_X === 1 ? k : Object.assign({}, k, { MX: k.MX * VELD_X, MZ: k.MZ * VELD_X, bomen: k.bomen * 3,
+  basis: k.basis.map(([x, z]) => [x * VELD_X, z * VELD_X]),
+  velden: k.velden.map(([x, z]) => [x * VELD_X, z * VELD_X]).concat(k.velden.filter(([x, z]) => x || z).map(([x, z]) => [x * VELD_X * 0.5, z * VELD_X * 0.5])) }))(KAARTEN[KAART]);
 const MOEILIJK = M ? M.moeilijk : (MOE[Q.get('moeilijk')] ? Q.get('moeilijk') : 'normaal');
 const TEMPO = MOE[MOEILIJK].tempo;
 const STARTGELD = M ? M.geld : Math.max(200, Math.min(10000, parseInt(Q.get('geld'), 10) || 600));
@@ -160,10 +165,10 @@ let selGebouw = null;
 const doek = $('beeld'), laag = $('laag'), g2 = laag.getContext('2d');
 const R = new THREE.WebGLRenderer({ canvas: doek, antialias: true, powerPreference: 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfdff0); scene.fog = new THREE.Fog(0xbfdff0, 170, 440);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfdff0); scene.fog = new THREE.Fog(0xbfdff0, 170 * (VELD_X > 1 ? 1.6 : 1), 440 * (VELD_X > 1 ? 1.6 : 1));   // 12 dec: het grotere veld verder zichtbaar
 scene.add(new THREE.HemisphereLight(0xfff6e5, 0x5b8a8a, 1.7));
 const zon = new THREE.DirectionalLight(0xfff0cc, 1.5); zon.position.set(20, 40, 15); scene.add(zon);
-const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 700);
+const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 700 * (VELD_X > 1 ? 1.6 : 1));
 const kijk = { x: BASIS[0].x + 4, z: BASIS[0].z - 5, d: 40 };
 const TILT = 1.0;
 function zetCamera() {
@@ -533,7 +538,7 @@ function teken() {
 
 // ---------- bediening ----------
 const ptr = new Map(); let start = null, knijp = 0;
-function grens() { kijk.x = Math.max(-MX, Math.min(MX, kijk.x)); kijk.z = Math.max(-MZ, Math.min(MZ, kijk.z)); kijk.d = Math.max(12, Math.min(135, kijk.d)); }
+function grens() { kijk.x = Math.max(-MX, Math.min(MX, kijk.x)); kijk.z = Math.max(-MZ, Math.min(MZ, kijk.z)); kijk.d = Math.max(12, Math.min(135 * (VELD_X > 1 ? 1.6 : 1), kijk.d)); }
 doek.addEventListener('pointerdown', (e) => { doek.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) start = { x: e.clientX, y: e.clientY, t: performance.now(), v: 0 }; else { start = null; kaderBox = null; const p = [...ptr.values()]; knijp = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); } });
 doek.addEventListener('pointermove', (e) => {
   if (!ptr.has(e.pointerId)) return; const o = ptr.get(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
