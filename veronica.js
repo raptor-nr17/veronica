@@ -3956,6 +3956,8 @@
         if (d && d.tekst && d.t > ArtemisV.laatsteT) {
           ArtemisV.laatsteT = d.t; ArtemisV.regel = d.tekst;
           try { if (typeof meld === 'function') meld('ARTEMIS: ' + d.tekst); } catch (e) { /* alleen tonen */ }
+          // 678/344: een melding over het pantser (een rol die naar een andere telefoon ging, of terug) zegt ze ook hardop -- alleen een verse
+          if (/^Pantser: /.test(d.tekst) && Date.now() - d.t * (d.t < 1e12 ? 1000 : 1) < 15 * 60000) { try { spreek(d.tekst.slice(9), 'melding'); } catch (e) { /* alleen tonen */ } }
         }
       }
     } finally { ArtemisV.bezig = false; }

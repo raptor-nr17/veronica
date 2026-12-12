@@ -1,6 +1,6 @@
 # Eén spel, vier genres
 
-Idee van Jeffrey, 11 dec 2026: de game krijgt alle versies, en later wordt het één spel waarin de speler zijn genre kiest. Verschillende mensen vinden verschillende spellen leuk: hij zelf de wargame, zijn vriendin de puzzels, anderen de 3D-visserhaven en de 2D-versie (die komt steeds terug).
+Idee van de eigenaar, 11 dec 2026: de game krijgt alle versies, en later wordt het één spel waarin de speler zijn genre kiest. Verschillende mensen vinden verschillende spellen leuk: de een de wargame, de ander de puzzels, weer anderen de 3D-visserhaven en de 2D-versie (die komt steeds terug).
 
 ## De vier versies
 1. Oorlog: wereld/oorlog.html (gebouwen, eenheden kopen, commanderen, Auto-knop).

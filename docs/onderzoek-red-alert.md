@@ -1,6 +1,6 @@
 # Onderzoek: Red Alert 2, Yuri's Revenge en Tiberian Sun
 
-Gedaan op 11 dec 2026 voor de oorlogsversie (wereld/oorlog.html). Doel van Jeffrey: net zo groot of groter, en beter, mooier en uitgebreider dan die klassiekers.
+Gedaan op 11 dec 2026 voor de oorlogsversie (wereld/oorlog.html). Doel van de eigenaar: net zo groot of groter, en beter, mooier en uitgebreider dan die klassiekers.
 
 ## 1. Hoe je de poppetjes aanklikt (Red Alert 2)
 - Linkermuisknop: een eenheid kiezen, of een doel aanvallen. Slepen trekt een kader om meerdere eenheden. Rechtermuisknop: niets meer gekozen.
@@ -19,7 +19,7 @@ Gedaan op 11 dec 2026 voor de oorlogsversie (wereld/oorlog.html). Doel van Jeffr
 ## 3. Kleuren
 - Eenheden en gebouwen hebben een stuk dat in de kleur van de speler wordt "geverfd" (remap). De rest van de tank is vast.
 - Het palet heeft acht kleuren: geel, blauw, rood, groen, oranje, grijs, turkoois en bruin. Elke kleur loopt van fel naar donker, zodat het geschaduwd lijkt.
-- Voor ons: de spelerskleur is een apart materiaal, zodat je hem live kunt wisselen. Jeffrey is een beetje kleurenblind, dus de vijand krijgt altijd een kleur die er ver van af zit (blauw tegen oranje) en op de minikaart zijn jouw eenheden vierkantjes en die van de vijand driehoekjes.
+- Voor ons: de spelerskleur is een apart materiaal, zodat je hem live kunt wisselen. Omdat kleur alleen niet genoeg is, krijgt de vijand altijd een kleur die er ver van af zit (blauw tegen oranje) en op de minikaart zijn jouw eenheden vierkantjes en die van de vijand driehoekjes.
 
 ## 4. Wat erin zat
 **Red Alert 2**
