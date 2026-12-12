@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 10:00 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 10:10 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,8 +37,8 @@ Gemaakt 12-12-2026 10:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✗ **bibliothecaris**: de kennis gekozen op woorden
 
 ## Eerste woord (vaste meting, nieuwste)
-- 12-12 09:46 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 10.6 tok/s (1373 tokens) | schrijven 1.28 tok/s (middelste van 3, spreiding 1.18) | eerste woord 129.2 s, met cache 80.7 s | nieuwe vraag 78.3 s (1374 tokens gelezen) | belasting 16.79; klok grote 
 - 12-12 09:56 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (TimeoutError)
+- 12-12 10:08 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 8.2 tok/s (1501 tokens) | schrijven 3.75 tok/s (middelste van 3, spreiding 0.41) | eerste woord 183.4 s, met cache 0.3 s | nieuwe vraag 3.5 s (24 tokens gelezen) | belasting 12.46; klok grote kern 
 - opwarmen: 12-12 03:18 | 1 tokens gelezen in 0.2 s
 - opwarmen: 12-12 09:31 | 378 tokens gelezen in 19.9 s
 
@@ -49,11 +49,11 @@ Gemaakt 12-12-2026 10:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:28:53 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 605 min; adb op de telefoon gestart 52 min geleden; 3201 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 03:18:59 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 04:10:11 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 09:15:19 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
 - 09:28:27 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 - 09:59:15 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 10:03:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 10:04:28 Beheerder (lokale AI): 3 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 
 ## Laatste start van het brein
 - 12-12 09:46, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
@@ -109,6 +109,7 @@ Gemaakt 12-12-2026 10:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - let op: geen 4-uurskoersen
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
+- wacht op het besluit van het brein (porren): een rektelefoon moet fysiek bekeken worden
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/15/5; laatste twee jaar -19.5% per jaar, val -39.8% tegen -2.6% per jaar, val -10.7%
@@ -136,10 +137,10 @@ Gemaakt 12-12-2026 10:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 12-12 09:57
-- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 10:07
+- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
-  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_0.gguf
+  - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_0.gguf
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De controle draait op <toestel> (context 2048; 2729 MB vrij bij het starten).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 12-12 02:33:04 | de overname-ronde duurde 137 s (een telefoon antwoordt traag op adb).
@@ -153,5 +154,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 09:59:15 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 10:04:28 Beheerder (lokale AI): 3 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
