@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 10:58 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 11:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 12-12-2026 10:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 12-12 10:37 | Qwen3.5-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 14.1 tok/s (1373 tokens) | schrijven 5.14 tok/s (middelste van 3, spreiding 0.97) | eerste woord 97.5 s, met cache 75.5 s | nieuwe vraag 103.4 s (1374 tokens gelezen) | belasting 16.67; klok grote 
 - 12-12 10:48 | Qwen3.5-4B-MTP-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --spec-type draft-mtp | meting mislukt (TimeoutError)
-- opwarmen: 12-12 10:10 | 403 tokens gelezen in 22.1 s (bewaard in 3.4 s)
 - opwarmen: 12-12 10:54 | 10 tokens gelezen in 1.5 s
+- opwarmen: 12-12 11:01 | 10 tokens gelezen in 0.9 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 12-12-2026 10:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:28:53 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 605 min; adb op de telefoon gestart 52 min geleden; 3201 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 10:54:58 Beheerder: verdeler antwoordt al 42 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 10:54:58 Beheerder: bibliothecaris antwoordt al 42 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 10:55:38 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 10:55:39 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 10:55:43 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 11:06:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
 
 ## Laatste start van het brein
 - 12-12 10:38, klaar: Modelproef: Qwen3.5-4B-MTP-Q4_0.gguf
@@ -94,7 +94,7 @@ Gemaakt 12-12-2026 10:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 12-12 10:54
+- stand gemeten: 12-12 11:01
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,7 +137,7 @@ Gemaakt 12-12-2026 10:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 10:55
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 11:04
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3.5-4B-MTP-Q4_0.gguf
@@ -154,5 +154,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 10:55:45 Overname: verdeler is 374 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- een proef of modelwissel, de snelheidsmeting
+- laatste regel in het logboek: 11:06:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
