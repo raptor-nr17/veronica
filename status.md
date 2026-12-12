@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 09:51 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 10:00 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - verdeler: nee
 - bibliothecaris: nee
@@ -37,8 +37,8 @@ Gemaakt 12-12-2026 09:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✗ **bibliothecaris**: de kennis gekozen op woorden
 
 ## Eerste woord (vaste meting, nieuwste)
-- 12-12 08:43 | Qwen3.5-4B-MTP-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --spec-type draft-mtp | lezen 15.6 tok/s (1372 tokens) | schrijven 1.25 tok/s (middelste van 3, spreiding 0.59) | eerste woord 88.2 s, met cache 138.8 s | nieuwe vraag 132.8 s (1373 tokens gelezen) | b
 - 12-12 09:46 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 10.6 tok/s (1373 tokens) | schrijven 1.28 tok/s (middelste van 3, spreiding 1.18) | eerste woord 129.2 s, met cache 80.7 s | nieuwe vraag 78.3 s (1374 tokens gelezen) | belasting 16.79; klok grote 
+- 12-12 09:56 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (TimeoutError)
 - opwarmen: 12-12 03:18 | 1 tokens gelezen in 0.2 s
 - opwarmen: 12-12 09:31 | 378 tokens gelezen in 19.9 s
 
@@ -49,11 +49,11 @@ Gemaakt 12-12-2026 09:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:28:53 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 605 min; adb op de telefoon gestart 52 min geleden; 3201 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 03:12:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
 - 03:18:59 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 04:10:11 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 09:15:19 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
 - 09:28:27 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
+- 09:59:15 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 12-12 09:46, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
@@ -94,18 +94,19 @@ Gemaakt 12-12-2026 09:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 12-12 08:56
+- stand gemeten: 12-12 09:57
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
-  - BTC staat 21,3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 20,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 36,3% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 49.2, een range vraagt onder 20)
 - wisselbot (strategie per trend): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
-  - staat stil: de trend is onduidelijk: wachten
-  - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
+  - staat stil: de markt daalt: in kas (spot, geen hefboom, niet short)
+  - markt: omlaag; strategie: kas; score 0 (drempel 60)
+- let op: geen 4-uurskoersen
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
@@ -135,7 +136,7 @@ Gemaakt 12-12-2026 09:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 12-12 09:48
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 12-12 09:57
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_0.gguf
@@ -152,5 +153,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de snelheidsmeting
-- laatste regel in het logboek: 09:49:45 Bijgewerkt vanaf de site (http 200).
+- de snelheidsmeting
+- laatste regel in het logboek: 09:59:15 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
