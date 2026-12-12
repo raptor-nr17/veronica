@@ -1,5 +1,5 @@
 // Stormhaven, de proefspeler voor de levels (678/177). Pure functies, geen DOM, geen klok, geen toeval. Wordt gebruikt door
-// tools/stormhaven/vaste-levels.js (die de levels keurt) en door check_haven_levels.js. De pagina gebruikt hem niet.
+// tools/stormhaven/vaste-levels.js (die de levels keurt) en door check_haven_levels.js. De pagina gebruikt alleen kiesHengel (Auto, 678/359).
 //
 // Twee spelers:
 //   - de OPLETTER tikt met een reactietijd (een hengel tegelijk, de waardevolste beet eerst), schiet een vuurpijl, legt vast bij storm,
@@ -53,5 +53,5 @@
     if (n.gehaald) return { ok: false, reden: 'te makkelijk: ook zonder iets te doen' };
     return { ok: true, tijd: a.tijd };
   }
-  return { MAX_S: MAX_S, MIN_S: MIN_S, TE_MAKKELIJK_S: TE_MAKKELIJK_S, speel: speel, keur: keur };
+  return { MAX_S: MAX_S, MIN_S: MIN_S, TE_MAKKELIJK_S: TE_MAKKELIJK_S, speel: speel, keur: keur, kiesHengel: kiesHengel };   // 678/359: kiesHengel ook voor Auto op de pagina
 });

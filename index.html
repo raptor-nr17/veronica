@@ -87,6 +87,10 @@
   #stemReden { margin: 4px auto; max-width: 560px; text-align: center; font-size: 18px; }
   #stemReden button { min-height: 48px; margin-left: 6px; font-size: 18px; }
   #veronicaVorm svg { width: 100%; height: 100%; display: block; }
+  #praatTik { display: block; width: min(92%, 520px); min-height: 96px; margin: 6px auto 8px; font-size: 28px; font-weight: 700; border-radius: 18px;
+    border: 3px solid #0b4f8a; background: #1565c0; color: #fff; cursor: pointer; }
+  #praatTik[hidden] { display: none; }
+  .praatWie { text-align: center; font-size: 18px; margin: 0 0 4px; color: inherit; opacity: .85; min-height: 1.2em; }
   #vormBol { fill: var(--vormKleur, #2b7fff); transform-origin: 60px 60px; transition: fill .6s ease; animation: vormAdem 4s ease-in-out infinite; }
   #vormGolf { stroke: #fff; stroke-width: 3; opacity: .85; stroke-linecap: round; }
   #veronicaVorm[data-stand="bezig"] { --vormKleur: #e68a00; }
@@ -323,7 +327,7 @@ body.simpel .nietSimpel { display: none; }
 body.simpel #statusRegel, body.simpel #lnaUitleg, body.simpel #vindUitleg, body.simpel #volLokaalBalk, body.simpel #alleenLokaalBalk,
 body.simpel #tab-gesprek, body.simpel #tab-prive, body.simpel #meerKnop, body.simpel #lnaRegel, body.simpel #avengersPaneel { display: none !important; }
 body.simpel #veronicaZin { display: none !important; }
-body.simpel #hoofdKnoppen > :not(#veronicaVorm):not(#veronicaZin):not(#stemReden):not(#vraagRij):not(#vraagStatus):not(#voorleesKnop) { display: none !important; }
+body.simpel #hoofdKnoppen > :not(#veronicaVorm):not(#veronicaZin):not(#stemReden):not(#vraagRij):not(#vraagStatus):not(#voorleesKnop):not(#praatTik):not(#praatWie) { display: none !important; }
 body.simpel #tab-live { font-size: 22px; min-height: 56px; min-width: 120px; }
 body.simpel #veronicaVorm { width: min(240px, 60vw); height: min(240px, 60vw); }
 body.simpel #hoofdVraag { font-size: 24px; min-height: 60px; }
@@ -361,6 +365,10 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
         <path id="vormGolf" d="M26 62 Q43 50 60 62 T94 62" fill="none" />
       </svg>
     </button>
+    <!-- 678/358: een browser laat pas geluid toe na een tik. Daarom bij het openen EEN grote knop: een tik = de begroeting hardop en
+         meteen luisteren. Als app op het beginscherm probeert ze het zonder tik; lukt dat, dan verdwijnt de knop vanzelf. -->
+    <button type="button" id="praatTik" data-proef="praat-tik" hidden>🎤 Tik om te praten</button>
+    <p id="praatWie" class="praatWie" aria-live="polite"></p>
     <p id="veronicaZin" aria-live="polite"></p>
     <p id="stemReden" role="status" hidden></p>
     <div id="vraagRij"><label for="hoofdVraag" class="verborgen">Vraag of opdracht</label><input id="hoofdVraag" type="text" autocomplete="off" maxlength="12000" placeholder="Vraag of zeg iets"> <button id="micKnop" data-proef="mic" aria-pressed="false" aria-label="Spreek een opdracht in">🎤</button> <button type="button" id="vraagKnop" data-proef="vraag">Vraag</button></div>

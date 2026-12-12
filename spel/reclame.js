@@ -49,7 +49,9 @@
   function stand() {
     if (crazy()) return Promise.resolve('crazygames');
     return laadInstellingen().then(function (i) {
-      if (!i || i.reclame !== true || !adsenseClient(i) || koper()) return 'geen';
+      // 678/357: reclame IN een spel alleen met spelReclame (pas na toelating tot de H5 Games Ads-beta). Zonder die
+      // vlag geen enkel vak in het spel: de reclame staat dan alleen op de portaalpagina's eromheen.
+      if (!i || i.reclame !== true || i.spelReclame !== true || !adsenseClient(i) || koper()) return 'geen';
       var t = lees(TOESTEMMING);
       if (t === 'ja') return 'adsense';
       if (t === null) return 'vragen';
@@ -104,8 +106,26 @@
     });
   }
 
+  // ---- 678/357: DE HAAK VOOR DE H5 GAMES ADS (adBreak), UITGESCHAKELD ----
+  // Een spel roept dit aan op een natuurlijk rustpunt TUSSEN twee missies/levels, nooit tijdens het spelen. De belofte
+  // lost altijd op (nooit blijft een spel hangen op een advertentie): 'uit' als het niet mag of er geen adBreak is,
+  // anders na afloop van de advertentie. Pas aan na toelating tot de beta (spelReclame) EN met de adBreak-functie van
+  // Google op de pagina; die laden we hier NIET.
+  function tussenMissies(naam) {
+    return laadInstellingen().then(function (i) {
+      if (!i || i.spelReclame !== true || koper() || typeof wortel.adBreak !== 'function') return 'uit';
+      return new Promise(function (klaar) {
+        var klaarGemeld = false;
+        function af(w) { if (!klaarGemeld) { klaarGemeld = true; klaar(w); } }
+        try { wortel.adBreak({ type: 'next', name: String(naam || 'tussen').slice(0, 40), adBreakDone: function () { af('getoond'); } }); }
+        catch (e) { af('uit'); }
+        setTimeout(function () { af('uit'); }, 15000);
+      });
+    });
+  }
+
   function leegPauze(vak) { if (vak) { vak.innerHTML = ''; vak.hidden = true; } }
 
-  wortel.SpelReclame = { stand: stand, vulPauze: vulPauze, leegPauze: leegPauze, zetToestemming: zetToestemming, koper: koper,
+  wortel.SpelReclame = { stand: stand, tussenMissies: tussenMissies, vulPauze: vulPauze, leegPauze: leegPauze, zetToestemming: zetToestemming, koper: koper,
     TOESTEMMING: TOESTEMMING, KOOP_SLEUTELS: KOOP_SLEUTELS, _reset: function () { inst = null; scriptGeladen = false; } };
 })(typeof window !== 'undefined' ? window : this);

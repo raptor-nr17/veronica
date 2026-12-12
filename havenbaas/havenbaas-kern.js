@@ -125,6 +125,37 @@
   // De vrijwillige boost (na een filmpje dat de speler zelf koos): vijf minuten dubbele vangst. Stapelt niet op tot iets oneindigs.
   function boost(s) { s.boostOver = BOOST_S; s.gebeurtenissen.push({ soort: 'boost', duur: BOOST_S }); return true; }
 
+  // 678/359: AUTO (de gedeelde Auto-schakelaar van de speelhal). Een stap tegelijk, verstandig, en de kas nooit leeg: Auto koopt
+  // alleen iets als er daarna nog minstens een kwart van de munten over is (AUTO_HOUD). Geeft terug wat er gebeurde (of null),
+  // met een korte zin voor in beeld. Geen klok en geen toeval: dezelfde stand geeft dezelfde keuze.
+  var AUTO_HOUD = 0.25;
+  function autoKiesKoop(s) {
+    var kan = function (k) { return !magKopen(s, k) && prijs(s, k) <= s.munten * (1 - AUTO_HOUD); };
+    var goedkoopste = function (lijst) { var best = null; lijst.forEach(function (k) { if (kan(k) && (best == null || prijs(s, k) < prijs(s, best))) best = k; }); return best; };
+    // 1. de markt houdt de vangst niet bij: eerst verkopen (afslag of veiling)
+    if (vangstPerS(s) > 0 && marktPerS(s) < vangstPerS(s)) { var m = goedkoopste(['afslag', 'visveiling']); if (m) return m; }
+    // 2. het koelhuis is bijna vol en de markt is klein: meer opslag
+    if (s.vis >= opslag(s) * 0.8 && marktPerS(s) < vangstPerS(s) && kan('koelhuis')) return 'koelhuis';
+    // 3. geen ligplaats meer: een steiger
+    if (boten(s) >= ligplaatsen(s)) return kan('steiger') ? 'steiger' : null;
+    // 4. een net zodra er een paar boten zijn (maakt alle boten beter)
+    if (boten(s) >= 3 && s.aantal.net < boten(s) / 3 && kan('net')) return 'net';
+    // 5. de boot met de meeste vis per munt
+    var best = null, bw = 0;
+    ['roeiboot', 'kotter', 'trawler'].forEach(function (k) { if (kan(k)) { var w = DINGEN[k].vangst / prijs(s, k); if (w > bw) { bw = w; best = k; } } });
+    if (best) return best;
+    // 6. zonder boten: een betere hengel
+    if (boten(s) === 0 && kan('hengel')) return 'hengel';
+    return null;
+  }
+  function autoStap(s) {
+    var k = autoKiesKoop(s);
+    if (k) { var r = koop(s, k); if (r.ok) return { doe: 'koop', ding: k, zin: 'Auto bouwt: ' + DINGEN[k].naam }; }
+    if (s.vis > 0 && (marktPerS(s) === 0 || s.vis >= opslag(s) * 0.9)) { var m = verkoop(s); if (m) return { doe: 'verkoop', munten: m, zin: 'Auto verkoopt de vis' }; }
+    if (vangstPerS(s) < perTik(s) && s.vis < opslag(s)) { var n = tik(s); if (n) return { doe: 'tik', vis: n, zin: 'Auto vist' }; }
+    return null;
+  }
+
   function bewaarbaar(s) { var c = JSON.parse(JSON.stringify(s)); c.gebeurtenissen = []; delete c.extra; return c; }
   function laad(o) {
     var s = nieuw(); if (!o || typeof o !== 'object') return s;
@@ -138,5 +169,5 @@
   return { DINGEN: DINGEN, VOLGORDE: VOLGORDE, HAVENS: HAVENS, WEG_MAX_S: WEG_MAX_S, BOOST_S: BOOST_S, BOOST_FACTOR: BOOST_FACTOR,
     nieuw: nieuw, prijs: prijs, boten: boten, ligplaatsen: ligplaatsen, opslag: opslag, vangstPerS: vangstPerS, marktPerS: marktPerS,
     visPrijs: visPrijs, perTik: perTik, magKopen: magKopen, zichtbaar: zichtbaar, koop: koop, tik: tik, verkoop: verkoop, stap: stap,
-    volgendeHaven: volgendeHaven, wegGeweest: wegGeweest, boost: boost, bewaarbaar: bewaarbaar, laad: laad };
+    autoStap: autoStap, AUTO_HOUD: AUTO_HOUD, volgendeHaven: volgendeHaven, wegGeweest: wegGeweest, boost: boost, bewaarbaar: bewaarbaar, laad: laad };
 });

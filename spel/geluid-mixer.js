@@ -5,6 +5,9 @@
 //  - een MIXER met vaste categorieen (omroep, wapen, ontploffing, knop, muziek), elk een eigen vast volume en een grens op
 //    hoeveel geluiden tegelijk mogen klinken; links/rechts volgt de plek op het scherm; wat buiten beeld gebeurt is stil;
 //  - MUZIEK: een korte lus met ritme die voller wordt naarmate er meer gevochten wordt (zet het spel met Geluid.spanning());
+//    678/364: met een EIGEN schakelaar "Muziek" (localStorage "<spel>_muziek").
+//    678/371 (eigenaar 18:27: "ik word misselijk van de toon soms"): STANDAARD UIT tot je hem zelf aanzet, en zachter en lager:
+//    geen zaagtand of blokgolf meer, geen hoge ruistik, en de muziek gaat door een laagdoorlaat van 1200 Hz. Muziek uit = de effecten blijven.
 //  - een OMROEPSTEM: voorgebakken bestanden uit spel/omroep/<id>.mp3 (Piper op het rek, offline te spelen). Zolang een bestand er
 //    niet is, leest de browserstem (nl-NL) de zin voor, met een rem zodat het nooit gaat ratelen;
 //  - een GELUID-schakelaar naast de Auto-schakelaar, zelfde vorm (luidspreker met golfjes = AAN, luidspreker met kruisje = UIT),
@@ -13,13 +16,15 @@
 (function () {
   'use strict';
   const CAT = {
-    omroep: { vol: 0.9, max: 1 }, wapen: { vol: 0.32, max: 6 }, ontploffing: { vol: 0.55, max: 3 }, knop: { vol: 0.35, max: 2 }, muziek: { vol: 0.16, max: 1 },
+    omroep: { vol: 0.9, max: 1 }, wapen: { vol: 0.32, max: 6 }, ontploffing: { vol: 0.55, max: 3 }, knop: { vol: 0.35, max: 2 }, muziek: { vol: 0.08, max: 1 },
   };
-  let ctx = null, hoofd = null, spelNu = '', aanNu = true, ruis = null, muziek = null, spanning = 0;
+  let ctx = null, hoofd = null, spelNu = '', aanNu = true, ruis = null, muziek = null, spanning = 0, muziekNu = false;
   const bus = {}, bezig = {};
   for (const k in CAT) bezig[k] = 0;
 
   function lees(spel) { try { const v = localStorage.getItem(spel + '_geluid'); return v !== '0' && v !== 'uit'; } catch (e) { return true; } }
+  function leesMuziek(spel) { try { const v = localStorage.getItem(spel + '_muziek'); return v === 'aan' || v === '1'; } catch (e) { return false; } }   // 678/371: zonder keuze UIT
+  function bewaarMuziek(spel, aan) { try { localStorage.setItem(spel + '_muziek', aan ? 'aan' : 'uit'); } catch (e) { /* alleen deze keer */ } }
   function bewaar(spel, aan) { try { localStorage.setItem(spel + '_geluid', aan ? 'aan' : 'uit'); } catch (e) { /* alleen deze keer */ } }
 
   function start() {
@@ -28,12 +33,14 @@
     try { ctx = new AC(); } catch (e) { return null; }
     hoofd = ctx.createGain(); hoofd.gain.value = 1; hoofd.connect(ctx.destination);
     for (const k in CAT) { bus[k] = ctx.createGain(); bus[k].gain.value = CAT[k].vol; bus[k].connect(hoofd); }
+    // 678/371: de muziek door een laagdoorlaat, zodat er nooit een hoge, schelle toon doorheen komt
+    { const lf = ctx.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 1200; lf.Q.value = 0.5; bus.muziek.disconnect(); bus.muziek.connect(lf); lf.connect(hoofd); }
     // een seconde witte ruis, eenmalig, voor klap en staart
     ruis = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruis.getChannelData(0); let z = 12345;
     for (let i = 0; i < d.length; i++) { z = (z * 1103515245 + 12345) & 0x7fffffff; d[i] = z / 0x3fffffff - 1; }
     return ctx;
   }
-  function wek() { const c = start(); if (c && c.state === 'suspended') c.resume().catch(() => {}); if (c && aanNu && muziek === null) muziekStart(); }
+  function wek() { const c = start(); if (c && c.state === 'suspended') c.resume().catch(() => {}); if (c && aanNu && muziekNu && muziek === null) muziekStart(); }
   ['pointerdown', 'keydown', 'touchstart'].forEach((t) => window.addEventListener(t, wek, { capture: true, passive: true }));
 
   // een geluid mag het mengpaneel in als het geluid aan staat, de categorie niet vol zit, en (behalve de omroep) het in beeld is
@@ -74,6 +81,7 @@
   const EFFECT = {
     schot: { cat: 'wapen', duur: 0.15, maak: (n, t) => { klap(n, t, 0.8, 1800, 0.06); dreun(n, t, 0.35, 220, 90, 0.1); } },
     zwaar: { cat: 'wapen', duur: 0.35, maak: (n, t) => { klap(n, t, 0.9, 900, 0.08); dreun(n, t, 0.7, 120, 45, 0.3); staart(n, t + 0.02, 0.25, 1400, 0.3); } },
+    plof: { cat: 'wapen', duur: 0.4, maak: (n, t) => { dreun(n, t, 0.9, 160, 55, 0.3); klap(n, t, 0.5, 700, 0.05); } },   // 678/369: de mortier vuurt af (hol, laag)
     raket: { cat: 'wapen', duur: 0.5, maak: (n, t) => { staart(n, t, 0.45, 3000, 0.45); dreun(n, t, 0.25, 400, 160, 0.4); } },
     knal: { cat: 'ontploffing', duur: 0.9, maak: (n, t) => { klap(n, t, 1, 500, 0.1); dreun(n, t, 0.9, 90, 32, 0.6); staart(n, t + 0.04, 0.5, 2200, 0.85); } },
     groot: { cat: 'ontploffing', duur: 1.8, maak: (n, t) => { klap(n, t, 1, 300, 0.15); dreun(n, t, 1, 70, 22, 1.2); staart(n, t + 0.05, 0.8, 1800, 1.7); } },
@@ -88,20 +96,25 @@
   }
 
   // ---------- muziek: een korte lus van twee maten, die laag voor laag voller wordt met de spanning ----------
-  const BAS = [55, 55, 65.4, 49], ARP = [220, 261.6, 329.6, 392, 329.6, 261.6, 246.9, 293.7];
+  const BAS = [55, 55, 65.4, 49], ARP = [110, 130.8, 164.8, 196, 164.8, 130.8, 123.5, 146.8];   // 678/371: een octaaf lager
   function muziekStart() {
     if (!ctx || muziek) return; const tempo = 0.25; let tel = 0, volgende = ctx.currentTime + 0.1;
     muziek = setInterval(() => {
       if (!aanNu || !ctx || ctx.state !== 'running') { volgende = ctx ? ctx.currentTime + 0.1 : 0; return; }
       while (volgende < ctx.currentTime + 0.4) {
         const n = bus.muziek, stap = tel % 16;
-        if (stap % 4 === 0) toon(n, volgende, BAS[(tel >> 4) % 4], 0.45, 0.6, 'sawtooth');
-        if (spanning > 0.25 && stap % 4 === 2) klap(n, volgende, 0.35, 5000, 0.04);
-        if (spanning > 0.25 && stap % 8 === 0) dreun(n, volgende, 0.7, 110, 50, 0.18);
-        if (spanning > 0.6) toon(n, volgende, ARP[stap % 8] * (stap >= 8 ? 2 : 1), 0.12, 0.22, 'square');
+        if (stap % 4 === 0) toon(n, volgende, BAS[(tel >> 4) % 4], 0.5, 0.5, 'triangle');
+        if (spanning > 0.25 && stap % 8 === 0) dreun(n, volgende, 0.5, 100, 50, 0.2);
+        if (spanning > 0.6 && stap % 2 === 0) toon(n, volgende, ARP[stap % 8], 0.18, 0.14, 'sine');
         tel++; volgende += tempo * (spanning > 0.6 ? 0.8 : 1);
       }
     }, 100);
+  }
+  function muziekStop() { if (muziek) { clearInterval(muziek); muziek = null; } if (bus.muziek && ctx) { bus.muziek.gain.cancelScheduledValues(ctx.currentTime); bus.muziek.gain.setValueAtTime(0, ctx.currentTime); } }
+  function zetMuziek(aan) {
+    muziekNu = !!aan; if (spelNu) bewaarMuziek(spelNu, muziekNu);
+    if (!muziekNu) muziekStop(); else { if (bus.muziek && ctx) bus.muziek.gain.setValueAtTime(CAT.muziek.vol, ctx.currentTime); wek(); }
+    document.querySelectorAll('.muziekSch').forEach(tekenMuziek); return muziekNu;
   }
   function zetSpanning(v) { spanning = Math.max(0, Math.min(1, +v || 0)); }
 
@@ -135,7 +148,33 @@
   const SPREKER = '<path d="M5 12h6l8-6v22l-8-6H5z" fill="#e2e8f0"/>';
   const GOLF = '<path d="M23 11c2 2 2 10 0 12M27 8c4 4 4 14 0 18" stroke="#e2e8f0" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
   const KRUIS = '<path d="M23 12l8 10M31 12l-8 10" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round"/>';
-  let knopEl = null;
+  const NOOT = '<path d="M13 7l14-3v17" stroke="#e2e8f0" stroke-width="2.6" fill="none" stroke-linejoin="round"/><path d="M13 7v18" stroke="#e2e8f0" stroke-width="2.6"/><ellipse cx="9.5" cy="25" rx="4" ry="3.2" fill="#e2e8f0"/><ellipse cx="23.5" cy="21" rx="4" ry="3.2" fill="#e2e8f0"/>';
+  let knopEl = null, muziekEl = null;
+  function tekenMuziek(b) {
+    if (!b) return; b.classList.toggle('aan', muziekNu); b.setAttribute('aria-checked', muziekNu ? 'true' : 'false');
+    b.querySelector('svg').innerHTML = NOOT + (muziekNu ? '' : KRUIS);
+    b.querySelector('.aKnop').textContent = muziekNu ? '✓' : '✕'; b.querySelector('.aStand').textContent = muziekNu ? 'AAN' : 'UIT';
+    b.title = muziekNu ? 'Muziek staat AAN. Tik om haar uit te zetten (de effecten blijven).' : 'Muziek staat UIT. Tik om haar aan te zetten.';
+  }
+  function maakMuziekKnop(vast) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'geluidSch muziekSch' + (vast ? ' vast' : ''); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', 'Muziek');
+    b.innerHTML = '<svg viewBox="0 0 34 34" aria-hidden="true"></svg><span class="aBaan"><span class="aKnop"></span></span><span class="aStand"></span>';
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); zetMuziek(!muziekNu); speel('klik'); });
+    b.addEventListener('pointerdown', (e) => e.stopPropagation()); tekenMuziek(b); return b;
+  }
+  function maakGeluidKnop(vast) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'geluidSch' + (vast ? ' vast' : ''); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', 'Geluid');
+    b.innerHTML = '<svg viewBox="0 0 34 34" aria-hidden="true"></svg><span class="aBaan"><span class="aKnop"></span></span><span class="aStand"></span>';
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); zet(!aanNu); if (aanNu) speel('klik'); });
+    b.addEventListener('pointerdown', (e) => e.stopPropagation()); teken(b); return b;
+  }
+  // 678/364: Geluid en Muziek naast elkaar in een menu (niet vast in een hoek), voor het startscherm van een spel
+  function menu(ouder, spel) {
+    if (spel && !spelNu) { spelNu = spel; aanNu = lees(spel); muziekNu = leesMuziek(spel); }
+    if (!document.getElementById('geluidSchCss')) { const s = document.createElement('style'); s.id = 'geluidSchCss'; s.textContent = CSS; document.head.appendChild(s); }
+    const r = document.createElement('div'); r.className = 'geluidMenuRij'; r.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin:8px 0';
+    r.appendChild(maakGeluidKnop(false)); r.appendChild(maakMuziekKnop(false)); ouder.appendChild(r); return r;
+  }
   function teken(b) {
     if (!b) return; b.classList.toggle('aan', aanNu); b.setAttribute('aria-checked', aanNu ? 'true' : 'false');
     b.querySelector('svg').innerHTML = SPREKER + (aanNu ? GOLF : KRUIS);
@@ -156,18 +195,25 @@
     const top = a ? a.getBoundingClientRect().top : 8;
     if (smal) { knopEl.style.top = (top + ah + 8) + 'px'; knopEl.style.right = 'max(8px, env(safe-area-inset-right))'; st.setProperty('--geluidBreed', '0px'); st.setProperty('--geluidHoog', (knopEl.offsetHeight + 8) + 'px'); }
     else { knopEl.style.top = top + 'px'; knopEl.style.right = 'calc(max(8px, env(safe-area-inset-right)) + ' + (aw + 10) + 'px)'; st.setProperty('--geluidBreed', (knopEl.offsetWidth + 10) + 'px'); st.setProperty('--geluidHoog', '0px'); }
+    if (muziekEl) {   // 678/364: de muziekknop naast de geluidknop (breed: links ervan; smal: eronder)
+      const mz = muziekEl.style.display !== 'none' && muziekEl.offsetWidth;
+      if (smal) { muziekEl.style.top = (top + ah + 8 + knopEl.offsetHeight + 8) + 'px'; muziekEl.style.right = 'max(8px, env(safe-area-inset-right))'; if (mz) st.setProperty('--geluidHoog', (knopEl.offsetHeight + muziekEl.offsetHeight + 16) + 'px'); }
+      else { muziekEl.style.top = top + 'px'; muziekEl.style.right = 'calc(max(8px, env(safe-area-inset-right)) + ' + (aw + 10 + knopEl.offsetWidth + 10) + 'px)'; if (mz) st.setProperty('--geluidBreed', (knopEl.offsetWidth + muziekEl.offsetWidth + 20) + 'px'); }
+    }
   }
   function maak(spel, o) {
-    spelNu = spel; aanNu = lees(spel);
+    spelNu = spel; aanNu = lees(spel); muziekNu = leesMuziek(spel);
     if (!document.getElementById('geluidSchCss')) { const s = document.createElement('style'); s.id = 'geluidSchCss'; s.textContent = CSS; document.head.appendChild(s); }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'geluidSch vast'; b.setAttribute('role', 'switch'); b.setAttribute('aria-label', 'Geluid');
     b.innerHTML = '<svg viewBox="0 0 34 34" aria-hidden="true"></svg><span class="aBaan"><span class="aKnop"></span></span><span class="aStand"></span>';
     b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); zet(!aanNu); if (aanNu) speel('klik'); });
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
-    ((o && o.ouder) || document.body).appendChild(b); knopEl = b; teken(b); plaats();
+    ((o && o.ouder) || document.body).appendChild(b); knopEl = b; teken(b);
+    if (o && o.muziek) { muziekEl = maakMuziekKnop(true); ((o && o.ouder) || document.body).appendChild(muziekEl); }
+    plaats();
     window.addEventListener('resize', plaats); setTimeout(plaats, 50);
-    return { knop: b, plaats, toon: (ja) => { b.style.display = ja === false ? 'none' : ''; plaats(); } };
+    return { knop: b, muziekKnop: muziekEl, plaats, toon: (ja) => { b.style.display = ja === false ? 'none' : ''; if (muziekEl) muziekEl.style.display = ja === false ? 'none' : ''; plaats(); } };
   }
 
-  window.Geluid = { OMROEP_KLAAR, maak, zet, aan: () => aanNu, speel, omroep, spanning: zetSpanning, plaats, CAT, _stand: () => ({ ctx: ctx ? ctx.state : null, bezig: Object.assign({}, bezig), spanning, muziek: !!muziek }) };
+  window.Geluid = { OMROEP_KLAAR, maak, menu, zet, zetMuziek, muziekAan: () => muziekNu, aan: () => aanNu, speel, omroep, spanning: zetSpanning, plaats, CAT, _stand: () => ({ ctx: ctx ? ctx.state : null, bezig: Object.assign({}, bezig), spanning, muziek: !!muziek }) };
 })();

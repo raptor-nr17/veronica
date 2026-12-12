@@ -64,11 +64,14 @@ a.genre.laatst{border-color:var(--accent)} a.genre.laatst .vink{display:block}
     oorlog:{url:'wereld/oorlog.html',stand:'oorlog-wedstrijd',geluid:'oorlog_geluid',auto:'auto_oorlog',
       verder:function(d){return 'wereld/oorlog.html?'+(d&&d.zoek?d.zoek+'&':'')+'hervat=1';},
       zin:function(d){return d&&d.teams?Math.floor(d.teams[0].geld)+' munten':'';}},
-    boerderij:{url:'wereld/nul.html',stand:'nul_stand',geluid:'nul_geluid'},
-    puzzel:{url:'drie/index.html',stand:'drie_voortgang',geluid:'drie_geluid',
+    boerderij:{url:'wereld/nul.html',stand:'nul_stand',geluid:'nul_geluid',auto:'auto_vrouwezand',
+      autoStand:function(d){return !!(d&&d.auto&&d.auto.aan);}},
+    puzzel:{url:'drie/index.html',stand:'drie_voortgang',geluid:'drie_geluid',auto:'auto_havenschat',
       zin:function(d){var n=0;for(var k in d||{})n+=d[k];return n?n+' sterren':'';},
       leeg:function(d){for(var k in d||{})return false;return true;}},
-    vissers:{url:'wereld/index.html',stand:'wereld_stand',geluid:'wereld_geluid'}
+    // 678/363: bij de vissers gaat Auto AAN via een filmpje in het spel zelf (zijn beloning); uit kan hier meteen
+    vissers:{url:'wereld/index.html',stand:'wereld_stand',geluid:'wereld_geluid',auto:'auto_wereld',viaFilm:true,
+      autoStand:function(d){return !!(d&&d.auto&&d.auto.aan);}}
   };
   var laatst=lees('speelhal-genre');
   function knop(cls,html,doe){var b=document.createElement('button');b.type='button';b.className=cls;b.innerHTML=html;b.onclick=doe;return b;}
@@ -90,8 +93,10 @@ a.genre.laatst{border-color:var(--accent)} a.genre.laatst .vink{display:block}
     }
     var gAan=lees(sp.geluid)!=='uit';
     vak.appendChild(wissel('Geluid',gAan,function(a){return a?'🔊':'🔇';},function(){zet(sp.geluid,gAan?'uit':'aan');teken(kaart);}));
-    if(sp.auto){var aAan=lees(sp.auto)==='1';
-      vak.appendChild(wissel('Auto',aAan,function(){return '🤖';},function(){zet(sp.auto,aAan?'0':'1');teken(kaart);}));}
+    if(sp.auto){var w=lees(sp.auto),aAan=w==='1'||(w!=='0'&&!!(sp.autoStand&&sp.autoStand(d)));
+      vak.appendChild(wissel(sp.viaFilm&&!aAan?'Auto (met een filmpje)':'Auto',aAan,function(){return '🤖';},function(){
+        if(sp.viaFilm&&!aAan){weg(sp.auto);onthoud();location.href=sp.url+'?auto=1';return;}
+        zet(sp.auto,aAan?'0':'1');teken(kaart);}));}
   }
   var kaarten=document.querySelectorAll('.genreKaart');
   for(var i=0;i<kaarten.length;i++){

@@ -571,6 +571,7 @@ LOPEND = {'jarvis-waak', 'meet-hervat', 'start', 'bijwerken', 'rek-op', 'kabel-k
 # overslaat en alleen het JARVIS-pakket aanraakt; jarvis-terugval alleen op de proeftelefoon (zet de bewaarde vrijgegeven JARVIS terug).
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
 TOEGESTAAN.update({'moe-meet', 'warmte'}); LOPEND.update({'moe-meet'})   # 678/330: de MoE-knop stond niet in de lijst (een tik deed niets); warmte = lezen, kort
+TOEGESTAAN.update({'stem-waarom'})   # 678/361: "Waarom zwijgt JARVIS?" -- lezen, kort, per telefoon tegelijk
 TOEGESTAAN.update({'proef3d'}); LOPEND.update({'proef3d'})   # 678/273: de 3D-proef op de rektelefoons (een paar minuten: op de achtergrond)
 TOEGESTAAN.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'}); LOPEND.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'})   # 678 (20 nov): de rij-code van Veronica op de telefoons (duurt tot twee minuten: op de achtergrond)
 REKDOK_LOPEND = {}
@@ -2171,7 +2172,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-koppel>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-koppel>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -4752,12 +4753,12 @@ stem_adb_vanzelf() {
 # hoe vaak het proces de laatste 24 uur afbrak (crash, native crash, ANR). Alleen lezen; niets op de telefoon verandert.
 jarvis_spraak_bewijs() {   # $1 serienummer -> een zin
   local s="$1" pid et luistert vanaf exits crash laatst
-  pid="$(timeout 6 "$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+  pid="$(timeout 4 "$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
   case "$pid" in ''|*[!0-9]*) printf 'JARVIS draait nu niet'; return 0 ;; esac
-  et="$(timeout 6 "$ADB" -s "$s" shell ps -o ETIME= -p "$pid" 2>/dev/null | tr -d '\r ' | tail -1)"
-  luistert="$(timeout 6 "$ADB" -s "$s" shell cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | tr -d '\r' | awk '$2 ~ /:1F92$/ && $4=="0A" {n++} END {print n+0}')"
+  et="$(timeout 4 "$ADB" -s "$s" shell ps -o ETIME= -p "$pid" 2>/dev/null | tr -d '\r ' | tail -1)"
+  luistert="$(timeout 4 "$ADB" -s "$s" shell cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | tr -d '\r' | awk '$2 ~ /:1F92$/ && $4=="0A" {n++} END {print n+0}')"
   vanaf="$(date -d '24 hours ago' '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
-  exits="$(timeout 8 "$ADB" -s "$s" shell dumpsys activity exit-info "$JARVIS_PKG" 2>/dev/null | tr -d '\r')"
+  exits="$(timeout 4 "$ADB" -s "$s" shell dumpsys activity exit-info "$JARVIS_PKG" 2>/dev/null | tr -d '\r')"
   crash="$(printf '%s\n' "$exits" | awk -v vanaf="$vanaf" '
     /timestamp=/ { t=$0; sub(/.*timestamp=/, "", t); t=substr(t, 1, 19) }
     /reason=[0-9]+ \((APP CRASH|ANR|CRASH)/ { if (vanaf == "" || t >= vanaf) n++ }
@@ -4846,7 +4847,7 @@ print(str(j.get("rol") or "?"), str(j.get("voorkeur") or "?"))' 2>/dev/null)"; r
         [ -n "$(stem_stand_veld "$kst" adbStem)" ] && ( setsid "$0" stem-adb "$s" </dev/null >>"$REK_MAP/console-stem-adb.log" 2>&1 & ) 2>/dev/null
       else
         # STAP 2 -- de rondgang: /zeg maakt de zin, /luister verstaat diezelfde WAV weer.
-        "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+        timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
         timeout 6 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:8082 >/dev/null 2>&1
         t0="$(date +%s%3N)"
         c="$(curl -sS -m 60 -o "$w/zeg.wav" -w '%{http_code}' -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' --data "{\"tekst\":\"$zin\"}" "http://127.0.0.1:$MOTOR_LOK_POORT/zeg" 2>/dev/null)"
@@ -4856,7 +4857,7 @@ print(str(j.get("rol") or "?"), str(j.get("voorkeur") or "?"))' 2>/dev/null)"; r
           curl -sS -m 90 -o "$w/luister.json" -H "Authorization: Bearer $tok" -H 'Content-Type: audio/wav' --data-binary @"$w/zeg.wav" "http://127.0.0.1:$MOTOR_LOK_POORT/luister" 2>/dev/null
         fi
         t2="$(date +%s%3N)"
-        "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+        timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
         uit="$(W="$w" ZIN="$zin" CODE="$c" OOR="${oor:-onbekend}" MS1="$((t1 - t0))" MS2="$((t2 - t1))" python3 -I - <<'PY' 2>/dev/null
 import os, json, re, struct
 w = os.environ['W']; zin = os.environ['ZIN']; ms1 = int(os.environ['MS1']); ms2 = int(os.environ['MS2']); code = os.environ['CODE']; oor = os.environ['OOR']
@@ -9011,11 +9012,11 @@ MOTOR_LOK_POORT="${MOTOR_LOK_POORT:-18092}"
 DUUR_F="$REK_MAP/duurtest.log"; DUUR_AAN_F="$REK_MAP/duurtest-aan"
 tel_http() {   # $1 serienummer, $2 poort op de telefoon, $3 pad, $4 token (optioneel) -> de body, of niets
   local s="$1" p="$2" pad="$3" tok="${4:-}" out rc
-  "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
-  timeout 6 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:"$p" >/dev/null 2>&1 || return 1
+  timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+  timeout 4 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:"$p" >/dev/null 2>&1 || return 1
   if [ -n "$tok" ]; then out="$(curl -fsS -m 4 -H "Authorization: Bearer $tok" "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"; rc=$?
   else out="$(curl -fsS -m 4 "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"; rc=$?; fi
-  "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+  timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   [ "$rc" -eq 0 ] && [ -n "$out" ] && printf '%s' "$out"
   return 0
 }
@@ -9023,11 +9024,11 @@ tel_http() {   # $1 serienummer, $2 poort op de telefoon, $3 pad, $4 token (opti
 # verkeerde rij-code (401) onderscheiden van "niets draait" (000) en "niet klaar" (503).
 tel_code() {   # $1 serienummer, $2 poort, $3 pad, $4 token (mag leeg), $5 bestand voor de body -> drie cijfers
   local s="$1" p="$2" pad="$3" tok="${4:-}" uit="$5" c
-  "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
-  timeout 6 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:"$p" >/dev/null 2>&1 || { printf '000'; return 0; }
-  if [ -n "$tok" ]; then c="$(curl -sS -m 6 -o "$uit" -w '%{http_code}' -H "Authorization: Bearer $tok" "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"
-  else c="$(curl -sS -m 6 -o "$uit" -w '%{http_code}' "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"; fi
-  "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+  timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+  timeout 4 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:"$p" >/dev/null 2>&1 || { printf '000'; return 0; }
+  if [ -n "$tok" ]; then c="$(curl -sS -m 4 -o "$uit" -w '%{http_code}' -H "Authorization: Bearer $tok" "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"
+  else c="$(curl -sS -m 4 -o "$uit" -w '%{http_code}' "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"; fi
+  timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   case "$c" in [0-9][0-9][0-9]) printf '%s' "$c" ;; *) printf '000' ;; esac
 }
 motor_staat_van() {   # $1 serienummer -> "staat|tps" (staat: klaar|laden|uit|fout|geen-code|niets) ; tps leeg als onbekend
@@ -9056,35 +9057,114 @@ spraak_staat_van() {   # $1 serienummer -> "stem|oor" (klaar|laden|uit|fout|niet
   stem="$(printf '%s' "$body" | sed -n 's/.*"stem" *: *"\([a-z]*\)".*/\1/p' | head -1)"; oor="$(printf '%s' "$body" | sed -n 's/.*"oor" *: *"\([a-z]*\)".*/\1/p' | head -1)"
   printf '%s|%s' "${stem:-niets}" "${oor:-niets}"
 }
+# 678/361 (12 dec): MOTOR EN SPRAAK: STATUS liep vast (AbortError om 17:04 en 17:05). Twee oorzaken: telefoon na telefoon tot ~80 s aan adb- en
+# curl-stappen (de console-pagina breekt een verzoek na ~25 s af), en `adb forward --remove` zonder tijdslimiet (hangt op een draadloze
+# telefoon die net weg is). Nu: elke telefoon TEGELIJK in een eigen deelproces met een EIGEN lokale poort (MOTOR_STATUS_POORT + n, nooit
+# een rolpoort), elke adb-stap met een limiet, en na MOTOR_STATUS_MAX_S seconden zegt hij per telefoon die nog loopt eerlijk "geen
+# antwoord binnen N s" in plaats van de hele knop te laten vastlopen.
+MOTOR_STATUS_POORT="${MOTOR_STATUS_POORT:-18310}"
+MOTOR_STATUS_MAX_S="${MOTOR_STATUS_MAX_S:-18}"
+motor_status_een() {   # $1 serienummer, $2 naam, $3 toestel-id -> een of twee regels
+  local s="$1" naam="$2" id="$3" m st tps sp stem oor hint
+  m="$(motor_staat_van "$s")"; st="${m%%|*}"; tps="${m##*|}"
+  sp="$(spraak_staat_van "$s")"; stem="${sp%%|*}"; oor="${sp##*|}"
+  case "$st" in
+    klaar) hint="" ;;
+    laden) hint=" -- het model wordt geladen; even wachten" ;;
+    uit) hint=" -- zet in Veronica 'Motor aan' (op wifi en aan de lader)" ;;
+    geen-code) hint=" -- de motor vraagt de rij-code: zet die in het veld \"Rij-code\"" ;;
+    code-past-niet) hint=" -- de rij-code van Veronica past niet op deze telefoon (hij volgt nog een eigen rij); Veronica zet dat vanzelf recht zodra ze open staat, anders in Veronica bij deze telefoon 'Maak werker'" ;;
+    even-dicht) hint=" -- te vaak een verkeerde code; de telefoon laat even niemand toe (een minuut)" ;;
+    fout) hint=" -- de motor meldt een fout; kijk in Veronica bij deze telefoon" ;;
+    *) hint=" -- geen antwoord van de motor (staat JARVIS aan? is de motor aangezet?)" ;;
+  esac
+  printf '  %s: motor %s%s%s; stem %s, oor %s\n' "$naam" "$st" "$([ -n "$tps" ] && echo " (~$tps tok/s geschat)")" "$hint" "$stem" "$oor"
+  if [ "$stem" = niets ] || [ "$id" = "$(head -1 "$JARVIS_PROEF_F" 2>/dev/null | tr -d '\r\n ')" ]; then printf '    adb: %s\n' "$(jarvis_spraak_bewijs "$s")"; fi
+}
 motor_status() {
   command -v "$ADB" >/dev/null 2>&1 || { zeg "adb ontbreekt."; return 0; }
   command -v curl >/dev/null 2>&1 || { zeg "curl ontbreekt."; return 0; }
-  local s id naam m st tps sp stem oor n=0 hint
+  local s id naam n=0 map i t0 nu bezig r
+  local -a pids=() namen=()
   zeg "Eigen motor (poort 8081) en spraak (poort 8082) per rektelefoon -- alleen lezen:"
   [ -s "$REK_MAP/rek-token.conf" ] || zeg "  (Zonder rij-code in het veld \"Rij-code\" kan ik de motor alleen zien als hij open staat.)"
+  map="$(mktemp -d)"
   for s in $(verbonden); do
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"; toegestaan "$id" || continue
-    naam="$(toestel_naam "$s")"; naam="${naam:-onbekend}"; n=$((n+1))
-    m="$(motor_staat_van "$s")"; st="${m%%|*}"; tps="${m##*|}"
-    sp="$(spraak_staat_van "$s")"; stem="${sp%%|*}"; oor="${sp##*|}"
-    case "$st" in
-      klaar) hint="" ;;
-      laden) hint=" -- het model wordt geladen; even wachten" ;;
-      uit) hint=" -- zet in Veronica 'Motor aan' (op wifi en aan de lader)" ;;
-      geen-code) hint=" -- de motor vraagt de rij-code: zet die in het veld \"Rij-code\"" ;;
-      code-past-niet) hint=" -- de rij-code van Veronica past niet op deze telefoon (hij volgt nog een eigen rij); Veronica zet dat vanzelf recht zodra ze open staat, anders in Veronica bij deze telefoon 'Maak werker'" ;;
-      even-dicht) hint=" -- te vaak een verkeerde code; de telefoon laat even niemand toe (een minuut)" ;;
-      fout) hint=" -- de motor meldt een fout; kijk in Veronica bij deze telefoon" ;;
-      *) hint=" -- geen antwoord van de motor (staat JARVIS aan? is de motor aangezet?)" ;;
-    esac
-    zeg "  $naam: motor $st$([ -n "$tps" ] && echo " (~$tps tok/s geschat)")$hint; stem $stem, oor $oor"
-    # 678 (15 nov): zonder rij-code (stem/oor "niets") of op de proeftelefoon: wat adb ziet, zonder code
-    if [ "$stem" = niets ] || [ "$id" = "$(head -1 "$JARVIS_PROEF_F" 2>/dev/null | tr -d '\r\n ')" ]; then zeg "    adb: $(jarvis_spraak_bewijs "$s")"; fi
+    naam="$(toestel_naam "$s")"; naam="${naam:-onbekend}"
+    ( MOTOR_LOK_POORT=$((MOTOR_STATUS_POORT + n)); motor_status_een "$s" "$naam" "$id" >"$map/$n.uit" 2>/dev/null ) &
+    pids+=("$!"); namen+=("$naam"); n=$((n+1))
   done
+  t0="$(date +%s)"
+  while :; do
+    bezig=0; for i in "${!pids[@]}"; do kill -0 "${pids[$i]}" 2>/dev/null && bezig=1; done
+    [ "$bezig" -eq 0 ] && break
+    nu="$(date +%s)"; [ $((nu - t0)) -ge "$MOTOR_STATUS_MAX_S" ] && break
+    sleep 0.3
+  done
+  for i in "${!pids[@]}"; do
+    if kill -0 "${pids[$i]}" 2>/dev/null; then
+      pkill -P "${pids[$i]}" 2>/dev/null || true; kill "${pids[$i]}" 2>/dev/null || true
+      zeg "  ${namen[$i]}: geen antwoord binnen $MOTOR_STATUS_MAX_S s (adb traag of de telefoon is net weg); probeer het zo nog eens"
+    elif [ -s "$map/$i.uit" ]; then while IFS= read -r r; do zeg "$r"; done <"$map/$i.uit"
+    else zeg "  ${namen[$i]}: geen antwoord"; fi
+  done
+  rm -rf "$map"
   [ "$n" -gt 0 ] || zeg "  Geen rektelefoon verbonden."
   [ -s "$SPRAAK_TEST_F" ] && zeg "  Laatste rondgang (stem -> oor): $(head -1 "$SPRAAK_TEST_F")"
   [ -s "$REK_MAP/rek-token.conf" ] || zeg "  (De rij-code geeft Veronica vanzelf door zodra Meer in Veronica op deze computer opengaat; dan zie je hier ook stem en oor.)"
+}
+# 678/361 ("JARVIS praat nu niet"): WAAROM is JARVIS stil? Leest per rektelefoon, TEGELIJK en met een limiet per stap, wat de stem
+# kan tegenhouden: de standaard spraakmotor en taal van Android, het mediavolume, of JARVIS geluid mag/door de batterijbeperking slaapt,
+# en wat JARVIS zelf over zijn stem zegt (spraak op 8082). Alleen lezen: zet niets, start niets, en nooit de F8.
+stem_waarom_een() {   # $1 serienummer, $2 naam
+  local s="$1" naam="$2" synth loc vol bg wit sp stem uit=""
+  synth="$(timeout 4 "$ADB" -s "$s" shell settings get secure tts_default_synth 2>/dev/null | tr -d '\r' | tr -cd 'A-Za-z0-9._-')"
+  loc="$(timeout 4 "$ADB" -s "$s" shell settings get secure tts_default_locale 2>/dev/null | tr -d '\r' | tr -cd 'A-Za-z0-9._,:-')"
+  vol="$(timeout 4 "$ADB" -s "$s" shell cmd media_session volume --stream 3 --get 2>/dev/null | tr -d '\r' | grep -o 'volume is [0-9]* in range \[[0-9]*\.\.[0-9]*\]' | head -1)"
+  bg="$(timeout 4 "$ADB" -s "$s" shell cmd appops get "$JARVIS_PKG" RUN_ANY_IN_BACKGROUND 2>/dev/null | tr -d '\r' | grep -o 'allow\|ignore\|deny' | head -1)"
+  wit="$(timeout 4 "$ADB" -s "$s" shell dumpsys deviceidle whitelist 2>/dev/null | tr -d '\r' | grep -c "$JARVIS_PKG")"
+  sp="$(spraak_staat_van "$s")"; stem="${sp%%|*}"
+  case "$loc" in ''|null) loc="niet ingesteld (dan de taal van de telefoon)" ;; esac
+  case "$synth" in ''|null) synth="geen gekozen" ;; esac
+  printf '  %s: spraakmotor %s, taal %s; mediavolume %s; achtergrond %s; batterij %s; Piper-stem %s\n' "$naam" "$synth" "$loc" "${vol:-onbekend}" "${bg:-onbekend}" "$([ "${wit:-0}" -gt 0 ] && echo onbeperkt || echo beperkt)" "${stem:-onbekend}"
+  case "$vol" in "volume is 0 "*) uit="${uit} het mediavolume staat op NUL: daarom hoor je niets (JARVIS toont nu een knop 'Zet het geluid harder');" ;; esac
+  [ "$bg" = ignore ] || [ "$bg" = deny ] && uit="${uit} Android laat JARVIS niet op de achtergrond draaien: zet de batterij van JARVIS op Onbeperkt;"
+  case "$loc" in nl*|*nld*) : ;; *"niet ingesteld"*) : ;; *) uit="${uit} de spraaktaal van Android is geen Nederlands: zet bij Tekst-naar-spraak de taal op Nederlands;" ;; esac
+  [ "$stem" = niets ] && uit="${uit} de Piper-stem van JARVIS antwoordt niet (8082): JARVIS valt dan terug op de stem van Android;"
+  [ -n "$uit" ] && printf '    waarom stil:%s\n' "$uit"
+  return 0
+}
+stem_waarom() {
+  command -v "$ADB" >/dev/null 2>&1 || { zeg "adb ontbreekt."; return 0; }
+  local s id naam n=0 map i t0 nu bezig r
+  local -a pids=() namen=()
+  zeg "Waarom zwijgt JARVIS? Per rektelefoon (alleen lezen):"
+  map="$(mktemp -d)"
+  for s in $(verbonden); do
+    is_f8 "$s" && continue
+    id="$(toestel_id "$s")"; toegestaan "$id" || continue
+    naam="$(toestel_naam "$s")"; naam="${naam:-onbekend}"
+    ( MOTOR_LOK_POORT=$((MOTOR_STATUS_POORT + 20 + n)); stem_waarom_een "$s" "$naam" >"$map/$n.uit" 2>/dev/null ) &
+    pids+=("$!"); namen+=("$naam"); n=$((n+1))
+  done
+  t0="$(date +%s)"
+  while :; do
+    bezig=0; for i in "${!pids[@]}"; do kill -0 "${pids[$i]}" 2>/dev/null && bezig=1; done
+    [ "$bezig" -eq 0 ] && break
+    nu="$(date +%s)"; [ $((nu - t0)) -ge "$MOTOR_STATUS_MAX_S" ] && break
+    sleep 0.3
+  done
+  for i in "${!pids[@]}"; do
+    if kill -0 "${pids[$i]}" 2>/dev/null; then
+      pkill -P "${pids[$i]}" 2>/dev/null || true; kill "${pids[$i]}" 2>/dev/null || true
+      zeg "  ${namen[$i]}: geen antwoord binnen $MOTOR_STATUS_MAX_S s; probeer het zo nog eens"
+    elif [ -s "$map/$i.uit" ]; then while IFS= read -r r; do zeg "$r"; done <"$map/$i.uit"
+    else zeg "  ${namen[$i]}: geen antwoord"; fi
+  done
+  rm -rf "$map"
+  [ "$n" -gt 0 ] || zeg "  Geen rektelefoon verbonden."
 }
 # Duurtest: elke 5 minuten (console-lus) een meetregel per telefoon zolang het vlagbestand er is, hoogstens 25 uur. Alleen getallen; geen inhoud.
 duurtest_start() { date +%s >"$DUUR_AAN_F"; chmod 600 "$DUUR_AAN_F" 2>/dev/null || true; : >"$DUUR_F"; chmod 600 "$DUUR_F" 2>/dev/null || true; zeg "Duurtest gestart: elke 5 minuten een meting per telefoon, 24 uur lang. Kijk met 'Duurtest-uitslag'; stop met 'Duurtest stop'."; duurtest_tik; }
@@ -11401,10 +11481,10 @@ hey_stand() {   # $1 serie, $2 bestand -> 0 als stand.json van JARVIS daar in $2
     [ "$c" = 200 ] && return 0
   fi
   # dan de adb-doorsturing (tel_code stuurt een Bearer; JARVIS wil hier de kop X-Koppelcode)
-  "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+  timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   timeout 6 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:8080 >/dev/null 2>&1 || return 1
   c="$(curl -sS -m 8 -o "$uit" -w '%{http_code}' -H "X-Koppelcode: $tok" "http://127.0.0.1:$MOTOR_LOK_POORT/stand.json" 2>/dev/null)"
-  "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
+  timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   [ "$c" = 200 ]
 }
 hey_samen() {   # $@ stand-bestanden -> nieuwe opdrachten erbij in $HEY_WACHTRIJ_F; drukt "<nieuw> <open>" af (open = van de laatste zeven dagen)
@@ -18932,7 +19012,8 @@ case "${1:-status}" in
   waakbewaker) waakbewaker ;;                    # 678: start een weggevallen console opnieuw
   na-update) na_update ;;                        # 678: afmaken wat Bijwerken verder doet, na een vanzelf geladen nieuwe versie
   meld-status) meld_status ;;                    # 678 (13 nov): meldt elke rektelefoon zich bij de relay? (alleen lezen)
-  motor-status) motor_status ;;                  # 678: motor (8081) en spraak (8082) per rektelefoon, alleen lezen
+  motor-status) motor_status ;;
+  stem-waarom) stem_waarom ;;                    # 678/361: waarom zwijgt JARVIS (alleen lezen, tegelijk per telefoon)                  # 678: motor (8081) en spraak (8082) per rektelefoon, alleen lezen
   duurtest-start) duurtest_start ;;              # 678: 24-uurs duurtest: elke 5 minuten een meetregel per telefoon
   duurtest-stop) duurtest_stop ;;
   duurtest-uitslag) duurtest_uitslag ;;

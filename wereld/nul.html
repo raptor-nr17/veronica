@@ -541,6 +541,8 @@
   function zetAutoSpel(aan) { K.zetAuto(s, !!aan); if (s.auto.aan) { sluitKaart(); wegDoel = null; $('hand').hidden = true; vol(); } else tikje(); tekenAuto(); bewaar(); }
   // 678/337: de bestaande Auto-knop WORDT de gedeelde schakelaar (schuif met kruisje/vinkje, het woord Auto en AAN/UIT, rechtsboven)
   AutoSchakelaar.maak('vrouwezand', { knop: $('autoKnop'), tekenId: 'autoTeken', bijWissel: zetAutoSpel, begin: false });
+  // 678/363: de schakelaar op de tegel van de speelhal schrijft auto_vrouwezand; hier volgt het spel die keuze bij het openen
+  (function () { var w = null; try { w = localStorage.getItem('auto_vrouwezand'); } catch (e) { w = null; } if (w === '1' && !s.auto.aan) zetAutoSpel(true); else if (w === '0' && s.auto.aan) zetAutoSpel(false); })();
   (function () { var kj = $('menu').querySelector('.kaartje'), h = kj.querySelector('h2'), tmp = document.createElement('div');   // ook in het menu, onder de titel
     AutoSchakelaar.menu(tmp, 'vrouwezand', 'Aan: het poppetje speelt zelf en houdt de kas boven je grens. Je kunt altijd zelf meespelen.');
     var ref = h.nextSibling; while (tmp.firstChild) kj.insertBefore(tmp.firstChild, ref); })();

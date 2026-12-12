@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Havenoorlog (proef)</title>
 <script src="../spel/auto-schakelaar.js"></script>
+<script src="../spel/havenkas.js"></script>
+<script src="../spel/reclame.js"></script>
 <script src="../spel/geluid-mixer.js"></script>
 <style>
   :root { --bg:#0f172a; --tekst:#f8fafc; --zacht:#cbd5e1; --goud:#facc15; --knop:#1d4ed8; --uit:#334155; }
@@ -47,6 +49,25 @@
   button.tb { background:#4338ca; } button.te { background:#0f766e; } button.tc { background:#475569; }
   button.tile:disabled { background:#334155; opacity:.8; }
   button.tile:disabled svg { opacity:.45; }
+  /* 678/367 (eigenaar): rijke bouw- en eenheidsknoppen. Plaatje links, naam en prijs rechts, een laadbalk over de onderrand met de
+     seconden erin, de rij als groot getal in de hoek. Niet alleen kleur: "kan nu niet" = een slotje + arcering + de reden in tekst,
+     en de laadbalk heeft strepen en een getal. */
+  button.tile.rijk { flex-direction:row; justify-content:flex-start; align-items:center; gap:5px; padding:4px 5px 15px 4px; text-align:left; min-height:66px; }
+  button.tile.rijk svg { width:42px; height:34px; }
+  button.tile.rijk .tk { display:flex; flex-direction:column; align-items:flex-start; min-width:0; gap:1px; }
+  button.tile.rijk .nm { font-size:13px; font-weight:800; overflow-wrap:normal; word-break:normal; }
+  @media (max-width:499px) { button.tile.rijk { gap:3px; padding-left:3px; padding-right:3px; } button.tile.rijk svg { width:28px; height:24px; } button.tile.rijk .nm { font-size:12px; letter-spacing:-.2px; } button.tile.rijk small { font-size:11.5px; } }
+  button.tile.rijk small { font-size:12px; font-weight:700; color:#fef3c7; }
+  button.tile.rijk .rijTel { top:-10px; right:-6px; min-width:38px; height:32px; border-radius:16px; font:900 21px/28px system-ui, sans-serif; text-align:center; }
+  button.tile.rijk .slotje { display:none; position:absolute; right:4px; bottom:1px; width:13px; height:14px; pointer-events:none; }
+  button.tile .annuleer { position:absolute; top:-10px; left:-6px; width:32px; height:32px; border-radius:16px; background:#0f172a; color:#fff; border:2px solid #fff; font:900 18px/28px system-ui, sans-serif; text-align:center; }   /* 678/372: een minder */
+  button.tile.rijk.vol { background-image:repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
+  button.tile.rijk:disabled .slotje { display:block; } button.tile.rijk:disabled::after { content:'kan nu niet'; position:absolute; left:0; right:20px; bottom:1px; font:800 10px/13px system-ui, sans-serif; color:#e2e8f0; text-align:center; pointer-events:none; }
+  button.tile.rijk:disabled { background-image:repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
+  button.tile.rijk:disabled small { color:#e2e8f0; }
+  button.tile .balk { display:none; position:absolute; left:0; right:0; bottom:0; height:14px; border-radius:0 0 8px 8px; background:#0f172a; overflow:hidden; pointer-events:none; border-top:1.5px solid #e2e8f0; }
+  button.tile .balk i { position:absolute; left:0; top:0; bottom:0; background:repeating-linear-gradient(135deg, #facc15 0 6px, #fde68a 6px 12px); }
+  button.tile .balk b { position:absolute; inset:0; font:900 11px/13px system-ui, sans-serif; color:#fff; text-align:center; text-shadow:0 0 2px #000, 0 0 3px #000; }
   button.aan { background:#15803d !important; }
   button.tab { min-height:34px; background:#1e293b; font-size:14px; border:2px solid rgba(255,255,255,.2); }
   button.tab.actief { background:#facc15; color:#1d1606; border-color:#facc15; }
@@ -65,6 +86,9 @@
   .bin button.klein { flex:1 1 auto; min-width:84px; min-height:48px; background:#1e293b; border:2px solid rgba(255,255,255,.2); }
   .bin button.klein.actief { background:#facc15; color:#1d1606; border-color:#facc15; } .bin button.klein.actief small { color:#4a3a05; }
   .bin button.klein:disabled { opacity:.45; }
+  .bin .vijRij { border-left:10px solid #888; background:rgba(15,23,42,.55); border-radius:10px; padding:4px 10px 10px; margin:10px 0; }   /* 678/370 */
+  .bin .vijRij h3 { margin:6px 0; } .bin .vijRij h3 small { font-weight:400; opacity:.75; font-size:14px; } .bin .vijTeken { font-size:24px; }
+  .bin .vijLab { font-size:14px; opacity:.8; margin:6px 0 3px; } .bin p.klein { font-size:15px; opacity:.85; }
   /* 678/339: pauze zichtbaar, en een vastloper wordt altijd gemeld */
   #pauzeScherm { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); z-index:8000; display:none; flex-direction:column; align-items:center; gap:12px; background:rgba(15,23,42,.92); border:3px solid #facc15; border-radius:18px; padding:18px 26px; text-align:center; }
   #pauzeScherm b { font-size:30px; color:#facc15; }
@@ -87,13 +111,14 @@
 <div id="plaatsBalk"><span class="zin" id="plaatsZin"></span><button id="plaatsJa" type="button">&#10003; Bouw hier</button><button id="plaatsNee" type="button">&#10005;</button></div>
 <div id="hervatKaart"><div><span id="hervatTekst"></span><button id="hervatJa" style="background:#facc15;color:#0f172a">&#9654; Verder waar je was</button><button id="hervatNee" style="background:#334155;color:#fff">Opnieuw beginnen</button></div></div>
 <div id="paneel">
-  <div class="rij" id="rActies" style="grid-template-columns:2fr 1fr 1fr;display:none"></div>
+  <div class="rij" id="rActies" style="grid-template-columns:2fr 1fr 1fr 1fr;display:none"></div>
   <div class="rij" id="rSilo" style="grid-template-columns:1fr;display:none"></div>
   <div class="rij" id="rTabs" style="grid-template-columns:repeat(3,1fr)"></div>
   <div class="rij" id="rBouw" style="grid-template-columns:repeat(5,1fr)"></div>
   <div class="rij" id="rSold" style="grid-template-columns:repeat(3,1fr);display:none"></div>
   <div class="rij" id="rVoer" style="display:none"></div>
   <div class="rij" id="rSchip" style="grid-template-columns:repeat(4,1fr);display:none"></div>
+  <div class="rij" id="rLucht" style="grid-template-columns:repeat(3,1fr);display:none"></div>
   <div class="rij" id="rGroep" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
   <div class="rij" id="rBest" style="grid-template-columns:1.3fr 1.3fr 1fr 1fr 1fr 1fr"></div>
 </div>
@@ -167,6 +192,42 @@ const MOEILIJK = M ? M.moeilijk : (MOE[Q.get('moeilijk')] ? Q.get('moeilijk') : 
 const TEMPO = MOE[MOEILIJK].tempo;
 const STARTGELD = M ? M.geld : Math.max(200, Math.min(10000, parseInt(Q.get('geld'), 10) || 600));
 const SILO_AAN = M ? M.silo : Q.get('silo') !== '0';
+// 678/370 (eigenaar, 12 dec 18:14): MEER TEGENSTANDERS in een skirmish. 1 tot 4, elk een eigen basisplek, naam, kleur EN teken
+// (kleurenblind: driehoek, ruit, rondje, kruis; jij bent het vierkant), eigen moeilijkheid, startgeld, superwapen en soorten wapens.
+// SAMEN = ze vormen een team tegen jou; anders vechten ze ook onderling. Het verhaal blijft een tegenstander.
+// In de adresbalk: vij=<m|n|z>:<geld>:<silo 0|1>:<soorten s v b l>;... en samen=1|0. Zonder vij: precies het oude spel.
+const VIJ_NAMEN = [{ naam: 'Zandroevers', sym: 'driehoek' }, { naam: 'Moerasbende', sym: 'ruit' }, { naam: 'Dijkdragers', sym: 'rondje' }, { naam: 'Wadwolven', sym: 'kruis' }];
+const SYM_TEKEN = { vierkant: '■', driehoek: '▲', ruit: '◆', rondje: '●', kruis: '✚' };
+const MOE_LETTER = { m: 'makkelijk', n: 'normaal', z: 'zwaar' };
+// De basisplekken: de twee vaste van de kaart, daarna telkens de hoek of rand die het verst van alle andere ligt (niet in het water, minstens
+// 60 m van elke andere basis). Wat niet past, past niet: de Kade heeft plek voor een tegenstander.
+const BASIS_MIN = 60;
+function basissenVoor(key) {
+  const k = KAARTEN[key], X = VELD_X, mx = k.MX * X, mz = k.MZ * X;
+  const wat = (k.water || []).map(([a, b, c, d]) => [Math.min(a, c) * X, Math.min(b, d) * X, Math.max(a, c) * X, Math.max(b, d) * X]);
+  const nat = (x, z) => wat.some(([a, b, c, d]) => x > a - 8 && x < c + 8 && z > b - 8 && z < d + 8);
+  const b = k.basis.map(([x, z]) => [x * X, z * X]);
+  const kand = [[0.8, 0.75], [-0.8, -0.75], [0.8, -0.75], [-0.8, 0.75], [0, 0.8], [0, -0.8], [0.8, 0], [-0.8, 0]].map(([a, c]) => [a * mx, c * mz]).filter(([x, z]) => !nat(x, z));
+  while (b.length < 5) { let best = null, bd = 0; for (const p of kand) { const d = Math.min(...b.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (d >= BASIS_MIN && d > bd) { bd = d; best = p; } } if (!best) break; b.push(best); }
+  return b;
+}
+const maxTegen = (key) => Math.min(4, basissenVoor(key).length - 1);
+function leesVijanden() {
+  if (M) return [{ moe: M.moeilijk, geld: M.geld, silo: M.silo, soort: 'svbl' }];
+  const ruw = Q.get('vij'); if (!ruw) return [{ moe: MOEILIJK, geld: STARTGELD, silo: SILO_AAN, soort: 'svbl' }];
+  return ruw.split(';').filter(Boolean).slice(0, 4).map((x) => { const [m, g, si, so] = x.split(':'); const soort = (so == null ? 'svbl' : so).replace(/[^svbl]/g, '');
+    return { moe: MOE_LETTER[m] || 'normaal', geld: Math.max(200, Math.min(10000, parseInt(g, 10) || 600)), silo: si !== '0', soort }; });
+}
+const VIJ = leesVijanden().slice(0, maxTegen(KAART)).map((v, i) => Object.assign(v, VIJ_NAMEN[i]));
+const NT = 1 + VIJ.length;
+const SAMEN = M ? true : Q.get('samen') !== '0';
+const vijand = (a, b) => a !== b && !(SAMEN && a > 0 && b > 0);
+const tempoVan = (t) => MOE[VIJ[t - 1].moe].tempo;
+const naamVan = (t) => t ? VIJ[t - 1].naam : 'jij';
+const siloMag = (t) => t === 0 ? SILO_AAN : VIJ[t - 1].silo;
+// welke soort wapen is dit: s soldaten, v voertuigen, b schepen, l lucht (de turfwagen en gewone gebouwen horen bij de gedeelde basis)
+function soortVan(k) { const D = EENH[k] || BOUW[k]; if (!D || D.oogst) return null; if (k === 'werf' || D.vaart) return 'b'; if (k === 'vliegveld' || D.vliegt) return 'l'; if (BOUW[k]) return null; return D.bouw === 'kazerne' ? 's' : 'v'; }
+const soortMag = (t, k) => t === 0 || !soortVan(k) || VIJ[t - 1].soort.includes(soortVan(k));
 const MENU = !(Q.has('kaart') || Q.has('missie') || Q.has('start'));
 const MX = K.MX, MZ = K.MZ;
 // Spelerskleuren zoals in Red Alert: alleen een deel van elke eenheid wordt in de kleur van de speler geverfd (TCM licht, TDM donker).
@@ -177,14 +238,15 @@ const KLEUREN = [
   { naam: 'Geel', c: 0xeab308, d: 0x854d0e, css: '#fde047', tegen: 5 }, { naam: 'Paars', c: 0x9333ea, d: 0x581c87, css: '#c084fc', tegen: 4 },
   { naam: 'Turkoois', c: 0x0d9488, d: 0x134e4a, css: '#2dd4bf', tegen: 2 }, { naam: 'Roze', c: 0xdb2777, d: 0x831843, css: '#f472b6', tegen: 3 },
 ];
-const TCM = [0, 1].map(() => new THREE.MeshLambertMaterial({ flatShading: true })), TDM = [0, 1].map(() => new THREE.MeshLambertMaterial({ flatShading: true }));
-const TBM = [0, 1].map(() => new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.35 }));
+const TCM = [0, 1, 2, 3, 4].map(() => new THREE.MeshLambertMaterial({ flatShading: true })), TDM = [0, 1, 2, 3, 4].map(() => new THREE.MeshLambertMaterial({ flatShading: true }));
+const TBM = [0, 1, 2, 3, 4].map(() => new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.35 }));
 let kleurKeuze = 0, CSSK = ['#60a5fa', '#fb923c'];
 try { const o = parseInt(localStorage.getItem('oorlog-kleur'), 10); if (o >= 0 && o < KLEUREN.length) kleurKeuze = o; } catch (e) { /* geen opslag: standaard blauw */ }
+function teamKleuren(i) { const rij = [i, KLEUREN[i].tegen]; for (const c of [4, 5, 3, 6, 2, 7, 1, 0]) if (rij.length < 5 && !rij.includes(c)) rij.push(c); return rij; }
 function zetKleuren(i) {
-  kleurKeuze = i; const a = KLEUREN[i], b = KLEUREN[a.tegen];
-  TCM[0].color.setHex(a.c); TDM[0].color.setHex(a.d); TBM[0].color.setHex(a.c); TCM[1].color.setHex(b.c); TDM[1].color.setHex(b.d); TBM[1].color.setHex(b.c);
-  CSSK = [a.css, b.css]; try { localStorage.setItem('oorlog-kleur', String(i)); } catch (e) { /* geen opslag */ }
+  kleurKeuze = i; const rij = teamKleuren(i);   // 678/370: de eerste tegenstander zoals altijd (ver van jouw kleur), de rest elk een andere
+  rij.forEach((c, t) => { const k = KLEUREN[c]; TCM[t].color.setHex(k.c); TDM[t].color.setHex(k.d); TBM[t].color.setHex(k.c); });
+  CSSK = rij.map((c) => KLEUREN[c].css); try { localStorage.setItem('oorlog-kleur', String(i)); } catch (e) { /* geen opslag */ }
 }
 zetKleuren(kleurKeuze);
 const BOUW = {
@@ -195,15 +257,18 @@ const BOUW = {
   toren:   { naam: 'Toren',         hp: 320, r: 1.2, kost: 140, tijd: 5,  eerst: 'kazerne', max: 6, dmg: 14, reload: 0.9, range: 9.5, lucht: true },
   // 678/353: de SCHEEPSWERF staat aan de oever (binnen zes meter van het water, niet erin) en maakt schepen. Alleen op kaarten met water.
   werf:    { naam: 'Scheepswerf',   hp: 420, r: 2.4, kost: 250, tijd: 9,  eerst: 'kazerne', max: 2, water: true },
+  // 678/355: het VLIEGVELD (na de Fabriek): vier platforms, elk voor een vliegtuig. Een vliegtuig hoort bij een platform, vliegt naar
+  // zijn doel, valt aan tot zijn munitie op is en komt terug om te herladen. Is het vliegveld weg, dan zoekt het een ander; anders stort het neer.
+  vliegveld:{ naam: 'Vliegveld',    hp: 520, r: 3.0, kost: 500, tijd: 12, eerst: 'fabriek', max: 2, pads: 4 },
   silo:    { naam: 'Raketsilo',     hp: 420, r: 2.2, kost: 900, tijd: 14, eerst: 'fabriek', max: 1 },
 };
-const MV = { soldaat: 'Soldaten', raket: 'Raketwerpers', sluip: 'Sluipschutters', tank: 'Pantserwagens', zwaar: 'Zware tanks', jeep: 'Jeeps', oogster: 'Turfstekers', busje: 'Troepenbusjes', trans: 'Transportboten', kanon: 'Kanonneerboten', jager: 'Torpedojagers', drager: 'Vliegdekschepen', straal: 'Straaljagers' };
-const LIJST = { bouw: ['centrale', 'kazerne', 'fabriek', 'toren', 'silo'], sold: ['soldaat', 'raket', 'sluip'], voer: ['oogster', 'jeep', 'busje', 'tank', 'zwaar'] };
-const EENH_ALLE = () => [...LIJST.sold, ...LIJST.voer, ...(LIJST.schip || [])];
+const MV = { soldaat: 'Soldaten', raket: 'Raketwerpers', sluip: 'Sluipschutters', tank: 'Pantserwagens', zwaar: 'Zware tanks', jeep: 'Jeeps', oogster: 'Turfstekers', busje: 'Troepenbusjes', mortier: 'Mortiertanks', trans: 'Transportboten', kanon: 'Kanonneerboten', jager: 'Torpedojagers', drager: 'Vliegdekschepen', straal: 'Straaljagers', jachtvl: 'Jachtvliegtuigen', bommen: 'Bommenwerpers', moeder: 'Moederschepen', minijet: 'Kleine jets' };
+const LIJST = { bouw: ['centrale', 'kazerne', 'fabriek', 'toren', 'vliegveld', 'silo'], sold: ['soldaat', 'raket', 'sluip'], voer: ['oogster', 'jeep', 'busje', 'tank', 'zwaar', 'mortier'], lucht: ['jachtvl', 'bommen', 'moeder'] };
+const EENH_ALLE = () => [...LIJST.sold, ...LIJST.voer, ...LIJST.lucht, ...(LIJST.schip || [])];
 const SILO_TIJD = 150; // seconden spelttijd om de raket op te laden
 if (!SILO_AAN) LIJST.bouw = LIJST.bouw.filter((k) => k !== 'silo');
 // 678/353: de marine bestaat alleen waar water is (de werf in het bouwmenu, en een eigen tab Schepen)
-if ((K.water || []).length) { LIJST.bouw.splice(LIJST.bouw.indexOf('toren') + 1, 0, 'werf'); LIJST.schip = ['trans', 'kanon', 'jager', 'drager']; }
+if ((K.water || []).length) { LIJST.bouw.splice(LIJST.bouw.indexOf('vliegveld'), 0, 'werf'); LIJST.schip = ['trans', 'kanon', 'jager', 'drager']; }
 const EENH = {
   soldaat: { naam: 'Soldaat',      kost: 40,  tijd: 4, hp: 60,  dmg: 7,  reload: 0.7, range: 4.5, snel: 3.2, bouw: 'kazerne' },
   raket:   { naam: 'Raketwerper',  kost: 90,  tijd: 6, hp: 45,  dmg: 22, reload: 1.7, range: 8.5, snel: 2.6, bouw: 'kazerne', lucht: true },   // 678/354: raketten raken ook vliegtuigen
@@ -211,10 +276,16 @@ const EENH = {
   oogster: { naam: 'Turfsteker',   kost: 120, tijd: 6, hp: 160, snel: 2.6, bouw: 'centrale', oogst: true },
   sluip:   { naam: 'Sluipschutter', kost: 110, tijd: 7, hp: 40,  dmg: 34, reload: 2.4, range: 12,  snel: 2.6, bouw: 'kazerne' },
   jeep:    { naam: 'Jeep',          kost: 80,  tijd: 4, hp: 90,  dmg: 6,  reload: 0.35, range: 5,  snel: 6.2, bouw: 'fabriek' },
+  // 678/369 (eigenaar, 12 dec 18:03): de MORTIERTANK. Schiet in een zichtbare boog (met schaduw) over muren en heuvels, ongeveer twee keer
+  // zo ver als een tank (13 tegen 6,5), maar niet dichtbij (minimum 4,5). Schade in een gebied (straal 2,6; gebouwen de volle klap).
+  // Traag, dun pantser, langzaam herladen: hij heeft bescherming nodig. Alleen op de grond, niet op de lucht.
+  mortier: { naam: 'Mortiertank',   kost: 240, tijd: 10, hp: 130, dmg: 34, reload: 3.6, range: 13, minR: 4.5, snel: 2.0, bouw: 'fabriek', boog: true, splash: 2.6, rr: 0.9 },
   zwaar:   { naam: 'Zware tank',    kost: 320, tijd: 13, hp: 520, dmg: 46, reload: 1.5, range: 7.5, snel: 2.4, bouw: 'fabriek', rr: 1.0 },
   // 678/350: het TROEPENBUSJE (zoals de transportwagen in de klassiekers). Vijf soldaten erin, snel, licht bewapend. Instappen: kies soldaten
   // en tik op je eigen busje. Uitstappen: kies het busje en tik op Uitstappen. Gaat het busje kapot, dan springen ze eruit (half gewond).
-  busje:   { naam: 'Troepenbusje',  kost: 120, tijd: 6, hp: 220, dmg: 5,  reload: 0.5, range: 5,  snel: 5.4, bouw: 'fabriek', plek: 5, rr: 0.9 },
+  // 678/366 (eigenaar, 12 dec): het busje komt van de fabriek MET zes soldaten erin (bemanning) en een zware mitrailleur op het dak, die ook
+  // schiet als het busje vol zit. Prijs = het busje (120) plus zes soldaten met wat korting (6 x 30). Elke soldaat telt mee voor de legergrens.
+  busje:   { naam: 'Troepenbusje',  kost: 300, tijd: 9, hp: 240, dmg: 9,  reload: 0.2, range: 6.5, snel: 5.4, bouw: 'fabriek', plek: 6, bemanning: 6, rr: 0.9 },
   // 678/353: DE MARINE. Schepen varen alleen op het water. De transportboot neemt vijf soldaten mee (instappen zoals bij het busje, uitstappen
   // aan de oever); de kanonneerboot is snel en licht, de torpedojager zwaar en ver. Zie: groter, langer en een andere VORM dan voertuigen.
   trans:   { naam: 'Transportboot', kost: 160, tijd: 7,  hp: 300, snel: 4.4, bouw: 'werf', vaart: true, plek: 5, rr: 1.5 },
@@ -223,16 +294,33 @@ const EENH = {
   // 678/354: het VLIEGDEKSCHIP. Zelf geen kanon; het laat tot vier straaljagers op, die alles binnen 22 m van het schip aanvallen
   // (of het doel dat je het schip geeft), terugkomen om te herladen en neerstorten als het schip zinkt. Je stuurt het schip, niet de jagers.
   drager:  { naam: 'Vliegdekschip', kost: 700, tijd: 18, hp: 900, snel: 2.4, bouw: 'werf', vaart: true, rr: 2.4, jets: 4 },
+  jachtvl: { naam: 'Jachtvliegtuig', kost: 260, tijd: 9,  hp: 130, dmg: 16, reload: 0.5, range: 5.5, snel: 10,  bouw: 'vliegveld', vliegt: true, lucht: true, rr: 0.7, vlieg: true, mun: 6 },
+  bommen:  { naam: 'Bommenwerper',   kost: 420, tijd: 13, hp: 230, dmg: 70, reload: 1.2, range: 3.5, snel: 6.5, bouw: 'vliegveld', vliegt: true, rr: 0.9, vlieg: true, mun: 2 },
   // de straaljager zelf staat in geen enkel menu: alleen een vliegdekschip maakt hem. Alleen wat 'lucht' heeft kan op hem schieten.
+  // 678/360: het ZWEVENDE MOEDERSCHIP (eindspel). Een per team, vanaf het vliegveld, duur en traag. Zelf geen kanon: het laat zes kleine
+  // jets op, net als het vliegdekschip, maar het zweeft hoog boven land en water. Alleen wat 'lucht' heeft (raketwerper, jachtvliegtuig,
+  // straaljager, toren) kan erop schieten. Zinkt het, dan storten zijn jets neer.
+  moeder:  { naam: 'Moederschip',   kost: 1500, tijd: 30, hp: 2000, snel: 1.6, bouw: 'vliegveld', vliegt: true, rr: 2.6, jets: 6, jetSoort: 'minijet', max: 1, hoog: 8 },
+  minijet: { naam: 'Kleine jet',    kost: 0,   tijd: 6,  hp: 45,  dmg: 9,  reload: 0.5, range: 4.5, snel: 10,  vliegt: true, lucht: true, rr: 0.5, straal: true },
   straal:  { naam: 'Straaljager',   kost: 0,   tijd: 8,  hp: 70,  dmg: 14, reload: 0.6, range: 5,  snel: 9,   vliegt: true, lucht: true, rr: 0.6, straal: true },
 };
 const TE_VOET = (e) => e && !e.b && !e.dood && (e.kind === 'soldaat' || e.kind === 'raket' || e.kind === 'sluip');
-const BASIS = K.basis.map(([x, z]) => ({ x, z }));
+const BASIS = basissenVoor(KAART).slice(0, NT).map(([x, z]) => ({ x, z }));   // 678/370
 const OFFS = [[-7, 0], [7, 0], [0, -7], [0, 7], [-7, -7], [7, 7], [-7, 7], [7, -7], [-13, 0], [13, 0], [0, 13], [0, -13], [-13, -7], [13, 7]];
-const CAP = 40;
+// 678/365: de LEGERGROOTTE. Het verhaal blijft op 40 (de missies zijn erop gebouwd); in een skirmish kies je 40, 100 of 200, en
+// zonder keuze neemt het spel wat het toestel aankan. Zakken de beelden per seconde onder de 30, dan zakt de grens vanzelf (200,
+// 150, 100) met een melding -- nooit onder 100, en wat er al rondloopt blijft staan.
+const LEGER_KEUZES = [40, 100, 200];
+function toestelLeger() { const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 4; return c >= 8 && m >= 6 ? 200 : c >= 6 && m >= 4 ? 100 : 40; }
+let CAP = (() => {
+  if (!new URLSearchParams(location.search).has('kaart')) return 40;   // het verhaal (en het menu)
+  const q = parseInt(new URLSearchParams(location.search).get('leger'), 10);
+  return LEGER_KEUZES.includes(q) ? q : toestelLeger();
+})();
+const LEGER_TREDEN = NT > 2 ? [200, 150, 100, 70, 40] : [200, 150, 100];   // 678/370: met meer legers mag de grens verder zakken
 
 // ---------- toestand ----------
-const teams = [0, 1].map((i) => ({ geld: STARTGELD + (i ? MOE[MOEILIJK].bonus : 0), bouw: null, slots: OFFS.map((o) => ({ x: BASIS[i].x + o[0], z: BASIS[i].z + o[1], bezet: null })).filter((s) => Math.abs(s.x) < MX - 1.5 && Math.abs(s.z) < MZ - 1.5 && !inWater(s.x, s.z, 4)) }));
+const teams = Array.from({ length: NT }, (_, i) => ({ geld: i ? VIJ[i - 1].geld + MOE[VIJ[i - 1].moe].bonus : STARTGELD, bouw: null, slots: OFFS.map((o) => ({ x: BASIS[i].x + o[0], z: BASIS[i].z + o[1], bezet: null })).filter((s) => Math.abs(s.x) < MX - 1.5 && Math.abs(s.z) < MZ - 1.5 && !inWater(s.x, s.z, 4)) }));
 teams.forEach((T) => { T.vast = T.slots.length; });   // 678/346: daarna komen de plekken die de speler zelf koos
 const ents = [];
 let nid = 1, spelAan = true, pauze = false, kader = false, tijd = 0;
@@ -320,6 +408,13 @@ function mesh(e) {
   if (k === 'soldaat') g.add(poppetje(t, 's'));
   else if (k === 'raket') g.add(poppetje(t, 'raket'));
   else if (k === 'sluip') g.add(poppetje(t, 'sluip'));
+  else if (k === 'mortier') {   // 678/369: lage romp op rupsbanden, een draaischijf en een KORTE DIKKE loop die schuin omhoog staat
+    [-1, 1].forEach((sd) => { g.add(doos(0.42, 0.45, 2.5, 0x1f2937, sd * 0.95, 0.3, 0)); for (let i = 0; i < 4; i++) { const w = cyl(0.22, 0.22, 0.44, 0x374151, sd * 0.95, 0.26, -0.9 + i * 0.6, 10); w.rotation.z = Math.PI / 2; g.add(w); } });
+    g.add(doos(1.45, 0.42, 2.3, TDM[t], 0, 0.58, 0)); g.add(doos(1.2, 0.2, 0.8, 0x1f2937, 0, 0.86, -0.85));
+    g.add(cyl(0.55, 0.62, 0.3, TCM[t], 0, 0.95, 0.15, 12)); g.add(doos(0.5, 0.45, 0.5, TCM[t], 0, 1.2, 0.05));
+    { const l = cyl(0.26, 0.3, 1.05, 0x111827, 0, 1.7, 0.45, 10); l.rotation.x = 0.75; g.add(l); const m = cyl(0.31, 0.31, 0.16, 0x1f2937, 0, 2.06, 0.82, 10); m.rotation.x = 0.75; g.add(m); }
+    g.add(doos(0.08, 0.5, 0.08, 0x111827, -0.55, 1.15, -0.4)); g.add(doos(0.5, 0.12, 0.3, 0xfacc15, 0.4, 0.85, -0.85));
+  }
   else if (k === 'tank' || k === 'zwaar') {
     [-1, 1].forEach((sd) => { g.add(doos(0.42, 0.5, 2.7, 0x1f2937, sd * 0.98, 0.32, 0)); for (let i = 0; i < 5; i++) { const w = cyl(0.24, 0.24, 0.46, 0x374151, sd * 0.98, 0.27, -1.0 + i * 0.5, 10); w.rotation.z = Math.PI / 2; g.add(w); } g.add(doos(0.06, 0.18, 1.2, 0xfacc15, sd * 0.78, 0.7, 0)); });
     g.add(doos(1.5, 0.45, 2.5, TDM[t], 0, 0.62, 0)); g.add(doos(1.3, 0.25, 1.2, TDM[t], 0, 0.95, 0.9)); g.add(doos(1.4, 0.2, 1.0, 0x1f2937, 0, 0.9, -1.0));
@@ -336,7 +431,9 @@ function mesh(e) {
   else if (k === 'busje') {
     g.add(doos(1.5, 0.95, 3.0, TDM[t], 0, 0.85, 0)); g.add(doos(1.4, 0.55, 0.9, TCM[t], 0, 1.05, 1.35)); g.add(doos(1.2, 0.35, 0.06, 0x93c5fd, 0, 1.15, 1.81));
     g.add(doos(1.56, 0.12, 3.06, TCM[t], 0, 1.36, 0)); e.zit = [];
-    for (let i = 0; i < 5; i++) { const sd = i < 3 ? 1 : -1, z = i < 3 ? -1.0 + i * 0.75 : -0.6 + (i - 3) * 0.75; g.add(doos(0.04, 0.34, 0.5, 0x93c5fd, sd * 0.77, 1.05, z)); const h = bol(0.17, 0xfde68a, sd * 0.5, 1.08, z); h.visible = false; g.add(h); e.zit.push(h); }
+    for (let i = 0; i < 6; i++) { const sd = i < 3 ? 1 : -1, z = -1.0 + (i % 3) * 0.75; g.add(doos(0.04, 0.34, 0.5, 0x93c5fd, sd * 0.77, 1.05, z)); const h = bol(0.17, 0xfde68a, sd * 0.5, 1.08, z); h.visible = false; g.add(h); e.zit.push(h); }
+    g.add(doos(0.5, 0.22, 0.5, 0x1f2937, 0, 1.53, -0.3)); g.add(doos(0.08, 0.3, 0.08, 0x111827, 0, 1.75, -0.3));   // 678/366: de zware mitrailleur op het dak
+    { const mg = cyl(0.07, 0.07, 1.1, 0x111827, 0, 1.92, 0.15, 6); mg.rotation.x = Math.PI / 2; g.add(mg); }
     wielen(g, [-0.78, 0.78], [-1.0, 1.0], 0.32, 0.34, 0.26);
   }
   else if (k === 'trans' || k === 'kanon' || k === 'jager') {
@@ -360,11 +457,35 @@ function mesh(e) {
     g.add(doos(0.6, 1.1, 1.4, 0x9ca3af, 1.05, 1.2, -0.6)); g.add(doos(0.66, 0.2, 1.46, TCM[t], 1.05, 1.85, -0.6)); g.add(cyl(0.04, 0.04, 1.0, 0x111827, 1.05, 2.4, -0.7, 5));
     const boeg = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.4, 4), mat(0x4b5563)); boeg.rotation.x = Math.PI / 2; boeg.rotation.y = Math.PI / 4; boeg.scale.set(1, 1, 0.3); boeg.position.set(0, 0.5, 4.3); g.add(boeg);
   }
+  else if (k === 'moeder') {
+    // 678/360: een zwevende schijf met een koepel, de teamkleur als ring, vier motoren eronder en een gloed in het midden
+    g.add(cyl(3.0, 2.2, 0.6, 0x6b7280, 0, 0, 0, 24)); g.add(cyl(3.06, 3.06, 0.14, TCM[t], 0, 0.2, 0, 24)); g.add(cyl(1.3, 1.5, 0.7, 0x9ca3af, 0, 0.6, 0, 18));
+    const koepel = new THREE.Mesh(new THREE.SphereGeometry(1.0, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x93c5fd)); koepel.position.y = 0.95; g.add(koepel);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.add(cyl(0.35, 0.45, 0.5, 0x374151, Math.cos(a) * 2.0, -0.45, Math.sin(a) * 2.0, 10)); g.add(cyl(0.3, 0.3, 0.06, 0xfde047, Math.cos(a) * 2.0, -0.72, Math.sin(a) * 2.0, 10)); }
+    g.add(cyl(0.7, 0.7, 0.06, 0x38bdf8, 0, -0.32, 0, 16)); g.add(doos(5.6, 0.08, 0.5, TCM[t], 0, 0.0, 0));
+  }
+  else if (k === 'minijet') {
+    // een kleine pijl met teamkleur, kleiner dan de straaljager
+    const r = cyl(0.08, 0.12, 1.0, 0xe5e7eb, 0, 0, 0, 8); r.rotation.x = Math.PI / 2; g.add(r);
+    const vl = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.7, 3), mat(TCM[t])); vl.rotation.x = Math.PI / 2; vl.scale.set(1, 1, 0.08); g.add(vl);
+    g.add(doos(0.05, 0.3, 0.25, TCM[t], 0, 0.15, -0.4));
+  }
   else if (k === 'straal') {
     // een klein straalvliegtuig: romp, pijlvleugels in de teamkleur, staart; vliegt op hoogte
     const r = cyl(0.13, 0.2, 1.6, 0xd1d5db, 0, 0, 0, 8); r.rotation.x = Math.PI / 2; g.add(r); const neus = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.5, 8), mat(0xd1d5db)); neus.rotation.x = Math.PI / 2; neus.position.z = 1.05; g.add(neus);
     const vl = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.0, 3), mat(TCM[t])); vl.rotation.x = Math.PI / 2; vl.scale.set(1, 1, 0.08); vl.position.z = -0.1; g.add(vl);
     g.add(doos(0.06, 0.45, 0.4, TCM[t], 0, 0.25, -0.65)); g.add(doos(0.7, 0.05, 0.3, 0xd1d5db, 0, 0.02, -0.7));
+  }
+  else if (k === 'vliegveld') {
+    g.add(doos(6.0, 0.16, 6.0, 0x6b7280, 0, 0.08, 0)); g.add(doos(6.06, 0.06, 6.06, TCM[t], 0, 0.04, 0));
+    PADS.forEach(([x, z]) => { g.add(cyl(1.1, 1.1, 0.05, 0x9ca3af, x, 0.19, z, 16)); g.add(doos(0.12, 0.02, 0.8, 0xfde047, x - 0.3, 0.22, z)); g.add(doos(0.12, 0.02, 0.8, 0xfde047, x + 0.3, 0.22, z)); g.add(doos(0.6, 0.02, 0.12, 0xfde047, x, 0.22, z)); });
+    g.add(doos(0.9, 2.2, 0.9, 0xcbd5e1, 2.6, 1.1, -2.6)); g.add(doos(1.3, 0.6, 1.3, 0x93c5fd, 2.6, 2.5, -2.6)); g.add(doos(1.4, 0.15, 1.4, TCM[t], 2.6, 2.9, -2.6));
+  }
+  else if (k === 'jachtvl' || k === 'bommen') {
+    const bom = k === 'bommen', L = bom ? 2.2 : 1.8, rr = bom ? 0.24 : 0.16;
+    const r = cyl(rr * 0.7, rr, L, 0xd1d5db, 0, 0, 0, 8); r.rotation.x = Math.PI / 2; g.add(r); const neus = new THREE.Mesh(new THREE.ConeGeometry(rr * 0.7, 0.5, 8), mat(0xd1d5db)); neus.rotation.x = Math.PI / 2; neus.position.z = L / 2 + 0.25; g.add(neus);
+    if (bom) { g.add(doos(3.2, 0.08, 0.7, TCM[t], 0, 0, 0.1)); [-0.9, 0.9].forEach((x) => { const m = cyl(0.13, 0.13, 0.6, 0x4b5563, x, -0.05, 0.25, 8); m.rotation.x = Math.PI / 2; g.add(m); }); g.add(doos(1.2, 0.06, 0.35, TCM[t], 0, 0.05, -1.0)); g.add(doos(0.06, 0.45, 0.4, TCM[t], 0, 0.25, -1.0)); }
+    else { const vl = new THREE.Mesh(new THREE.ConeGeometry(1.0, 1.2, 3), mat(TCM[t])); vl.rotation.x = Math.PI / 2; vl.scale.set(1, 1, 0.08); g.add(vl); g.add(doos(0.06, 0.5, 0.45, TCM[t], 0, 0.28, -0.8)); [-0.25, 0.25].forEach((x) => g.add(doos(0.05, 0.4, 0.35, TCM[t], x, 0.22, -0.75))); }
   }
   else if (k === 'werf') {
     g.add(doos(4.4, 0.6, 3.4, 0x9ca3af, 0, 0.3, 0)); g.add(doos(1.6, 0.25, 3.6, 0x6b7280, 1.0, 0.15, 0.2)); for (let i = 0; i < 4; i++) g.add(doos(0.12, 0.7, 0.12, 0x78350f, 1.8, 0.35, -1.4 + i * 0.95));
@@ -388,24 +509,87 @@ function mesh(e) {
 function maak(team, kind, x, z) {
   const b = !!BOUW[kind], D = b ? BOUW[kind] : EENH[kind];
   const e = { id: nid++, team, kind, b, D, hp: D.hp, max: D.hp, x, z, r: b ? D.r : (D.rr || 0.7), order: null, tgt: null, reload: 0, q: [], qt: 0, st: 'zoek', last: null, load: 0, tm: 0, veld: null, slot: null, dood: false, y: 0, laad: 0, in: [], bus: null };
-  e.g = mesh(e); if (!b) e.g.scale.setScalar(kind === 'zwaar' ? 1.8 : D.vaart ? 1.6 : D.vliegt ? 1.5 : 1.35); e.g.position.set(x, 0, z); scene.add(e.g); ents.push(e); return e;
+  e.g = (b || !instKan(kind)) ? mesh(e) : new THREE.Object3D(); if (!b) e.g.scale.setScalar(kind === 'zwaar' ? 1.8 : D.vaart ? 1.6 : D.vliegt ? 1.5 : 1.35); e.g.position.set(x, 0, z); if (e.g.isGroup || e.g.isMesh) scene.add(e.g); ents.push(e); return e;
+}
+// ---------- 678/365: EEN TEKENBEURT PER SOORT ----------
+// Elk model is tientallen losse vormen (een tank ruim twintig). Met 2 x 200 eenheden waren dat duizenden tekenbeurten per beeld.
+// Nu wordt een model EEN keer samengevoegd tot een vorm met de kleuren in de hoekpunten, en tekent een InstancedMesh per soort en
+// per team ze allemaal tegelijk. De rekenkant (e.x, e.z, e.g.rotation, e.g.visible) blijft precies hetzelfde. Busjes en
+// transportboten houden hun eigen model: die tonen wie er instapt (e.zit). Andere teamkleuren = opnieuw samenvoegen.
+const INST = new Map(), INST_NIET = new Set(), instMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+let instKleur = -1;
+function instKan(kind) {
+  if (INST_NIET.has(kind)) return false;
+  const tmp = { team: 0, kind, b: false, D: EENH[kind] }; const g = mesh(tmp); ruimOp(g, false);
+  if (tmp.zit || tmp.last) { INST_NIET.add(kind); return false; }   // busje/boot (hoofdjes) en turfwagen (lading) tonen iets per eenheid
+  return true;
+}
+function bakModel(kind, team) {
+  const tmp = { team, kind, b: false, D: EENH[kind] }, g = mesh(tmp); g.updateMatrixWorld(true);
+  const pos = [], nor = [], kl = [], c = new THREE.Color();
+  g.traverse((m) => {
+    if (!m.isMesh || !m.visible) return;
+    const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()); geo.applyMatrix4(m.matrixWorld);
+    if (!geo.attributes.normal) geo.computeVertexNormals();
+    const mt = Array.isArray(m.material) ? m.material[0] : m.material; c.copy(mt.color || c.setHex(0xffffff));
+    if (mt.emissive) { c.r = Math.min(1, c.r + mt.emissive.r); c.g = Math.min(1, c.g + mt.emissive.g); c.b = Math.min(1, c.b + mt.emissive.b); }
+    const P = geo.attributes.position, N = geo.attributes.normal;
+    for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); kl.push(c.r, c.g, c.b); }
+    geo.dispose();
+  });
+  ruimOp(g, false);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3));
+  return geo;
+}
+function instVoor(kind, team, nodig) {
+  const key = kind + '|' + team; let v = INST.get(key);
+  if (v && v.cap >= nodig) return v;
+  const cap = Math.max(16, v ? v.cap * 2 : 32, nodig), geo = v ? v.geo : bakModel(kind, team);
+  if (v) { scene.remove(v.im); v.im.dispose(); }
+  const im = new THREE.InstancedMesh(geo, instMat, cap); im.frustumCulled = false; im.count = 0; scene.add(im);
+  v = { im, geo, cap }; INST.set(key, v); return v;
+}
+// de kogels: EEN InstancedMesh met een kleur per kogel (vroeger een nieuwe bol, met eigen vorm, per schot)
+const KOGEL_MAX = 2048, kogelIM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), KOGEL_MAX);
+kogelIM.frustumCulled = false; kogelIM.count = 0; kogelIM.setColorAt(0, new THREE.Color(0xffffff)); scene.add(kogelIM);
+const instM = new THREE.Matrix4(), instK = new THREE.Color(), instQ = new THREE.Quaternion(), instS = new THREE.Vector3();
+const INST_TEL = new Map();
+function instTeken() {
+  if (instKleur !== kleurKeuze) { for (const v of INST.values()) { scene.remove(v.im); v.im.dispose(); v.geo.dispose(); } INST.clear(); instKleur = kleurKeuze; }
+  INST_TEL.clear();
+  for (const e of ents) {
+    if (e.dood || e.b || e.g.isGroup || !e.g.visible) continue;
+    const key = e.kind + '|' + e.team, n = INST_TEL.get(key) || 0, v = instVoor(e.kind, e.team, n + 1);
+    e.g.updateMatrix(); v.im.setMatrixAt(n, e.g.matrix); INST_TEL.set(key, n + 1);
+  }
+  for (const [key, v] of INST) { const n = INST_TEL.get(key) || 0; if (v.im.count !== n || n) { v.im.count = n; v.im.instanceMatrix.needsUpdate = true; } }
+  let k = 0;
+  for (const f of effecten) {
+    if (f.soort !== 'kogel' || k >= KOGEL_MAX) continue;
+    instS.setScalar(f.r); instM.compose(f.m.position, instQ, instS); kogelIM.setMatrixAt(k, instM); instK.setHex(f.kleur); kogelIM.setColorAt(k, instK); k++;
+  }
+  kogelIM.count = k; kogelIM.instanceMatrix.needsUpdate = true; if (kogelIM.instanceColor) kogelIM.instanceColor.needsUpdate = true;
 }
 function leeg(t, kind) { return ents.filter((e) => e.team === t && e.kind === kind && !e.dood); }
-function aantalEenheden(t) { return ents.filter((e) => e.team === t && !e.b && !e.dood).length + ents.filter((e) => e.team === t && e.b && !e.dood).reduce((a, e) => a + e.q.length, 0); }
+const legerPlek = (k) => EENH[k] && EENH[k].oogst ? 0 : 1 + (EENH[k] && EENH[k].bemanning || 0);   // 678/368: werkers tellen niet mee voor de legergrens   // 678/366: een busje neemt zeven plekken (zichzelf + zes soldaten)
+function aantalEenheden(t) { return ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.straal && !e.D.oogst).length + ents.filter((e) => e.team === t && e.b && !e.dood).reduce((a, e) => a + e.q.reduce((s, k) => s + legerPlek(k), 0), 0); }
 
 // ---------- effecten ----------
 const effecten = [];
-function schot(van, naar, kleur, groot) { const m = bol(groot || 0.14, kleur, van.x, 1.2, van.z); scene.add(m); effecten.push({ m, t: 0, dur: 0.22, a: [van.x, 1.2, van.z], b: [naar.x, 1.0, naar.z], soort: 'kogel' }); }
+function schot(van, naar, kleur, groot) { const m = new THREE.Object3D(); m.position.set(van.x, 1.2, van.z); effecten.push({ m, t: 0, dur: 0.22, a: [van.x, 1.2, van.z], b: [naar.x, 1.0, naar.z], soort: 'kogel', kleur: kleur, r: groot || 0.14 }); }   // 678/365: getekend door kogelIM
 function knal(x, z, s) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.9 })); m.position.set(x, 0.9, z); scene.add(m); effecten.push({ m, t: 0, dur: 0.5, s, soort: 'knal' }); }
 function rimpel(x, z, kleur) { const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.7, 20), new THREE.MeshBasicMaterial({ color: kleur, side: THREE.DoubleSide, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.1, z); scene.add(m); effecten.push({ m, t: 0, dur: 0.6, soort: 'rimpel' }); }
 function effectStap(dt) {
   for (let i = effecten.length - 1; i >= 0; i--) {
     const f = effecten[i]; f.t += dt; const p = Math.min(1, f.t / f.dur);
     if (f.soort === 'missile') f.m.position.set(f.a[0] + (f.b[0] - f.a[0]) * p, f.a[1] + (f.b[1] - f.a[1]) * p + Math.sin(p * Math.PI) * 26, f.a[2] + (f.b[2] - f.a[2]) * p);
+    else if (f.soort === 'granaat') { const x = f.a[0] + (f.b[0] - f.a[0]) * p, z = f.a[2] + (f.b[2] - f.a[2]) * p, y = f.a[1] + (f.b[1] - f.a[1]) * p + 4 * f.h * p * (1 - p);   // 678/369: een parabool
+      f.m.position.set(x, y, z); f.sch.position.set(x, 0.06, z); const k = 1 + y * 0.12; f.sch.scale.set(k, k, k); f.sch.material.opacity = Math.max(0.32, 0.6 - y * 0.03); }
     else if (f.soort === 'kogel') f.m.position.set(f.a[0] + (f.b[0] - f.a[0]) * p, f.a[1] + (f.b[1] - f.a[1]) * p, f.a[2] + (f.b[2] - f.a[2]) * p);
     else if (f.soort === 'knal') { f.m.scale.setScalar(0.3 + p * f.s); f.m.material.opacity = 0.9 * (1 - p); }
     else { f.m.scale.setScalar(1 + p * 1.5); f.m.material.opacity = 1 - p; }
-    if (p >= 1) { scene.remove(f.m); ruimOp(f.m, f.soort !== 'kogel'); effecten.splice(i, 1); if (f.na) f.na(); }
+    if (p >= 1) { if (f.soort !== 'kogel') { scene.remove(f.m); ruimOp(f.m, true); } if (f.sch) { scene.remove(f.sch); ruimOp(f.sch, true); } effecten.splice(i, 1); if (f.na) f.na(); }
   }
 }
 function siloKlaar(t) { return leeg(t, 'silo').find((q) => q.laad >= SILO_TIJD); }
@@ -418,22 +602,34 @@ function lanceer(t, x, z) {
 }
 function inslag(t, x, z) {
   knal(x, z, 9); rimpel(x, z, 0xff3b30); klink('groot', x, z);
-  for (const o of ents) { if (o.dood || o.team === t) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < 9) schade(o, (o.b ? 260 : 420) * (1 - d / 14), null); }
+  for (const o of ents) { if (o.dood || !vijand(o.team, t)) continue; const d = Math.hypot(o.x - x, o.z - z); if (d < 9) schade(o, (o.b ? 260 : 420) * (1 - d / 14), null); }
 }
 
 // ---------- spelregels ----------
 function levend(e) { return e && !e.dood && e.hp > 0; }
 function afstand(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+// 678/365: een ROOSTER in plaats van iedereen tegen iedereen. Elke rekenstap een keer opgebouwd (vakjes van ROOSTER_M meter); zoeken
+// kijkt alleen in de vakjes binnen het bereik. Gebouwen staan erin met hun straal, dus een vakje verder dan het bereik.
+const ROOSTER_M = 8, rooster = new Map(); let roosterStap = -1, simTeller = 0;
+function roosterBouw() {
+  if (roosterStap === simTeller) return; roosterStap = simTeller; rooster.clear();
+  for (const o of ents) { if (o.dood) continue; const k = Math.floor(o.x / ROOSTER_M) * 4096 + Math.floor(o.z / ROOSTER_M); let l = rooster.get(k); if (!l) { l = []; rooster.set(k, l); } l.push(o); }
+}
 function dichtsteVijand(e, bereik) {
+  roosterBouw();
   let beste = null, bd = bereik;
-  for (const o of ents) { if (o.team === e.team || o.dood || o.bus || o.aanBoord || (o.D.vliegt && !e.D.lucht)) continue; const d = afstand(e, o) - o.r; if (d < bd) { bd = d; beste = o; } }
+  const r = Math.ceil((bereik + 4) / ROOSTER_M), cx = Math.floor(e.x / ROOSTER_M), cz = Math.floor(e.z / ROOSTER_M);
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+    const l = rooster.get((cx + i) * 4096 + cz + j); if (!l) continue;
+    for (const o of l) { if (!vijand(o.team, e.team) || o.dood || o.bus || o.aanBoord || (o.D.vliegt && !e.D.lucht)) continue; const d = afstand(e, o) - o.r; if (d < bd) { bd = d; beste = o; } }
+  }
   return beste;
 }
 // 678/339: wat uit de scene gaat, gaat ook uit het videogeheugen (gemeten: 256 -> 2057 geometrieen in een wedstrijd, en nooit terug).
 // Gedeelde materialen (mat(), de teamkleuren) blijven staan; alleen eigen materialen (knal, rimpel, raket, bouwspook) gaan weg.
 function ruimOp(o, metMat) { o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (metMat && x.material && x.material.dispose) x.material.dispose(); }); }
 function doodMaken(e) {
-  if (e.dood) return; if (e.in && e.in.length) { const uit = uitstap(e, true); if (e.team === 0 && uit.length) melding(uit.length + (e.D.vaart ? ' soldaten zwemmen naar de kant' : ' soldaten springen uit het busje'), 1.6); }
+  if (e.dood) return; if (e.in && e.in.length) { const uit = uitstap(e, true); if (e.team === 0 && uit.length) melding(uit.length + (e.D.vaart ? ' soldaten zwemmen naar de kant' : ' soldaten springen levend uit het busje en vechten door'), 1.8); }
   e.dood = true; scene.remove(e.g); ruimOp(e.g, false); sel.delete(e.id); if (selGebouw === e) selGebouw = null;
   knal(e.x, e.z, e.b ? 3.2 : 1.2); klink(e.b ? 'groot' : 'knal', e.x, e.z); if (e.b && e.slot) e.slot.bezet = null;
   if (e.b && e.team === 0) zeg('gebouw-weg', 'We zijn een gebouw kwijt');
@@ -441,7 +637,7 @@ function doodMaken(e) {
 function schade(doel, n, door) {
   if (!levend(doel)) return; doel.hp -= n;
   if (doel.hp <= 0) doodMaken(doel);
-  else if (!doel.b && doel.team === 1 && door && !doel.tgt && !doel.D.oogst) doel.tgt = door;
+  else if (!doel.b && doel.team > 0 && door && !doel.tgt && !doel.D.oogst && !(door.D.vliegt && !doel.D.lucht)) doel.tgt = door;
 }
 // 678/343: het geluid. Alles via de gedeelde mixer (Geluid): vaste volumes per soort, nooit te veel tegelijk, links/rechts
 // naar waar het op het scherm gebeurt, en wat buiten beeld gebeurt is stil. Eigen klanken, geen bestanden van een ander spel.
@@ -450,6 +646,50 @@ function klink(id, x, z) { if (!window.Geluid) return; const p = scherm(x, 1, z)
 function zeg(id, tekst) { if (window.Geluid) Geluid.omroep(id, tekst); }
 function vuur(e, doel) { e.reload = e.D.reload; schot(e, doel, e.kind === 'raket' ? 0xf97316 : 0xfef08a, e.kind === 'raket' ? 0.22 : 0.13); schade(doel, e.D.dmg, e);
   vechtT = Math.min(30, vechtT + 1); klink(e.kind === 'raket' ? 'raket' : (e.kind === 'tank' || e.kind === 'zwaar' || e.b) ? 'zwaar' : 'schot', e.x, e.z); }
+// ---------- 678/369: de mortiertank ----------
+// De granaat vliegt in een boog (korte vliegtijd: 0,7 s plus een beetje per meter) met een schaduw over de grond. Hij volgt geen doel:
+// hij landt waar het doel WAS. Over muren en heuvels heen: hij kijkt niet of er iets tussen staat. Inslag = schade in een kring.
+const GRANAAT_GEO = new THREE.SphereGeometry(0.34, 10, 8), SCHADUW_GEO = new THREE.CircleGeometry(0.45, 16);
+function vuurBoog(e, doel) {
+  const D = e.D; e.reload = D.reload; const d = Math.hypot(doel.x - e.x, doel.z - e.z), dur = 0.7 + d * 0.035;
+  const m = new THREE.Mesh(GRANAAT_GEO, new THREE.MeshBasicMaterial({ color: 0x111827 })); m.position.set(e.x, 1.9, e.z); scene.add(m);
+  const sch = new THREE.Mesh(SCHADUW_GEO, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false })); sch.renderOrder = 3; sch.rotation.x = -Math.PI / 2;   /* altijd zichtbaar, ook op een turfveld */ sch.position.set(e.x, 0.06, e.z); scene.add(sch);
+  const x = doel.x, z = doel.z, team = e.team;
+  effecten.push({ m, sch, t: 0, dur, a: [e.x, 1.9, e.z], b: [x, 0.3, z], h: 2.5 + d * 0.32, soort: 'granaat', na: () => mortierInslag(team, x, z, D, e) });
+  e.g.rotation.y = Math.atan2(x - e.x, z - e.z); vechtT = Math.min(30, vechtT + 1); klink('plof', e.x, e.z);
+}
+function mortierInslag(team, x, z, D, bron) {
+  knal(x, z, 2.2); klink('knal', x, z);
+  for (const o of ents) { if (o.dood || !vijand(o.team, team) || o.bus || o.aanBoord || o.D.vliegt) continue;
+    const d = Math.hypot(o.x - x, o.z - z) - o.r; if (d > D.splash) continue;
+    schade(o, Math.round(o.b ? D.dmg : D.dmg * (1 - 0.5 * Math.max(0, d) / D.splash)), bron); }
+}
+function boogDoel(e) {   // de dichtstbijzijnde vijand BUITEN het minimumbereik en binnen bereik (+4 om naartoe te rijden)
+  let beste = null, bd = e.D.range + 4;
+  for (const o of ents) { if (o.dood || !vijand(o.team, e.team) || o.bus || o.aanBoord || o.D.vliegt) continue; const d = afstand(e, o) - o.r; if (d >= e.D.minR && d < bd) { bd = d; beste = o; } }
+  return beste;
+}
+function teDichtbij(e) { for (const o of ents) { if (!o.dood && vijand(o.team, e.team) && !o.bus && !o.aanBoord && !o.D.vliegt && !o.b && afstand(e, o) - o.r < e.D.minR) return o; } return null; }
+function mortierStap(e, dt) {
+  const D = e.D, o = e.order;
+  if (o && o.t === 'move') { if (loopNaar(e, o.x, o.z, dt, 1.0)) e.order = null; return; }
+  // een vijand te dichtbij = achteruit (dichtbij kan hij niet schieten) -- behalve als je hem zelf ergens heen stuurt
+  e.wijkT = (e.wijkT || 0) - dt;
+  if (e.wijkT <= 0) { e.wijkT = 0.3; e.wijk = teDichtbij(e); }
+  if (levend(e.wijk)) { const dx = e.x - e.wijk.x, dz = e.z - e.wijk.z, l = Math.hypot(dx, dz) || 1; loopNaar(e, e.x + dx / l * 3, e.z + dz / l * 3, dt, 0.2); return; }
+  if (o && o.t === 'att') { if (levend(o.tgt) && !(o.tgt.D.vliegt)) e.tgt = o.tgt; else { e.order = null; e.tgt = null; } }
+  if (e.tgt && (!levend(e.tgt) || e.tgt.bus || e.tgt.D.vliegt)) e.tgt = null;
+  if (!e.tgt) { e.zoekT = (e.zoekT || 0) - dt; if (e.zoekT <= 0) { e.zoekT = 0.3 + (e.id % 7) * 0.03; e.tgt = boogDoel(e); } }
+  if (e.tgt) {
+    const d = afstand(e, e.tgt) - e.tgt.r;
+    if (d < D.minR) { const dx = e.x - e.tgt.x, dz = e.z - e.tgt.z, l = Math.hypot(dx, dz) || 1; loopNaar(e, e.x + dx / l * 3, e.z + dz / l * 3, dt, 0.2); return; }
+    if (d <= D.range) { e.g.rotation.y = Math.atan2(e.tgt.x - e.x, e.tgt.z - e.z); if (e.reload <= 0) vuurBoog(e, e.tgt); return; }
+    if ((!o || o.t !== 'att') && d > D.range + 9) e.tgt = null; else { loopNaar(e, e.tgt.x, e.tgt.z, dt, D.range * 0.85 + e.tgt.r); return; }
+  }
+  if (o && o.t === 'am') { if (loopNaar(e, o.x, o.z, dt, 1.0)) e.order = null; }
+}
+// Auto zet hem ACHTER de linie: op ~80% van zijn bereik van het doel, aan de kant van de eigen basis
+function achterDeLinie(u, doel) { const B = BASIS[u.team], dx = B.x - doel.x, dz = B.z - doel.z, l = Math.hypot(dx, dz) || 1, r = u.D.range * 0.8; return { t: 'am', x: doel.x + dx / l * r, z: doel.z + dz / l * r }; }
 function loopNaar(e, x, z, dt, stop = 0.3) {
   const x0 = x, z0 = z;
   if (WATER.length && !e.D.vaart && !e.D.vliegt) [x, z] = naarLand(x, z);   // 678/352: een doel in het water = de oever
@@ -550,22 +790,24 @@ function uitstap(b, gewond) {
   b.in.forEach((id, i) => { const e = ents.find((x) => x.id === id); if (!e || e.dood) return;
     const a = i * 1.3 + 0.4; e.bus = null; e.x = Math.max(-MX + 1, Math.min(MX - 1, lx + Math.cos(a) * 1.8)); e.z = Math.max(-MZ + 1, Math.min(MZ - 1, lz + Math.sin(a) * 1.8));
     if (inWater(e.x, e.z, 0.55)) [e.x, e.z] = naarLand(e.x, e.z);
-    if (gewond) e.hp = Math.max(1, Math.ceil(e.hp / 2)); e.g.visible = true; e.g.position.set(e.x, 0, e.z); uit.push(e); });
+    e.vanBus = b.id; e.order = null; e.tgt = null; e.st = 'zoek'; e.g.visible = true; e.g.position.set(e.x, 0, e.z); uit.push(e); });   // 678/366: gewone soldaten, levend en heel; ze vechten meteen door
   b.in = []; zitjes(b); return uit;
 }
 // ---------- 678/354: vliegdekschip en straaljagers ----------
 const VLIEG_H = 5, DRAGER_BEREIK = 22, MUNITIE = 4;
+const PADS = [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]];   // 678/355: de vier platforms van een vliegveld
 function dragerStap(e, dt) {
   e.jets = (e.jets || []).filter((j) => levend(j));
-  if (e.jets.length < e.D.jets) { e.jt = (e.jt || 0) + dt; if (e.jt >= EENH.straal.tijd) { e.jt = 0; const j = maak(e.team, 'straal', e.x, e.z); j.drager = e; j.mun = MUNITIE; j.st = 'cirkel'; j.hoek = e.jets.length * 1.57; j.hoogte = 0.9; e.jets.push(j); if (e.team === 0) melding('Een straaljager stijgt op (' + e.jets.length + ' van ' + e.D.jets + ')', 1.2); } }
+  const js = e.D.jetSoort || 'straal';   // 678/360: het moederschip laat kleine jets op
+  if (e.jets.length < e.D.jets) { e.jt = (e.jt || 0) + dt; if (e.jt >= EENH[js].tijd) { e.jt = 0; const j = maak(e.team, js, e.x, e.z); j.drager = e; j.mun = MUNITIE; j.st = 'cirkel'; j.hoek = e.jets.length * (6.283 / e.D.jets); j.hoogte = e.D.vliegt ? (e.hoogte == null ? VLIEG_H : e.hoogte) : 0.9; e.jets.push(j); if (e.team === 0) melding('Een ' + EENH[js].naam.toLowerCase() + ' stijgt op (' + e.jets.length + ' van ' + e.D.jets + ')', 1.2); } }
   if (e.doel && !levend(e.doel)) e.doel = null;
 }
 function straalStap(e, dt) {
   const s = e.drager;
-  if (!levend(s)) { if (e.team === 0) melding('Het vliegdekschip is weg: de straaljager stort neer', 1.4); doodMaken(e); return; }
+  if (!levend(s)) { if (e.team === 0) melding('Het ' + (s && s.D ? s.D.naam.toLowerCase() : 'schip') + ' is weg: de ' + e.D.naam.toLowerCase() + ' stort neer', 1.4); doodMaken(e); return; }
   e.reload = Math.max(0, e.reload - dt); e.hoogte = Math.min(VLIEG_H, (e.hoogte == null ? VLIEG_H : e.hoogte) + dt * 3);
   const vlieg = (x, z, stop) => { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz); if (d <= stop) return true; const st = Math.min(d - stop, e.D.snel * dt); e.x += dx / d * st; e.z += dz / d * st; e.g.rotation.y = Math.atan2(dx, dz); return false; };
-  if (e.st === 'in') { e.hoogte = 0.9; e.x = s.x; e.z = s.z; e.lt -= dt; if (e.lt <= 0) { e.st = 'cirkel'; e.mun = MUNITIE; e.aanBoord = false; e.g.visible = true; } return; }
+  if (e.st === 'in') { e.hoogte = s.D.vliegt ? (s.hoogte == null ? VLIEG_H : s.hoogte) : 0.9; e.x = s.x; e.z = s.z; e.lt -= dt; if (e.lt <= 0) { e.st = 'cirkel'; e.mun = MUNITIE; e.aanBoord = false; e.g.visible = true; } return; }
   if (e.st === 'terug') { if (vlieg(s.x, s.z, 0.8)) { e.st = 'in'; e.lt = 5; e.aanBoord = true; e.g.visible = false; } return; }
   // een doel: wat je het schip gaf, anders de dichtste vijand binnen het bereik van het schip
   let d = levend(e.tgt) && !e.tgt.bus ? e.tgt : null;
@@ -577,8 +819,39 @@ function straalStap(e, dt) {
   if (afstand(e, d) - d.r <= e.D.range) { if (e.reload <= 0) { vuur(e, d); e.mun--; if (e.mun <= 0) e.st = 'terug'; } e.hoek = (e.hoek || 0) + dt * 1.6; vlieg(d.x + Math.cos(e.hoek) * 3.2, d.z + Math.sin(e.hoek) * 3.2, 0.2); }
   else vlieg(d.x, d.z, e.D.range * 0.7);
 }
+// 678/355: VLIEGTUIGEN van het vliegveld. Ze staan op hun platform ('thuis'), vliegen naar een doel ('heen'), vallen aan tot de munitie op
+// is en komen terug ('terug') om op het platform te herladen. Een gekozen vliegtuig volgt een bevel: op een vijand tikken = aanvallen,
+// op de grond tikken = daarheen en alles in de buurt aanvallen. Zonder bevel blijft het staan.
+function vliegvelden(t) { return ents.filter((e) => e.team === t && e.kind === 'vliegveld' && !e.dood); }
+function vliegtuigen(t) { return ents.filter((e) => e.team === t && !e.dood && e.D.vlieg); }
+function luchtPlek(t) { return vliegvelden(t).length * BOUW.vliegveld.pads; }
+function vrijPad(t, zelf) {
+  for (const v of vliegvelden(t)) for (let i = 0; i < PADS.length; i++) if (!vliegtuigen(t).some((p) => p !== zelf && p.thuis === v && p.pad === i)) return [v, i];
+  return null;
+}
+function vliegtuigStap(e, dt) {
+  if (!levend(e.thuis)) { const nieuw = vrijPad(e.team, e); if (nieuw) { [e.thuis, e.pad] = nieuw; e.st = 'terug'; } else { if (e.team === 0) melding('Geen vliegveld meer: het vliegtuig stort neer', 1.6); doodMaken(e); return; } }
+  e.reload = Math.max(0, e.reload - dt);
+  const ph = [e.thuis.x + PADS[e.pad][0], e.thuis.z + PADS[e.pad][1]];
+  const vlieg = (x, z, stop) => { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz); if (d <= stop) return true; const st = Math.min(d - stop, e.D.snel * dt); e.x += dx / d * st; e.z += dz / d * st; e.g.rotation.y = Math.atan2(dx, dz); return false; };
+  const o = e.order;
+  if (o) { e.order = null; e.doel = o.t === 'att' ? o.tgt : null; e.punt = o.t === 'att' ? null : [o.x, o.z]; e.wacht = 0; if (e.mun > 0) e.st = 'heen'; }
+  if (e.st === 'thuis' || e.st === 'zoek' || !e.st) { e.st = 'thuis'; e.hoogte = Math.max(0.6, (e.hoogte == null ? 0.6 : e.hoogte) - dt * 3); vlieg(ph[0], ph[1], 0.05); e.lt = (e.lt || 0) + dt; if (e.lt >= 4) e.mun = e.D.mun; return; }
+  e.hoogte = Math.min(VLIEG_H, (e.hoogte == null ? 0.6 : e.hoogte) + dt * 3); e.lt = 0;
+  if (e.st === 'terug') { if (vlieg(ph[0], ph[1], 0.2)) { e.st = 'thuis'; e.doel = null; e.punt = null; } return; }
+  // heen: een doel, of een punt met alles in de buurt
+  let d = levend(e.doel) && !e.doel.bus && !e.doel.aanBoord ? e.doel : null;
+  if (d && d.D.vliegt && !e.D.lucht) d = null;
+  if (!d && e.punt) { if (vlieg(e.punt[0], e.punt[1], 1.0)) { d = dichtsteVijand(e, 10); if (!d) { e.wacht += dt; if (e.wacht > 2) e.st = 'terug'; } } else return; }
+  if (!d) { if (!e.punt) e.st = 'terug'; return; }
+  e.doel = d;
+  if (afstand(e, d) - d.r <= e.D.range) { if (e.reload <= 0) { vuur(e, d); e.mun--; if (e.mun <= 0) { e.st = 'terug'; if (e.team === 0 && sel.has(e.id)) melding(e.D.naam + ': munitie op, terug naar het vliegveld', 1.4); } }
+    e.hoek = (e.hoek || 0) + dt * 1.8; vlieg(d.x + Math.cos(e.hoek) * 3, d.z + Math.sin(e.hoek) * 3, 0.2); }
+  else vlieg(d.x, d.z, e.D.range * 0.7);
+}
 function eenheidStap(e, dt) {
   if (e.D.straal) return straalStap(e, dt);
+  if (e.D.vlieg) return vliegtuigStap(e, dt);
   if (e.D.jets) dragerStap(e, dt);
   e.reload = Math.max(0, e.reload - dt);
   if (e.bus) { if (!levend(e.bus)) { e.bus = null; e.g.visible = true; } else { e.x = e.bus.x; e.z = e.bus.z; return; } }
@@ -598,10 +871,12 @@ function eenheidStap(e, dt) {
   }
   const D = e.D, o = e.order;
   // 678/353: zonder wapen (transportboot) geen doelwit en geen aanval: alleen varen of rijden waar hij heen gestuurd wordt
-  if (!D.dmg) { e.tgt = null; if (o && o.t === 'att') { if (D.jets) { e.doel = o.tgt; if (e.team === 0) melding('De straaljagers vallen aan', 1.2); } e.order = null; } else if (o && (o.t === 'move' || o.t === 'am') && loopNaar(e, o.x, o.z, dt, 1.0)) e.order = null; return; }
-  if (o && o.t === 'att') { if (levend(o.tgt)) e.tgt = o.tgt; else { e.order = null; e.tgt = null; } }
-  if (!levend(e.tgt)) e.tgt = null;
-  if (!e.tgt && (!o || o.t !== 'move')) e.tgt = dichtsteVijand(e, D.range + 4);
+  if (!D.dmg) { e.tgt = null; if (o && o.t === 'att') { if (D.jets) { e.doel = o.tgt; if (e.team === 0) melding('De ' + EENH[D.jetSoort || 'straal'].naam.toLowerCase() + 's vallen aan', 1.2); } e.order = null; } else if (o && (o.t === 'move' || o.t === 'am') && loopNaar(e, o.x, o.z, dt, 1.0)) e.order = null; return; }
+  if (o && o.t === 'att' && o.tgt && o.tgt.D.vliegt && !D.lucht) { e.order = null; if (e.team === 0) melding(D.naam + ' kan niet op de lucht schieten', 1.4); }
+  if (e.order && e.order.t === 'att') { if (levend(e.order.tgt)) e.tgt = e.order.tgt; else { e.order = null; e.tgt = null; } }
+  if (!levend(e.tgt) || (e.tgt.D.vliegt && !D.lucht)) e.tgt = null;
+  if (D.boog) return mortierStap(e, dt);   // 678/369
+  if (!e.tgt && (!o || o.t !== 'move')) { e.zoekT = (e.zoekT || 0) - dt; if (e.zoekT <= 0) { e.tgt = dichtsteVijand(e, D.range + 4); if (!e.tgt) e.zoekT = 0.25 + (e.id % 7) * 0.03; } }   // 678/365: zonder doel kijkt hij hoogstens vier keer per seconde
   if (e.tgt) {
     const d = afstand(e, e.tgt) - e.tgt.r;
     if (d <= D.range) { e.g.rotation.y = Math.atan2(e.tgt.x - e.x, e.tgt.z - e.z); if (e.reload <= 0) vuur(e, e.tgt); return; }
@@ -616,20 +891,29 @@ function gebouwStap(e, dt) {
   if (D.dmg) { e.reload = Math.max(0, e.reload - dt); const t = dichtsteVijand(e, D.range); if (t) { if (e.reload <= 0) { e.reload = D.reload; schot(e, t, 0xfef08a, 0.15); schade(t, D.dmg, e); } } }
   if (e.q.length) {
     e.qt += dt; const k = e.q[0], U = EENH[k];
+    if (U.vlieg && !vrijPad(e.team)) e.qt = Math.min(e.qt, U.tijd - 0.01);   // 678/355: geen vrij platform = wachten
     if (e.qt >= U.tijd) {
       e.qt = 0; e.q.shift(); const r = e.r + 1.4, dx = MX * 0 - e.x, dz = 0 - e.z, l = Math.hypot(dx, dz) || 1;
       let ux = e.x + dx / l * r + (Math.random() - .5), uz = e.z + dz / l * r + (Math.random() - .5);
       if (U.vaart) [ux, uz] = naarWater(e.x, e.z, 2);   // 678/353: een schip te water vlak voor de werf
+      let pad = null; if (U.vlieg) { pad = vrijPad(e.team); ux = pad[0].x + PADS[pad[1]][0]; uz = pad[0].z + PADS[pad[1]][1]; }
       const u = maak(e.team, k, ux, uz);
-      if (auto[e.team] && !U.oogst) u.order = rally(e.team);
+      if (pad) { u.thuis = pad[0]; u.pad = pad[1]; u.st = 'thuis'; u.mun = U.mun; u.hoogte = 0.6; }
+      if (U.hoog) u.hoogte = U.hoog;   // 678/360: het moederschip zweeft hoog
+      for (let i = 0; i < (U.bemanning || 0); i++) { const sd = maak(e.team, 'soldaat', u.x, u.z); sd.vanBus = u.id; instap(sd, u); }   // 678/366: de bemanning zit er al in
+      if (U.max && u.team === 0) melding(U.naam + ' is klaar', 2);
+      if (auto[e.team] && !U.oogst && !U.vlieg) { u.order = rally(e.team); if (U.boog) { u.order.x = (u.order.x + BASIS[e.team].x) / 2; u.order.z = (u.order.z + BASIS[e.team].z) / 2; } }   // 678/369: de mortier wacht achter de rest
     }
   }
 }
 function scheiding() {
-  const eh = ents.filter((e) => !e.b && !e.dood && !e.bus), gb = ents.filter((e) => e.b && !e.dood);
+  const eh = ents.filter((e) => !e.b && !e.dood && !e.bus && !e.D.vliegt), gb = ents.filter((e) => e.b && !e.dood); for (const a of eh) a._si = undefined;
+  // 678/365: duwen alleen tegen buren in hetzelfde of een aangrenzend vakje (vakjes van 2 m), niet tegen het hele leger
+  const vak = new Map(), V = 2; for (const a of eh) { const k = Math.floor(a.x / V) * 4096 + Math.floor(a.z / V); let l = vak.get(k); if (!l) { l = []; vak.set(k, l); } l.push(a); }
   for (let i = 0; i < eh.length; i++) {
-    const a = eh[i];
-    for (let j = i + 1; j < eh.length; j++) { const b = eh[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = 1.0; if (d < m && d > 0.001) { const p = (m - d) / 2; a.x -= dx / d * p; a.z -= dz / d * p; b.x += dx / d * p; b.z += dz / d * p; } }
+    const a = eh[i], cx = Math.floor(a.x / V), cz = Math.floor(a.z / V); a._si = i;
+    for (let q = -1; q <= 1; q++) for (let w = -1; w <= 1; w++) { const l = vak.get((cx + q) * 4096 + cz + w); if (!l) continue;
+      for (const b of l) { if (b === a || b._si !== undefined && b._si < i) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = 1.0; if (d < m && d > 0.001) { const p = (m - d) / 2; a.x -= dx / d * p; a.z -= dz / d * p; b.x += dx / d * p; b.z += dz / d * p; } } }
     for (const b of gb) { const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz), m = b.r + 0.5; if (d < m && d > 0.001) { a.x = b.x + dx / d * m; a.z = b.z + dz / d * m; } }
     a.x = Math.max(-MX + 1, Math.min(MX - 1, a.x)); a.z = Math.max(-MZ + 1, Math.min(MZ - 1, a.z));
     if (WATER.length && !a.D.vaart && !a.D.vliegt && inWater(a.x, a.z, 0.55)) [a.x, a.z] = naarLand(a.x, a.z);
@@ -650,7 +934,7 @@ function werfPlek(t) {
   return null;
 }
 function kanBouwen(t, k) {
-  if (k === 'silo' && !SILO_AAN) return false;
+  if (k === 'silo' && !siloMag(t)) return false; if (!soortMag(t, k)) return false;
   const B = BOUW[k], T = teams[t]; if (T.bouw || !B.kost || T.geld < B.kost) return false;
   if (B.eerst && !leeg(t, B.eerst).length) return false;
   if (leeg(t, k).length + (T.bouw && T.bouw.kind === k ? 1 : 0) >= B.max) return false; return !!vrijeSlot(t, k);
@@ -719,8 +1003,11 @@ function bouwStap(t, dt) {
   const T = teams[t], b = T.bouw; if (!b) return; b.t += dt;
   if (b.t >= BOUW[b.kind].tijd) { if (b.spook) { scene.remove(b.spook); ruimOp(b.spook, true); } const e = maak(t, b.kind, b.slot.x, b.slot.z); e.slot = b.slot; b.slot.bezet = e.id; T.bouw = null; if (t === 0) { melding(BOUW[b.kind].naam + ' is klaar', 1.6); if (window.Geluid) Geluid.speel('klaar'); zeg('gebouw-klaar', BOUW[b.kind].naam + ' is klaar'); } }
 }
+// 678/360: hoeveel van een soort met een maximum er zijn of komen (levend, in een bouwrij, of in de rij van de speler)
+function soortTel(t, k) { return ents.filter((e) => e.team === t && !e.dood && e.kind === k).length + ents.filter((e) => e.team === t && e.b && !e.dood).reduce((a, e) => a + e.q.filter((x) => x === k).length, 0) + (t === 0 && typeof RIJ !== 'undefined' ? RIJ.e.filter((x) => x === k).length : 0); }
 function kanKopen(t, k) {
-  const U = EENH[k], T = teams[t]; if (T.geld < U.kost || aantalEenheden(t) >= CAP) return false;
+  const U = EENH[k], T = teams[t]; if (T.geld < U.kost || aantalEenheden(t) + legerPlek(k) > CAP) return false;
+  if (U.max && soortTel(t, k) - (t === 0 && typeof RIJ !== 'undefined' ? RIJ.e.filter((x) => x === k).length : 0) >= U.max) return false;
   return leeg(t, U.bouw).some((b) => b.q.length < 5);
 }
 function koop(t, k) {
@@ -729,11 +1016,18 @@ function koop(t, k) {
 }
 
 // vijand
-const AIS = [{ t: 0, tik: 0, golf: 12, volgende: 200, gestuurd: 0 }, { t: 0, tik: 0, golf: 6, volgende: 210 / TEMPO, gestuurd: 0 }];
+const AIS = Array.from({ length: NT }, (_, t) => t ? { t: 0, tik: (t - 1) * 0.25, golf: 6, volgende: 210 / tempoVan(t) + (t - 1) * 30, gestuurd: 0 } : { t: 0, tik: 0, golf: 12, volgende: 200, gestuurd: 0 });   // 678/370: een per team; de tegenstanders denken niet in dezelfde tik
 const AI = AIS[1];
-const auto = [false, true]; // team 1 is altijd de computer; team 0 alleen als de knop Auto aan staat
+const auto = Array.from({ length: NT }, (_, t) => t > 0); // de tegenstanders zijn altijd de computer; team 0 alleen als de knop Auto aan staat
 function aiLeger(t) { return ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst).length + ents.filter((e) => e.team === t && e.b && !e.dood).reduce((a, e) => a + e.q.filter((k) => k !== 'oogster').length, 0); }
-function rally(t) { const d = t ? -1 : 1; return { t: 'am', x: BASIS[t].x + d * 4 + (Math.random() - .5) * 6, z: BASIS[t].z - d * 4 + (Math.random() - .5) * 6 }; }
+function rally(t) { const l = Math.hypot(BASIS[t].x, BASIS[t].z) || 1, dx = -BASIS[t].x / l, dz = -BASIS[t].z / l; return { t: 'am', x: BASIS[t].x + dx * 5.6 + (Math.random() - .5) * 6, z: BASIS[t].z + dz * 5.6 + (Math.random() - .5) * 6 }; }   // 678/370: richting het midden van de kaart
+// 678/370: wie valt een team aan? Het dichtstbijzijnde team waar het tegen vecht dat nog gebouwen heeft (jij telt iets dichterbij: jij bent de hoofdpersoon).
+function doelTeamVan(t) {
+  const hq = ents.find((e) => e.team === t && e.kind === 'hq' && !e.dood) || BASIS[t]; let best = -1, bd = Infinity;
+  for (let o = 0; o < NT; o++) { if (!vijand(t, o)) continue; let d = Infinity; for (const e of ents) if (e.team === o && e.b && !e.dood) d = Math.min(d, Math.hypot(e.x - hq.x, e.z - hq.z)); if (o === 0) d *= 0.85; if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function vijandDoel(t, van) { let best = null, bd = Infinity; for (const e of ents) { if (e.dood || !e.b || !vijand(t, e.team)) continue; const d = Math.hypot(e.x - van.x, e.z - van.z) * (e.kind === 'hq' ? 0.7 : 1); if (d < bd) { bd = d; best = e; } } return best; }
 // 678/356 (regel eigenaar, gemeld door Cowork 12 dec 15:40): AUTO MAAKT DE KAS NOOIT LEEG. Auto (team 0) koopt en bouwt alleen als er
 // daarna nog AUTO_BODEM munten over zijn. Een uitzondering: zonder een enkele Turfsteker mag hij er een kopen (anders komt er nooit meer geld).
 // De computer (team 1) houdt zich hier niet aan; dat is de tegenstander.
@@ -741,24 +1035,33 @@ const AUTO_BODEM = 150;
 let autoSpaartGemeld = false;
 function autoMag(t, kost) { if (t !== 0) return true; const ok = teams[0].geld - kost >= AUTO_BODEM; if (!ok && !autoSpaartGemeld && auto[0]) { autoSpaartGemeld = true; melding('Auto spaart: houdt ' + AUTO_BODEM + ' munten in de kas', 2); } return ok; }
 function aiTeam(t, dt) {
-  const A = AIS[t], T = teams[t], v = 1 - t;
-  A.t += dt; A.tik += dt; if (A.tik < 1) return; A.tik = 0;
-  if (siloKlaar(t)) { let best = null, bs = 0; for (const o of ents) { if (o.dood || o.team !== v) continue; let sc = 0; for (const q of ents) if (!q.dood && q.team === v && Math.hypot(q.x - o.x, q.z - o.z) < 8) sc += q.b ? 3 : 1; if (sc > bs) { bs = sc; best = o; } } if (best) lanceer(t, best.x, best.z); }
+  const A = AIS[t], T = teams[t];
+  A.t += dt; A.tik += dt; if (A.tik < 1) return; A.tik = 0; const v = doelTeamVan(t);
+  if (v >= 0 && siloKlaar(t)) { let best = null, bs = 0; for (const o of ents) { if (o.dood || o.team !== v) continue; let sc = 0; for (const q of ents) if (!q.dood && q.team === v && Math.hypot(q.x - o.x, q.z - o.z) < 8) sc += q.b ? 3 : 1; if (sc > bs) { bs = sc; best = o; } } if (best) lanceer(t, best.x, best.z); }
   if (A.t > 300 && !T.bouw && !leeg(t, 'silo').length && T.geld >= 950 && autoMag(t, BOUW.silo.kost) && kanBouwen(t, 'silo')) startBouw(t, 'silo');
   if (!T.bouw) {
     const wensen = [['centrale', 1], ['kazerne', 1], ['fabriek', 1], ['toren', 1], ['centrale', 2], ['kazerne', 2], ['toren', Math.min(6, 2 + Math.floor(A.t / 120))]];
+    // 678/370: een tegenstander met lucht of schepen bouwt ook een vliegveld of werf (alleen als die soort voor hem aan staat)
+    if (t && A.t > 200 && soortMag(t, 'jachtvl')) wensen.splice(4, 0, ['vliegveld', 1]);
+    if (t && WATER.length && A.t > 150 && soortMag(t, 'kanon')) wensen.splice(4, 0, ['werf', 1]);
     for (const [k, w] of wensen) { if (leeg(t, k).length < w) { if (autoMag(t, BOUW[k].kost) && kanBouwen(t, k) && startBouw(t, k) && !t) melding('Auto bouwt: ' + BOUW[k].naam, 1.5); break; } }
   }
   const og = leeg(t, 'oogster').length + ents.filter((e) => e.team === t && e.q.includes('oogster')).length; if (og < 2) { if (og === 0 || autoMag(t, EENH.oogster.kost)) koop(t, 'oogster'); }
-  else { const kies = ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar'][Math.floor(Math.random() * 8)]; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t * (t ? TEMPO : 1) / (t ? 45 : 30)); const spaar = A.t > 240 && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && (t ? T.geld > EENH[kies].kost + 30 : autoMag(t, EENH[kies].kost)) && (!spaar || T.geld > 1000) && koop(t, kies) && !t) melding('Auto koopt: ' + EENH[kies].naam, 1.2); }   // 678/337: Auto houdt altijd 100 munten achter de hand
+  else { const pool = ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar', 'busje', 'mortier'].concat(t && leeg(t, 'vliegveld').length ? ['jachtvl', 'bommen'] : [], t && leeg(t, 'werf').length ? ['kanon', 'jager'] : []).filter((k) => soortMag(t, k)); const kies = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'oogster'; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t * (t ? tempoVan(t) : 1) / (t ? 45 : 30)); const spaar = A.t > 240 && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && (t ? T.geld > EENH[kies].kost + 30 : autoMag(t, EENH[kies].kost)) && (!spaar || T.geld > 1000) && koop(t, kies) && !t) melding('Auto koopt: ' + EENH[kies].naam, 1.2); }   // 678/337: Auto houdt altijd 100 munten achter de hand
+  // 678/366: busjes -- bij een gevecht uitstappen, daarna (geen vijand dichtbij) weer instappen. Nooit de knop Vernietig.
+  for (const b of ents) { if (b.team !== t || b.dood || b.kind !== 'busje') continue;
+    const dichtbij = dichtsteVijand(b, 9);
+    if (b.in.length && dichtbij) { const n = uitstap(b, false).length; if (n && !t) melding('Auto: ' + n + ' soldaten stappen uit voor het gevecht', 1.4); }
+    else if (!dichtsteVijand(b, 16) && b.in.length < b.D.plek && ents.some((u) => u.vanBus === b.id && TE_VOET(u) && !u.bus)) { const n = roepIn(b); if (n && !t) melding('Auto: ' + n + ' soldaten stappen weer in', 1.2); } }
   const leger = ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst);
-  const vijand = ents.filter((e) => e.team === v && !e.b && !e.dood && !e.D.oogst).length;
-  if (A.t > A.volgende && leger.length >= A.golf && (t || leger.length >= Math.min(CAP - 3, vijand * 1.5 + 3))) {
-    const doel = ents.find((e) => e.team === v && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === v && !e.dood);
-    if (doel) { leger.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); if (t === 1 && window.Geluid) { Geluid.speel('alarm'); zeg('aanval', 'De vijand valt aan'); } A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90 / (t ? TEMPO : 1); melding(t ? 'De vijand valt aan!' : 'Auto: je leger valt aan', 2.5); }
+  const vij_n = ents.filter((e) => e.team === v && !e.b && !e.dood && !e.D.oogst).length;
+  if (v >= 0 && A.t > A.volgende && leger.length >= A.golf && (t || leger.length >= Math.min(CAP - 3, vij_n * 1.5 + 3))) {
+    const doel = ents.find((e) => e.team === v && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === v && e.b && !e.dood) || ents.find((e) => e.team === v && !e.dood);
+    if (doel) { leger.forEach((u) => { u.order = u.D.boog ? achterDeLinie(u, doel) : { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); if (t && v === 0 && window.Geluid) { Geluid.speel('alarm'); zeg('aanval', 'De vijand valt aan'); } A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90 / (t ? tempoVan(t) : 1); melding(!t ? 'Auto: je leger valt aan' : NT === 2 ? 'De vijand valt aan!' : v === 0 ? SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt jou aan!' : SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt ' + SYM_TEKEN[VIJ[v - 1].sym] + ' ' + naamVan(v) + ' aan', 2.5); }
   }
 }
-function aiStap(dt) { if (auto[0]) aiTeam(0, dt); aiTeam(1, dt); }
+let aiOpgespaard = 0;
+function aiStap(dt) { aiOpgespaard += dt; if (aiOpgespaard < 0.25) return; const d = aiOpgespaard; aiOpgespaard = 0; if (auto[0]) aiTeam(0, d); for (let t = 1; t < NT; t++) aiTeam(t, d); }   // 678/365: de AI beslist vier keer per seconde, met de opgespaarde tijd
 
 // ---------- scherm ----------
 function melding(t, s) { const b = $('bericht'); b.textContent = t; b.style.opacity = 1; clearTimeout(melding.h); melding.h = setTimeout(() => { b.style.opacity = 0; }, (s || 2) * 1000); }
@@ -781,11 +1084,16 @@ const ICON = {
   sluip: I('<circle cx="9" cy="6" r="3.5" fill="#fde68a"/><path d="M4 5a5 5 0 0 1 10 0z" fill="#e2e8f0"/><rect x="4" y="10" width="10" height="9" rx="2" fill="#e2e8f0"/><path d="M5 19v5M13 19v5" fill="none"/><path d="M10 12l22-5" fill="none" stroke-width="2"/><circle cx="22" cy="9.5" r="2" fill="#94a3b8"/>'),
   jeep: I('<rect x="2" y="13" width="30" height="7" rx="3" fill="#cbd5e1"/><rect x="6" y="8" width="10" height="6" rx="1" fill="#e2e8f0"/><path d="M20 9l6-3" fill="none" stroke-width="2.4"/><circle cx="9" cy="21" r="3" fill="#1e293b"/><circle cx="25" cy="21" r="3" fill="#1e293b"/>'),
   zwaar: I('<rect x="1" y="16" width="32" height="8" rx="4" fill="#cbd5e1"/><rect x="6" y="8" width="18" height="8" rx="2" fill="#e2e8f0"/><rect x="22" y="9" width="11" height="2.4" fill="#94a3b8"/><rect x="22" y="13" width="11" height="2.4" fill="#94a3b8"/><circle cx="8" cy="20" r="1.5" fill="#334155" stroke="none"/><circle cx="17" cy="20" r="1.5" fill="#334155" stroke="none"/><circle cx="26" cy="20" r="1.5" fill="#334155" stroke="none"/>'),
+  mortier: I('<rect x="2" y="17" width="24" height="7" rx="3.5" fill="#cbd5e1"/><rect x="6" y="12" width="13" height="6" rx="2" fill="#e2e8f0"/><path d="M13 13l7-8" stroke="#94a3b8" stroke-width="4.2" stroke-linecap="round"/><path d="M22 4q7-3 10 6" fill="none" stroke="#fde68a" stroke-width="1.6" stroke-dasharray="2 2"/><circle cx="32" cy="13" r="1.8" fill="#fde68a" stroke="none"/>'),
   busje: I('<rect x="2" y="8" width="28" height="13" rx="3" fill="#cbd5e1"/><rect x="5" y="11" width="5" height="4" fill="#475569" stroke="none"/><rect x="12" y="11" width="5" height="4" fill="#475569" stroke="none"/><rect x="19" y="11" width="5" height="4" fill="#475569" stroke="none"/><circle cx="9" cy="22" r="3" fill="#1e293b"/><circle cx="24" cy="22" r="3" fill="#1e293b"/>'),
   werf: I('<path d="M2 18h30l-4 6H6z" fill="#94a3b8"/><rect x="4" y="8" width="10" height="10" fill="#e2e8f0"/><path d="M24 18V4M24 4h-8M18 4v5" fill="none" stroke-width="2.4"/><path d="M2 26q4 -2 8 0t8 0 8 0 8 0" fill="none" stroke="#93c5fd" stroke-width="2"/>'),
   trans: I('<path d="M2 15h24l6 4-4 5H5z" fill="#cbd5e1"/><rect x="5" y="9" width="8" height="6" fill="#e2e8f0"/><circle cx="17" cy="13" r="2" fill="#fde68a"/><circle cx="22" cy="13" r="2" fill="#fde68a"/><path d="M1 27q4 -2 8 0t8 0 8 0 8 0" fill="none" stroke="#93c5fd" stroke-width="2"/>'),
   kanon: I('<path d="M2 16h24l6 3-4 5H5z" fill="#cbd5e1"/><rect x="9" y="10" width="7" height="6" fill="#e2e8f0"/><rect x="18" y="12" width="12" height="2.4" fill="#94a3b8"/><path d="M1 27q4 -2 8 0t8 0 8 0 8 0" fill="none" stroke="#93c5fd" stroke-width="2"/>'),
   jager: I('<path d="M1 15h26l6 3-4 6H4z" fill="#cbd5e1"/><rect x="11" y="8" width="7" height="7" fill="#e2e8f0"/><rect x="20" y="11" width="11" height="2.4" fill="#94a3b8"/><rect x="2" y="11" width="8" height="2.4" fill="#94a3b8"/><path d="M14 8V3" stroke-width="2"/><path d="M1 27q4 -2 8 0t8 0 8 0 8 0" fill="none" stroke="#93c5fd" stroke-width="2"/>'),
+  vliegveld: I('<rect x="2" y="12" width="26" height="12" fill="#94a3b8"/><circle cx="9" cy="18" r="3.5" fill="#e2e8f0"/><circle cx="20" cy="18" r="3.5" fill="#e2e8f0"/><rect x="26" y="4" width="5" height="20" fill="#e2e8f0"/><rect x="25" y="3" width="7" height="4" fill="#93c5fd"/>'),
+  jachtvl: I('<path d="M17 1l3 11 12 7-12 1-3 11-3-11-12-1 12-7z" fill="#e2e8f0"/>'),
+  bommen: I('<path d="M17 3v26M2 14h30M10 26h14" stroke-width="3.4"/><circle cx="9" cy="16" r="2" fill="#94a3b8"/><circle cx="25" cy="16" r="2" fill="#94a3b8"/>'),
+  moeder: I('<ellipse cx="17" cy="18" rx="15" ry="5" fill="#9ca3af"/><path d="M10 15q7-12 14 0z" fill="#93c5fd"/><path d="M5 25l-2 4M13 25l-1 4M21 25l1 4M29 25l2 4" stroke="#fde047" stroke-width="2.4"/><path d="M2 18h30" stroke="currentColor" stroke-width="2"/>'),
   drager: I('<path d="M1 16h28l4 3-3 4H3z" fill="#cbd5e1"/><rect x="20" y="9" width="5" height="7" fill="#e2e8f0"/><path d="M6 12l5-2 5 2-5 1z" fill="#fde68a" stroke="none"/><path d="M1 27q4 -2 8 0t8 0 8 0 8 0" fill="none" stroke="#93c5fd" stroke-width="2"/>'),
   straal: I('<path d="M17 2l3 10 11 6-11 1-3 12-3-12-11-1 11-6z" fill="#e2e8f0"/>'),
   silo: I('<rect x="4" y="20" width="26" height="4" fill="#94a3b8"/><rect x="12" y="8" width="10" height="13" rx="2" fill="#e2e8f0"/><path d="M12 8l5-7 5 7z" fill="#ef4444" stroke="#ef4444"/><path d="M12 17l-3 4h3zM22 17l3 4h-3z" fill="#94a3b8"/>'),
@@ -797,7 +1105,11 @@ const ICON = {
   pauze: I('<rect x="9" y="4" width="6" height="18" rx="1.5"/><rect x="19" y="4" width="6" height="18" rx="1.5"/>'),
   verder: I('<path d="M10 3l16 10-16 10z"/>'),
 };
-function tegel(id, icoon, naam, klein, rijN) { const h = ICON[icoon] + '<span class="nm">' + naam + '</span><small>' + klein + '</small>' + (rijN ? '<span class="rijTel">x' + rijN + '</span>' : ''); if (kn[id]._h !== h) { kn[id]._h = h; kn[id].innerHTML = h; if (kn[id]._klok) kn[id].appendChild(kn[id]._klok); } }
+const SLOTJE = '<svg class="slotje" viewBox="0 0 20 22" aria-hidden="true"><rect x="2" y="9" width="16" height="12" rx="2" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/><path d="M5.5 9V6.5a4.5 4.5 0 0 1 9 0V9" fill="none" stroke="#e2e8f0" stroke-width="2.6"/><circle cx="10" cy="15" r="1.8" fill="#0f172a"/></svg>';
+function tegel(id, icoon, naam, klein, rijN) { const rijk = kn[id].classList.contains('rijk');
+  const h = rijk ? ICON[icoon] + '<span class="tk"><span class="nm">' + naam + '</span><small>' + (typeof klein === 'number' ? klein + ' munten' : klein) + '</small></span>' + SLOTJE + (rijN ? '<span class="rijTel">x' + rijN + '</span><span class="annuleer" title="Een minder (geld terug)" aria-label="Een minder">✕</span>' : '')
+    : ICON[icoon] + '<span class="nm">' + naam + '</span><small>' + klein + '</small>' + (rijN ? '<span class="rijTel">x' + rijN + '</span>' : '');
+  if (kn[id]._h !== h) { kn[id]._h = h; kn[id].innerHTML = h; if (kn[id]._klok) kn[id].appendChild(kn[id]._klok); if (kn[id]._balk) kn[id].appendChild(kn[id]._balk); } }
 function knop(rij, id, fn, cls) { const b = document.createElement('button'); b.className = 'tile ' + cls; b.onclick = fn; b.addEventListener('click', () => { if (window.Geluid) Geluid.speel('klik'); }); $(rij).appendChild(b); kn[id] = b; return b; }
 // 678/340: de BOUWRIJ (eigenaar, 12 dec). Elke tik op een bouw- of eenheidsknop gaat in de rij, ook zonder geld of zonder plek in de
 // kazerne; de rij betaalt pas als het echt gebouwd gaat worden, en een voor een. Het bordje "x10" op de knop telt af tot ze klaar zijn.
@@ -807,7 +1119,7 @@ function inProductie(k) { return ents.filter((e) => e.team === 0 && e.b && !e.do
 function rijAantal(k) { return BOUW[k] ? RIJ.b.filter((x) => x === k).length + (teams[0].bouw && teams[0].bouw.kind === k ? 1 : 0) + (plaats && plaats.kind === k ? 1 : 0) : RIJ.e.filter((x) => x === k).length + inProductie(k); }
 function rijTik() {
   const T = teams[0];
-  for (let i = 0; i < RIJ.e.length; i++) { const k = RIJ.e[i]; if (koop(0, k)) { RIJ.e.splice(i, 1); i--; } else if (T.geld < EENH[k].kost || aantalEenheden(0) >= CAP) break; }
+  for (let i = 0; i < RIJ.e.length; i++) { const k = RIJ.e[i]; if (koop(0, k)) { RIJ.e.splice(i, 1); i--; } else if (T.geld < EENH[k].kost || aantalEenheden(0) + legerPlek(k) > CAP) break; }
   while (RIJ.b.length && !T.bouw && !plaats) {   // 678/346: eerst het gebouw dat je zelf aan het neerzetten bent
     const k = RIJ.b[0], B = BOUW[k];
     if (startBouw(0, k)) { RIJ.b.shift(); break; }
@@ -826,7 +1138,7 @@ function rijErbij(k) {
     RIJ.b.push(k);
   } else {
     const U = EENH[k]; if (!leeg(0, U.bouw).length) { melding('Eerst een ' + BOUW[U.bouw].naam, 1.4); return; }
-    if (aantalEenheden(0) + RIJ.e.length >= CAP) { melding('Je leger is vol (' + CAP + ')', 1.4); return; }
+    if (aantalEenheden(0) + RIJ.e.reduce((a, x) => a + legerPlek(x), 0) + legerPlek(k) > CAP) { melding('Je leger is vol (' + CAP + ')' + (EENH[k].bemanning ? ': een busje met ' + EENH[k].bemanning + ' soldaten neemt ' + legerPlek(k) + ' plekken' : ''), 1.6); return; }
     RIJ.e.push(k);
   }
   rijTik(); hud();
@@ -841,22 +1153,51 @@ function klokTik() {
   for (const k of [...LIJST.bouw, ...EENH_ALLE()]) {
     const knp = kn[(BOUW[k] ? 'b' : 'e') + k]; if (!knp) continue;
     if (!knp._klok) { knp._klok = document.createElement('span'); knp._klok.className = 'klok'; knp._klok.innerHTML = '<b></b>'; knp.appendChild(knp._klok); }
+    if (!knp._balk) { knp._balk = document.createElement('span'); knp._balk.className = 'balk'; knp._balk.innerHTML = '<i></i><b></b>'; knp.appendChild(knp._balk); }
     const v = klokVoor(k), st = v ? Math.round(Math.min(1, Math.max(0, v.f)) * 100) + '|' + Math.max(1, Math.ceil(v.rest)) : '';
     if (knp._klokSt === st) continue; knp._klokSt = st;
-    if (!v) { knp._klok.style.display = 'none'; continue; }
+    if (!v) { knp._klok.style.display = 'none'; knp._balk.style.display = 'none'; continue; }
     const pct = Math.round(Math.min(1, Math.max(0, v.f)) * 100);
     knp._klok.style.display = 'flex'; knp._klok.style.background = 'conic-gradient(#facc15 ' + pct + '%, #e2e8f0 ' + pct + '% 100%)';
     knp._klok.firstChild.textContent = Math.max(1, Math.ceil(v.rest)) + 's'; knp._klok.title = pct + '% klaar';
+    knp._balk.style.display = 'block'; knp._balk.firstChild.style.width = pct + '%'; knp._balk.lastChild.textContent = 'nog ' + Math.max(1, Math.ceil(v.rest)) + ' s · ' + pct + '%';
   }
 }
+// 678/372 (eigenaar 12 dec 18:25: "als je de verkeerde knoppen indrukt moet je ze kunnen annuleren en je geld terug krijgen").
+// Een minder: lang tikken, het kruisje op de knop, of de rechtermuisknop. Eerst wat nog niet betaald is (de rij, een gebouw dat op zijn
+// plek wacht), dan wat al betaald is: een eenheid die wacht, en pas daarna de lopende bouw. Betaald = het VOLLE bedrag terug, ook als
+// de bouw al bezig is, met de melding "+120 terug". Rij leeg = alles in een keer (met een tweede tik, zoals Vernietig).
+function terugGeld(n) { if (!n) return; teams[0].geld += n; melding('+' + n + ' terug', 1.8); zweef('+' + n, kijk.x, kijk.z); if (window.Geluid) Geluid.speel('klik'); }
+function bouwAnnuleer() {
+  const T = teams[0], b = T.bouw; if (!b) return 0; if (b.spook) { scene.remove(b.spook); ruimOp(b.spook, true); }
+  b.slot.bezet = null; const i = T.slots.indexOf(b.slot); if (i >= T.vast) T.slots.splice(i, 1);   // een zelf gekozen plek gaat weer weg
+  T.bouw = null; return BOUW[b.kind].kost;
+}
+function eenhAnnuleer(k) {
+  let best = null, bi = -1;
+  for (const e of ents) if (e.team === 0 && e.b && !e.dood) { const j = e.q.lastIndexOf(k); if (j > 0 && j >= bi) { best = e; bi = j; } }   // eerst een die nog wacht
+  if (!best) { let qt = Infinity; for (const e of ents) if (e.team === 0 && e.b && !e.dood && e.q[0] === k && e.qt < qt) { qt = e.qt; best = e; bi = 0; } }   // dan de lopende met de minste voortgang
+  if (!best) return 0; best.q.splice(bi, 1); if (bi === 0) best.qt = 0; return EENH[k].kost;
+}
 function rijMin(k) {
-  const l = BOUW[k] ? RIJ.b : RIJ.e, i = l.lastIndexOf(k);
-  if (i >= 0) { l.splice(i, 1); melding('Een ' + (BOUW[k] || EENH[k]).naam + ' minder in de rij', 1.2); hud(); }
+  const B = BOUW[k], naam = (B || EENH[k]).naam, l = B ? RIJ.b : RIJ.e, i = l.lastIndexOf(k);
+  if (i >= 0) { l.splice(i, 1); melding(naam + ' uit de rij (nog niet betaald)', 1.4); return hud(); }
+  if (B && plaats && plaats.kind === k) { plaatsStop(); melding(naam + ' niet neergezet (nog niet betaald)', 1.4); return hud(); }
+  const n = B ? (teams[0].bouw && teams[0].bouw.kind === k ? bouwAnnuleer() : 0) : eenhAnnuleer(k);
+  if (n) { terugGeld(n); melding(naam + ' geannuleerd: +' + n + ' terug', 1.8); } hud();
+}
+function rijIets() { return RIJ.e.length + RIJ.b.length + (plaats ? 1 : 0) + (teams[0].bouw ? 1 : 0) + ents.reduce((a, e) => a + (e.team === 0 && e.b && !e.dood ? e.q.length : 0), 0); }
+const LEEG = { t: 0 };
+function rijLeeg() {
+  if (!rijIets()) return; if (!(LEEG.t && performance.now() - LEEG.t < 3000)) { LEEG.t = performance.now(); hud(); return; } LEEG.t = 0;
+  RIJ.e.length = 0; RIJ.b.length = 0; plaatsStop(); let n = bouwAnnuleer();
+  for (const e of ents) if (e.team === 0 && e.b && !e.dood && e.q.length) { for (const k of e.q) n += EENH[k].kost; e.q.length = 0; e.qt = 0; }
+  if (n) terugGeld(n); else melding('De rij is leeg', 1.4); hud();
 }
 function rijKnop(rij, id, k, cls) {
-  const b = knop(rij, id, () => {}, cls); b.onclick = (e) => { if (e.detail === 0) rijErbij(k); };   // toetsenbord (Enter/spatie) heeft geen pointer
-  b.onpointerdown = () => { b._lp = setTimeout(() => { b._lp = null; rijMin(k); }, 600); };
-  b.onpointerup = () => { if (b._lp) { clearTimeout(b._lp); b._lp = null; rijErbij(k); } };
+  const b = knop(rij, id, () => {}, cls + ' rijk'); b.onclick = (e) => { if (e.detail === 0) rijErbij(k); };   // toetsenbord (Enter/spatie) heeft geen pointer
+  b.onpointerdown = (e) => { if (e.button === 2) { b._lp = null; rijMin(k); return; } if (e.target.closest && e.target.closest('.annuleer')) { b._lp = null; b._x = true; return; } b._x = false; b._lp = setTimeout(() => { b._lp = null; rijMin(k); }, 600); };
+  b.onpointerup = (e) => { if (b._x) { b._x = false; if (e.target.closest && e.target.closest('.annuleer')) rijMin(k); return; } if (b._lp) { clearTimeout(b._lp); b._lp = null; rijErbij(k); } };   // 678/372: het kruisje = een minder
   b.onpointerleave = () => { if (b._lp) { clearTimeout(b._lp); b._lp = null; } };
   b.oncontextmenu = (e) => e.preventDefault();
 }
@@ -864,8 +1205,9 @@ LIJST.bouw.forEach((k) => rijKnop('rBouw', 'b' + k, k, 'tb'));
 LIJST.sold.forEach((k) => rijKnop('rSold', 'e' + k, k, 'te'));
 LIJST.voer.forEach((k) => rijKnop('rVoer', 'e' + k, k, 'te'));
 (LIJST.schip || []).forEach((k) => rijKnop('rSchip', 'e' + k, k, 'te'));
-$('rVoer').style.gridTemplateColumns = 'repeat(4,1fr)'; $('rBouw').style.gridTemplateColumns = 'repeat(' + (LIJST.bouw.length <= 5 ? LIJST.bouw.length : 3) + ',1fr)';   // 678/353: met de werf erbij twee rijen van drie
-const TABS = [['bouw', 'Bouwen (Q)'], ['sold', 'Soldaten (W)'], ['voer', 'Voertuigen (E)']].concat(LIJST.schip ? [['schip', 'Schepen (R)']] : []);
+LIJST.lucht.forEach((k) => rijKnop('rLucht', 'e' + k, k, 'te'));
+if (innerWidth < 500) $('rSchip').style.gridTemplateColumns = 'repeat(2,1fr)'; $('rVoer').style.gridTemplateColumns = innerWidth < 500 ? 'repeat(3,1fr)' : 'repeat(4,1fr)';   /* 678/367: plaatje links = breder */ $('rBouw').style.gridTemplateColumns = 'repeat(' + (innerWidth < 500 ? 3 : LIJST.bouw.length <= 5 ? LIJST.bouw.length : LIJST.bouw.length <= 6 ? 3 : 4) + ',1fr)';   // 678/367: plaatje links = op een telefoon drie per regel   // 678/353/355: hoogstens twee rijen
+const TABS = [['bouw', 'Bouwen (Q)'], ['sold', 'Soldaten (W)'], ['voer', 'Voertuigen (E)']].concat(LIJST.schip ? [['schip', 'Schepen (R)']] : [], [['lucht', 'Lucht (L)']]);
 $('rTabs').style.gridTemplateColumns = 'repeat(' + TABS.length + ',1fr)';
 TABS.forEach(([n, t]) => { const b = knop('rTabs', 'tab' + n, () => toonTab(n), 'tab'); b.className = 'tab'; b.textContent = t; });
 knop('rSilo', 'silo', () => { richt = !richt; if (richt) melding('Tik op de plek waar de raket moet inslaan', 2.5); hud(); }, 'te');
@@ -880,14 +1222,18 @@ function groepKies(i, erbij) {
   b.onpointerdown = () => { b._lp = setTimeout(() => { b._lp = null; if (sel.size) groepZet(i); }, 600); };
   b.onpointerup = () => { if (b._lp) { clearTimeout(b._lp); b._lp = null; groepKies(i); } };
   b.onpointerleave = () => { if (b._lp) { clearTimeout(b._lp); b._lp = null; } }; });
+knop('rGroep', 'rijleeg', () => rijLeeg(), 'tc grp'); kn.rijleeg.style.display = 'none';   // 678/372
 knop('rGroep', 'kleur', () => { zetKleuren((kleurKeuze + 1) % KLEUREN.length); hud(); }, 'tc grp');
 function zetTempo(v) { tempo = v; melding('Snelheid ' + v + 'x', 1.2); hud(); }
 knop('rGroep', 'tempo', () => { const i = TEMPI.indexOf(tempo); zetTempo(TEMPI[(i + 1) % TEMPI.length] || 1); }, 'tc grp');
 // 12 dec (eigenaar): "Alle eenheden" kiest ALLES wat geen gebouw is (soldaten, voertuigen en Turfstekers); een bevel slaat de Turfstekers
 // daarna vanzelf over, zodat ze blijven oogsten. "Allemaal aanvallen" doet kiezen en sturen in EEN tik.
-function alleEenheden() { sel.clear(); selGebouw = null; ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && !e.bus && !e.D.straal) sel.add(e.id); }); }
+// 678/368 (eigenaar): turfwagens en andere werkers doen NIET mee met 'Alle eenheden' (anders sturen ze mee het gevecht in en worden ze
+// kapotgeschoten). Apart kiezen door erop te tikken kan nog; ze gaan gewoon door met turf halen.
+const VECHTER = (e) => e.team === 0 && !e.b && !e.dood && !e.bus && !e.D.straal && !e.D.oogst;
+function alleEenheden() { sel.clear(); selGebouw = null; ents.forEach((e) => { if (VECHTER(e)) sel.add(e.id); }); }
 function allemaalAanvallen() {
-  alleEenheden(); const doel = ents.find((e) => e.team === 1 && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === 1 && e.b && !e.dood);
+  alleEenheden(); const doel = vijandDoel(0, BASIS[0]);
   const vechters = gekozenEenh().filter((u) => !u.D.oogst);
   if (!doel || !vechters.length) { melding(vechters.length ? 'Er is geen vijandelijk gebouw meer' : 'Je hebt nog geen soldaten of voertuigen', 1.8); hud(); return; }
   vechters.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); rimpel(doel.x, doel.z, 0xef4444);
@@ -902,9 +1248,29 @@ function zetAuto(aan) { auto[0] = !!aan; if (auto[0]) plaatsStop(); if (auto[0])
 knop('rBest', 'auto', () => AutoSchakelaar.zet('oorlog', !auto[0]), 'tc');
 knop('rBest', 'pauze', () => { pauze = !pauze; hud(); }, 'tc');
 knop('rActies', 'soort', () => { const k = new Set(gekozenEenh().map((e) => e.kind)); sel.clear(); ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && !e.bus && k.has(e.kind)) sel.add(e.id); }); hud(); }, 'tc');
-knop('rActies', 'aanval', () => { const doel = ents.find((e) => e.team === 1 && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === 1 && e.b && !e.dood); if (!doel) return; gekozenEenh().forEach((u) => { if (!u.D.oogst) { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; } }); rimpel(doel.x, doel.z, 0xef4444); }, 'te');
+knop('rActies', 'aanval', () => { const gk = gekozenEenh(), mid = gk.length ? { x: gk.reduce((a, u) => a + u.x, 0) / gk.length, z: gk.reduce((a, u) => a + u.z, 0) / gk.length } : BASIS[0]; const doel = vijandDoel(0, mid); if (!doel) return; gekozenEenh().forEach((u) => { if (!u.D.oogst) { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; } }); rimpel(doel.x, doel.z, 0xef4444); }, 'te');
 knop('rActies', 'uit', () => { const bs = gekozenEenh().filter((u) => u.D.plek && u.in.length); let n = 0; bs.forEach((b) => { n += uitstap(b, false).length; }); if (n) melding(n + ' soldaten stappen uit', 1.4); else if (bs.some((b) => b.D.vaart)) melding('Vaar eerst naar de oever', 1.6); hud(); }, 'tc');
+// 678/366: Instappen -- eigen soldaten in de buurt (eerst die uit DIT busje kwamen) lopen terug het busje in
+const INSTAP_AFSTAND = 12;
+function instapKandidaten(b) { const vrij = b.D.plek - b.in.length; if (vrij <= 0 || b.D.vaart) return [];
+  return ents.filter((u) => u.team === b.team && TE_VOET(u) && !u.bus && !(u.order && u.order.t === 'in') && Math.hypot(u.x - b.x, u.z - b.z) < INSTAP_AFSTAND)
+    .sort((p, q) => ((q.vanBus === b.id) - (p.vanBus === b.id)) || (Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))).slice(0, vrij); }
+function roepIn(b) { const ks = instapKandidaten(b); ks.forEach((u) => { u.order = { t: 'in', tgt: b }; u.tgt = null; }); return ks.length; }
+knop('rActies', 'in', () => { let n = 0; gekozenEenh().filter((u) => u.D.plek && !u.D.vaart).forEach((b) => { n += roepIn(b); }); melding(n ? n + ' soldaten lopen terug het busje in' : 'Geen eigen soldaten in de buurt', 1.4); hud(); }, 'tc');
 knop('rActies', 'terug', () => { gekozenEenh().forEach((u, i) => { if (!u.D.oogst) { u.order = { t: 'move', x: BASIS[0].x + 5 + (i % 5) * 1.4, z: BASIS[0].z - 5 - Math.floor(i / 5) * 1.4 }; u.tgt = null; } }); }, 'tc');
+// 678/366: VERNIETIG (eigenaar, 12 dec: "je moet eenheden kunnen laten vernietigen"). Eerste tik: de knop wordt rood met "Zeker? Tik
+// nog eens"; een tweede tik binnen drie seconden: de gekozen eenheden ontploffen, je krijgt 25% van hun prijs terug en de plek in je
+// leger komt vrij. Auto gebruikt dit NOOIT: vernietig() wordt alleen vanuit deze knop aangeroepen.
+const WEG = { t: 0 };
+function wegScherp() { return WEG.t && performance.now() - WEG.t < 3000; }
+function vernietig(lijst) {
+  let terug = 0, n = 0;
+  for (const e of lijst) { if (e.team !== 0 || e.dood || e.b) continue; terug += Math.floor((e.D.kost || 0) * 0.25); n++; doodMaken(e); }
+  teams[0].geld += terug; sel.clear();
+  if (n) melding(n + (n === 1 ? ' eenheid' : ' eenheden') + ' vernietigd, ' + terug + ' munten terug', 1.8);
+  return { n, terug };
+}
+knop('rActies', 'weg', () => { const g = gekozenEenh(); if (!g.length) return; if (!wegScherp()) { WEG.t = performance.now(); hud(); return; } WEG.t = 0; vernietig(g); hud(); }, 'tc');
 function gekozenEenh() { return ents.filter((e) => sel.has(e.id) && !e.dood && !e.b && !e.bus); }
 function hud() {
   { const pn = $('paneel'); if (pn && pn.offsetHeight) document.documentElement.style.setProperty('--paneelH', pn.offsetHeight + 'px'); }
@@ -917,21 +1283,30 @@ function hud() {
     // 678/350: Uitstappen staat er alleen als er een busje met mensen erin gekozen is
     const inz = g.filter((e) => e.D.plek).reduce((a, b) => a + b.in.length, 0), metBus = g.some((e) => e.D.plek);
     const bootVer = inz && g.filter((e) => e.D.plek && e.in.length).every((b) => b.D.vaart && oeverAfstand(b) > BOOT_UIT);
-    kn.uit.style.display = metBus ? '' : 'none'; $('rActies').style.gridTemplateColumns = metBus ? '2fr 1fr 1fr 1fr' : '2fr 1fr 1fr';
+    const landBus = g.filter((e) => e.D.plek && !e.D.vaart), instapN = landBus.reduce((a, b) => a + instapKandidaten(b).length, 0);
+    kn.uit.style.display = metBus ? '' : 'none'; kn['in'].style.display = landBus.length ? '' : 'none';
+    const nKn = 4 + (metBus ? 1 : 0) + (landBus.length ? 1 : 0);   // 678/366: zes knoppen passen niet naast elkaar op een telefoon: dan twee regels van drie
+    $('rActies').style.gridTemplateColumns = innerWidth < 700 && nKn > 5 ? 'repeat(3, 1fr)' : landBus.length ? '1.4fr 1fr 1fr 1fr 1fr 1fr' : metBus ? '2fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr';
+    if (landBus.length) { tegel('in', 'soldaat', 'Instappen', instapN ? instapN + ' in de buurt' : 'niemand dichtbij'); kn['in'].disabled = !instapN; }
+    { const z = wegScherp(); tegel('weg', 'stop', z ? 'Zeker? Tik nog eens' : 'Vernietig', z ? '' : '25% terug'); kn.weg.classList.toggle('rood', !!z); }
     if (metBus) { tegel('uit', g.some((e) => e.D.vaart && e.D.plek) ? 'trans' : 'busje', 'Uitstappen', !inz ? 'leeg' : bootVer ? inz + ' aan boord, eerst naar de oever' : inz + ' aan boord'); kn.uit.disabled = !inz || bootVer; } }
   $('geld').textContent = Math.floor(T.geld) + ' munten';
   for (const k of LIJST.bouw) {
     const b = kn['b' + k], B = BOUW[k];
     const rn = rijAantal(k), eerstInRij = B.eerst && (RIJ.b.includes(B.eerst) || (T.bouw && T.bouw.kind === B.eerst));
     if (T.bouw && T.bouw.kind === k) tegel('b' + k, k, B.naam, Math.round(100 * T.bouw.t / B.tijd) + '%', rn);
-    else { const slot = B.eerst && !leeg(0, B.eerst).length && !eerstInRij; tegel('b' + k, k, B.naam, slot ? 'eerst ' + BOUW[B.eerst].naam : (rn ? 'in de rij' : B.kost), rn); }
-    b.disabled = (B.eerst && !leeg(0, B.eerst).length && !eerstInRij) || leeg(0, k).length + rn >= B.max;
+    else { const slot = B.eerst && !leeg(0, B.eerst).length && !eerstInRij, maxB = leeg(0, k).length + rn >= B.max; tegel('b' + k, k, B.naam, slot ? 'eerst ' + BOUW[B.eerst].naam : maxB ? 'maximum (' + B.max + ')' : (rn ? 'in de rij' : B.kost), rn); }
+    { const nee = (B.eerst && !leeg(0, B.eerst).length && !eerstInRij) || leeg(0, k).length + rn >= B.max; b.disabled = nee && !rn; b.classList.toggle('vol', !!(nee && rn)); }   // 678/372: met iets in de rij blijft hij te raken (annuleren)
   }
   for (const k of EENH_ALLE()) {
     const b = kn['e' + k], U = EENH[k], rn = rijAantal(k);
-    tegel('e' + k, k, U.naam, leeg(0, U.bouw).length ? U.kost : 'eerst ' + BOUW[U.bouw].naam, rn); b.disabled = !leeg(0, U.bouw).length || aantalEenheden(0) + RIJ.e.length >= CAP;
+    const vol = U.vlieg && leeg(0, U.bouw).length && vliegtuigen(0).length + RIJ.e.filter((x) => EENH[x].vlieg).length >= luchtPlek(0);
+    const maxVol = U.max && soortTel(0, k) >= U.max;   // 678/360: het moederschip: een per team
+    const legerVol = aantalEenheden(0) + RIJ.e.reduce((a, x) => a + legerPlek(x), 0) + legerPlek(k) > CAP;   // 678/366: een busje telt zeven plekken
+    tegel('e' + k, k, U.naam, !leeg(0, U.bouw).length ? 'eerst ' + BOUW[U.bouw].naam : vol ? 'alle platforms vol' : maxVol ? 'je hebt er een' : legerVol ? 'leger vol' : U.kost, rn); { const nee = !leeg(0, U.bouw).length || legerVol || !!vol || !!maxVol; b.disabled = nee && !rn; b.classList.toggle('vol', !!(nee && rn)); } }   // 678/372
+  { const n = rijIets(); kn.rijleeg.style.display = n ? '' : 'none'; tegel('rijleeg', 'stop', LEEG.t && performance.now() - LEEG.t < 3000 ? 'Zeker? Tik nog eens' : 'Rij leeg', n + ' in de rij, geld terug'); kn.rijleeg.classList.toggle('rood', !!(LEEG.t && performance.now() - LEEG.t < 3000)); 
   }
-  tegel('alles', 'alles', 'Alle eenheden', ents.filter((e) => e.team === 0 && !e.b && !e.dood).length + '/' + CAP);
+  tegel('alles', 'alles', 'Alle eenheden', ents.filter((e) => e.team === 0 && !e.b && !e.dood && !e.D.straal && !e.D.oogst).length + '/' + CAP);   // 678/368: werkers tellen niet mee
   tegel('aanvalAlles', 'aanvalAlles', 'Allemaal aanvallen', 'alles in een tik'); kn.aanvalAlles.disabled = !ents.some((e) => e.team === 0 && !e.b && !e.dood && !e.D.oogst);
   tegel('kader', 'kader', 'Kader', kader ? 'aan: sleep' : 'uit'); kn.kader.classList.toggle('aan', kader);
   tegel('stop', 'stop', 'Stop', '');
@@ -944,14 +1319,14 @@ function hud() {
   for (let i = 0; i < 3; i++) { const n = groepen[i].filter((id) => ents.some((e) => e.id === id && !e.dood)).length; tegel('g' + i, 'alles', 'Groep ' + (i + 1), n ? n + ' stuks' : 'leeg'); }
   { const h = '<span class="nm">Snelheid</span><b class="tempoX">' + tempo + 'x</b>'; if (kn.tempo._h !== h) { kn.tempo._h = h; kn.tempo.innerHTML = h; kn.tempo.classList.toggle('aan', tempo > 1); kn.tempo.title = 'Snelheid ' + tempo + 'x. Tik voor ' + (TEMPI[(TEMPI.indexOf(tempo) + 1) % TEMPI.length] || 1) + 'x.'; } }
   { const h = '<span class="nm">Kleur</span><small>' + KLEUREN[kleurKeuze].naam + '</small>'; if (kn.kleur._h !== h) { kn.kleur._h = h; kn.kleur.innerHTML = h; } }
-  for (const [n, rij] of [['bouw', 'rBouw'], ['sold', 'rSold'], ['voer', 'rVoer']].concat(LIJST.schip ? [['schip', 'rSchip']] : [])) { $(rij).style.display = tabNu === n ? 'grid' : 'none'; kn['tab' + n].classList.toggle('actief', tabNu === n); }
+  for (const [n, rij] of [['bouw', 'rBouw'], ['sold', 'rSold'], ['voer', 'rVoer']].concat(LIJST.schip ? [['schip', 'rSchip']] : [], [['lucht', 'rLucht']])) { $(rij).style.display = tabNu === n ? 'grid' : 'none'; kn['tab' + n].classList.toggle('actief', tabNu === n); }
 }
 function hint() {
   let t;
   if (tijd < 30) t = 'Tik op je eigen eenheden om ze te kiezen, dubbel tikken kiest alle van dat soort. Tik op de grond om ze te sturen, op een vijand (driehoekje) om aan te vallen. Houd een groepsknop ingedrukt om je keuze te bewaren.';
   else if (!leeg(0, 'kazerne').length) t = 'Bouw een Kazerne en maak soldaten.';
   else if (!leeg(0, 'fabriek').length) t = 'Bouw een Fabriek voor pantserwagens. Houd je Turfstekers in leven.';
-  else t = (M && tijd < 120 ? M.naam + ': ' : '') + 'Vernietig alle vijandelijke gebouwen om te winnen. Zoek ze op de minikaart: de driehoekjes zijn de vijand.' + (SILO_AAN ? ' Bouw een Raketsilo voor je superwapen.' : '');
+  else t = (M && tijd < 120 ? M.naam + ': ' : '') + 'Vernietig alle vijandelijke gebouwen om te winnen. Zoek ze op de minikaart: ' + (NT > 2 ? VIJ.map((v) => SYM_TEKEN[v.sym] + ' ' + v.naam).join(', ') + (SAMEN ? ' (samen tegen jou)' : ' (ieder voor zich)') + '.' : 'de driehoekjes zijn de vijand.') + (SILO_AAN ? ' Bouw een Raketsilo voor je superwapen.' : '');
   $('hint').textContent = t;
 }
 
@@ -962,7 +1337,7 @@ let kaderBox = null;
 function teken() {
   g2.clearRect(0, 0, innerWidth, innerHeight);
   for (const e of ents) {
-    if (e.dood || e.bus) continue; const p = scherm(e.x, e.b ? 3.6 : (e.kind === 'tank' ? 3.0 : 2.5), e.z); if (p[2] > 1) continue;
+    if (e.dood || e.bus || e.aanBoord) continue; const p = scherm(e.x, e.b ? 3.6 : e.D.vliegt ? (e.hoogte == null ? VLIEG_H : e.hoogte) + 1.4 : (e.kind === 'tank' ? 3.0 : 2.5), e.z); if (p[2] > 1) continue;
     const gekozen = sel.has(e.id) || selGebouw === e;
     if (gekozen) { const a = scherm(e.x, 0, e.z), r = (e.r + 0.4) * (innerHeight / (kijk.d * 0.55)); g2.strokeStyle = '#fff'; g2.lineWidth = 2; g2.beginPath(); g2.ellipse(a[0], a[1], r, r * 0.6, 0, 0, 6.3); g2.stroke(); }
     if (e.hp < e.max || gekozen) {
@@ -978,10 +1353,20 @@ function teken() {
   for (const w of WATER) { m.fillStyle = '#2f7fc1'; m.fillRect(mx(w.x1), mz(w.z1), mx(w.x2) - mx(w.x1), mz(w.z2) - mz(w.z1)); m.strokeStyle = '#9cc9ee'; m.lineWidth = 1.5;
     for (let gy = mz(w.z1) + 6; gy < mz(w.z2) - 3; gy += 9) { m.beginPath(); for (let gx = mx(w.x1) + 3; gx < mx(w.x2) - 3; gx += 6) m.lineTo(gx, gy + ((gx / 6) % 2 ? 2 : -2)); m.stroke(); } }
   velden.forEach((v) => { if (v.rest <= 0) return; m.beginPath(); if (v.rijk) { m.fillStyle = '#fbbf24'; const cx = mx(v.x), cy = mz(v.z); m.moveTo(cx, cy - 8); m.lineTo(cx + 7, cy); m.lineTo(cx, cy + 8); m.lineTo(cx - 7, cy); m.closePath(); } else { m.fillStyle = '#5a3b22'; m.arc(mx(v.x), mz(v.z), 6, 0, 6.3); } m.fill(); });
-  for (const e of ents) { if (e.dood || e.bus) continue; m.fillStyle = CSSK[e.team]; const s = e.b ? 8 : 5, cx = mx(e.x), cy = mz(e.z); if (e.team) { m.beginPath(); m.moveTo(cx, cy - s * 0.7); m.lineTo(cx + s * 0.7, cy + s * 0.6); m.lineTo(cx - s * 0.7, cy + s * 0.6); m.closePath(); m.fill(); } else m.fillRect(cx - s / 2, cy - s / 2, s, s); }
+  for (const e of ents) { if (e.dood || e.bus) continue; m.fillStyle = CSSK[e.team]; tekenTeken(m, e.team ? VIJ[e.team - 1].sym : 'vierkant', mx(e.x), mz(e.z), e.b ? 8 : 5); }
   m.strokeStyle = '#fff'; m.lineWidth = 2; const bw = kijk.d * 0.9 * (innerWidth / innerHeight), bh = kijk.d * 0.8; m.strokeRect(mx(kijk.x - bw / 2), mz(kijk.z - bh / 2), bw / (2 * MX) * W, bh / (2 * MZ) * H);
 }
 
+// 678/370: elk team een eigen TEKEN (niet alleen een kleur): vierkant (jij), driehoek, ruit, rondje, kruis
+function tekenTeken(m, sym, cx, cy, s) {
+  m.beginPath(); const h = s * 0.7;
+  if (sym === 'vierkant') { m.fillRect(cx - s / 2, cy - s / 2, s, s); return; }
+  if (sym === 'driehoek') { m.moveTo(cx, cy - h); m.lineTo(cx + h, cy + s * 0.6); m.lineTo(cx - h, cy + s * 0.6); }
+  else if (sym === 'ruit') { m.moveTo(cx, cy - h * 1.1); m.lineTo(cx + h, cy); m.lineTo(cx, cy + h * 1.1); m.lineTo(cx - h, cy); }
+  else if (sym === 'rondje') { m.arc(cx, cy, h * 0.85, 0, 6.3); }
+  else { const b = s * 0.22; m.rect(cx - b, cy - h, 2 * b, 2 * h); m.rect(cx - h, cy - b, 2 * h, 2 * b); }
+  m.closePath(); m.fill();
+}
 // ---------- bediening ----------
 const ptr = new Map(); let start = null, knijp = 0;
 // 678/345: niet meer het hele veld in een keer: je ziet een stuk en schuift, zoals in de klassiekers. Het overzicht is het minikaartje (tik = daarheen).
@@ -1001,7 +1386,7 @@ const ray = new THREE.Raycaster(), vlak = new THREE.Plane(new THREE.Vector3(0, 1
 function grondPunt(px, py) { ray.setFromCamera(new THREE.Vector2(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1), cam); const p = new THREE.Vector3(); return ray.ray.intersectPlane(vlak, p) ? p : null; }
 function dichtbij(px, py) {
   let b = null, bd = 1e9;
-  for (const e of ents) { if (e.dood || e.bus || (e.D.straal && e.team === 0) || e.aanBoord) continue; const s = scherm(e.x, e.b ? 1.2 : 0.8, e.z); const lim = e.b ? 70 : 34; const d = Math.hypot(s[0] - px, s[1] - py); if (d < lim && d < bd) { bd = d; b = e; } }
+  for (const e of ents) { if (e.dood || e.bus || (e.D.straal && e.team === 0) || e.aanBoord) continue; const s = scherm(e.x, e.b ? 1.2 : e.D.vliegt ? (e.hoogte == null ? VLIEG_H : e.hoogte) : 0.8, e.z); const lim = e.b ? 70 : 34; const d = Math.hypot(s[0] - px, s[1] - py); if (d < lim && d < bd) { bd = d; b = e; } }
   return b;
 }
 function eind(e) {
@@ -1020,7 +1405,7 @@ function eind(e) {
       if (!t.b && laatsteTik.id === t.id && nu - laatsteTik.t < 450) { sel.clear(); selGebouw = null; ents.forEach((u) => { if (u.team === 0 && !u.dood && !u.b && !u.bus && u.kind === t.kind) { const sc = scherm(u.x, 0.8, u.z); if (sc[0] >= 0 && sc[0] <= innerWidth && sc[1] >= 0 && sc[1] <= innerHeight) sel.add(u.id); } }); melding('Alle ' + MV[t.kind].toLowerCase() + ' in beeld gekozen', 1.4); laatsteTik = { id: 0, t: 0 }; }
       else { sel.clear(); selGebouw = null; if (t.b) selGebouw = t; else sel.add(t.id); laatsteTik = { id: t.id, t: nu }; }
     }
-    else if (t && t.team === 1) { let n = 0; ents.forEach((u) => { if (sel.has(u.id) && !u.D.oogst) { u.order = { t: 'att', tgt: t }; n++; } }); if (n) rimpel(t.x, t.z, 0xef4444); }
+    else if (t && vijand(0, t.team)) { let n = 0; ents.forEach((u) => { if (sel.has(u.id) && !u.D.oogst) { u.order = { t: 'att', tgt: t }; n++; } }); if (n) rimpel(t.x, t.z, 0xef4444); }
     else if (p && sel.size && ents.some((u) => sel.has(u.id) && u.D.oogst) && velden.some((v) => v.rest > 0 && Math.hypot(v.x - p.x, v.z - p.z) < 3.4)) {
       // tik op een turfveld met Turfstekers gekozen: die gaan daar oogsten; de rest loopt erheen
       const v = velden.find((q) => q.rest > 0 && Math.hypot(q.x - p.x, q.z - p.z) < 3.4);
@@ -1043,19 +1428,20 @@ window.addEventListener('keydown', (ev) => {
   if (/^[1-9]$/.test(k)) { const i = +k - 1; if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); if (sel.size) groepZet(i); } else groepKies(i, ev.shiftKey); }
   else if (k === 'p') kn.alles.click(); else if (k === 'a') kn.aanvalAlles.click(); else if (k === 'f') kn.tempo.click(); else if (k === 't') kn.soort.click(); else if (k === 's') kn.stop.click();
   else if (k === 'h') { kijk.x = BASIS[0].x + 4; kijk.z = BASIS[0].z - 5; grens(); }
-  else if (k === 'q') toonTab('bouw'); else if (k === 'w') toonTab('sold'); else if (k === 'e') toonTab('voer'); else if (k === 'r' && LIJST.schip) toonTab('schip');
+  else if (k === 'q') toonTab('bouw'); else if (k === 'w') toonTab('sold'); else if (k === 'e') toonTab('voer'); else if (k === 'r' && LIJST.schip) toonTab('schip'); else if (k === 'l') toonTab('lucht');
   else if (k === 'escape') { richt = false; kader = false; plaatsStop(); hud(); }
   else if (k.startsWith('arrow')) { ev.preventDefault(); const st = kijk.d * 0.08; if (k === 'arrowleft') kijk.x -= st; else if (k === 'arrowright') kijk.x += st; else if (k === 'arrowup') kijk.z -= st; else kijk.z += st; grens(); }
 });
 
 // ---------- start en hoofdlus ----------
-for (let t = 0; t < 2; t++) {
+for (let t = 0; t < NT; t++) {
   const hq = maak(t, 'hq', BASIS[t].x, BASIS[t].z); const s = teams[t].slots[0]; const c = maak(t, 'centrale', s.x, s.z); c.slot = s; s.bezet = c.id; maak(t, 'oogster', c.x, c.z + 3);
 }
-let vorige = performance.now(), hudT = 0, eindeGetoond = false;
+let vorige = performance.now(), hudT = 0, eindeGetoond = false; const uitgeschakeld = new Set();
 function eindeCheck() {
-  if (eindeGetoond) return; const mijn = ents.some((e) => e.team === 0 && e.b && !e.dood), zijn = ents.some((e) => e.team === 1 && e.b && !e.dood);
-  if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; wisBewaard(); const gewonnen = !zijn; zeg(gewonnen ? 'gewonnen' : 'verloren', gewonnen ? 'Gewonnen!' : 'Verloren.'); $('eindtekst').textContent = gewonnen ? 'Gewonnen! De vijandelijke basis is weg.' : 'Verloren. Je basis is vernietigd.';
+  if (eindeGetoond) return; const mijn = ents.some((e) => e.team === 0 && e.b && !e.dood), zijn = ents.some((e) => e.team > 0 && e.b && !e.dood);
+  if (NT > 2) for (let t = 1; t < NT; t++) if (!uitgeschakeld.has(t) && !ents.some((e) => e.team === t && e.b && !e.dood)) { uitgeschakeld.add(t); melding(SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' is verslagen', 3); }
+  if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; wisBewaard(); const gewonnen = !zijn; zeg(gewonnen ? 'gewonnen' : 'verloren', gewonnen ? 'Gewonnen!' : 'Verloren.'); $('eindtekst').textContent = gewonnen ? (NT > 2 ? 'Gewonnen! Alle vijandelijke basissen zijn weg.' : 'Gewonnen! De vijandelijke basis is weg.') : 'Verloren. Je basis is vernietigd.';
     if (gewonnen && M) { try { localStorage.setItem('oorlog-missie', String(Math.max(vrij, MISSIE + 1))); } catch (e) { /* geen opslag */ } if (MISSIE + 1 < MISSIES.length) $('eVolg').style.display = ''; else $('eindtekst').textContent += ' Het verhaal is uitgespeeld!'; }
     $('einde').style.display = 'flex'; }
 }
@@ -1063,7 +1449,7 @@ function eindeCheck() {
 // stopte vroeger de hele requestAnimationFrame-keten (geen beweging, munten stil, terwijl knoppen gewoon bleven reageren).
 let laatsteFrame = performance.now(), laatsteVoortgang = performance.now(), vorigeTijd = 0, fouten = 0, laatsteFout = '';
 function simStap(dt) {
-  tijd += dt; vechtT = Math.max(0, vechtT - dt * 1.5); if (window.Geluid) Geluid.spanning(vechtT / 20); rijTik(); bouwStap(0, dt); bouwStap(1, dt); aiStap(dt);
+  simTeller++; tijd += dt; vechtT = Math.max(0, vechtT - dt * 1.5); if (window.Geluid) Geluid.spanning(vechtT / 20); rijTik(); for (let t = 0; t < NT; t++) bouwStap(t, dt); aiStap(dt);
   for (const e of ents) { if (e.dood) continue; if (e.b) gebouwStap(e, dt); else eenheidStap(e, dt); }
   scheiding(); for (const e of ents) if (!e.dood) e.g.position.set(e.x, e.D.vliegt ? (e.hoogte == null ? VLIEG_H : e.hoogte) : 0, e.z);
   for (let i = ents.length - 1; i >= 0; i--) if (ents[i].dood) ents.splice(i, 1);
@@ -1076,9 +1462,20 @@ function frame(nu) {
   let dt = Math.min(0.1, (nu - vorige) / 1000) * tempo; vorige = nu; if (!(dt >= 0)) dt = 0;
   // in stukjes van hoogstens 0,1 s speltijd: zo is 4x net zo stabiel als 1x (niemand springt door een ander heen)
   if (spelAan && !pauze && !vastStop) { try { const n = Math.max(1, Math.ceil(dt / 0.1 - 1e-9)); for (let i = 0; i < n; i++) simStap(dt / n); fouten = 0; } catch (e) { spelFout(e); } }
-  try { zetCamera(); R.render(scene, cam); teken(); klokTik(); } catch (e) { spelFout(e); }
+  try { zetCamera(); instTeken(); R.render(scene, cam); teken(); klokTik(); legerWacht(nu); } catch (e) { spelFout(e); }
 }
 let vastStop = false;
+// 678/365: haalt het toestel het niet (gemiddeld onder 30 beelden per seconde over vijf seconden, met meer dan 80 eenheden op het
+// veld), dan zakt de leger-grens een trede: 200, 150, 100. Nooit lager, nooit terug omhoog in dezelfde wedstrijd, en met een melding.
+const LW = { t0: 0, n: 0, gezakt: 0, fps: null };
+function legerWacht(nu) {
+  if (!spelAan || pauze || document.visibilityState !== 'visible') { LW.t0 = 0; return; }
+  if (!LW.t0) { LW.t0 = nu; LW.n = 0; return; }
+  LW.n++; if (nu - LW.t0 < 5000) return;
+  LW.fps = LW.n * 1000 / (nu - LW.t0); LW.t0 = nu; LW.n = 0;
+  const veld = ents.reduce((a, e) => a + (!e.b && !e.dood ? 1 : 0), 0);
+  if (LW.fps < 30 && veld > 80 && tijd > 8) { const lager = LEGER_TREDEN.find((x) => x < CAP); if (lager && CAP > (NT > 2 ? 40 : 100)) { CAP = lager; LW.gezakt++; melding('Deze telefoon houdt het tempo niet bij: je leger is nu hoogstens ' + CAP + '. Wat er al loopt, blijft.', 3); } }
+}
 function toonVast(t, metKnoppen) { $('vastTekst').textContent = t; $('vastMelding').style.display = 'flex'; $('vastMelding').querySelector('.rij2').style.display = metKnoppen ? 'flex' : 'none'; }
 function verbergVast() { $('vastMelding').style.display = 'none'; }
 function spelFout(e) {
@@ -1130,16 +1527,18 @@ function hervat(d) {
   for (const x of d.ents) {
     const e = maak(x.team, x.kind, x.x, x.z); e.id = x.id; Object.assign(e, { hp: x.hp, q: x.q || [], qt: x.qt || 0, laad: x.laad || 0, load: x.load || 0, reload: x.reload || 0 });
     if (x.slot >= 0 && teams[x.team].slots[x.slot]) { e.slot = teams[x.team].slots[x.slot]; e.slot.bezet = e.id; }
-    if (e.D.oogst && e.load > 0) { e.st = 'terug'; if (e.last) e.last.visible = true; }   // de losplek kiest hij opnieuw
+    if (e.D.oogst && e.load > 0) { e.st = 'terug'; if (e.last) e.last.visible = true; }
+    if (e.D.vlieg) { const pd = vrijPad(e.team, e); if (pd) { [e.thuis, e.pad] = pd; } e.st = 'terug'; e.mun = 0; e.hoogte = VLIEG_H; }   // de losplek kiest hij opnieuw
+    if (e.D.hoog) e.hoogte = e.D.hoog;   // 678/360: het moederschip zweeft weer hoog (zijn jets maakt hij opnieuw)
     opId.set(e.id, e);
   }
   for (const x of d.ents) { if (!x.bus) continue; const e = opId.get(x.id), b = opId.get(x.bus); if (e && b && b.D.plek && b.in.length < b.D.plek) { e.bus = b; b.in.push(e.id); e.g.visible = false; zitjes(b); } }   // 678/350
   for (const x of d.ents) { if (!x.order || x.order.t === 'in') continue; const e = opId.get(x.id); if (x.order.t === 'att') { const tg = opId.get(x.order.tgt); if (tg) e.order = { t: 'att', tgt: tg }; } else e.order = { t: x.order.t, x: x.order.x, z: x.order.z }; }
-  d.teams.forEach((b, t) => { if (!b.bouw) return; const s = teams[t].slots[b.bouw.slot]; if (!s) return; s.bezet = 'gereserveerd'; teams[t].bouw = { kind: b.bouw.kind, t: b.bouw.t, slot: s, spook: t === 0 ? bouwSpook(b.bouw.kind, s) : null }; });
+  d.teams.forEach((b, t) => { if (!b.bouw || !teams[t]) return; const s = teams[t].slots[b.bouw.slot]; if (!s) return; s.bezet = 'gereserveerd'; teams[t].bouw = { kind: b.bouw.kind, t: b.bouw.t, slot: s, spook: t === 0 ? bouwSpook(b.bouw.kind, s) : null }; });
   velden.forEach((v, i) => { if (d.velden[i] != null) { v.rest = d.velden[i]; const f = 0.35 + 0.65 * v.rest / v.max; v.m.scale.set(f, 1, f); } });
   if (d.rij) { RIJ.e = d.rij.e || []; RIJ.b = d.rij.b || []; }
   if (TEMPI.includes(d.tempo)) tempo = d.tempo;
-  d.AIS.forEach((a, i) => Object.assign(AIS[i], a)); (d.groepen || []).forEach((g, i) => { groepen[i] = g; });
+  d.AIS.forEach((a, i) => { if (AIS[i]) Object.assign(AIS[i], a); }); (d.groepen || []).forEach((g, i) => { groepen[i] = g; });
   tijd = d.tijd; vorigeTijd = tijd; nid = Math.max(d.nid, ...d.ents.map((x) => x.id + 1)); Object.assign(kijk, d.kijk); grens();
   hud(); hint(); melding('Verder waar je was', 2);
 }
@@ -1150,7 +1549,8 @@ window.addEventListener('pagehide', bewaar);
 // ---------- startmenu: verhaal (standaard) of skirmish ----------
 let vrij = 0; try { vrij = Math.max(0, parseInt(localStorage.getItem('oorlog-missie'), 10) || 0); } catch (e) { /* geen opslag */ }
 const snelStr = SNEL > 1 ? '&snel=' + SNEL : '';
-$('eVolg').onclick = () => { location.search = '?missie=' + (MISSIE + 1) + snelStr; };
+// 678/357: tussen twee missies de (uitgeschakelde) adBreak-haak. Lost altijd op; zonder toelating tot de H5-beta meteen.
+$('eVolg').onclick = () => { const verder = () => { location.search = '?missie=' + (MISSIE + 1) + snelStr; }; if (window.SpelReclame) SpelReclame.tussenMissies('missie').then(verder, verder); else verder(); };
 $('eMenu').onclick = () => { location.href = location.pathname + (SNEL > 1 ? '?snel=' + SNEL : ''); };
 function el(tag, cls, html, fn) { const x = document.createElement(tag); if (cls) x.className = cls; if (html != null) x.innerHTML = html; if (fn) x.onclick = fn; return x; }
 function bouwMenu() {
@@ -1158,6 +1558,7 @@ function bouwMenu() {
   bin.appendChild(el('h1', '', 'Havenoorlog'));
   { const d = leesBewaard(); if (d) bin.appendChild(el('button', 'groot', '▶ Verder met je wedstrijd<small>' + Math.floor(d.teams[0].geld) + ' munten, ' + Math.max(1, Math.round((Date.now() - d.wanneer) / 60000)) + ' min geleden bewaard</small>', () => { location.search = (d.zoek ? d.zoek + '&' : '') + 'hervat=1'; })); }
   AutoSchakelaar.menu(bin, 'oorlog', 'Auto aan: jouw basis bouwt, maakt een leger en valt zelf aan. Je kunt altijd zelf meespelen.');
+  if (window.Geluid && Geluid.menu) Geluid.menu(bin, 'oorlog');   // 678/364: Geluid en Muziek ook op het startscherm
   bin.appendChild(el('p', '', 'Het verhaal begint bij missie 1. Wil je zelf alles kiezen, zoals in een skirmish van vroeger, scroll dan naar beneden.'));
   const v = Math.min(vrij, MISSIES.length - 1);
   bin.appendChild(el('button', 'groot', '▶ Verhaal<small>Missie ' + (v + 1) + ': ' + MISSIES[v].naam + '</small>', () => { location.search = '?missie=' + v + snelStr; }));
@@ -1165,22 +1566,54 @@ function bouwMenu() {
   MISSIES.forEach((ms, i) => { const b = el('button', 'klein', (i + 1) + '<small>' + ms.naam + '</small>', () => { location.search = '?missie=' + i + snelStr; }); if (i > vrij) { b.disabled = true; b.innerHTML = '🔒<small>' + ms.naam + '</small>'; } lijst.appendChild(b); });
   bin.appendChild(lijst);
   bin.appendChild(el('h2', '', 'Skirmish'));
-  bin.appendChild(el('p', '', 'Kies zelf de kaart, de tegenstander, het startgeld en of het superwapen mee doet.'));
-  const sk = { kaart: 'friesland', moeilijk: 'normaal', geld: 800, silo: 1, snel: Math.min(3, SNEL) };
-  const groep = (titel, sleutel, opties) => {
-    bin.appendChild(el('h3', '', titel)); const r = el('div', 'rijtje');
-    opties.forEach(([w, t, sub]) => { const b = el('button', 'klein' + (sk[sleutel] === w ? ' actief' : ''), t + (sub ? '<small>' + sub + '</small>' : ''), () => { sk[sleutel] = w; [...r.children].forEach((c) => c.classList.remove('actief')); b.classList.add('actief'); }); r.appendChild(b); });
-    bin.appendChild(r);
-  };
-  groep('Kaart', 'kaart', Object.keys(KAARTEN).map((k) => [k, KAARTEN[k].naam, KAARTEN[k].tekst]));
-  groep('Tegenstander', 'moeilijk', [['makkelijk', 'Makkelijk'], ['normaal', 'Normaal'], ['zwaar', 'Zwaar']]);
-  groep('Startgeld', 'geld', [[400, '400'], [800, '800'], [1500, '1500'], [3000, '3000']]);
-  groep('Superwapen', 'silo', [[1, 'Aan'], [0, 'Uit']]);
-  groep('Snelheid', 'snel', [[1, 'Normaal'], [2, 'Snel'], [3, 'Sneller']]);
-  bin.appendChild(el('h3', '', 'Jouw kleur')); const kl = el('div', 'rijtje');
-  KLEUREN.forEach((k, i) => { const b = el('button', 'klein' + (i === kleurKeuze ? ' actief' : ''), k.naam, () => { zetKleuren(i); [...kl.children].forEach((c) => c.classList.remove('actief')); b.classList.add('actief'); }); b.style.borderLeft = '10px solid ' + k.css; kl.appendChild(b); });
-  bin.appendChild(kl);
-  bin.appendChild(el('button', 'groot', '⚔ Start skirmish', () => { location.search = '?kaart=' + sk.kaart + '&moeilijk=' + sk.moeilijk + '&geld=' + sk.geld + '&silo=' + sk.silo + (sk.snel > 1 ? '&snel=' + sk.snel : ''); }));
+  bin.appendChild(el('p', '', 'Kies zelf de kaart, hoeveel tegenstanders en hoe sterk elk is, het startgeld en of de superwapens meedoen. Alles wordt onthouden voor de volgende keer.'));
+  // 678/370: de keuzes worden BEWAARD (oorlog-skirmish). Per tegenstander een eigen regel: naam, kleur en teken, moeilijkheid, startgeld,
+  // superwapen en welke soorten wapens hij mag bouwen.
+  const STD_VIJ = () => ({ moe: 'n', geld: 800, silo: 1, soort: 'svbl' });
+  let sk = { kaart: 'friesland', geld: 800, silo: 1, snel: Math.min(3, SNEL), leger: null, n: 1, samen: 1, vij: [STD_VIJ(), STD_VIJ(), STD_VIJ(), STD_VIJ()] };
+  try { const o = JSON.parse(localStorage.getItem('oorlog-skirmish') || 'null'); if (o && typeof o === 'object') { sk = Object.assign(sk, o); sk.vij = [0, 1, 2, 3].map((i) => Object.assign(STD_VIJ(), (o.vij || [])[i] || {})); } } catch (e) { /* geen opslag */ }
+  if (!KAARTEN[sk.kaart]) sk.kaart = 'friesland';
+  const bewaar = () => { try { localStorage.setItem('oorlog-skirmish', JSON.stringify(sk)); } catch (e) { /* geen opslag */ } };
+  // hoeveel kan dit toestel aan? Ongeveer twee legers van de toestelgrootte samen; met meer tegenstanders dus een kleiner leger per team.
+  const aanbevolen = (n) => { const budget = toestelLeger() * 2; return LEGER_KEUZES.filter((x) => x * (n + 1) <= budget).pop() || LEGER_KEUZES[0]; };
+  const vak = el('div', 'skVak'); bin.appendChild(vak);
+  const knopRij = (ouder, opties, nu, zet) => { const r = el('div', 'rijtje'); opties.forEach(([w, t, sub, uit]) => { const b = el('button', 'klein' + (nu === w ? ' actief' : ''), t + (sub ? '<small>' + sub + '</small>' : ''), () => { zet(w); bewaar(); teken(); }); if (uit) b.disabled = true; r.appendChild(b); }); ouder.appendChild(r); return r; };
+  const kop = (ouder, t) => ouder.appendChild(el('h3', '', t));
+  function teken() {
+    vak.innerHTML = ''; const max = maxTegen(sk.kaart); if (sk.n > max) sk.n = max;
+    kop(vak, 'Kaart'); knopRij(vak, Object.keys(KAARTEN).map((k) => [k, KAARTEN[k].naam, KAARTEN[k].tekst]), sk.kaart, (w) => { sk.kaart = w; });
+    kop(vak, 'Tegenstanders'); knopRij(vak, [1, 2, 3, 4].map((n) => [n, String(n), n > max ? 'past niet' : '', n > max]), sk.n, (w) => { sk.n = w; });
+    vak.appendChild(el('p', 'klein', 'Op ' + KAARTEN[sk.kaart].naam + ' ' + (max === 1 ? 'past een tegenstander: er is maar plek voor twee basissen.' : 'passen er ' + max + ' tegenstanders, elk met een eigen basis.') + (sk.n > 1 ? ' Meer tegenstanders is meer werk voor je toestel.' : '')));
+    const kl = teamKleuren(kleurKeuze);
+    for (let i = 0; i < sk.n; i++) {
+      const v = sk.vij[i], N = VIJ_NAMEN[i], k = KLEUREN[kl[i + 1]];
+      const kaart = el('div', 'vijRij'); kaart.style.borderLeftColor = k.css; vak.appendChild(kaart);
+      kaart.appendChild(el('h3', '', '<span class="vijTeken" style="color:' + k.css + '">' + SYM_TEKEN[N.sym] + '</span> ' + N.naam + ' <small>' + k.naam + ', teken ' + N.sym + '</small>'));
+      kaart.appendChild(el('div', 'vijLab', 'Moeilijkheid')); knopRij(kaart, [['m', 'Makkelijk'], ['n', 'Normaal'], ['z', 'Zwaar']], v.moe, (w) => { v.moe = w; });
+      kaart.appendChild(el('div', 'vijLab', 'Startgeld')); knopRij(kaart, [[400, '400'], [800, '800'], [1500, '1500'], [3000, '3000']], v.geld, (w) => { v.geld = w; });
+      kaart.appendChild(el('div', 'vijLab', 'Wapens'));
+      knopRij(kaart, [[1, '✔ Superwapen'], [0, '✖ Geen superwapen']], v.silo, (w) => { v.silo = w; });
+      const r = el('div', 'rijtje');
+      [['s', 'Soldaten'], ['v', 'Voertuigen'], ['b', 'Schepen'], ['l', 'Lucht']].forEach(([c, t]) => { const aan = v.soort.includes(c);
+        const b = el('button', 'klein' + (aan ? ' actief' : ''), (aan ? '✔ ' : '✖ ') + t, () => { if (aan && v.soort.length === 1) return; v.soort = aan ? v.soort.replace(c, '') : v.soort + c; bewaar(); teken(); });
+        if (aan && v.soort.length === 1) b.title = 'een soort moet aan blijven'; r.appendChild(b); });
+      kaart.appendChild(r);
+    }
+    if (sk.n > 1) { kop(vak, 'Tegenstanders onderling'); knopRij(vak, [[1, 'Tegen jou samen', 'een team'], [0, 'Ieder voor zich', 'ze vechten ook tegen elkaar']], sk.samen, (w) => { sk.samen = w; }); }
+    kop(vak, 'Jouw startgeld'); knopRij(vak, [[400, '400'], [800, '800'], [1500, '1500'], [3000, '3000']], sk.geld, (w) => { sk.geld = w; });
+    kop(vak, 'Jouw wapens'); knopRij(vak, [[1, '✔ Superwapen'], [0, '✖ Geen superwapen']], sk.silo, (w) => { sk.silo = w; });
+    const adv = aanbevolen(sk.n), leger = sk.leger || adv;
+    kop(vak, 'Legergrootte'); knopRij(vak, LEGER_KEUZES.map((n) => [n, String(n), n === adv ? 'past bij dit toestel' : n > adv ? 'kan haperen' : '']), leger, (w) => { sk.leger = w; });   // 678/365
+    kop(vak, 'Snelheid'); knopRij(vak, [[1, 'Normaal'], [2, 'Snel'], [3, 'Sneller']], sk.snel, (w) => { sk.snel = w; });
+    kop(vak, 'Jouw kleur'); const kr = el('div', 'rijtje');
+    KLEUREN.forEach((k, i) => { const b = el('button', 'klein' + (i === kleurKeuze ? ' actief' : ''), '■ ' + k.naam, () => { zetKleuren(i); teken(); }); b.style.borderLeft = '10px solid ' + k.css; kr.appendChild(b); });
+    vak.appendChild(kr);
+  }
+  teken();
+  bin.appendChild(el('button', 'groot', '⚔ Start skirmish', () => {
+    const n = Math.min(sk.n, maxTegen(sk.kaart)), L = { m: 'makkelijk', n: 'normaal', z: 'zwaar' }, vij = sk.vij.slice(0, n).map((v) => v.moe + ':' + v.geld + ':' + v.silo + ':' + v.soort).join(';');
+    bewaar(); location.search = '?kaart=' + sk.kaart + '&moeilijk=' + L[sk.vij[0].moe] + '&geld=' + sk.geld + '&silo=' + sk.silo + '&vij=' + encodeURIComponent(vij) + '&samen=' + sk.samen + '&leger=' + (sk.leger || aanbevolen(n)) + (sk.snel > 1 ? '&snel=' + sk.snel : '');
+  }));
   m.style.display = 'block';
 }
 function briefing() {
@@ -1188,15 +1621,21 @@ function briefing() {
   bin.appendChild(el('h1', '', 'Missie ' + (MISSIE + 1) + ': ' + M.naam)); bin.appendChild(el('p', '', M.tekst));
   bin.appendChild(el('p', '', 'Kaart: ' + K.naam + ' (' + K.tekst + '). Tegenstander: ' + MOEILIJK + '. Startgeld: ' + STARTGELD + '.' + (SILO_AAN ? '' : ' Geen superwapen in deze missie.')));
   AutoSchakelaar.menu(bin, 'oorlog', 'Auto aan: jouw basis bouwt, maakt een leger en valt zelf aan. Je kunt altijd zelf meespelen.');
+  if (window.Geluid && Geluid.menu) Geluid.menu(bin, 'oorlog');   // 678/364: Geluid en Muziek ook op het startscherm
   bin.appendChild(el('button', 'groot', 'Start missie', () => { b.style.display = 'none'; spelAan = true; toonSch(true); autoRuimte(); }));
+  // 678/357: de Havenkas -- havenmunten uit alle spellen ruilen voor extra startgeld. Alleen als er iets in zit.
+  const HK = window.Havenkas, kas = HK ? HK.kanNemen('havenoorlog') : 0;
+  if (kas) bin.appendChild(el('button', 'groot', 'Start met Havenkas<small>+' + kas * HK.WAARDE.havenoorlog.per + ' munten voor ' + kas + (kas === 1 ? ' havenmunt' : ' havenmunten') + '</small>', () => {
+    const r = HK.neem('havenoorlog', kas); teams[0].geld += r.bonus; b.style.display = 'none'; spelAan = true; toonSch(true); autoRuimte();
+    if (r.bonus) melding('Havenkas: +' + r.bonus + ' munten', 2); }));
   b.style.display = 'block';
 }
 // 678/337: de gedeelde Auto-schakelaar (zelfde plek en pictogram in elk spel); rechtsboven in het spel, groot op het startmenu en de briefing
 const AS = AutoSchakelaar.maak('oorlog', { bijWissel: zetAuto });
-const GS = window.Geluid ? Geluid.maak('oorlog') : { knop: { offsetWidth: 0, offsetHeight: 0 }, toon() {}, plaats() {} };
+const GS = window.Geluid ? Geluid.maak('oorlog', { muziek: true }) : { knop: { offsetWidth: 0, offsetHeight: 0 }, toon() {}, plaats() {} };
 const toonSch = (ja) => { AS.toon(ja); GS.toon(ja); };
 // smal scherm: de balk met munten en tip schuift onder de schakelaar (anders wordt de tip een smal torentje); breed: ernaast
-const autoRuimte = () => { GS.plaats(); const st = document.documentElement.style, smal = innerWidth < 700 && AS.knop.offsetWidth > 0, gb = GS.knop.offsetWidth ? GS.knop.offsetWidth + 10 : 0, gh = GS.knop.offsetHeight ? GS.knop.offsetHeight + 8 : 0;
+const autoRuimte = () => { GS.plaats(); const st = document.documentElement.style, smal = innerWidth < 700 && AS.knop.offsetWidth > 0, mk = GS.muziekKnop, gb = GS.knop.offsetWidth ? GS.knop.offsetWidth + 10 + (mk && mk.offsetWidth ? mk.offsetWidth + 10 : 0) : 0, gh = GS.knop.offsetHeight ? GS.knop.offsetHeight + 8 + (mk && mk.offsetHeight ? mk.offsetHeight + 8 : 0) : 0;
   st.setProperty('--autoBreed', smal || !AS.knop.offsetWidth ? '6px' : (AS.knop.offsetWidth + 14 + gb) + 'px'); st.setProperty('--autoTop', smal ? (AS.knop.offsetHeight + 14 + gh) + 'px' : '6px'); };
 const BEWAARD = MENU ? null : leesBewaard();
 if (MENU) { spelAan = false; toonSch(false); bouwMenu(); }
@@ -1211,7 +1650,7 @@ else if (BEWAARD && BEWAARD.zoek === ZOEK) {
 else if (M) { spelAan = false; toonSch(false); briefing(); }
 autoRuimte(); window.addEventListener('resize', autoRuimte);
 hud(); hint(); requestAnimationFrame(frame);
-window.__oorlog = { AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
+window.__oorlog = { rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
   meet: () => ({ ents: ents.length, eff: effecten.length, scene: scene.children.length, geo: R.info.memory.geometries, tex: R.info.memory.textures, calls: R.info.render.calls, tris: R.info.render.triangles }) };
 </script>
 </body>

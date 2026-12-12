@@ -1242,7 +1242,7 @@
   const GEEN_LNA_ZIN = 'Chrome laat Veronica de telefoon niet bereiken: toegang tot het lokale netwerk staat uit. Klik links van het adres op het slotje, dan Site-instellingen, en zet "Lokaal netwerk" op Toestaan. Laad de pagina daarna opnieuw.';
   const BRIEF_WACHT_MS = 15000, ZOEK_LANG_MS = 30000, BRIEF_FOUTEN = 3;
   // 449: het versienummer van Veronica, zichtbaar op Koppelen (zo is te zien dat de nieuwe er is).
-  const VERONICA_VERSIE = '1.9.151';
+  const VERONICA_VERSIE = '1.9.152';
   // 460: de ENE officiele plek waar OlliteRT vandaan komt (gratis, Apache 2.0). Veronica toont er een QR van; er wordt niets gedownload.
   const OLLITERT_PAGINA = 'https://github.com/NightMean/OlliteRT/releases/latest';
   const WACHT_ZIN = 'Scan deze QR met JARVIS (de knop Koppel met Veronica). De telefoon geeft daarna zelf zijn adres door; ik wacht daarop en raad niets.';
@@ -2334,6 +2334,24 @@
 
   // 457: ZWIJGT HET OLLITERT-ADRES, MAAR ANTWOORDT JARVIS? Dan is het adres meestal oud (hotspot, ander wifi). Kandidaten, in volgorde:
   // wat de telefoon zelf meldt (verse JARVIS), de host waar JARVIS wel antwoordt met poort 8000, en wat de baas nog van hem wist.
+  // 678/358: DE OPENINGSGROET (wens van de eigenaar, 12 dec, letterlijk). Bij het openen hardop, daarna meteen luisteren.
+  const OPENINGSGROET = 'Goedendag meneer, waarmee kan ik van dienst zijn?';
+  // WIE ANTWOORDT ER? Uit de invoer per telefoon (dezelfde velden als rekInvoer in veronica.js). De F8 alleen als UITZONDERING en alleen
+  // binnen de grenzen: de eigenaar zette hem zelf aan, een verse hartslag, aan de lader, onder 42 graden, accu minstens 50% en een klaar
+  // model. Anders de telefoon met de rol brein die klaar is, anders een telefoon die rechtstreeks antwoordt. Niemand: dat zeggen we.
+  const F8_GRENS = { temp: 42, accu: 50 };
+  function wieAntwoordt(invoer, f8Aan) {
+    const lijst = (Array.isArray(invoer) ? invoer : []).filter((x) => x && x.naam);
+    const f8 = lijst.find((x) => x.dagelijks);
+    if (f8Aan && f8 && f8.hartVers && f8.laadt && typeof f8.temp === 'number' && f8.temp < F8_GRENS.temp
+      && typeof f8.accu === 'number' && f8.accu >= F8_GRENS.accu && f8.motor && f8.motor.klaar) {
+      return { naam: f8.naam, uitzondering: true, zin: `Antwoord van: ${f8.naam} (uitzondering: aan de lader, koel genoeg)` };
+    }
+    const rek = lijst.filter((x) => !x.dagelijks);
+    const brein = rek.find((x) => x.rol === 'brein' && x.rolKlaar) || rek.find((x) => x.poolKlaar) || rek.find((x) => x.motor && x.motor.klaar);
+    if (brein) return { naam: brein.naam, uitzondering: false, zin: `Antwoord van: ${brein.naam}` };
+    return { naam: null, uitzondering: false, zin: 'Nog geen telefoon klaar om te antwoorden; ik antwoord met wat ik zelf weet.' };
+  }
   function alternatieveAdressen(t, status) {
     const uit = [];
     const voeg = (a) => { const n = normaalAdres(a, OLLITERT_POORT); if (n && n !== t.adres && !uit.includes(n)) uit.push(n); };
@@ -2344,7 +2362,7 @@
     (Array.isArray(t.alternatieven) ? t.alternatieven : []).forEach(voeg);
     return uit.slice(0, 6);
   }
-  return { isTailscale, hartHost, verwachtElke, wegRedenen, OUDE_RELAY_ELKE_MS, verbinding, VERBINDING_GROEN_MS, VERBINDING_ORANJE_MS, kaartenUitHarten, hartVoorTelefoon, volgHart, hartMeting, leesLedenIds, MOTOR_POORT, meetuurZin, meetboekBij, meetSamenvatting, stopZin, slaapZin, gezienZin, STOP_REDEN, rekBesluit, rekBesluitHart, kiesHotspotDownloader, wieRekent, tpsVan, wieDoetWat, gidsSamenvatting, werkerWensStap, wifiUitleg, WERKER_WENS_MS, WERKER_WIFI_MS, WERKER_BUS_MS, rekWerker, rekWerkerKnop, proefPerTelefoon, REK_KIJK_MS, REK_MOTOR_MS, rijBriefOnderwerp, rijBriefVerzoek,
+  return { OPENINGSGROET, wieAntwoordt, F8_GRENS, isTailscale, hartHost, verwachtElke, wegRedenen, OUDE_RELAY_ELKE_MS, verbinding, VERBINDING_GROEN_MS, VERBINDING_ORANJE_MS, kaartenUitHarten, hartVoorTelefoon, volgHart, hartMeting, leesLedenIds, MOTOR_POORT, meetuurZin, meetboekBij, meetSamenvatting, stopZin, slaapZin, gezienZin, STOP_REDEN, rekBesluit, rekBesluitHart, kiesHotspotDownloader, wieRekent, tpsVan, wieDoetWat, gidsSamenvatting, werkerWensStap, wifiUitleg, WERKER_WENS_MS, WERKER_WIFI_MS, WERKER_BUS_MS, rekWerker, rekWerkerKnop, proefPerTelefoon, REK_KIJK_MS, REK_MOTOR_MS, rijBriefOnderwerp, rijBriefVerzoek,
     alternatieveAdressen, toestelZin, leesMotor, motorZin, motorAdres, MOTOR_FASEN, leesAikern, kernZin, begrijp, magSpreken, wavVan, dagdeel, statusFeiten, leesEigenaar, PLEK_NAAM, rolZin, jongsteMeting, oudZin, Ntfy, leesNtfy, KARAKTERS, veronicaZin, baasUitStatus, lnaUitleg, herstelKernAdres, wisselKern, JARVIS_NIEUWSTE, rolNaam, thuisModus, vraagWachtReden, isStopwoord, ontdubbelTelefoons, ruimSpokenOp, SPOOK_MS, vergelijkVersie, nieuwsteVersie, versieZin, leesLeden, rondvraagLijst, voegBekendToe, vindUitleg, MAX_BEKEND, herstelPlan, herstelZin, GANGBARE_NETTEN,
     gezondSamenvatting, GEZOND_VERS_MS, leesZonStroom, stekkerSleutels, stekkerSleutel, dubbeleStekkerNamen, leesPakket, koppelQrTekst, leesUpdateSleutel,
     SLEUTEL_RE, VERONICA_QR_MS, veronicaQrTekst, BRIEF_SERVER, briefOnderwerp, ledenOnderwerp, leesLedenBrief, metLedenBrief, metHartslagen, hartslagVers, HARTSLAG_VERS_MS, ledenBriefVers, LEDEN_VERS_MS, briefPollUrl, briefStroomUrl, netVan, leesBrief, eigenAdresUitKandidaat, subnetAdressen, nieuweSleutel, veronicaBewijs, veronicaOpen,

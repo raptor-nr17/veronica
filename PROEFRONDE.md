@@ -35,6 +35,7 @@ Deze acties raken echte dingen (privé-inhoud wissen, een herstel, geld of beric
 | `gesprek-stop` | Gesprek | klik Stop terwijl het brein schrijft | het schrijven stopt; wat er al stond blijft staan met "gestopt" | alleen zichtbaar tijdens een antwoord |
 | `gesprek-nieuw` | Gesprek | klik Nieuw gesprek | het gesprek is leeg; het brein begint zonder de vorige beurten | |
 | `meer-openen` | kop | klik Meer | het Meer-scherm (`#scherm-meer`) komt in beeld | |
+| `praat-tik` | Praten (bij het openen) | tik op de grote knop "Tik om te praten" | Veronica zegt hardop "Goedendag meneer, waarmee kan ik van dienst zijn?" en gaat daarna luisteren; de knop verdwijnt, en eronder staat welke telefoon antwoordt | als app op het beginscherm komt de groet zonder tik |
 | `vorm` | Live | klik op de levende vorm | Veronica gaat luisteren (de spraakzin verandert naar "Luisteren…" of "kan hier niet") | geen telefoon nodig |
 | `mic` | Live | klik de microfoon | zelfde als de vorm: ze luistert (vraagt pas dán toestemming) | |
 | `voorlezen` | Live | stel een vraag; klik ▶ Lees voor bij het antwoord | de Chromebook leest het antwoord voor met een Nederlandse stem die op deze computer zelf draait; nog eens klikken = stoppen; zonder lokale stem een eerlijke zin | |

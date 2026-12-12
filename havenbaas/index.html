@@ -41,6 +41,12 @@
   #reclameVak { margin-top: 12px; }
   #reclameVak[hidden] { display: none; }
   .reclameLabel { font-size: 14px; opacity: .8; }
+  /* 678/359: ruimte rechtsboven voor de gedeelde Auto-schakelaar, en het korte bericht van Auto onder de kop */
+  header { padding-right: 256px; }
+  @media (max-width: 640px) { header { padding-right: 8px; padding-top: calc(max(6px, env(safe-area-inset-top)) + 66px); } }
+  #autoMeld { position: fixed; left: 50%; transform: translateX(-50%); top: 120px; z-index: 4; background: #1d4ed8; color: #fff;
+    border: 2px solid #fde047; border-radius: 20px; padding: 6px 14px; font-weight: 700; font-size: 18px; pointer-events: none; white-space: nowrap; }
+  #autoMeld[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -48,6 +54,7 @@
   <div class="hud"><span id="munten">🪙 0</span><span id="vis">🐟 0 / 200 kg</span><span id="tempo">⏱ 0 kg/s</span></div>
   <button id="geluidKnop" aria-label="Geluid aan of uit">🔊</button>
 </header>
+<div id="autoMeld" hidden></div>
 <div id="doel"><span id="doelTekst"></span><div id="doelBalk"><div></div></div></div>
 <div id="veldVak"><canvas id="haven" aria-label="Je haven van boven gezien: tik op het water om te vissen"></canvas></div>
 <div id="actie"><button id="visKnop">🎣 Vis!</button><button id="verkoopKnop">⚖️ Verkoop</button></div>
@@ -77,6 +84,7 @@
 <script>window.SPEL_GELUID_SLEUTEL = 'havenbaas_geluid';</script>
 <script src="../spel/reclame.js"></script>
 <script src="../spel/geluid.js"></script>
+<script src="../spel/auto-schakelaar.js"></script>
 <script>
 // 678/168: Havenbaas. De regels staan in havenbaas-kern.js; deze pagina tekent de haven en geeft de tijd door.
 (function () {
@@ -203,6 +211,21 @@
   window.addEventListener('resize', schaal);
   if (window.ResizeObserver) new ResizeObserver(schaal).observe($('veldVak'));   // de maat van het vak ligt pas vast na de lay-out
 
+  // 678/359: AUTO. Een stap per anderhalve seconde uit de kern (H.autoStap): bouwen wat verstandig is, vis verkopen, en vissen zolang
+  // de boten minder vangen dan een tik. De kern laat altijd een kwart van de munten staan. Een kort bericht in beeld bij elke stap;
+  // keuzes over reclame of een filmpje maakt Auto nooit.
+  var AUTO = window.AutoSchakelaar ? AutoSchakelaar.maak('havenbaas', {}) : null, autoT = 0, autoWeg = 0;
+  function autoTik() {
+    if (autoWeg && klok > autoWeg) { $('autoMeld').hidden = true; autoWeg = 0; }
+    if (!AUTO || !AUTO.aan() || klok < autoT) return;
+    autoT = klok + 1.5;
+    var r = H.autoStap(s); if (!r) return;
+    geluid(r.doe === 'koop' ? 'bouw' : r.doe === 'verkoop' ? 'munt' : 'plons');
+    $('autoMeld').style.top = (document.querySelector('header').getBoundingClientRect().bottom + 6) + 'px';
+    $('autoMeld').textContent = r.zin; $('autoMeld').hidden = false; autoWeg = klok + 1.4;
+    werkBij(); if (r.doe === 'koop') bewaar();
+  }
+
   // ---- de tijd
   laad(); schaal(); geluidIcoon(); werkBij();
   var vorige = null, sinds = 0, rustGezien = -1;
@@ -212,7 +235,7 @@
     if (s.havenKlaar && rustGezien !== s.haven && $('rust').hidden) { rustGezien = s.haven; rustpunt(); }
     if (!pauzeGezegd && speeltijd > PAUZE_NA_S) { pauzeGezegd = true; meld('Je speelt nu een uur. Even pauze? Je boten vissen rustig door.'); }
     if (sinds > 0.25) { werkBij(); sinds = 0; }
-    teken(dt);
+    teken(dt); autoTik();
     requestAnimationFrame(tik);
   }
   setInterval(bewaar, 5000);

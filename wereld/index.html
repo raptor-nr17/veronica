@@ -409,6 +409,8 @@
     var o = null;
     if (!MEET) try { o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null'); } catch (e) { o = null; }
     s = K.laad(W, o);
+    // 678/363: de Auto-schakelaar op de tegel van de speelhal. UIT mag daar meteen (auto_wereld = '0'); AAN gaat via het spel, met het filmpje (678/263).
+    try { if (localStorage.getItem('auto_wereld') === '0' && s.auto && s.auto.aan) { K.autoZet(s, false); } localStorage.removeItem('auto_wereld'); } catch (e) { /* zonder opslag */ }
     if (o && typeof o.bewaard === 'number') {
       var sec = (Date.now() - o.bewaard) / 1000;
       if (sec > 60) { var r = K.wegGeweest(W, s, sec); if (r.munten > 0) wegMelding = 'Terwijl je weg was: +' + r.munten + ' munten verdiend.'; else if (r.kas > 0) wegMelding = 'Terwijl je weg was: ' + r.kas + ' vis in het krat.'; }
@@ -3163,6 +3165,8 @@
     if (s.auto.aan) { K.autoZet(s, false); G.speel('klik'); hudSleutel = ''; melding('🤖 Auto uit', 'opdracht'); bewaar(); return; }
     G.speel('klik'); toonFilm('auto');
   };
+  // 678/363: van de tegel in de speelhal met ?auto=1: het filmpje voor Auto staat meteen klaar (aan gaat altijd via het filmpje)
+  if (/[?&]auto=1\b/.test(location.search) && !s.auto.aan) setTimeout(function () { $('autoKnop').onclick(); }, 600);
   $('filmKnop').onclick = function () { G.speel('klik'); $('keusPlus').textContent = '+' + K.reclameBeloning(W, s); $('keusMunten').disabled = !K.reclameKan(s); $('keusUur').disabled = !K.dubbelKan(s); $('filmKeus').hidden = false; joy = null; toetsen = {}; };
   $('keusMunten').onclick = function () { toonFilm('munten'); };
   $('keusUur').onclick = function () { toonFilm('uur'); };

@@ -41,6 +41,12 @@
   #reclameVak { margin-top: 12px; }
   #reclameVak[hidden] { display: none; }
   .reclameLabel { font-size: 14px; opacity: .8; }
+  /* 678/359: ruimte rechtsboven voor de gedeelde Auto-schakelaar, en het korte bericht van Auto onder de kop */
+  header { padding-right: 256px; }
+  @media (max-width: 640px) { header { padding-right: 8px; padding-top: calc(max(6px, env(safe-area-inset-top)) + 66px); } }
+  #autoMeld { position: fixed; left: 50%; transform: translateX(-50%); top: 120px; z-index: 4; background: #1d4ed8; color: #fff;
+    border: 2px solid #fde047; border-radius: 20px; padding: 6px 14px; font-weight: 700; font-size: 18px; pointer-events: none; white-space: nowrap; }
+  #autoMeld[hidden] { display: none; }
   /* 678/184: de onderdelen van de grote haven (de andere spellen), als een rij tegels onder het doel */
   #onderdelen { display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px; }
   .deel { flex: 1 0 120px; min-height: 60px; border: 0; border-radius: 12px; background: var(--zee3); padding: 6px 8px; text-align: left; line-height: 1.2; }
@@ -58,6 +64,7 @@
   <div class="hud"><span id="munten">🪙 0</span><span id="vis">🐟 0 / 200 kg</span><span id="tempo">⏱ 0 kg/s</span></div>
   <button id="geluidKnop" aria-label="Geluid aan of uit">🔊</button>
 </header>
+<div id="autoMeld" hidden></div>
 <div id="doel"><span id="doelTekst"></span><div id="doelBalk"><div></div></div></div>
 <div id="onderdelen" aria-label="De onderdelen van je haven"></div>
 <div id="veldVak"><canvas id="haven" aria-label="Je haven van boven gezien: tik op het water om te vissen"></canvas></div>
@@ -99,6 +106,7 @@
 <script>window.SPEL_GELUID_SLEUTEL = 'grotehaven_geluid';</script>
 <script src="../spel/reclame.js"></script>
 <script src="../spel/geluid.js"></script>
+<script src="../spel/auto-schakelaar.js"></script>
 <script>
 // 678/184: De Grote Haven. De haven van Havenbaas is de kern (havenbaas-kern.js); de andere spellen zijn onderdelen die openen terwijl
 // je haven groeit, en wat je daar haalt maakt de haven blijvend sterker (grotehaven-kern.js). Deze pagina tekent en geeft de tijd door.
@@ -277,6 +285,20 @@
   window.addEventListener('resize', schaal);
   if (window.ResizeObserver) new ResizeObserver(schaal).observe($('veldVak'));   // de maat van het vak ligt pas vast na de lay-out
 
+  // 678/359: AUTO, dezelfde regel als Havenbaas (H.autoStap uit de gedeelde kern): een stap per anderhalve seconde, de kas nooit leeg
+  // (een kwart blijft altijd staan), een kort bericht in beeld. De onderdelen (de andere spellen) speelt Auto niet: dat kies je zelf.
+  var AUTO = window.AutoSchakelaar ? AutoSchakelaar.maak('grotehaven', {}) : null, autoT = 0, autoWeg = 0;
+  function autoTik() {
+    if (autoWeg && klok > autoWeg) { $('autoMeld').hidden = true; autoWeg = 0; }
+    if (!AUTO || !AUTO.aan() || klok < autoT) return;
+    autoT = klok + 1.5;
+    var r = H.autoStap(s); if (!r) return;
+    geluid(r.doe === 'koop' ? 'bouw' : r.doe === 'verkoop' ? 'munt' : 'plons');
+    $('autoMeld').style.top = (document.querySelector('header').getBoundingClientRect().bottom + 6) + 'px';
+    $('autoMeld').textContent = r.zin; $('autoMeld').hidden = false; autoWeg = klok + 1.4;
+    werkBij(); if (r.doe === 'koop') bewaar();
+  }
+
   // ---- de tijd
   laad(); schaal(); geluidIcoon(); werkBij();
   var vorige = null, sinds = 0, rustGezien = -1;
@@ -286,7 +308,7 @@
     if (s.havenKlaar && rustGezien !== s.haven && $('rust').hidden) { rustGezien = s.haven; rustpunt(); }
     if (!pauzeGezegd && speeltijd > PAUZE_NA_S) { pauzeGezegd = true; meld('Je speelt nu een uur. Even pauze? Je boten vissen rustig door.'); }
     if (sinds > 0.25) { werkBij(); sinds = 0; }
-    teken(dt);
+    teken(dt); autoTik();
     requestAnimationFrame(tik);
   }
   setInterval(bewaar, 5000);

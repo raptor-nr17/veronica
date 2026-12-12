@@ -132,6 +132,7 @@
     <div id="introVijanden"></div>
     <div class="klein" id="introTorens"></div>
     <button id="introStart" class="groot">Start</button>
+    <button id="introKas" class="groot tweede" hidden></button>
     <button id="introTerug" class="groot tweede">Terug naar de kaart</button>
   </div>
 </section>
@@ -165,6 +166,7 @@
 <script src="level-check.js"></script>
 <script src="reclame.js"></script>
 <script src="auto-schakelaar.js"></script>
+<script src="havenkas.js"></script>
 <script src="geluid.js"></script>
 <script>
 (function () {
@@ -255,6 +257,13 @@
     var tor = (l.torens || K.TOREN_VOLGORDE);
     $('introTorens').textContent = 'Torens: ' + tor.map(function (t) { return K.TORENS[t].icoon + ' ' + K.TORENS[t].naam; }).join(', ') + '.';
     $('introStart').onclick = function () { G.speel('klik'); begin(i, l); };
+    // 678/357: de Havenkas -- havenmunten uit alle spellen ruilen voor extra startmunten. Alleen als er iets in zit.
+    var HK = window.Havenkas, kas = HK ? HK.kanNemen('stormhaven') : 0;
+    $('introKas').hidden = !kas;
+    if (kas) {
+      $('introKas').textContent = 'Start met Havenkas: +' + kas * HK.WAARDE['stormhaven'].per + ' munten (' + kas + (kas === 1 ? ' havenmunt)' : ' havenmunten)');
+      $('introKas').onclick = function () { G.speel('klik'); var r = HK.neem('stormhaven', kas); begin(i, l); if (s && r.bonus) { s.munten += r.bonus; meld('Havenkas: +' + r.bonus + ' munten'); hud(); } };
+    }
     toonScherm('introScherm');
   }
 
@@ -408,7 +417,7 @@
     // De reclame: alleen hier, tussen twee levels.
     R.stand().then(function (st) {
       $('toestemming').hidden = st !== 'vragen';
-      if (st !== 'vragen') R.vulPauze($('reclameVak'));
+      if (st !== 'vragen') R.vulPauze($('reclameVak')); if (R.tussenMissies) R.tussenMissies('level');
     });
   }
   // 678/158: het einde van een eindeloze storm: de score, en ook hier de reclame (tussen twee spellen, nooit tijdens)

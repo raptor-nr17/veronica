@@ -12,7 +12,13 @@
   html, body { margin: 0; height: 100%; background: var(--zee); color: var(--tekst); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
   body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
   button { font: inherit; color: inherit; cursor: pointer; }
+  /* 678/359: het korte bericht van Auto, onder de kop; de kop maakt rechts ruimte voor de gedeelde Auto-schakelaar */
+  #autoMeld { position: fixed; left: 50%; transform: translateX(-50%); top: 120px; z-index: 4; background: #1d4ed8; color: #fff;
+    border: 2px solid #fde047; border-radius: 20px; padding: 6px 14px; font-weight: 700; font-size: 18px; pointer-events: none; white-space: nowrap; }
+  #autoMeld[hidden] { display: none; }
   header { display: flex; gap: 8px; align-items: center; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--zee2); }
+  header { padding-right: 256px; }
+  @media (max-width: 640px) { header { padding-right: 8px; padding-top: calc(max(6px, env(safe-area-inset-top)) + 66px); } }
   header a { color: var(--tekst); text-decoration: none; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--zee3); }
   .hud { flex: 1; display: flex; gap: 12px; justify-content: center; font-weight: 700; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
   #geluidKnop { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: var(--zee3); font-size: 20px; }
@@ -71,6 +77,7 @@
 <div id="veldVak"><canvas id="kaart" aria-label="De haven van boven gezien: tik op een dobber, of tik op de kade om te lopen"></canvas></div>
 <div id="stormBalk" hidden role="status"><span id="stormTekst"></span><button id="stormKnop">⚓ Leg alles vast</button></div>
 <div id="rivaalBalk" hidden role="status"><span id="rivaalTekst"></span><button id="pijlKnop">🎆 Vuurpijl</button><button id="boeiKnop">🛟 Boei</button></div>
+<div id="autoMeld" hidden></div>
 <div id="doel"><button id="doelKnop"><span id="doelTekst"></span><span id="doelBalk"></span></button></div>
 <div id="hengelRij"></div>
 <div id="vlootRij" aria-label="Je vloot"></div>
@@ -107,6 +114,8 @@
 <script src="recepten.js"></script>
 <script src="reclame.js"></script>
 <script src="geluid.js"></script>
+<script src="haven-proef.js"></script>
+<script src="auto-schakelaar.js"></script>
 <script>
 // 678/166: de haven van boven. De regels staan in economie.js, kant.js en toeristen.js (pure functies); deze pagina tekent en geeft de tijd door.
 (function () {
@@ -365,13 +374,15 @@
     else { geluid('bouw'); if (u.vaart) { geluid('verbeter'); kijk = { pos: staanVan(b.plek), tot: klokNu + 4 }; } bewaar(); }
     werkKnoppenBij();
   }
-  document.getElementById('doelKnop').onclick = function () {
-    if (level) return;   // in een level koop je de route niet verder
+  // 678/359: stil = Auto koopt (dan geen venster dat het spel afdekt; het bericht van Auto zegt wat er gebeurde)
+  function koopRoute(stil) {
+    if (level) return false;   // in een level koop je de route niet verder
     var r = K.volgende(v), u = K.koopVolgende(v, eco);
-    if (u.ok && r.boot) { geluid('verbeter'); rolUit(r.id); kijk = { pos: staanVan(r.opent), tot: klokNu + 5 }; meld('<b>' + r.naam + '</b><br>' + r.uitleg + '<br><i>Neem eerst de bemanning aan: tik op de boot in de rij "Vloot".</i>'); bewaar(); }
-    else if (u.ok) { geluid('verbeter'); rolUit(r.id); loopNaar(staanVan(r.opent)); if (W8.PLEKKEN[r.opent].boot) jolPos = staanVan(r.opent); meld('<b>' + r.naam + '</b><br>' + r.uitleg + '<br><i>Er is een stuk kaart bijgekomen.</i>'); bewaar(); } else geluid('fout');
-    werkKnoppenBij();
-  };
+    if (u.ok && r.boot) { geluid('verbeter'); rolUit(r.id); kijk = { pos: staanVan(r.opent), tot: klokNu + 5 }; if (!stil) meld('<b>' + r.naam + '</b><br>' + r.uitleg + '<br><i>Neem eerst de bemanning aan: tik op de boot in de rij "Vloot".</i>'); bewaar(); }
+    else if (u.ok) { geluid('verbeter'); rolUit(r.id); loopNaar(staanVan(r.opent)); if (W8.PLEKKEN[r.opent].boot) jolPos = staanVan(r.opent); if (!stil) meld('<b>' + r.naam + '</b><br>' + r.uitleg + '<br><i>Er is een stuk kaart bijgekomen.</i>'); bewaar(); } else if (!stil) geluid('fout');
+    werkKnoppenBij(); return u.ok ? r : false;
+  }
+  document.getElementById('doelKnop').onclick = function () { koopRoute(false); };
   document.getElementById('shirtKnop').onclick = function () { if (T.drukShirts(eco, 5)) geluid('bouw'); else geluid('fout'); werkKnoppenBij(); };
   document.getElementById('afslagKnop').onclick = function () {
     if (level && !RC.mag(level, 'afslag')) return;
@@ -411,6 +422,42 @@
   window.addEventListener('resize', schaal);
   if (window.ResizeObserver) new ResizeObserver(schaal).observe(document.getElementById('veldVak'));   // 678/169: de vlootrij maakt het vak kleiner
 
+  // 678/359: AUTO (de gedeelde schakelaar van de speelhal). Vissen gaat met de hengelkeuze van de proefspeler (de waardevolste beet
+  // eerst, een tik per 0,7 s); daarna hoogstens een aankoop per anderhalve seconde, met een kort bericht in beeld. Auto koopt alleen
+  // als er daarna nog een kwart van de munten over is, legt alles vast bij storm en laat een rivaal schrikken. In een level doet hij
+  // alleen wat dat level toestaat. Keuzes over reclame maakt Auto nooit.
+  var AUTO = window.AutoSchakelaar ? AutoSchakelaar.maak('stormhaven-haven', {}) : null, autoVis = 0, autoKoop = 0, autoWeg = 0, PROEF = window.StormProef;
+  function autoZeg(z) { var m = document.getElementById('autoMeld'); m.style.top = (document.querySelector('header').getBoundingClientRect().bottom + 6) + 'px'; m.textContent = z; m.hidden = false; autoWeg = klokNu + 1.4; }
+  function autoPast(prijs) { return prijs <= eco.munten * 0.75; }
+  function autoMag(wat) { return !level || RC.mag(level, wat); }
+  function autoTik() {
+    var m = document.getElementById('autoMeld');
+    if (autoWeg && klokNu > autoWeg) { m.hidden = true; autoWeg = 0; }
+    if (!AUTO || !AUTO.aan() || levelKlaar) return;
+    if (klokNu >= autoVis && PROEF) {
+      autoVis = klokNu + 0.7;
+      var i = PROEF.kiesHengel(v, eco, weer()); if (i >= 0) tikHengel(i);
+    }
+    if (klokNu < autoKoop) return;
+    autoKoop = klokNu + 1.5;
+    var ids = routeIds(), wie = R.hier(rs);
+    if (st.fase === 'waarschuwing' && !st.vast && S.legVast(st)) { stormBalk(); return autoZeg('Auto legt alles vast'); }
+    if (wie.length && !rs.pijl && autoMag('vuurpijl') && R.vuurpijl(rs, eco).ok) { rivaalBalk(); return autoZeg('Auto: vuurpijl'); }
+    var stil = (v.boten || []).map(function (b, n) { return { b: b, n: n, rol: volgendeRol(b) }; }).filter(function (x) { return x.rol; })[0];
+    if (stil && autoPast(K.PERSONEEL[stil.rol].kost)) { var u = K.neemAan(v, eco, stil.n, stil.rol); if (u.ok) { geluid('bouw'); bewaar(); werkKnoppenBij(); return autoZeg('Auto neemt een ' + K.PERSONEEL[stil.rol].naam.toLowerCase() + ' aan'); } }
+    var r = K.volgende(v);
+    if (!level && r && !K.magKopen(v, eco) && autoPast(r.kost)) { if (koopRoute(true)) return autoZeg('Auto koopt: ' + r.naam); }
+    if (!rs.toren && ids.indexOf(R.TOREN.vanaf) >= 0 && autoPast(R.TOREN.prijs) && R.bouwToren(rs, eco, ids).ok) { rivaalBalk(); werkKnoppenBij(); return autoZeg('Auto bouwt de toren'); }
+    var vak = autoMag('boei') ? boeiVak() : null;
+    if (vak && !R.boeiReden(rs, eco, vak, ids) && autoPast(R.boeiPrijs(rs, vak)) && R.legBoei(rs, eco, vak, ids).ok) { rivaalBalk(); werkKnoppenBij(); return autoZeg('Auto legt een boei'); }
+    if (autoMag('zaken')) { var z = volgendeZaak(); if (z && !Z.magKopen(rz, eco, z, ids) && autoPast(Z.ZAKEN[z].prijs) && Z.koop(rz, eco, z, ids).ok) { werkKnoppenBij(); return autoZeg('Auto opent: ' + Z.ZAKEN[z].naam); } }
+    if (autoMag('afslag') && !(level && level.doel.soort === 'vangst')) {
+      var tot = 0; Object.keys(E.GOEDEREN).forEach(function (g) { var l = eco.voorraad[g]; if (E.GOEDEREN[g].soort === 'vis' && g !== 'ringvis' && l && l.length && l[0].leeftijd > 0.55 * E.GOEDEREN[g].houdbaar) tot += K.afslag(eco, g).munten; });
+      if (tot) { geluid('munt'); werkKnoppenBij(); return autoZeg('Auto brengt oude vis naar de afslag'); }
+    }
+    if (E.aantal(eco, 'shirtVrouwtje') < 2 && autoPast(3 * T.SHIRT_INKOOP) && T.drukShirts(eco, 3)) { werkKnoppenBij(); return autoZeg('Auto drukt T-shirts'); }
+  }
+
   // ---- de tijd
   laad(); bouwWereld(); visser = W8.px(W8.BEGIN); geluidIcoon(); schaal(); werkKnoppenBij();
   var vorige = null, sinds = 0, klok = 0;
@@ -441,7 +488,7 @@
     speeltijd += dt; sinds += dt;
     if (!pauzeGezegd && speeltijd > PAUZE_NA_S) { pauzeGezegd = true; meld('Je speelt nu een uur. Even pauze? Je haven blijft staan, en je visser vist rustig door.'); }
     if (sinds > 0.2 || eco.munten !== voor) { werkKnoppenBij(); sinds = 0; }
-    stormBalk(); rivaalBalk(); klokNu = klok; teken(klok, dt);
+    stormBalk(); rivaalBalk(); klokNu = klok; teken(klok, dt); autoTik();
     requestAnimationFrame(tik);
   }
   setInterval(bewaar, 5000);
