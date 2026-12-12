@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 03:03 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 03:12 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,10 +37,10 @@ Gemaakt 12-12-2026 03:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✗ **bibliothecaris**: de kennis gekozen op woorden
 
 ## Eerste woord (vaste meting, nieuwste)
-- 12-12 00:20 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.0 tok/s (1495 tokens) | schrijven 2.43 tok/s (middelste van 3, spreiding 0.75) | eerste woord 135.5 s, met cache 0.7 s | nieuwe vraag 13.6 s (24 tokens gelezen) | belasting 15.09; klok grote kern 
 - 12-12 02:00 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
-- opwarmen: 12-12 02:49 | 398 tokens gelezen in 24.0 s (bewaard in 0.1 s)
+- 12-12 03:05 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 7.4 tok/s (1496 tokens) | schrijven 2.32 tok/s (middelste van 3, spreiding 0.55) | eerste woord 201.8 s, met cache 0.5 s | nieuwe vraag 5.6 s (24 tokens gelezen) | belasting 14.11; klok grote kern 
 - opwarmen: 12-12 02:54 | 1 tokens gelezen in 0.3 s
+- opwarmen: 12-12 03:09 | 395 tokens gelezen in 37.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 12-12-2026 03:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:28:53 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 605 min; adb op de telefoon gestart 52 min geleden; 3201 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 03:00:09 Beheerder: verdeler antwoordt al 38 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 03:00:09 Beheerder: bibliothecaris antwoordt al 38 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 03:00:35 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 03:00:37 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 03:00:47 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 03:12:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
 
 ## Laatste start van het brein
 - 12-12 02:47, klaar: Het brein draait op een telefoon (context 4096; 5600 MB vrij bij het starten).
@@ -135,7 +135,7 @@ Gemaakt 12-12-2026 03:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 12-12 03:00
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 12-12 03:09
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (context 4096; 5600 MB vrij bij het starten).
@@ -152,5 +152,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 03:00:47 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 03:12:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
