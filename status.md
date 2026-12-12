@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 01:15 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 01:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: ja -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - verdeler: nee
 - bibliothecaris: nee
@@ -39,8 +39,8 @@ Gemaakt 12-12-2026 01:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 11-12 22:58 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 7.1 tok/s (1495 tokens) | schrijven 1.76 tok/s (middelste van 3, spreiding 0.21) | eerste woord 212.0 s, met cache 0.4 s | nieuwe vraag 14.6 s (24 tokens gelezen) | belasting 13.85; klok grote kern
 - 12-12 00:20 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.0 tok/s (1495 tokens) | schrijven 2.43 tok/s (middelste van 3, spreiding 0.75) | eerste woord 135.5 s, met cache 0.7 s | nieuwe vraag 13.6 s (24 tokens gelezen) | belasting 15.09; klok grote kern 
-- opwarmen: 12-12 01:07 | 16 tokens gelezen in 3.2 s
 - opwarmen: 12-12 01:12 | 10 tokens gelezen in 0.9 s
+- opwarmen: 12-12 01:18 | 1 tokens gelezen in 0.5 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,25 +49,25 @@ Gemaakt 12-12-2026 01:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 00:28:54 Controle: de stand zegt fout, maar er antwoordt een oude server; de rol wordt opnieuw opgezet.
 
 ## Laatste regels over de rollen
-- 00:28:54 Controle: de stand zegt fout, maar er antwoordt een oude server; de rol wordt opnieuw opgezet.
-- 00:41:10 Controle: de rol in JARVIS kwam in 11 minuten niet op gang; terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS.
-- 00:49:20 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 00:49:43 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 01:06:15 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 01:23:20 Beheerder: verdeler antwoordt al 30 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 01:23:20 Beheerder: bibliothecaris antwoordt al 30 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 01:23:46 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 01:23:48 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 01:24:02 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 12-12 00:15, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
-- laatste stap bij het zoeken van de telefoon: 01:12:43 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 01:24:06 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 11-12 16:56):   16:56:58 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   16:56:58 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 12-12 00:42):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
-- herstart verdeler (log van 11-12 22:01):   22:01:47   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   22:01:48 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
-- herstart bibliothecaris (log van 11-12 22:01):   22:01:50   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   22:01:51 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
+- herstart verdeler (log van 12-12 01:23):   01:23:46   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   01:23:46 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
+- herstart bibliothecaris (log van 12-12 01:23):   01:23:48   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   01:23:48 adb ziet nu: <toestel>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
 - herstart reserve-bibliothecaris (log van 11-12 17:57):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 60% beantwoord, 40% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 11-12 17:08 brein geen-antwoord, regel ja; 11-12 20:38 brein geen-antwoord, regel ja; 11-12 22:01 brein geen-antwoord, regel ja
-  - sinds de vraag aangepast werd (09-12 03:01): 16 keer, 50% beantwoord, 50% eens
+- besluiten of Claude gepord wordt: laatste 20 keer 55% beantwoord, 40% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 11-12 20:38 brein geen-antwoord, regel ja; 11-12 22:01 brein geen-antwoord, regel ja; 12-12 01:23 brein geen-antwoord, regel ja
+  - sinds de vraag aangepast werd (09-12 03:01): 17 keer, 47% beantwoord, 47% eens
 - de volgende klus kiezen: laatste 20 keer 95% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 03-12 10:13 brein 6, regel l4; 04-12 02:23 brein 6, regel l4; 09-12 01:50 brein geen-antwoord, regel l4
 - de stand nakijken: laatste 20 keer 95% beantwoord, 30% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -93,7 +93,7 @@ Gemaakt 12-12-2026 01:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 12-12 01:04
+- stand gemeten: 12-12 01:18
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 22% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -107,7 +107,6 @@ Gemaakt 12-12-2026 01:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
-- wacht op het besluit van het brein (porren): verdeler is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/15/5; laatste twee jaar -19.4% per jaar, val -39.8% tegen -2.5% per jaar, val -10.7%
@@ -122,7 +121,7 @@ Gemaakt 12-12-2026 01:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - op ongeziene data: kiezen -0.8% per jaar, val -23.0%, vast blijven 0.2% per jaar, val -21.4%
 
 ## Leerbot 2 minuten (papier)
-- 1000.0 nepgeld, vandaag: kas (vaste regel: kas), 3 dagen gespeeld
+- 1000.0 nepgeld, vandaag: kas (vaste regel: kas), 4 dagen gespeeld
 
 ## 3D-proef (Vrouwezand)
 - controle-1: WebGL2 ja, chip Mali-G76; scherpte 1: 60 beelden/s, traagste 10% 16.8 ms, scherpte 1.5: 60 beelden/s, traagste 10% 16.8 ms, scherpte 2: 60 beelden/s, traagste 10% 16.8 ms
@@ -135,7 +134,7 @@ Gemaakt 12-12-2026 01:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 12-12 01:12
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 12-12 01:21
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 12-12 00:49:21 | de overname-ronde duurde 383 s (een telefoon antwoordt traag op adb).
@@ -150,4 +149,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 01:12:45 Overname: verdeler is 330 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- laatste regel in het logboek: 01:24:02 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
