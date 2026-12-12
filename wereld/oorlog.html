@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
 <title>Havenoorlog (proef)</title>
+<script src="../spel/auto-schakelaar.js"></script>
 <style>
   :root { --bg:#0f172a; --tekst:#f8fafc; --zacht:#cbd5e1; --goud:#facc15; --knop:#1d4ed8; --uit:#334155; }
   html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--tekst); font:17px/1.3 system-ui, sans-serif; touch-action:none; -webkit-user-select:none; user-select:none; }
   #beeld, #laag { position:fixed; inset:0; width:100%; height:100%; display:block; }
   #laag { pointer-events:none; }
   .kaart { background:rgba(15,23,42,.92); border-radius:12px; padding:6px 10px; }
-  #boven { position:fixed; left:6px; right:6px; top:6px; display:flex; gap:6px; align-items:stretch; pointer-events:none; }
+  #boven { position:fixed; left:6px; right:var(--autoBreed, 6px); top:var(--autoTop, 6px); display:flex; gap:6px; align-items:stretch; pointer-events:none; }
   #geld { font-size:22px; font-weight:800; color:var(--goud); white-space:nowrap; }
   #hint { flex:1; font-size:15px; }
-  #mini { position:fixed; left:6px; top:62px; width:150px; height:100px; border-radius:8px; border:2px solid #0f172a; background:#2f6b3a; }
+  #mini { position:fixed; left:6px; top:calc(var(--autoTop, 6px) + 56px); width:150px; height:100px; border-radius:8px; border:2px solid #0f172a; background:#2f6b3a; }
   #bericht { position:fixed; left:50%; top:34%; transform:translateX(-50%); font-size:24px; font-weight:800; text-align:center; text-shadow:0 2px 4px #000; pointer-events:none; opacity:0; transition:opacity .4s; width:90%; }
   #paneel { position:fixed; left:6px; right:6px; bottom:6px; display:flex; flex-direction:column; gap:5px; }
   .rij { display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; }
@@ -393,10 +394,10 @@ function aiTeam(t, dt) {
   if (A.t > 300 && !T.bouw && !leeg(t, 'silo').length && T.geld >= 950 && kanBouwen(t, 'silo')) startBouw(t, 'silo');
   if (!T.bouw) {
     const wensen = [['centrale', 1], ['kazerne', 1], ['fabriek', 1], ['toren', 1], ['centrale', 2], ['kazerne', 2], ['toren', Math.min(6, 2 + Math.floor(A.t / 120))]];
-    for (const [k, w] of wensen) { if (leeg(t, k).length < w) { if (kanBouwen(t, k)) startBouw(t, k); break; } }
+    for (const [k, w] of wensen) { if (leeg(t, k).length < w) { if (kanBouwen(t, k) && startBouw(t, k) && !t) melding('Auto bouwt: ' + BOUW[k].naam, 1.5); break; } }
   }
   const og = leeg(t, 'oogster').length + ents.filter((e) => e.team === t && e.q.includes('oogster')).length; if (og < 2) koop(t, 'oogster');
-  else { const kies = ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar'][Math.floor(Math.random() * 8)]; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t * (t ? TEMPO : 1) / (t ? 45 : 30)); const spaar = A.t > 240 && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && T.geld > EENH[kies].kost + 30 && (!spaar || T.geld > 1000)) koop(t, kies); }
+  else { const kies = ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar'][Math.floor(Math.random() * 8)]; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t * (t ? TEMPO : 1) / (t ? 45 : 30)); const spaar = A.t > 240 && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && T.geld > EENH[kies].kost + (t ? 30 : 100) && (!spaar || T.geld > 1000) && koop(t, kies) && !t) melding('Auto koopt: ' + EENH[kies].naam, 1.2); }   // 678/337: Auto houdt altijd 100 munten achter de hand
   const leger = ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst);
   const vijand = ents.filter((e) => e.team === v && !e.b && !e.dood && !e.D.oogst).length;
   if (A.t > A.volgende && leger.length >= A.golf && (t || leger.length >= Math.min(CAP - 3, vijand * 1.5 + 3))) {
@@ -458,7 +459,9 @@ knop('rGroep', 'kleur', () => { zetKleuren((kleurKeuze + 1) % KLEUREN.length); h
 knop('rBest', 'alles', () => { sel.clear(); ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && !e.D.oogst) sel.add(e.id); }); hud(); }, 'tc');
 knop('rBest', 'kader', () => { kader = !kader; hud(); }, 'tc');
 knop('rBest', 'stop', () => { ents.forEach((e) => { if (sel.has(e.id)) { e.order = null; e.tgt = null; } }); }, 'tc');
-knop('rBest', 'auto', () => { auto[0] = !auto[0]; if (auto[0]) { AIS[0].t = 0; AIS[0].tik = 0; AIS[0].golf = 12; AIS[0].volgende = 200; melding('Auto spelen aan: jouw basis bouwt, maakt een leger en valt aan', 3); } else melding('Auto spelen uit', 1.5); hud(); }, 'tc');
+function zetAuto(aan) { auto[0] = !!aan; if (auto[0]) { AIS[0].t = 0; AIS[0].tik = 0; AIS[0].golf = 12; AIS[0].volgende = 200; melding('Auto spelen aan: jouw basis bouwt, maakt een leger en valt aan', 3); } else melding('Auto spelen uit', 1.5); hud(); }
+// 678/337: de tegel en de gedeelde schakelaar rechtsboven zijn dezelfde stand (onthouden per spel)
+knop('rBest', 'auto', () => AutoSchakelaar.zet('oorlog', !auto[0]), 'tc');
 knop('rBest', 'pauze', () => { pauze = !pauze; hud(); }, 'tc');
 knop('rActies', 'soort', () => { const k = new Set(gekozenEenh().map((e) => e.kind)); sel.clear(); ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && k.has(e.kind)) sel.add(e.id); }); hud(); }, 'tc');
 knop('rActies', 'aanval', () => { const doel = ents.find((e) => e.team === 1 && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === 1 && e.b && !e.dood); if (!doel) return; gekozenEenh().forEach((u) => { if (!u.D.oogst) { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; } }); rimpel(doel.x, doel.z, 0xef4444); }, 'te');
@@ -611,6 +614,7 @@ function el(tag, cls, html, fn) { const x = document.createElement(tag); if (cls
 function bouwMenu() {
   const m = $('menu'); m.innerHTML = ''; const bin = el('div', 'bin'); m.appendChild(bin);
   bin.appendChild(el('h1', '', 'Havenoorlog'));
+  AutoSchakelaar.menu(bin, 'oorlog', 'Auto aan: jouw basis bouwt, maakt een leger en valt zelf aan. Je kunt altijd zelf meespelen.');
   bin.appendChild(el('p', '', 'Het verhaal begint bij missie 1. Wil je zelf alles kiezen, zoals in een skirmish van vroeger, scroll dan naar beneden.'));
   const v = Math.min(vrij, MISSIES.length - 1);
   bin.appendChild(el('button', 'groot', '▶ Verhaal<small>Missie ' + (v + 1) + ': ' + MISSIES[v].naam + '</small>', () => { location.search = '?missie=' + v + snelStr; }));
@@ -640,10 +644,17 @@ function briefing() {
   const b = $('brief'); b.innerHTML = ''; const bin = el('div', 'bin'); b.appendChild(bin);
   bin.appendChild(el('h1', '', 'Missie ' + (MISSIE + 1) + ': ' + M.naam)); bin.appendChild(el('p', '', M.tekst));
   bin.appendChild(el('p', '', 'Kaart: ' + K.naam + ' (' + K.tekst + '). Tegenstander: ' + MOEILIJK + '. Startgeld: ' + STARTGELD + '.' + (SILO_AAN ? '' : ' Geen superwapen in deze missie.')));
-  bin.appendChild(el('button', 'groot', 'Start missie', () => { b.style.display = 'none'; spelAan = true; }));
+  AutoSchakelaar.menu(bin, 'oorlog', 'Auto aan: jouw basis bouwt, maakt een leger en valt zelf aan. Je kunt altijd zelf meespelen.');
+  bin.appendChild(el('button', 'groot', 'Start missie', () => { b.style.display = 'none'; spelAan = true; AS.toon(true); autoRuimte(); }));
   b.style.display = 'block';
 }
-if (MENU) { spelAan = false; bouwMenu(); } else if (M) { spelAan = false; briefing(); }
+// 678/337: de gedeelde Auto-schakelaar (zelfde plek en pictogram in elk spel); rechtsboven in het spel, groot op het startmenu en de briefing
+const AS = AutoSchakelaar.maak('oorlog', { bijWissel: zetAuto });
+// smal scherm: de balk met munten en tip schuift onder de schakelaar (anders wordt de tip een smal torentje); breed: ernaast
+const autoRuimte = () => { const st = document.documentElement.style, smal = innerWidth < 700 && AS.knop.offsetWidth > 0;
+  st.setProperty('--autoBreed', smal || !AS.knop.offsetWidth ? '6px' : (AS.knop.offsetWidth + 14) + 'px'); st.setProperty('--autoTop', smal ? (AS.knop.offsetHeight + 14) + 'px' : '6px'); };
+if (MENU) { spelAan = false; AS.toon(false); bouwMenu(); } else if (M) { spelAan = false; AS.toon(false); briefing(); }
+autoRuimte(); window.addEventListener('resize', autoRuimte);
 hud(); hint(); requestAnimationFrame(frame);
 window.__oorlog = { MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, kn };
 </script>
