@@ -55,6 +55,9 @@
   #banner.aan { opacity: 1; }
   .scherm { position: fixed; inset: 0; background: rgba(5,20,30,.96); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 18px 14px; z-index: 10; }
   .scherm[hidden] { display: none; }
+  /* 678/351: een vaste band bovenaan voor de gedeelde Auto-schakelaar (zelfde plek als in de andere spellen) */
+  body { padding-top: 66px; background: var(--zee2); }
+  .scherm { top: 66px; }
   .kaart { width: 100%; max-width: 480px; background: var(--zee2); border-radius: 14px; padding: 16px; }
   .kaart h2 { margin: 0 0 6px; font-size: 24px; }
   .groot { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 12px; font-weight: 700; background: var(--knop); color: var(--knoptekst); padding: 8px 14px; margin-top: 10px; font-size: 18px; }
@@ -168,6 +171,7 @@
 <script src="../spel/level-check.js"></script>
 <script src="vis-kern.js"></script>
 <script src="../spel/reclame.js"></script>
+<script src="../spel/auto-schakelaar.js"></script>
 <script src="../spel/geluid.js"></script>
 <script>
 (function () {
@@ -643,6 +647,19 @@
     }
   }
 
+  // 678/351: AUTO. Tussen twee rondes bouwt en verbetert Auto wat de proefspeler ook zou doen (dezelfde regel uit de kern) en houdt
+  // daarbij altijd een tiende van het startgeld over; daarna start hij de volgende ronde. Nooit op een pauze-, kaart- of eindscherm.
+  var AUTO = window.AutoSchakelaar ? AutoSchakelaar.maak('vissers', {}) : null, autoT = 0;
+  function autoTik() {
+    if (!AUTO || !AUTO.aan() || !s || gepauzeerd || s.status !== 'bouwen') return;
+    if (!$('kaartScherm').hidden || !$('introScherm').hidden || !$('pauzeMenu').hidden || !$('pauze').hidden) return;
+    if (klok < autoT) return;
+    autoT = klok + 1.5;
+    var n = K.autoBouw(s, Math.round((s.level.startMunten || 0) / 10));
+    if (n > 0) { meld('Auto: ' + n + (n === 1 ? ' keer gebouwd of verbeterd' : ' keer gebouwd of verbeterd')); verwerk(); hud(); return; }
+    if (K.startGolf(s)) { meld('Auto: volgende ronde'); sluitPaneel(); verwerk(); hud(); }
+  }
+
   function lus(t) {
     requestAnimationFrame(lus);
     var dt = Math.min(0.1, (t - (laatste || t)) / 1000); laatste = t; klok += dt;
@@ -654,7 +671,7 @@
       hud();
     }
     if (s.gebeurtenissen.length) { verwerk(); hud(); }
-    teken(gepauzeerd ? 0 : dt);
+    teken(gepauzeerd ? 0 : dt); autoTik();
   }
 
   torenBalk();

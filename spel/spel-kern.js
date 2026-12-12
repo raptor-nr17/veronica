@@ -485,21 +485,23 @@
 
   // Een eenvoudige speler voor het proefspel. `maxTorens` begrenst hoeveel hij bouwt (de luie speler = 1). Hij bouwt in een vaste
   // volgorde (wat de level toestaat) en verbetert daarna de toren die het meest pad dekt.
-  function botBouw(s, max) {
+  // 678/351: `reserve` = munten die de speler altijd houdt (Auto maakt de kas nooit leeg); de proefspeler geeft niets mee = 0.
+  function botBouw(s, max, reserve) {
+    var vrij = function () { return s.munten - (reserve || 0); };
     for (var veilig = 0; veilig < 60; veilig++) {
       var gedaan = false;
       if (s.torens.length < max) {
         var volg = BOT_VOLGORDE.filter(function (x) { return torenToegestaan(s, x); });
         var soort = volg[s.torens.length % volg.length];
-        if (soort && s.munten >= TORENS[soort].kost[0]) {
+        if (soort && vrij() >= TORENS[soort].kost[0]) {
           var v = besteVak(s, soort);
           var gb = v && bouw(s, v.x, v.y, soort);
           if (gb && gb.ok) { gedaan = true; if (gb.toren.aas) gb.toren.aas = besteAas(s); }
         }
-        if (!gedaan && soort && s.munten < TORENS[soort].kost[0] && s.torens.length < 10) break;   // sparen voor de volgende toren
+        if (!gedaan && soort && vrij() < TORENS[soort].kost[0] && s.torens.length < 10) break;   // sparen voor de volgende toren
       }
       if (!gedaan && max > 1) {
-        var kand = s.torens.filter(function (t) { return verbeterKost(t) !== null && verbeterKost(t) <= s.munten; })
+        var kand = s.torens.filter(function (t) { return verbeterKost(t) !== null && verbeterKost(t) <= vrij(); })
           .sort(function (a, b) { return (a.niveau - b.niveau) || (dekking(s, b.x, b.y, b.soort) - dekking(s, a.x, a.y, a.soort)) || (a.id - b.id); });
         if (kand.length && verbeter(s, kand[0].x, kand[0].y).ok) gedaan = true;
       }
@@ -553,7 +555,8 @@
   return { TICK: TICK, TORENS: TORENS, VIJAND_UITLEG: VIJAND_UITLEG, eindelozeGolf: eindelozeGolf, eindeloosLevel: eindeloosLevel, AAS: AAS, zetAas: zetAas, TOREN_VOLGORDE: TOREN_VOLGORDE, VIJANDEN: VIJANDEN, WAPENS: WAPENS, BONUS_NA_GOLF: BONUS_NA_GOLF, MAX_NIVEAU: MAX_NIVEAU,
     nieuwSpel: nieuwSpel, magBouwen: magBouwen, bouw: bouw, torenOp: torenOp, verbeter: verbeter, verbeterKost: verbeterKost, verkoop: verkoop,
     verkoopWaarde: verkoopWaarde, startGolf: startGolf, stap: stap, plek: plek, gebruik: gebruik, sterren: sterren, zichtbaar: zichtbaar,
-    groepenVan: groepenVan, torenToegestaan: torenToegestaan, dekking: dekking, besteVak: besteVak, speelBot: speelBot };
+    groepenVan: groepenVan, torenToegestaan: torenToegestaan, dekking: dekking, besteVak: besteVak, speelBot: speelBot,
+    autoBouw: function (s, reserve) { var n = s.torens.length + s.torens.reduce(function (a, t) { return a + t.niveau; }, 0); botBouw(s, Infinity, reserve); return s.torens.length + s.torens.reduce(function (a, t) { return a + t.niveau; }, 0) - n; } };
   }   // einde maakKern
 
   var kern = maakKern(STORM);
