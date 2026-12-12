@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 09:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 09:33 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 12-12-2026 09:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 12-12 05:38 | Qwen3.5-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.3 tok/s (1370 tokens) | schrijven 4.03 tok/s (middelste van 3, spreiding 1.29) | eerste woord 79.2 s, met cache 124.1 s | nieuwe vraag 124.4 s (1371 tokens gelezen) | belasting 12.79; klok grote
 - 12-12 08:43 | Qwen3.5-4B-MTP-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --spec-type draft-mtp | lezen 15.6 tok/s (1372 tokens) | schrijven 1.25 tok/s (middelste van 3, spreiding 0.59) | eerste woord 88.2 s, met cache 138.8 s | nieuwe vraag 132.8 s (1373 tokens gelezen) | b
-- opwarmen: 12-12 03:12 | 10 tokens gelezen in 1.9 s
 - opwarmen: 12-12 03:18 | 1 tokens gelezen in 0.2 s
+- opwarmen: 12-12 09:31 | 378 tokens gelezen in 19.9 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 12-12-2026 09:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 02:28:53 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 605 min; adb op de telefoon gestart 52 min geleden; 3201 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 03:00:47 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 03:12:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
 - 03:18:59 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 04:10:11 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 09:15:19 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
+- 09:28:27 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 
 ## Laatste start van het brein
 - 12-12 08:30, klaar: Modelproef: Qwen3.5-4B-MTP-Q4_0.gguf
@@ -135,7 +135,7 @@ Gemaakt 12-12-2026 09:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 09:21
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 12-12 09:30
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3.5-4B-MTP-Q4_0.gguf
@@ -152,5 +152,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een les, een proef of modelwissel
-- laatste regel in het logboek: 09:19:21 Bijgewerkt vanaf de site (http 200).
+- een proef of modelwissel, de snelheidsmeting
+- laatste regel in het logboek: 09:28:27 Modelproef: begint (nu Qwen3-4B-Q4_K_M.gguf); elke kandidaat wordt gemeten op snelheid en met beide lesrijen.
