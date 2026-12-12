@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 12-12-2026 16:58 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 12-12-2026 17:08 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - verdeler: nee
 - bibliothecaris: nee
@@ -39,8 +39,8 @@ Gemaakt 12-12-2026 16:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 12-12 16:53 | Qwen3.5-4B-MTP-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --spec-type draft-mtp | lezen 13.1 tok/s (1368 tokens) | schrijven 2.78 tok/s (middelste van 3, spreiding 1.97) | eerste woord 104.4 s, met cache 91.3 s | nieuwe vraag 84.2 s (1369 tokens gelezen) | be
 - 12-12 16:58 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 8.4 tok/s (1495 tokens) | schrijven 3.73 tok/s (middelste van 3, spreiding 0.40) | eerste woord 179.0 s, met cache 0.3 s | nieuwe vraag 3.9 s (24 tokens gelezen) | belastin
-- opwarmen: 12-12 15:37 | 10 tokens gelezen in 1.7 s
-- opwarmen: 12-12 16:22 | 1 tokens gelezen in 0.4 s (teruggezet uit het bestand in 0.3 s)
+- opwarmen: 12-12 17:02 | 1 tokens gelezen in 0.9 s (teruggezet uit het bestand in 0.2 s)
+- opwarmen: 12-12 17:08 | 1 tokens gelezen in 0.4 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -137,7 +137,7 @@ Gemaakt 12-12-2026 16:58 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 12-12 16:56
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 12-12 17:05
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -154,5 +154,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel
-- laatste regel in het logboek: 16:58:56 Modelproef: LFM2.5-8B-A1B-Q4_K_M.gguf is nog niet binnen; de volgende keer verder.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 17:00:00 Bijgewerkt vanaf de site (http 200).
