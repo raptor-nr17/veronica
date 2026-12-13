@@ -748,6 +748,9 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
     <!-- 645 (fase 1g): handenvrij luisteren. Standaard uit. Aan = na elk antwoord luistert Veronica vanzelf opnieuw, tot "stop"/"klaar" of deze knop. -->
     <button type="button" id="handenvrijKnop" aria-pressed="false">Handenvrij luisteren: uit</button>
     <p id="handenvrijZin" class="eerlijk" aria-live="polite"></p>
+    <!-- 678/389: altijd luisteren. Standaard AAN. Zeg "Veronica" of "Jarvis" en dan wat u wilt; na een antwoord 30 s zonder naam. -->
+    <button type="button" id="altijdKnop" data-proef="altijd" aria-pressed="true">Altijd luisteren: aan</button>
+    <p id="altijdZin" class="eerlijk" aria-live="polite"></p>
     <button id="wandAutoKnop" aria-pressed="true">Wandstand vanzelf: aan</button>
     <p class="eerlijk">De wandstand laat alleen de kaarten zien, groot. Vanzelf na twee minuten zonder muis of toetsen. Echt volledig scherm komt na de eerste tik (zo wil de browser het).</p>
     <p id="ntfyStand"></p>
@@ -1083,6 +1086,8 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
 <script src="meters.js"></script>
 <script src="betekenis-model.js"></script>
 <script src="stt-model.js"></script>
+<script src="wekluister.js"></script>
+<script src="stemlaag.js"></script>
 <script src="prive-betekenis.js"></script>
 <script src="prive-hoek.js"></script>
 <script src="prive-model.js"></script>

@@ -396,6 +396,50 @@ zelf_bijwerken() {
   zeg "Bijwerken: het herschrijven van de bestanden mislukte; niets veranderd."; rm -f "$tmp"; return 1
 }
 
+# 678/388 (13 dec, eigenaar: "Claude Code met spraak, zonder knoppen"). SPRAAK VOOR CLAUDE KLAARZETTEN. De Chrome-extensie staat als zip op
+# de site (spraak-voor-claude.zip, met spraak-voor-claude-versie.txt ernaast). ARTEMIS zet hem uitgepakt in ~/spraak-voor-claude -- in
+# ChromeOS is dat "Linux-bestanden/spraak-voor-claude", de map die je een keer kiest bij "Uitgepakte extensie laden". Alleen bij een
+# nieuwe versie; de extensie laadt zichzelf daarna opnieuw (versie.txt). Niets anders dan het eigen adres van de site.
+SPRAAK_MAP="${SPRAAK_MAP:-$HOME/spraak-voor-claude}"
+spraak_tik() {
+  [ -s "$BRONF" ] || return 0
+  command -v curl >/dev/null 2>&1 || return 0
+  local base v eigen tmp map
+  base="$(cat "$BRONF")"
+  v="$(curl -fsS -m 15 -H 'Cache-Control: no-cache' "$base/spraak-voor-claude-versie.txt?nc=$(date +%s)" 2>/dev/null | head -1 | tr -cd '0-9.')"
+  [ -n "$v" ] || return 0
+  eigen="$(head -1 "$SPRAAK_MAP/versie.txt" 2>/dev/null | tr -cd '0-9.')"
+  [ "$v" = "$eigen" ] && return 0
+  tmp="$(mktemp -d)" || return 0
+  if ! curl -fsSL --compressed -m 300 -H 'Cache-Control: no-cache' "$base/spraak-voor-claude.zip?nc=$(date +%s)" -o "$tmp/s.zip" 2>/dev/null; then rm -rf "$tmp"; return 0; fi
+  if ! python3 - "$tmp/s.zip" "$tmp/uit" "$v" <<'PY' 2>/dev/null
+import json, os, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+for n in z.namelist():   # alleen gewone namen binnen de map, nooit ../
+    if not n.startswith('spraak-voor-claude/') or '..' in n or n.startswith('/'): sys.exit(1)
+z.extractall(sys.argv[2])
+m = json.load(open(os.path.join(sys.argv[2], 'spraak-voor-claude', 'manifest.json')))
+v = open(os.path.join(sys.argv[2], 'spraak-voor-claude', 'versie.txt')).read().strip()
+sys.exit(0 if m.get('name') == 'Spraak voor Claude' and m.get('version') == v == sys.argv[3] else 1)
+PY
+  then rm -rf "$tmp"; logregel "Spraak voor Claude: de zip van de site klopte niet; niets veranderd."; return 0; fi
+  map="$tmp/uit/spraak-voor-claude"
+  if [ -d "$SPRAAK_MAP" ]; then
+    # dezelfde map blijven gebruiken (Chrome onthoudt het pad): de inhoud vervangen, niet de map zelf
+    find "$SPRAAK_MAP" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null
+    cp -r "$map"/. "$SPRAAK_MAP"/
+  else
+    mkdir -p "$SPRAAK_MAP" && cp -r "$map"/. "$SPRAAK_MAP"/
+  fi
+  rm -rf "$tmp"
+  logregel "Spraak voor Claude klaargezet in Linux-bestanden/spraak-voor-claude (versie $v)."
+}
+spraak_stand() {   # voor de Status: staat de extensie klaar?
+  local v; v="$(head -1 "$SPRAAK_MAP/versie.txt" 2>/dev/null | tr -cd '0-9.')"
+  if [ -n "$v" ]; then printf 'Spraak voor Claude: klaar in Linux-bestanden/spraak-voor-claude (versie %s).\n' "$v"
+  else printf 'Spraak voor Claude: nog niet klaargezet (ARTEMIS haalt hem van de site zodra die er staat).\n'; fi
+}
+
 # 576/577: ARTEMIS draait op uv. uv koos cpython-3.15, en grpcio/zstandard hebben daar geen kant-en-klare wheel voor -> uv bouwt
 # ze vanaf de bron -> 'cc'/'c++' ontbreekt in Crostini -> ARTEMIS start NOOIT. Twee sloten, allebei nodig:
 #  (1) Python FORCEREN op 3.12 -- niet alleen .python-version/UV_PYTHON (ARTEMIS' eigen start.sh/uv kan dat negeren), maar de venv
@@ -567,6 +611,7 @@ TOEGESTAAN = {'gemini-wissel', 'start', 'stop', 'status', 'scan', 'bijwerken', '
 # 575: start en bijwerken kunnen minuten duren (ARTEMIS start op, adb-ronde). Die blokkeren de knop NIET:
 # ze draaien op de achtergrond naar een eigen logbestand; de knop komt meteen terug, en Status/Log tonen hoe het ging.
 LOPEND = {'jarvis-waak', 'meet-hervat', 'start', 'bijwerken', 'rek-op', 'kabel-koppel', 'klaarzetten', 'klaarzetten-auto', 'tailscale-telefoon', 'tailscale-authkey', 'tailscale', 'rek-tailscale', 'motor-meet', 'beheerder', 'jarvis-proef', 'spraak-test', 'brein-start', 'brein-kabel', 'brein-rol', 'brein-les', 'controle-rol', 'brein-les2', 'brein-les3', 'brein-redeneer', 'verdeler-rol'}   # 578b/676/677/678: ook Rek opbouwen, Koppel via de kabel, Tailscale, de beheerder EN Snelheid meten op de achtergrond (anders 25 s AbortError) -- motor-meet haalt een 382 MB-model op en meet minuten; dat duurt veel langer dan de ~25 s fetch-time-out van de pagina. Nu meteen terug + via Log/Status (console-motor-meet.log) te volgen.
+TOEGESTAAN |= {'kabel-vast'}; LOPEND |= {'kabel-vast'}   # 678/390: herstart-vast draadloos heeft nu een eigen opdracht
 # 678 (15 nov): wat de rekdokter van Veronica hier mag vragen (/rekdok, met de rij-code). Elke handeling is een bestaande opdracht die de F8
 # overslaat en alleen het JARVIS-pakket aanraakt; jarvis-terugval alleen op de proeftelefoon (zet de bewaarde vrijgegeven JARVIS terug).
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
@@ -2126,7 +2171,9 @@ def lus():
             if RONDE % 60 == 30:
                 threading.Thread(target=doe_args, args=(['nieuwsrem-tik'], 120), daemon=True).start()   # 678 (21 nov): de nieuwsrem, elk uur
             if RONDE % 30 == 12:
-                threading.Thread(target=doe_args, args=(['searxng-auto'], 900), daemon=True).start()   # 678 (21 nov): SearXNG zelf starten (eigenaar: ja)
+                threading.Thread(target=doe_args, args=(['searxng-auto'], 900), daemon=True).start()
+            if RONDE % 30 == 19 or RONDE == 1:
+                threading.Thread(target=doe_args, args=(['spraak-tik'], 400), daemon=True).start()   # 678/388: Spraak voor Claude klaarzetten (alleen bij een nieuwe versie)   # 678 (21 nov): SearXNG zelf starten (eigenaar: ja)
             threading.Thread(target=doe_args, args=(['brein-beheer'], 600), daemon=True).start()   # 678/138: de nakijkronde door de lokale AI; brein_beheer_tijd kijkt zelf op de klok (elke tien minuten)
             # 678 (22 nov, punt 5): na een (her)start van het brein het vaste begin een keer inlezen (elke minuut kijken kost niets: hij doet alleen iets na een start)
             threading.Thread(target=opwarm_brein, daemon=True).start()
@@ -2172,7 +2219,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-koppel>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -3798,7 +3845,7 @@ jarvis_open() {   # $1 serienummer -> 0 = JARVIS gestart
 # na een herstart) overleeft dit een herstart zodra JARVIS met de boot-herinschakeling erop staat. De F8 blijft ALTIJD uitgesloten;
 # we raken alleen adb-instellingen aan, nooit een bank-, kluis-, betaal- of crypto-app. (Niet op een echt toestel geprobeerd vanuit de
 # bouwomgeving; best-effort met eerlijke meldingen.)
-kabel_koppel() {
+kabel_vast() {   # 678/390: was een tweede kabel_koppel (bash nam stil de andere)
   "$ADB" start-server >/dev/null 2>&1 || true
   [ -s "$TOEG" ] || { zeg "Eerst een rektelefoon toestaan: sluit hem één keer met de kabel aan (USB-foutopsporing aan, in ChromeOS delen met Linux, op de telefoon 'Toestaan'), druk op Zoek telefoons."; return 1; }
   local regels s staat id naam rel relmaj ip n=0
@@ -8170,6 +8217,7 @@ gemini_uit() {
 gemini_wissel() { if [ -f "$GEM_AAN_F" ]; then gemini_uit; else gemini_aan; fi; }
 status() {
   gemini_stand
+  zeg "$(spraak_stand)"   # 678/388
   # 678/108 (28 nov): de vaste snelheidsmeting van het brein ook hier (Cowork ziet het verslag alleen in de console zolang Actions op slot zit):
   # de laatste drie metingen met "eerste woord ... met cache ...".
   # 678/122: per rektelefoon of hij herstart-vast is (nagemeten door de beheerder)
@@ -18996,6 +19044,7 @@ case "${1:-status}" in
   artemis-model-tik) artemis_model_tik ;;            # 678/104: het denkmodel van ARTEMIS = het brein op het rek                    # 678/102: de F8 alleen aan de lader, bij het rek en koel genoeg            # 678/100: de zoekopdracht in de browser van elke telefoon die op de wand mag                # de term komt nooit in een logboek
   brein-tweetegelijk) brein_tweetegelijk ;;      # 678 (23 nov): meten of het brein twee vragen tegelijk sneller doet (alleen meten)
   brein-modelproef) brein_modelproef ;;             # 678 (16 nov): onderzoek stap 3/6, deel 2 punt 3 -- andere breinen gemeten (snelheid + beide lesrijen)               # 678 (16 nov): onderzoek stap 4+5, een voor een gemeten (flash attention + KV q8_0, mlock)                           # 678 (16 nov): phantom process killer en batterijbesparing uit op de rektelefoons (nooit de F8)                   # 678 (16 nov): een nieuwere proef-JARVIS zelf op de proeftelefoon, daarna zelf de spraaktest
+  spraak-tik) spraak_tik ;;                          # 678/388: Spraak voor Claude klaarzetten in ~/spraak-voor-claude
   versie-kijk) versie_kijk ;;                       # 678 (16 nov): elke minuut naar artemis/versie.txt kijken; anders meteen bijwerken                  # 678 (16 nov): het standverslag (zelf, zonder Cowork)
   stand-na-update) sleep 60; brein_waak; als_controle brein_waak; sleep 120; stand_tik --nu ;;   # 678: na een nieuwe versie: rollen nalopen, dan het verslag                 # 678 (15 nov): de lokale AI leren: kennisbank op de Cat + lesrij voor/na, nagekeken door code                          # 678 (15 nov): het brein op de telefoon met de rol brein, ook draadloos (Tailscale/wifi-adb)                      # 678 (15 nov): het brein op de rektelefoon aan de USB-kabel (vast), dan starten
   brein-waak) brein_waak ;;                        # intern (de console-lus): het brein in leven houden, zonder internet                      # 678 (15 nov): het brein (llama-server + Gemma 4 E2B) op de brein-telefoon
@@ -19034,7 +19083,7 @@ case "${1:-status}" in
   rek-lijst) rek_lijst ;;                       # 620: lees de relay-lijst (telefoons die zichzelf melden) en verbind adb; scan alleen als de lijst leeg is
   rek-diag) rek_diag ;;                          # 623d: zeg WAAROM de relay-lijst leeg is (relay onbereikbaar / fout onderwerp / geen adres)
   draadloos-auto) draadloos_auto ;;            # 596: een al toegestane telefoon over het wifi besturen (kabel mag eruit)
-  kabel-koppel) kabel_koppel ;;                # (4): herstart-vast draadloos via Android 11+ foutopsporing (geen koppelcode nodig)                         # 592r: alle rektelefoons koppelen aan de reserve-keten (Gemma 4 + andere modellen)
+  kabel-vast) kabel_vast ;;                    # (4): herstart-vast draadloos via Android 11+ foutopsporing (geen koppelcode nodig)                         # 592r: alle rektelefoons koppelen aan de reserve-keten (Gemma 4 + andere modellen)
   klaarzetten-auto) telefoon_klaarzetten auto ;;   # 667d: de minuut-lus -- alleen een NIEUWE, nog niet klaargezette telefoon aan de kabel
   klaarzetten) telefoon_klaarzetten ;;         # 667c: een rektelefoon aan de kabel volledig klaarzetten (wifi/DNS/batterij/5555/JARVIS), nooit de F8
   overzicht) overzicht ;;

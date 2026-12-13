@@ -23,6 +23,14 @@
   #opdrachten button.volg { opacity: .85; font-size: 15px; }
   #opdrachten .ik { font-size: 24px; }
   #opdrachten .nr { font-weight: 800; }
+  /* 678/386: een melding die je kunt aantikken (het beeld gaat er zacht heen), en de gezichten van de boer en de havenmeester */
+  #melding { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 96px); z-index: 7; max-width: min(320px, calc(100vw - 96px)); min-height: 52px; display: flex; align-items: center; gap: 8px; padding: 6px 14px; border: 3px solid #10263a; border-radius: 26px; background: #fffdf4; color: #10263a; font: 800 18px/1.2 system-ui, sans-serif; box-shadow: 0 4px 0 rgba(0,0,0,.25); text-align: left; }
+  #melding[hidden] { display: none; }
+  #melding .ik { font-size: 26px; }
+  #melding .oog { font-size: 20px; margin-left: auto; }
+  img.gezicht { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #10263a; background: #bfe3f0; display: block; }
+  #opdrachten button { position: relative; }
+  #opdrachten img.gezicht { position: absolute; left: -8px; top: -10px; width: 30px; height: 30px; border-width: 2px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }   /* een rondje op de hoek: de knop wordt er niet breder van */
   #watNu { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 394px; width: 56px; min-height: 56px; border-radius: 28px; border: 2px solid #10263a; background: #fff; color: #10263a; font-size: 24px; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .klaarBord { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); background: #ffd23f; color: #10263a; border: 3px solid #10263a; border-radius: 18px; padding: 8px 18px; font: 800 30px system-ui, sans-serif; z-index: 9; pointer-events: none; animation: klaarOp 1.6s ease-out forwards; }
   @keyframes klaarOp { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); } }
@@ -173,6 +181,7 @@
   <button id="zoomIn" type="button" aria-label="Dichterbij">＋</button>
   <button id="zoomUit" type="button" aria-label="Verder weg">－</button>
 </div>
+<button id="melding" type="button" hidden><span class="ik" id="meldingIk"></span><span id="meldingTekst"></span><span class="oog" aria-hidden="true">👁</span></button>
 <button id="watNu" type="button" aria-label="Wat moet ik doen?">❓<small>Wat nu?</small></button>
 <div id="stok"><i></i></div>
 <div id="randPijl" aria-hidden="true">➤</div>
@@ -316,7 +325,7 @@
     return { dx: dx, dy: dy };
   }
   cv.addEventListener('pointerdown', function (e) {
-    vingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    kijkStop = 1; vingers[e.pointerId] = { x: e.clientX, y: e.clientY };
     var ids = Object.keys(vingers);
     if (ids.length === 2) { var a = vingers[ids[0]], b = vingers[ids[1]]; knijp = { d: Math.hypot(a.x - b.x, a.y - b.y), afst: CAM.afst }; stok = null; $('stok').style.display = 'none'; return; }
     stok = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; tikBegin = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -342,13 +351,14 @@
   }
   cv.addEventListener('pointerup', los); cv.addEventListener('pointercancel', los);
   cv.addEventListener('wheel', function (e) { e.preventDefault(); zetAfstand(CAM.afst * (e.deltaY > 0 ? 1.12 : 0.89)); }, { passive: false });
-  window.addEventListener('keydown', function (e) { toetsen[e.key] = true; if (!bewogen && /^Arrow|^[wasd]$/.test(e.key)) { bewogen = true; $('hand').hidden = true; } });
+  window.addEventListener('keydown', function (e) { kijkStop = 1; toetsen[e.key] = true; if (!bewogen && /^Arrow|^[wasd]$/.test(e.key)) { bewogen = true; $('hand').hidden = true; } });
   window.addEventListener('keyup', function (e) { toetsen[e.key] = false; });
   window.addEventListener('blur', function () { toetsen = {}; stok = null; $('stok').style.display = 'none'; });
 
   // ---------- de camera: laag en schuin, dicht achter het poppetje; verder uitzoomen kan ----------
   var CAM = { afst: Math.max(7, Math.min(30, parseFloat(lees('nul_zoom')) || (window.innerWidth < window.innerHeight ? 12 : 10.5))), hoek: 36 * Math.PI / 180, x: s.speler.x, y: s.speler.y, vx: 0, vy: 0, draai: 0, draaiT: 9, MIN: 7, MAX: 30, FOV: 50 };
   CAM.schuif = 0; CAM.schuifDoel = 0;
+  var kijkStop = 0;   // 678/386: zelf tikken of lopen = het beeld komt terug bij jou
   function zetAfstand(a) { CAM.afst = Math.max(CAM.MIN, Math.min(CAM.MAX, a)); schrijf('nul_zoom', String(Math.round(CAM.afst * 10) / 10)); }
   $('zoomIn').onclick = function () { zetAfstand(CAM.afst * 0.82); }; $('zoomUit').onclick = function () { zetAfstand(CAM.afst * 1.22); };
 
@@ -419,9 +429,25 @@
   // Komen er in EEN tel twee berichten (Auto bouwde het schip EN er begint een hoofdstuk), dan staat het eerste er drie tellen en
   // komt het tweede erna. Anders zag je het eerste nooit. Wat de speler zelf doet, staat er altijd meteen.
   var verhaalRij = [], verhaalBundel = 0, VERHAAL_BEURT_S = 3;
+  // ---- 678/386: DE BOER EN DE HAVENMEESTER hebben een gezicht (zelf getekend: een hoed of een pet, en een baard) ----
+  var gezichtUrl = {};
+  function gezicht(id) {
+    if (gezichtUrl[id]) return gezichtUrl[id];
+    var c = document.createElement('canvas'); c.width = c.height = 96; var g = c.getContext('2d');
+    g.fillStyle = id === 'boer' ? '#cfe8b0' : '#bfe3f0'; g.fillRect(0, 0, 96, 96);
+    g.fillStyle = id === 'boer' ? '#c0392b' : '#1f3a5f'; g.beginPath(); g.ellipse(48, 100, 34, 24, 0, 0, Math.PI * 2); g.fill();   // schouders
+    g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(48, 52, 22, 0, Math.PI * 2); g.fill();   // hoofd
+    if (id === 'haven') { g.fillStyle = '#e8e8e8'; g.beginPath(); g.arc(48, 62, 18, 0.1 * Math.PI, 0.9 * Math.PI); g.fill(); }   // grijze baard
+    g.fillStyle = '#10263a'; g.beginPath(); g.arc(40, 50, 3, 0, 7); g.arc(56, 50, 3, 0, 7); g.fill();   // ogen
+    g.strokeStyle = '#8a4b2a'; g.lineWidth = 3; g.beginPath(); g.arc(48, 56, 8, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();   // lach
+    if (id === 'boer') { g.fillStyle = '#e6c15a'; g.beginPath(); g.ellipse(48, 33, 38, 8, 0, 0, Math.PI * 2); g.fill(); g.fillRect(30, 14, 36, 20); g.fillStyle = '#a5482f'; g.fillRect(30, 27, 36, 5); }   // strohoed
+    else { g.fillStyle = '#1f3a5f'; g.fillRect(27, 22, 42, 14); g.fillStyle = '#10263a'; g.fillRect(22, 34, 52, 5); g.fillStyle = '#ffd23f'; g.font = '800 12px system-ui'; g.textAlign = 'center'; g.fillText('⚓', 48, 33); }   // pet
+    return (gezichtUrl[id] = c.toDataURL());
+  }
+  function gezichtImg(id) { var im = document.createElement('img'); im.className = 'gezicht'; im.alt = K.MENSEN[id].naam; im.src = gezicht(id); return im; }
   function toonVerhaal(wie, titel, zinnen, soort) {
     if (verhaalBundel > 0 && verhaalBundel++ > 1) { if (verhaalRij.length < 3) verhaalRij.push([wie, titel, zinnen, soort]); return; }
-    $('verhaalWie').textContent = wie; $('verhaalTitel').textContent = titel; $('verhaalZin').textContent = zinnen.join(' '); $('verhaalSoort').textContent = soort || '';
+    var vw = $('verhaalWie'); vw.textContent = ''; if (/^mens:/.test(wie)) vw.appendChild(gezichtImg(wie.slice(5))); else vw.textContent = wie; $('verhaalTitel').textContent = titel; $('verhaalZin').textContent = zinnen.join(' '); $('verhaalSoort').textContent = soort || '';
     verhaalTekst = titel + '. ' + zinnen.join(' ') + (soort ? ' ' + soort + '.' : ''); $('verhaal').hidden = false; verhaalT = 8;
   }
   function soortTekst(v) { return (v.soort === 'echt' ? '🏛 ' : '📜 ') + K.SOORT_NAAM[v.soort]; }
@@ -654,12 +680,17 @@
     toonVerhaal(ik, titel, [zin]); return true;
   }
   var opdrT = 0;
+  var gevraagd = {};
   function tekenOpdrachten() {
     var nu = performance.now(); if (nu - opdrT < 300) return; opdrT = nu;
     var l = K.opdrachten(s, s.auto.aan ? { bewaar: s.auto.grens } : null), sl = l.map(function (o) { return o.tekst + o.ik; }).join('|') + (wegDoel ? 'w' : '');
+    // 678/386: een NIEUWE vraag van de boer of de havenmeester (met een echte reden) komt een keer vanzelf in beeld, als er niets anders staat
+    var vq = l.filter(function (o) { return o.heeftVraag && o.wie && !gevraagd[o.vraag]; })[0];
+    if (vq && $('verhaal').hidden && $('kaart').hidden) { gevraagd[vq.vraag] = true; info.vragen.push(vq.wie + ':' + vq.vraag); toonVerhaal('mens:' + vq.wie, K.MENSEN[vq.wie].naam, ['“' + vq.vraag + '”', vq.tekst + '.']); verhaalT = 8; }
     if (sl === opdrKey) return; opdrKey = sl; var el = $('opdrachten'); el.textContent = '';
     l.forEach(function (o, n) {
       var b = document.createElement('button'); b.type = 'button'; b.className = o.nu ? 'nu' : 'volg';
+      if (o.nu && o.wie) b.appendChild(gezichtImg(o.wie));
       var ik = document.createElement('span'); ik.className = 'ik'; ik.textContent = o.model && SOORT_IK[o.model] ? SOORT_IK[o.model] : o.ik; b.appendChild(ik);
       var t = document.createElement('span'); t.textContent = o.tekst; b.appendChild(t);
       b.onclick = function () { legUit(o); }; el.appendChild(b);
@@ -683,7 +714,7 @@
       })(m, i);
     }
   }
-  function legUit(o) { if (!o) return; toonVerhaal(K.VERTELLER.ik, o.tekst, [o.waarom, o.daarna].filter(Boolean)); verhaalT = 12; if (o.x !== undefined && !o.nu) { wegDoel = { x: o.x, y: o.y, ik: o.ik, wat: 'wijs' }; } }
+  function legUit(o) { if (!o) return; if (o.wie) toonVerhaal('mens:' + o.wie, K.MENSEN[o.wie].naam, ['“' + o.tekst + '.”', o.vraag || o.waarom, o.daarna].filter(Boolean)); else toonVerhaal(K.VERTELLER.ik, o.tekst, [o.waarom, o.daarna].filter(Boolean)); verhaalT = 12; if (o.x !== undefined && !o.nu) { wegDoel = { x: o.x, y: o.y, ik: o.ik, wat: 'wijs' }; } }
   $('watNu').onclick = function () { var l = K.opdrachten(s, s.auto.aan ? { bewaar: s.auto.grens } : null); if (l[0]) { legUit(l[0]); spreek(l[0].tekst + '. ' + l[0].waarom + ' ' + l[0].daarna); } };
   function tekenHud() {
     var h = K.hoofdPad(s), r = h ? K.rest(s, h) : 0, sl = Math.floor(s.munten) + '|' + s.rug.length + '|' + s.draag + '|' + (h ? h.id + r : 'x');
@@ -697,7 +728,7 @@
 
   // ====================== 3D ======================
   var D = null;   // alles van three.js, na het laden
-  var info = { klaar: false, chip: null, stand: null, beelden: 0, ms: 0, vliegend: 0, overgeslagen: 0, munttoren: 0, rugZicht: 0, gebouwen: 0, vakjes: [], voorwerpen: [], poort: false, vlaggen: 0, managers: 0, toeristen: 0, voertuigen: {}, kas: false, kasMunten: 0, namen: [], lijnen: 0, pijlen: 0, doelNaam: null, labels: {}, juich: 0, groeten: 0, oogsters: {}, vanzelf: [], boten: [], boeien: [] };
+  var info = { doet: {}, zweef: 0, seintjes: [], kijk: 0, vragen: [], dank: [], puf: 0, klaar: false, chip: null, stand: null, beelden: 0, ms: 0, vliegend: 0, overgeslagen: 0, munttoren: 0, rugZicht: 0, gebouwen: 0, vakjes: [], voorwerpen: [], poort: false, vlaggen: 0, managers: 0, toeristen: 0, voertuigen: {}, kas: false, kasMunten: 0, namen: [], lijnen: 0, pijlen: 0, doelNaam: null, labels: {}, juich: 0, groeten: 0, oogsters: {}, vanzelf: [], boten: [], boeien: [] };
   Promise.all([import('./vendor/three.min.js'), import('./modellen3d.js')]).then(function (mods) { start(mods[0], mods[1].maakModellen); }).catch(function (e) { $('fout').hidden = false; info.fout = String(e); });
 
   function start(THREE, maakModellen) {
@@ -1217,6 +1248,7 @@
           (info.team[sid] = info.team[sid] || []).push({ x: w.x, y: w.y, n: w.n, rust: !!w.rust, voertuig: w.voertuig || null });
           // in een heftruck of een vrachtwagen ZIT hij: de benen staan stil
           z.g.position.x = w.x; z.g.position.z = w.y; z.g.rotation.y = Math.PI / 2 - w.richting; z.beweeg(w.loopt && w.voertuig !== 'heftruck' && w.voertuig !== 'vrachtwagen', klok + n + jj * 0.9); z.px = w.x; z.py = w.y; blij(z, w.x, w.y);
+          zetDoet(z, DOET_IK[w.doet] || '', w.voertuig === 'vrachtwagen' ? 2.3 : 1.75);
           while (z.last.length > w.n) drager.remove(z.last.pop());
           while (z.last.length < w.n) { var m = itemMesh(w.item), kn = z.last.length, rij = wagen ? wagen.userData.rij : 1; m.scale.setScalar(0.72);
             if (wagen) m.position.set((kn % 2) * 0.24 - 0.12, 0.05 + Math.floor(kn / (2 * rij)) * ITEM_H * 0.72, rij > 1 ? (Math.floor(kn / 2) % rij - 1) * 0.4 : 0); else m.position.y = 0.05 + kn * ITEM_H * 0.72;
@@ -1250,6 +1282,7 @@
         while (z.last.length > o.n) z.rug.remove(z.last.pop());
         while (z.last.length < o.n) { var m = itemMesh(o.item); m.scale.setScalar(0.72); m.position.y = 0.05 + z.last.length * ITEM_H * 0.72; z.rug.add(m); z.last.push(m); }
         z.stapel.zet(o.item, Math.floor(s.oogst[k].krat)); z.stapel.tik(dt);
+        zetDoet(z, o.werkt ? (OOGST_DOET[k] || '🧺') : o.n > 0 ? '📦' : o.loopt ? '🧺' : '💤', 1.75);
         info.oogsters[k] = { werkt: !!o.werkt, loopt: !!o.loopt, n: o.n, krat: Math.floor(s.oogst[k].krat), zicht: z.stapel.items.length, x: z.g.position.x, y: z.g.position.z, rug: z.last.length, tuig: z.maat, bak: [z.bak.position.x, z.bak.position.z] };
       });
     }
@@ -1358,6 +1391,8 @@
         var p = K.bootPos(s, i), b = s.vloot[i]; if (!p) { z.g.visible = false; return; }
         z.g.visible = true; z.g.position.set(p.x, Math.sin(klok * 2 + i) * 0.04, p.y); z.g.rotation.y = -p.richting; z.plank.visible = p.plank;
         z.dek.zet('vis', p.ruim); z.dek.tik(dt);
+        if (!z.doetG) { z.doetG = { g: new THREE.Group() }; z.g.add(z.doetG.g); } z.doetG.g.rotation.y = p.richting;   // het plaatje draait niet mee met de boot
+        zetDoet(z.doetG, b.fase === 'vist' ? '🎣' : (b.fase === 'uit' || b.fase === 'terug') ? '⛵' : b.los ? '📦' : '⚓', 4.3);
         // de kapitein: bij het roer, achter het stuurhuis
         if (p.kap && !z.kap) z.kap = bemPop('kap', K.BEM[i * 3], 'b' + (i + 1) + '-kap');
         // de matrozen en hun tuig
@@ -1500,6 +1535,38 @@
 
     // ---- wat er in de kern gebeurde: alles springt in een boogje, niets verdwijnt zomaar ----
     var betaalRem = 0;
+    // ---- 678/386: LEESBAAR. Boven elk hoofd een plaatje van wat hij doet; een munt die opstijgt als er verkocht wordt; een seintje
+    // dat je kunt aantikken (het beeld gaat er dan zacht heen, en komt terug zodra jij weer loopt). ----
+    var doetTexen = {}, eerstGemaakt = {}, zwevers = [], zweefRem = {}, seinRem = {}, kijkNaar = null;
+    var DOET_IK = { rust: '💤', lost: '✅', haalt: '🧺', wacht: '⏳', brengt: '📦' }, OOGST_DOET = { steiger: '🎣', bos: '🪓', graanveld: '🌾', wei: '✂️' };
+    function doetTex(ik) {
+      return doetTexen[ik] || (doetTexen[ik] = canvasTex(72, 72, function (g) {
+        g.fillStyle = '#fffdf4'; g.strokeStyle = '#10263a'; g.lineWidth = 5; g.beginPath(); g.arc(36, 32, 28, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(28, 58); g.lineTo(36, 70); g.lineTo(44, 58); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fffdf4'; g.fillRect(29, 54, 14, 6);
+        g.font = '34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#10263a'; g.fillText(ik, 36, 33); }));
+    }
+    function zetDoet(z, ik, hoog) {   // het plaatje boven het hoofd: alleen een nieuwe textuur als het verandert
+      if (!z.doet) { z.doet = new THREE.Sprite(new THREE.SpriteMaterial({ map: doetTex(ik), depthTest: false, transparent: true })); z.doet.scale.set(0.66, 0.66, 1); z.doet.renderOrder = 5; z.g.add(z.doet); z.doetIk = ik; }
+      z.doet.position.y = hoog || 1.75; z.doet.visible = !!ik;
+      if (ik && z.doetIk !== ik) { z.doet.material.map = doetTex(ik); z.doetIk = ik; }
+      if (ik) info.doet[ik] = (info.doet[ik] || 0) + 1;
+    }
+    function zweefMunt(bij, n, x, y) {   // +5 🪙 stijgt op boven de kraam (hoogstens een per kraam per 0,7 s; de rest telt mee)
+      var r = zweefRem[bij] || (zweefRem[bij] = { t: -9, n: 0 }); r.n += n; if (klok - r.t < 0.7) return; var som = r.n; r.n = 0; r.t = klok;
+      var tekst = '+' + som + ' 🪙', key = 'z' + tekst;
+      var tex = doetTexen[key] || (doetTexen[key] = canvasTex(160, 64, function (g) { g.font = '800 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#10263a'; g.strokeText(tekst, 80, 34); g.fillStyle = '#ffd23f'; g.fillText(tekst, 80, 34); }));
+      if (zwevers.length >= 10) { scene.remove(zwevers[0].sp); zwevers.shift(); }
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sp.scale.set(1.0, 0.4, 1); sp.renderOrder = 6; sp.position.set(x, 1.4, y); scene.add(sp);
+      zwevers.push({ sp: sp, t: 0 }); info.zweef++; toon(1320, 0.07, 'sine', 0.04, 0.05);
+    }
+    function tekenZwevers(dt) { for (var i = zwevers.length - 1; i >= 0; i--) { var zw = zwevers[i]; zw.t += dt; zw.sp.position.y += dt * 0.8; zw.sp.material.opacity = Math.max(0, 1 - zw.t / 1.4); if (zw.t >= 1.4) { scene.remove(zw.sp); zw.sp.material.dispose(); zwevers.splice(i, 1); } } }
+    var seinT = 0, seinDoel = null;
+    function seintje(sleutel, ik, tekst, x, y, rem) {   // rem: seconden voordat hetzelfde seintje terug mag komen (0 = maar een keer)
+      if (seinRem[sleutel] !== undefined && (rem === 0 || klok - seinRem[sleutel] < rem)) return; seinRem[sleutel] = klok;
+      $('meldingIk').textContent = ik; $('meldingTekst').textContent = tekst; $('melding').hidden = false; seinT = 7; seinDoel = { x: x, y: y }; info.seintjes.push(tekst);
+      toon(740, 0.09, 'triangle', 0.06); toon(988, 0.12, 'triangle', 0.06, 0.1);
+    }
+    $('melding').onclick = function () { if (seinDoel) { kijkNaar = { x: seinDoel.x, y: seinDoel.y, t: 5 }; info.kijk++; } $('melding').hidden = true; seinT = 0; tikje(); geenTikTot = performance.now() + 450; };
     function verwerkNieuws() {
       var l = s.nieuws; s.nieuws = []; verhaalBundel = 1; var tipLater = null;   // een tip wacht achter het verhaal van dezelfde tik
       l.forEach(function (n) {
@@ -1513,7 +1580,7 @@
           z = stZicht[n.naar]; st = z && z.bakken[n.item]; tikje(); if (!st) return;
           var sl = n.naar + '|' + n.item; onderweg[sl] = (onderweg[sl] || 0) + 1; p = st.top();
           vlieg(itemMesh(n.item), rugPunt(), p, 0.3, function (snel) { onderweg[sl] = Math.max(0, onderweg[sl] - 1); st.veer = 1; if (!snel) wolk(p.x, p.y + 0.05, p.z, false, 0.45); }, 0.8);
-        } else if (n.soort === 'beloning') { vliegMunten(n.n); toon(988, 0.12, 'sine', 0.06);
+        } else if (n.soort === 'beloning') { vliegMunten(n.n); toon(988, 0.12, 'sine', 0.06); var dk = K.dank(n.pad); if (dk) { info.dank.push(dk.naam); toonVerhaal(dk.ik, dk.naam, ['“' + dk.zin + '”']); }
         } else if (n.soort === 'munt') {
           tikje(); var k = Math.min(3, n.n);
           for (var i = 0; i < k; i++) { var mv = muntMesh(); if (vlieg(mv, { x: n.x + (i - 1) * 0.12, y: 0.25, z: n.y }, rugPunt(), 0.26 + i * 0.05, null, 1.1)) vliegers[vliegers.length - 1].volgRug = true; }
@@ -1529,20 +1596,20 @@
           if (kaartId === n.pad) sluitKaart(); hudSleutel = ''; luidKlok();
         } else if (n.soort === 'verkocht') {
           z = stZicht[n.bij]; if (!z || !z.hoop) return; var v = K.voorVan(n.bij), tp = z.hoop.top();
-          vlieg(muntMesh(), { x: v.x, y: 0.6, z: v.y - 0.45 }, tp, 0.3, function (snel) { z.hoop.veer = 1; }, 0.8); toon(880, 0.05, 'sine', 0.05);
-        } else if (n.soort === 'gemaakt') { z = stZicht[n.bij]; if (z && z.uit) { z.uit.veer = 1; var tp2 = z.uit.top(); wolk(tp2.x, tp2.y, tp2.z, false, 0.5); } toon(660, 0.06, 'sine', 0.05); }
+          vlieg(muntMesh(), { x: v.x, y: 0.6, z: v.y - 0.45 }, tp, 0.3, function (snel) { z.hoop.veer = 1; }, 0.8); toon(880, 0.05, 'sine', 0.05); zweefMunt(n.bij, n.n, v.x, v.y - 0.45);
+        } else if (n.soort === 'gemaakt') { if (!eerstGemaakt[n.bij] && K.STATIONS[n.bij] && K.STATIONS[n.bij].uit && K.ITEMS[K.STATIONS[n.bij].uit]) { eerstGemaakt[n.bij] = true; var vg = K.voorVan(n.bij), it2 = K.ITEMS[K.STATIONS[n.bij].uit]; seintje('gemaakt-' + n.bij, it2.ik, it2.naam + ' is klaar', vg.x, vg.y, 0); } z = stZicht[n.bij]; if (z && z.uit) { z.uit.veer = 1; var tp2 = z.uit.top(); wolk(tp2.x, tp2.y, tp2.z, false, 0.5); } toon(660, 0.06, 'sine', 0.05); }
         else if (n.soort === 'boot') { var lb = K.LIGPLEK[n.n - 1]; vol(); wolk(lb.x, 0.6, lb.y, false, 3); }
         else if (n.soort === 'bootuit') { toon(262, 0.3, 'sine', 0.05); if (!bootHint) { bootHint = true; try { localStorage.setItem('nul_boothint', '1'); } catch (e2) { /* geen opslag */ } tipLater = ['⛵', K.BOOTNAAM[n.boot] + ' vaart uit', ['Tik op de boot.', 'Kies waar hij vist.']]; } }
-        else if (n.soort === 'bootlos') { var bz2 = bootZicht[n.boot]; if (bz2) { var wie3 = bz2.mat[0] || bz2.kap; if (wie3) juich(wie3, wie3.px, wie3.py); } kratStapel.veer = 1; }
+        else if (n.soort === 'bootlos') { var lb2 = K.LIGPLEK[n.boot]; if (lb2) seintje('los-' + n.boot, '⛵', K.BOOTNAAM[n.boot] + ' lost vis aan de kade', lb2.x, lb2.y, 120); var bz2 = bootZicht[n.boot]; if (bz2) { var wie3 = bz2.mat[0] || bz2.kap; if (wie3) juich(wie3, wie3.px, wie3.py); } kratStapel.veer = 1; }
         else if (n.soort === 'vaart') { toon(196, 0.5, 'sawtooth', 0.06); }
-        else if (n.soort === 'terug') { vol(); }
+        else if (n.soort === 'terug') { vol(); var sv = K.voorVan('schip'); seintje('schip', '🚢', 'Het schip ligt aan de kade', sv.x, sv.y, 30); }
         else if (n.soort === 'ring') { vol(); for (var w2 = 0; w2 < 8; w2++) wolk(K.RINGPLEK.x, 0.8, K.RINGPLEK.y, true, 0.6); }
         else if (n.soort === 'einde') { vol(); luidKlok(); beginFeest(); }
         else if (n.soort === 'hoofdstuk') { vertelHoofdstuk(n.zone); toon(523, 0.25, 'sine', 0.07); }
         else if (n.soort === 'vond') { var vw = K.VOORWERPEN.filter(function (q5) { return q5.id === n.id; })[0]; vol(); tekenBoekKnop(); if (vw.x !== undefined) for (var w3 = 0; w3 < (LICHT ? 4 : 10); w3++) wolk(vw.x, 0.9, vw.y, true, 0.6); if (n.id !== 'ring') toonVerhaal(vw.ik, vw.naam, vw.tekst, soortTekst(vw)); }
         else if (n.soort === 'stad') { vol(); poort = maakPoort(true); for (var w4 = 0; w4 < (LICHT ? 4 : 12); w4++) wolk(41.5, 2.5, K.ZONES.dorp.y1 + 0.6, true, 0.8); toonVerhaal('🏰', 'Stadsrechten!', ['Stavoren is weer een stad.', 'Het schild hangt boven de poort.'], '🏛 ' + K.SOORT_NAAM.echt); }
         else if (n.soort === 'keus') { toonKeus(); }
-        else if (n.soort === 'oogst') { var zo = oogstZicht[n.bij]; if (zo) { zo.stapel.veer = 1; if (n.n > 1 || Math.floor(s.oogst[n.bij].krat) % 4 === 0) juich(zo, zo.px, zo.py); } }
+        else if (n.soort === 'oogst') { var zo = oogstZicht[n.bij]; if (zo) { zo.stapel.veer = 1; if (!LICHT || info.puf % 2 === 0) wolk(zo.px, 0.45, zo.py, false, 0.55); info.puf++; if (s.oogst[n.bij] && s.oogst[n.bij].krat >= 12) seintje('oogst-' + n.bij, '🌾', 'De oogst is klaar', zo.px, zo.py, 90); if (n.n > 1 || Math.floor(s.oogst[n.bij].krat) % 4 === 0) juich(zo, zo.px, zo.py); } }
         else if (n.soort === 'werker') { var zw = werkZicht[n.bij]; if (zw && n.n > 0) juich(zw, zw.px, zw.py); }
         else if (n.soort === 'mgrpak') { z = stZicht[n.bij]; if (z && z.hoop) z.hoop.veer = 1; toon(700, 0.05, 'sine', 0.04); }
         else if (n.soort === 'kas') { if (mgrZicht[n.zone]) juich(mgrZicht[n.zone], mgrZicht[n.zone].px, mgrZicht[n.zone].py); var mp2 = K.managerPos(s, n.zone) || K.KAS, kt = kasHoop.top(); for (var k2 = 0; k2 < 3; k2++) vlieg(muntMesh(), { x: mp2.x, y: 0.9, z: mp2.y }, kt, 0.28 + k2 * 0.06, function () { kasHoop.veer = 1; }, 0.9); toon(990, 0.06, 'sine', 0.05); }
@@ -1634,7 +1701,7 @@
       var nieuw = regel.meet(ms); if (nieuw) pasStand(nieuw);
     }
     function teken(dt) {
-      tikDt = dt; verwerkNieuws();
+      tikDt = dt; info.doet = {}; verwerkNieuws(); tekenZwevers(dt); if (seinT > 0) { seinT -= dt; if (seinT <= 0) $('melding').hidden = true; else { var vh = $('verhaal'), mb = 96; if (!vh.hidden) mb = Math.max(96, window.innerHeight - vh.getBoundingClientRect().top + 10); $('melding').style.bottom = mb + 'px'; } }   // nooit over het verhaal heen
       var p = s.speler; if (p.loopt) fase += dt;
       speler.g.position.x = p.x; speler.g.position.z = p.y; speler.g.rotation.y = Math.PI / 2 - p.richting; speler.beweeg(p.loopt, fase);
       tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenOogsters(dt); tekenVanzelf(dt); tekenManagers(); tekenToeristen(); tekenBoten(dt); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenNamen(dt); tekenLijnen(); tekenDoel(); autoKaart(dt); tekenHud(); tekenFilmKnop();
@@ -1650,7 +1717,8 @@
       for (i = wolken.length - 1; i >= 0; i--) { var w = wolken[i]; w.t += dt; var g = w.t / w.duur; w.sp.position.x += w.vx * dt; w.sp.position.y += w.vy * dt; w.sp.position.z += w.vz * dt; w.sp.scale.setScalar(w.groot * (0.5 + g)); w.sp.material.opacity = Math.max(0, 1 - g); if (g >= 1) { scene.remove(w.sp); w.sp.material.dispose(); wolken.splice(i, 1); } }
       // de camera: laag en schuin achter het poppetje (het zuiden), kijkend naar het noorden
       var vooruit = p.loopt ? 1.6 : 0; CAM.vx += (Math.cos(p.richting) * vooruit - CAM.vx) * Math.min(1, dt * 2.5); CAM.vy += (Math.sin(p.richting) * vooruit - CAM.vy) * Math.min(1, dt * 2.5);
-      var volg = volgBoot >= 0 ? K.bootPos(s, volgBoot) : null, kx = volg ? volg.x : p.x + CAM.vx, ky = volg ? volg.y + 0.5 : p.y + CAM.vy, kv = volg ? 3 : 6;   // kijk mee: het beeld volgt de boot
+      if (kijkStop) { kijkNaar = null; kijkStop = 0; } if (kijkNaar && (kijkNaar.t -= dt) <= 0) kijkNaar = null;   // 678/386: even kijken bij een seintje, zacht heen en terug
+      var volg = volgBoot >= 0 ? K.bootPos(s, volgBoot) : kijkNaar, kx = volg ? volg.x : p.x + CAM.vx, ky = volg ? volg.y + 0.5 : p.y + CAM.vy, kv = kijkNaar && volgBoot < 0 ? 1.8 : volg ? 3 : 6; info.kijkt = !!kijkNaar;   // kijk mee: het beeld volgt de boot
       CAM.x += (kx - CAM.x) * Math.min(1, dt * kv); CAM.y += (ky - CAM.y) * Math.min(1, dt * kv);
       if (CAM.draaiT < 1.8) { CAM.draaiT += dt; CAM.draai = Math.sin(Math.PI * Math.min(1, CAM.draaiT / 1.8)) * 0.42; } else CAM.draai = 0;
       if ($('kaart').hidden) CAM.schuifDoel = 0; CAM.schuif += (CAM.schuifDoel - CAM.schuif) * Math.min(1, dt * 6);   // een kaartje open op een smal scherm: het beeld schuift, zodat je poppetje vrij blijft
