@@ -1,6 +1,5 @@
 # Por van de waakhond
 
-Gemaakt 13-12-2026 22:10. Kijk in status.md voor de hele stand.
+Gemaakt 13-12-2026 23:00. Kijk in status.md voor de hele stand.
 
-- 13-12 22:09 verdeler is weg en geen opvolger is bereikbaar
-- 13-12 22:09 een rektelefoon moet fysiek bekeken worden
+- 13-12 22:59 verdeler is weg en geen opvolger is bereikbaar
