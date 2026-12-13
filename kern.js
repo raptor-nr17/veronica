@@ -1242,7 +1242,7 @@
   const GEEN_LNA_ZIN = 'Chrome laat Veronica de telefoon niet bereiken: toegang tot het lokale netwerk staat uit. Klik links van het adres op het slotje, dan Site-instellingen, en zet "Lokaal netwerk" op Toestaan. Laad de pagina daarna opnieuw.';
   const BRIEF_WACHT_MS = 15000, ZOEK_LANG_MS = 30000, BRIEF_FOUTEN = 3;
   // 449: het versienummer van Veronica, zichtbaar op Koppelen (zo is te zien dat de nieuwe er is).
-  const VERONICA_VERSIE = '1.9.153';
+  const VERONICA_VERSIE = '1.9.154';
   // 460: de ENE officiele plek waar OlliteRT vandaan komt (gratis, Apache 2.0). Veronica toont er een QR van; er wordt niets gedownload.
   const OLLITERT_PAGINA = 'https://github.com/NightMean/OlliteRT/releases/latest';
   const WACHT_ZIN = 'Scan deze QR met JARVIS (de knop Koppel met Veronica). De telefoon geeft daarna zelf zijn adres door; ik wacht daarop en raad niets.';
@@ -2336,6 +2336,25 @@
   // wat de telefoon zelf meldt (verse JARVIS), de host waar JARVIS wel antwoordt met poort 8000, en wat de baas nog van hem wist.
   // 678/358: DE OPENINGSGROET (wens van de eigenaar, 12 dec, letterlijk). Bij het openen hardop, daarna meteen luisteren.
   const OPENINGSGROET = 'Goedendag meneer, waarmee kan ik van dienst zijn?';
+  // 678/403: EEN GROET OF "HOOR JE ME?" BEANTWOORDT ZE ZELF, meteen (de eigenaar wachtte 25 s op "Goedendag, ja ik hoor u" van de
+  // telefoons). Alleen als de HELE zin zo'n praatje is: staat er nog iets anders in, dan null en gaat de vraag gewoon naar de telefoons.
+  const SNEL_DELEN = [
+    ['groet', /\b(goede?n?dag|goedemorgen|goedemiddag|goedenavond|hallo|hoi|hey|hé|he|dag)\b/g],
+    ['hoor', /\b(hoor|versta|begrijp)\s+(je|jij|u)\s+(me|mij)\b|\b(kun|kan)\s+(je|jij|u)\s+(me|mij)\s+(horen|verstaan)\b|\bben\s+(je|jij|u)\s+(er|daar|wakker)\b|\b(werk|doe)\s+(je|jij|u|het)\b|\btest(en)?\b/g],
+    ['dank', /\b(dank\s*(je|u)(\s+wel)?|bedankt|thanks)\b/g],
+  ];
+  function snelAntwoord(tekst) {
+    let t = String(tekst || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t || t.split(' ').length > 9) return null;
+    t = t.replace(/^(veronica|ronica|weronica)\s*/, '').replace(/\s*(veronica|meneer|mevrouw)$/, '');
+    const heeft = {};
+    for (const [k, re] of SNEL_DELEN) { re.lastIndex = 0; if (re.test(t)) { heeft[k] = true; re.lastIndex = 0; t = t.replace(re, ' '); } }
+    const rest = t.replace(/\b(veronica|meneer|mevrouw|nog|even|wel|al|ja|nou|ok|oke|okay|goed|zo|eens|eigenlijk|daar|er|nu)\b/g, ' ').trim();
+    if (rest || !Object.keys(heeft).length) return null;
+    if (heeft.dank && !heeft.hoor) return 'Graag gedaan.';
+    const groet = heeft.groet ? 'Goedendag! ' : '';
+    return heeft.hoor ? `${groet}Ja, ik hoor u. Waarmee kan ik helpen?` : `${groet}Ik ben er. Waarmee kan ik helpen?`;
+  }
   // WIE ANTWOORDT ER? Uit de invoer per telefoon (dezelfde velden als rekInvoer in veronica.js). De F8 alleen als UITZONDERING en alleen
   // binnen de grenzen: de eigenaar zette hem zelf aan, een verse hartslag, aan de lader, onder 42 graden, accu minstens 50% en een klaar
   // model. Anders de telefoon met de rol brein die klaar is, anders een telefoon die rechtstreeks antwoordt. Niemand: dat zeggen we.
@@ -2363,6 +2382,7 @@
     return uit.slice(0, 6);
   }
   return { OPENINGSGROET, wieAntwoordt, F8_GRENS, isTailscale, hartHost, verwachtElke, wegRedenen, OUDE_RELAY_ELKE_MS, verbinding, VERBINDING_GROEN_MS, VERBINDING_ORANJE_MS, kaartenUitHarten, hartVoorTelefoon, volgHart, hartMeting, leesLedenIds, MOTOR_POORT, meetuurZin, meetboekBij, meetSamenvatting, stopZin, slaapZin, gezienZin, STOP_REDEN, rekBesluit, rekBesluitHart, kiesHotspotDownloader, wieRekent, tpsVan, wieDoetWat, gidsSamenvatting, werkerWensStap, wifiUitleg, WERKER_WENS_MS, WERKER_WIFI_MS, WERKER_BUS_MS, rekWerker, rekWerkerKnop, proefPerTelefoon, REK_KIJK_MS, REK_MOTOR_MS, rijBriefOnderwerp, rijBriefVerzoek,
+    snelAntwoord,
     alternatieveAdressen, toestelZin, leesMotor, motorZin, motorAdres, MOTOR_FASEN, leesAikern, kernZin, begrijp, magSpreken, wavVan, dagdeel, statusFeiten, leesEigenaar, PLEK_NAAM, rolZin, jongsteMeting, oudZin, Ntfy, leesNtfy, KARAKTERS, veronicaZin, baasUitStatus, lnaUitleg, herstelKernAdres, wisselKern, JARVIS_NIEUWSTE, rolNaam, thuisModus, vraagWachtReden, isStopwoord, ontdubbelTelefoons, ruimSpokenOp, SPOOK_MS, vergelijkVersie, nieuwsteVersie, versieZin, leesLeden, rondvraagLijst, voegBekendToe, vindUitleg, MAX_BEKEND, herstelPlan, herstelZin, GANGBARE_NETTEN,
     gezondSamenvatting, GEZOND_VERS_MS, leesZonStroom, stekkerSleutels, stekkerSleutel, dubbeleStekkerNamen, leesPakket, koppelQrTekst, leesUpdateSleutel,
     SLEUTEL_RE, VERONICA_QR_MS, veronicaQrTekst, BRIEF_SERVER, briefOnderwerp, ledenOnderwerp, leesLedenBrief, metLedenBrief, metHartslagen, hartslagVers, HARTSLAG_VERS_MS, ledenBriefVers, LEDEN_VERS_MS, briefPollUrl, briefStroomUrl, netVan, leesBrief, eigenAdresUitKandidaat, subnetAdressen, nieuweSleutel, veronicaBewijs, veronicaOpen,

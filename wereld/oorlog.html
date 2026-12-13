@@ -37,6 +37,29 @@
   #plaatsBalk button { min-height:52px; min-width:56px; padding:4px 12px; font-size:17px; }
   #plaatsJa { background:#15803d; } #plaatsJa:disabled { background:var(--uit); } #plaatsNee { background:#475569; }
   #paneel { position:fixed; left:6px; right:6px; bottom:6px; display:flex; flex-direction:column; gap:5px; }
+  /* 678/401 (eigenaar): de knoppen bedekten te veel van de kaart. Nu een SMALLE KOLOM RECHTS, twee vakjes naast elkaar, klein
+     pictogram met korte tekst; scrollt zelf als hij te lang wordt. De kaart links blijft vrij. motor.paneel = 'onder' = de oude balk. */
+  :root { --zijB: clamp(138px, 33vw, 204px); }
+  body.zij #paneel { left:auto; right:6px; top:calc(var(--autoTop, 6px) + 58px); bottom:6px; width:var(--zijB); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; gap:4px; padding:2px 2px 6px; box-sizing:border-box; }
+  body.zij #paneel .rij { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; gap:4px; }
+  body.zij button.tile:not(.rijk) { flex-direction:column; justify-content:center; align-items:center; text-align:center; min-height:56px; padding:3px 2px 5px; gap:1px; }
+  body.zij button.tile:not(.rijk) svg { width:28px; height:22px; }
+  /* bouwen en eenheden: een vakje over de hele breedte van de kolom, plaatje links, naam en prijs ernaast (zoals 678/367) */
+  body.zij #paneel #rBouw, body.zij #paneel #rSold, body.zij #paneel #rVoer, body.zij #paneel #rSchip, body.zij #paneel #rLucht, body.zij #paneel #rSilo { grid-template-columns:1fr !important; }
+  body.zij button.tile.rijk { min-height:52px; padding:3px 4px 14px 3px; gap:4px; }
+  body.zij button.tile.rijk svg { width:26px; height:22px; }
+  body.zij button.tile.rijk .nm { font-size:12px; letter-spacing:-0.2px; }
+  body.zij button.tile .nm, body.zij #rActies button.tile .nm { font-size:12px; line-height:1.05; }
+  body.zij button.tile small { font-size:10px; }
+  body.zij #rActies small, body.zij #rBest small, body.zij #rGroep small, body.zij #rTabs small { display:none; }
+  body.zij #rActies button[data-k="vorm"] small { display:block; }
+  body.zij #boven, body.zij #radio { right:max(var(--autoBreed, 6px), calc(var(--zijB) + 12px)); }
+  body.zij #hint { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; align-self:flex-start; }   /* hoogstens vier regels: de kaart blijft vrij */
+  body.zij #paneel { top:calc(var(--autoTop, 6px) + var(--zijTop, 58px)); }
+  body.zij #rTabs button { font-size:11px; letter-spacing:-0.3px; overflow-wrap:normal; padding:3px 1px; min-height:46px; }
+  body.zij #vormKiezer { position:fixed; right:calc(var(--zijB) + 12px); bottom:6px; width:min(340px, calc(100vw - var(--zijB) - 24px)); grid-template-columns:1fr; max-height:calc(100vh - 130px); overflow-y:auto; z-index:60; margin:0; }
+  body.zij #plaatsBalk { left:calc((100vw - var(--zijB)) / 2); bottom:10px; max-width:calc(100vw - var(--zijB) - 24px); }
+  body.zij #bericht { left:calc((100vw - var(--zijB)) / 2); width:calc(100vw - var(--zijB) - 24px); }
   .rij { display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; } .rij > * { min-width:0; }   /* 678/376: een lang woord mag een kolom niet breder maken dan het scherm */
   button { font:inherit; font-weight:700; color:#fff; background:var(--knop); border:0; border-radius:10px; padding:4px 2px; min-height:46px; font-size:14px; line-height:1.15; }
   button small { display:block; font-weight:400; font-size:12px; color:#dbeafe; white-space:normal; overflow-wrap:break-word; line-height:1.15; }
@@ -46,6 +69,15 @@
   button.tile { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; min-height:62px; padding:3px 1px; border:2px solid rgba(255,255,255,.22); box-shadow:0 4px 0 rgba(0,0,0,.5); transition:transform .05s; }
   button.tile:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.5); }
   button.tile svg { width:34px; height:26px; flex:none; }
+  /* 678/402: de kiezer voor de aanvalsvorm: grote knoppen (min. 64 px), plaatje + naam + een regel uitleg */
+  #vormKiezer { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px; padding:6px; background:rgba(15,23,42,.96); border-radius:12px; margin-bottom:6px; }
+  #vormKiezer[hidden] { display:none; }
+  #vormKiezer button { min-height:64px; display:flex; align-items:center; gap:8px; text-align:left; font-size:16px; font-weight:700; color:#fff; background:#334155; border:3px solid rgba(255,255,255,.25); border-radius:10px; padding:6px 8px; }
+  #vormKiezer button[aria-pressed="true"] { border-color:#facc15; background:#1e3a8a; }
+  #vormKiezer button[aria-pressed="true"]::after { content:'✔'; margin-left:auto; color:#facc15; font-size:22px; }
+  #vormKiezer button svg { width:44px; height:34px; flex:none; }
+  #vormKiezer small { display:block; font-weight:400; font-size:13px; opacity:.85; }
+  @media (max-width: 600px) { #rBest { grid-template-columns:repeat(4, 1fr) !important; } }   /* 678/402: zeven tegels = twee rijen op een telefoon */
   #rActies button.tile { min-height:52px; } #rActies button.tile .nm { font-size:13px; }
   button.tile .nm { font-size:12px; line-height:1.05; }
   button.tile small { font-size:12px; }
@@ -109,6 +141,7 @@
   #pauzeScherm #beloningVak button { background:#1e293b; color:#fde047; border:2px solid #fde047; font-size:18px; }
   #beloningVak small { font-size:15px; color:#cbd5e1; }
   #pauzeScherm button, #vastMelding button { font:800 20px system-ui, sans-serif; min-height:52px; padding:10px 22px; border-radius:14px; border:0; background:#facc15; color:#0f172a; }
+  #pauzeScherm button.tweede { background:#1e293b; color:#fde047; border:2px solid #fde047; }
   #vastMelding { position:fixed; left:50%; bottom:180px; transform:translateX(-50%); z-index:8500; display:none; flex-direction:column; align-items:center; gap:10px; max-width:min(560px, 92vw); background:#7f1d1d; color:#fff; border:3px solid #fff; border-radius:16px; padding:14px 18px; font-size:18px; font-weight:700; text-align:center; }
   #vastMelding .rij2 { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   #hervatKaart { position:fixed; inset:0; z-index:9500; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,.75); }
@@ -122,11 +155,12 @@
 <div id="boven"><div class="kaart" id="geld">0</div><div class="kaart" id="hint"></div></div>
 <canvas id="mini" width="240" height="160"></canvas>
 <div id="bericht"></div><div id="radio" class="kaart"></div>
-<div id="pauzeScherm"><b>&#10074;&#10074; Pauze</b><span>Het spel staat stil tot je verder gaat.</span><button id="pauzeVerder">&#9654; Verder spelen</button><div id="beloningVak" hidden></div></div>
+<div id="pauzeScherm"><b>&#10074;&#10074; Pauze</b><span>Het spel staat stil tot je verder gaat.</span><button id="pauzeVerder">&#9654; Verder spelen</button><button id="leesbaarKnop" class="tweede" aria-pressed="false"></button><div id="beloningVak" hidden></div></div>
 <div id="vastMelding" role="alert"><span id="vastTekst"></span><div class="rij2"><button id="vastVerder">Probeer verder</button><button id="vastHerstart">Herstart vanaf je bewaarde stand</button></div></div>
 <div id="plaatsBalk"><span class="zin" id="plaatsZin"></span><button id="plaatsJa" type="button">&#10003; Bouw hier</button><button id="plaatsNee" type="button">&#10005;</button></div>
 <div id="hervatKaart"><div><span id="hervatTekst"></span><button id="hervatJa" style="background:#facc15;color:#0f172a">&#9654; Verder waar je was</button><button id="hervatNee" style="background:#334155;color:#fff">Opnieuw beginnen</button></div></div>
 <div id="paneel">
+  <div id="vormKiezer" hidden role="dialog" aria-label="Kies een aanvalsvorm"></div>
   <div class="rij" id="rActies" style="grid-template-columns:2fr 1fr 1fr 1fr;display:none"></div>
   <div class="rij" id="rSilo" style="grid-template-columns:1fr;display:none"></div>
   <div class="rij" id="rTabs" style="grid-template-columns:repeat(3,1fr)"></div>
@@ -136,7 +170,7 @@
   <div class="rij" id="rSchip" style="grid-template-columns:repeat(4,1fr);display:none"></div>
   <div class="rij" id="rLucht" style="grid-template-columns:repeat(3,1fr);display:none"></div>
   <div class="rij" id="rGroep" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
-  <div class="rij" id="rBest" style="grid-template-columns:1.3fr 1.3fr 1fr 1fr 1fr 1fr"></div>
+  <div class="rij" id="rBest" style="grid-template-columns:1.3fr 1.3fr 1.3fr 1fr 1fr 1fr 1fr"></div>
 </div>
 <div id="menu"></div><div id="brief"></div>
 <div id="einde"><div id="eindtekst"></div><div id="eKeuze" class="keuze"></div><button id="eVolg" style="display:none">Volgende missie</button><button onclick="location.reload()">Opnieuw spelen</button><button id="eMenu">Menu</button></div>
@@ -477,6 +511,43 @@ const MOEILIJK = M ? M.moeilijk : (MOE[Q.get('moeilijk')] ? Q.get('moeilijk') : 
 const TEMPO = MOE[MOEILIJK].tempo;
 const STARTGELD = M ? M.geld : Math.max(200, Math.min(10000, parseInt(Q.get('geld'), 10) || 600));
 const SILO_AAN = M ? M.silo : Q.get('silo') !== '0';
+// ---------- 678/396: MOTOROPTIES (ook voor Havenoorlog Europa) ----------
+// Vijf verbeteringen aan de motor zelf, per missie aan te zetten ZONDER dit bestand te raken. Volgorde (de laatste wint):
+// de standaard, window.HAVENOORLOG_OPTIES (een deelbestand zet die vooraf), missie.motor, de eigen keuze van de speler (leesbaar,
+// in de pauze) en het adres (?ai=slim|gewoon&iso=1&leesbaar=1&lopen=0&rijden=0). Per tegenstander mag een missie ook vij[i].ai zetten.
+//   ai       'slim' = concentreert het vuur, trekt gewonden terug, verzamelt voor een aanval, valt Turfstekers aan en verdedigt de basis
+//   lopen    poppetjes zetten echt stappen (benen en arm), andere lopers deinen
+//   rijden   voertuigen draaien soepel bij, veren en hellen bij optrekken, en laten stof (op het water: een kielzog)
+//   leesbaar een gekleurde ring onder elke eenheid, het teken van de tegenstander erboven, grotere namen
+//   iso      isometrische camera (schuin van opzij, geen perspectief)
+//   stijl    'rijk' (678/397: gedetailleerde voertuigen, gebouwen en terrein, schaduwen) of 'eenvoudig' (de oude blokjes)
+//   detail   'auto' (678/399: vol detail dichtbij, eenvoudiger verder weg, een plaatje heel ver weg, binnen een begroting),
+//            'hoog' (meer begroting, nooit een plaatje) of 'laag' (zuinig, voor oude telefoons)
+//   panden   'kaart' (678/398: alleen de huizen die de kaart of de missie noemt), 'auto' (de motor zet zelf huizen tussen de
+//            bases) of 'uit' (geen huizen om in te gaan)
+//   fps      0 = zo vloeiend als het toestel kan; 30 of 45 = nooit meer beelden per seconde dan dat (koeler, zuiniger)
+const MOTOR_STD = Object.freeze({ ai: 'gewoon', lopen: true, rijden: true, leesbaar: false, iso: false, stijl: 'rijk', detail: 'auto', fps: 0, panden: 'kaart', vorm: 'lijn', vormAI: 'lijn', opstelling: 'infanterie-voor', paneel: 'zij' });
+const MOTOR_SL = 'oorlog-leesbaar';
+// 678/402: de aanvalsvormen (hier al, motorOpties toetst ertegen)
+const VORMEN = ['lijn', 'flank', 'tegelijk', 'wig', 'kolom', 'tang', 'vuur', 'verdedig', 'vrij'];
+const OPSTELLINGEN = ['infanterie-voor', 'tanks-voor'];
+function motorOpties() {
+  const o = Object.assign({}, MOTOR_STD); if (EUROPA_AAN || MOEILIJK === 'zwaar') o.ai = 'slim';
+  const neem = (b) => { if (!b || typeof b !== 'object') return; for (const k of Object.keys(MOTOR_STD)) if (k in b) o[k] = b[k]; };
+  neem(typeof window !== 'undefined' ? window.HAVENOORLOG_OPTIES : null); neem(M && M.motor);
+  try { const l = localStorage.getItem(MOTOR_SL); if (l === '1' || l === '0') o.leesbaar = l === '1'; } catch (e) { /* geen opslag */ }
+  for (const k of Object.keys(MOTOR_STD)) if (Q.has(k)) o[k] = k === 'ai' || k === 'stijl' || k === 'detail' || k === 'panden' || k === 'vorm' || k === 'vormAI' || k === 'opstelling' || k === 'paneel' ? Q.get(k) : k === 'fps' ? +Q.get(k) : Q.get(k) !== '0';
+  o.ai = o.ai === 'slim' ? 'slim' : 'gewoon'; o.stijl = o.stijl === 'eenvoudig' ? 'eenvoudig' : 'rijk'; o.detail = ['hoog', 'laag'].includes(o.detail) ? o.detail : 'auto'; o.fps = [30, 45].includes(+o.fps) ? +o.fps : 0; o.panden = ['auto', 'uit'].includes(o.panden) ? o.panden : 'kaart'; for (const k of ['lopen', 'rijden', 'leesbaar', 'iso']) o[k] = !!o[k];
+  // 678/402: aanvalsvormen. vorm = waar de knop mee begint, vormAI = wat de computer doet ('auto' = hij kiest zelf), opstelling = wie vooraan.
+  if (!VORMEN.includes(o.vorm)) o.vorm = 'lijn'; if (!VORMEN.includes(o.vormAI) && o.vormAI !== 'auto') o.vormAI = 'lijn';
+  if (!OPSTELLINGEN.includes(o.opstelling)) o.opstelling = 'infanterie-voor';
+  o.paneel = o.paneel === 'onder' ? 'onder' : 'zij';   // 678/401: de knoppen in een smalle kolom rechts; 'onder' = de oude balk
+  return o;
+}
+const MOTOR = motorOpties();
+const RIJK = MOTOR.stijl === 'rijk';   // 678/397
+const ZIJ = MOTOR.paneel === 'zij';   // 678/401
+if (ZIJ) document.body.classList.add('zij');
 // 678/370 (eigenaar, 12 dec 18:14): MEER TEGENSTANDERS in een skirmish. 1 tot 4, elk een eigen basisplek, naam, kleur EN teken
 // (kleurenblind: driehoek, ruit, rondje, kruis; jij bent het vierkant), eigen moeilijkheid, startgeld, superwapen en soorten wapens.
 // SAMEN = ze vormen een team tegen jou; anders vechten ze ook onderling. Het verhaal blijft een tegenstander.
@@ -511,7 +582,7 @@ function basissenVoor(key) {
 }
 const maxTegen = (key) => Math.min(4, basissenVoor(key).length - 1);
 function leesVijanden() {
-  if (M) return M.vij.map((v) => ({ moe: v.moe || M.moeilijk, geld: v.geld || M.geld, silo: v.leger === 'machine' && KEUZES.C === 'mee' ? false : (v.silo != null ? v.silo : M.silo), soort: v.soort || 'svbl', leger: v.leger || 'land', wacht: v.wacht || 0 }));
+  if (M) return M.vij.map((v) => ({ moe: v.moe || M.moeilijk, geld: v.geld || M.geld, silo: v.leger === 'machine' && KEUZES.C === 'mee' ? false : (v.silo != null ? v.silo : M.silo), soort: v.soort || 'svbl', leger: v.leger || 'land', wacht: v.wacht || 0, ai: v.ai }));
   const ruw = Q.get('vij'); if (!ruw) return [{ moe: MOEILIJK, geld: STARTGELD, silo: SILO_AAN, soort: 'svbl', leger: 'land' }];
   return ruw.split(';').filter(Boolean).slice(0, 4).map((x) => { const [m, g, si, so] = x.split(':'); const soort = (so == null ? 'svbl' : so).replace(/[^svbl]/g, '');
     return { moe: MOE_LETTER[m] || 'normaal', geld: Math.max(200, Math.min(10000, parseInt(g, 10) || 600)), silo: si !== '0', soort, leger: LEGER_LETTER[x.split(':')[4]] || 'land' }; });
@@ -525,6 +596,7 @@ const vijand = (a, b) => a !== b && !(SAMEN && a > 0 && b > 0);
 const tempoVan = (t) => MOE[VIJ[t - 1].moe].tempo;
 const naamVan = (t) => t ? VIJ[t - 1].naam : 'jij';
 const siloMag = (t) => t === 0 ? SILO_AAN : VIJ[t - 1].silo;
+const slimTeam = (t) => (t > 0 && VIJ[t - 1] && VIJ[t - 1].ai ? VIJ[t - 1].ai : MOTOR.ai) === 'slim';   // 678/396
 // welke soort wapen is dit: s soldaten, v voertuigen, b schepen, l lucht (de turfwagen en gewone gebouwen horen bij de gedeelde basis)
 function soortVan(k) { const D = EENH[k] || BOUW[k]; if (!D || D.oogst) return null; if (k === 'werf' || D.vaart) return 'b'; if (k === 'vliegveld' || D.vliegt) return 'l'; if (BOUW[k]) return null; return D.bouw === 'kazerne' ? 's' : 'v'; }
 const soortMag = (t, k) => t === 0 || !soortVan(k) || VIJ[t - 1].soort.includes(soortVan(k));
@@ -708,21 +780,42 @@ let selGebouw = null;
 const doek = $('beeld'), laag = $('laag'), g2 = laag.getContext('2d');
 const R = new THREE.WebGLRenderer({ canvas: doek, antialias: true, powerPreference: 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const PR_NU = { p: 0 };   // 678/399: de resolutie die de begroting koos (0 = nog niet gekozen)
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfdff0); scene.fog = new THREE.Fog(0xbfdff0, 170 * (VELD_X > 1 ? 1.6 : 1), 440 * (VELD_X > 1 ? 1.6 : 1));   // 12 dec: het grotere veld verder zichtbaar
 const HEMI = new THREE.HemisphereLight(0xfff6e5, 0x5b8a8a, 1.7); scene.add(HEMI);
 const zon = new THREE.DirectionalLight(0xfff0cc, 1.5); zon.position.set(20, 40, 15); scene.add(zon);
 if (K.nacht) { HEMI.intensity = 0.62; HEMI.color.set(0x9fb2e0); zon.intensity = 0.45; zon.color.set(0xb4c6ff); }   // 678/381: de nacht in Sneek
-const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 700 * (VELD_X > 1 ? 1.6 : 1));
+// 678/396: met MOTOR.iso een isometrische camera: geen perspectief, 45 graden gedraaid, ~35 graden schuin. kijk.d blijft de zoom.
+const ISO = MOTOR.iso, ISO_YAW = Math.PI / 4, ISO_PITCH = Math.atan(1 / Math.SQRT2), ISO_AFST = 400;
+const cam = ISO ? new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000) : new THREE.PerspectiveCamera(42, 1, 0.5, 700 * (VELD_X > 1 ? 1.6 : 1));
+if (ISO) scene.fog = null;   // de afstand tot de camera zegt bij een iso-camera niets over hoe ver iets weg is
 const kijk = { x: BASIS[0].x + 4, z: BASIS[0].z - 5, d: 40 };
 const TILT = 1.0;
+const isoHalf = () => kijk.d * 0.42;   // ongeveer even veel kaart in beeld als de gewone camera op dezelfde zoom
 function zetCamera() {
+  if (ISO) {
+    const c = Math.cos(ISO_PITCH);
+    cam.position.set(kijk.x + Math.sin(ISO_YAW) * c * ISO_AFST, Math.sin(ISO_PITCH) * ISO_AFST, kijk.z + Math.cos(ISO_YAW) * c * ISO_AFST);
+    cam.lookAt(kijk.x, 0, kijk.z);
+    const h = isoHalf(), a = innerWidth / Math.max(1, innerHeight);
+    if (cam.top !== h || cam.right !== h * a) { cam.top = h; cam.bottom = -h; cam.right = h * a; cam.left = -h * a; cam.updateProjectionMatrix(); }
+    return;
+  }
   const off = 0;
   cam.position.set(kijk.x, Math.sin(TILT) * kijk.d, kijk.z + off + Math.cos(TILT) * kijk.d);
   cam.lookAt(kijk.x, 0, kijk.z + off);
 }
+// hoeveel schermpixels een meter op de grond is (voor de selectiering en de leesbare ring)
+function pxPerM() { return ISO ? innerHeight / (2 * isoHalf()) : innerHeight / (kijk.d * 0.55); }
+// schuiven over de kaart: een verplaatsing op het scherm (pixels) als verplaatsing op de grond
+function schuif(dx, dy) {
+  if (ISO) { const w = 2 * isoHalf() / innerHeight, ry = dy * w / Math.sin(ISO_PITCH);
+    kijk.x -= dx * w * Math.cos(ISO_YAW) + ry * Math.sin(ISO_YAW); kijk.z -= -dx * w * Math.sin(ISO_YAW) + ry * Math.cos(ISO_YAW); return; }
+  const wpp = 2 * kijk.d * Math.tan(cam.fov * Math.PI / 360) / innerHeight; kijk.x -= dx * wpp; kijk.z -= dy * wpp / Math.sin(TILT);
+}
 function pas() {
   const w = window.innerWidth, h = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  R.setSize(w, h, false); if (PR_NU.p) R.setPixelRatio(PR_NU.p); if (!ISO) { cam.aspect = w / h; cam.updateProjectionMatrix(); } else cam.top = -1;   // 678/396: iso rekent zetCamera() opnieuw
   laag.width = w * dpr; laag.height = h * dpr; g2.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (w < h) kijk.d = Math.max(kijk.d, 40);
 }
@@ -734,29 +827,112 @@ function doos(b, h, d, k, x, y, z, o) { const m = new THREE.Mesh(new THREE.BoxGe
 function cyl(rt, rb, h, k, x, y, z, seg = 10, o) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(k, o)); m.position.set(x, y, z); return m; }
 function bol(r, k, x, y, z) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat(k)); m.position.set(x, y, z); return m; }
 
+// ---------- 678/397: HET TERREIN ----------
+// Een geschilderde grondlaag (EEN textuur, getekend bij het laden): graspartijen in meer tinten, zandranden langs het water,
+// paden van de basis naar de turfvelden met karrensporen, betonplaten onder de basis, wegen met kantlijnen, kinderkopjes in de
+// steeg, het wad. Daarna gaat al het vaste decor (bomen, rotsen, riet, huisjes, torens) in EEN vorm: een tekenbeurt in plaats van
+// honderden. Op een telefoon is de textuur 1024 beeldpunten, anders 2048.
+const rndD = (() => { let z = 913; return () => (z = (z * 16807) % 2147483647) / 2147483647; })();
+function textuurMaat() { const mob = Math.min(innerWidth, innerHeight) < 700 || (navigator.deviceMemory || 4) <= 4; return Math.min(mob ? 1024 : 2048, R.capabilities.maxTextureSize || 2048); }
+function waterTextuur() {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = '#2a6fab'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 160; i++) { const px = rndD() * S, py = rndD() * S, l = 8 + rndD() * 22; x.strokeStyle = rndD() < 0.5 ? 'rgba(170,215,245,0.35)' : 'rgba(20,70,120,0.35)'; x.lineWidth = 1 + rndD() * 1.5;
+    x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + l / 2, py - 3, px + l, py); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function grondLaag() {
+  const S = textuurMaat(), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const px = (w) => (w + MX) / (2 * MX) * S, pz = (w) => (w + MZ) / (2 * MZ) * S, m = S / (2 * MX), mz = S / (2 * MZ);
+  const vlek = (cx, cz, r, kl, a) => { const g = x.createRadialGradient(cx, cz, 0, cx, cz, r); g.addColorStop(0, kl.replace(')', ',' + a + ')').replace('rgb', 'rgba')); g.addColorStop(1, kl.replace(')', ',0)').replace('rgb', 'rgba')); x.fillStyle = g; x.fillRect(cx - r, cz - r, 2 * r, 2 * r); };
+  x.fillStyle = 'rgb(96,152,70)'; x.fillRect(0, 0, S, S);
+  const GROEN = ['rgb(112,170,78)', 'rgb(86,138,60)', 'rgb(124,165,76)', 'rgb(78,126,55)', 'rgb(140,168,86)'];
+  for (let i = 0; i < 260; i++) vlek(rndD() * S, rndD() * S, S * (0.02 + rndD() * 0.07), GROEN[i % 5], 0.45);
+  for (let i = 0; i < 45; i++) vlek(rndD() * S, rndD() * S, S * (0.01 + rndD() * 0.03), 'rgb(140,118,80)', 0.35);
+  for (let i = 0; i < S * S / 70; i++) { x.fillStyle = rndD() < 0.5 ? 'rgba(60,100,40,0.35)' : 'rgba(160,190,100,0.3)'; x.fillRect(rndD() * S, rndD() * S, 1 + rndD() * 2, 1 + rndD() * 2); }
+  const rect = (w, kl) => { x.fillStyle = kl; x.fillRect(px(w.x1), pz(w.z1), (w.x2 - w.x1) * m, (w.z2 - w.z1) * mz); };
+  for (const w of BOS) { x.save(); x.globalAlpha = 0.5; rect({ x1: w.x1 - 1.5, z1: w.z1 - 1.5, x2: w.x2 + 1.5, z2: w.z2 + 1.5 }, 'rgb(58,98,44)'); x.restore(); }
+  // paden van elke basis naar de dichtstbijzijnde turfvelden, met twee karrensporen
+  for (const b of BASIS) { const vl = (K.velden || []).map((v) => [v[0], v[1], Math.hypot(v[0] - b.x, v[1] - b.z)]).sort((p, q) => p[2] - q[2]).slice(0, 3);
+    for (const [vx, vz] of vl) { if (inWater((b.x + vx) / 2, (b.z + vz) / 2, 1)) continue; const mx = (b.x + vx) / 2 + (rndD() - 0.5) * 8, mzz = (b.z + vz) / 2 + (rndD() - 0.5) * 8;
+      for (const [kl, br] of [['rgba(150,128,86,0.85)', 2.2], ['rgba(110,92,60,0.7)', 0.35]]) { x.strokeStyle = kl; x.lineWidth = br * m; x.lineCap = 'round';
+        for (const o of br < 1 ? [-0.55, 0.55] : [0]) { x.beginPath(); x.moveTo(px(b.x + o), pz(b.z)); x.quadraticCurveTo(px(mx + o), pz(mzz), px(vx + o), pz(vz)); x.stroke(); } } } }
+  // turfvelden: donkere veengrond met steeksporen
+  for (const [vx, vz] of K.velden || []) { vlek(px(vx), pz(vz), 4.6 * m, 'rgb(70,50,34)', 0.9); x.strokeStyle = 'rgba(40,28,18,0.6)'; x.lineWidth = Math.max(1, 0.15 * m); for (let i = -3; i <= 3; i++) { x.beginPath(); x.moveTo(px(vx - 3), pz(vz + i * 0.9)); x.lineTo(px(vx + 3), pz(vz + i * 0.9)); x.stroke(); } }
+  // betonplaten onder elke basis
+  for (const b of BASIS) { const h = 11; x.fillStyle = 'rgb(168,163,152)'; x.fillRect(px(b.x - h), pz(b.z - h), 2 * h * m, 2 * h * mz); x.strokeStyle = 'rgb(140,135,126)'; x.lineWidth = Math.max(1, 0.12 * m);
+    for (let i = -h; i <= h; i += 3) { x.beginPath(); x.moveTo(px(b.x + i), pz(b.z - h)); x.lineTo(px(b.x + i), pz(b.z + h)); x.stroke(); x.beginPath(); x.moveTo(px(b.x - h), pz(b.z + i)); x.lineTo(px(b.x + h), pz(b.z + i)); x.stroke(); }
+    x.strokeStyle = 'rgb(110,106,98)'; x.lineWidth = 0.4 * m; x.strokeRect(px(b.x - h), pz(b.z - h), 2 * h * m, 2 * h * mz); }
+  // het water: een zandrand (droog, dan nat) en een donkere waterlijn
+  for (const w of WATER) { if (GETIJ.includes(w)) continue; for (const [o, kl] of [[3.2, 'rgb(214,196,146)'], [1.4, 'rgb(186,166,118)']]) rect({ x1: w.x1 - o, z1: w.z1 - o, x2: w.x2 + o, z2: w.z2 + o }, kl); }
+  for (const w of GETIJ) { rect(w, 'rgb(150,140,118)'); x.strokeStyle = 'rgba(110,100,82,0.6)'; x.lineWidth = Math.max(1, 0.12 * m); for (let i = 0; i < (w.x2 - w.x1) * (w.z2 - w.z1) / 25; i++) { const a = w.x1 + rndD() * (w.x2 - w.x1), b = w.z1 + rndD() * (w.z2 - w.z1); x.beginPath(); x.moveTo(px(a), pz(b)); x.quadraticCurveTo(px(a + 0.6), pz(b - 0.25), px(a + 1.2), pz(b)); x.stroke(); } }
+  for (const w of DIJK) rect(w, 'rgb(122,176,88)');
+  for (const w of STEEG) { rect(w, 'rgb(176,160,134)'); x.strokeStyle = 'rgba(120,106,86,0.55)'; x.lineWidth = 1; const st = Math.max(2, 0.5 * m); for (let a = px(w.x1); a < px(w.x2); a += st) { x.beginPath(); x.moveTo(a, pz(w.z1)); x.lineTo(a, pz(w.z2)); x.stroke(); } for (let b = pz(w.z1); b < pz(w.z2); b += st) { x.beginPath(); x.moveTo(px(w.x1), b); x.lineTo(px(w.x2), b); x.stroke(); } }
+  for (const w of WEGEN) { rect(w, 'rgb(88,90,95)'); const lang = (w.z2 - w.z1) > (w.x2 - w.x1); x.strokeStyle = 'rgb(220,216,206)'; x.lineWidth = Math.max(1, 0.14 * m);
+    x.strokeRect(px(w.x1) + 0.3 * m, pz(w.z1) + 0.3 * mz, (w.x2 - w.x1 - 0.6) * m, (w.z2 - w.z1 - 0.6) * mz); x.setLineDash([1.4 * m, 1.2 * m]); x.strokeStyle = 'rgb(232,222,180)'; x.beginPath();
+    if (lang) { x.moveTo(px((w.x1 + w.x2) / 2), pz(w.z1)); x.lineTo(px((w.x1 + w.x2) / 2), pz(w.z2)); } else { x.moveTo(px(w.x1), pz((w.z1 + w.z2) / 2)); x.lineTo(px(w.x2), pz((w.z1 + w.z2) / 2)); } x.stroke(); x.setLineDash([]); }
+  for (const h of HOOG) if (h.soort !== 'toren') vlek(px(h.x), pz(h.z), h.r * 1.2 * m, 'rgb(140,180,96)', 0.6);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy ? R.capabilities.getMaxAnisotropy() : 1);
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(2 * MX, 2 * MZ), new THREE.MeshLambertMaterial({ map: tex })); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.028; scene.add(pl); return pl;
+}
+function boomRijk(x, z) {
+  const g = new THREE.Group(), s = 0.8 + rndD() * 0.6;
+  if (rndD() < 0.5) { g.add(cyl(0.1, 0.15, 0.9, 0x5b3a21, 0, 0.45, 0, 5)); for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.9 - i * 0.22, 1.1, 7), mat([0x2c6a32, 0x347a38, 0x3d8a40][i])); c.position.y = 1.05 + i * 0.55; g.add(c); } }
+  else { g.add(cyl(0.12, 0.17, 1.1, 0x6b4423, 0, 0.55, 0, 5)); for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + rndD() * 0.25, 0), mat([0x4f8a3a, 0x5e9a42, 0x467d34][i])); b.position.set((rndD() - 0.5) * 0.6, 1.45 + i * 0.25, (rndD() - 0.5) * 0.6); g.add(b); } }
+  g.scale.setScalar(s); g.rotation.y = rndD() * 6.3; g.position.set(x, 0, z); scene.add(g);
+}
+function huisje(x, z, lang, i) {   // een Fries huisje: gevel van baksteen, witte kozijnen, een zadeldak
+  const g = new THREE.Group(), kl = [0xa4553f, 0x8f4a36, 0xb8664b][i % 3];
+  g.add(doos(1.8, 1.3, 1.8, kl, 0, 0.65, 0)); const dak = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 1.95, 3, 1), mat(i % 2 ? 0x3c4650 : 0x9a3b2c)); dak.rotation.z = Math.PI / 2; dak.scale.set(1, 1, 0.82); dak.position.set(0, 1.6, 0); g.add(dak);
+  for (const zz of [-0.91, 0.91]) for (const xx of [-0.45, 0.45]) { g.add(doos(0.42, 0.45, 0.03, 0xf1efe8, xx, 0.82, zz)); g.add(doos(0.32, 0.35, 0.04, 0x40566a, xx, 0.82, zz)); }
+  g.add(doos(0.36, 0.6, 0.04, 0x2f4a3a, 0, 0.3, 0.92)); g.add(doos(0.22, 0.5, 0.22, 0x7a3a2a, 0.5, 2.05, 0));
+  g.rotation.y = lang ? Math.PI / 2 : 0; g.position.set(x, 0, z); scene.add(g);
+}
+// al het vaste decor in EEN vorm. Wat later verandert (het getij) en wat doorzichtig is of een plaatje draagt, blijft los.
+const DECOR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function bakDecor(van) {
+  const los = new Set(LANDSCHAP_BEELD.getij), lijst = scene.children.slice(van).filter((o) => !los.has(o)), geos = [], c = new THREE.Color(), weg = [];
+  for (const o of lijst) { let goed = true; o.updateMatrixWorld(true); const deze = [];
+    o.traverse((m) => { if (!m.isMesh) return; const mt = m.material; if (Array.isArray(mt) || mt.transparent || mt.map || !mt.color) { goed = false; return; } deze.push(m); });
+    if (!goed) continue;
+    for (const m of deze) { const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); geo.applyMatrix4(m.matrixWorld); geo.computeVertexNormals(); c.copy(m.material.color); const P = geo.attributes.position, kl = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { kl[i * 3] = c.r; kl[i * 3 + 1] = c.g; kl[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(kl, 3)); geos.push(geo); }
+    weg.push(o); }
+  if (!geos.length) return null;
+  let n = 0; for (const q of geos) n += q.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), kl = new Float32Array(n * 3); let o = 0;
+  for (const q of geos) { pos.set(q.attributes.position.array, o * 3); nor.set(q.attributes.normal.array, o * 3); kl.set(q.attributes.color.array, o * 3); o += q.attributes.position.count; q.dispose(); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(kl, 3));
+  for (const ob of weg) { scene.remove(ob); ruimOp(ob, false); }
+  const decor = new THREE.Mesh(geo, DECOR_MAT); scene.add(decor); DECOR.n = weg.length; DECOR.mesh = decor; return decor;
+}
+const DECOR = { n: 0, mesh: null };
 // wereld
 const water = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshLambertMaterial({ color: 0x3b82c4 })); water.rotation.x = -Math.PI / 2; water.position.y = -0.5; scene.add(water);
 scene.add(doos(MX * 2 + 4, 1, MZ * 2 + 4, 0xe8d8a0, 0, -0.5, 0));
 scene.add(doos(MX * 2, 1.04, MZ * 2, 0x6aa84f, 0, -0.5, 0));
+const DECOR_VAN = scene.children.length;   // 678/397: vanaf hier wordt het vaste decor samengevoegd (bakDecor)
+const WATER_TEX = RIJK ? waterTextuur() : null;
+if (WATER_TEX) water.material = new THREE.MeshLambertMaterial({ map: WATER_TEX, color: 0xffffff });
 for (const w of WATER) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1, cx = (w.x1 + w.x2) / 2, cz = (w.z1 + w.z2) / 2;
-  scene.add(doos(bx + 2.4, 1.06, bz + 2.4, 0xe8d8a0, cx, -0.5, cz));   // de oever: een zandrand
-  const zee = doos(bx, 1.1, bz, 0x2f7fc1, cx, -0.5, cz); scene.add(zee);
+  if (!RIJK) scene.add(doos(bx + 2.4, 1.06, bz + 2.4, 0xe8d8a0, cx, -0.5, cz));   // de oever: een zandrand (rijk: geschilderd in de grond)
+  const zee = doos(bx, 1.1, bz, 0x2f7fc1, cx, -0.5, cz); if (WATER_TEX) zee.material = water.material; scene.add(zee);
+  if (RIJK) continue;   // 678/397: de golfjes zitten in de watertextuur
   // golfjes: vaste lichte streepjes (een andere VORM dan gras, niet alleen een andere kleur)
   for (let i = 0; i < Math.round(bx * bz / 40); i++) { const gx = w.x1 + 1 + ((i * 7.31) % (bx - 2)), gz = w.z1 + 1 + ((i * 3.77 + i * i * 0.13) % (bz - 2)); scene.add(doos(1.4, 0.04, 0.16, 0x9cc9ee, gx, 0.07, gz)); } }
 // 678/381: het landschap tekenen. Elk een eigen VORM, niet alleen een kleur: een wal is een hoge aarden rug, een steeg een rij huisjes,
 // riet zijn rechte sprietjes, het wad een kale grijsbruine vlakte, een dijk een groene verhoging, een terp een heuvel, een toren een spits.
 const LANDSCHAP_BEELD = { getij: [] };
 function tekenLandschap() {
-  for (const w of WEGEN) scene.add(doos(w.x2 - w.x1, 1.07, w.z2 - w.z1, 0x9ca3af, (w.x1 + w.x2) / 2, -0.5, (w.z1 + w.z2) / 2));
+  for (const w of RIJK ? [] : WEGEN) scene.add(doos(w.x2 - w.x1, 1.07, w.z2 - w.z1, 0x9ca3af, (w.x1 + w.x2) / 2, -0.5, (w.z1 + w.z2) / 2));
   for (const w of DIJK) scene.add(doos(w.x2 - w.x1, 1.6, w.z2 - w.z1, 0x4d8a3a, (w.x1 + w.x2) / 2, -0.2, (w.z1 + w.z2) / 2));
   for (const w of WAL) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1; scene.add(doos(bx, 2.6, bz, 0x6b5b3e, (w.x1 + w.x2) / 2, 0.8, (w.z1 + w.z2) / 2)); scene.add(doos(bx * 0.8, 0.3, bz * 0.8, 0x4f7f3a, (w.x1 + w.x2) / 2, 2.2, (w.z1 + w.z2) / 2)); }
-  for (const w of STEEG) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1; scene.add(doos(bx, 1.08, bz, 0xb8a58a, (w.x1 + w.x2) / 2, -0.5, (w.z1 + w.z2) / 2));
+  for (const w of STEEG) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1; if (!RIJK) scene.add(doos(bx, 1.08, bz, 0xb8a58a, (w.x1 + w.x2) / 2, -0.5, (w.z1 + w.z2) / 2));
     const lang = bz > bx, n = Math.max(2, Math.floor((lang ? bz : bx) / 3.2));
     for (let i = 0; i < n; i++) for (const zij of [-1, 1]) { const t = (i + 0.5) / n, x = lang ? (w.x1 + w.x2) / 2 + zij * bx * 0.3 : w.x1 + t * bx, z = lang ? w.z1 + t * bz : (w.z1 + w.z2) / 2 + zij * bz * 0.3;
+      if (RIJK) { huisje(x, z, lang, i + (zij > 0 ? 7 : 0)); continue; }
       const h = doos(1.8, 1.4, 1.8, 0xd6cbb5, x, 0.7, z); scene.add(h); const dak = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1, 4), mat(0x9a3b2c)); dak.position.set(x, 1.9, z); dak.rotation.y = Math.PI / 4; scene.add(dak); } }
   for (const w of RIET) { const n = Math.min(260, Math.round((w.x2 - w.x1) * (w.z2 - w.z1) / 5)); for (let i = 0; i < n; i++) { const x = w.x1 + ((i * 7.13) % (w.x2 - w.x1)), z = w.z1 + ((i * 3.71 + i * i * 0.07) % (w.z2 - w.z1)); scene.add(cyl(0.05, 0.08, 1.6, 0xb5b35c, x, 0.8, z, 4)); } }
   for (const w of GETIJ) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1, cx = (w.x1 + w.x2) / 2, cz = (w.z1 + w.z2) / 2;
-    scene.add(doos(bx, 1.05, bz, 0x8b8070, cx, -0.5, cz));   // het wad bij eb
+    if (!RIJK) scene.add(doos(bx, 1.05, bz, 0x8b8070, cx, -0.5, cz));   // het wad bij eb (rijk: geschilderd)
     for (let i = 0; i < Math.round(bx * bz / 60); i++) scene.add(doos(0.9, 0.03, 0.12, 0x6f6658, w.x1 + 1 + ((i * 5.31) % (bx - 2)), 0.06, w.z1 + 1 + ((i * 2.97 + i * i * 0.11) % (bz - 2))));   // ribbels in het zand
     const zee = new THREE.Mesh(new THREE.BoxGeometry(bx, 1.12, bz), new THREE.MeshLambertMaterial({ color: 0x2f7fc1, flatShading: true })); zee.position.set(cx, -0.5, cz); scene.add(zee); w.mesh = zee; LANDSCHAP_BEELD.getij.push(zee); }
   for (const w of BOS) { const lang = (w.x2 - w.x1) > (w.z2 - w.z1); const n = Math.max(2, Math.floor((lang ? w.x2 - w.x1 : w.z2 - w.z1) / 1.8));
@@ -765,16 +941,31 @@ function tekenLandschap() {
     else { const t = new THREE.Mesh(new THREE.SphereGeometry(h.r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x7aa35a)); t.scale.y = 0.28; t.position.set(h.x, 0, h.z); scene.add(t); } }
   for (const [x, z] of K.brug || []) scene.add(doos(3.6, 0.35, 4.4, 0x8a6a45, x, 0.25, z));
 }
-function boom(x, z) { const g = new THREE.Group(); g.add(cyl(0.12, 0.16, 0.8, 0x6b4423, 0, 0.4, 0, 6)); const k = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.8, 6), mat(0x2f7d32)); k.position.y = 1.6; g.add(k); g.position.set(x, 0, z); scene.add(g); }
+function boom(x, z) { if (RIJK) return boomRijk(x, z);
+  return boomOud(x, z); }
+function boomOud(x, z) { const g = new THREE.Group(); g.add(cyl(0.12, 0.16, 0.8, 0x6b4423, 0, 0.4, 0, 6)); const k = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.8, 6), mat(0x2f7d32)); k.position.y = 1.6; g.add(k); g.position.set(x, 0, z); scene.add(g); }
 function rots(x, z, s) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s), mat(0x7b8088)); m.position.set(x, s * 0.5, z); m.scale.y = 0.7; scene.add(m); }
 let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 for (let i = 0; i < K.bomen; i++) { const x = (rnd() * 2 - 1) * (MX - 2), z = (rnd() * 2 - 1) * (MZ - 2); if (BASIS.some((b) => Math.hypot(x - b.x, z - b.z) < 12) || inWater(x, z, 1.5) || inR(WAL, x, z, 1.5) || inR(GETIJ, x, z, 1.5) || inR(STEEG, x, z, 1) || inR(WEGEN, x, z, 1.5)) continue; if (rnd() < 0.8) boom(x, z); else rots(x, z, 0.5 + rnd() * 0.8); }
 
 tekenLandschap();   // 678/381
+if (RIJK) grondLaag();
+bakDecor(DECOR_VAN);   // 678/397
 // turfvelden
 // het verste ~30% van de velden (gemeten tot de dichtstbijzijnde basis) is rijk, minstens een
 const VELD_VRIJ = (p) => !inWater(p[0], p[1], 4) && !inR(WAL, p[0], p[1], 3) && !inR(GETIJ, p[0], p[1], 3) && !inR(STEEG, p[0], p[1], 2);
 const RIJK_DREMPEL = (() => { const v = K.velden.filter(VELD_VRIJ).map((p) => Math.min(...BASIS.map((b) => Math.hypot(p[0] - b.x, p[1] - b.z)))).sort((x, y) => y - x); return v[Math.max(0, Math.round(v.length * 0.3) - 1)]; })();
+// 678/399: een vorm met kinderen samenvoegen tot EEN mesh met de kleur in de hoekpunten (gloed telt mee als lichtere kleur).
+// Positie en schaal blijven op het object zelf staan, zodat wie er later aan schaalt (een veld dat leeg raakt) niets merkt.
+function eenVorm(m) {
+  m.updateMatrixWorld(true); const terug = new THREE.Matrix4().copy(m.matrixWorld).invert(), pos = [], nor = [], kl = [], c = new THREE.Color();
+  m.traverse((o) => { if (!o.isMesh) return; const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(terug, o.matrixWorld)); if (!geo.attributes.normal) geo.computeVertexNormals();
+    const mt = Array.isArray(o.material) ? o.material[0] : o.material; c.copy(mt.color || c.setHex(0xffffff)); if (mt.emissive) { c.r = Math.min(1, c.r + mt.emissive.r); c.g = Math.min(1, c.g + mt.emissive.g); c.b = Math.min(1, c.b + mt.emissive.b); }
+    const P = geo.attributes.position, N = geo.attributes.normal; for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); kl.push(c.r, c.g, c.b); } geo.dispose(); });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3));
+  const uit = new THREE.Mesh(geo, DECOR_MAT); uit.position.copy(m.position); uit.rotation.copy(m.rotation); uit.scale.copy(m.scale);
+  if (m.parent) { m.parent.add(uit); m.parent.remove(m); } ruimOp(m, false); return uit;
+}
 const velden = K.velden.filter(VELD_VRIJ).map((p) => {
   // 678/348: RIJKE TURF -- de velden in het betwiste midden (ver van beide bases) brengen twee keer zoveel op per vracht. Een andere VORM
   // (puntige kristallen op een lichte rand, op het minikaartje een ruit), niet alleen een andere kleur.
@@ -783,6 +974,7 @@ const velden = K.velden.filter(VELD_VRIJ).map((p) => {
   const v = { x: p[0], z: p[1], rest: 2600, max: 2600, m, rijk };
   if (rijk) { const km = new THREE.MeshLambertMaterial({ color: 0xfbbf24, emissive: 0x7c4a03 }); for (let i = 0; i < 6; i++) { const k = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 + rnd() * 0.2), km); k.scale.y = 1.8; k.position.set((rnd() - .5) * 3.6, 0.55, (rnd() - .5) * 3.6); m.add(k); } }
   else for (let i = 0; i < 7; i++) m.add(doos(0.5, 0.2, 0.9, 0x3b2616, (rnd() - .5) * 3.8, 0.15, (rnd() - .5) * 3.8));
+  v.m = eenVorm(m);   // 678/399: het veld met zijn turf of kristallen is EEN tekenbeurt (was acht per veld)
   return v;
 });
 
@@ -925,22 +1117,217 @@ function ruimteModel(t, k) {
     for (const x of [-1.0, 1.0]) { const m = cyl(0.3, 0.35, 1.2, GRIJS, x, -0.05, -0.6, 10); m.rotation.x = Math.PI / 2; g.add(m); g.add(bol(0.18, 0xfbbf24, x, -0.05, -1.25)); } }
   return g;
 }
+// 678/396: de STAPHOUDING. Benen en de vrije (linker)arm hangen aan een scharnier in heup en schouder; POSE 1 en 2 zijn de twee
+// uiterste standen van een pas. Elke houding wordt een keer samengevoegd (bakModel), dus lopen kost geen extra tekenbeurt.
+let POSE = 0, POSE_GEZIEN = false;
+let FIJN = false, BAK_EENVOUDIG = false;   // 678/399: FIJN = de nabije trede (alle kleine onderdelen), BAK_EENVOUDIG = de verre trede
+function scharnier(g, y, hoek, ...delen) { const p = new THREE.Group(); p.position.y = y; p.rotation.x = hoek; for (const d of delen) { d.position.y -= y; p.add(d); } g.add(p); }
 function poppetje(t, wapen) {
-  const g = new THREE.Group();
-  g.add(doos(0.17, 0.5, 0.2, 0x1f2937, -0.13, 0.27, 0)); g.add(doos(0.17, 0.5, 0.2, 0x1f2937, 0.13, 0.27, 0));
-  g.add(doos(0.19, 0.12, 0.3, 0x111827, -0.13, 0.06, 0.05)); g.add(doos(0.19, 0.12, 0.3, 0x111827, 0.13, 0.06, 0.05));
+  const g = new THREE.Group(); POSE_GEZIEN = true; const a = POSE === 1 ? 0.55 : POSE === 2 ? -0.55 : 0;
+  scharnier(g, 0.52, a, doos(0.17, 0.5, 0.2, 0x1f2937, -0.13, 0.27, 0), doos(0.19, 0.12, 0.3, 0x111827, -0.13, 0.06, 0.05));
+  scharnier(g, 0.52, -a, doos(0.17, 0.5, 0.2, 0x1f2937, 0.13, 0.27, 0), doos(0.19, 0.12, 0.3, 0x111827, 0.13, 0.06, 0.05));
   g.add(doos(0.54, 0.55, 0.32, TCM[t], 0, 0.8, 0)); g.add(doos(0.56, 0.09, 0.34, 0x111827, 0, 0.58, 0));
   g.add(doos(0.38, 0.42, 0.2, 0x4b5563, 0, 0.82, -0.26));
-  g.add(doos(0.15, 0.46, 0.17, TCM[t], -0.35, 0.8, 0.06)); g.add(doos(0.15, 0.46, 0.17, TCM[t], 0.35, 0.86, 0.14));
+  scharnier(g, 1.03, -a * 0.8, doos(0.15, 0.46, 0.17, TCM[t], -0.35, 0.8, 0.06)); g.add(doos(0.15, 0.46, 0.17, TCM[t], 0.35, 0.86, 0.14));
   g.add(bol(0.2, 0xf2c9a0, 0, 1.22, 0.02));
   const h = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 5, 0, 6.3, 0, 1.55), mat(TDM[t])); h.position.set(0, 1.25, 0.02); g.add(h);
   g.add(doos(0.5, 0.05, 0.12, TDM[t], 0, 1.27, 0.2));
   if (wapen === 'raket') { const b = cyl(0.12, 0.12, 1.5, 0x374151, 0.3, 1.2, 0.05, 8); b.rotation.x = Math.PI / 2; g.add(b); const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 8), mat(0xdc2626)); c.rotation.x = Math.PI / 2; c.position.set(0.3, 1.2, 0.98); g.add(c); g.add(doos(0.12, 0.2, 0.12, 0x111827, 0.3, 1.0, 0.2)); }
   else if (wapen === 'sluip') { g.add(doos(0.08, 0.1, 1.6, 0x111827, 0.33, 0.95, 0.65)); g.add(doos(0.1, 0.18, 0.1, 0x111827, 0.33, 0.8, 0.3)); g.add(doos(0.12, 0.1, 0.3, 0x0b1220, 0.33, 1.05, 0.5)); }
   else { g.add(doos(0.09, 0.12, 0.85, 0x111827, 0.33, 0.9, 0.42)); g.add(doos(0.1, 0.2, 0.1, 0x111827, 0.33, 0.8, 0.3)); }
+  if (FIJN && RIJK) poppetjeFijn(g, t, wapen);   // 678/399: alleen in de nabije trede
   return g;
 }
+// 678/399: de kleine onderdelen van een poppetje, alleen dichtbij: ogen, kinriem, schoudergespen en draagriemen, koppel met
+// patroontassen, veldfles, opgerolde deken op de rugzak, rand van de helm, en op het geweer een magazijn, een kolf en een vizier.
+function poppetjeFijn(g, t, wapen) {
+  for (const x of [-0.075, 0.075]) g.add(doos(0.045, 0.035, 0.02, 0x1b1b1e, x, 1.24, 0.2));   // ogen
+  g.add(doos(0.36, 0.025, 0.06, 0xe5b98f, 0, 1.13, 0.17));   // kin
+  for (const x of [-0.2, 0.2]) g.add(doos(0.025, 0.2, 0.025, 0x3b2f1f, x, 1.12, 0.12));   // kinriem
+  const rand = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.025, 4, 12), mat(TDM[t])); rand.rotation.x = Math.PI / 2; rand.position.set(0, 1.25, 0.02); g.add(rand);
+  for (const x of [-0.15, 0.15]) { g.add(doos(0.07, 0.56, 0.02, 0x3b2f1f, x, 0.82, 0.17)); g.add(doos(0.07, 0.56, 0.02, 0x3b2f1f, x, 0.82, -0.17)); }   // draagriemen
+  for (const x of [-0.17, 0, 0.17]) g.add(doos(0.13, 0.12, 0.07, 0x4b5320, x, 0.62, 0.19));   // patroontassen aan het koppel
+  g.add(doos(0.06, 0.06, 0.06, 0xb8a46a, 0, 0.59, 0.2));   // koppelslot
+  const fles = cyl(0.07, 0.07, 0.18, 0x55603a, -0.29, 0.6, -0.05, 6); g.add(fles); g.add(cyl(0.035, 0.035, 0.04, 0x1f2937, -0.29, 0.71, -0.05, 5));
+  const deken = cyl(0.09, 0.09, 0.42, 0x6b5b3e, 0, 1.08, -0.27, 6); deken.rotation.z = Math.PI / 2; g.add(deken);   // opgerolde deken
+  for (const x of [-0.1, 0.1]) g.add(doos(0.03, 0.42, 0.03, 0x2b2b2b, x, 0.82, -0.37));   // gespen van de rugzak
+  for (const x of [-0.13, 0.13]) g.add(doos(0.19, 0.05, 0.32, 0x0b0f14, x, 0.13, 0.06));   // zolen
+  if (wapen !== 'raket' && wapen !== 'sluip') { g.add(doos(0.06, 0.2, 0.09, 0x111827, 0.33, 0.78, 0.55)); g.add(doos(0.1, 0.14, 0.26, 0x5b4630, 0.33, 0.86, 0.02)); g.add(doos(0.03, 0.06, 0.03, 0x111827, 0.33, 0.99, 0.78)); g.add(doos(0.07, 0.07, 0.3, 0x5b4630, 0.33, 0.9, 0.6)); }
+}
 function wielen(g, xs, zs, y, r, br) { xs.forEach((x) => zs.forEach((z) => { const w = cyl(r, r, br, 0x111827, x, y, z, 10); w.rotation.z = Math.PI / 2; g.add(w); })); }
+// ---------- 678/397: DE RIJKE TEKENSTIJL (MOTOR.stijl = 'rijk') ----------
+// Eigen tekeningen, niets overgenomen: voertuigen met rupsbanden en loopwielen, schuine pantserplaten, een koepel met mantel,
+// een loop met mondingsrem, lampen, gereedschapskisten; jeeps met banden en velgen; gebouwen op een betonnen fundering met
+// ramen, daken en leidingen. Snel blijven op een telefoon: een EENHEID wordt (zoals altijd) een keer samengevoegd voor alle
+// exemplaren (bakModel); een GEBOUW of busje gaat hier terug naar hoogstens drie vormen (samenvoegen): de teamkleur, de donkere
+// teamkleur en de rest met de kleur in de hoekpunten. Zo blijft het een handvol tekenbeurten, hoe veel detail er ook in zit.
+const KL = { staal: 0x5b6470, donker: 0x252b33, zwart: 0x15181c, rubber: 0x1b1b1e, beton: 0xc2bcb0, beton2: 0x9c978d, glas: 0x6fa3c7, licht: 0xfff1b0, hout: 0x8a6a45, olijf: 0x55603a, zand: 0xc9b68b, rood: 0xb91c1c, wit: 0xe9e6df, roest: 0x8b5a3c };
+// een doos met schuine bovenkant: voor = hoeveel de voorkant bovenaan terugwijkt (pantserplaat), achter idem, zij = smaller bovenaan
+function wig(b, h, d, k, x, y, z, voor = 0, achter = 0, zij = 0) {
+  const geo = new THREE.BoxGeometry(b, h, d), P = geo.attributes.position;
+  for (let i = 0; i < P.count; i++) if (P.getY(i) > 0) { const zz = P.getZ(i); P.setZ(i, zz > 0 ? zz - voor : zz + achter); P.setX(i, P.getX(i) * (1 - zij)); }
+  geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat(k)); m.position.set(x, y, z); return m;
+}
+const rol = (r, l, k, x, y, z, seg = 12) => { const m = cyl(r, r, l, k, x, y, z, seg); m.rotation.z = Math.PI / 2; return m; };   // as langs x (wielen)
+const buis = (r, l, k, x, y, z, seg = 8, op = 0) => { const m = cyl(r, r, l, k, x, y, z, seg); m.rotation.x = Math.PI / 2 - op; return m; };   // as langs z, op = schuin omhoog
+function rups(g, x, L, h) {   // een rupsband met loopwielen, een spatbord erboven en schakels bovenop
+  const br = 0.42, r = h / 2; g.add(doos(br, h, L - h, KL.rubber, x, r, 0)); g.add(rol(r, br, KL.rubber, x, r, (L - h) / 2)); g.add(rol(r, br, KL.rubber, x, r, -(L - h) / 2));
+  const n = Math.max(4, Math.round(L / 0.55)); for (let i = 0; i < n; i++) { const z = -L / 2 + h * 0.6 + i * (L - h * 1.2) / (n - 1); g.add(rol(r * 0.72, br + 0.05, KL.staal, x, r * 0.85, z)); g.add(rol(r * 0.3, br + 0.1, KL.zwart, x, r * 0.85, z, 8)); }
+  for (let i = 0; i < Math.round(L / 0.24); i++) g.add(doos(br + 0.02, 0.04, 0.08, KL.zwart, x, h + 0.01, -L / 2 + r + i * 0.24));
+}
+function wiel(g, x, z, r, br = 0.28) { g.add(rol(r, br, KL.rubber, x, r, z, 14)); g.add(rol(r * 0.58, br + 0.03, KL.staal, x, r, z, 10)); g.add(rol(r * 0.2, br + 0.08, KL.zwart, x, r, z, 6)); }
+function fundering(g, b, d) { g.add(doos(b + 0.5, 0.14, d + 0.5, KL.beton2, 0, 0.07, 0)); g.add(doos(b + 0.2, 0.06, d + 0.2, KL.beton, 0, 0.17, 0)); }
+function zandzakken(g, x, z, l, lang) { const n = Math.max(2, Math.round(l / 0.45)); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const o = -l / 2 + (i + (j ? 0.5 : 0.25)) * l / n; const m = doos(0.42, 0.2, 0.26, KL.zand, lang ? x : x + o, 0.1 + j * 0.19, lang ? z + o : z); if (lang) m.rotation.y = Math.PI / 2; g.add(m); } }
+function vlag(g, t, x, z, h) { g.add(cyl(0.035, 0.045, h, KL.staal, x, h / 2, z, 5)); g.add(doos(0.04, 0.42, 0.7, TCM[t], x, h - 0.25, z + 0.37)); }
+function ramen(g, b, d, y, h, n) { for (const [zx, zz, l, lang] of [[0, d / 2 + 0.01, b, false], [0, -d / 2 - 0.01, b, false], [b / 2 + 0.01, 0, d, true], [-b / 2 - 0.01, 0, d, true]]) for (let i = 0; i < n; i++) { const o = -l / 2 + (i + 0.5) * l / n; g.add(doos(lang ? 0.04 : l / n * 0.55, h, lang ? l / n * 0.55 : 0.04, KL.glas, lang ? zx : o, y, lang ? o : zz)); } }
+
+function rijkVoertuig(e, t, k, g) {
+  if (k === 'tank' || k === 'zwaar') {
+    const zw = k === 'zwaar', L = zw ? 2.9 : 2.7, tz = zw ? -0.25 : -0.15, tw = zw ? 1.3 : 1.12, my = 1.24, mz = tz + tw * 0.7;
+    [-1, 1].forEach((sd) => { rups(g, sd * 0.98, L, 0.56); g.add(doos(0.5, 0.05, L + 0.1, TCM[t], sd * 0.98, 0.6, 0)); if (zw) g.add(doos(0.06, 0.34, L * 0.86, TCM[t], sd * 1.22, 0.42, 0)); });
+    g.add(wig(1.52, 0.42, L - 0.15, TDM[t], 0, 0.56, 0, 0.6, 0.18)); g.add(wig(1.98, 0.22, L * 0.76, TCM[t], 0, 0.88, -0.12, 0.42, 0.12));
+    for (let i = 0; i < 5; i++) g.add(doos(1.05, 0.03, 0.07, KL.zwart, 0, 1.0, -0.55 - i * 0.14));   // motorrooster
+    [-0.62, 0.62].forEach((x) => { g.add(doos(0.16, 0.11, 0.07, KL.licht, x, 0.86, L / 2 - 0.1)); g.add(doos(0.26, 0.17, 0.62, KL.olijf, x * 1.35, 1.06, -0.75)); });
+    g.add(doos(0.95, 0.05, 0.3, KL.zwart, 0, 0.86, L / 2 - 0.42));   // reserveschakels op de voorplaat
+    const tor = cyl(tw * 0.52, tw * 0.6, 0.42, TCM[t], 0, my, tz, 6); tor.scale.z = 1.25; g.add(tor);
+    const dak = cyl(tw * 0.47, tw * 0.52, 0.06, TDM[t], 0, my + 0.24, tz, 6); dak.scale.z = 1.25; g.add(dak);
+    g.add(doos(0.36, 0.13, 0.5, TDM[t], tw * 0.38, my + 0.02, tz - 0.25)); g.add(doos(0.3, 0.12, 0.35, TDM[t], -tw * 0.4, my + 0.04, tz + 0.2));   // vlekken van de schutkleur
+    g.add(doos(0.46, 0.3, 0.26, TDM[t], 0, my, mz));   // mantel
+    const bl = zw ? 2.0 : 1.85; (zw ? [-0.19, 0.19] : [0]).forEach((x) => { g.add(buis(0.08, bl, KL.donker, x, my, mz + bl / 2)); g.add(buis(0.12, 0.28, KL.donker, x, my, mz + bl * 0.5)); g.add(doos(0.2, 0.15, 0.24, KL.zwart, x, my, mz + bl + 0.06)); });
+    g.add(cyl(0.2, 0.23, 0.16, TDM[t], 0.3, my + 0.32, tz - 0.22, 10)); g.add(cyl(0.18, 0.18, 0.04, KL.staal, 0.3, my + 0.42, tz - 0.22, 10)); g.add(buis(0.028, 0.62, KL.zwart, 0.3, my + 0.47, tz + 0.1));
+    g.add(cyl(0.014, 0.014, 1.3, KL.zwart, -0.42, my + 0.9, tz - 0.55, 4));
+    [-1, 1].forEach((sd) => { for (let i = 0; i < 3; i++) g.add(buis(0.045, 0.2, KL.staal, sd * tw * 0.55, my + 0.05 + i * 0.09, tz + tw * 0.3, 6, 0.6)); });
+    g.add(doos(tw * 0.95, 0.2, 0.36, KL.olijf, 0, my + 0.02, tz - tw * 0.78));   // bagagerek achter de koepel
+    if (FIJN) {   // 678/399: de kleine onderdelen, alleen in de nabije trede
+      [-0.45, 0.45].forEach((x) => { g.add(buis(0.07, 0.22, KL.roest, x, 0.95, -L / 2 + 0.05)); g.add(doos(0.18, 0.16, 0.05, KL.zwart, x, 0.95, -L / 2 - 0.06)); });   // uitlaten met kap
+      [-0.55, 0.55].forEach((x) => { g.add(doos(0.12, 0.12, 0.18, KL.donker, x, 0.42, L / 2 + 0.05)); g.add(doos(0.12, 0.12, 0.18, KL.donker, x, 0.42, -L / 2 - 0.05)); });   // sleephaken
+      for (const z of [-0.5, 0.1, 0.7]) g.add(doos(0.05, 0.05, 0.42, 0x6b7280, 0.82, 0.92, z));   // sleepkabel langs de romp
+      g.add(doos(0.42, 0.3, 0.22, KL.olijf, -0.78, 1.04, -L / 2 + 0.3)); g.add(doos(0.36, 0.06, 0.04, KL.donker, -0.78, 1.21, -L / 2 + 0.3));   // jerrycan
+      for (let i = 0; i < 3; i++) g.add(doos(0.1, 0.08, 0.06, KL.glas, -0.25 + i * 0.25, my + 0.27, tz + tw * 0.55));   // periscopen
+      g.add(cyl(0.16, 0.16, 0.05, KL.staal, -0.3, my + 0.28, tz - 0.3, 10)); g.add(doos(0.18, 0.04, 0.04, KL.zwart, -0.3, my + 0.32, tz - 0.18));   // luik met scharnier
+      for (let i = 0; i < 6; i++) g.add(doos(0.04, 0.04, 0.04, KL.staal, -0.18 + (i % 3) * 0.18, my + (i < 3 ? 0.1 : -0.1), mz + 0.14));   // klinknagels op de mantel
+      g.add(cyl(0.05, 0.05, 0.08, KL.zwart, -0.42, my + 0.27, tz - 0.55, 6));   // voet van de antenne
+      [-1, 1].forEach((sd) => { for (let i = 0; i < 4; i++) g.add(doos(0.06, 0.06, 0.06, KL.zwart, sd * 1.2, 0.3, -L / 2 + 0.45 + i * (L - 0.9) / 3)); });   // naven van de loopwielen
+    }
+    return g;
+  }
+  if (k === 'mortier') {   // open romp op rupsbanden, een dikke korte buis schuin omhoog, munitiekisten
+    [-1, 1].forEach((sd) => { rups(g, sd * 0.95, 2.5, 0.52); g.add(doos(0.5, 0.05, 2.6, TCM[t], sd * 0.95, 0.56, 0)); });
+    g.add(wig(1.46, 0.5, 2.35, TDM[t], 0, 0.6, 0, 0.45, 0.05));
+    for (const [b, d, x, z] of [[1.5, 0.08, 0, -1.05], [1.5, 0.08, 0, 0.75], [0.08, 1.8, -0.72, -0.15], [0.08, 1.8, 0.72, -0.15]]) g.add(doos(b, 0.42, d, TCM[t], x, 1.05, z));   // de open bak
+    g.add(cyl(0.5, 0.56, 0.12, KL.staal, 0, 0.9, -0.15, 12)); g.add(buis(0.25, 1.15, KL.donker, 0, 1.4, 0.15, 10, 0.75)); g.add(buis(0.3, 0.16, KL.zwart, 0, 1.8, 0.48, 10, 0.75));
+    g.add(doos(0.45, 0.25, 0.32, KL.olijf, -0.45, 1.0, -0.75)); g.add(doos(0.45, 0.25, 0.32, KL.olijf, 0.42, 1.0, -0.75)); g.add(doos(0.5, 0.12, 0.3, 0xfacc15, 0.4, 0.88, -0.98));
+    [-0.6, 0.6].forEach((x) => g.add(doos(0.14, 0.1, 0.06, KL.licht, x, 0.75, 1.15)));
+    return g;
+  }
+  if (k === 'jeep') {
+    g.add(doos(1.25, 0.22, 2.5, KL.donker, 0, 0.42, 0));
+    g.add(wig(1.28, 0.34, 0.95, TCM[t], 0, 0.68, 0.78, 0.12, 0)); g.add(doos(1.05, 0.3, 0.05, KL.zwart, 0, 0.66, 1.27));
+    [-0.42, 0.42].forEach((x) => g.add(doos(0.18, 0.12, 0.05, KL.licht, x, 0.78, 1.29)));
+    [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => g.add(doos(0.34, 0.06, 0.78, TCM[t], sx * 0.72, 0.78, sz * 0.86))));
+    g.add(doos(1.28, 0.34, 1.45, TCM[t], 0, 0.7, -0.45)); g.add(doos(1.1, 0.06, 1.25, KL.olijf, 0, 0.88, -0.45));
+    [-0.28, 0.28].forEach((x) => g.add(doos(0.38, 0.32, 0.34, KL.olijf, x, 1.0, -0.15)));
+    { const r = doos(1.2, 0.42, 0.04, KL.glas, 0, 1.12, 0.3); r.rotation.x = -0.32; g.add(r); g.add(doos(1.26, 0.05, 0.06, KL.donker, 0, 1.33, 0.24)); }
+    [-0.6, 0.6].forEach((x) => g.add(doos(0.05, 0.6, 0.05, KL.donker, x, 1.18, -0.95))); g.add(doos(1.25, 0.05, 0.05, KL.donker, 0, 1.48, -0.95));   // rolbeugel
+    g.add(buis(0.28, 0.22, KL.rubber, 0, 0.85, -1.31, 12)); g.add(buis(0.15, 0.24, KL.staal, 0, 0.85, -1.31, 8));   // reservewiel
+    g.add(doos(0.06, 0.45, 0.06, KL.zwart, 0, 1.15, -0.7)); g.add(buis(0.04, 0.95, KL.zwart, 0, 1.42, -0.35)); g.add(cyl(0.012, 0.012, 1.1, KL.zwart, -0.55, 1.4, -1.1, 4));
+    for (const x of [-0.74, 0.74]) for (const z of [-0.86, 0.86]) wiel(g, x, z, 0.33);
+    if (FIJN) {   // 678/399: spiegels, lampbeugels, stuur, een jerrycan en de bestuurder
+      [-0.68, 0.68].forEach((x) => { g.add(doos(0.03, 0.2, 0.03, KL.zwart, x, 1.0, 0.45)); g.add(doos(0.12, 0.09, 0.03, KL.glas, x * 1.08, 1.12, 0.45)); g.add(doos(0.22, 0.03, 0.03, KL.zwart, x * 0.62, 0.88, 1.31)); });
+      { const st = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.02, 4, 10), mat(KL.zwart)); st.position.set(-0.28, 1.08, 0.12); st.rotation.x = -0.9; g.add(st); }
+      g.add(doos(0.36, 0.26, 0.14, KL.olijf, 0.45, 1.05, -1.22)); g.add(bol(0.15, 0xf2c9a0, -0.28, 1.32, -0.12)); g.add(doos(0.32, 0.3, 0.22, TCM[t], -0.28, 1.12, -0.12));
+    }
+    return g;
+  }
+  if (k === 'busje') {   // een troepenwagen: cabine met schuine ruit, open laadbak met banken, hoepels voor het zeil, zes wielen
+    g.add(doos(1.4, 0.25, 3.0, KL.donker, 0, 0.5, 0));
+    g.add(wig(1.42, 0.75, 1.0, TCM[t], 0, 1.0, 1.0, 0.28, 0)); { const r = doos(1.2, 0.4, 0.04, KL.glas, 0, 1.18, 1.37); r.rotation.x = -0.4; g.add(r); }
+    [-0.45, 0.45].forEach((x) => g.add(doos(0.18, 0.12, 0.05, KL.licht, x, 0.8, 1.51))); g.add(doos(1.15, 0.22, 0.05, KL.zwart, 0, 0.72, 1.51));
+    g.add(doos(1.46, 0.12, 2.0, TDM[t], 0, 0.7, -0.5)); for (const [x, b] of [[-0.7, 0.06], [0.7, 0.06]]) g.add(doos(b, 0.32, 2.0, TCM[t], x, 0.92, -0.5)); g.add(doos(1.46, 0.32, 0.06, TCM[t], 0, 0.92, -1.48));
+    [-0.48, 0.48].forEach((x) => g.add(doos(0.28, 0.08, 1.8, KL.hout, x, 0.88, -0.5)));
+    for (let i = 0; i < 3; i++) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.025, 4, 10, Math.PI), mat(KL.donker)); h.position.set(0, 1.05, -1.3 + i * 0.75); g.add(h); }
+    e.zit = []; for (let i = 0; i < 6; i++) { const sd = i < 3 ? 1 : -1, z = -1.15 + (i % 3) * 0.62; const hd = bol(0.17, 0xfde68a, sd * 0.48, 1.12, z); hd.visible = false; g.add(hd); e.zit.push(hd); }
+    g.add(cyl(0.22, 0.24, 0.12, KL.donker, 0, 1.45, 0.9, 10)); g.add(buis(0.05, 1.0, KL.zwart, 0, 1.58, 1.25));   // 678/366: de mitrailleur op de cabine
+    for (const [x, z] of [[-0.72, 1.0], [0.72, 1.0], [-0.72, -0.55], [0.72, -0.55], [-0.72, -1.15], [0.72, -1.15]]) wiel(g, x, z, 0.32);
+    return samenvoegen(g, new Set(e.zit));
+  }
+  if (k === 'oogster') {   // turfwagen: cabine in teamkleur, een gele kiepbak met ribben, een freestrommel voorop, zes wielen
+    g.add(doos(1.35, 0.25, 2.6, KL.donker, 0, 0.5, -0.1));
+    g.add(wig(1.3, 0.85, 0.95, TCM[t], 0, 1.05, 0.95, 0.2, 0)); { const r = doos(1.05, 0.34, 0.04, KL.glas, 0, 1.25, 1.35); r.rotation.x = -0.25; g.add(r); }
+    g.add(wig(1.45, 0.75, 2.1, 0xd6a31a, 0, 0.95, -0.5, 0, 0, -0.06)); for (let i = 0; i < 4; i++) [-1, 1].forEach((sd) => g.add(doos(0.05, 0.7, 0.08, 0xa87b10, sd * 0.75, 0.97, -1.3 + i * 0.52)));
+    e.last = doos(1.15, 0.4, 1.8, 0x3b2616, 0, 1.25, -0.5); e.last.visible = false; g.add(e.last);
+    g.add(rol(0.3, 1.5, KL.staal, 0, 0.42, 1.68)); for (let i = 0; i < 6; i++) g.add(doos(0.08, 0.12, 0.2, KL.zwart, -0.6 + i * 0.24, 0.42, 1.98));   // freestrommel met tanden
+    g.add(doos(0.2, 0.14, 0.05, KL.licht, 0, 1.52, 1.42)); g.add(doos(0.5, 0.12, 0.3, 0xf97316, 0, 1.55, 0.95));   // zwaailicht
+    for (const [x, z] of [[-0.75, 0.95], [0.75, 0.95], [-0.75, -0.3], [0.75, -0.3], [-0.75, -0.95], [0.75, -0.95]]) wiel(g, x, z, 0.33);
+    return samenvoegen(g, new Set([e.last]));
+  }
+  return null;
+}
+function rijkGebouw(e, t, k, g) {
+  const r = e.D.r;
+  if (k === 'hq') {
+    fundering(g, 4.4, 4.4); g.add(wig(4.0, 1.5, 4.0, KL.beton, 0, 0.92, 0, 0.15, 0.15, 0.06)); ramen(g, 3.8, 3.8, 1.05, 0.32, 5);
+    g.add(wig(2.7, 1.1, 2.7, KL.wit, 0, 2.2, -0.2, 0.08, 0.08, 0.05)); ramen(g, 2.6, 2.6, 2.3, 0.3, 3); g.add(doos(2.9, 0.18, 2.9, TCM[t], 0, 2.83, -0.2));
+    g.add(doos(1.1, 0.75, 0.3, KL.beton2, 0, 0.55, 2.1)); g.add(doos(0.7, 0.55, 0.05, KL.donker, 0, 0.45, 2.26));   // ingang
+    for (let i = 0; i < 3; i++) g.add(doos(1.3 - i * 0.1, 0.08, 0.25, KL.beton2, 0, 0.2 + i * 0.08, 2.45 - i * 0.2));
+    g.add(cyl(0.06, 0.08, 1.2, KL.staal, 0.7, 3.5, -0.6, 6)); { const sch = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 6, 0, Math.PI * 2, 0, 1.0), mat(KL.wit)); sch.rotation.x = Math.PI * 0.72; sch.position.set(0.7, 4.15, -0.6); g.add(sch); }
+    g.add(cyl(0.02, 0.02, 1.6, KL.zwart, -0.8, 3.7, 0.3, 4)); g.add(cyl(0.02, 0.02, 1.1, KL.zwart, -0.5, 3.45, -0.9, 4)); vlag(g, t, 1.6, 1.6, 4.6);
+    zandzakken(g, -1.3, 2.45, 1.4, false); zandzakken(g, 1.3, 2.45, 1.4, false);
+  } else if (k === 'kazerne') {
+    fundering(g, 4.0, 2.6);
+    { const dak = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 3.8, 14, 1, false, -Math.PI / 2, Math.PI), mat(TCM[t])); dak.rotation.z = Math.PI / 2; dak.position.set(0, 0.24, 0); g.add(dak); }   // halve buis, as langs x
+    for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(1.27, 0.035, 4, 14, Math.PI), mat(TDM[t])); b.rotation.y = Math.PI / 2; b.position.set(-1.8 + i * 0.6, 0.24, 0); g.add(b); }   // de golfplaat
+    [-1.92, 1.92].forEach((x) => { const w = new THREE.Mesh(new THREE.CircleGeometry(1.25, 14, 0, Math.PI), mat(KL.beton)); w.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2; w.position.set(x, 0.24, 0); g.add(w); });
+    g.add(doos(0.08, 0.95, 0.75, KL.donker, 1.95, 0.7, 0)); g.add(doos(0.06, 0.3, 0.3, KL.glas, 1.96, 0.95, 0.7)); g.add(doos(0.06, 0.3, 0.3, KL.glas, 1.96, 0.95, -0.7));
+    zandzakken(g, 2.5, 0, 1.6, true); vlag(g, t, -2.2, 1.6, 3.2); g.add(doos(0.6, 0.9, 0.6, KL.hout, 2.6, 0.62, 1.5)); g.add(doos(0.75, 0.08, 0.75, TCM[t], 2.6, 1.1, 1.5));
+  } else if (k === 'fabriek') {
+    fundering(g, 4.6, 3.6); g.add(doos(4.4, 1.6, 3.4, KL.beton, 0, 1.0, 0)); ramen(g, 4.3, 3.3, 1.35, 0.28, 6);
+    for (let i = 0; i < 3; i++) { const z = -1.13 + i * 1.13; g.add(wig(4.4, 0.6, 1.13, TCM[t], 0, 2.1, z, 0, 0.55)); g.add(doos(4.3, 0.5, 0.04, KL.glas, 0, 2.05, z + 0.55)); }
+    g.add(doos(1.7, 1.25, 0.06, KL.staal, 0, 0.82, 1.72)); for (let i = 0; i < 6; i++) g.add(doos(1.7, 0.03, 0.08, KL.donker, 0, 0.32 + i * 0.2, 1.75));
+    g.add(cyl(0.28, 0.34, 2.6, KL.beton2, 1.7, 3.0, -1.2, 10)); for (let i = 0; i < 2; i++) g.add(cyl(0.3, 0.3, 0.2, i ? KL.wit : KL.rood, 1.7, 3.8 + i * 0.25, -1.2, 10));
+    for (const x of [-2.55, 2.55]) g.add(doos(0.12, 2.4, 0.12, 0xd6a31a, x, 1.4, 2.3)); g.add(doos(5.2, 0.16, 0.16, 0xd6a31a, 0, 2.6, 2.3)); g.add(doos(0.4, 0.3, 0.3, KL.donker, 0.8, 2.4, 2.3));   // loopkraan
+  } else if (k === 'centrale') {
+    fundering(g, 3.6, 3.8);
+    const pts = []; for (let i = 0; i <= 8; i++) { const y = i / 8 * 2.9, w = 0.62 + 0.32 * Math.pow(Math.abs(y / 2.9 - 0.62) / 0.62, 1.6); pts.push(new THREE.Vector2(w, y)); }
+    [-0.95, 0.95].forEach((x) => { const tor = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), mat(KL.beton)); tor.position.set(x, 0.2, -1.05); g.add(tor); g.add(cyl(0.62, 0.62, 0.05, KL.donker, x, 3.08, -1.05, 14)); g.add(cyl(0.95, 0.95, 0.12, TCM[t], x, 0.28, -1.05, 14)); });
+    g.add(doos(3.3, 1.2, 1.7, KL.beton, 0, 0.8, 0.95)); ramen(g, 3.2, 1.6, 0.9, 0.25, 4); g.add(doos(3.4, 0.2, 1.8, TCM[t], 0, 1.48, 0.95));
+    g.add(buis(0.12, 1.2, KL.staal, -0.5, 1.2, 0.0)); g.add(buis(0.12, 1.2, KL.staal, 0.5, 1.0, 0.0));
+    for (const x of [-1.2, -0.4, 0.4, 1.2]) { g.add(doos(0.4, 0.45, 0.35, KL.staal, x, 0.45, 2.05)); g.add(cyl(0.05, 0.07, 0.3, KL.wit, x, 0.82, 2.05, 6)); }
+    g.add(cyl(0.2, 0.26, 2.0, KL.beton2, 1.4, 2.2, 1.4, 8));
+  } else if (k === 'toren') {
+    fundering(g, 2.0, 2.0); g.add(cyl(0.95, 1.12, 1.6, KL.beton, 0, 0.95, 0, 8)); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; const sp = doos(0.36, 0.1, 0.05, KL.zwart, Math.sin(a) * 1.0, 1.2, Math.cos(a) * 1.0); sp.rotation.y = a; g.add(sp); }   // schietgaten
+    g.add(cyl(0.98, 0.98, 0.1, KL.beton2, 0, 1.78, 0, 8)); g.add(wig(1.15, 0.6, 1.2, TCM[t], 0, 2.12, 0, 0.18, 0.05, 0.05)); g.add(doos(0.36, 0.3, 0.25, TDM[t], 0, 2.1, 0.62));
+    e.loop = buis(0.1, 1.5, KL.donker, 0, 2.12, 1.25); g.add(e.loop); g.add(cyl(0.015, 0.015, 0.9, KL.zwart, -0.4, 2.8, -0.4, 4));
+    zandzakken(g, 0, 1.45, 1.6, false); zandzakken(g, 1.45, 0, 1.6, true); zandzakken(g, -1.45, 0, 1.6, true);
+  } else if (k === 'silo') {
+    fundering(g, 3.2, 3.2); g.add(doos(3.0, 0.8, 3.0, KL.beton, 0, 0.6, 0)); g.add(doos(3.2, 0.2, 3.2, TCM[t], 0, 1.1, 0));
+    [-1, 1].forEach((sd) => g.add(doos(1.3, 0.08, 2.0, KL.staal, sd * 0.68, 1.24, 0))); g.add(doos(0.06, 0.1, 2.0, 0xfacc15, 0, 1.3, 0));
+    g.add(cyl(0.9, 1.0, 1.4, KL.staal, 0, 1.9, 0, 12)); const rk = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.4, 10), mat(KL.rood)); rk.position.y = 3.8; g.add(rk); g.add(cyl(0.45, 0.45, 1.6, KL.wit, 0, 2.6, 0, 10));
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.add(doos(0.08, 1.8, 0.08, 0xd6a31a, Math.cos(a) * 1.2, 1.9, Math.sin(a) * 1.2)); }
+  } else return null;
+  g.add(doos(r * 2, 0.12, r * 2, TBM[t], 0, 0.06, 0));
+  return samenvoegen(g, new Set(e.loop ? [e.loop] : []));
+}
+// samenvoegen: alle vormen van een model terug naar drie (teamkleur, donkere teamkleur, de rest met kleur in de hoekpunten).
+// Wat in `houd` staat (koppen in het busje, de lading, de loop van de toren) blijft los, want dat verandert tijdens het spel.
+const RIJK_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function samenvoegen(g, houd) {
+  g.updateMatrixWorld(true); const bak = new Map(), los = [], c = new THREE.Color();
+  for (const kind of [...g.children]) {
+    if (houd.has(kind)) { los.push(kind); continue; }
+    kind.traverse((m) => { if (!m.isMesh) return; const mt = m.material; if (mt.transparent || Array.isArray(mt)) { los.push(m); return; }
+      const team = TCM.includes(mt) || TDM.includes(mt), sl = team ? mt : RIJK_MAT; let l = bak.get(sl); if (!l) { l = []; bak.set(sl, l); }
+      const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()); geo.applyMatrix4(m.matrixWorld); if (!geo.attributes.normal) geo.computeVertexNormals();
+      if (!team) { const P = geo.attributes.position, kl = new Float32Array(P.count * 3); c.copy(mt.color); for (let i = 0; i < P.count; i++) { kl[i * 3] = c.r; kl[i * 3 + 1] = c.g; kl[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(kl, 3)); }
+      l.push(geo); });
+  }
+  const uit = new THREE.Group();
+  for (const [sl, geos] of bak) { let n = 0; for (const q of geos) n += q.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), kl = sl === RIJK_MAT ? new Float32Array(n * 3) : null; let o = 0;
+    for (const q of geos) { pos.set(q.attributes.position.array, o * 3); nor.set(q.attributes.normal.array, o * 3); if (kl) kl.set(q.attributes.color.array, o * 3); o += q.attributes.position.count; q.dispose(); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); if (kl) geo.setAttribute('color', new THREE.BufferAttribute(kl, 3)); uit.add(new THREE.Mesh(geo, sl)); }
+  for (const m of los) { if (m.parent !== g) { m.updateMatrixWorld(true); m.matrix.copy(m.matrixWorld); m.matrix.decompose(m.position, m.quaternion, m.scale); } uit.add(m); }
+  ruimOp(g, false); return uit;
+}
 function mesh(e) {
   const t = e.team, k = e.kind, g = new THREE.Group();
   if (e.b && legerVan(t) === 'aliens' && ALIEN_BOUW[k]) return nestModel(t, k);   // 678/373
@@ -953,6 +1340,7 @@ function mesh(e) {
   if (e.D && e.D.machine) return machineModel(t, k, e.vermomd ? e.vermomdAls : null);
   if (k === 'marinier' || k === 'kikvors' || k === 'amfib' || k === 'hover' || k === 'heli') return marineModel(t, k);
   if (k === 'springer' || k === 'atoom' || k === 'rover' || k === 'ophaal') return ruimteModel(t, k);
+  if (RIJK && !BAK_EENVOUDIG) { const rk = e.b ? rijkGebouw(e, t, k, g) : rijkVoertuig(e, t, k, g); if (rk) return rk; }   // 678/397 (678/399: de verre trede is eenvoudig)
   if (k === 'soldaat') g.add(poppetje(t, 's'));
   else if (k === 'raket') g.add(poppetje(t, 'raket'));
   else if (k === 'sluip') g.add(poppetje(t, 'sluip'));
@@ -1077,8 +1465,10 @@ function instKan(kind) {
   if (tmp.zit || tmp.last) { INST_NIET.add(kind); return false; }   // busje/boot (hoofdjes) en turfwagen (lading) tonen iets per eenheid
   return true;
 }
-function bakModel(kind, team) {
-  const tmp = { team, kind, b: false, D: EENH[kind] }, g = mesh(tmp); g.updateMatrixWorld(true);
+function bakModel(kind, team, pose, lod) {
+  POSE = pose || 0; POSE_GEZIEN = false; FIJN = !lod; BAK_EENVOUDIG = lod === 1; const tmp = { team, kind, b: false, D: EENH[kind] };
+  let g; try { g = mesh(tmp); } finally { POSE = 0; FIJN = false; BAK_EENVOUDIG = false; } g.updateMatrixWorld(true);
+  if (!POSE_GEZIEN) LOOP_NIET.add(kind);   // 678/396: geen poppetje in dit model = geen stappen (wel deinen)
   const pos = [], nor = [], kl = [], c = new THREE.Color();
   g.traverse((m) => {
     if (!m.isMesh || !m.visible) return;
@@ -1093,29 +1483,157 @@ function bakModel(kind, team) {
   ruimOp(g, false);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3));
+  if (!lod && !TRI.has(kind)) TRI.set(kind, pos.length / 9);   // 678/399: zoveel driehoeken kost een exemplaar van de nabije trede
   return geo;
 }
-function instVoor(kind, team, nodig) {
-  const key = kind + '|' + team; let v = INST.get(key);
+const LOOP_NIET = new Set();
+const instSleutel = (kind, team, pose, lod) => kind + '|' + team + (pose && lod !== 2 ? '|' + pose : '') + (lod ? '#' + lod : '');
+function instVoor(kind, team, nodig, pose, lod) {
+  const key = instSleutel(kind, team, pose, lod); let v = INST.get(key);
   if (v && v.cap >= nodig) return v;
-  const cap = Math.max(16, v ? v.cap * 2 : 32, nodig), geo = v ? v.geo : bakModel(kind, team);
+  const cap = Math.max(16, v ? v.cap * 2 : 32, nodig), pl = !v && lod === 2 ? plaatjeVoor(kind, team) : null;
+  const geo = v ? v.geo : pl ? pl.geo : bakModel(kind, team, pose, lod || 0), m = v ? v.im.material : pl ? pl.mat : instMat;
   if (v) { scene.remove(v.im); v.im.dispose(); }
-  const im = new THREE.InstancedMesh(geo, instMat, cap); im.frustumCulled = false; im.count = 0; scene.add(im);
-  v = { im, geo, cap }; INST.set(key, v); return v;
+  const im = new THREE.InstancedMesh(geo, m, cap); im.frustumCulled = false; im.count = 0; scene.add(im);
+  v = { im, geo, cap, lod: lod || 0 }; INST.set(key, v); return v;
 }
+// ---------- 678/399: DETAIL MET EEN BEGROTING ----------
+// Hoe spellen veel detail laten zien zonder dat een telefoon heet wordt (onderzoek 13 dec, zie docs/havenoorlog-motor.md):
+//  1. minder detail op afstand: drie treden per eenheid. Dichtbij het volle model met alle kleine onderdelen (FIJN), verder weg
+//     het eenvoudige model, en heel ver weg een VOORAF GETEKEND PLAATJE (een 'impostor': het model een keer van boven getekend in
+//     een kleine textuur, daarna twee driehoeken per exemplaar);
+//  2. hergebruik: elke trede is per soort en team EEN tekenbeurt voor alle exemplaren (instancing), en een plaatje wordt een keer
+//     getekend en daarna steeds hergebruikt;
+//  3. een vaste begroting per beeld: hoogstens TB.tri driehoeken aan nabije modellen; wie dichter bij het midden staat gaat voor,
+//     de rest krijgt de eenvoudige trede. Wat buiten beeld is wordt niet getekend;
+//  4. een regelaar die op de gemeten beeldtijd let (niet op een gok): houdt het toestel het niet bij, dan eerst de resolutie een
+//     stapje omlaag, dan de begroting; gaat het lang vlot, dan langzaam terug. Zo blijft er ruimte over en wordt de chip niet heet
+//     (warmte komt van een volle chip, niet van een volle kaart). Met een bijna lege accu zonder lader: hoogstens 30 beelden.
+const TELEFOON = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || Math.min(innerWidth, innerHeight) < 600;
+const TRI = new Map();
+const TB = (() => { const dpr = Math.min(window.devicePixelRatio || 1, 2), d = MOTOR.detail, tri = (TELEFOON ? 60000 : 180000) * (d === 'hoog' ? 2 : d === 'laag' ? 0.4 : 1);
+  return { pr: TELEFOON ? Math.min(dpr, 1.5) : dpr, prMax: TELEFOON ? Math.min(dpr, 1.5) : dpr, prMin: TELEFOON ? 0.75 : 1, tri, triStart: tri, triMin: Math.round(tri / 4),
+    volPx: d === 'laag' ? 34 : d === 'hoog' ? 14 : 22, plaatjePx: d === 'hoog' ? 0 : d === 'laag' ? 11 : 7, fpsMax: MOTOR.fps || 0, ema: 1000 / 60, rondeT: 0, snel: 0, t: 0, laatst: 0,
+    omlaag: 0, omhoog: 0, vol: 0, ver: 0, plaatje: 0, uit: 0, triNu: 0, accu: null }; })();
+zetPr(TB.pr);
+if (navigator.getBattery) navigator.getBattery().then((b) => { const kijk = () => { TB.accu = { niveau: b.level, laadt: b.charging }; TB.fpsMax = MOTOR.fps || (!b.charging && b.level < 0.2 ? 30 : 0); }; kijk(); b.addEventListener('levelchange', kijk); b.addEventListener('chargingchange', kijk); }).catch(() => {});
+const PLAATJE = new Map(); let plaatjeScene = null, plaatjeCam = null;
+function plaatjeVoor(kind, team) {
+  const key = kind + '|' + team; let p = PLAATJE.get(key); if (p) return p;
+  const g3 = bakModel(kind, team, 0, 1); g3.computeBoundingBox(); const bb = g3.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+  const half = Math.max(0.3, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 * 1.06);
+  if (!plaatjeScene) { plaatjeScene = new THREE.Scene(); plaatjeScene.add(new THREE.HemisphereLight(0xfff6e5, 0x5b8a8a, 1.9)); const z = new THREE.DirectionalLight(0xfff0cc, 1.4); z.position.set(20, 40, 15); plaatjeScene.add(z);
+    plaatjeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200); plaatjeCam.up.set(0, 0, -1); }
+  plaatjeCam.left = -half; plaatjeCam.right = half; plaatjeCam.top = half; plaatjeCam.bottom = -half; plaatjeCam.position.set(cx, 80, cz); plaatjeCam.lookAt(cx, 0, cz); plaatjeCam.updateProjectionMatrix();
+  const m = new THREE.Mesh(g3, instMat); plaatjeScene.add(m);
+  const rt = new THREE.WebGLRenderTarget(64, 64); rt.texture.colorSpace = THREE.SRGBColorSpace;
+  const oud = R.getRenderTarget(), cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha();
+  R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(plaatjeScene, plaatjeCam); R.setRenderTarget(oud); R.setClearColor(cc, ca);
+  plaatjeScene.remove(m); g3.dispose();
+  const geo = new THREE.PlaneGeometry(2 * half, 2 * half); geo.rotateX(-Math.PI / 2); geo.translate(cx, Math.max(0.1, bb.max.y * 0.5), cz);
+  p = { geo, mat: new THREE.MeshBasicMaterial({ map: rt.texture, alphaTest: 0.5 }), rt }; PLAATJE.set(key, p); return p;
+}
+const FRUST = new THREE.Frustum(), FR_M = new THREE.Matrix4(), FR_BOL = new THREE.Sphere(), KAND = [];
+function begrotingTik(nu) {
+  const d = nu - (TB.t || nu); TB.t = nu; if (d > 0 && d < 250) TB.ema += (d - TB.ema) * 0.05;
+  if (nu - TB.rondeT < 2000) return; TB.rondeT = nu;
+  if (!spelAan || pauze || document.visibilityState !== 'visible' || MOTOR.detail === 'hoog') return;
+  const doel = 1000 / (TB.fpsMax || 60), traag = TB.ema > doel * 1.33, vlot = TB.ema < doel * 1.06;
+  if (traag) { TB.snel = 0; TB.omlaag++;
+    if (TB.pr > Math.max(1, TB.prMin)) zetPr(TB.pr - 0.25); else if (TB.tri > TB.triMin) TB.tri = Math.max(TB.triMin, Math.round(TB.tri * 0.7)); else if (TB.pr > TB.prMin) zetPr(TB.pr - 0.25); }
+  else if (vlot && ++TB.snel >= 3) { TB.snel = 0;
+    if (TB.tri < TB.triStart) { TB.tri = Math.min(TB.triStart, Math.round(TB.tri * 1.25)); TB.omhoog++; } else if (TB.pr < TB.prMax) { zetPr(Math.min(TB.prMax, TB.pr + 0.25)); TB.omhoog++; } }
+}
+function zetPr(p) { TB.pr = PR_NU.p = Math.round(p * 100) / 100; R.setPixelRatio(TB.pr); }
 // de kogels: EEN InstancedMesh met een kleur per kogel (vroeger een nieuwe bol, met eigen vorm, per schot)
 const KOGEL_MAX = 2048, kogelIM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), KOGEL_MAX);
 kogelIM.frustumCulled = false; kogelIM.count = 0; kogelIM.setColorAt(0, new THREE.Color(0xffffff)); scene.add(kogelIM);
 const instM = new THREE.Matrix4(), instK = new THREE.Color(), instQ = new THREE.Quaternion(), instS = new THREE.Vector3();
+// ---------- 678/396: LOPEN EN RIJDEN (alleen het beeld; de rekenkant blijft precies zoals hij was) ----------
+// Elke eenheid onthoudt waar hij het vorige beeld stond. Wie beweegt krijgt: poppetjes een stap (POSE 1/0/2/0), andere lopers een
+// deining, voertuigen een soepele draai (geen sprong meer van richting), vering, een helling bij optrekken en remmen, en stof achter
+// zich (op het water een kielzog). Alles uit dezelfde gegevens, zonder extra rekenstap.
+const BEW_M = new THREE.Matrix4(), BEW_P = new THREE.Vector3(), BEW_Q = new THREE.Quaternion(), BEW_E = new THREE.Euler(0, 0, 0, 'YXZ');
+const RIJDER = (e) => !e.D.vliegt && !TE_VOET(e) && !e.D.spring;
+function hoekNaar(van, naar, max) { let d = naar - van; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return van + Math.max(-max, Math.min(max, d)); }
+function beweging(e, fdt) {
+  const dx = e.px == null ? 0 : e.x - e.px, dz = e.pz == null ? 0 : e.z - e.pz; e.px = e.x; e.pz = e.z;
+  const v = fdt > 0 ? Math.hypot(dx, dz) / fdt : 0, rijdt = v > 0.15 && !pauze;
+  e.vv = (e.vv || 0) + ((rijdt ? v : 0) - (e.vv || 0)) * Math.min(1, fdt * 6);   // de snelheid, afgevlakt
+  if (e.D.vliegt || e.D.spring) return null;
+  if (TE_VOET(e)) {
+    if (!MOTOR.lopen) return null;
+    if (!rijdt) { e.stap = 0; return null; }
+    e.stap = (e.stap || 0) + Math.hypot(dx, dz) * 1.9;
+    const f = Math.floor(e.stap) % 4, pose = LOOP_NIET.has(e.kind) || e.g.isGroup ? 0 : [1, 0, 2, 0][f];
+    if (pose) return { pose };
+    if (!LOOP_NIET.has(e.kind)) return null;
+    e.g.updateMatrix(); BEW_M.copy(e.g.matrix); BEW_M.elements[13] += Math.abs(Math.sin(e.stap * Math.PI / 2)) * 0.12; return { pose: 0, m: BEW_M };   // deinen
+  }
+  if (!MOTOR.rijden) return null;
+  const doel = e.g.rotation.y; e.kr = e.kr == null ? doel : hoekNaar(e.kr, doel, fdt * 5.5);   // soepel bijdraaien
+  if (rijdt && fdt > 0) stofErbij(e, fdt);
+  const acc = fdt > 0 ? ((rijdt ? v : 0) - (e.va || 0)) / fdt : 0; e.va = rijdt ? v : 0;
+  e.helling = (e.helling || 0) + (Math.max(-0.09, Math.min(0.09, -acc * 0.02)) - (e.helling || 0)) * Math.min(1, fdt * 5);
+  e.rij = (e.rij || 0) + (rijdt ? fdt * (3 + v) : 0);
+  const vering = e.vv > 0.15 ? Math.sin(e.rij * 2.3) * 0.035 : 0, schommel = e.D.vaart ? Math.sin(tijd * 1.6 + e.id) * 0.05 : 0;
+  BEW_P.copy(e.g.position); BEW_P.y += vering; BEW_E.set(e.helling + (e.D.vaart ? schommel * 0.4 : 0), e.kr, e.D.vaart ? schommel : 0); BEW_Q.setFromEuler(BEW_E);
+  BEW_M.compose(BEW_P, BEW_Q, e.g.scale);
+  return { pose: 0, m: BEW_M };
+}
+// stof en kielzog: EEN InstancedMesh met een vaste rij plekjes; het oudste plekje wordt hergebruikt
+const STOF_MAX = 160, stofIM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }), STOF_MAX);
+stofIM.frustumCulled = false; stofIM.count = 0; stofIM.setColorAt(0, new THREE.Color(0xffffff)); scene.add(stofIM);
+const STOF = []; let stofI = 0;
+function stofErbij(e, fdt) {
+  e.stofT = (e.stofT || 0) - fdt; if (e.stofT > 0) return; e.stofT = 0.18;
+  const nat = e.D.vaart || !!meerBij(e.x, e.z), r = (e.r || 1) * 0.9, a = e.kr || 0;
+  const p = { x: e.x - Math.sin(a) * r, z: e.z - Math.cos(a) * r, t: 0, dur: nat ? 1.1 : 0.8, k: nat ? 0xe0f2fe : (K.nacht ? 0x6b5a45 : 0xb59a6e), s: nat ? 0.5 : 0.32 };
+  if (STOF.length < STOF_MAX) STOF.push(p); else { STOF[stofI] = p; stofI = (stofI + 1) % STOF_MAX; }
+}
+function stofTeken(fdt) {
+  let k = 0;
+  for (const p of STOF) { p.t += fdt; if (p.t >= p.dur) continue; const f = p.t / p.dur; instS.setScalar(p.s * (1 + f * 1.6)); BEW_P.set(p.x, 0.15 + f * 0.5, p.z); instM.compose(BEW_P, instQ, instS);
+    stofIM.setMatrixAt(k, instM); instK.setHex(p.k).multiplyScalar(1 - f * 0.35); stofIM.setColorAt(k, instK); k++; }
+  if (k === 0 && STOF.length) { STOF.length = 0; stofI = 0; }
+  stofIM.count = k; stofIM.instanceMatrix.needsUpdate = true; if (stofIM.instanceColor) stofIM.instanceColor.needsUpdate = true;
+}
+// 678/397: een zachte schaduw onder elke eenheid en elk gebouw (rijke stijl): EEN InstancedMesh met een vage schijf, zo krijgt
+// alles gewicht op de grond. Een vliegtuig krijgt een kleinere schaduw recht eronder.
+const SCHADUW_MAX = 1200, schaduwIM = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c), geo = new THREE.PlaneGeometry(2, 2); geo.rotateX(-Math.PI / 2); const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), SCHADUW_MAX); im.frustumCulled = false; im.count = 0; im.renderOrder = 1; im.visible = RIJK; scene.add(im); return im; })();
+function schaduwTeken() {
+  if (!RIJK) return; let k = 0; const sx = 0.35, sz = 0.25;
+  for (const e of ents) { if (e.dood || e.bus || e.aanBoord || k >= SCHADUW_MAX || (e.g && !e.g.visible) || e._lod === -1) continue;
+    const v = e.D.vliegt, r = e.b ? e.D.r * 1.35 : (e.r || 0.7) * (v ? 0.9 : 1.5) * (e.g ? e.g.scale.x / 1.35 : 1);
+    BEW_P.set(e.x + (v ? 0 : sx * r), 0.045, e.z + (v ? 0 : sz * r)); instS.set(r, 1, r * (e.b ? 1 : 1.15)); instM.compose(BEW_P, instQ, instS); schaduwIM.setMatrixAt(k++, instM); }
+  schaduwIM.count = k; schaduwIM.instanceMatrix.needsUpdate = true;
+}
 const INST_TEL = new Map();
 function instTeken() {
   if (instKleur !== kleurKeuze) { for (const v of INST.values()) { scene.remove(v.im); v.im.dispose(); v.geo.dispose(); } INST.clear(); instKleur = kleurKeuze; }
-  INST_TEL.clear();
+  INST_TEL.clear(); const nuF = performance.now(), fdt = Math.min(0.1, (nuF - (instTeken.t || nuF)) / 1000); instTeken.t = nuF;
+  cam.updateMatrixWorld(); FR_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); FRUST.setFromProjectionMatrix(FR_M);
+  const ppm = pxPerM(); KAND.length = 0; TB.uit = 0;
   for (const e of ents) {
-    if (e.dood || e.b || e.g.isGroup || !e.g.visible) continue;
-    const key = e.kind + '|' + e.team, n = INST_TEL.get(key) || 0, v = instVoor(e.kind, e.team, n + 1);
-    e.g.updateMatrix(); v.im.setMatrixAt(n, e.g.matrix); INST_TEL.set(key, n + 1);
+    if (e.dood || e.b) continue;
+    const beeld = beweging(e, fdt); if (e.g.isGroup || !e.g.visible) { e._lod = 0; continue; }
+    const r = (e.r || 0.7) * 1.5 * (e.g.scale.x || 1); FR_BOL.center.set(e.x, e.g.position.y + 0.8, e.z); FR_BOL.radius = r + 1.5;
+    if (!FRUST.intersectsSphere(FR_BOL)) { e._lod = -1; TB.uit++; continue; }   // buiten beeld: niet tekenen (rekenen gaat gewoon door)
+    const afst = ISO ? kijk.d : Math.max(1, cam.position.distanceTo(FR_BOL.center)), px = 2 * r * ppm * kijk.d / afst;
+    KAND.push({ e, beeld, afst, lod: px >= TB.volPx ? 0 : px >= TB.plaatjePx ? 1 : 2 });
   }
+  // de begroting: wie het dichtst bij staat krijgt het volle model, tot de driehoeken op zijn
+  let tri = 0; TB.vol = TB.ver = TB.plaatje = 0;
+  if (KAND.some((k) => k.lod === 0)) { const dicht = KAND.filter((k) => k.lod === 0).sort((a, b) => a.afst - b.afst);
+    let vol = true; for (const k of dicht) { const kost = TRI.get(k.e.kind) || 3000; if (!vol || (tri + kost > TB.tri && tri > 0)) { vol = false; k.lod = 1; } else tri += kost; } }   // strikt: wie dichterbij staat gaat altijd voor
+  TB.triNu = tri;
+  for (const k of KAND) {
+    const e = k.e, beeld = k.beeld, lod = k.lod, pose = beeld && lod !== 2 ? beeld.pose : 0, key = instSleutel(e.kind, e.team, pose, lod), n = INST_TEL.get(key) || 0, v = instVoor(e.kind, e.team, n + 1, pose, lod);
+    e._lod = lod; if (lod === 0) TB.vol++; else if (lod === 1) TB.ver++; else TB.plaatje++;
+    e.g.updateMatrix(); if (beeld && beeld.m) v.im.setMatrixAt(n, beeld.m); else v.im.setMatrixAt(n, e.g.matrix); INST_TEL.set(key, n + 1);
+  }
+  stofTeken(fdt); schaduwTeken(); if (WATER_TEX) WATER_TEX.offset.x = (WATER_TEX.offset.x + fdt * 0.004) % 1;
   for (const [key, v] of INST) { const n = INST_TEL.get(key) || 0; if (v.im.count !== n || n) { v.im.count = n; v.im.instanceMatrix.needsUpdate = true; } }
   let k = 0;
   for (const f of effecten) {
@@ -1205,14 +1723,19 @@ function roosterBouw() {
   if (roosterStap === simTeller) return; roosterStap = simTeller; rooster.clear();
   for (const o of ents) { if (o.dood) continue; const k = Math.floor(o.x / ROOSTER_M) * 4096 + Math.floor(o.z / ROOSTER_M); let l = rooster.get(k); if (!l) { l = []; rooster.set(k, l); } l.push(o); }
 }
-function dichtsteVijand(e, bereik) {
+// 678/396: met slim = true kiest hij niet de dichtstbijzijnde maar de beste: wie bijna kapot is, wie terugschiet, en liever een eenheid
+// dan een gebouw. De grens blijft het bereik; de score verschuift alleen binnen dat bereik.
+function slimScore(o, d) { return d - (1 - o.hp / o.max) * 5 - (o.D.dmg && !o.b ? 2 : 0) + (o.b ? 4 : 0) - (o.D.oogst ? 1 : 0); }
+function dichtsteVijand(e, bereik, slim) {
   roosterBouw();
-  let beste = null, bd = bereik;
+  let beste = null, bd = bereik, bs = Infinity;
   const r = Math.ceil((bereik + 4) / ROOSTER_M), cx = Math.floor(e.x / ROOSTER_M), cz = Math.floor(e.z / ROOSTER_M);
   for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
     const l = rooster.get((cx + i) * 4096 + cz + j); if (!l) continue;
-    for (const o of l) { if (!vijand(o.team, e.team) || o.dood || o.bus || o.aanBoord || o.vermomd || o.schuil || (o.D.oogst && e.D.leger === 'jagers') || (o.D.vliegt && !e.D.lucht)) continue; const d = afstand(e, o) - o.r; if (d < bd) { bd = d; beste = o; } }
+    for (const o of l) { if (!vijand(o.team, e.team) || o.dood || o.bus || o.aanBoord || o.vermomd || o.schuil || (o.D.oogst && e.D.leger === 'jagers') || (o.D.vliegt && !e.D.lucht)) continue; const d = afstand(e, o) - o.r; if (slim) { if (d < bereik) { const sc = slimScore(o, d); if (sc < bs) { bs = sc; beste = o; } } } else if (d < bd) { bd = d; beste = o; } }
   }
+  for (const o of PANDEN) { if (o.kapot || !o.in.length || !vijand(o.team, e.team) || o.D.vliegt) continue;   // 678/398: een bezet huis van de vijand is een doelwit
+    const d = afstand(e, o) - o.r; if (slim) { if (d < bereik) { const sc = slimScore(o, d); if (sc < bs) { bs = sc; beste = o; } } } else if (d < bd) { bd = d; beste = o; } }
   return beste;
 }
 // 678/339: wat uit de scene gaat, gaat ook uit het videogeheugen (gemeten: 256 -> 2057 geometrieen in een wedstrijd, en nooit terug).
@@ -1232,6 +1755,9 @@ function doodMaken(e) {
 }
 function schade(doel, n, door) {
   if (!levend(doel)) return;
+  if (doel.pand) return pandRaak(doel, n, door);   // 678/398
+  if (doel.bus && doel.bus.pand) return;   // binnen in een huis: beschermd tot het huis valt
+  if (!doel.b && TE_VOET(doel) && PUIN.length && PUIN.some((q) => Math.hypot(q.x - doel.x, q.z - doel.z) < q.r + 0.4)) n *= 0.75;   // puin is ook dekking
   if (doel.kind === 'gat' && doel.b && door && TE_VOET(door)) n *= 3;
   if (BOS.length && !doel.b && inR(BOS, doel.x, doel.z, 0.6)) n *= 0.75;   // 678/381: een bomenrij is dekking   // 678/378: soldaten gooien een broedgat dicht
   if (door && door.verward > tijd) n *= 0.5;   // 678/378: een zwerm zonder koningin
@@ -1240,7 +1766,7 @@ function schade(doel, n, door) {
   if (doel.hp <= 0 && doel.D.opstaan && !doel.opgestaan) { doel.opgestaan = true; doel.hp = doel.max * 0.5; doel.stil = 1.6; if (doel.team === 0) melding('Een looprobot staat weer op', 1.2); klink('servo', doel.x, doel.z); return; }   // 678/376: een keer half kapot weer op
   if (doel.hp <= 0 && door && door.D && door.D.leger === 'jagers' && !doel.b && doel.max >= 200 && !doel.dood) { teams[door.team].geld += 40; if (door.team === 0) zweef('trofee +40', doel.x, doel.z); }   // 678/377
   if (doel.hp <= 0) doodMaken(doel);
-  else if (!doel.b && doel.team > 0 && door && !doel.tgt && !doel.D.oogst && !(door.D.vliegt && !doel.D.lucht)) doel.tgt = door;
+  else if (!doel.b && doel.team > 0 && door && !doel.tgt && !doel.terug && !doel.D.oogst && !(door.D.vliegt && !doel.D.lucht)) doel.tgt = door;
 }
 // 678/343: het geluid. Alles via de gedeelde mixer (Geluid): vaste volumes per soort, nooit te veel tegelijk, links/rechts
 // naar waar het op het scherm gebeurt, en wat buiten beeld gebeurt is stil. Eigen klanken, geen bestanden van een ander spel.
@@ -1354,10 +1880,12 @@ function mortierInslag(team, x, z, D, bron) {
   for (const o of ents) { if (o.dood || !vijand(o.team, team) || o.bus || o.aanBoord || o.D.vliegt) continue;
     const d = Math.hypot(o.x - x, o.z - z) - o.r; if (d > D.splash) continue;
     schade(o, Math.round(o.b ? D.dmg : D.dmg * (1 - 0.5 * Math.max(0, d) / D.splash)), bron); }
+  for (const o of PANDEN) if (!o.kapot && o.in.length && vijand(o.team, team) && Math.hypot(o.x - x, o.z - z) - o.r <= D.splash) schade(o, D.dmg, bron);   // 678/398
 }
 function boogDoel(e) {   // de dichtstbijzijnde vijand BUITEN het minimumbereik en binnen bereik (+4 om naartoe te rijden)
   let beste = null, bd = e.D.range + 4;
   for (const o of ents) { if (o.dood || !vijand(o.team, e.team) || o.bus || o.aanBoord || o.D.vliegt) continue; const d = afstand(e, o) - o.r; if (d >= e.D.minR && d < bd) { bd = d; beste = o; } }
+  for (const o of PANDEN) { if (o.kapot || !o.in.length || !vijand(o.team, e.team)) continue; const d = afstand(e, o) - o.r; if (d >= e.D.minR && d < bd) { bd = d; beste = o; } }   // 678/398
   return beste;
 }
 function teDichtbij(e) { for (const o of ents) { if (!o.dood && vijand(o.team, e.team) && !o.bus && !o.aanBoord && !o.D.vliegt && !o.b && afstand(e, o) - o.r < e.D.minR) return o; } return null; }
@@ -1388,7 +1916,7 @@ function loopNaar(e, x, z, dt, stop = 0.3) {
   if (e.D.vaart) [x, z] = naarWater(x, z, e.r * 0.8 + 0.4, meerBij(e.x, e.z));   // 678/353: een schip blijft in zijn meer
   if (x !== x0 || z !== z0) stop = Math.min(stop, 0.3);   // 678/353: verschoven naar de oever = helemaal tot daar (anders blijft een tank op afstand van een schip staan)
   const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz);
-  if (d <= stop + 0.06) return true; const stap = Math.min(d - stop, e.D.snel * dt);
+  if (d <= stop + 0.06) return true; const stap = Math.min(d - stop, (e.pas ? Math.min(e.D.snel, e.pas) : e.D.snel) * dt);   // 678/402: in een vorm loopt iedereen het tempo van de traagste
   let nx = e.x + dx / d * stap, nz = e.z + dz / d * stap;
   const vast = (a, b) => !!blokBij(e, a, b, 0.6);   // 678/381
   if ((WATER.length || LAND_BLOK) && !e.D.vaart && !e.D.vliegt && !e.D.amfibie && vast(nx, nz)) {
@@ -1471,8 +1999,9 @@ function oogsten(e, dt) {
 // niet op de minikaart; hij rijdt mee. Achter een raam zie je een hoofdje per inzittende, en het busje noemt het aantal.
 function zitjes(b) { if (b.zit) b.zit.forEach((h, i) => { h.visible = i < b.in.length; }); }
 function instap(e, b) {
-  if (!TE_VOET(e) || !levend(b) || !b.D.plek || b.team !== e.team || e.bus) return false;
+  if (!TE_VOET(e) || !levend(b) || !b.D.plek || (b.pand ? b.in.length && b.team !== e.team : b.team !== e.team) || e.bus) return false;
   if (b.in.length >= b.D.plek) return false;
+  if (b.pand) { b.team = e.team; pandVlag(b); }   // 678/398: wie een leeg huis in gaat, bezet het
   e.bus = b; b.in.push(e.id); e.order = null; e.tgt = null; e.g.visible = false; sel.delete(e.id); zitjes(b); return true;
 }
 const oeverAfstand = (b) => { const p = naarLand(b.x, b.z, 0.8); return Math.hypot(p[0] - b.x, p[1] - b.z); };
@@ -1485,6 +2014,128 @@ function uitstap(b, gewond) {
     if (inWater(e.x, e.z, 0.55)) [e.x, e.z] = naarLand(e.x, e.z);
     e.vanBus = b.id; e.order = null; e.tgt = null; e.st = 'zoek'; e.g.visible = true; e.g.position.set(e.x, 0, e.z); uit.push(e); });   // 678/366: gewone soldaten, levend en heel; ze vechten meteen door
   b.in = []; zitjes(b); return uit;
+}
+
+// ---------- 678/398: HUIZEN ALS DEKKING ----------
+// Soldaten (alles te voet) kunnen een huis in. Binnen zijn ze niet te raken; ze schieten uit de ramen, door de hoogte 35% verder
+// (zelfde getal als een terp, 381). De vijand moet het HUIS kapotmaken: geweervuur doet er weinig tegen (een derde), een tank, een
+// raket, een mortier of een toren juist meer (anderhalf keer). Valt het huis, dan springen ze er gewond uit (30% van hun kracht) en
+// blijft er puin liggen dat ook nog wat dekking geeft. Een leeg huis is van niemand en wordt nooit beschoten. Zo verandert een huis het
+// gevecht: een paar soldaten in het juiste huis houden een kruispunt, tot er zwaar materiaal komt.
+// Een huis is geen eenheid in ents (dan zou het als gebouw meetellen voor winnen en verliezen), maar doet wel mee waar het moet:
+// doelwit zoeken, mortiervuur, duwen, tikken, de minikaart en bewaren. Plekken komen uit de missie (M.panden), de kaart (K.panden) of,
+// met motor.panden = 'auto', uit de motor zelf.
+const PANDEN = [], PUIN = [], PAND_BEREIK = 1.35, PAND_ZWAAR = 1.5, PAND_LICHT = 0.35, PAND_GEWOND = 0.3;
+const PAND_SOORT = { huis: { naam: 'Huis', hp: 900, r: 2.1, plek: 4 }, groot: { naam: 'Pakhuis', hp: 1500, r: 2.8, plek: 6 }, kerk: { naam: 'Kerk', hp: 2200, r: 3.0, plek: 6 } };
+const pandZwaar = (door) => !!door && (door.b || !!door.D.boog || !!door.D.kamikaze || ['tank', 'zwaar', 'raket', 'mortier', 'jeep'].includes(door.kind));
+function pandModel(q) {
+  const g = new THREE.Group(), r = q.r, h = q.soort === 'kerk' ? 3.2 : q.soort === 'groot' ? 2.6 : 2.2, b = r * 1.55, d = r * 1.25, muur = q.soort === 'groot' ? 0x8a8378 : 0x9b4a32;
+  g.add(doos(b + 0.3, 0.18, d + 0.3, 0x9c978d, 0, 0.09, 0));   // stoep
+  g.add(doos(b, h, d, muur, 0, h / 2 + 0.1, 0));
+  for (let i = 0; i < 4; i++) g.add(doos(b + 0.02, 0.04, d + 0.02, 0x7a3a28, 0, 0.5 + i * h / 4, 0));   // voegen
+  const dak = new THREE.Mesh(new THREE.CylinderGeometry(0.01, d * 0.72, b + 0.2, 3, 1), mat(q.soort === 'groot' ? 0x3f4a55 : 0x7f2d1d)); dak.rotation.z = Math.PI / 2; dak.rotation.y = 0; dak.scale.set(1, 1, 1); dak.position.set(0, h + 0.1 + d * 0.36, 0); g.add(dak);
+  if (q.soort === 'kerk') { g.add(doos(1.1, 3.4, 1.1, muur, b / 2 - 0.4, h + 1.7, 0)); const sp = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.2, 4), mat(0x3f4a55)); sp.rotation.y = Math.PI / 4; sp.position.set(b / 2 - 0.4, h + 4.5, 0); g.add(sp); }
+  else g.add(doos(0.36, 0.9, 0.36, 0x7a3a28, -b * 0.28, h + d * 0.5, d * 0.15));   // schoorsteen
+  for (const zz of [d / 2 + 0.01, -d / 2 - 0.01]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = -b / 2 + (i + 0.5) * b / 3; if (zz > 0 && i === 1 && j === 0) continue;
+    g.add(doos(0.5, 0.55, 0.05, 0x1f2937, x, 0.75 + j * (h * 0.48), zz)); g.add(doos(0.58, 0.07, 0.08, 0xe7e5e4, x, 0.46 + j * (h * 0.48), zz)); }   // ramen met vensterbank
+  g.add(doos(0.6, 1.05, 0.06, 0x5b3a20, 0, 0.62, d / 2 + 0.02));   // deur
+  const vg = new THREE.Group(); vg.add(cyl(0.03, 0.04, 1.4, 0x52525b, 0, 0.7, 0, 5)); const vl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.66), new THREE.MeshLambertMaterial({ color: 0xffffff })); vl.position.set(0, 1.18, 0.33); vg.add(vl); vg.position.set(b * 0.3, h + 0.1, 0); vg.visible = false; g.add(vg);
+  q.vlag = vg; q.vlagM = vl.material;
+  const uit = samenvoegen(g, new Set([vg])); uit.position.set(q.x, 0, q.z); uit.rotation.y = q.hoek || 0; return uit;
+}
+function puinModel(q) {
+  const g = new THREE.Group(), b = q.r * 1.55, d = q.r * 1.25;
+  g.add(doos(b + 0.3, 0.18, d + 0.3, 0x9c978d, 0, 0.09, 0));
+  for (const [x, z, l, w, hh] of [[-b / 2, 0, 0.3, d, 1.1], [b / 2, -d * 0.2, 0.3, d * 0.6, 0.7], [0, -d / 2, b, 0.3, 0.9], [-b * 0.2, d / 2, b * 0.5, 0.3, 0.5]]) g.add(doos(l, hh, w, 0x8a4430, x, hh / 2 + 0.15, z));
+  for (let i = 0; i < 9; i++) { const k = doos(0.5 + (i % 3) * 0.2, 0.3, 0.4, i % 2 ? 0x6b6258 : 0x7a3a28, Math.cos(i * 2.4) * b * 0.3, 0.3, Math.sin(i * 2.4) * d * 0.3); k.rotation.y = i; k.rotation.z = (i % 3 - 1) * 0.3; g.add(k); }
+  const uit = samenvoegen(g, new Set()); uit.position.set(q.x, 0, q.z); uit.rotation.y = q.hoek || 0; return uit;
+}
+function pandVlag(q) { if (!q.vlag) return; q.vlag.visible = !q.kapot && q.in.length > 0 && q.team >= 0; if (q.vlag.visible) q.vlagM.color.set(CSSK[q.team]); }
+function maakPand(x, z, soort, hoek) {
+  const S = PAND_SOORT[soort] || PAND_SOORT.huis;
+  const q = { id: nid++, pand: true, kind: 'pand', soort: PAND_SOORT[soort] ? soort : 'huis', b: true, team: -1, x, z, hoek: hoek || 0, r: S.r, hp: S.hp, max: S.hp, in: [], dood: false, kapot: false,
+    D: { naam: S.naam, hp: S.hp, r: S.r, plek: S.plek, pand: true } };
+  q.g = pandModel(q); scene.add(q.g); PANDEN.push(q); return q;
+}
+function pandRaak(q, n, door) {
+  if (q.kapot) return;
+  n *= pandZwaar(door) ? PAND_ZWAAR : PAND_LICHT; q.hp -= n; q.geraakt = tijd;
+  if (q.hp <= 0) pandInstort(q, door);
+}
+function pandInstort(q, door, stil) {
+  if (q.kapot) return; q.kapot = true; q.hp = 0;
+  const uit = q.in.length ? uitstap(q, true) : []; for (const e of uit) schade(e, e.max * PAND_GEWOND, door);
+  scene.remove(q.g); ruimOp(q.g, false); q.g = puinModel(q); scene.add(q.g); PUIN.push({ x: q.x, z: q.z, r: q.r });
+  if (!stil) { knal(q.x, q.z, 3.4); klink('groot', q.x, q.z);
+    if (uit.length && uit[0].team === 0) melding('Je ' + q.D.naam.toLowerCase() + ' stort in: ' + uit.length + ' soldaten springen gewond naar buiten', 2.2);
+    else if (uit.length && vijand(uit[0].team, 0)) melding('Het ' + q.D.naam.toLowerCase() + ' van de vijand stort in!', 1.8); }
+  q.team = -1; pandVlag(q);
+}
+function pandStap() {
+  for (const q of PANDEN) { if (q.kapot) continue;
+    const voor = q.in.length; q.in = q.in.filter((id) => { const e = ents.find((x) => x.id === id); return e && !e.dood && e.bus === q; });
+    if (!q.in.length && q.team !== -1) { q.team = -1; pandVlag(q); } else if (q.in.length !== voor) pandVlag(q); }
+}
+function pandSchutter(e, dt) {
+  const D = e.D; if (!D.dmg || D.boog || D.straal || e.reload > 0) return;
+  const q = e.bus, bereik = D.range * PAND_BEREIK + q.r;
+  if (!levend(e.tgt) || afstand(q, e.tgt) - e.tgt.r > bereik || e.tgt.bus) { e.zoekT = (e.zoekT || 0) - dt; if (e.zoekT > 0) return; e.zoekT = 0.3 + (e.id % 5) * 0.04; e.tgt = dichtsteVijand(e, bereik, auto[e.team] && slimTeam(e.team)); }
+  if (e.tgt && !(e.tgt.D.vliegt && !D.lucht)) vuur(e, e.tgt);
+}
+function pandTik(q) {
+  const voet = ents.filter((u) => sel.has(u.id) && TE_VOET(u) && !u.bus), nu = performance.now();
+  if (voet.length && (!q.in.length || q.team === 0)) {
+    const vrij = q.D.plek - q.in.length; voet.forEach((u) => { u.order = { t: 'in', tgt: q }; u.tgt = null; });
+    rimpel(q.x, q.z, 0x22c55e); melding(voet.length + ' soldaten gaan het ' + q.D.naam.toLowerCase() + ' in' + (voet.length > vrij ? ' (er passen er nog ' + vrij + ')' : ''), 1.6); return;
+  }
+  if (q.in.length && vijand(0, q.team)) { let n = 0; ents.forEach((u) => { if (sel.has(u.id) && !u.D.oogst) { u.order = { t: 'att', tgt: q }; n++; } }); if (n) rimpel(q.x, q.z, 0xef4444); else melding('Bezet door de vijand. Een tank of een mortier krijgt het het snelst plat.', 2); return; }
+  if (q.in.length && q.team === 0) {
+    if (laatsteTik.id === q.id && nu - laatsteTik.t < 2500) { const uit = uitstap(q, false); melding(uit.length + ' soldaten komen naar buiten', 1.4); laatsteTik = { id: 0, t: 0 }; }
+    else { melding('Tik nog een keer: dan komen ze naar buiten (' + q.in.length + ' binnen)', 1.6); laatsteTik = { id: q.id, t: nu }; }
+    return;
+  }
+  melding('Een leeg ' + q.D.naam.toLowerCase() + ' (' + q.D.plek + ' plekken). Kies soldaten en tik erop: binnen zijn ze beschermd en schieten ze verder.', 2.4);
+}
+const PAND_AI = new Map();
+function pandAI(t, dt) {
+  const s = (PAND_AI.get(t) || 0) - dt; if (s > 0) { PAND_AI.set(t, s); return; } PAND_AI.set(t, 3);
+  const slim = slimTeam(t), B = BASIS[t];
+  for (const q of PANDEN) { if (q.kapot || (q.in.length && q.team !== t) || q.in.length >= q.D.plek) continue;
+    const dB = Math.hypot(q.x - B.x, q.z - B.z), eigenHelft = BASIS.every((Bo, i) => i === t || !vijand(i, t) || Math.hypot(q.x - Bo.x, q.z - Bo.z) > dB);
+    const dreig = ents.some((o) => !o.dood && !o.D.vliegt && vijand(o.team, t) && !o.b && Math.hypot(o.x - q.x, o.z - q.z) < 26);
+    if (!dreig && !(slim && eigenHelft)) continue;   // gewoon: alleen als er vijanden in de buurt komen; slim: ook vooraf, op de eigen helft
+    const k = ents.filter((u) => u.team === t && TE_VOET(u) && !u.bus && !(u.order && u.order.t === 'in') && !u.D.oogst && Math.hypot(u.x - q.x, u.z - q.z) < 28 && !(u.order && u.order.t === 'att'))
+      .sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z));
+    const nodig = q.D.plek - q.in.length - ents.filter((u) => u.order && u.order.t === 'in' && u.order.tgt === q).length;
+    k.slice(0, Math.max(0, Math.min(nodig, k.length - 1))).forEach((u) => { u.order = { t: 'in', tgt: q }; u.tgt = null; });   // er blijft altijd een buiten
+  }
+}
+function pandBadges() {
+  const iemand = ents.some((u) => sel.has(u.id) && TE_VOET(u));
+  for (const q of PANDEN) { if (q.kapot || (!q.in.length && !iemand)) continue; const p = scherm(q.x, q.soort === 'kerk' ? 7.5 : 4.6, q.z); if (p[2] > 1) continue;
+    const tekst = q.in.length + '/' + q.D.plek, w = 46, h = 24, x = p[0] - w / 2, y = p[1] - h;
+    g2.fillStyle = q.in.length ? CSSK[q.team] : '#f5f5f4'; g2.strokeStyle = '#0f172a'; g2.lineWidth = 2; g2.beginPath(); g2.roundRect ? g2.roundRect(x, y, w, h, 7) : g2.rect(x, y, w, h); g2.fill(); g2.stroke();
+    g2.fillStyle = q.in.length ? '#fff' : '#0f172a'; g2.font = 'bold 16px system-ui, sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(tekst, p[0], y + h / 2 + 1);
+    if (q.in.length && q.hp < q.max) { g2.fillStyle = '#0f172a'; g2.fillRect(x, y + h + 3, w, 6); g2.fillStyle = q.hp / q.max > 0.4 ? '#22c55e' : '#f97316'; g2.fillRect(x + 1, y + h + 4, (w - 2) * q.hp / q.max, 4); } }
+}
+// waar de huizen staan: de missie, dan de kaart, dan (alleen met motor.panden = 'auto') de motor zelf
+function pandPlekVrij(x, z) {
+  if (Math.abs(x) > MX - 5 || Math.abs(z) > MZ - 5 || inWater(x, z, 4)) return false;
+  if (BASIS.some((b) => Math.hypot(b.x - x, b.z - z) < 24)) return false;
+  if (velden.some((v) => Math.hypot(v.x - x, v.z - z) < 7)) return false;
+  if (teams.some((T) => T.slots.some((q) => Math.hypot(q.x - x, q.z - z) < 7))) return false;
+  if (POSTEN.some((q) => Math.hypot(q.x - x, q.z - z) < 7)) return false;
+  return !PANDEN.some((q) => Math.hypot(q.x - x, q.z - z) < 7);
+}
+function maakPanden() {
+  if (MOTOR.panden === 'uit') return;
+  const lijst = (M && M.panden) || K.panden;
+  if (lijst && lijst.length) { for (const p of lijst) { const [x, z, soort, hoek] = Array.isArray(p) ? p : [p.x, p.z, p.soort, p.hoek]; maakPand(x, z, soort, hoek); } return; }
+  if (MOTOR.panden !== 'auto') return;
+  const A = BASIS[0];
+  for (let t = 1; t < NT && PANDEN.length < 8; t++) { const Bt = BASIS[t], dx = Bt.x - A.x, dz = Bt.z - A.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+    for (const f of [0.38, 0.5, 0.62]) for (const zij of [9, -9, 16, -16]) { if (PANDEN.length >= 8) break; const x = A.x + dx * f + nx * zij, z = A.z + dz * f + nz * zij;
+      if (pandPlekVrij(x, z) && PANDEN.filter((q) => Math.abs(q.f - f) < 0.01 && q.t === t).length < 2) { const q = maakPand(x, z, f === 0.5 && zij === 9 ? 'groot' : 'huis', Math.atan2(dx, dz)); q.f = f; q.t = t; } } }
 }
 // ---------- 678/354: vliegdekschip en straaljagers ----------
 const VLIEG_H = 5, DRAGER_BEREIK = 22, MUNITIE = 4;
@@ -1562,13 +2213,14 @@ function eenheidStap(e, dt) {
   if (e.D.vlieg) return vliegtuigStap(e, dt);
   if (e.D.jets) dragerStap(e, dt);
   e.reload = Math.max(0, e.reload - dt);
-  if (e.bus) { if (!levend(e.bus)) { e.bus = null; e.g.visible = true; } else { e.x = e.bus.x; e.z = e.bus.z; return; } }
+  if (e.bus) { if (!levend(e.bus)) { e.bus = null; e.g.visible = true; } else { e.x = e.bus.x; e.z = e.bus.z; if (e.bus.pand) pandSchutter(e, dt); return; } }
   if (e.order && e.order.t === 'in') {   // naar het busje lopen en instappen; vol of weg = het bevel vervalt
-    const b = e.order.tgt; if (!levend(b) || b.in.length >= b.D.plek) { if (e.team === 0 && levend(b)) melding((b.D.vaart ? 'De boot' : 'Het busje') + ' is vol (' + b.D.plek + ')', 1.4); e.order = null; return; }
+    const b = e.order.tgt; if (!levend(b) || b.in.length >= b.D.plek) { if (e.team === 0 && levend(b)) melding((b.pand ? 'Het ' + b.D.naam.toLowerCase() : b.D.vaart ? 'De boot' : 'Het busje') + ' is vol (' + b.D.plek + ')', 1.4); e.order = null; return; }
+    if (b.pand && b.in.length && b.team !== e.team) { if (e.team === 0) melding('Dat huis is al bezet door de vijand', 1.4); e.order = null; return; }   // 678/398
     // 678/353: een boot instappen kan vanaf de oever, als de boot er dichtbij ligt (anders wachten ze op de kant tot hij komt)
     let kan = afstand(e, b) <= b.r + 1.4;
     if (!kan && b.D.vaart) { const k = naarLand(b.x, b.z, 0.8); kan = oeverAfstand(b) <= BOOT_UIT && Math.hypot(e.x - k[0], e.z - k[1]) <= 2.5; }
-    if (kan || (loopNaar(e, b.x, b.z, dt, b.r + 1.0) && !b.D.vaart)) { instap(e, b); if (e.team === 0) melding('Ingestapt: ' + b.in.length + ' van ' + b.D.plek, 1.0); }
+    if (kan || (loopNaar(e, b.x, b.z, dt, b.r + 1.0) && !b.D.vaart)) { if (instap(e, b) && e.team === 0) melding((b.pand ? 'In het ' + b.D.naam.toLowerCase() + ': ' : 'Ingestapt: ') + b.in.length + ' van ' + b.D.plek, 1.0); }
     return;
   }
   if (e.D.oogst) {   // 678/342: een bevel gaat altijd voor oogsten en lossen
@@ -1584,7 +2236,8 @@ function eenheidStap(e, dt) {
   if (e.order && e.order.t === 'att') { if (levend(e.order.tgt)) e.tgt = e.order.tgt; else { e.order = null; e.tgt = null; } }
   if (!levend(e.tgt) || (e.tgt.D.vliegt && !D.lucht)) e.tgt = null;
   if (D.boog) return mortierStap(e, dt);   // 678/369
-  if (!e.tgt && (!o || o.t !== 'move')) { e.zoekT = (e.zoekT || 0) - dt; if (e.zoekT <= 0) { e.tgt = dichtsteVijand(e, D.range + 4); if (!e.tgt) e.zoekT = 0.25 + (e.id % 7) * 0.03; } }   // 678/365: zonder doel kijkt hij hoogstens vier keer per seconde
+  if (!e.tgt && (!o || o.t !== 'move')) { e.zoekT = (e.zoekT || 0) - dt; if (e.zoekT <= 0) { e.tgt = dichtsteVijand(e, D.range + 4, auto[e.team] && slimTeam(e.team)); if (!e.tgt) e.zoekT = 0.25 + (e.id % 7) * 0.03; } }
+  else if (e.tgt && e.tgt.b && (!o || o.t !== 'att') && auto[e.team] && slimTeam(e.team)) { e.zoekT = (e.zoekT || 0) - dt; if (e.zoekT <= 0) { e.zoekT = 0.6; const w = dichtsteVijand(e, D.range + 2, true); if (w && !w.b) e.tgt = w; } }   // 678/396: wie op een gebouw schiet, draait zich om naar wie terugschiet   // 678/365: zonder doel kijkt hij hoogstens vier keer per seconde
   if (e.tgt) {
     const d = afstand(e, e.tgt) - e.tgt.r;
     if (d <= D.range) { e.g.rotation.y = Math.atan2(e.tgt.x - e.x, e.tgt.z - e.z); if (e.reload <= 0) vuur(e, e.tgt); return; }
@@ -1620,7 +2273,7 @@ function gebouwStap(e, dt) {
   }
 }
 function scheiding() {
-  const eh = ents.filter((e) => !e.b && !e.dood && !e.bus && !e.D.vliegt), gb = ents.filter((e) => e.b && !e.dood); for (const a of eh) a._si = undefined;
+  const eh = ents.filter((e) => !e.b && !e.dood && !e.bus && !e.D.vliegt), gb = ents.filter((e) => e.b && !e.dood).concat(PANDEN.filter((q) => !q.kapot)); for (const a of eh) a._si = undefined;
   // 678/365: duwen alleen tegen buren in hetzelfde of een aangrenzend vakje (vakjes van 2 m), niet tegen het hele leger
   const vak = new Map(), V = 2; for (const a of eh) { const k = Math.floor(a.x / V) * 4096 + Math.floor(a.z / V); let l = vak.get(k); if (!l) { l = []; vak.set(k, l); } l.push(a); }
   for (let i = 0; i < eh.length; i++) {
@@ -1699,7 +2352,7 @@ function plaatsBegin(k) {
   plaats = { kind: k, x: s.x, z: s.z, spook, ring, kruis, reden: null };
   $('plaatsBalk').style.display = 'flex'; plaatsZet(s.x, s.z);
   kijk.x = s.x; kijk.z = s.z + 4; grens();
-  melding('Tik op de kaart waar de ' + bn(k) + ' moet komen', 2);
+  melding('Tik op de kaart waar de ' + bn(k) + ' moet komen', 2); hud();   // 678/396: het kruisje op de knop staat er meteen, niet pas na de volgende ververs
 }
 function plaatsStop() {
   if (!plaats) return; for (const o of [plaats.spook, plaats.ring, plaats.kruis]) { scene.remove(o); ruimOp(o, true); }
@@ -1738,6 +2391,171 @@ const AIS = Array.from({ length: NT }, (_, t) => t ? { t: 0, tik: (t - 1) * 0.25
 const AI = AIS[1];
 const auto = Array.from({ length: NT }, (_, t) => t > 0); // de tegenstanders zijn altijd de computer; team 0 alleen als de knop Auto aan staat
 function aiLeger(t) { return ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst).length + ents.filter((e) => e.team === t && e.b && !e.dood).reduce((a, e) => a + e.q.filter((k) => k !== 'oogster').length, 0); }
+// ---- 678/402: AANVALSVORMEN. Een gekozen groep stelt zich eerst OP (een paar tegels voor waar hij staat) en rukt dan als vorm op,
+// op het tempo van de traagste. Welke rang vooraan staat volgt de taak van elke eenheid (vormRol):
+//   infanterie-voor (standaard, de keuze van de eigenaar): infanterie voorop, de tanks een rang erachter (zij schieten over de
+//   linie heen en vangen een doorbraak op), schutters (sluipschutter, atoomgrenadier) achter de infanterie, artillerie (mortier)
+//   achteraan, steun (busje, hulpwagens) helemaal achter. tanks-voor: de pantserwig van open terrein, tanks als punt.
+// Een vorm geldt ALLEEN voor eenheden op het land; schepen en vliegers krijgen gewoon het aanvalsbevel. Turfstekers doen nooit mee.
+const VORM_NAAM = { flank: 'Flank', tegelijk: 'Alles tegelijk', lijn: 'Brede linie', wig: 'Wig', kolom: 'Kolom', tang: 'Tang', vuur: 'Vuur en beweging', verdedig: 'Verdedigen', vrij: 'Vrij' };
+const VORM_UITLEG = { flank: 'midden houdt vast, vleugels opzij', tegelijk: 'alles komt op een moment aan', lijn: 'infanterie voor, tanks erachter', wig: 'tanks als punt vooruit', kolom: 'achter elkaar, snel erheen', tang: 'twee groepen om de flanken', vuur: 'de ene helft dekt, de andere loopt', verdedig: 'cirkel, infanterie buiten', vrij: 'ieder zijn eigen weg' };
+const VORM_SL = 'oorlog-vorm';
+const VORM = { keuze: (() => { try { const v = localStorage.getItem(VORM_SL); if (VORMEN.includes(v) && !Q.has('vorm')) return v; } catch (e) { /* geen opslag */ } return MOTOR.vorm; })(), open: false };
+const ROL_VOLGORDE = { 'infanterie-voor': ['infanterie', 'schutter', 'tank', 'artillerie', 'steun'], 'tanks-voor': ['tank', 'infanterie', 'schutter', 'artillerie', 'steun'] };
+function vormRol(u) { const D = u.D;
+  if (!D.dmg || D.plek) return 'steun';
+  if (D.boog) return 'artillerie';
+  if (TE_VOET(u)) return (D.range || 0) >= 8 ? 'schutter' : 'infanterie';
+  return (D.range || 0) >= 10 ? 'artillerie' : 'tank'; }
+function vormAs(van, doel) { let fx = doel.x - van.x, fz = doel.z - van.z, l = Math.hypot(fx, fz); if (l < 0.01) { fx = 0; fz = -1; l = 1; } fx /= l; fz /= l; return { fx, fz, px: -fz, pz: fx, l }; }
+const vormTus = (l) => Math.max(1.6, ...l.map((u) => (u.r || 0.5) * 2.6));
+const vormKlem = (x, z) => [Math.max(-MX + 1, Math.min(MX - 1, x)), Math.max(-MZ + 1, Math.min(MZ - 1, z))];
+const vormMidden = (l) => ({ x: l.reduce((a, u) => a + u.x, 0) / l.length, z: l.reduce((a, u) => a + u.z, 0) / l.length });
+function vormOpstelling(team) { const v = team > 0 && VIJ[team - 1] && VIJ[team - 1].opstelling; return OPSTELLINGEN.includes(v) ? v : MOTOR.opstelling; }
+// in rangen: elke rol zijn eigen rij(en), hoogstens 14 breed, de rijen van achter naar voren gerekend vanaf diepte 0
+function vormRangen(lijst, opst) { const v = ROL_VOLGORDE[opst] || ROL_VOLGORDE['infanterie-voor'], uit = [];
+  for (const rol of v) { const l = lijst.filter((u) => vormRol(u) === rol).sort((a, b) => (b.max || 0) - (a.max || 0)); if (l.length) uit.push({ rol, l }); }
+  return uit; }
+// plekken: per eenheid een verschuiving [zij, diep] (zij = dwars op de looprichting, diep = vooruit). Puur: geen bevelen, geen toeval.
+function vormPlekken(soort, lijst, opst) {
+  const s = vormTus(lijst), uit = new Map();
+  if (soort === 'kolom') { const l = vormRangen(lijst, opst).flatMap((r) => r.l); l.forEach((u, i) => uit.set(u, [((i % 2) - 0.5) * s, -Math.floor(i / 2) * s])); return uit; }
+  if (soort === 'wig') { const l = vormRangen(lijst, 'tanks-voor').flatMap((r) => r.l); l.forEach((u, i) => { const r = Math.ceil(i / 2), z = i % 2 ? 1 : -1; uit.set(u, i ? [z * r * s * 0.85, -r * s * 0.9] : [0, 0]); }); return uit; }
+  if (soort === 'verdedig') { const rg = vormRangen(lijst, 'infanterie-voor'), buiten = rg.filter((r) => r.rol === 'infanterie' || r.rol === 'schutter').flatMap((r) => r.l), binnen = rg.filter((r) => r.rol === 'tank').flatMap((r) => r.l), kern = rg.filter((r) => r.rol === 'artillerie' || r.rol === 'steun').flatMap((r) => r.l);
+    const ring = buiten.length ? buiten : binnen, R = Math.max(3.4, ring.length * s * 1.2 / (2 * Math.PI));
+    const zetRing = (l, r, d) => l.forEach((u, i) => { const a = (i + d) / l.length * Math.PI * 2; uit.set(u, [Math.cos(a) * r, Math.sin(a) * r]); });
+    zetRing(ring, R, 0); if (buiten.length) zetRing(binnen, binnen.length > 1 ? Math.max(1.2, R - s * 1.4) : 0, 0.5); zetRing(kern, kern.length > 1 ? Math.max(0.8, R - s * 2.2) : 0, 0.25); return uit; }
+  if (soort === 'vrij') { lijst.forEach((u, i) => { const a = i * 2.4, r = Math.sqrt(i) * 1.1; uit.set(u, [Math.cos(a) * r, Math.sin(a) * r]); }); return uit; }
+  // lijn (ook de helften van tang en vuur): rang voor rang naar achteren
+  let diep = 0; for (const { l } of vormRangen(lijst, opst)) { const br = Math.min(14, l.length);
+    l.forEach((u, i) => { const r = Math.floor(i / br), k = i % br, nIn = Math.min(br, l.length - r * br); uit.set(u, [(k - (nIn - 1) / 2) * s, diep - r * s]); });
+    diep -= (Math.ceil(l.length / br) + 0.5) * s; }
+  return uit; }
+const VG = []; let VG_ID = 0;
+// het tempo van de vorm: de traagste van de LINIE (infanterie, schutters, tanks). Artillerie en steun lopen erachter op hun eigen
+// tempo (zoals in het echt: de mortier komt na), anders kruipt de hele linie op het tempo van de mortier.
+function vormPas(land) { const l = land.filter((u) => !['artillerie', 'steun'].includes(vormRol(u))); return Math.min(...(l.length ? l : land).map((u) => u.D.snel)); }
+
+function vormGeef(g, u, x, z) { [x, z] = vormKlem(x, z); const o = { t: 'am', x, z }; u.order = o; u.tgt = null; u._vo = o; }
+function vormPlek(as, a, v) { return [a.x + as.px * v[0] + as.fx * v[1], a.z + as.pz * v[0] + as.fz * v[1]]; }
+function vormStuur(lijst, doel, soort, team) {
+  const alle = lijst.filter((u) => !u.dood && !u.b && !u.bus && !u.D.oogst);
+  for (const g of VG) g.leden = g.leden.filter((u) => !alle.includes(u));
+  alle.forEach((u) => { delete u.pas; u._vo = null; });
+  const land = alle.filter((u) => !u.D.vaart && !u.D.vliegt);
+  if (!VORMEN.includes(soort)) soort = 'lijn';
+  const getimed = soort === 'tegelijk' || soort === 'flank', zee = alle.filter((u) => u.D.vaart || u.D.vliegt);
+  if (!getimed || !land.length) zee.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; });
+  if (getimed && land.length + zee.length >= 2 && !(soort === 'flank' && land.length < 2)) { const van = vormMidden(land.length ? land : zee), opst = vormOpstelling(team);
+    const g = { id: ++VG_ID, soort, team, opst, leden: land.concat(zee), doel: { x: doel.x, z: doel.z }, doelE: doel && doel.hp !== undefined ? doel : null, van, as: vormAs(van, doel), fase: '', t: 0, tik: 0, faseT: 0, pas: 0 };
+    VG.push(g); vormBegin(g); return g; }
+  if (soort === 'flank') soort = 'tang';
+  if (soort === 'vrij' || land.length < 2) { const van = land.length ? vormMidden(land) : doel, p = vormPlekken('vrij', land);
+    land.forEach((u) => { const v = p.get(u); const [x, z] = vormKlem(doel.x + v[0], doel.z + v[1]); u.order = { t: 'am', x, z }; u.tgt = null; }); return null; }
+  const van = vormMidden(land), opst = vormOpstelling(team);
+  const g = { id: ++VG_ID, soort, team, opst, leden: land, doel: { x: doel.x, z: doel.z }, doelE: doel && doel.hp !== undefined ? doel : null, van, as: vormAs(van, doel), fase: '', t: 0, tik: 0, faseT: 0,
+    pas: vormPas(land) };
+  VG.push(g); vormBegin(g); return g;
+}
+function vormFase(g, f) { g.fase = f; g.faseT = g.t; }
+function vormBegin(g) {
+  const { as } = g, n = g.leden.length;
+  if (g.soort === 'tegelijk') { const land = g.leden.filter((u) => !u.D.vaart && !u.D.vliegt);
+    g.plek = vormPlekken('lijn', land, g.opst); g.leden.filter((u) => u.D.vaart || u.D.vliegt).forEach((u) => { if (u.order) { u.order = null; u.tgt = null; } u._vo = null; });
+    const vooruit = as.l > 22 ? Math.min(8, as.l * 0.25) : 0, F = { x: g.van.x + as.fx * vooruit, z: g.van.z + as.fz * vooruit }; g.op = F;
+    land.forEach((u) => { const [x, z] = vormPlek(as, F, g.plek.get(u)); vormGeef(g, u, x, z); });
+    vormFase(g, 'opstellen'); return; }
+  if (g.soort === 'flank') { vormFlankPlan(g); return; }
+  if (g.soort === 'verdedig') { g.plek = vormPlekken('verdedig', g.leden, g.opst); g.leden.forEach((u) => { const [x, z] = vormPlek(as, g.doel, g.plek.get(u)); vormGeef(g, u, x, z); }); vormFase(g, 'houd'); return; }
+  if (g.soort === 'tang') { // twee helften naar de kant waar ze al staan, ieder in een linie, naar een punt naast het doel
+    const zij = (u) => (u.x - g.van.x) * as.px + (u.z - g.van.z) * as.pz, l = g.leden.slice().sort((a, b) => zij(a) - zij(b)), h = Math.ceil(l.length / 2);
+    g.helft = [l.slice(0, h), l.slice(h)]; const W = 9 + Math.sqrt(n) * 2.2, D = 5;
+    g.flank = [-1, 1].map((z) => ({ x: g.doel.x + as.px * z * W - as.fx * D, z: g.doel.z + as.pz * z * W - as.fz * D }));
+    g.helft.forEach((hl, i) => { const fa = vormAs(vormMidden(hl), g.doel), p = vormPlekken('lijn', hl, g.opst); hl.forEach((u) => { const [x, z] = vormPlek(fa, g.flank[i], p.get(u)); vormGeef(g, u, x, z); }); });
+    vormFase(g, 'flank'); return; }
+  g.plek = vormPlekken(g.soort === 'vuur' ? 'lijn' : g.soort, g.leden, g.opst);
+  if (g.soort === 'vuur') { const l = [...g.plek.keys()]; g.helft = [l.filter((u, i) => i % 2 === 0), l.filter((u, i) => i % 2 === 1)];
+    g.anker = [{ x: g.van.x, z: g.van.z }, { x: g.van.x, z: g.van.z }]; g.loopt = 0; }
+  // eerst OPSTELLEN, een stukje vooruit van waar de groep nu staat (dichtbij het doel: meteen ter plekke)
+  const vooruit = as.l > 22 ? Math.min(8, as.l * 0.25) : 0, F = { x: g.van.x + as.fx * vooruit, z: g.van.z + as.fz * vooruit }; g.op = F;
+  g.leden.forEach((u) => { const [x, z] = vormPlek(as, F, g.plek.get(u)); vormGeef(g, u, x, z); });
+  if (g.soort === 'vuur') g.anker = [F, F];
+  vormFase(g, 'opstellen'); }
+const vormKlaar = (l) => !l.length || l.filter((u) => !u.order).length >= l.length * 0.75;
+function vormDoelNu(g) { return g.doelE && levend(g.doelE) ? { x: g.doelE.x, z: g.doelE.z } : g.doel; }
+function vormOprukken(g, leden, anker, pas) { const p = g.plek; leden.forEach((u) => { const [x, z] = vormPlek(g.as, anker, p.get(u) || [0, 0]); vormGeef(g, u, x, z); if (pas && g.pas < u.D.snel) u.pas = g.pas; }); }
+function vormStap(dt) {
+  for (let i = VG.length - 1; i >= 0; i--) { const g = VG[i]; g.t += dt; g.tik += dt; if (g.tik < 0.5) continue; g.tik = 0;
+    const los = g.leden.filter((u) => u.dood || (!u.D.vliegt && u.order && u.order !== u._vo)); /* een vlieger zet zijn eigen bevel om in een vlucht (heen/terug): dat is geen los */ los.forEach((u) => { delete u.pas; });
+    if (los.length) { g.leden = g.leden.filter((u) => !los.includes(u)); if (g.helft) g.helft = g.helft.map((h) => h.filter((u) => !los.includes(u))); }
+    const eind = () => { g.leden.forEach((u) => { delete u.pas; }); VG.splice(i, 1); };
+    if (!g.leden.length || (g.soort !== 'verdedig' && g.t > 300)) { eind(); continue; }
+    const doel = vormDoelNu(g), duur = g.t - g.faseT;
+    if (g.fase === 'opstellen' && g.soort === 'tegelijk') { if (vormKlaar(g.leden.filter((u) => !u.D.vaart && !u.D.vliegt)) || duur > 15) vormTegelijkPlan(g); continue; }
+    if (g.fase === 'klok') { if (!vormKlokStap(g)) vormFase(g, 'op'); continue; }
+    if (g.fase === 'opstellen' && (vormKlaar(g.leden) || duur > 12)) {
+      if (g.soort === 'vuur') { g.loopt = 0; vormFase(g, 'sprong'); vormSprong(g, doel); }
+      else { vormOprukken(g, g.leden, doel, true); vormFase(g, 'op'); } continue; }
+    if (g.fase === 'sprong') { const loop = g.helft[g.loopt]; if (vormKlaar(loop) || duur > 9) { g.loopt = 1 - g.loopt; vormFase(g, 'sprong'); if (vormSprong(g, doel)) vormFase(g, 'op'); } continue; }
+    if (g.fase === 'flank' && (vormKlaar(g.leden) || duur > 25)) { // de tang knijpt dicht: beide helften tegelijk op het doel
+      g.helft.forEach((hl) => { if (!hl.length) return; const fa = vormAs(vormMidden(hl), doel), p = vormPlekken('lijn', hl, g.opst); hl.forEach((u) => { const v = p.get(u); const [x, z] = vormPlek(fa, doel, [v[0] * 0.5, v[1]]); vormGeef(g, u, x, z); }); });
+      vormFase(g, 'op'); continue; }
+    if (g.fase === 'op' && g.leden.every((u) => !u.order)) { eind(); continue; }
+    if (g.fase === 'houd') { // verdedigen: wie zonder bevel en zonder doelwit te ver van zijn plek is, gaat terug
+      g.leden.forEach((u) => { if (u.order || (u.tgt && levend(u.tgt))) return; const [x, z] = vormPlek(g.as, g.doel, g.plek.get(u) || [0, 0]); if (Math.hypot(u.x - x, u.z - z) > 2.5) vormGeef(g, u, x, z); }); }
+  } }
+// ---- 678/402: OP EEN AFGESPROKEN MOMENT. Zoals een echte aanval met een 'H-uur': iedereen rekent terug van hetzelfde moment.
+// Per eenheid: reistijd = afstand / snelheid; vertrek = H - reistijd. De snelste (vliegtuigen) vertrekken het laatst, de traagste
+// eerst, en alles is er tegelijk. De artillerie is er VROEG (vuurvoorbereiding: hij schiet al voor de rest aankomt) en stopt op
+// zijn eigen bereik; het midden van een flankaanval is er iets eerder (hij houdt de vijand vast terwijl de vleugels toeslaan).
+const KLOK_VROEG = { artillerie: 6, midden: 3 };
+function vormReis(p) { let d = 0, x = p.u.x, z = p.u.z; for (const q of (p.via ? [p.via, p] : [p])) { d += Math.hypot(q.x - x, q.z - z); x = q.x; z = q.z; } return d / Math.max(0.5, p.u.D.snel); }
+function vormKlok(g, plan) { const H = g.t + Math.max(2, ...plan.map(vormReis)) + 2; g.H = H;
+  g.plan = plan.map((p) => Object.assign(p, { start: H - vormReis(p) - (p.vroeg || 0), stap: 0 }));
+  g.plan.forEach((p) => { if (p.start > g.t + 0.6 && p.u.order) { p.u.order = null; p.u._vo = null; } });   // wachten = stilstaan (en schieten op wat langskomt)
+  vormFase(g, 'klok'); if (g.team === 0) melding(VORM_NAAM[g.soort] + ': aanval over ' + Math.round(H - g.t) + ' seconden', 2.2); }
+function vormDoelPlek(g, u, doel, as, v) { // land in een linie op het doel, artillerie op zijn bereik ervoor, zee en lucht op het doel zelf
+  if (u.D.vaart || u.D.vliegt) return { x: doel.x, z: doel.z, vroeg: 0 };
+  if (vormRol(u) === 'artillerie') { const r = Math.max(4, (u.D.range || 8) * 0.8); return { x: doel.x - as.fx * r + as.px * (v ? v[0] : 0), z: doel.z - as.fz * r + as.pz * (v ? v[0] : 0), vroeg: KLOK_VROEG.artillerie }; }
+  const [x, z] = vormPlek(as, doel, v || [0, 0]); return { x, z, vroeg: 0 }; }
+function vormTegelijkPlan(g) { const doel = vormDoelNu(g), as = vormAs(vormMidden(g.leden), doel);
+  vormKlok(g, g.leden.map((u) => Object.assign({ u }, vormDoelPlek(g, u, doel, as, g.plek && g.plek.get(u))))); }
+// flank: drie groepen. Het midden valt recht aan; de vleugels lopen eerst wijd om (een punt opzij van het doel) en slaan dan van opzij
+// toe, allemaal op hetzelfde moment. Minder dan zes op het land: twee vleugels zonder midden (de tang, maar dan op tijd).
+function vormFlankPlan(g) { const doel = vormDoelNu(g), as = vormAs(g.van, doel), land = g.leden.filter((u) => !u.D.vaart && !u.D.vliegt), zee = g.leden.filter((u) => u.D.vaart || u.D.vliegt);
+  const zij = (u) => (u.x - g.van.x) * as.px + (u.z - g.van.z) * as.pz, l = land.slice().sort((a, b) => zij(a) - zij(b)), n = l.length;
+  const drie = n >= 6, a = drie ? Math.round(n / 3) : Math.ceil(n / 2), groepen = drie ? [l.slice(0, a), l.slice(a, n - a), l.slice(n - a)] : [l.slice(0, a), [], l.slice(a)];
+  const W = 8 + Math.sqrt(n) * 1.8, plan = [];
+  groepen.forEach((gr, i) => { if (!gr.length) return; const kant = i - 1;   // -1 links, 0 midden, 1 rechts
+    // de aanvalsrichting van deze groep: het midden van voren, een vleugel van opzij (een kwartslag gedraaid)
+    const ra = kant === 0 ? as : { fx: -as.px * kant, fz: -as.pz * kant, px: as.fx * kant, pz: as.fz * kant, l: W };
+    const p = vormPlekken('lijn', gr, g.opst), via = kant === 0 ? null : (() => { const [x, z] = vormKlem(doel.x + as.px * kant * W * 1.25 - as.fx * W * 0.5, doel.z + as.pz * kant * W * 1.25 - as.fz * W * 0.5); return { x, z }; })();
+    gr.forEach((u) => { const d = vormDoelPlek(g, u, doel, ra, p.get(u)); const vroeg = Math.max(d.vroeg, kant === 0 ? KLOK_VROEG.midden : 0); plan.push(Object.assign({ u, via, kant }, d, { vroeg })); }); });
+  zee.forEach((u) => plan.push(Object.assign({ u, kant: 0 }, vormDoelPlek(g, u, doel, as, null))));
+  g.groepen = groepen; vormKlok(g, plan); }
+function vormKlokStap(g) { let open = 0;
+  for (const p of g.plan) { if (p.u.dood || !g.leden.includes(p.u)) continue;
+    if (p.stap === 0) { if (g.t < p.start) { open++; continue; } p.weg = +g.t.toFixed(1); if (p.via) { vormGeef(g, p.u, p.via.x, p.via.z); p.stap = 1; } else { vormGeef(g, p.u, p.x, p.z); p.stap = 2; } open++; continue; }
+    if (p.stap === 1) { if (!p.u.order || Math.hypot(p.u.x - p.via.x, p.u.z - p.via.z) < 2.5) { vormGeef(g, p.u, p.x, p.z); p.stap = 2; } open++; } }
+  if (g.team === 0 && g.H && !g.nuGezegd && g.t >= g.H) { g.nuGezegd = true; melding('Nu! Alles valt tegelijk aan', 1.6); const d = vormDoelNu(g); rimpel(d.x, d.z, 0xef4444); }
+  return open; }
+// vuur en beweging: de ene helft staat stil en schiet (geen bevel = hij vuurt op wat binnen bereik komt), de andere loopt een sprong
+// vooruit, tot voorbij de stilstaande helft. Is de sprong tot het doel, dan gaat iedereen samen.
+function vormSprong(g, doel) { const SPRONG = 8, i = g.loopt, ander = g.anker[1 - i], rest = Math.hypot(doel.x - ander.x, doel.z - ander.z);
+  if (rest <= SPRONG + 2) { vormOprukken(g, g.leden, doel, false); return true; }
+  const a = { x: ander.x + g.as.fx * SPRONG, z: ander.z + g.as.fz * SPRONG }; g.anker[i] = a;
+  vormOprukken(g, g.helft[i], a, false); g.helft[1 - i].forEach((u) => { if (u.order === u._vo) { u.order = null; u._vo = null; } }); return false; }
+// wat de computer kiest: vij[i].vorm per leger, anders MOTOR.vormAI ('auto' = naar zijn leger)
+function vormKies(groep) { const n = groep.length; if (n < 4) return 'vrij';
+  if (groep.some((u) => u.D.vaart || u.D.vliegt) && groep.some((u) => !u.D.vaart && !u.D.vliegt)) return 'tegelijk';
+  const r = (rol) => groep.filter((u) => vormRol(u) === rol).length;
+  if (n >= 12 && r('infanterie') >= n * 0.3) return 'flank';
+  if (r('tank') >= n * 0.6) return 'wig';
+  return 'lijn'; }
+function vormVan(t, groep) { const v = t > 0 && VIJ[t - 1] ? VIJ[t - 1].vorm : null;
+  const k = VORMEN.includes(v) || v === 'auto' ? v : (t === 0 ? VORM.keuze : MOTOR.vormAI);
+  return k === 'auto' ? vormKies(groep) : k; }
+function zetVorm(k) { if (!VORMEN.includes(k)) return; VORM.keuze = k; try { localStorage.setItem(VORM_SL, k); } catch (e) { /* geen opslag */ } }
 function rally(t) { const l = Math.hypot(BASIS[t].x, BASIS[t].z) || 1, dx = -BASIS[t].x / l, dz = -BASIS[t].z / l; return { t: 'am', x: BASIS[t].x + dx * 5.6 + (Math.random() - .5) * 6, z: BASIS[t].z + dz * 5.6 + (Math.random() - .5) * 6 }; }   // 678/370: richting het midden van de kaart
 // 678/370: wie valt een team aan? Het dichtstbijzijnde team waar het tegen vecht dat nog gebouwen heeft (jij telt iets dichterbij: jij bent de hoofdpersoon).
 function doelTeamVan(t) {
@@ -1752,7 +2570,50 @@ function vijandDoel(t, van) { let best = null, bd = Infinity; for (const e of en
 const AUTO_BODEM = 150;
 let autoSpaartGemeld = false;
 function autoMag(t, kost) { if (t !== 0) return true; const ok = teams[0].geld - kost >= AUTO_BODEM; if (!ok && !autoSpaartGemeld && auto[0]) { autoSpaartGemeld = true; melding('Auto spaart: houdt ' + AUTO_BODEM + ' munten in de kas', 2); } return ok; }
+// ---------- 678/396: DE SLIMME TEGENSTANDER (MOTOR.ai = 'slim', of vij[i].ai = 'slim') ----------
+// Vijf gewoontes bovenop de gewone: (1) verdedigen: komt er een vijand bij zijn gebouwen, dan gaat het leger dat thuis is erop af;
+// (2) gewonden terug: een eenheid onder een derde die in de minderheid vecht, loopt terug naar zijn basis en herstelt daar;
+// (3) verzamelen: een golf trekt eerst samen op een punt tussen de basissen en valt dan als een vuist aan; (4) plagen: af en toe
+// gaan een paar snelle eenheden op de Turfstekers af; (5) het vuur gaat naar wie bijna kapot is of terugschiet (dichtsteVijand).
+// Nooit valsspelen: geen extra geld, geen extra zicht, dezelfde eenheden en dezelfde prijzen.
+const SLIM = { verdedigR: 16, terugHp: 0.33, herstel: 3, verzamelS: 25, plaagS: 75 };
+function slimVerzamel(t, doel, leger) {
+  const B = BASIS[t]; let x = B.x + (doel.x - B.x) * 0.45, z = B.z + (doel.z - B.z) * 0.45;
+  if (inWater(x, z, 3)) [x, z] = naarLand(x, z, 3);
+  const ids = leger.filter((u) => !u.D.vaart && !u.D.vliegt && !u.terug).map((u) => u.id);
+  for (const u of leger) if (ids.includes(u.id)) { u.order = { t: 'am', x: x + (Math.random() - .5) * 5, z: z + (Math.random() - .5) * 5 }; u.tgt = null; }
+  return { x, z, ids, doel, t0: AIS[t].t };
+}
+function slimStap(t, v, A, leger) {
+  const B = BASIS[t];
+  // (1) verdedigen
+  if (A.t - (A.verdT || -99) > 4) { A.verdT = A.t; let dreig = null, n = 0;
+    for (const o of ents) { if (o.dood || o.b || !vijand(o.team, t) || o.D.oogst || o.schuil || o.vermomd) continue; for (const g of ents) if (g.team === t && g.b && !g.dood && Math.hypot(g.x - o.x, g.z - o.z) < SLIM.verdedigR) { n++; dreig = dreig || o; break; } }
+    if (n >= 2 && dreig) { let k = 0; for (const u of leger) if (!u.terug && Math.hypot(u.x - B.x, u.z - B.z) < 40 && !(u.order && u.order.t === 'att')) { u.order = { t: 'am', x: dreig.x, z: dreig.z }; u.tgt = null; k++; }
+      if (k && A.verdMeld !== Math.floor(A.t / 30)) { A.verdMeld = Math.floor(A.t / 30); if (t && vijand(t, 0)) melding('De vijand verdedigt zijn basis', 1.4); } } }
+  // (2) gewonden terug, en herstel bij de basis
+  for (const u of leger) {
+    if (u.terug) { if (Math.hypot(u.x - B.x, u.z - B.z) < 9) { u.hp = Math.min(u.max, u.hp + SLIM.herstel); if (u.hp >= u.max * 0.9) { u.terug = false; u.order = null; } } else if (!u.order) u.order = { t: 'move', x: B.x, z: B.z }; continue; }
+    if (u.D.vliegt || u.D.vaart || u.hp > u.max * SLIM.terugHp || !u.tgt) continue;
+    let mijn = 0, zij = 0; for (const o of ents) { if (o.dood || o.b || Math.hypot(o.x - u.x, o.z - u.z) > 10) continue; if (o.team === t) mijn++; else if (vijand(o.team, t) && o.D.dmg) zij++; }
+    if (zij > mijn) { u.terug = true; u.tgt = null; u.order = { t: 'move', x: B.x + (Math.random() - .5) * 4, z: B.z + (Math.random() - .5) * 4 }; }
+  }
+  // (3) verzamelen en dan als een vuist aanvallen
+  const V = A.verzamel;
+  if (V) { const groep = leger.filter((u) => V.ids.includes(u.id) && !u.terug), er = groep.filter((u) => Math.hypot(u.x - V.x, u.z - V.z) < 8).length;
+    const doel = levend(V.doel) ? V.doel : (v >= 0 ? vijandDoel(t, V) : null);
+    if (!doel || !groep.length) A.verzamel = null;
+    else if (er >= groep.length * 0.75 || A.t - V.t0 > SLIM.verzamelS) { const vm = vormVan(t, groep); if (vm === 'vrij') groep.forEach((u) => { u.order = u.D.boog ? achterDeLinie(u, doel) : { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); else vormStuur(groep, doel, vm, t);
+      A.verzamel = null; A.gestuurd++; A.golf += (t ? 2 : 3); if (t && v === 0) { if (window.Geluid) { Geluid.speel('alarm'); zeg('aanval', 'De vijand valt aan'); } melding(NT === 2 ? 'De vijand valt aan!' : SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt jou aan!', 2.5); } else if (!t) melding('Auto: je leger valt samen aan', 2); }
+    return true; }
+  // (4) plagen: een paar snelle eenheden op de Turfstekers
+  if (v >= 0 && A.t > 150 && A.t - (A.plaagT || 0) > SLIM.plaagS) { A.plaagT = A.t;
+    const prooi = ents.find((o) => o.team === v && !o.dood && o.D.oogst && o.veld); const snel = leger.filter((u) => !u.order && !u.terug && !u.D.boog && !u.D.vaart && !u.D.vliegt).sort((a, b) => b.D.snel - a.D.snel).slice(0, 3);
+    if (prooi && snel.length >= 2) { snel.forEach((u) => { u.order = { t: 'att', tgt: prooi }; }); if (v === 0) melding('Snelle vijanden gaan op je Turfstekers af', 1.8); } }
+  return false;
+}
 function aiTeam(t, dt) {
+  if (PANDEN.length) pandAI(t, dt);   // 678/398
   const A = AIS[t], T = teams[t];
   A.t += dt; A.tik += dt; if (A.tik < 1) return; A.tik = 0; const v = doelTeamVan(t);
   if (POSTEN.length && A.t - (A.postT || 0) > 25) { A.postT = A.t; let best = null, bd = 1e9; for (const p of POSTEN) if (p.eig !== t) { const d = Math.hypot(p.x - BASIS[t].x, p.z - BASIS[t].z); if (d < bd) { bd = d; best = p; } }   // 678/379
@@ -1777,10 +2638,12 @@ function aiTeam(t, dt) {
     if (b.in.length && dichtbij) { const n = uitstap(b, false).length; if (n && !t) melding('Auto: ' + n + ' soldaten stappen uit voor het gevecht', 1.4); }
     else if (!dichtsteVijand(b, 16) && b.in.length < b.D.plek && ents.some((u) => u.vanBus === b.id && TE_VOET(u) && !u.bus)) { const n = roepIn(b); if (n && !t) melding('Auto: ' + n + ' soldaten stappen weer in', 1.2); } }
   const leger = ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst);
+  if (slimTeam(t) && slimStap(t, v, A, leger)) return;   // 678/396
   const vij_n = ents.filter((e) => e.team === v && !e.b && !e.dood && !e.D.oogst).length;
   if (v >= 0 && A.t > A.volgende && !(t && VIJ[t - 1].wacht > A.t) && leger.length >= Math.min(A.golf, CAP - 3) && (t || (M && M.doel === 'commando') || leger.length >= Math.min(CAP - 3, vij_n * 1.5 + 3))) {
     const doel = ents.find((e) => e.team === v && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === v && e.b && !e.dood) || ents.find((e) => e.team === v && !e.dood);
-    if (doel) { leger.forEach((u) => { u.order = u.D.boog ? achterDeLinie(u, doel) : { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); if (t && v === 0 && window.Geluid) { Geluid.speel('alarm'); zeg('aanval', 'De vijand valt aan'); } A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90 / (t ? tempoVan(t) : 1); melding(!t ? 'Auto: je leger valt aan' : NT === 2 ? 'De vijand valt aan!' : v === 0 ? SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt jou aan!' : SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt ' + SYM_TEKEN[VIJ[v - 1].sym] + ' ' + naamVan(v) + ' aan', 2.5); }
+    if (doel && slimTeam(t) && !A.verzamel) { A.verzamel = slimVerzamel(t, doel, leger); A.volgende = A.t + 90 / (t ? tempoVan(t) : 1); if (t && v === 0) melding(NT === 2 ? 'De vijand verzamelt zich voor een aanval' : SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' verzamelt zich', 2); }
+    else if (doel && !slimTeam(t)) { const vm = vormVan(t, leger); if (vm === 'vrij') leger.forEach((u) => { u.order = u.D.boog ? achterDeLinie(u, doel) : { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); else vormStuur(leger, doel, vm, t); if (t && v === 0 && window.Geluid) { Geluid.speel('alarm'); zeg('aanval', 'De vijand valt aan'); } A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90 / (t ? tempoVan(t) : 1); melding(!t ? 'Auto: je leger valt aan' : NT === 2 ? 'De vijand valt aan!' : v === 0 ? SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt jou aan!' : SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt ' + SYM_TEKEN[VIJ[v - 1].sym] + ' ' + naamVan(v) + ' aan', 2.5); }
   }
 }
 let aiOpgespaard = 0;
@@ -1795,7 +2658,19 @@ function zweef(t, x, z) {
 }
 const kn = {};
 const I = (x) => '<svg viewBox="0 0 34 26" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">' + x + '</svg>';
+const VORM_ICON = {
+  flank: '<rect x="14" y="2" width="6" height="5" fill="none"/><path d="M17 22V10M15 12l2-2 2 2M3 20C3 9 7 5 11 5M31 20C31 9 27 5 23 5M9 3l2 2-2 2M25 3l-2 2 2 2" fill="none"/>',
+  tegelijk: '<circle cx="17" cy="13" r="10" fill="none"/><path d="M17 13V6M17 13l5 3" fill="none"/><path d="M2 4l4 2M32 4l-4 2M2 22l4-2M32 22l-4-2" fill="none"/>',
+  lijn: '<circle cx="5" cy="9" r="2"/><circle cx="11" cy="9" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="23" cy="9" r="2"/><circle cx="29" cy="9" r="2"/><rect x="8" y="15" width="5" height="4"/><rect x="21" y="15" width="5" height="4"/><path d="M17 5V1M15 3l2-2 2 2" fill="none"/>',
+  wig: '<rect x="15" y="3" width="5" height="4"/><rect x="10" y="9" width="5" height="4"/><rect x="20" y="9" width="5" height="4"/><circle cx="7" cy="17" r="2"/><circle cx="28" cy="17" r="2"/><circle cx="4" cy="22" r="2"/><circle cx="31" cy="22" r="2"/>',
+  kolom: '<circle cx="14" cy="3" r="2"/><circle cx="20" cy="3" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="20" cy="9" r="2"/><rect x="12" y="13" width="4" height="4"/><rect x="18" y="13" width="4" height="4"/><rect x="12" y="19" width="4" height="4"/><rect x="18" y="19" width="4" height="4"/>',
+  tang: '<rect x="14" y="2" width="6" height="5" fill="none"/><path d="M5 22C5 12 9 7 13 5M29 22C29 12 25 7 21 5" fill="none"/><circle cx="5" cy="22" r="2"/><circle cx="29" cy="22" r="2"/>',
+  vuur: '<circle cx="7" cy="18" r="2"/><circle cx="13" cy="18" r="2"/><path d="M6 14l-2-4M12 14l-2-4" fill="none"/><circle cx="21" cy="8" r="2"/><circle cx="27" cy="8" r="2"/><path d="M24 15v-4M22 13l2-2 2 2" fill="none"/>',
+  verdedig: '<circle cx="17" cy="13" r="9" fill="none"/><circle cx="17" cy="4" r="2"/><circle cx="26" cy="13" r="2"/><circle cx="17" cy="22" r="2"/><circle cx="8" cy="13" r="2"/><rect x="15" y="11" width="4" height="4"/>',
+  vrij: '<circle cx="6" cy="6" r="2"/><circle cx="16" cy="10" r="2"/><circle cx="27" cy="5" r="2"/><circle cx="10" cy="19" r="2"/><circle cx="24" cy="18" r="2"/>',
+};
 const ICON = {
+  vorm: I(VORM_ICON.lijn),
   centrale: I('<rect x="3" y="9" width="10" height="15" rx="3" fill="#e2e8f0"/><rect x="15" y="9" width="10" height="15" rx="3" fill="#e2e8f0"/><rect x="2" y="21" width="28" height="4" fill="#94a3b8" stroke="none"/><rect x="27" y="4" width="4" height="18" fill="#94a3b8"/><path d="M5 6l4-3 4 3M17 6l4-3 4 3" fill="none"/>'),
   kazerne: I('<path d="M3 13L15 3l12 10z" fill="#e2e8f0"/><rect x="6" y="13" width="18" height="11" fill="#cbd5e1"/><rect x="12" y="17" width="6" height="7" fill="#475569" stroke="none"/><path d="M28 24V5" fill="none"/><path d="M28 5h5l-2 3 2 3h-5z"/>'),
   fabriek: I('<path d="M2 24V10l7 4V10l7 4V10l7 4v10z" fill="#e2e8f0"/><rect x="25" y="3" width="5" height="21" fill="#94a3b8"/><rect x="8" y="18" width="4" height="6" fill="#475569" stroke="none"/>'),
@@ -1863,11 +2738,14 @@ const ICON = {
   verder: I('<path d="M10 3l16 10-16 10z"/>'),
 };
 const SLOTJE = '<svg class="slotje" viewBox="0 0 20 22" aria-hidden="true"><rect x="2" y="9" width="16" height="12" rx="2" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/><path d="M5.5 9V6.5a4.5 4.5 0 0 1 9 0V9" fill="none" stroke="#e2e8f0" stroke-width="2.6"/><circle cx="10" cy="15" r="1.8" fill="#0f172a"/></svg>';
-function tegel(id, icoon, naam, klein, rijN) { const rijk = kn[id].classList.contains('rijk');
+// 678/401: in de smalle kolom een KORTE naam (de lange staat als uitleg in het title-attribuut)
+const KORT = { 'Allemaal aanvallen': 'Alles aanval', 'Alle eenheden': 'Alle', 'Alles tegelijk': 'Tegelijk', };
+const kortNaam = (n) => !ZIJ ? n : KORT[n] || String(n).replace(/^Alle (.+) kiezen$/, 'Alle $1');
+function tegel(id, icoon, naam, klein, rijN) { const rijk = kn[id].classList.contains('rijk'); if (ZIJ) { if (kn[id].title !== naam) kn[id].title = naam; naam = kortNaam(naam); }
   const h = rijk ? ICON[icoon] + '<span class="tk"><span class="nm' + (naam.length > 12 ? ' lang' : '') + '">' + naam + '</span><small' + (typeof klein === 'string' && klein.length > 17 ? ' class="lang"' : '') + '>' + (typeof klein === 'number' ? klein + ' munten' : klein) + '</small></span>' + SLOTJE + (rijN ? '<span class="rijTel">x' + rijN + '</span><span class="annuleer" title="Een minder (geld terug)" aria-label="Een minder">✕</span>' : '')
     : ICON[icoon] + '<span class="nm">' + naam + '</span><small>' + klein + '</small>' + (rijN ? '<span class="rijTel">x' + rijN + '</span>' : '');
   if (kn[id]._h !== h) { kn[id]._h = h; kn[id].innerHTML = h; if (kn[id]._klok) kn[id].appendChild(kn[id]._klok); if (kn[id]._balk) kn[id].appendChild(kn[id]._balk); } }
-function knop(rij, id, fn, cls) { const b = document.createElement('button'); b.className = 'tile ' + cls; b.onclick = fn; b.addEventListener('click', () => { if (window.Geluid) Geluid.speel('klik'); }); $(rij).appendChild(b); kn[id] = b; return b; }
+function knop(rij, id, fn, cls) { const b = document.createElement('button'); b.className = 'tile ' + cls; b.dataset.k = id; b.onclick = fn; b.addEventListener('click', () => { if (window.Geluid) Geluid.speel('klik'); }); $(rij).appendChild(b); kn[id] = b; return b; }
 // 678/340: de BOUWRIJ (eigenaar, 12 dec). Elke tik op een bouw- of eenheidsknop gaat in de rij, ook zonder geld of zonder plek in de
 // kazerne; de rij betaalt pas als het echt gebouwd gaat worden, en een voor een. Het bordje "x10" op de knop telt af tot ze klaar zijn.
 // Lang indrukken haalt er een uit de rij (wat al betaald en bezig is blijft).
@@ -1994,11 +2872,16 @@ function allemaalAanvallen() {
   alleEenheden(); const doel = vijandDoel(0, BASIS[0]);
   const vechters = gekozenEenh().filter((u) => !u.D.oogst);
   if (!doel || !vechters.length) { melding(vechters.length ? 'Er is geen vijandelijk gebouw meer' : 'Je hebt nog geen soldaten of voertuigen', 1.8); hud(); return; }
-  vechters.forEach((u) => { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); rimpel(doel.x, doel.z, 0xef4444);
-  melding('Alle ' + vechters.length + ' eenheden vallen aan', 1.8); hud();
+  vormStuur(vechters, doel, VORM.keuze === 'verdedig' ? 'lijn' : VORM.keuze, 0); rimpel(doel.x, doel.z, 0xef4444);
+  melding('Alle ' + vechters.length + ' eenheden vallen aan: ' + VORM_NAAM[VORM.keuze === 'verdedig' ? 'lijn' : VORM.keuze].toLowerCase(), 1.8); hud();
 }
 knop('rBest', 'alles', () => { alleEenheden(); hud(); }, 'tc');
 knop('rBest', 'aanvalAlles', allemaalAanvallen, 'te');
+function allesTegelijk() { alleEenheden(); const vechters = gekozenEenh().filter((u) => !u.D.oogst), doel = vijandDoel(0, BASIS[0]);
+  if (!doel || !vechters.length) { melding(vechters.length ? 'Er is geen vijandelijk gebouw meer' : 'Je hebt nog geen soldaten of voertuigen', 1.8); hud(); return; }
+  const lucht = vechters.filter((u) => u.D.vliegt).length, zee = vechters.filter((u) => u.D.vaart).length;
+  vormStuur(vechters, doel, 'tegelijk', 0); melding('Alles tegelijk: ' + (vechters.length - lucht - zee) + ' op het land' + (lucht ? ', ' + lucht + ' in de lucht' : '') + (zee ? ', ' + zee + ' op het water' : '') + '. Eerst opstellen.', 2.6); hud(); }
+knop('rBest', 'tegelijk', allesTegelijk, 'te');
 knop('rBest', 'kader', () => { kader = !kader; hud(); }, 'tc');
 knop('rBest', 'stop', () => { ents.forEach((e) => { if (sel.has(e.id)) { e.order = null; e.tgt = null; } }); }, 'tc');
 function zetAuto(aan) { auto[0] = !!aan; if (auto[0]) plaatsStop(); if (auto[0]) { AIS[0].t = 0; AIS[0].tik = 0; AIS[0].golf = 12; AIS[0].volgende = 200; melding('Auto spelen aan: jouw basis bouwt, maakt een leger en valt aan', 3); } else melding('Auto spelen uit', 1.5); hud(); }
@@ -2006,7 +2889,7 @@ function zetAuto(aan) { auto[0] = !!aan; if (auto[0]) plaatsStop(); if (auto[0])
 knop('rBest', 'auto', () => AutoSchakelaar.zet('oorlog', !auto[0]), 'tc');
 knop('rBest', 'pauze', () => { pauze = !pauze; hud(); }, 'tc');
 knop('rActies', 'soort', () => { const k = new Set(gekozenEenh().map((e) => e.kind)); sel.clear(); ents.forEach((e) => { if (e.team === 0 && !e.b && !e.dood && !e.bus && k.has(e.kind)) sel.add(e.id); }); hud(); }, 'tc');
-knop('rActies', 'aanval', () => { const gk = gekozenEenh(), mid = gk.length ? { x: gk.reduce((a, u) => a + u.x, 0) / gk.length, z: gk.reduce((a, u) => a + u.z, 0) / gk.length } : BASIS[0]; const doel = vijandDoel(0, mid); if (!doel) return; gekozenEenh().forEach((u) => { if (!u.D.oogst) { u.order = { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; } }); rimpel(doel.x, doel.z, 0xef4444); }, 'te');
+knop('rActies', 'aanval', () => { const gk = gekozenEenh(), mid = gk.length ? { x: gk.reduce((a, u) => a + u.x, 0) / gk.length, z: gk.reduce((a, u) => a + u.z, 0) / gk.length } : BASIS[0]; const doel = VORM.keuze === 'verdedig' ? mid : vijandDoel(0, mid); if (!doel) return; vormStuur(gekozenEenh(), doel, VORM.keuze, 0); rimpel(doel.x, doel.z, 0xef4444); melding(VORM_NAAM[VORM.keuze], 1.2); }, 'te');
 knop('rActies', 'uit', () => { const bs = gekozenEenh().filter((u) => u.D.plek && u.in.length); let n = 0; bs.forEach((b) => { n += uitstap(b, false).length; }); if (n) melding(n + ' soldaten stappen uit', 1.4); else if (bs.some((b) => b.D.vaart)) melding('Vaar eerst naar de oever', 1.6); hud(); }, 'tc');
 // 678/366: Instappen -- eigen soldaten in de buurt (eerst die uit DIT busje kwamen) lopen terug het busje in
 const INSTAP_AFSTAND = 12;
@@ -2028,16 +2911,22 @@ function vernietig(lijst) {
   if (n) melding(n + (n === 1 ? ' eenheid' : ' eenheden') + ' vernietigd, ' + terug + ' munten terug', 1.8);
   return { n, terug };
 }
+knop('rActies', 'vorm', () => vormKiezer(!VORM.open), 'tc');
 knop('rActies', 'weg', () => { const g = gekozenEenh(); if (!g.length) return; if (!wegScherp()) { WEG.t = performance.now(); hud(); return; } WEG.t = 0; vernietig(g); hud(); }, 'tc');
+function vormKiezer(open) { VORM.open = !!open; const k = $('vormKiezer'); if (!k) return;
+  if (VORM.open && !k.childElementCount) VORMEN.forEach((v) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.vorm = v;
+    b.innerHTML = I(VORM_ICON[v]) + '<span>' + VORM_NAAM[v] + '<small>' + VORM_UITLEG[v] + '</small></span>';
+    b.onclick = () => { zetVorm(v); vormKiezer(false); melding(VORM_NAAM[v] + ': tik op Aanvallen of op de kaart', 1.8); if (window.Geluid) Geluid.speel('klik'); hud(); }; k.appendChild(b); });
+  k.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vorm === VORM.keuze))); k.hidden = !VORM.open; hud(); }
 function gekozenEenh() { return ents.filter((e) => sel.has(e.id) && !e.dood && !e.b && !e.bus); }
 function hud() {
-  { const pn = $('paneel'); if (pn && pn.offsetHeight) document.documentElement.style.setProperty('--paneelH', pn.offsetHeight + 'px'); }
+  { const pn = $('paneel'); if (ZIJ) document.documentElement.style.setProperty('--paneelH', '0px'); else if (pn && pn.offsetHeight) document.documentElement.style.setProperty('--paneelH', pn.offsetHeight + 'px'); }
   const T = teams[0];
   { const g = gekozenEenh(); $('rActies').style.display = g.length ? 'grid' : 'none';
     if (g.length) { const soorten = [...new Set(g.map((e) => e.kind))]; const naam = soorten.length === 1 ? MV[soorten[0]] : 'eenheden';
       const totaal = ents.filter((e) => e.team === 0 && !e.b && !e.dood && soorten.includes(e.kind)).length;
       tegel('soort', ICON[soorten[0]] ? soorten[0] : 'soldaat', 'Alle ' + naam + ' kiezen', g.length + ' van ' + totaal + ' gekozen');
-      kn.soort.disabled = g.length >= totaal; tegel('aanval', 'tank', 'Aanvallen', 'naar vijand'); kn.aanval.disabled = g.every((e) => e.D.oogst); tegel('terug', 'kazerne', 'Terug', 'naar basis'); kn.terug.disabled = g.every((e) => e.D.oogst); }
+      kn.soort.disabled = g.length >= totaal; tegel('aanval', 'tank', 'Aanvallen', 'naar vijand'); kn.aanval.disabled = g.every((e) => e.D.oogst); tegel('terug', 'kazerne', 'Terug', 'naar basis'); { const ik = 'vorm_' + VORM.keuze; if (!ICON[ik]) ICON[ik] = I(VORM_ICON[VORM.keuze]); tegel('vorm', ik, 'Vorm', VORM_NAAM[VORM.keuze]); kn.vorm.disabled = g.every((e) => e.D.oogst); } kn.terug.disabled = g.every((e) => e.D.oogst); }
     // 678/350: Uitstappen staat er alleen als er een busje met mensen erin gekozen is
     const inz = g.filter((e) => e.D.plek).reduce((a, b) => a + b.in.length, 0), metBus = g.some((e) => e.D.plek);
     const bootVer = inz && g.filter((e) => e.D.plek && e.in.length).every((b) => b.D.vaart && oeverAfstand(b) > BOOT_UIT);
@@ -2065,7 +2954,7 @@ function hud() {
   { const n = rijIets(); kn.rijleeg.style.display = n ? '' : 'none'; tegel('rijleeg', 'stop', LEEG.t && performance.now() - LEEG.t < 3000 ? 'Zeker? Tik nog eens' : 'Rij leeg', n + ' in de rij, geld terug'); kn.rijleeg.classList.toggle('rood', !!(LEEG.t && performance.now() - LEEG.t < 3000)); 
   }
   tegel('alles', 'alles', 'Alle eenheden', ents.filter((e) => e.team === 0 && !e.b && !e.dood && !e.D.straal && !e.D.oogst).length + '/' + CAP);   // 678/368: werkers tellen niet mee
-  tegel('aanvalAlles', 'aanvalAlles', 'Allemaal aanvallen', 'alles in een tik'); kn.aanvalAlles.disabled = !ents.some((e) => e.team === 0 && !e.b && !e.dood && !e.D.oogst);
+  tegel('aanvalAlles', 'aanvalAlles', 'Allemaal aanvallen', 'alles in een tik'); if (!ICON.vorm_tegelijk) ICON.vorm_tegelijk = I(VORM_ICON.tegelijk); tegel('tegelijk', 'vorm_tegelijk', 'Alles tegelijk', 'ook lucht en zee'); kn.tegelijk.disabled = kn.aanvalAlles.disabled; kn.aanvalAlles.disabled = !ents.some((e) => e.team === 0 && !e.b && !e.dood && !e.D.oogst);
   tegel('kader', 'kader', 'Kader', kader ? 'aan: sleep' : 'uit'); kn.kader.classList.toggle('aan', kader);
   tegel('stop', 'stop', 'Stop', '');
   tegel('auto', 'auto', 'Auto', auto[0] ? 'aan' : 'uit'); kn.auto.classList.toggle('aan', auto[0]);
@@ -2099,16 +2988,22 @@ function scherm(x, y, z) { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 
 let kaderBox = null;
 function teken() {
   g2.clearRect(0, 0, innerWidth, innerHeight);
+  if (PANDEN.length) pandBadges();   // 678/398
   for (const e of ents) {
     if (e.dood || e.bus || e.aanBoord) continue; const p = scherm(e.x, e.b ? 3.6 : e.D.vliegt ? (e.hoogte == null ? VLIEG_H : e.hoogte) + 1.4 : (e.kind === 'tank' ? 3.0 : 2.5), e.z); if (p[2] > 1) continue;
     const gekozen = sel.has(e.id) || selGebouw === e;
-    if (gekozen) { const a = scherm(e.x, 0, e.z), r = (e.r + 0.4) * (innerHeight / (kijk.d * 0.55)); g2.strokeStyle = '#fff'; g2.lineWidth = 2; g2.beginPath(); g2.ellipse(a[0], a[1], r, r * 0.6, 0, 0, 6.3); g2.stroke(); }
+    if (MOTOR.leesbaar && !e.b && !e.vermomd && e._zicht !== 0 && !e.D.straal) {   // 678/396: wie is van wie, in een oogopslag
+      const a = scherm(e.x, e.D.vliegt ? (e.hoogte == null ? VLIEG_H : e.hoogte) : 0.05, e.z), r = Math.max(7, (e.r + 0.25) * pxPerM());
+      g2.fillStyle = CSSK[e.team] + '55'; g2.strokeStyle = CSSK[e.team]; g2.lineWidth = 2.5; g2.beginPath(); g2.ellipse(a[0], a[1], r, r * 0.55, 0, 0, 6.3); g2.fill(); g2.stroke();
+      if (e.team) { g2.fillStyle = '#0f172a'; tekenTeken(g2, VIJ[e.team - 1].sym, p[0], p[1] - 11, 13); g2.fillStyle = CSSK[e.team]; tekenTeken(g2, VIJ[e.team - 1].sym, p[0], p[1] - 11, 9); }
+    }
+    if (gekozen) { const a = scherm(e.x, 0, e.z), r = (e.r + 0.4) * pxPerM(); g2.strokeStyle = '#fff'; g2.lineWidth = 2; g2.beginPath(); g2.ellipse(a[0], a[1], r, r * 0.6, 0, 0, 6.3); g2.stroke(); }
     if (e.hp < e.max || gekozen) {
       const w = e.b ? 54 : 30; g2.fillStyle = '#0f172a'; g2.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 7);
       g2.fillStyle = CSSK[e.team]; g2.fillRect(p[0] - w / 2, p[1], w * Math.max(0, e.hp / e.max), 5);
       if (e.team) { g2.beginPath(); g2.moveTo(p[0] - w / 2 - 11, p[1] + 6); g2.lineTo(p[0] - w / 2 - 3, p[1] + 6); g2.lineTo(p[0] - w / 2 - 7, p[1] - 2); g2.fill(); } else g2.fillRect(p[0] - w / 2 - 10, p[1] - 1, 7, 7);
     }
-    if (e.b) { g2.font = 'bold 12px system-ui'; g2.textAlign = 'center'; g2.fillStyle = 'rgba(15,23,42,.8)'; const tw = g2.measureText(e.D.naam).width; g2.fillRect(p[0] - tw / 2 - 4, p[1] - 20, tw + 8, 16); g2.fillStyle = CSSK[e.team]; g2.fillText(e.D.naam, p[0], p[1] - 8); }
+    if (e.b) { g2.font = 'bold ' + (MOTOR.leesbaar ? 16 : 12) + 'px system-ui'; g2.textAlign = 'center'; g2.fillStyle = 'rgba(15,23,42,.8)'; const tw = g2.measureText(e.D.naam).width; const lh = MOTOR.leesbaar ? 21 : 16; g2.fillRect(p[0] - tw / 2 - 4, p[1] - 4 - lh, tw + 8, lh); g2.fillStyle = CSSK[e.team]; g2.fillText(e.D.naam, p[0], p[1] - 8); }
   }
   if (kaderBox) { g2.strokeStyle = '#facc15'; g2.lineWidth = 2; g2.setLineDash([6, 4]); g2.strokeRect(kaderBox[0], kaderBox[1], kaderBox[2] - kaderBox[0], kaderBox[3] - kaderBox[1]); g2.setLineDash([]); }
   const m = $('mini').getContext('2d'), W = 240, H = 160; m.fillStyle = '#2f6b3a'; m.fillRect(0, 0, W, H);
@@ -2121,8 +3016,11 @@ function teken() {
     for (let gy = mz(w.z1) + 6; gy < mz(w.z2) - 3; gy += 9) { m.beginPath(); for (let gx = mx(w.x1) + 3; gx < mx(w.x2) - 3; gx += 6) m.lineTo(gx, gy + ((gx / 6) % 2 ? 2 : -2)); m.stroke(); } }
   velden.forEach((v) => { if (v.rest <= 0) return; m.beginPath(); if (v.rijk) { m.fillStyle = '#fbbf24'; const cx = mx(v.x), cy = mz(v.z); m.moveTo(cx, cy - 8); m.lineTo(cx + 7, cy); m.lineTo(cx, cy + 8); m.lineTo(cx - 7, cy); m.closePath(); } else { m.fillStyle = '#5a3b22'; m.arc(mx(v.x), mz(v.z), 6, 0, 6.3); } m.fill(); });
   for (const p of POSTEN) { m.fillStyle = p.eig >= 0 ? CSSK[p.eig] : '#f8fafc'; m.strokeStyle = '#111827'; m.lineWidth = 1; const cx = mx(p.x), cy = mz(p.z); m.beginPath(); m.moveTo(cx - 1, cy + 5); m.lineTo(cx - 1, cy - 6); m.lineTo(cx + 6, cy - 3); m.lineTo(cx - 1, cy); m.closePath(); m.fill(); m.stroke(); }   // 678/379: een vlaggetje
+  for (const q of PANDEN) { m.fillStyle = q.kapot ? '#57534e' : q.in.length ? CSSK[q.team] : '#e7e5e4'; m.fillRect(mx(q.x) - 3, mz(q.z) - 3, 6, 6); }   // 678/398: huizen (grijs = leeg)
   for (const e of ents) { if (e.dood || e.bus || (e.schuil && vijand(e.team, 0))) continue; m.fillStyle = CSSK[e.team]; tekenTeken(m, e.team ? VIJ[e.team - 1].sym : 'vierkant', mx(e.x), mz(e.z), e.b ? 8 : 5); }
-  m.strokeStyle = '#fff'; m.lineWidth = 2; const bw = kijk.d * 0.9 * (innerWidth / innerHeight), bh = kijk.d * 0.8; m.strokeRect(mx(kijk.x - bw / 2), mz(kijk.z - bh / 2), bw / (2 * MX) * W, bh / (2 * MZ) * H);
+  m.strokeStyle = '#fff'; m.lineWidth = 2;
+  if (ISO) { const hk = [[0, 0], [innerWidth, 0], [innerWidth, innerHeight], [0, innerHeight]].map(([a, b]) => grondPunt(a, b)); if (hk.every(Boolean)) { m.beginPath(); hk.forEach((q, i) => i ? m.lineTo(mx(q.x), mz(q.z)) : m.moveTo(mx(q.x), mz(q.z))); m.closePath(); m.stroke(); } }   // 678/396: wat je ziet is een ruit
+  else { const bw = kijk.d * 0.9 * (innerWidth / innerHeight), bh = kijk.d * 0.8; m.strokeRect(mx(kijk.x - bw / 2), mz(kijk.z - bh / 2), bw / (2 * MX) * W, bh / (2 * MZ) * H); }
 }
 
 // 678/370: elk team een eigen TEKEN (niet alleen een kleur): vierkant (jij), driehoek, ruit, rondje, kruis
@@ -2146,7 +3044,7 @@ doek.addEventListener('pointermove', (e) => {
   if (ptr.size === 1) {
     const dx = e.clientX - o[0], dy = e.clientY - o[1]; if (start) start.v += Math.abs(dx) + Math.abs(dy);
     if (kader && start && start.v > 12) { kaderBox = [Math.min(start.x, e.clientX), Math.min(start.y, e.clientY), Math.max(start.x, e.clientX), Math.max(start.y, e.clientY)]; }
-    else if (!kader) { const wpp = 2 * kijk.d * Math.tan(cam.fov * Math.PI / 360) / innerHeight; kijk.x -= dx * wpp; kijk.z -= dy * wpp / Math.sin(TILT); }
+    else if (!kader) schuif(dx, dy);
   } else if (ptr.size === 2) { const p = [...ptr.values()], d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); if (knijp) kijk.d *= knijp / d; knijp = d; }
   grens();
 });
@@ -2154,6 +3052,7 @@ const ray = new THREE.Raycaster(), vlak = new THREE.Plane(new THREE.Vector3(0, 1
 function grondPunt(px, py) { ray.setFromCamera(new THREE.Vector2(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1), cam); const p = new THREE.Vector3(); return ray.ray.intersectPlane(vlak, p) ? p : null; }
 function dichtbij(px, py) {
   let b = null, bd = 1e9;
+  for (const q of PANDEN) { if (q.kapot) continue; const s = scherm(q.x, 1.6, q.z), d = Math.hypot(s[0] - px, s[1] - py); if (d < 70 && d < bd) { bd = d; b = q; } }   // 678/398
   for (const e of ents) { if (e.dood || e.bus || (e.D.straal && e.team === 0) || e.aanBoord) continue; const s = scherm(e.x, e.b ? 1.2 : e.D.vliegt ? (e.hoogte == null ? VLIEG_H : e.hoogte) : 0.8, e.z); const lim = e.b ? 70 : 34; const d = Math.hypot(s[0] - px, s[1] - py); if (d < lim && d < bd) { bd = d; b = e; } }
   return b;
 }
@@ -2165,6 +3064,7 @@ function eind(e) {
     if (plaats) { if (p) { if (!plaats.reden && Math.hypot(p.x - plaats.x, p.z - plaats.z) < BOUW[plaats.kind].r + 0.6) plaatsBevestig(); else plaatsZet(p.x, p.z); } }
     else if (valRicht) { if (p) { teams[0].valpunt = { x: p.x, z: p.z }; rimpel(p.x, p.z, LENS); melding('Valpunt gekozen: hier landen de capsules', 1.6); } valRicht = false; }   // 678/374
     else if (richt) { if (p && siloKlaar(0)) lanceer(0, p.x, p.z); richt = false; }
+    else if (t && t.pand) pandTik(t);   // 678/398
     else if (t && t.team === 0 && t.D.plek && !sel.has(t.id) && ents.some((u) => sel.has(u.id) && TE_VOET(u) && !u.bus)) {
       let n = 0; ents.forEach((u) => { if (sel.has(u.id) && TE_VOET(u) && !u.bus) { u.order = { t: 'in', tgt: t }; u.tgt = null; n++; } });
       rimpel(t.x, t.z, 0x22c55e); melding(n + ' soldaten stappen in' + (n > t.D.plek - t.in.length ? ' (er passen er nog ' + (t.D.plek - t.in.length) + ')' : ''), 1.6);
@@ -2181,6 +3081,7 @@ function eind(e) {
       ents.forEach((u) => { if (!sel.has(u.id) || u.dood) return; if (u.D.oogst) { if (u.lc) losVrij(u); u.order = null; u.veld = v; u.st = u.load > 0 ? 'terug' : 'naar'; } else { u.order = { t: 'am', x: v.x, z: v.z }; u.tgt = null; } });
       rimpel(v.x, v.z, 0x22c55e);
     }
+    else if (p && sel.size && VORM.keuze !== 'vrij') { const lst = ents.filter((u) => sel.has(u.id)); const ogst = lst.filter((u) => u.D.oogst); vormStuur(lst, p, VORM.keuze, 0); ogst.forEach((u) => { u.order = { t: 'am', x: p.x, z: p.z }; u.tgt = null; }); if (lst.length) rimpel(p.x, p.z, 0x22c55e); }
     else if (p && sel.size) { const lst = ents.filter((u) => sel.has(u.id)); lst.forEach((u, i) => { const a = i * 2.4, r = Math.sqrt(i) * 1.1; u.order = { t: 'am', x: Math.max(-MX + 1, Math.min(MX - 1, p.x + Math.cos(a) * r)), z: Math.max(-MZ + 1, Math.min(MZ - 1, p.z + Math.sin(a) * r)) }; u.tgt = null; }); if (lst.length) rimpel(p.x, p.z, 0x22c55e); }
     hud();
   }
@@ -2199,7 +3100,7 @@ window.addEventListener('keydown', (ev) => {
   else if (k === 'h') { kijk.x = BASIS[0].x + 4; kijk.z = BASIS[0].z - 5; grens(); }
   else if (k === 'q') toonTab('bouw'); else if (k === 'w') toonTab('sold'); else if (k === 'e') toonTab('voer'); else if (k === 'r' && LIJST.schip) toonTab('schip'); else if (k === 'l') toonTab('lucht');
   else if (k === 'escape') { richt = false; kader = false; plaatsStop(); hud(); }
-  else if (k.startsWith('arrow')) { ev.preventDefault(); const st = kijk.d * 0.08; if (k === 'arrowleft') kijk.x -= st; else if (k === 'arrowright') kijk.x += st; else if (k === 'arrowup') kijk.z -= st; else kijk.z += st; grens(); }
+  else if (k.startsWith('arrow')) { ev.preventDefault(); const st = innerHeight * 0.08; if (k === 'arrowleft') schuif(st, 0); else if (k === 'arrowright') schuif(-st, 0); else if (k === 'arrowup') schuif(0, st); else schuif(0, -st); grens(); }   // 678/396: ook in iso klopt links/rechts
 });
 
 // ---------- start en hoofdlus ----------
@@ -2292,11 +3193,15 @@ function simStap(dt) {
     if (e.D.spring) { const rijdt = e.x !== e._hx || e.z !== e._hz; e._hx = e.x; e._hz = e.z; e._sp = rijdt ? (e._sp || 0) + dt * 6 : 0; y = Math.abs(Math.sin(e._sp)) * 0.7; }   // 678/374: een springpak springt
     e.g.position.set(e.x, y, e.z); if (e.D.schuil || e.rietBeeld) schuilBeeld(e); }
   for (let i = ents.length - 1; i >= 0; i--) if (ents[i].dood) ents.splice(i, 1);
+  if (PANDEN.length) pandStap(dt);   // 678/398
+  if (VG.length) vormStap(dt);   // 678/402
   if (POSTEN.length) postStap(dt); landschapStap(dt); if (M) verhaalStap(dt); radioStap(); effectStap(dt); hudT += dt; if (hudT > 0.4) { hudT = 0; hud(); hint(); eindeCheck(); }
   if (!Number.isFinite(tijd)) throw new Error('de speltijd is geen getal meer');
 }
 function frame(nu) {
   requestAnimationFrame(frame);
+  if (TB.fpsMax && nu - TB.laatst < 1000 / TB.fpsMax - 4) return;   // 678/399: een plafond op de beelden per seconde (koeler, zuiniger)
+  TB.laatst = nu; begrotingTik(nu);
   laatsteFrame = performance.now();
   let dt = Math.min(0.1, (nu - vorige) / 1000) * tempo; vorige = nu; if (!(dt >= 0)) dt = 0;
   // in stukjes van hoogstens 0,1 s speltijd: zo is 4x net zo stabiel als 1x (niemand springt door een ander heen)
@@ -2352,6 +3257,10 @@ function beloningVul() {
   SpelReclame.beloningKnop(vak, { naam: 'oorlog-munten', tekst: '\u{1F4FA} Bekijk een reclame: +' + BEL_MUNTEN + ' munten',
     geef: () => { teams[0].geld += BEL_MUNTEN; BEL.n++; BEL.t = tijd; melding('+' + BEL_MUNTEN + ' munten, dank je wel', 2); hud(); bewaar(); } });
 }
+// 678/396: Duidelijk beeld (MOTOR.leesbaar) aan of uit in de pauze; de keuze van de speler wordt onthouden en wint van de missie
+function leesbaarKnop() { const b = $('leesbaarKnop'); if (!b) return; b.textContent = MOTOR.leesbaar ? '\u2714 Duidelijk beeld: aan' : '\u2716 Duidelijk beeld: uit'; b.setAttribute('aria-pressed', MOTOR.leesbaar ? 'true' : 'false'); }
+function zetLeesbaar(aan) { MOTOR.leesbaar = !!aan; try { localStorage.setItem(MOTOR_SL, aan ? '1' : '0'); } catch (e) { /* geen opslag */ } leesbaarKnop(); }
+if ($('leesbaarKnop')) { $('leesbaarKnop').onclick = () => zetLeesbaar(!MOTOR.leesbaar); leesbaarKnop(); }
 function toonPauze() { const zien = pauze && spelAan; $('pauzeScherm').style.display = zien ? 'flex' : 'none';
   if (zien && !pauzeWasZichtbaar) beloningVul();
   if (!zien && pauzeWasZichtbaar && window.SpelReclame) SpelReclame.leegPauze($('beloningVak'));
@@ -2367,7 +3276,7 @@ function bewaar() {
     const sl = (e) => e.slot ? teams[e.team].slots.indexOf(e.slot) : -1;
     const d = { v: 1, zoek: ZOEK, wanneer: Date.now(), tijd, nid, kijk: { x: kijk.x, z: kijk.z, d: kijk.d },
       teams: teams.map((T) => ({ geld: T.geld, bouw: T.bouw ? { kind: T.bouw.kind, t: T.bouw.t, slot: teams[teams.indexOf(T)].slots.indexOf(T.bouw.slot) } : null })),
-      rij: { e: RIJ.e.slice(), b: RIJ.b.slice() }, tempo, plekken: teams.map((T) => T.slots.slice(T.vast).map((q) => [q.x, q.z])), velden: velden.map((v) => v.rest), posten: POSTEN.map((p) => p.eig), verhaal: VS, beloning: { n: BEL.n, t: BEL.t }, AIS: AIS.map((a) => Object.assign({}, a)), groepen,
+      rij: { e: RIJ.e.slice(), b: RIJ.b.slice() }, tempo, plekken: teams.map((T) => T.slots.slice(T.vast).map((q) => [q.x, q.z])), velden: velden.map((v) => v.rest), panden: PANDEN.map((q) => Math.round(q.hp)), posten: POSTEN.map((p) => p.eig), verhaal: VS, beloning: { n: BEL.n, t: BEL.t }, AIS: AIS.map((a) => Object.assign({}, a)), groepen,
       ents: ents.filter((e) => !e.dood && !e.D.straal).map((e) => ({ id: e.id, team: e.team, kind: e.kind, x: e.x, z: e.z, hp: e.hp, q: e.q, qt: e.qt, laad: e.laad, load: e.load, reload: e.reload, slot: sl(e), bus: e.bus ? e.bus.id : 0,
         order: e.order ? (e.order.t === 'att' ? { t: 'att', tgt: e.order.tgt && e.order.tgt.id } : { t: e.order.t, x: e.order.x, z: e.order.z }) : null })) };
     localStorage.setItem(BEWAAR, JSON.stringify(d));
@@ -2393,6 +3302,7 @@ function hervat(d) {
   for (const x of d.ents) { if (!x.bus) continue; const e = opId.get(x.id), b = opId.get(x.bus); if (e && b && b.D.plek && b.in.length < b.D.plek) { e.bus = b; b.in.push(e.id); e.g.visible = false; zitjes(b); } }   // 678/350
   for (const x of d.ents) { if (!x.order || x.order.t === 'in') continue; const e = opId.get(x.id); if (x.order.t === 'att') { const tg = opId.get(x.order.tgt); if (tg) e.order = { t: 'att', tgt: tg }; } else e.order = { t: x.order.t, x: x.order.x, z: x.order.z }; }
   d.teams.forEach((b, t) => { if (!b.bouw || !teams[t]) return; const s = teams[t].slots[b.bouw.slot]; if (!s) return; s.bezet = 'gereserveerd'; teams[t].bouw = { kind: b.bouw.kind, t: b.bouw.t, slot: s, spook: t === 0 ? bouwSpook(b.bouw.kind, s) : null }; });
+  if (d.panden) d.panden.forEach((hp, i) => { const q = PANDEN[i]; if (q) { if (hp <= 0) pandInstort(q, null, true); else q.hp = hp; } });   // 678/398
   velden.forEach((v, i) => { if (d.velden[i] != null) { v.rest = d.velden[i]; const f = 0.35 + 0.65 * v.rest / v.max; v.m.scale.set(f, 1, f); } });
   if (d.rij) { RIJ.e = d.rij.e || []; RIJ.b = d.rij.b || []; }
   if (TEMPI.includes(d.tempo)) tempo = d.tempo;
@@ -2508,7 +3418,8 @@ const GS = window.Geluid ? Geluid.maak('oorlog', { muziek: true }) : { knop: { o
 const toonSch = (ja) => { AS.toon(ja); GS.toon(ja); };
 // smal scherm: de balk met munten en tip schuift onder de schakelaar (anders wordt de tip een smal torentje); breed: ernaast
 const autoRuimte = () => { GS.plaats(); const st = document.documentElement.style, smal = innerWidth < 700 && AS.knop.offsetWidth > 0, mk = GS.muziekKnop, gb = GS.knop.offsetWidth ? GS.knop.offsetWidth + 10 + (mk && mk.offsetWidth ? mk.offsetWidth + 10 : 0) : 0, gh = GS.knop.offsetHeight ? GS.knop.offsetHeight + 8 + (mk && mk.offsetHeight ? mk.offsetHeight + 8 : 0) : 0;
-  st.setProperty('--autoBreed', smal || !AS.knop.offsetWidth ? '6px' : (AS.knop.offsetWidth + 14 + gb) + 'px'); st.setProperty('--autoTop', smal ? (AS.knop.offsetHeight + 14 + gh) + 'px' : '6px'); };
+  st.setProperty('--autoBreed', smal || !AS.knop.offsetWidth ? '6px' : (AS.knop.offsetWidth + 14 + gb) + 'px'); st.setProperty('--autoTop', smal ? (AS.knop.offsetHeight + 14 + gh) + 'px' : '6px'); st.setProperty('--zijTop', smal ? '0px' : '58px'); };   // 678/401: de kolom onder de schakelaars
+maakPanden();   // 678/398
 const BEWAARD = MENU ? null : leesBewaard();
 if (MENU) { spelAan = false; toonSch(false); bouwMenu(); }
 else if (BEWAARD && BEWAARD.zoek === ZOEK && Q.has('hervat')) { hervat(BEWAARD); }
@@ -2522,7 +3433,10 @@ else if (BEWAARD && BEWAARD.zoek === ZOEK) {
 else if (M) { spelAan = false; toonSch(false); briefing(); }
 autoRuimte(); window.addEventListener('resize', autoRuimte);
 hud(); hint(); requestAnimationFrame(frame);
-window.__oorlog = { BEL, BEL_MUNTEN, BEL_MAX, beloningMag, beloningVul, EUROPA_AAN, WAL, STEEG, RIET, GETIJ, BOS, DIJK, HOOG, blokBij, isZwaar, opHoog, landschapStap, tijStap, get vloed() { return vloed; }, konvooiStand, loopNaar, WATER, K, MISSIES, KEUZES, VS, RADIO, radioStap, verhaalStap, verhaalEinde, slotTekst, zetKeuze, bewaar, simStap, zetTijd: (v) => { tijd = v; }, baukeLeeft, M: () => M, MISSIE: () => MISSIE, POSTEN, VERSPREID: () => VERSPREID, postStap, tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
+// 678/396: de motor voor buiten (Havenoorlog Europa en andere deelbestanden): alleen lezen en de leesbaar-keuze, niets dat het spel scheef zet
+window.HavenoorlogMotor = Object.freeze({ VERSIE: 2, STANDAARD: MOTOR_STD, opties: () => Object.assign({}, MOTOR), slimTeam, zetLeesbaar, iso: ISO,
+  begroting: () => ({ vol: TB.vol, ver: TB.ver, plaatje: TB.plaatje, buitenBeeld: TB.uit, driehoeken: TB.triNu, grens: TB.tri, resolutie: TB.pr, beeldMs: Math.round(TB.ema * 10) / 10, fpsMax: TB.fpsMax }) });
+window.__oorlog = { VG, VORM, VORMEN, VORM_NAAM, vormStuur, vormPlekken, vormRol, vormKies, vormVan, zetVorm, vormKiezer, allesTegelijk, allemaalAanvallen, alleEenheden, PANDEN, PUIN, PAND_SOORT, maakPand, pandRaak, pandInstort, pandTik, pandAI, pandStap, maakPanden, bakModel, velden, TB, TRI, PLAATJE, plaatjeVoor, FRUST, KAND, begrotingTik, DECOR, RIJK, schaduwIM, MOTOR, slimTeam, slimStap, slimVerzamel, grondPunt, zetCamera, instTeken, slimScore, SLIM, beweging, STOF, stofIM, LOOP_NIET, ISO, pxPerM, schuif, zetLeesbaar, BEL, BEL_MUNTEN, BEL_MAX, beloningMag, beloningVul, EUROPA_AAN, WAL, STEEG, RIET, GETIJ, BOS, DIJK, HOOG, blokBij, isZwaar, opHoog, landschapStap, tijStap, get vloed() { return vloed; }, konvooiStand, loopNaar, WATER, K, MISSIES, KEUZES, VS, RADIO, radioStap, verhaalStap, verhaalEinde, slotTekst, zetKeuze, bewaar, simStap, zetTijd: (v) => { tijd = v; }, baukeLeeft, M: () => M, MISSIE: () => MISSIE, POSTEN, VERSPREID: () => VERSPREID, postStap, tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
   meet: () => ({ ents: ents.length, eff: effecten.length, scene: scene.children.length, geo: R.info.memory.geometries, tex: R.info.memory.textures, calls: R.info.render.calls, tris: R.info.render.triangles }) };
 </script>
 </body>
