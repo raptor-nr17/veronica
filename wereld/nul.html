@@ -1138,9 +1138,7 @@
       }
     }
     // ---- versiering buiten de looplijnen: bomen in het bos en langs de rand (twee tekenbeurten voor allemaal) ----
-    (function () {
-      var plek = [], x, y;
-      function vrij(px, py) {
+    function vrij(px, py) {
         if (K.tegel(px, py) === K.T.WEG) return false;
         for (var sid in K.STATIONS) { var d = K.STATIONS[sid]; if (px >= d.x - 3 && px <= d.x + d.w + 2 && py >= d.y - 2 && py <= d.y + d.h + 4) return false; }
         for (var i = 0; i < K.BRONNEN.length; i++) if (Math.abs(K.BRONNEN[i].x - px) < 2.2 && Math.abs(K.BRONNEN[i].y - py) < 2.2) return false;
@@ -1148,15 +1146,52 @@
         // om een voorwerp van het verhaal een open plek, ook aan de kant van de camera (het zuiden): je moet het kunnen zien
         for (var q = 0; q < K.VOORWERPEN.length; q++) { var vw = K.VOORWERPEN[q]; if (vw.x !== undefined && Math.abs(vw.x - px) < 3.6 && py > vw.y - 2.6 && py < vw.y + 7) return false; }
         return true;
-      }
+    }
+    function boomOp(x, y) { var z = K.zoneVan(x, y), h = hs(x, y, 11); return (z === 'bos' && h > 0.86 && vrij(x, y)) || (!z && h > 0.8) || (z === 'land' && h > 0.975 && vrij(x, y)) || (z === 'dorp' && h > 0.97 && vrij(x, y)); }
+    (function () {
+      var plek = [], x, y;
       for (y = 1; y < 46; y++) for (x = 0; x < B; x++) {
-        var z = K.zoneVan(x, y), h = hs(x, y, 11);
-        if ((z === 'bos' && h > 0.86 && vrij(x, y)) || (!z && h > 0.8) || (z === 'land' && h > 0.975 && vrij(x, y)) || (z === 'dorp' && h > 0.97 && vrij(x, y))) plek.push([x + 0.5, y + 0.5, 0.8 + hs(x, y, 12) * 0.7, hs(x, y, 13)]);
+        if (boomOp(x, y)) plek.push([x + 0.5, y + 0.5, 0.8 + hs(x, y, 12) * 0.7, hs(x, y, 13)]);
       }
       var stam = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 0.6, 6), M.mat('#6b4a2a'), plek.length), kroon = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 9, 7), M.mat('#3f9d52'), plek.length), mm = new THREE.Matrix4();
       plek.forEach(function (p, i) { mm.makeScale(p[2], p[2], p[2]); mm.setPosition(p[0], 0.3 * p[2], p[1]); stam.setMatrixAt(i, mm); mm.makeScale(p[2], p[2] * (0.9 + p[3] * 0.5), p[2]); mm.setPosition(p[0], 1.0 * p[2], p[1]); kroon.setMatrixAt(i, mm); kroon.setColorAt(i, M.fleur(['#3f9d52', '#4cae5e', '#62c46e', '#e88fb0'][Math.floor(p[3] * 3.99)])); });
       stam.castShadow = kroon.castShadow = true; scene.add(stam, kroon);
     })();
+
+    // ---- 678/405: HET DORP GROEIT. Op vrije tegels in het dorp en de haven (nooit op een pad, weg, gebouw, bron, boom of bij
+    // een voorwerp van het verhaal) komen huisjes bij: twee per gebouw dat af is en een per reis van het schip. Alleen beeld;
+    // de kern rekent niets anders. Eerst dicht bij het midden van het dorp, dan naar buiten; een vaste volgorde, geen toeval.
+    var HUIS_KL = ['#c8553d', '#e8d6b0', '#7aa6c2', '#e3b04b', '#9bbf7a', '#d98c6a'], DAK_KL = ['#7a2e22', '#5a3d2b', '#3f4a5a'];
+    var HUIS_PLEK = (function () {
+      var uit = [], mid = { x: 41, y: 16 };
+      for (var y = 1; y < 46; y++) for (var x = 0; x < B; x++) {
+        var z = K.zoneVan(x, y); if (z !== 'dorp' && z !== 'haven') continue;
+        if (K.tegel(x, y) === K.T.WEG || K.tegel(x, y) === K.T.WATER || !vrij(x, y) || boomOp(x, y) || hs(x, y, 21) < 0.55) continue;
+        var px = x + 0.5, py = y + 0.5;
+        if (uit.some(function (u) { return Math.abs(u.x - px) < 2.2 && Math.abs(u.y - py) < 2.2; })) continue;
+        uit.push({ x: px, y: py, zone: z, d: Math.hypot(px - mid.x, py - mid.y), kl: HUIS_KL[Math.floor(hs(x, y, 22) * HUIS_KL.length)], dak: DAK_KL[Math.floor(hs(x, y, 23) * DAK_KL.length)], hoog: 0.8 + hs(x, y, 24) * 0.5, draai: hs(x, y, 25) < 0.5 ? 0 : Math.PI / 2 });
+      }
+      return uit.sort(function (a, b) { return a.d - b.d; }).slice(0, 40);
+    })();
+    function dorpGroei(st) {   // hoeveel huisjes er nu horen te staan
+      var af = K.LIJN.filter(function (l) { return l.bouwt && st.klaar[l.id]; }).length;
+      return Math.min(HUIS_PLEK.filter(function (h) { return K.zoneOpen(st, h.zone); }).length, af * 2 + st.schip.reizen);
+    }
+    var huisjes = [];
+    function maakHuisje(h) {
+      var g = new THREE.Group(), romp = mesh(new THREE.BoxGeometry(1.1, h.hoog, 0.9), h.kl); romp.position.y = h.hoog / 2; g.add(romp);
+      var dak = mesh(new THREE.ConeGeometry(0.86, 0.6, 4), h.dak); dak.position.y = h.hoog + 0.3; dak.rotation.y = Math.PI / 4; dak.scale.set(1, 1, 0.82); g.add(dak);
+      var deur = mesh(new THREE.BoxGeometry(0.24, 0.42, 0.03), '#5a3d2b', false); deur.position.set(0, 0.21, 0.46); g.add(deur);
+      var raam = mesh(new THREE.BoxGeometry(0.22, 0.2, 0.03), '#bfe3f2', false); raam.position.set(0.3, h.hoog * 0.62, 0.46); g.add(raam);
+      g.position.set(h.x, 0, h.y); g.rotation.y = h.draai; g.userData.groei = 0; scene.add(g); return g;
+    }
+    function tekenDorp(dt) {
+      var n = dorpGroei(s), open = HUIS_PLEK.filter(function (h) { return K.zoneOpen(s, h.zone); });
+      while (huisjes.length < n) { var nieuw = maakHuisje(open[huisjes.length]); if (info.huisjes === undefined) nieuw.userData.groei = 1; huisjes.push(nieuw); }   // bij het openen meteen staan, daarna groeit een nieuw huisje uit de grond
+      while (huisjes.length > n) scene.remove(huisjes.pop());   // een nieuw spel: weer klein
+      huisjes.forEach(function (g) { if (g.userData.groei < 1) { g.userData.groei = Math.min(1, g.userData.groei + dt * 1.5); var f = g.userData.groei; g.scale.set(f, f, f); } });
+      info.huisjes = huisjes.length;
+    }
 
     // ---- de steiger (palen), het begingeschenk, het viskrat van de boten, de ring ----
     [[K.STEIGER.x0, 47], [K.STEIGER.x1 + 1, 47], [K.STEIGER.x0, 51], [K.STEIGER.x1 + 1, 51]].forEach(function (p) { var paal = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 8), '#6b4a2a'); paal.position.set(p[0], 0.2, p[1]); scene.add(paal); });
@@ -1729,7 +1764,7 @@
       tikDt = dt; info.doet = {}; verwerkNieuws(); tekenZwevers(dt); if (seinT > 0) { seinT -= dt; if (seinT <= 0) $('melding').hidden = true; else { var vh = $('verhaal'), mb = 96; if (!vh.hidden) mb = Math.max(96, window.innerHeight - vh.getBoundingClientRect().top + 10); $('melding').style.bottom = mb + 'px'; } }   // nooit over het verhaal heen
       var p = s.speler; if (p.loopt) fase += dt;
       speler.g.position.x = p.x; speler.g.position.z = p.y; speler.g.rotation.y = Math.PI / 2 - p.richting; speler.beweeg(p.loopt, fase);
-      tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenOogsters(dt); tekenVanzelf(dt); tekenManagers(); tekenToeristen(); tekenBoten(dt); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenNamen(dt); tekenLijnen(); tekenDoel(); autoKaart(dt); tekenHud(); tekenFilmKnop();
+      tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenDorp(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenOogsters(dt); tekenVanzelf(dt); tekenManagers(); tekenToeristen(); tekenBoten(dt); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenNamen(dt); tekenLijnen(); tekenDoel(); autoKaart(dt); tekenHud(); tekenFilmKnop();
       if (verhaalT > 0) { verhaalT -= dt; if (verhaalRij.length && verhaalT <= 8 - VERHAAL_BEURT_S) { var vr = verhaalRij.shift(); toonVerhaal(vr[0], vr[1], vr[2], vr[3]); } else if (verhaalT <= 0) $('verhaal').hidden = true; }
       giftHoop.zet(s.gift); ringLos.visible = s.ring === 1; if (s.ring === 1) { ringLos.position.set(K.RINGPLEK.x, 0.7 + Math.sin(klok * 3) * 0.12, K.RINGPLEK.y); ringLos.rotation.y = klok * 2; }
       // wat vliegt
@@ -1769,7 +1804,7 @@
       var uit = []; for (var ry = bh - 1; ry >= 0; ry--) for (var rx = 0; rx < bw; rx++) { var o = (ry * bw + rx) * 4; uit.push(Math.round(0.2126 * buf[o] + 0.7152 * buf[o + 1] + 0.0722 * buf[o + 2])); }
       return { b: bw, h: bh, grijs: uit };
     }
-    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, plaatsKaart: plaatsKaart, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs,
+    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, plaatsKaart: plaatsKaart, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs, huisPlekken: function () { return HUIS_PLEK.map(function (h) { return { x: h.x, y: h.y, zone: h.zone }; }); },
       lading: function () { var z = stZicht.schip; if (!z || !z.lading) return null; var t = {}; z.lading.children.forEach(function (m) { t[m.userData.item] = (t[m.userData.item] || 0) + 1; }); return t; } };
     info.klaar = true; teken(0.016); requestAnimationFrame(beeld);
   }
@@ -1781,7 +1816,7 @@
     zet: function (x, y) { s.speler.x = x; s.speler.y = y; CAM.x = x; CAM.y = y; },
     auto: function (aan) { auto = !!aan; }, stap: function (dt, inv) { K.stap(s, dt, inv || { dx: 0, dy: 0 }); },
     teken: function (dt) { if (D) D.teken(dt || 0.016); }, naarScherm: function (x, y, h) { return D ? D.naarScherm(x, y, h) : null; },
-    kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; }, lading: function () { return D ? D.lading() : null; },
+    kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; }, lading: function () { return D ? D.lading() : null; }, huisPlekken: function () { return D ? D.huisPlekken() : null; },
     volg: function () { return volgBoot; }, zetVolg: zetVolg, cam: function () { return { x: CAM.x, y: CAM.y }; },
     toonBoot: toonBoot, bootOpen: function () { return $('boot').hidden ? ($('tuig').hidden ? null : 'tuig') : 'boot'; },
     toonFilm: toonFilm, filmOpen: function () { return !!filmAf; }, filmS: function (n) { FILM_S = n; }, filmPad: function () { return filmPad; },
