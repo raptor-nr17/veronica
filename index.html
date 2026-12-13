@@ -91,6 +91,16 @@
     border: 3px solid #0b4f8a; background: #1565c0; color: #fff; cursor: pointer; }
   #praatTik[hidden] { display: none; }
   .praatWie { text-align: center; font-size: 18px; margin: 0 0 4px; color: inherit; opacity: .85; min-height: 1.2em; }
+  /* 678/400: de luisterstand. Een vorm EN een woord, nooit alleen een kleur: een stip die ademt = ik luister, een streep erdoor = niet. */
+  #luisterStand { display: block; width: min(92%, 520px); min-height: 56px; margin: 4px auto; font-size: 20px; font-weight: 700; border-radius: 14px; border: 3px solid #475569; background: #f8fafc; color: #0f172a; text-align: left; padding: 8px 14px; }
+  #luisterStand[data-stand="aan"] { border-color: #15803d; background: #f0fdf4; }
+  #luisterStand[data-stand="aan"]::before { content: "● "; color: #15803d; animation: luisterAdem 1.6s ease-in-out infinite; }
+  #luisterStand[data-stand="actie"] { border-color: #b45309; background: #fffbeb; }
+  #luisterStand[data-stand="nee"] { border-color: #b91c1c; background: #fef2f2; }
+  @keyframes luisterAdem { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { #luisterStand[data-stand="aan"]::before { animation: none; } }
+  .versieStand { text-align: center; font-size: 18px; margin: 2px 0 6px; opacity: .9; }
+  #versieNu { min-height: 48px; font-size: 18px; margin-left: 6px; }
   #vormBol { fill: var(--vormKleur, #2b7fff); transform-origin: 60px 60px; transition: fill .6s ease; animation: vormAdem 4s ease-in-out infinite; }
   #vormGolf { stroke: #fff; stroke-width: 3; opacity: .85; stroke-linecap: round; }
   #veronicaVorm[data-stand="bezig"] { --vormKleur: #e68a00; }
@@ -327,7 +337,7 @@ body.simpel .nietSimpel { display: none; }
 body.simpel #statusRegel, body.simpel #lnaUitleg, body.simpel #vindUitleg, body.simpel #volLokaalBalk, body.simpel #alleenLokaalBalk,
 body.simpel #tab-gesprek, body.simpel #tab-prive, body.simpel #meerKnop, body.simpel #lnaRegel, body.simpel #avengersPaneel { display: none !important; }
 body.simpel #veronicaZin { display: none !important; }
-body.simpel #hoofdKnoppen > :not(#veronicaVorm):not(#veronicaZin):not(#stemReden):not(#vraagRij):not(#vraagStatus):not(#voorleesKnop):not(#praatTik):not(#praatWie) { display: none !important; }
+body.simpel #hoofdKnoppen > :not(#veronicaVorm):not(#veronicaZin):not(#stemReden):not(#vraagRij):not(#vraagStatus):not(#voorleesKnop):not(#praatTik):not(#praatWie):not(#luisterStand):not(#versieStand) { display: none !important; }
 body.simpel #tab-live { font-size: 22px; min-height: 56px; min-width: 120px; }
 body.simpel #veronicaVorm { width: min(240px, 60vw); height: min(240px, 60vw); }
 body.simpel #hoofdVraag { font-size: 24px; min-height: 60px; }
@@ -369,6 +379,9 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
          meteen luisteren. Als app op het beginscherm probeert ze het zonder tik; lukt dat, dan verdwijnt de knop vanzelf. -->
     <button type="button" id="praatTik" data-proef="praat-tik" hidden>🎤 Tik om te praten</button>
     <p id="praatWie" class="praatWie" aria-live="polite"></p>
+    <!-- 678/400: wat de eigenaar miste: luistert ze, en is dit de nieuwste versie? Allebei op het eerste scherm, met een knop als er iets te doen is. -->
+    <button type="button" id="luisterStand" data-proef="luisterstand" data-stand="nog">🎤 Ik zet de microfoon aan…</button>
+    <p id="versieStand" class="versieStand" aria-live="polite"><span id="versieZin"></span> <button type="button" id="versieNu" data-proef="versie-nu" hidden>Nu verversen</button></p>
     <p id="veronicaZin" aria-live="polite"></p>
     <p id="stemReden" role="status" hidden></p>
     <div id="vraagRij"><label for="hoofdVraag" class="verborgen">Vraag of opdracht</label><input id="hoofdVraag" type="text" autocomplete="off" maxlength="12000" placeholder="Vraag of zeg iets"> <button id="micKnop" data-proef="mic" aria-pressed="false" aria-label="Spreek een opdracht in">🎤</button> <button type="button" id="vraagKnop" data-proef="vraag">Vraag</button></div>

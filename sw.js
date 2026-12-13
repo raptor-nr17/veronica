@@ -3,7 +3,7 @@
 // DE VERSIE IS EEN VINGERAFDRUK VAN DE BESTANDEN (sha256, eerste 12 tekens). Verandert er iets,
 // dan verandert deze naam, en laadt elke Chromebook vanzelf de nieuwe versie. Een test in de
 // privé-repo eist dat hij klopt (check_veronica.js zegt welke waarde hij moet hebben).
-const VERSIE = 'veronica-46960d7a563a';
+const VERSIE = 'veronica-85399d543f78';
 const BESTANDEN = ['./index.html', './pool.js', './rekenpostbus.js', './privepost.js', './prive-zoek.js', './zoekkassa.js', './zoekmulti.js', './zoeken.js', './zoekgeheugen.js', './slimmeet.js', './antwoordkeuring.js', './leiderwerk.js', './kennisboekmeet.js', './verbindingsdokter.js', './verslag.js', './stemproef.js', './hoek.js', './searxbron.js', './takenverdeling.js', './nulmeting.js', './nachtlog.js', './locatie.js', './controller.js', './gastbudget.js', './f8poort.js', './beheerronde.js', './hartslag.js', './geheugentel.js', './gastbrein.js', './avengers.js', './slimheid.js', './trap.js', './gesprek.js', './verdeler.js', './dagrapport.js', './zinskeuring.js', './nieuwsrem.js', './rollen.js', './verbindingsrapport.js', './verbindingsmeting.js', './datumparser.js', './stekkerstem.js', './maaknetjes.js', './herinnering.js', './meldingsorteer.js', './overhoor.js', './storingsadvies.js', './kennisbank.js', './rekrollen.js', './antwoordlog.js', './aanroep.js', './afvinklijst.js', './keurmeester.js', './cascade.js', './pijndagboek.js', './briefschoon.js', './rekaanwezig.js', './rekoverzicht.js', './prive-bewaker.js', './zelfronde.js', './stemrek.js', './rekdokter.js', './zoekwand.js', './stemprofiel.js', './fenna.js', './fenna-geheugen.js', './fenna-kluis.js', './ontmoet.js', './ploeg.js', './ploegpost.js', './motorinstel.js', './afnemers.js', './kaartje.js', './zelftest.js', './rekenhulp.js', './spraakopdrachten.js', './kern.js', './qrcode.js', './jsQR.js', './meters.js', './betekenis-model.js', './stt-model.js', './wekluister.js', './stemlaag.js', './prive-betekenis.js', './prive-hoek.js', './prive-model.js', './prive-brein.js', './prive-hoek-ui.js', './veronica.js', './besturen.html', './bots.html', './besturen.js', './besturen-adb.js', './telefoonsite.js', './scrcpy-server.bin', './schermwand.html', './schermwand.js', './schermenwand.js', './manifest.webmanifest', './icoon-192.png', './icoon-512.png'];
 self.addEventListener('install', (e) => {
   // cache: 'reload' = echt van de server, niet uit de browsercache (anders kan een nieuwe versie
@@ -23,6 +23,8 @@ self.addEventListener('fetch', (e) => {
   // 678/183: de speelhal (proefversies van de spellen) gaat NOOIT door deze cache: die ververst pas bij een nieuwe Veronica, en dan
   // speelt de eigenaar een oude versie van een spel. Gewoon het netwerk, zoals elke andere site.
   if (/\/(spel|vissen|drie|havenbaas|grotehaven|wereld)\/|\/speelhal\.html$/.test(url.pathname)) return;
+  // 678/400: versie.json zegt welke Veronica er NU op de site staat; die mag nooit uit de cache komen.
+  if (/\/versie\.json$/.test(url.pathname)) return;
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((r) => {
     if (r.ok) { const kopie = r.clone(); caches.open(VERSIE).then((c) => c.put(e.request, kopie)); }
     return r;

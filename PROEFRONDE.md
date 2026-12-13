@@ -36,6 +36,8 @@ Deze acties raken echte dingen (privé-inhoud wissen, een herstel, geld of beric
 | `gesprek-nieuw` | Gesprek | klik Nieuw gesprek | het gesprek is leeg; het brein begint zonder de vorige beurten | |
 | `meer-openen` | kop | klik Meer | het Meer-scherm (`#scherm-meer`) komt in beeld | |
 | `praat-tik` | Praten (bij het openen) | tik op de grote knop "Tik om te praten" | Veronica zegt hardop "Goedendag meneer, waarmee kan ik van dienst zijn?" en gaat daarna luisteren; de knop verdwijnt, en eronder staat welke telefoon antwoordt | als app op het beginscherm komt de groet zonder tik |
+| `luisterstand` | Praten (eerste scherm) | kijk naar de regel onder "Antwoord van"; staat er "Tik hier", tik erop | "Ik luister. Zeg \"Veronica\" ..." met een ademende stip; bij een geweigerde microfoon zegt de regel hoe je het slotje links van het adres op Toestaan zet | de browser vraagt eerst om de microfoon |
+| `versie-nu` | Praten (eerste scherm) | alleen zichtbaar als er een nieuwere Veronica op de site staat; tik "Nu verversen" | Veronica laadt opnieuw en de versieregel zegt "de nieuwste" | doet niets in de proefstand behalve herladen |
 | `vorm` | Live | klik op de levende vorm | Veronica gaat luisteren (de spraakzin verandert naar "Luisteren…" of "kan hier niet") | geen telefoon nodig |
 | `mic` | Live | klik de microfoon | zelfde als de vorm: ze luistert (vraagt pas dán toestemming) | |
 | `voorlezen` | Live | stel een vraag; klik ▶ Lees voor bij het antwoord | de Chromebook leest het antwoord voor met een Nederlandse stem die op deze computer zelf draait; nog eens klikken = stoppen; zonder lokale stem een eerlijke zin | |
