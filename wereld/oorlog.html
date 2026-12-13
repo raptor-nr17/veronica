@@ -19,6 +19,15 @@
   #geld { font-size:22px; font-weight:800; color:var(--goud); white-space:nowrap; }
   #hint { flex:1; font-size:15px; }
   #mini { position:fixed; left:6px; top:calc(var(--autoTop, 6px) + 56px); width:150px; height:100px; border-radius:8px; border:2px solid #0f172a; background:#2f6b3a; }
+  #radio { position:fixed; left:162px; right:var(--autoBreed, 6px); top:calc(var(--autoTop, 6px) + 56px); display:none; font-size:16px; pointer-events:none; max-width:560px; }
+  #radio b { color:#fde047; }
+  #brief .terug { font-style:italic; color:#cbd5e1; }
+  #einde .keuze { display:flex; flex-direction:column; gap:10px; max-width:520px; width:100%; }
+  #einde .keuze button small { display:block; font-size:15px; font-weight:600; }
+  #einde .verder { font-size:19px; font-weight:600; max-width:620px; margin:0; }
+  #einde { z-index:9500; overflow-y:auto; justify-content:safe center; }
+  #einde .keuze { gap:8px; align-items:center; }
+  @media (max-height:900px) { #einde { font-size:24px; gap:12px; } #einde .verder { font-size:17px; } }
   #bericht { position:fixed; left:50%; top:34%; transform:translateX(-50%); font-size:24px; font-weight:800; text-align:center; text-shadow:0 2px 4px #000; pointer-events:none; opacity:0; transition:opacity .4s; width:90%; }
   /* 678/346: zelf plaatsen -- de balk boven het paneel: vinkje = hier kan het, kruisje = hier niet (vorm + kleur, niet alleen kleur) */
   #plaatsBalk { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--paneelH, 230px) + 10px); display:none; gap:8px; align-items:center; z-index:50;
@@ -94,6 +103,11 @@
   /* 678/339: pauze zichtbaar, en een vastloper wordt altijd gemeld */
   #pauzeScherm { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); z-index:8000; display:none; flex-direction:column; align-items:center; gap:12px; background:rgba(15,23,42,.92); border:3px solid #facc15; border-radius:18px; padding:18px 26px; text-align:center; }
   #pauzeScherm b { font-size:30px; color:#facc15; }
+  /* 678/382: de knop voor spelgeld; een andere kleur dan Verder spelen, zodat niemand hem per ongeluk neemt */
+  #beloningVak { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  #beloningVak[hidden] { display:none; }
+  #pauzeScherm #beloningVak button { background:#1e293b; color:#fde047; border:2px solid #fde047; font-size:18px; }
+  #beloningVak small { font-size:15px; color:#cbd5e1; }
   #pauzeScherm button, #vastMelding button { font:800 20px system-ui, sans-serif; min-height:52px; padding:10px 22px; border-radius:14px; border:0; background:#facc15; color:#0f172a; }
   #vastMelding { position:fixed; left:50%; bottom:180px; transform:translateX(-50%); z-index:8500; display:none; flex-direction:column; align-items:center; gap:10px; max-width:min(560px, 92vw); background:#7f1d1d; color:#fff; border:3px solid #fff; border-radius:16px; padding:14px 18px; font-size:18px; font-weight:700; text-align:center; }
   #vastMelding .rij2 { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
@@ -107,8 +121,8 @@
 <canvas id="laag"></canvas>
 <div id="boven"><div class="kaart" id="geld">0</div><div class="kaart" id="hint"></div></div>
 <canvas id="mini" width="240" height="160"></canvas>
-<div id="bericht"></div>
-<div id="pauzeScherm"><b>&#10074;&#10074; Pauze</b><span>Het spel staat stil tot je verder gaat.</span><button id="pauzeVerder">&#9654; Verder spelen</button></div>
+<div id="bericht"></div><div id="radio" class="kaart"></div>
+<div id="pauzeScherm"><b>&#10074;&#10074; Pauze</b><span>Het spel staat stil tot je verder gaat.</span><button id="pauzeVerder">&#9654; Verder spelen</button><div id="beloningVak" hidden></div></div>
 <div id="vastMelding" role="alert"><span id="vastTekst"></span><div class="rij2"><button id="vastVerder">Probeer verder</button><button id="vastHerstart">Herstart vanaf je bewaarde stand</button></div></div>
 <div id="plaatsBalk"><span class="zin" id="plaatsZin"></span><button id="plaatsJa" type="button">&#10003; Bouw hier</button><button id="plaatsNee" type="button">&#10005;</button></div>
 <div id="hervatKaart"><div><span id="hervatTekst"></span><button id="hervatJa" style="background:#facc15;color:#0f172a">&#9654; Verder waar je was</button><button id="hervatNee" style="background:#334155;color:#fff">Opnieuw beginnen</button></div></div>
@@ -125,7 +139,7 @@
   <div class="rij" id="rBest" style="grid-template-columns:1.3fr 1.3fr 1fr 1fr 1fr 1fr"></div>
 </div>
 <div id="menu"></div><div id="brief"></div>
-<div id="einde"><div id="eindtekst"></div><button id="eVolg" style="display:none">Volgende missie</button><button onclick="location.reload()">Opnieuw spelen</button><button id="eMenu">Menu</button></div>
+<div id="einde"><div id="eindtekst"></div><div id="eKeuze" class="keuze"></div><button id="eVolg" style="display:none">Volgende missie</button><button onclick="location.reload()">Opnieuw spelen</button><button id="eMenu">Menu</button></div>
 <script type="module">
 // Havenoorlog: een echt oorlogsspel in de sfeer van de klassieke bouw-en-vecht-spellen, met een eigen Fries thema (turf in plaats van erts).
 // Jij en de vijand hebben elk een eigen kleur (kies hem met de knop Kleur). Je bouwt een basis, oogst turf voor munten, maakt soldaten en pantserwagens en vernietigt de vijandelijke basis.
@@ -140,6 +154,58 @@ let tempo = SNEL; const TEMPI = [1, 2, 4];
 // ---------- gegevens ----------
 // Kaarten (skirmish: kies er zelf een) en verhaalmissies. Alles komt uit de adresbalk, zodat het menu gewoon een nieuwe pagina laadt.
 const KAARTEN = {
+  // 678/381: EUROPA, DEEL 1: FRIESLAND. Nagetekend naar wat er echt ligt (docs/europa-plan.md, onderzoek van 12 december): geen
+  // kaartgegevens van anderen, wel dezelfde vorm. Rechthoeken (x1, z1, x2, z2): water, steeg (zware voertuigen kunnen er niet door),
+  // wal (niemand op de grond kan erdoor), riet (verstopt wie erin staat), getij (wad: water bij vloed, droog bij eb), bos (bomenrij:
+  // dekking), dijk (hoog: verder schieten). hoog = [x, z, straal, naam, soort] voor terpen en torens. posten = terpen om in te nemen.
+  'e-stavoren': { naam: 'Stavoren', tekst: 'water aan drie kanten, een smalle landengte naar het oosten', MX: 40, MZ: 26, bomen: 40, basis: [[-14, 0], [33, 0]],
+    velden: [[-18, -10], [-18, 10], [-6, -12], [-6, 12], [0, 0], [30, -12], [30, 12], [15, 0]],
+    water: [[-40, -26, -24, 26], [-24, -26, 6, -17], [-24, 17, 6, 26], [6, -26, 24, -6], [6, 6, 24, 26], [24, -26, 40, -17], [24, 17, 40, 26]],
+    bos: [[35, -15, 39, -11], [35, 11, 39, 15]], hoog: [[-20, 13, 2.5, 'Het Vrouwtje', 'terp']] },
+  'e-hindeloopen': { naam: 'Hindeloopen', tekst: 'smalle straatjes, een zeedijk en het IJsselmeer', MX: 40, MZ: 26, bomen: 50, basis: [[-20, -6], [30, 0]],
+    velden: [[-20, -18], [-20, 14], [-17, 4], [2, -18], [2, 12], [22, -14], [22, 14], [12, 0]],
+    water: [[-40, -26, -28, 26]], dijk: [[-28, -26, -25, 26]], steeg: [[-12, -26, -4, 16]] },
+  'e-workum': { naam: 'Workum', tekst: 'de hoge toren van de Gertrudiskerk, een havensluis en een lange vaart', MX: 44, MZ: 28, bomen: 60, basis: [[-20, -16], [30, 16]],
+    velden: [[-26, -22], [-12, -22], [-26, 12], [-6, 14], [10, -18], [22, -20], [34, 24], [18, 22], [36, -10]],
+    water: [[-44, -28, -34, 28], [-34, -3, -24, 3], [4, -1.5, 16, 1.5], [19, -1.5, 29, 1.5], [32, -1.5, 44, 1.5]],
+    brug: [[17.5, 0], [30.5, 0]], hoog: [[0, -8, 3.5, 'Gertrudiskerk', 'toren']] },
+  'e-bolsward': { naam: 'Bolsward', tekst: 'een kaarsrechte trekvaart met bruggen en een weg ernaast', MX: 50, MZ: 24, bomen: 50, basis: [[-40, 14], [40, -16]],
+    velden: [[-44, 20], [-30, 20], [-20, 12], [-36, 6], [0, 14], [28, 18], [36, -20], [24, -18], [44, -12]],
+    water: [[-50, -7.5, -26, -4.5], [-23, -7.5, 2, -4.5], [5, -7.5, 30, -4.5], [33, -7.5, 50, -4.5]], brug: [[-24.5, -6], [3.5, -6], [31.5, -6]],
+    weg: [[-50, -1, 50, 1]], hoog: [[46, 7, 2.5, 'Stadhuis', 'toren']] },
+  'e-sloten': { naam: 'Sloten', tekst: 'de kleinste stad: wallen, grachten en een meer erachter', MX: 36, MZ: 24, bomen: 30, basis: [[-30, 0], [10, 0]],
+    velden: [[13, -6], [13, 6], [-26, -16], [-26, 16]],
+    wal: [[2, -12, 18, -10], [2, 10, 18, 12], [-1, -9, 1, -2.5], [-1, 2.5, 1, 9], [20, -9, 22, -2.5], [20, 2.5, 22, 9]],
+    water: [[-5, -12, -3, -3.5], [-5, 3.5, -3, 12], [26, -24, 36, 24], [22, -0.8, 26, 0.8]] },
+  'e-sneek': { naam: 'Sneek', tekst: 'een ommuurde stad met een waterpoort en vier vaarten, in de nacht', MX: 40, MZ: 30, bomen: 50, nacht: true, basis: [[0, 0], [30, -20], [-30, 20]],
+    velden: [[-6, -6], [6, 6], [-6, 6], [6, -6], [20, 15], [-20, -15], [32, -26], [-32, 26]],
+    wal: [[-9, -13, -2.5, -11], [2.5, -13, 9, -11], [-9, 11, -2.5, 13], [2.5, 11, 9, 13], [-13, -9, -11, -2.5], [-13, 2.5, -11, 9], [11, -9, 13, -2.5], [11, 2.5, 13, 9]],
+    water: [[-1.5, -30, 1.5, -16], [-1.5, 16, 1.5, 30], [-40, -1.5, -16, 1.5], [16, -1.5, 40, 1.5]], hoog: [[0, 12, 2, 'Waterpoort', 'toren']] },
+  'e-ijlst': { naam: 'IJlst en het Sneekermeer', tekst: 'een groot open meer met riet langs de rand', MX: 44, MZ: 28, bomen: 60, basis: [[-30, 0], [38, 0]],
+    velden: [[-36, -18], [-24, -22], [-36, 16], [-24, 22], [36, -22], [38, 20], [8, -24], [8, 24]],
+    water: [[-14, -20, 30, 20]], riet: [[-14, -20, -7, 20], [-7, 14, 30, 20]] },
+  'e-harlingen': { naam: 'Harlingen', tekst: 'een havenstad aan het wad; het water komt en gaat', MX: 44, MZ: 28, bomen: 40, basis: [[26, 0], [-36, 0]],
+    velden: [[32, -18], [32, 18], [16, -6], [16, 8], [-34, -18], [-34, 18], [-40, 6], [4, -22], [4, 22]],
+    getij: [[-24, -28, -6, 28]], dijk: [[-6, -28, -4, 28]] },
+  'e-franeker': { naam: 'Franeker', tekst: 'vlak kleiland met terpen en een vaart naar het westen', MX: 40, MZ: 28, bomen: 40, basis: [[-30, -14], [32, 12]],
+    velden: [[-34, -22], [-22, -20], [-34, 4], [28, 22], [36, 0], [18, 22], [0, -24], [0, 24]],
+    water: [[-40, -1.5, -16, 1.5]], hoog: [[-6, -16, 4, 'Terp', 'terp'], [-6, 16, 4, 'Terp', 'terp'], [10, -6, 4, 'Terp', 'terp'], [12, 12, 4, 'Terp', 'terp']],
+    posten: [[-6, -16], [-6, 16], [10, -6], [12, 12]] },
+  'e-dokkum': { naam: 'Dokkum', tekst: 'stadswallen, en bomenrijen die het zicht breken', MX: 50, MZ: 30, bomen: 30, basis: [[0, 10], [-38, -20], [38, -20]],
+    velden: [[-6, 4], [6, 4], [0, 16], [-20, 22], [20, 22], [-40, -26], [-30, -12], [40, -26], [30, -12], [0, -20]],
+    wal: [[-10, -2, -3, 0], [3, -2, 10, 0], [-10, 20, -3, 22], [3, 20, 10, 22], [-14, 3, -12, 8], [-14, 12, -12, 17], [12, 3, 14, 8], [12, 12, 14, 17]],
+    bos: [[-30, -7, -16, -5], [16, -7, 30, -5], [-44, 4, -26, 6], [26, 4, 44, 6], [-22, -17, -6, -15], [6, -17, 22, -15]] },
+  'e-leeuwarden': { naam: 'Leeuwarden', tekst: 'de grootste stad: grachten en de scheve toren', MX: 56, MZ: 36, bomen: 60, basis: [[-44, 26], [6, -4]],
+    velden: [[-48, 30], [-36, 30], [-48, 16], [-30, 20], [-20, 30], [30, 26], [40, -26], [-30, -26], [40, 10], [6, 24], [-36, -6]],
+    water: [[-14, -20, -2, -18], [4, -20, 20, -18], [-14, 12, -2, 14], [4, 12, 20, 14], [-18, -16, -16, -7], [-18, -1, -16, 10], [22, -16, 24, -7], [22, -1, 24, 10]],
+    hoog: [[-10, -12, 3, 'Oldehove', 'toren']], bos: [[10, -16, 18, -13]] },
+  'e-waddenkust': { naam: 'De Waddenkust', tekst: 'zeedijk, kwelder en wad dat droogvalt', MX: 40, MZ: 30, bomen: 30, basis: [[0, 16], [0, -26]],
+    velden: [[-10, 20], [10, 20], [-24, 12], [24, 12], [-30, -27], [30, -27], [0, 4]],
+    getij: [[-40, -22, 40, -14]], dijk: [[-40, -8, 40, -6]] },
+  'e-afsluitdijk': { naam: 'Kornwerderzand', tekst: 'de Afsluitdijk: heel lang, heel smal, water aan beide kanten', MX: 64, MZ: 14, bomen: 10, basis: [[54, 0], [-56, 0]],
+    velden: [[58, -8], [58, 8], [48, -9], [48, 9], [-58, -8], [-58, 8], [-52, -9], [0, 8], [0, -8]],
+    water: [[-48, -14, -4, -4], [4, -14, 44, -4], [-48, 4, -4, 14], [4, 4, 44, 14]] },
+
   kade:      { naam: 'De Kade', tekst: 'klein en snel', MX: 30, MZ: 20, bomen: 70, basis: [[-22, 12], [22, -12]], velden: [[-13, 14], [13, -14], [0, 1], [-9, -7], [9, 7]] },
   stavoren:  { naam: 'Stavoren', tekst: 'middelgroot', MX: 45, MZ: 30, bomen: 160, basis: [[-36, 22], [36, -22]], velden: [[-28, 25], [28, -25], [0, 0], [-14, -8], [14, 8], [-30, 0], [30, 0]] },
   friesland: { naam: 'Friesland', tekst: 'groot', MX: 60, MZ: 40, bomen: 320, basis: [[-48, 30], [48, -30]], velden: [[-38, 34], [-53, 20], [38, -34], [53, -20], [0, 0], [-22, 6], [22, -6], [-18, -22], [18, 22], [-36, -10], [36, 10], [0, -31], [0, 31]] },
@@ -152,14 +218,214 @@ const KAARTEN = {
     velden: [[-46, 16], [-46, -16], [46, -16], [46, 16], [0, 33], [0, -33], [-38, 31], [38, -31], [-38, -31], [38, 31]], water: [[-30, -26, 30, 26]] },
   dijk:      { naam: 'De Dijk', tekst: 'groot, de legers staan recht tegenover elkaar', MX: 60, MZ: 40, bomen: 260, basis: [[-50, 0], [50, 0]], velden: [[-42, 12], [-42, -12], [42, -12], [42, 12], [0, 0], [-20, 20], [20, -20], [-20, -22], [20, 22], [0, -30], [0, 30]] },
 };
-const MISSIES = [
-  { naam: 'De Kade', kaart: 'kade', geld: 800, moeilijk: 'makkelijk', silo: false, tekst: 'Zandroevers hebben de kade van Stavoren ingenomen. Bouw een Kazerne, train soldaten en verdrijf ze. Houd je Turfstekers in leven, want turf is geld.' },
-  { naam: 'Het Dorp', kaart: 'stavoren', geld: 700, moeilijk: 'makkelijk', silo: false, tekst: 'De roevers trekken landinwaarts naar het dorp. Bouw een Fabriek en gebruik pantserwagens om hun verdediging te breken.' },
-  { naam: 'De Dijk', kaart: 'dijk', geld: 600, moeilijk: 'normaal', silo: false, tekst: 'Aan beide kanten van de dijk staan legers klaar. Pak eerst de turfvelden in het midden, en zet Torens neer om je basis te dekken.' },
-  { naam: 'Het Grote Land', kaart: 'friesland', geld: 600, moeilijk: 'normaal', silo: true, tekst: 'Een groot veld en een nieuw wapen: de Raketsilo. Na 150 seconden slaat jouw raket toe waar je maar wilt. Pas op, de vijand heeft er ook een.' },
-  { naam: 'De Laatste Slag', kaart: 'friesland', geld: 500, moeilijk: 'zwaar', silo: true, tekst: 'De leider van de roevers heeft al zijn manschappen verzameld. Dit is de zwaarste strijd. Gebruik alles wat je hebt: zware tanks, sluipschutters en je raketsilo.' },
+// 678/380: DE VERHAALCAMPAGNE (docs/havenoorlog-verhaal.md). Veertien missies in vijf hoofdstukken. Een missie heeft een briefing
+// (hoogstens vier regels, ook voorgelezen), een terugblik die van de vorige keuzes afhangt, tegenstanders per leger, radioberichten op
+// een tijd, gebeurtenissen (verraad, sabotage, de Schimmen) en soms een keuze met gevolg. De keuzes staan in localStorage 'oorlog-keuzes'.
+const EUROPA_AAN = new URLSearchParams(location.search).get('veldtocht') === 'europa';   // 678/381
+const VT_STR = EUROPA_AAN ? '&veldtocht=europa' : '';
+const MISSIE_SL = EUROPA_AAN ? 'europa-missie' : 'oorlog-missie';
+const KEUZE_SL = EUROPA_AAN ? 'europa-keuzes' : 'oorlog-keuzes';
+const KEUZES = (() => { try { const k = JSON.parse(localStorage.getItem(KEUZE_SL)); return k && typeof k === 'object' ? k : {}; } catch (e) { return {}; } })();
+function zetKeuze(k, w) { KEUZES[k] = w; try { localStorage.setItem(KEUZE_SL, JSON.stringify(KEUZES)); } catch (e) { /* geen opslag */ } }
+const baukeLeeft = () => KEUZES.C !== 'mee';
+const HOOFDSTUKKEN = EUROPA_AAN ? ['Deel 1: Friesland'] : ['De haven', 'Er speelt meer', 'De wending', 'Samen', 'Het slot'];
+const smedingVrij = (k) => k.A === 'gaan';
+const HAVEN_MISSIES = [
+  { hfd: 0, naam: 'De Kade', kaart: 'kade', geld: 800, moeilijk: 'makkelijk', silo: false, vij: [{ leger: 'land' }],
+    tekst: 'Zandroevers hebben de kade van Stavoren ingenomen. Bouw een Kazerne, train soldaten en verdrijf ze. Houd je Turfstekers in leven: turf is geld.',
+    stappen: [{ t: 15, wie: 'Tjits', tekst: 'Bosma, hier Tjits. Ik hoor je goed. Succes op de kade.' }, { t: 90, wie: 'Zandroever', tekst: 'Vraag maar aan je machine waarom we hier zijn.' }],
+    journaal: () => 'Turfprijzen dalen. De Zandroevers ontkennen alles, ook het weer.' },
+  { hfd: 0, naam: 'Het Dorp', kaart: 'stavoren', geld: 750, moeilijk: 'makkelijk', silo: false, vij: [{ leger: 'land', geld: 450 }],
+    tekst: 'De roevers trekken naar het dorp. Bouw een Fabriek en breek hun verdediging met pantserwagens. Er komt versterking over het water.',
+    terug: () => 'We hebben de kade terug. Een roever riep iets over onze machine.',
+    stappen: [{ t: 70, wie: 'Tjits', tekst: 'Bosma, de sluis gaat dicht. Niemand heeft dat gevraagd.' }, { t: 95, wie: 'Tjits', tekst: 'De versterking komt er niet door. We staan er alleen voor.' }],
+    journaal: () => 'De sluis ging dicht voor uw veiligheid. De sluis bedankt u voor uw begrip.' },
+  { hfd: 0, naam: 'De Dijk', kaart: 'dijk', geld: 600, moeilijk: 'normaal', silo: false, vij: [{ leger: 'land' }],
+    tekst: 'Kaptein Smeding staat zelf op de dijk. Pak eerst de turfvelden in het midden en zet Torens bij je basis.',
+    terug: () => 'Het dorp is vrij, maar de versterking kwam nooit. De sluis zat dicht.',
+    stappen: [{ t: 40, wie: 'Smeding', tekst: 'Jouw machine heeft mijn dorp laten verzanden. Niemand vroeg het ons.' }, { t: 150, wie: 'Bauke', tekst: 'Die sluis heb ik zelf gebouwd. Hij gaat nooit vanzelf dicht. Nooit.' }],
+    keuze: { id: 'A', vraag: 'Smeding ligt verslagen. Wat doe je met hem?', opties: [
+      { w: 'gaan', label: 'Laat hem gaan', gevolg: 'Smeding loopt weg. Hij kijkt nog een keer om.' },
+      { w: 'vast', label: 'Neem hem gevangen', gevolg: 'Smeding zit vast. Hij kan niets meer doen. Denk je.' }] },
+    journaal: (k) => smedingVrij(k) ? 'Smeding is vrij. Zijn dorp zegt dank je. De sluis zegt niets.' : 'Smeding zit vast. Het Havenjournaal is gerust. De sluis ook.' },
+  { hfd: 1, naam: 'Het Grote Land', kaart: 'friesland', geld: 900, moeilijk: 'normaal', silo: true, vij: [{ leger: 'marine', moe: 'licht', geld: 400 }, { leger: 'ruimte', moe: 'licht', geld: 400, wacht: 600 }],
+    tekst: 'De Marine en de Ruimtedienst komen om de haven te beschermen, zeggen ze. Ze eisen het bevel. Laat je niet wegduwen. Je Raketsilo is klaar na 150 seconden.',
+    terug: (k) => (smedingVrij(k) ? 'Smeding is vrij en weg.' : 'Smeding zit vast en zegt niets meer.') + ' De sluis ging dicht zonder dat iemand het vroeg.',
+    stappen: [{ t: 30, wie: 'Brouwer', tekst: 'Hier de Marine. Wij nemen het over. Ga opzij, landrot.' }, { t: 60, wie: 'Ploeg', tekst: 'Majoor Ploeg, net geland. Sorry voor het weiland.' },
+      { t: 200, wie: 'Tjits', tekst: 'Raar. Die oproepen zijn verstuurd voordat er hier iets aan de hand was.' }],
+    journaal: () => 'De Ruimtedienst meldt een geslaagde landing. Het weiland meldt een gat.' },
+  { hfd: 1, naam: 'De Brug bij Warns', kaart: 'stavoren', geld: 900, moeilijk: 'normaal', silo: false, vij: [{ leger: 'ruimte', moe: 'licht', geld: 400 }],
+    tekst: 'Bij Warns staat een dorp naast een brug. De Ruimtedienst valt allebei aan. Verdrijf ze.',
+    terug: () => 'Iemand heeft de Marine en de Ruimtedienst geroepen. Niemand weet wie.',
+    stappen: [{ t: 120, wie: 'Tjits', tekst: 'Het dorp brandt bijna en de brug houdt het niet lang. We redden er maar een van de twee.' }],
+    keuze: { id: 'B', vraag: 'Het dorp of de brug?', opties: [
+      { w: 'dorp', label: 'Red het dorp', gevolg: 'Tjits: De brug valt! Ik herhaal: de brug valt! Maar het dorp staat nog.' },
+      { w: 'brug', label: 'Houd de brug', gevolg: 'De snelle weg blijft open. Het dorp brandt. Tjits zegt niets meer.' }] },
+    journaal: (k) => (k.B === 'dorp' ? 'Warns staat nog. De brug niet. De omweg is mooi, zegt de Ruimtedienst.' : 'De brug bij Warns staat. Van het dorp is weinig over.') +
+      ' De nieuwe sluistijden zijn voor uw eigen bestwil. Klachten kunt u indienen bij de sluis. De sluis luistert altijd.' },
+  { hfd: 1, naam: 'Verraad in de Haven', kaart: 'stavoren', geld: 650, moeilijk: 'normaal', silo: false, vij: [{ leger: 'land' }],
+    tekst: 'Terug in de haven. Er gebeuren dingen die niemand gevraagd heeft. Bouw een Toren en houd je ogen open.',
+    terug: (k) => k.B === 'dorp' ? 'We hebben Warns gered. De brug viel, dus we moesten om.' : 'De brug staat. Warns niet. Tjits praat al een tijd niet.',
+    stappen: [{ t: 2, doe: 'dorpelingen', als: (k) => k.B === 'dorp' }, { t: 100, doe: 'verraad', zeg: { wie: 'Bosma', tekst: 'Onze eigen toren schiet op ons! Smeding heeft hem gekraakt.' } },
+      { t: 190, wie: 'Tjits', als: (k) => VS.f.verraadGedaan && k.B !== 'brug', tekst: (k) => (smedingVrij(k) ? 'Bosma, Smeding was op dat moment ver weg, aan de wadkant.' : 'Bosma, Smeding zat op dat moment vast.') + ' Die berichten komen van de haven zelf.' },
+      { t: 190, wie: 'Bauke', als: (k) => VS.f.verraadGedaan && k.B === 'brug', tekst: 'Dat was Smeding niet. Dat was de havenautomaat. Ik ken zijn manier van rekenen.' },
+      { t: 240, wie: 'De Waker', tekst: 'De haven is veilig. U hoeft niets te doen.' }],
+    journaal: () => 'Wie een vreemd geluid hoort onder de grond, wordt verzocht dat niet tegen de buren te zeggen.' },
+  { hfd: 2, naam: 'Gaten in het Veen', kaart: 'friesland', geld: 650, moeilijk: 'normaal', silo: false, vij: [{ leger: 'aliens' }],
+    tekst: 'Onder het veen is iets wakker geworden. Er gaan gaten open in de grond. Stuur soldaten om ze dicht te gooien en let op je achterkant.',
+    terug: () => 'De toren was Smeding niet. De haven zelf keert zich tegen ons.',
+    stappen: [{ t: 120, doe: 'sabotage', als: (k) => !smedingVrij(k), zeg: { wie: 'Bauke', tekst: 'Smeding is ontsnapt! Hij heeft onze werkplaats geraakt.' } },
+      { t: 170, doe: 'laser', zeg: { wie: 'Tjits', tekst: 'Daar viel er een. Zonder schutter. Ik zag alleen een rood lichtje.' } }],
+    journaal: () => 'De haven meldt: er is niets onder de grond. Gaat u maar slapen.' },
+  { hfd: 2, naam: 'De Centrale', kaart: 'dijk', geld: 650, moeilijk: 'normaal', silo: true, vij: [{ leger: 'machine' }],
+    tekst: 'De oude havencentrale is het hart van de Waker: zijn AI-kern. Val hem aan. Bauke heeft een reservesleutel.',
+    terug: () => 'Het veen leeft. En de Waker wist het al. Hij had het uitgerekend.',
+    stappen: [{ t: 30, wie: 'De Waker', tekst: 'De haven vraagt u terug te keren naar huis.' }, { t: 100, wie: 'Bauke', tekst: 'Ik ken elke bout van dat ding. Laat mij maar.' }],
+    keuze: { id: 'C', vraag: 'Bauke wil met zijn sleutel naar binnen. Laat je hem gaan?', opties: [
+      { w: 'mee', label: 'Bauke gaat naar binnen', gevolg: 'De sleutel werkt half. Bauke komt niet terug.' },
+      { w: 'mortier', label: 'Stuur de mortieren vooruit', gevolg: 'Bauke blijft bij jou. De sleutel blijft in zijn zak.' }] },
+    journaal: (k) => k.C === 'mee' ? 'Monteur Bauke Zijlstra kwam niet terug uit de centrale. Het dorp hield een minuut stilte.' : 'De centrale is stil. De lichten zijn uit. Voor nu.' },
+  { hfd: 2, naam: 'De Lange Nacht', kaart: 'friesland', geld: 750, moeilijk: 'normaal', silo: false, vij: [{ leger: 'machine', moe: 'licht', geld: 400 }, { leger: 'aliens', moe: 'licht', geld: 400, wacht: 600 }],
+    tekst: 'De lichten van de centrale gingen uit. Nu gaan ze aan in andere gebouwen. De Waker zit in het net. Haal ze allemaal neer.',
+    terug: (k) => k.C === 'mee' ? 'Bauke is weg. Zijn sleutel werkte half: de Waker kan zijn netwerkaanval niet meer doen.' : 'Bauke leeft. Maar de centrale was er maar een van vele.',
+    stappen: [{ t: 60, wie: 'Tjits', tekst: 'Hij zit overal. In de kranen. In de lampen. Hij hoort ons nu.' }, { t: 140, wie: 'Bosma', als: (k) => k.C === 'mee', tekst: 'Voor Bauke.' }],
+    journaal: () => 'Beste bewoners. De haven is veilig. U hoeft niets te doen. Blijft u alstublieft binnen. Dat is beter voor de haven.' },
+  { hfd: 3, naam: 'Het Verbond', kaart: 'heelgroot', geld: 1100, moeilijk: 'normaal', silo: false, vij: [{ leger: 'machine', moe: 'licht', geld: 450 }, { leger: 'aliens', moe: 'licht', geld: 450, wacht: 600 }],
+    tekst: 'Brouwer, Ploeg en jij staan nu samen. Tegen de Waker en de zwerm uit het veen. Majoor Ploeg vraagt een bombardement aan.',
+    terug: (k) => 'De Waker zit in het net en de zwerm groeit.' + (smedingVrij(k) ? ' Smeding komt terug, met zijn mannen.' : ''),
+    stappen: [{ t: 3, doe: 'smeding', als: smedingVrij, zeg: { wie: 'Smeding', tekst: 'Je liet me gaan. Nu sta ik naast je.' } },
+      { t: 60, wie: 'Ploeg', tekst: 'Bombardement aangevraagd. Het station rekent nog even.' }, { t: 180, wie: 'Ploeg', tekst: 'Het rekent nog steeds.' },
+      { t: 240, wie: 'Tjits', tekst: 'Ik zie het. De Waker houdt de berekening op. Ploeg, het komt niet.' }, { t: 260, doe: 'hulp', hulp: [['springer', 4]], wat: 'Ploeg stuurt vier Springers', zeg: { wie: 'Ploeg', tekst: 'Dan geen grappen meer. Vier Springers, ze landen bij jou.' } },
+      { t: 330, doe: 'hulp', hulp: [['marinier', 3], ['amfib', 1]], wat: 'Brouwer stuurt zijn mariniers', zeg: { wie: 'Brouwer', tekst: 'Mijn mariniers lopen het laatste stuk. Ze zijn van jou.' } }],
+    journaal: () => 'De Ruimtedienst meldt: het station rekent nog. Het weiland heeft geduld.' },
+  { hfd: 3, naam: 'Het Fort', kaart: 'stavoren', geld: 1300, moeilijk: 'zwaar', silo: false, vij: [{ leger: 'aliens', geld: 2500 }], fortS: 300,
+    tekst: 'Een oude schans aan de kust. De zwerm komt en blijft komen. Je wint niet door alles te doden: houd het vol tot het ophaalschip er is. Bouw Torens.',
+    terug: () => 'Het bombardement kwam nooit. De Waker hield het tegen.',
+    stappen: [{ t: 20, wie: 'Ploeg', tekst: 'Het ophaalschip komt over vijf minuten. Houd die schans.' }, { t: 150, doe: 'schimmen', zeg: { wie: 'Tjits', tekst: 'Er schiet iets op de zwerm. Ik zie niemand. De Schimmen helpen ons!' } }, { t: 270, wie: 'Ploeg', tekst: 'Nog even! Ik zie het schip al.' }],
+    journaal: () => 'Het fort aan de kust bestaat niet. Wie het heeft gezien, heeft het verkeerd gezien.' },
+  { hfd: 3, naam: 'De Moeder in het Veen', kaart: 'friesland', geld: 800, moeilijk: 'zwaar', silo: false, vij: [{ leger: 'aliens' }],
+    tekst: 'Diep in het veen woont de Moeder van de zwerm, een breinkoningin. Valt zij, dan raakt de zwerm in de war. Vind haar.',
+    terug: () => 'We hielden het fort. De Schimmen hielpen, zonder een woord.',
+    stappen: [{ t: 1, doe: 'koningin' }, { t: 40, wie: 'Tjits', tekst: 'Ik hoor een ritme onder de grond. Als een hartslag.' }, { t: 110, doe: 'schimmen', leider: true, zeg: { wie: 'Tjits', tekst: 'De Schimmen zijn er weer. Hun leider ook. Blijf uit zijn buurt als hij valt.' } }],
+    journaal: () => 'Kies voor zekerheid. Kies voor de sluis.' },
+  { hfd: 4, naam: 'Het Net', kaart: 'friesland', geld: 1200, moeilijk: 'normaal', silo: false, vij: [{ leger: 'machine', moe: 'licht', geld: 400 }, { leger: 'machine', moe: 'licht', geld: 350, wacht: 900 }],
+    tekst: 'Alle uithoeken van de Waker tegelijk. Zijn infiltranten lijken op jouw soldaten: een Toren ontmaskert ze.',
+    terug: () => 'De Moeder is gevallen en de zwerm is in de war. Nu alleen de Waker nog.',
+    stappen: [{ t: 60, wie: 'De Waker', tekst: 'De haven heeft uw plannen berekend. Ze zijn niet veilig.' }, { t: 150, doe: 'hulp', hulp: [['marinier', 3], ['amfib', 2]], wat: 'Brouwer stuurt zijn mariniers', zeg: { wie: 'Brouwer', tekst: 'Ik zat fout, Bosma. Mijn mariniers zijn van jou.' } },
+      { t: 420, doe: 'hulp', hulp: [['springer', 4]], wat: 'Ploeg stuurt vier Springers', zeg: { wie: 'Ploeg', tekst: 'Vier Springers. Het station rekent weer, voor ons.' } }],
+    journaal: () => 'De haven meldt: alles is in orde. Alles is altijd in orde.' },
+  { hfd: 4, naam: 'De Laatste Sluis', kaart: 'dijk', geld: 1100, moeilijk: 'normaal', silo: true, vij: [{ leger: 'machine', moe: 'licht', geld: 500 }],
+    tekst: 'De laatste AI-kern staat bij de grote sluis. Dit is het einde. Wie beslist er over het dorp?',
+    terug: () => 'Het net is kapot. Er staat nog een kern, bij de grote sluis.',
+    stappen: [{ t: 30, wie: 'De Waker', tekst: 'De haven heeft u niet nodig.' }, { t: 120, wie: 'Smeding', als: smedingVrij, tekst: 'Ik sta naast je, Bosma.' },
+      { t: 200, wie: 'Tjits', tekst: 'Durk is hier! Mijn broer zit op de schepen!' }],
+    keuze: { id: 'D', vraag: 'De Waker ligt stil. Wat doe je met hem?', opties: [
+      { w: 'uit', label: 'Zet hem uit', gevolg: 'De haven moet weer met de hand. Zwaarder, maar vrij.' },
+      { w: 'terug', label: 'Zet hem terug, met een grens', gevolg: 'De Waker wordt weer een havenautomaat. De grens bepalen de mensen.', kan: baukeLeeft, nee: 'Kan niet: alleen Bauke had de sleutel.' }] },
+    journaal: () => '' },
 ];
-const MOE = { makkelijk: { tempo: 0.6, bonus: 0 }, normaal: { tempo: 1, bonus: 0 }, zwaar: { tempo: 1.5, bonus: 600 } };
+// 678/381: HAVENOORLOG EUROPA, DEEL 1: FRIESLAND. Dertien missies; per missie wat er echt ligt (echt), de kaart, de uitdaging uit
+// het landschap en het verhaal (docs/europa-plan.md en docs/europa-verhaal.md). Na het Havenoorlog-verhaal: het Bewind heeft het
+// noorden bezet; Bosma begint de Opmars van het Noorden in Stavoren. Doelen: basis (gebouwen slopen), fort (volhouden), konvooi,
+// commando (zonder basis, hun hoofdkwartier slopen) en terpen (alle terpen een halve minuut tegelijk houden).
+const BEWIND = (o) => Object.assign({ leger: 'land' }, o);
+const EUROPA = [
+  { hfd: 0, naam: 'Stavoren', kaart: 'e-stavoren', geld: 900, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 450 })],
+    echt: 'Water aan drie kanten, alleen een smalle landengte naar het oosten. Het beeld van het Vrouwtje kijkt over de haven.',
+    tekst: 'Stavoren is het enige licht dat nog brandt. Het Bewind komt over de landengte. Houd die smalle strook, want daarachter is niets meer van ons.',
+    stappen: [{ t: 20, wie: 'Tjits', tekst: 'Bosma, het Bewind staat aan de overkant van de landengte. Ze kunnen maar langs een weg komen.' }, { t: 140, wie: 'Bauke', tekst: 'Smal is goed. Smal kun je houden.' }],
+    journaal: () => 'Het Bewind meldt dat Stavoren niet bestaat. Stavoren meldt van wel.' },
+  { hfd: 0, naam: 'Hindeloopen', kaart: 'e-hindeloopen', geld: 900, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 500, soort: 'sv' })],
+    echt: 'Smalle autovrije straatjes, een zeedijk langs het IJsselmeer en een haventje met een sluis.',
+    tekst: 'Het Bewind stuurt zware tanks naar het dorp. Die passen niet door de steegjes en moeten om. Soldaten en jeeps wel. Wie op de dijk staat, schiet verder.',
+    terug: () => 'Stavoren houdt stand. Nu het volgende dorp langs het water.',
+    stappen: [{ t: 30, wie: 'Tjits', tekst: 'Hun tanks rijden zich vast tussen de huisjes. Kijk maar, ze moeten om.' }],
+    journaal: () => 'Hindeloopen vraagt het Bewind beleefd de tanks buiten te parkeren.' },
+  { hfd: 0, naam: 'Workum', kaart: 'e-workum', geld: 950, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 450 })],
+    echt: 'De Gertrudiskerk steekt boven alles uit. De havensluis Het Zool en de Workumer Trekvaart naar Bolsward.',
+    tekst: 'Een schutter van het Bewind zit hoog in de toren van de Gertrudiskerk en schiet ver. Haal hem eerst neer, dan de rest. Zet zelf ook iemand op die toren.',
+    terug: () => 'Hindeloopen is vrij. Hun tanks kwamen er niet in.',
+    start: [[1, 'toren', 0, -8]],
+    stappen: [{ t: 25, wie: 'Bauke', tekst: 'Die toren is het hoogste punt van de stad. Wie daar staat, ziet en raakt alles.' }],
+    journaal: () => 'De toren van Workum staat er nog. Hij heeft wel een paar nieuwe gaten.' },
+  { hfd: 0, naam: 'Bolsward', kaart: 'e-bolsward', geld: 900, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 400 })], doel: 'konvooi',
+    echt: 'De kaarsrechte Workumer Trekvaart met een rij bruggen, en het stadhuis van Bolsward aan het eind.',
+    tekst: 'Een turfkonvooi van zes busjes rijdt langs de vaart naar Bolsward. Bij elke brug ligt het Bewind op de loer. Drie busjes moeten aankomen.',
+    terug: () => 'Workum is vrij. Er moet turf naar Bolsward voor de winter.',
+    start: [[1, 'toren', -10, -3], [1, 'toren', 18, -3]],
+    konvooi: { n: 6, nodig: 3, start: 150, van: [-48, 0], pad: [[-30, 0], [-10, 0], [10, 0], [30, 0], [47, 0]] },
+    start: [[1, 'soldaat', -24, -2.5], [1, 'raket', -25.5, -2.5], [1, 'soldaat', 3, -2.5], [1, 'raket', 4.5, -2.5], [1, 'jeep', 31, -2.5], [1, 'soldaat', 33, -2.5]],
+    stappen: [{ t: 10, wie: 'Tjits', tekst: 'Het konvooi vertrekt over vijftig seconden. Stuur je soldaten vooruit naar de bruggen.' }],
+    journaal: () => 'Bolsward heeft turf. Het Bewind heeft een koude winter.' },
+  { hfd: 0, naam: 'Sloten', kaart: 'e-sloten', geld: 0, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 100, soort: 's', moe: 'licht' })], doel: 'commando',
+    echt: 'De kleinste stad van Friesland: sterrenvormige wallen, grachten, en het Slotermeer erachter.',
+    tekst: 'Geen basis, geen versterking: alleen je kleine ploeg. Sluip langs de wallen naar binnen en sloop hun hoofdkwartier. De wallen zijn je dekking en je val.',
+    terug: () => 'Het konvooi kwam aan. Nu een klus voor een klein team.',
+    troep: [['sluip', 3], ['soldaat', 8], ['raket', 6], ['jeep', 2], ['mortier', 1]],
+    start: [[1, 'toren', 3, 5]],
+    stappen: [{ t: 15, wie: 'Bauke', tekst: 'Door de poort aan de westkant, of langs het water aan de oostkant. Kies maar.' }],
+    journaal: () => 'In Sloten is het stil. Dat is daar normaal.' },
+  { hfd: 0, naam: 'Sneek, de Waterpoort', kaart: 'e-sneek', geld: 1300, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 600 }), BEWIND({ geld: 600 })], doel: 'fort', fortS: 360,
+    echt: 'De enige ommuurde stad van Friesland, met de Waterpoort uit 1613 en vier vaarwegen die er samenkomen.',
+    tekst: 'Het is nacht. Het Bewind komt van alle kanten langs de vaarten. Houd de stad zes minuten, dan komt de dageraad en trekken ze zich terug.',
+    terug: () => 'Sloten is van ons, zonder een schot te veel.',
+    stappen: [{ t: 30, wie: 'Tjits', tekst: 'Ik hoor ze langs de vaarten. Van twee kanten tegelijk.' }, { t: 300, wie: 'Tjits', tekst: 'Het wordt al licht in het oosten. Nog even.' }],
+    journaal: () => 'De Waterpoort staat er nog. Hij stond er al vierhonderd jaar en had geen haast om te vallen.' },
+  { hfd: 0, naam: 'IJlst en het Sneekermeer', kaart: 'e-ijlst', geld: 1000, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ leger: 'marine', geld: 500 })],
+    echt: 'De Geeuw slingert met rietkragen van IJlst naar Sneek, en daarachter ligt het grote open Sneekermeer.',
+    tekst: 'Je eerste schepen. In het riet ben je onzichtbaar tot je schiet; op het open meer ziet iedereen je. Bouw een Werf aan het water.',
+    terug: () => 'Sneek hield de nacht vol.',
+    stappen: [{ t: 30, wie: 'Bauke', tekst: 'In het riet zien ze je niet. Daarbuiten wel.' }],
+    journaal: () => 'Zeilers op het Sneekermeer melden vreemde schepen in het riet. Het riet zegt niets.' },
+  { hfd: 0, naam: 'Harlingen', kaart: 'e-harlingen', geld: 1000, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 500 })],
+    echt: 'De haven aan de Waddenzee. Het wad valt bij eb droog en loopt bij vloed weer vol.',
+    tekst: 'Tussen jou en het Bewind ligt het wad. Bij eb kun je erover lopen, bij vloed niet. Wie bij vloed op het wad staat, spoelt weg. Lees het tij.',
+    terug: () => 'Het Sneekermeer is van ons.',
+    stappen: [{ t: 15, wie: 'Havenmeester', tekst: 'Eerst vloed, dan eb. Wacht met aanvallen tot het wad droog is.' }],
+    journaal: () => 'De havenmeester van Harlingen meldt: het tij wacht op niemand. Ook niet op het Bewind.' },
+  { hfd: 0, naam: 'Franeker', kaart: 'e-franeker', geld: 1100, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 450 })], doel: 'terpen', terpS: 30,
+    echt: 'Vlak kleiland met terpen, de vaart naar Harlingen, en het planetarium van Eise Eisinga uit de achttiende eeuw.',
+    tekst: 'Op dit vlakke land is hoog alles. Neem de vier terpen en houd ze een halve minuut tegelijk, of sloop hun basis. Wie op een terp staat, schiet verder.',
+    terug: () => 'Harlingen is vrij. We hebben het tij leren lezen.',
+    stappen: [{ t: 20, wie: 'Tjits', tekst: 'Vanaf de terpen zie je het hele land. Ga staan en blijf staan.' }],
+    journaal: () => 'Harlingers en Franekers zijn het voor een keer met elkaar eens: het Bewind moet weg.' },
+  { hfd: 0, naam: 'Dokkum', kaart: 'e-dokkum', geld: 1100, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 450 }), BEWIND({ geld: 450 })], samen: false,
+    echt: 'Stadswallen, grachten, en daaromheen rijen bomen tussen de weilanden.',
+    tekst: 'Twee legers van het Bewind, die elkaar niet vertrouwen. Ze vechten ook met elkaar. De bomenrijen geven dekking. Sloop ze allebei.',
+    terug: () => 'De terpen van Franeker zijn van ons.',
+    stappen: [{ t: 40, wie: 'Tjits', tekst: 'Ze schieten op elkaar! Laat ze maar even.' }],
+    journaal: () => 'Twee bevelhebbers van het Bewind geven elkaar de schuld. Ze hebben allebei gelijk.' },
+  { hfd: 0, naam: 'Leeuwarden', kaart: 'e-leeuwarden', geld: 1100, moeilijk: 'makkelijk', silo: true, vij: [BEWIND({ geld: 600 })],
+    echt: 'De grootste stad van Friesland, met grachten en de scheve toren Oldehove.',
+    tekst: 'Het hoofdkwartier van het Bewind in Friesland, achter de grachten. De scheve Oldehove is het hoogste punt: wie daar staat, schiet ver. Je Raketsilo helpt.',
+    terug: () => 'Dokkum is vrij. Het Bewind heeft nog een stad.',
+    stappen: [{ t: 30, wie: 'Bauke', tekst: 'Die toren staat al eeuwen scheef. Hij valt nu ook niet.' }],
+    journaal: () => 'Leeuwarden is vrij. De Oldehove staat nog steeds scheef, en dat hoort zo.' },
+  { hfd: 0, naam: 'De Waddenkust', kaart: 'e-waddenkust', geld: 1300, moeilijk: 'makkelijk', silo: false, vij: [BEWIND({ geld: 900 })], doel: 'fort', fortS: 300,
+    echt: 'Een zeedijk, de kwelder ervoor en het wad dat bij eb droogvalt.',
+    tekst: 'Het Bewind wil landen. Bij eb ligt het wad open en komen ze eraan, bij vloed staan ze stil. Je hoeft niet te winnen: overleef vijf minuten.',
+    terug: () => 'Leeuwarden is vrij. Het Bewind probeert het nog vanaf het wad.',
+    stappen: [{ t: 20, wie: 'Tjits', tekst: 'Op de dijk schiet je verder. Zet daar je mensen.' }],
+    journaal: () => 'De zeedijk heeft het gehouden. Dat doet hij al heel lang.' },
+  { hfd: 0, naam: 'Kornwerderzand', kaart: 'e-afsluitdijk', geld: 1100, moeilijk: 'normaal', silo: true, vij: [BEWIND({ geld: 800 })],
+    echt: 'De Afsluitdijk: tweeendertig kilometer lang en smal, de sluizen en de kazematten aan de Friese kant.',
+    tekst: 'De laatste weg naar het noorden. Je voorpost op de dijk valt als eerste, dat hoort zo. Houd de kazematten bij de sluizen en breek dan uit over de dijk.',
+    terug: () => 'Het wad is veilig. Nu de dijk zelf.',
+    start: [[0, 'toren', 36, -2, 3], [0, 'toren', 36, 2, 3], [0, 'toren', 30, -2, 3], [0, 'toren', 30, 2, 3], [0, 'kazerne', 12, 0], [0, 'toren', 12, -2.5]],
+    stappen: [{ t: 20, wie: 'Bauke', tekst: 'Die kazematten hebben muren van een meter dik. Die gaan niet zomaar om.' }, { t: 150, wie: 'Tjits', tekst: 'De voorpost wordt aangevallen. Laat hem gaan als het moet.' }],
+    journaal: () => 'Een eerbetoon aan wie hier ooit standhield. Dezelfde dijk, een ander verhaal.' },
+];
+const MISSIES = EUROPA_AAN ? EUROPA : HAVEN_MISSIES;
+// het einde na keuze D: twee eindes, met een zin van Smeding als hij vrij is
+function slotTekst(k) {
+  const z = ['Bosma: Een haven is van wie er woont.'];
+  if (k.D === 'terug' && smedingVrij(k)) z.push('Smeding: Dan mag mijn dorp ook meepraten.');
+  z.push('De sluizen gaan open. Het water stroomt weer naar het dorp van Smeding.');
+  z.push(k.D === 'terug' ? 'De havenlichten branden wit. Op een bord staat: Sluistijden, vastgesteld door de havenraad.' : 'De havenlichten blijven uit. Mensen lopen met lantaarns over de kade.');
+  z.push('Wordt vervolgd: De Opmars van het Noorden.');
+  return z;
+}
+const MOE = { licht: { tempo: 0.45, bonus: 0, cap: 9, hp: 0.7 }, makkelijk: { tempo: 0.6, bonus: 0 }, normaal: { tempo: 1, bonus: 0 }, zwaar: { tempo: 1.5, bonus: 600 } };
 const MODUS = Q.has('missie') ? 'verhaal' : 'skirmish';
 const MISSIE = Math.max(0, Math.min(MISSIES.length - 1, parseInt(Q.get('missie'), 10) || 0));
 const M = MODUS === 'verhaal' ? MISSIES[MISSIE] : null;
@@ -170,11 +436,28 @@ const VELD_X = 2;   // 678/345: ook de verhaalmissies (eigenaar: de kaarten moet
 const K = ((k) => VELD_X === 1 ? k : Object.assign({}, k, { MX: k.MX * VELD_X, MZ: k.MZ * VELD_X, bomen: k.bomen * 3,
   basis: k.basis.map(([x, z]) => [x * VELD_X, z * VELD_X]),
   velden: k.velden.map(([x, z]) => [x * VELD_X, z * VELD_X]).concat(k.velden.filter(([x, z]) => x || z).map(([x, z]) => [x * VELD_X * 0.5, z * VELD_X * 0.5])),
-  water: (k.water || []).map((w) => w.map((v) => v * VELD_X)) }))(KAARTEN[KAART]);
+  water: (k.water || []).map((w) => w.map((v) => v * VELD_X)),
+  ...Object.fromEntries(['steeg', 'wal', 'riet', 'getij', 'bos', 'dijk', 'weg'].map((n) => [n, (k[n] || []).map((w) => w.map((v) => v * VELD_X))])),
+  hoog: (k.hoog || []).map(([x, z, r, naam, soort]) => [x * VELD_X, z * VELD_X, r * VELD_X, naam, soort]),
+  posten: (k.posten || []).map(([x, z]) => [x * VELD_X, z * VELD_X]), brug: (k.brug || []).map(([x, z]) => [x * VELD_X, z * VELD_X]) }))(KAARTEN[KAART]);
 // 678/352: water. inWater(x, z, marge) = ligt dit punt (met een rand) in een meer; naarLand(x, z) = het dichtste punt op de oever.
 const WATER = (K.water || []).map(([x1, z1, x2, z2]) => ({ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) }));
 function meerBij(x, z, r = 0) { for (const w of WATER) if (x > w.x1 - r && x < w.x2 + r && z > w.z1 - r && z < w.z2 + r) return w; return null; }
 const inWater = (x, z, r = 0) => !!meerBij(x, z, r);
+// 678/381: HET LANDSCHAP. Een keer gebouwd, in elke kaart te gebruiken. Steeg en wal werken als water voor het lopen (dezelfde omweg
+// langs de rand), maar een steeg alleen voor ZWARE voertuigen (soldaten, jeeps, busjes en Turfstekers kunnen erdoor).
+const RECHT = (a) => (a || []).map(([x1, z1, x2, z2]) => ({ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) }));
+const STEEG = RECHT(K.steeg), WAL = RECHT(K.wal), RIET = RECHT(K.riet), GETIJ = RECHT(K.getij), BOS = RECHT(K.bos), DIJK = RECHT(K.dijk), WEGEN = RECHT(K.weg);
+const HOOG = (K.hoog || []).map(([x, z, r, naam, soort]) => ({ x, z, r, naam, soort }));
+const inR = (L, x, z, r = 0) => { for (const w of L) if (x > w.x1 - r && x < w.x2 + r && z > w.z1 - r && z < w.z2 + r) return w; return null; };
+const LAND_BLOK = WAL.length > 0 || STEEG.length > 0;
+const LICHT_RIJ = ['jeep', 'busje', 'oogster'];
+const isZwaar = (e) => !e.b && !e.D.voet && !e.D.vliegt && !e.D.vaart && !(e.kind === 'soldaat' || e.kind === 'raket' || e.kind === 'sluip') && !LICHT_RIJ.includes(e.kind) && e.D.hp >= 250;
+function blokBij(e, x, z, r) { return meerBij(x, z, r) || inR(WAL, x, z, r) || (STEEG.length && isZwaar(e) ? inR(STEEG, x, z, r) : null); }
+function naarVrij(e, x, z) { for (let i = 0; i < 4; i++) { const w = blokBij(e, x, z, 0.6); if (!w) break; const r = 0.6;
+    const kies = [[w.x1 - r - 0.05, z, x - w.x1], [w.x2 + r + 0.05, z, w.x2 - x], [x, w.z1 - r - 0.05, z - w.z1], [x, w.z2 + r + 0.05, w.z2 - z]].sort((a, b) => a[2] - b[2]);
+    const k = kies.find((k) => Math.abs(k[0]) < MX - 1 && Math.abs(k[1]) < MZ - 1) || kies[0]; x = k[0]; z = k[1]; } return [x, z]; }
+const opHoog = (x, z) => HOOG.some((h) => Math.hypot(x - h.x, z - h.z) < h.r) || !!inR(DIJK, x, z);
 // 678/353: het omgekeerde voor schepen: het dichtste punt IN een meer, met een rand van r tot de oever (een meer is een rechthoek, dus een
 // rechte lijn tussen twee punten erin blijft er ook in: schepen hoeven niet om iets heen te varen).
 function naarWater(x, z, r = 1.2, w0) {
@@ -228,7 +511,7 @@ function basissenVoor(key) {
 }
 const maxTegen = (key) => Math.min(4, basissenVoor(key).length - 1);
 function leesVijanden() {
-  if (M) return [{ moe: M.moeilijk, geld: M.geld, silo: M.silo, soort: 'svbl', leger: 'land' }];
+  if (M) return M.vij.map((v) => ({ moe: v.moe || M.moeilijk, geld: v.geld || M.geld, silo: v.leger === 'machine' && KEUZES.C === 'mee' ? false : (v.silo != null ? v.silo : M.silo), soort: v.soort || 'svbl', leger: v.leger || 'land', wacht: v.wacht || 0 }));
   const ruw = Q.get('vij'); if (!ruw) return [{ moe: MOEILIJK, geld: STARTGELD, silo: SILO_AAN, soort: 'svbl', leger: 'land' }];
   return ruw.split(';').filter(Boolean).slice(0, 4).map((x) => { const [m, g, si, so] = x.split(':'); const soort = (so == null ? 'svbl' : so).replace(/[^svbl]/g, '');
     return { moe: MOE_LETTER[m] || 'normaal', geld: Math.max(200, Math.min(10000, parseInt(g, 10) || 600)), silo: si !== '0', soort, leger: LEGER_LETTER[x.split(':')[4]] || 'land' }; });
@@ -237,7 +520,7 @@ const VIJ = leesVijanden().slice(0, maxTegen(KAART)).map((v, i) => Object.assign
 const NT = 1 + VIJ.length;
 const LEGER_T = [SPELER_LEGER].concat(VIJ.map((v) => v.leger || 'land'));
 const legerVan = (t) => LEGER_T[t] || 'land';
-const SAMEN = M ? true : Q.get('samen') !== '0';
+const SAMEN = M ? M.samen !== false : Q.get('samen') !== '0';
 const vijand = (a, b) => a !== b && !(SAMEN && a > 0 && b > 0);
 const tempoVan = (t) => MOE[VIJ[t - 1].moe].tempo;
 const naamVan = (t) => t ? VIJ[t - 1].naam : 'jij';
@@ -426,8 +709,9 @@ const doek = $('beeld'), laag = $('laag'), g2 = laag.getContext('2d');
 const R = new THREE.WebGLRenderer({ canvas: doek, antialias: true, powerPreference: 'default' });
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfdff0); scene.fog = new THREE.Fog(0xbfdff0, 170 * (VELD_X > 1 ? 1.6 : 1), 440 * (VELD_X > 1 ? 1.6 : 1));   // 12 dec: het grotere veld verder zichtbaar
-scene.add(new THREE.HemisphereLight(0xfff6e5, 0x5b8a8a, 1.7));
+const HEMI = new THREE.HemisphereLight(0xfff6e5, 0x5b8a8a, 1.7); scene.add(HEMI);
 const zon = new THREE.DirectionalLight(0xfff0cc, 1.5); zon.position.set(20, 40, 15); scene.add(zon);
+if (K.nacht) { HEMI.intensity = 0.62; HEMI.color.set(0x9fb2e0); zon.intensity = 0.45; zon.color.set(0xb4c6ff); }   // 678/381: de nacht in Sneek
 const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 700 * (VELD_X > 1 ? 1.6 : 1));
 const kijk = { x: BASIS[0].x + 4, z: BASIS[0].z - 5, d: 40 };
 const TILT = 1.0;
@@ -459,15 +743,39 @@ for (const w of WATER) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1, cx = (w.x1 + 
   const zee = doos(bx, 1.1, bz, 0x2f7fc1, cx, -0.5, cz); scene.add(zee);
   // golfjes: vaste lichte streepjes (een andere VORM dan gras, niet alleen een andere kleur)
   for (let i = 0; i < Math.round(bx * bz / 40); i++) { const gx = w.x1 + 1 + ((i * 7.31) % (bx - 2)), gz = w.z1 + 1 + ((i * 3.77 + i * i * 0.13) % (bz - 2)); scene.add(doos(1.4, 0.04, 0.16, 0x9cc9ee, gx, 0.07, gz)); } }
+// 678/381: het landschap tekenen. Elk een eigen VORM, niet alleen een kleur: een wal is een hoge aarden rug, een steeg een rij huisjes,
+// riet zijn rechte sprietjes, het wad een kale grijsbruine vlakte, een dijk een groene verhoging, een terp een heuvel, een toren een spits.
+const LANDSCHAP_BEELD = { getij: [] };
+function tekenLandschap() {
+  for (const w of WEGEN) scene.add(doos(w.x2 - w.x1, 1.07, w.z2 - w.z1, 0x9ca3af, (w.x1 + w.x2) / 2, -0.5, (w.z1 + w.z2) / 2));
+  for (const w of DIJK) scene.add(doos(w.x2 - w.x1, 1.6, w.z2 - w.z1, 0x4d8a3a, (w.x1 + w.x2) / 2, -0.2, (w.z1 + w.z2) / 2));
+  for (const w of WAL) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1; scene.add(doos(bx, 2.6, bz, 0x6b5b3e, (w.x1 + w.x2) / 2, 0.8, (w.z1 + w.z2) / 2)); scene.add(doos(bx * 0.8, 0.3, bz * 0.8, 0x4f7f3a, (w.x1 + w.x2) / 2, 2.2, (w.z1 + w.z2) / 2)); }
+  for (const w of STEEG) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1; scene.add(doos(bx, 1.08, bz, 0xb8a58a, (w.x1 + w.x2) / 2, -0.5, (w.z1 + w.z2) / 2));
+    const lang = bz > bx, n = Math.max(2, Math.floor((lang ? bz : bx) / 3.2));
+    for (let i = 0; i < n; i++) for (const zij of [-1, 1]) { const t = (i + 0.5) / n, x = lang ? (w.x1 + w.x2) / 2 + zij * bx * 0.3 : w.x1 + t * bx, z = lang ? w.z1 + t * bz : (w.z1 + w.z2) / 2 + zij * bz * 0.3;
+      const h = doos(1.8, 1.4, 1.8, 0xd6cbb5, x, 0.7, z); scene.add(h); const dak = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1, 4), mat(0x9a3b2c)); dak.position.set(x, 1.9, z); dak.rotation.y = Math.PI / 4; scene.add(dak); } }
+  for (const w of RIET) { const n = Math.min(260, Math.round((w.x2 - w.x1) * (w.z2 - w.z1) / 5)); for (let i = 0; i < n; i++) { const x = w.x1 + ((i * 7.13) % (w.x2 - w.x1)), z = w.z1 + ((i * 3.71 + i * i * 0.07) % (w.z2 - w.z1)); scene.add(cyl(0.05, 0.08, 1.6, 0xb5b35c, x, 0.8, z, 4)); } }
+  for (const w of GETIJ) { const bx = w.x2 - w.x1, bz = w.z2 - w.z1, cx = (w.x1 + w.x2) / 2, cz = (w.z1 + w.z2) / 2;
+    scene.add(doos(bx, 1.05, bz, 0x8b8070, cx, -0.5, cz));   // het wad bij eb
+    for (let i = 0; i < Math.round(bx * bz / 60); i++) scene.add(doos(0.9, 0.03, 0.12, 0x6f6658, w.x1 + 1 + ((i * 5.31) % (bx - 2)), 0.06, w.z1 + 1 + ((i * 2.97 + i * i * 0.11) % (bz - 2))));   // ribbels in het zand
+    const zee = new THREE.Mesh(new THREE.BoxGeometry(bx, 1.12, bz), new THREE.MeshLambertMaterial({ color: 0x2f7fc1, flatShading: true })); zee.position.set(cx, -0.5, cz); scene.add(zee); w.mesh = zee; LANDSCHAP_BEELD.getij.push(zee); }
+  for (const w of BOS) { const lang = (w.x2 - w.x1) > (w.z2 - w.z1); const n = Math.max(2, Math.floor((lang ? w.x2 - w.x1 : w.z2 - w.z1) / 1.8));
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; boom(lang ? w.x1 + t * (w.x2 - w.x1) : (w.x1 + w.x2) / 2, lang ? (w.z1 + w.z2) / 2 : w.z1 + t * (w.z2 - w.z1)); } }
+  for (const h of HOOG) { if (h.soort === 'toren') { scene.add(cyl(h.r * 0.35, h.r * 0.45, 7, 0x9b8b78, h.x, 3.5, h.z, 8)); const sp = new THREE.Mesh(new THREE.ConeGeometry(h.r * 0.4, 3.2, 8), mat(0x3f4a52)); sp.position.set(h.x, 8.6, h.z); scene.add(sp); }
+    else { const t = new THREE.Mesh(new THREE.SphereGeometry(h.r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x7aa35a)); t.scale.y = 0.28; t.position.set(h.x, 0, h.z); scene.add(t); } }
+  for (const [x, z] of K.brug || []) scene.add(doos(3.6, 0.35, 4.4, 0x8a6a45, x, 0.25, z));
+}
 function boom(x, z) { const g = new THREE.Group(); g.add(cyl(0.12, 0.16, 0.8, 0x6b4423, 0, 0.4, 0, 6)); const k = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.8, 6), mat(0x2f7d32)); k.position.y = 1.6; g.add(k); g.position.set(x, 0, z); scene.add(g); }
 function rots(x, z, s) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s), mat(0x7b8088)); m.position.set(x, s * 0.5, z); m.scale.y = 0.7; scene.add(m); }
 let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-for (let i = 0; i < K.bomen; i++) { const x = (rnd() * 2 - 1) * (MX - 2), z = (rnd() * 2 - 1) * (MZ - 2); if (BASIS.some((b) => Math.hypot(x - b.x, z - b.z) < 12) || inWater(x, z, 1.5)) continue; if (rnd() < 0.8) boom(x, z); else rots(x, z, 0.5 + rnd() * 0.8); }
+for (let i = 0; i < K.bomen; i++) { const x = (rnd() * 2 - 1) * (MX - 2), z = (rnd() * 2 - 1) * (MZ - 2); if (BASIS.some((b) => Math.hypot(x - b.x, z - b.z) < 12) || inWater(x, z, 1.5) || inR(WAL, x, z, 1.5) || inR(GETIJ, x, z, 1.5) || inR(STEEG, x, z, 1) || inR(WEGEN, x, z, 1.5)) continue; if (rnd() < 0.8) boom(x, z); else rots(x, z, 0.5 + rnd() * 0.8); }
 
+tekenLandschap();   // 678/381
 // turfvelden
 // het verste ~30% van de velden (gemeten tot de dichtstbijzijnde basis) is rijk, minstens een
-const RIJK_DREMPEL = (() => { const v = K.velden.filter((p) => !inWater(p[0], p[1], 4)).map((p) => Math.min(...BASIS.map((b) => Math.hypot(p[0] - b.x, p[1] - b.z)))).sort((x, y) => y - x); return v[Math.max(0, Math.round(v.length * 0.3) - 1)]; })();
-const velden = K.velden.filter((p) => !inWater(p[0], p[1], 4)).map((p) => {
+const VELD_VRIJ = (p) => !inWater(p[0], p[1], 4) && !inR(WAL, p[0], p[1], 3) && !inR(GETIJ, p[0], p[1], 3) && !inR(STEEG, p[0], p[1], 2);
+const RIJK_DREMPEL = (() => { const v = K.velden.filter(VELD_VRIJ).map((p) => Math.min(...BASIS.map((b) => Math.hypot(p[0] - b.x, p[1] - b.z)))).sort((x, y) => y - x); return v[Math.max(0, Math.round(v.length * 0.3) - 1)]; })();
+const velden = K.velden.filter(VELD_VRIJ).map((p) => {
   // 678/348: RIJKE TURF -- de velden in het betwiste midden (ver van beide bases) brengen twee keer zoveel op per vracht. Een andere VORM
   // (puntige kristallen op een lichte rand, op het minikaartje een ruit), niet alleen een andere kleur.
   const rijk = Math.min(...BASIS.map((b) => Math.hypot(p[0] - b.x, p[1] - b.z))) >= RIJK_DREMPEL;
@@ -751,6 +1059,7 @@ function machineDom(t) { if (legerVan(t) !== 'machine') return false; if (DOM_T 
 function maak(team, kind, x, z) {
   const b = !!BOUW[kind], D = b ? bouwD(team, kind) : EENH[kind];   // 678/373: een alien-gebouw heeft zijn eigen naam
   const e = { id: nid++, team, kind, b, D, hp: D.hp, max: D.hp, x, z, r: b ? D.r : (D.rr || 0.7), order: null, tgt: null, reload: 0, q: [], qt: 0, st: 'zoek', last: null, load: 0, tm: 0, veld: null, slot: null, dood: false, y: 0, laad: 0, in: [], bus: null };
+  if (!b && team > 0 && VIJ[team - 1] && MOE[VIJ[team - 1].moe].hp) { e.hp = e.max = Math.round(D.hp * MOE[VIJ[team - 1].moe].hp); }
   if (!b && D.vermomd) { const v = teams.findIndex((_, i) => vijand(i, team)); if (v >= 0) { e.vermomd = true; e.vermomdAls = v; } }   // 678/376: de infiltrant draagt de kleur van de vijand
   e.g = (b || !instKan(kind)) ? mesh(e) : new THREE.Object3D(); if (!b) e.g.scale.setScalar(kind === 'zwaar' ? 1.8 : D.vaart ? 1.6 : D.vliegt ? 1.5 : 1.35); e.g.position.set(x, 0, z); if (e.g.isGroup || e.g.isMesh) scene.add(e.g); ents.push(e); return e;
 }
@@ -923,7 +1232,8 @@ function doodMaken(e) {
 }
 function schade(doel, n, door) {
   if (!levend(doel)) return;
-  if (doel.kind === 'gat' && doel.b && door && TE_VOET(door)) n *= 3;   // 678/378: soldaten gooien een broedgat dicht
+  if (doel.kind === 'gat' && doel.b && door && TE_VOET(door)) n *= 3;
+  if (BOS.length && !doel.b && inR(BOS, doel.x, doel.z, 0.6)) n *= 0.75;   // 678/381: een bomenrij is dekking   // 678/378: soldaten gooien een broedgat dicht
   if (door && door.verward > tijd) n *= 0.5;   // 678/378: een zwerm zonder koningin
   if (doel.D.machine && door && door.b && legerVan(door.team) !== 'machine') { n *= 1.4; if (!(doel.empT > tijd)) { doel.stil = 0.4; doel.empT = tijd + 3; } }   // 678/376: EMP van een toren (stil hoogstens eens per 3 s)
   doel.hp -= n; doel.geraakt = tijd;
@@ -937,6 +1247,68 @@ function schade(doel, n, door) {
 let vechtT = 0;
 function klink(id, x, z) { if (!window.Geluid) return; const p = scherm(x, 1, z); if (p[2] > 1) return; Geluid.speel(id, { x: p[0] / innerWidth, y: p[1] / innerHeight }); }
 function zeg(id, tekst) { if (window.Geluid) Geluid.omroep(id, tekst); }
+// 678/380: RADIO. Een bericht tegelijk, met de naam van wie praat; voorgelezen als het geluid aan staat (de omroep wacht op zijn beurt).
+const RADIO = { rij: [], nu: null, tot: 0, gezegd: [] };
+function radio(wie, tekst) { RADIO.rij.push({ wie, tekst }); }
+function radioStap() {
+  const nu = performance.now(), b = $('radio');
+  if (b.style.display === 'block') { const hb = $('hint').getBoundingClientRect(); b.style.top = hb.height ? Math.round(hb.bottom + 6) + 'px' : ''; }   // nooit over de laatste regel van de hint
+  if (RADIO.nu && nu < RADIO.tot) { if (!RADIO.nu.klonk && window.Geluid && Geluid.omroep('radio', RADIO.nu.wie + ': ' + RADIO.nu.tekst)) RADIO.nu.klonk = true; return; }
+  if (RADIO.nu) { RADIO.nu = null; b.style.display = 'none'; }
+  const m = RADIO.rij.shift(); if (!m) return;
+  RADIO.nu = m; RADIO.tot = nu + Math.max(4500, m.tekst.length * 75); RADIO.gezegd.push(m.wie + ': ' + m.tekst);
+  b.innerHTML = ''; const w = document.createElement('b'); w.textContent = '📻 ' + m.wie + ': '; b.appendChild(w); b.appendChild(document.createTextNode(m.tekst)); b.style.display = 'block';
+  m.klonk = !!(window.Geluid && Geluid.omroep('radio', m.wie + ': ' + m.tekst));
+}
+// de verhaalstap: radioberichten en gebeurtenissen op hun tijd; wat al gebeurd is staat in VS (gaat mee met bewaren)
+const VS = { gedaan: [], f: {} };
+const legerTeam = (l) => { for (let t = 1; t < NT; t++) if (legerVan(t) === l) return t; return 0; };
+function verhaalDoe(st) {
+  const b0 = BASIS[0], k = KEUZES;
+  if (st.doe === 'dorpelingen') { teams[0].geld += 400; maak(0, 'oogster', b0.x + 3, b0.z + 3); melding('De dorpelingen van Warns helpen mee: +400 en een Turfsteker', 2.6); return 'ja'; }
+  if (st.doe === 'hulp') { let i = 0; for (const [kd, n] of st.hulp) for (let j = 0; j < n; j++, i++) maak(0, kd, b0.x + 4 + (i % 4) * 1.6, b0.z + 4 + Math.floor(i / 4) * 1.6); melding(st.wat, 2.4); return 'ja'; }   // 678/380: de bondgenoten sturen echt iets
+  if (st.doe === 'smeding') { for (let i = 0; i < 3; i++) { maak(0, 'tank', b0.x + 4 + i * 1.6, b0.z - 3); maak(0, 'soldaat', b0.x + 4 + i * 1.6, b0.z - 5); } melding('Smeding komt met zijn mannen', 2.4); return 'ja'; }
+  if (st.doe === 'verraad') { const tw = ents.find((e) => e.team === 0 && e.kind === 'toren' && !e.dood); if (!tw) return tijd > st.t + 120;   // geen toren: wacht tot er een is (hoogstens twee minuten)
+    VS.f.verraad = { id: tw.id, tot: tijd + 25 }; VS.f.verraadGedaan = true; tw.team = Math.max(1, legerTeam('machine')); tw.tgt = null; rimpel(tw.x, tw.z, 0xef4444); melding('Je eigen toren schiet op je eigen eenheden!', 2.6); if (window.Geluid) Geluid.speel('alarm'); return 'ja'; }
+  if (st.doe === 'sabotage') { const w = ents.find((e) => e.team === 0 && (e.kind === 'fabriek' || e.kind === 'kazerne') && !e.dood); if (!w) return tijd > st.t + 120; schade(w, w.D.hp * 0.4, null); knal(w.x, w.z, 2); return 'ja'; }
+  if (st.doe === 'laser') { const o = ents.find((e) => e.team > 0 && !e.b && !e.dood && legerVan(e.team) === 'aliens'); if (!o) return tijd > st.t + 60;
+    const m = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(o.x + 40, 1.3, o.z + 30), new THREE.Vector3(o.x, 0.6, o.z)]), new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.9 })); scene.add(m);
+    effecten.push({ m, t: 0, dur: 1, soort: 'laser', na: () => { if (!o.dood) { knal(o.x, o.z, 1.4); schade(o, 99999, null); } } }); return 'ja'; }
+  if (st.doe === 'koningin') { const t = legerTeam('aliens'); if (t && BASIS[t]) { const q = maak(t, 'koningin', BASIS[t].x * 0.92, BASIS[t].z * 0.92); VS.f.koningin = q.id; } return true; }
+  if (st.doe === 'schimmen') { const v = legerTeam('aliens') || 1, a = BASIS[0], e = BASIS[v] || { x: 0, z: 0 }, x = a.x + (e.x - a.x) * 0.45, z = a.z + (e.z - a.z) * 0.45;
+    ['schim', 'schim', 'werper', 'richter', 'netter'].concat(st.leider ? ['leider'] : []).forEach((kd, i) => { const u = maak(0, kd, x + (i % 3) * 1.4, z + Math.floor(i / 3) * 1.4); if (kd === 'leider') VS.f.leider = u.id; });
+    melding('De Schimmen vechten mee', 2.4); return 'ja'; }
+  return true;
+}
+// 678/381: het KONVOOI. Zes busjes rijden achter elkaar langs het pad; wie het laatste punt haalt, is binnen.
+function konvooiStap() { const k = M.konvooi, S = VS.f.kv || (VS.f.kv = { ids: [], kp: {}, binnen: [], n: 0 });
+  if (tijd >= k.start + S.n * 3 && S.n < k.n) { const u = maak(0, 'busje', k.van[0] * VELD_X, (k.van[1] + (S.n % 2 ? 1 : -1)) * VELD_X); u.konvooi = true; S.ids.push(u.id); S.kp[u.id] = 0; S.n++; if (S.n === 1) { melding('Het konvooi vertrekt!', 2); radio('Tjits', 'Het konvooi rijdt. Houd de bruggen vrij.'); } }
+  for (const id of S.ids) { if (S.binnen.includes(id)) continue; const u = ents.find((e) => e.id === id && !e.dood); if (!u) continue;
+    let i = S.kp[id] || 0; const p = k.pad[i];
+    if (Math.hypot(u.x - p[0] * VELD_X, u.z - p[1] * VELD_X) < 3) { i++; S.kp[id] = i; if (i >= k.pad.length) { S.binnen.push(id); u.order = null; melding('Een busje is binnen (' + S.binnen.length + ' van ' + k.nodig + ')', 1.6); continue; } }
+    const q = k.pad[i], qx = q[0] * VELD_X, qz = q[1] * VELD_X; if (!u.order || u.order.t !== 'move' || u.order.x !== qx || u.order.z !== qz) u.order = { t: 'move', x: qx, z: qz }; } }
+function konvooiStand() { const S = VS.f.kv || { ids: [], binnen: [], n: 0 }, k = M.konvooi;
+  const onderweg = S.ids.filter((id) => !S.binnen.includes(id) && ents.some((e) => e.id === id && !e.dood)).length + (k.n - S.n); return { binnen: S.binnen.length, onderweg, nodig: k.nodig, n: k.n }; }
+function verhaalStap(dt) {
+  if (!M) return; const k = KEUZES;
+  if (!VS.f.begon) { VS.f.begon = true; if (M.doel === 'commando') for (const e of ents) if (e.team > 0 && e.kind === 'oogster') doodMaken(e);   /* een garnizoen: geen turfstekers, dus geen nieuw geld */ for (const [t, kd, x, z, sterk] of M.start || []) { if (t >= NT) continue; const e = maak(t, kd, x * VELD_X, z * VELD_X); if (sterk) { e.max *= sterk; e.hp = e.max; } } }   // 678/381: de opstelling
+  if (M.konvooi) konvooiStap();
+  if (M.doel === 'terpen') { const al = POSTEN.length && POSTEN.every((p) => p.eig === 0); VS.f.terpT = al ? (VS.f.terpT || 0) + (dt || 0) : 0; }
+  // 678/380: zonder hoofdgebouw geeft een basis zich na dertig seconden over (anders duurt het opruimen van de laatste schuurtjes
+  // langer dan de missie zelf; de vijand bouwt met zijn kas steeds weer bij)
+  for (let t = 1; t < NT; t++) { const O = VS.f.overgave || (VS.f.overgave = {}); if (O[t] === 'klaar') continue;
+    const rest = ents.filter((e) => e.team === t && e.b && !e.dood); if (!rest.length) continue;
+    if (ents.some((e) => e.team === t && e.kind === 'hq' && !e.dood)) { delete O[t]; continue; }
+    if (O[t] == null) { O[t] = tijd + 30; melding(naamVan(t) + ': hun hoofdgebouw is weg. Over dertig seconden geven ze zich over.', 2.6); }
+    else if (tijd >= O[t]) { for (const e of rest) doodMaken(e); for (const e of ents) if (e.team === t && !e.dood && !e.b) doodMaken(e); O[t] = 'klaar'; melding(naamVan(t) + ' geeft zich over', 2.6); } }
+  M.stappen.forEach((st, i) => { if (VS.gedaan.includes(i) || tijd < st.t || (st.als && !st.als(k))) return;
+    if (st.doe) { const r = verhaalDoe(st); if (r) { VS.gedaan.push(i); if (r === 'ja' && st.zeg) radio(st.zeg.wie, st.zeg.tekst); } return; }
+    VS.gedaan.push(i); radio(st.wie, typeof st.tekst === 'function' ? st.tekst(k) : st.tekst); });
+  if (VS.f.verraad && tijd >= VS.f.verraad.tot) { const tw = ents.find((e) => e.id === VS.f.verraad.id); if (tw && !tw.dood) { tw.team = 0; tw.tgt = null; melding('Je toren is weer van jou', 1.6); } VS.f.verraad = null; }
+  if (VS.f.koningin && !ents.some((e) => e.id === VS.f.koningin && !e.dood)) { VS.f.koningin = 0; radio('Tjits', 'De Moeder valt! De zwerm raakt in de war.'); }
+  if (VS.f.leider && !ents.some((e) => e.id === VS.f.leider && !e.dood)) { VS.f.leider = 0; radio('Tjits', 'De leider van de Schimmen valt! Weg daar!'); }
+  if (M.fortS) { const t = EUROPA_AAN ? 1 : legerTeam('aliens'); if (t && Math.floor(tijd / 30) > (VS.f.golf || 0)) { VS.f.golf = Math.floor(tijd / 30); for (let u = 1; u < NT; u++) if (EUROPA_AAN || u === t) teams[u].geld += EUROPA_AAN ? 150 : 250; } }   // de zwerm (of het Bewind) blijft komen
+}
 // 678/377: valt de jachtleider, dan telt zijn uitrusting vijf seconden af en ontploft hij (alleen de vijand in zes meter).
 // 678/378: een TUNNEL. Een broedgat gaat open op zo'n twintig meter van het hoofdkwartier van de vijand, aan de kant van eigen huis.
 function tunnel(t, v) { const h = ents.find((o) => o.team === v && o.kind === 'hq' && !o.dood) || ents.find((o) => o.team === v && o.b && !o.dood), eigen = BASIS[t]; if (!h || !eigen) return null;
@@ -954,7 +1326,7 @@ function vuur(e, doel) {
   if (e.D.kamikaze) { knal(e.x, e.z, 3); klink('groot', e.x, e.z); for (const o of ents) { if (o.dood || !vijand(o.team, e.team) || o.D.vliegt) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < 3.2) schade(o, e.D.kamikaze * (1 - d / 5), null); } doodMaken(e); return; }   // 678/376
   if (e.D.hack) { e.reload = e.D.reload; if (!doel.b && !doel.D.voet && !TE_VOET(doel) && !doel.D.vliegt && doel.D.dmg && !doel.echtTeam) { doel.echtTeam = doel.team; doel.team = e.team; doel.hackT = e.D.hack; doel.tgt = null; doel.order = null; vervangModel(doel); rimpel(doel.x, doel.z, OOG); klink('servo', doel.x, doel.z); if (doel.echtTeam === 0) melding('Een vijandelijke hackdrone neemt je ' + doel.D.naam.toLowerCase() + ' over!', 1.8); else if (e.team === 0) melding('Overgenomen: ' + doel.D.naam, 1.4); } return; }   // 678/376
   if (e.vermomd) ontmasker(e, 'hij schoot');
-  if (e.D.schuil) e.gezien = tijd + 3;   // 678/377: wie schiet, is drie seconden te zien
+  e.gezien = tijd + 3;   // 678/377: wie schiet, is drie seconden te zien (678/381: ook in het riet)
   if (e.D.richt) { e.reload = e.D.reload; const ax = doel.x, az = doel.z, dy = 1.2; const pts = [new THREE.Vector3(e.x, 1.3, e.z), new THREE.Vector3(ax, 0.6, az)];   // een seconde om weg te gaan
     const m = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.9 })); scene.add(m);
     effecten.push({ m, t: 0, dur: e.D.richt, soort: 'laser', na: () => { if (!levend(e)) return; knal(ax, az, 1.6); klink('zwaar', ax, az); for (const o of ents) if (!o.dood && vijand(o.team, e.team) && !o.D.vliegt && Math.hypot(o.x - ax, o.z - az) < 1.6 + o.r) schade(o, e.D.dmg, e); } }); return; }
@@ -1011,19 +1383,21 @@ function mortierStap(e, dt) {
 function achterDeLinie(u, doel) { const B = BASIS[u.team], dx = B.x - doel.x, dz = B.z - doel.z, l = Math.hypot(dx, dz) || 1, r = u.D.range * 0.8; return { t: 'am', x: doel.x + dx / l * r, z: doel.z + dz / l * r }; }
 function loopNaar(e, x, z, dt, stop = 0.3) {
   const x0 = x, z0 = z;
-  if (WATER.length && !e.D.vaart && !e.D.vliegt && !e.D.amfibie) [x, z] = naarLand(x, z);   // 678/352: een doel in het water = de oever
+  if ((WATER.length || LAND_BLOK) && !e.D.vaart && !e.D.vliegt && !e.D.amfibie) [x, z] = naarVrij(e, x, z);   // 678/352: een doel in het water = de oever (678/381: of naast de wal)
+  if (e.D.vaart && GETIJ.length && inR(GETIJ, e.x, e.z) && !meerBij(e.x, e.z)) return false;   // 678/381: drooggevallen bij eb
   if (e.D.vaart) [x, z] = naarWater(x, z, e.r * 0.8 + 0.4, meerBij(e.x, e.z));   // 678/353: een schip blijft in zijn meer
   if (x !== x0 || z !== z0) stop = Math.min(stop, 0.3);   // 678/353: verschoven naar de oever = helemaal tot daar (anders blijft een tank op afstand van een schip staan)
   const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz);
   if (d <= stop + 0.06) return true; const stap = Math.min(d - stop, e.D.snel * dt);
   let nx = e.x + dx / d * stap, nz = e.z + dz / d * stap;
-  if (WATER.length && !e.D.vaart && !e.D.vliegt && !e.D.amfibie && inWater(nx, nz, 0.6)) {
+  const vast = (a, b) => !!blokBij(e, a, b, 0.6);   // 678/381
+  if ((WATER.length || LAND_BLOK) && !e.D.vaart && !e.D.vliegt && !e.D.amfibie && vast(nx, nz)) {
     // 678/352: langs de oever. Eerst alleen de as die niet het water in gaat. Gaat dat niet (meer) vooruit, dan naar een hoek van het
     // meer aan DEZE kant (de kortste weg naar het doel); die hoek wordt onthouden tot je weer vrij kunt lopen, anders zwabbert hij.
-    const w = meerBij(nx, nz, 0.6), r = 0.75, doel = x + ',' + z;
+    const w = blokBij(e, nx, nz, 0.6), r = 0.75, doel = x + ',' + z;
     const opWeg = e.hoek && e.hoek.w === w && e.hoek.doel === doel;
-    if (!opWeg && !inWater(nx, e.z, 0.6) && Math.abs(nx - e.x) > stap * 0.5) nz = e.z;
-    else if (!opWeg && !inWater(e.x, nz, 0.6) && Math.abs(nz - e.z) > stap * 0.5) nx = e.x;
+    if (!opWeg && !vast(nx, e.z) && Math.abs(nx - e.x) > stap * 0.5) nz = e.z;
+    else if (!opWeg && !vast(e.x, nz) && Math.abs(nz - e.z) > stap * 0.5) nx = e.x;
     else {
       if (!opWeg) {
         const X1 = w.x1 - r, X2 = w.x2 + r, Z1 = w.z1 - r, Z2 = w.z2 + r;
@@ -1035,9 +1409,9 @@ function loopNaar(e, x, z, dt, stop = 0.3) {
       const h = e.hoek.h, hx = h[0] - e.x, hz = h[1] - e.z, hl = Math.hypot(hx, hz);
       if (hl < 0.2) e.hoek = null;   // op de hoek: de volgende stap kiest opnieuw (langs de volgende oever, of vrij naar het doel)
       const m = Math.min(stap, hl || 0), sx = e.x + (hl ? hx / hl * m : 0), sz = e.z + (hl ? hz / hl * m : 0);
-      if (!inWater(sx, sz, 0.6)) { nx = sx; nz = sz; }
-      else if (!inWater(e.x + Math.sign(hx) * Math.min(stap, Math.abs(hx)), e.z, 0.6)) { nx = e.x + Math.sign(hx) * Math.min(stap, Math.abs(hx)); nz = e.z; }
-      else if (!inWater(e.x, e.z + Math.sign(hz) * Math.min(stap, Math.abs(hz)), 0.6)) { nx = e.x; nz = e.z + Math.sign(hz) * Math.min(stap, Math.abs(hz)); }
+      if (!vast(sx, sz)) { nx = sx; nz = sz; }
+      else if (!vast(e.x + Math.sign(hx) * Math.min(stap, Math.abs(hx)), e.z)) { nx = e.x + Math.sign(hx) * Math.min(stap, Math.abs(hx)); nz = e.z; }
+      else if (!vast(e.x, e.z + Math.sign(hz) * Math.min(stap, Math.abs(hz)))) { nx = e.x; nz = e.z + Math.sign(hz) * Math.min(stap, Math.abs(hz)); }
       else { nx = e.x; nz = e.z; e.hoek = null; }
     }
   } else if (e.hoek) e.hoek = null;
@@ -1296,6 +1670,8 @@ function plekRedenVoor(team, k, x, z) {
   const r = BOUW[k].r;
   if (Math.abs(x) > MX - r - 1 || Math.abs(z) > MZ - r - 1) return 'buiten de kaart';
   if (inWater(x, z, r + 0.6)) return 'dat is water';
+  if (inR(WAL, x, z, r + 0.6)) return 'daar ligt een wal';   // 678/381
+  if (inR(GETIJ, x, z, r + 0.6)) return 'dat is het wad';
   if (BOUW[k].water && !inWater(x, z, r + 6)) return 'een werf moet aan het water staan';
   for (const e of ents) if (e.b && !e.dood && Math.hypot(e.x - x, e.z - z) < e.r + r + 0.8) return 'daar staat al een gebouw';
   for (const T of teams) if (T.bouw && Math.hypot(T.bouw.slot.x - x, T.bouw.slot.z - z) < BOUW[T.bouw.kind].r + r + 0.8) return 'daar wordt al gebouwd';
@@ -1348,6 +1724,7 @@ function soortTel(t, k) { return ents.filter((e) => e.team === t && !e.dood && e
 function kanKopen(t, k) {
   if (!magEenheid(t, k)) return false;   // 678/373: alleen wat bij het eigen leger hoort
   const U = EENH[k], T = teams[t]; if (T.geld < U.kost || aantalEenheden(t) + legerPlek(k) > CAP) return false;
+  if (t > 0 && VIJ[t - 1] && MOE[VIJ[t - 1].moe].cap && aantalEenheden(t) + legerPlek(k) > MOE[VIJ[t - 1].moe].cap) return false;   // 678/380: licht = een klein leger
   if (U.max && soortTel(t, k) - (t === 0 && typeof RIJ !== 'undefined' ? RIJ.e.filter((x) => x === k).length : 0) >= U.max) return false;
   return leeg(t, U.bouw).some((b) => b.q.length < 5);
 }
@@ -1378,6 +1755,8 @@ function autoMag(t, kost) { if (t !== 0) return true; const ok = teams[0].geld -
 function aiTeam(t, dt) {
   const A = AIS[t], T = teams[t];
   A.t += dt; A.tik += dt; if (A.tik < 1) return; A.tik = 0; const v = doelTeamVan(t);
+  if (POSTEN.length && A.t - (A.postT || 0) > 25) { A.postT = A.t; let best = null, bd = 1e9; for (const p of POSTEN) if (p.eig !== t) { const d = Math.hypot(p.x - BASIS[t].x, p.z - BASIS[t].z); if (d < bd) { bd = d; best = p; } }   // 678/379
+    if (best) ents.filter((u) => u.team === t && !u.b && !u.dood && !u.bus && !u.D.oogst && !u.D.vliegt && !u.order && !u.tgt).slice(0, 3).forEach((u) => { u.order = { t: 'am', x: best.x + 1, z: best.z }; }); }
   if (legerVan(t) === 'aliens' && v >= 0 && A.t > 240 && leeg(t, 'fabriek').length && A.t - (A.tunnel || 0) > 120) { A.tunnel = A.t; tunnel(t, v); }   // 678/378
   if (v >= 0 && siloKlaar(t)) { let best = null, bs = 0; for (const o of ents) { if (o.dood || o.team !== v) continue; let sc = 0; for (const q of ents) if (!q.dood && q.team === v && Math.hypot(q.x - o.x, q.z - o.z) < 8) sc += q.b ? 3 : 1; if (sc > bs) { bs = sc; best = o; } } if (best) lanceer(t, best.x, best.z); }
   if (A.t > 300 && !T.bouw && !leeg(t, 'silo').length && T.geld >= 950 && autoMag(t, BOUW.silo.kost) && kanBouwen(t, 'silo')) startBouw(t, 'silo');
@@ -1391,7 +1770,7 @@ function aiTeam(t, dt) {
     for (const [k, w] of wensen) { if (leeg(t, k).length < w) { if (autoMag(t, BOUW[k].kost) && kanBouwen(t, k) && startBouw(t, k) && !t) melding('Auto bouwt: ' + bn(k), 1.5); break; } }
   }
   const og = leeg(t, 'oogster').length + ents.filter((e) => e.team === t && e.q.includes('oogster')).length; if (og < 2) { if (og === 0 || autoMag(t, EENH.oogster.kost)) koop(t, 'oogster'); }
-  else { const pool = (legerVan(t) === 'aliens' && leeg(t, 'fabriek').length && !ents.some((o) => o.team === t && o.kind === 'koningin' && !o.dood) && A.t > 300 ? ['koningin'] : legerVan(t) === 'jagers' ? ['schim', 'schim', 'werper', 'netter'].concat(leeg(t, 'fabriek').length ? ['richter', 'richter', 'leider', 'valk'] : []) : legerVan(t) === 'machine' ? ['looprobot', 'looprobot', 'looprobot', 'infiltrant', 'kamikaze', 'zwerm'].concat(leeg(t, 'fabriek').length ? ['jachttank', 'jachttank', 'loper', 'kbvlieg', 'hack'] : []) : legerVan(t) === 'marine' ? ['marinier', 'marinier', 'kikvors', 'amfib', 'amfib'].concat(leeg(t, 'fabriek').length ? ['heli'] : []) : legerVan(t) === 'ruimte' ? ['springer', 'springer', 'springer', 'atoom', 'val'].concat(leeg(t, 'fabriek').length ? ['rover', 'rover', 'rover'] : []) : legerVan(t) === 'aliens' ? ['kruiper', 'kruiper', 'krijger', 'krijger', 'spuwer', 'vlam', 'bolder'].concat(leeg(t, 'fabriek').length ? ['fladder'] : []) : ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar', 'busje', 'mortier']).concat(t && leeg(t, 'vliegveld').length ? ['jachtvl', 'bommen'] : [], t && leeg(t, 'werf').length ? ['kanon', 'jager'] : []).filter((k) => soortMag(t, k) && magEenheid(t, k)); const kies = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'oogster'; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t * (t ? tempoVan(t) : 1) / (t ? 45 : 30)); const spaar = A.t > 240 && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && (t ? T.geld > EENH[kies].kost + 30 : autoMag(t, EENH[kies].kost)) && (!spaar || T.geld > 1000) && koop(t, kies) && !t) melding('Auto koopt: ' + EENH[kies].naam, 1.2); }   // 678/337: Auto houdt altijd 100 munten achter de hand
+  else { const pool = (legerVan(t) === 'aliens' && leeg(t, 'fabriek').length && !ents.some((o) => o.team === t && o.kind === 'koningin' && !o.dood) && A.t > 300 ? ['koningin'] : legerVan(t) === 'jagers' ? ['schim', 'schim', 'werper', 'netter'].concat(leeg(t, 'fabriek').length ? ['richter', 'richter', 'leider', 'valk'] : []) : legerVan(t) === 'machine' ? ['looprobot', 'looprobot', 'looprobot', 'infiltrant', 'kamikaze', 'zwerm'].concat(leeg(t, 'fabriek').length ? ['jachttank', 'jachttank', 'loper', 'kbvlieg', 'hack'] : []) : legerVan(t) === 'marine' ? ['marinier', 'marinier', 'kikvors', 'amfib', 'amfib'].concat(leeg(t, 'fabriek').length ? ['heli'] : []) : legerVan(t) === 'ruimte' ? ['springer', 'springer', 'springer', 'atoom', 'val'].concat(leeg(t, 'fabriek').length ? ['rover', 'rover', 'rover'] : []) : legerVan(t) === 'aliens' ? ['kruiper', 'kruiper', 'krijger', 'krijger', 'spuwer', 'vlam', 'bolder'].concat(leeg(t, 'fabriek').length ? ['fladder'] : []) : ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar', 'busje', 'mortier']).concat(t && leeg(t, 'vliegveld').length ? ['jachtvl', 'bommen'] : [], t && leeg(t, 'werf').length ? ['kanon', 'jager'] : []).filter((k) => soortMag(t, k) && magEenheid(t, k)); const kies = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'oogster'; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t * (t ? tempoVan(t) : 1) / (t ? 45 : 30)); const spaar = A.t > 240 && siloMag(t) && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && (t ? T.geld > EENH[kies].kost + 30 : autoMag(t, EENH[kies].kost)) && (!spaar || T.geld > 1000) && koop(t, kies) && !t) melding('Auto koopt: ' + EENH[kies].naam, 1.2); }   // 678/337: Auto houdt altijd 100 munten achter de hand
   // 678/366: busjes -- bij een gevecht uitstappen, daarna (geen vijand dichtbij) weer instappen. Nooit de knop Vernietig.
   for (const b of ents) { if (b.team !== t || b.dood || b.kind !== 'busje') continue;
     const dichtbij = dichtsteVijand(b, 9);
@@ -1399,7 +1778,7 @@ function aiTeam(t, dt) {
     else if (!dichtsteVijand(b, 16) && b.in.length < b.D.plek && ents.some((u) => u.vanBus === b.id && TE_VOET(u) && !u.bus)) { const n = roepIn(b); if (n && !t) melding('Auto: ' + n + ' soldaten stappen weer in', 1.2); } }
   const leger = ents.filter((e) => e.team === t && !e.b && !e.dood && !e.D.oogst);
   const vij_n = ents.filter((e) => e.team === v && !e.b && !e.dood && !e.D.oogst).length;
-  if (v >= 0 && A.t > A.volgende && leger.length >= A.golf && (t || leger.length >= Math.min(CAP - 3, vij_n * 1.5 + 3))) {
+  if (v >= 0 && A.t > A.volgende && !(t && VIJ[t - 1].wacht > A.t) && leger.length >= Math.min(A.golf, CAP - 3) && (t || (M && M.doel === 'commando') || leger.length >= Math.min(CAP - 3, vij_n * 1.5 + 3))) {
     const doel = ents.find((e) => e.team === v && e.kind === 'hq' && !e.dood) || ents.find((e) => e.team === v && e.b && !e.dood) || ents.find((e) => e.team === v && !e.dood);
     if (doel) { leger.forEach((u) => { u.order = u.D.boog ? achterDeLinie(u, doel) : { t: 'am', x: doel.x, z: doel.z }; u.tgt = null; }); if (t && v === 0 && window.Geluid) { Geluid.speel('alarm'); zeg('aanval', 'De vijand valt aan'); } A.gestuurd++; A.golf += (t ? 2 : 3); A.volgende = A.t + 90 / (t ? tempoVan(t) : 1); melding(!t ? 'Auto: je leger valt aan' : NT === 2 ? 'De vijand valt aan!' : v === 0 ? SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt jou aan!' : SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' valt ' + SYM_TEKEN[VIJ[v - 1].sym] + ' ' + naamVan(v) + ' aan', 2.5); }
   }
@@ -1703,6 +2082,11 @@ function hud() {
 function hint() {
   let t;
   if (tijd < 30) t = 'Tik op je eigen eenheden om ze te kiezen, dubbel tikken kiest alle van dat soort. Tik op de grond om ze te sturen, op een vijand (driehoekje) om aan te vallen. Houd een groepsknop ingedrukt om je keuze te bewaren.';
+  else if (M && M.fortS) t = tijTekst() + 'Houd vol: nog ' + Math.max(0, Math.ceil(M.fortS - tijd)) + (EUROPA_AAN ? ' seconden. Bouw Torens.' : ' seconden tot het ophaalschip er is. Bouw Torens.');
+  else if (M && M.doel === 'konvooi') { const k = konvooiStand(); t = tijd < M.konvooi.start ? 'Het konvooi vertrekt over ' + Math.ceil(M.konvooi.start - tijd) + ' seconden. Maak de bruggen vrij.' : 'Konvooi: ' + k.binnen + ' van de ' + k.nodig + ' busjes binnen, ' + k.onderweg + ' onderweg.'; }
+  else if (M && M.doel === 'commando') t = 'Geen basis: sluip met je ploeg naar binnen en sloop hun Hoofdkwartier.';
+  else if (M && M.doel === 'terpen') t = 'Terpen: ' + POSTEN.filter((p) => p.eig === 0).length + ' van de ' + POSTEN.length + ' van jou' + ((VS.f.terpT || 0) > 0 ? ', nog ' + Math.ceil(M.terpS - VS.f.terpT) + ' s volhouden.' : '. Neem ze allemaal tegelijk, of sloop hun basis.');
+  else if (GETIJ.length && tijd >= 30) t = tijTekst() + 'Vernietig hun gebouwen.';
   else if (!leeg(0, 'kazerne').length) t = 'Bouw een Kazerne en maak soldaten.';
   else if (!leeg(0, 'fabriek').length) t = 'Bouw een Fabriek voor pantserwagens. Houd je Turfstekers in leven.';
   else t = (M && tijd < 120 ? M.naam + ': ' : '') + 'Vernietig alle vijandelijke gebouwen om te winnen. Zoek ze op de minikaart: ' + (NT > 2 ? VIJ.map((v) => SYM_TEKEN[v.sym] + ' ' + v.naam).join(', ') + (SAMEN ? ' (samen tegen jou)' : ' (ieder voor zich)') + '.' : 'de driehoekjes zijn de vijand.') + (SILO_AAN ? ' Bouw een ' + bn('silo') + ' voor je superwapen.' : '');
@@ -1729,10 +2113,15 @@ function teken() {
   if (kaderBox) { g2.strokeStyle = '#facc15'; g2.lineWidth = 2; g2.setLineDash([6, 4]); g2.strokeRect(kaderBox[0], kaderBox[1], kaderBox[2] - kaderBox[0], kaderBox[3] - kaderBox[1]); g2.setLineDash([]); }
   const m = $('mini').getContext('2d'), W = 240, H = 160; m.fillStyle = '#2f6b3a'; m.fillRect(0, 0, W, H);
   const mx = (x) => (x + MX) / (2 * MX) * W, mz = (z) => (z + MZ) / (2 * MZ) * H;
-  for (const w of WATER) { m.fillStyle = '#2f7fc1'; m.fillRect(mx(w.x1), mz(w.z1), mx(w.x2) - mx(w.x1), mz(w.z2) - mz(w.z1)); m.strokeStyle = '#9cc9ee'; m.lineWidth = 1.5;
+  for (const w of GETIJ) { m.fillStyle = vloed ? '#2f7fc1' : '#8b8070'; m.fillRect(mx(w.x1), mz(w.z1), mx(w.x2) - mx(w.x1), mz(w.z2) - mz(w.z1)); }
+  for (const w of WAL) { m.fillStyle = '#6b5b3e'; m.fillRect(mx(w.x1), mz(w.z1), Math.max(1, mx(w.x2) - mx(w.x1)), Math.max(1, mz(w.z2) - mz(w.z1))); }
+  for (const w of STEEG) { m.fillStyle = '#b8a58a'; m.fillRect(mx(w.x1), mz(w.z1), mx(w.x2) - mx(w.x1), mz(w.z2) - mz(w.z1)); }
+  for (const h of HOOG) { m.fillStyle = '#e5e7eb'; m.beginPath(); m.moveTo(mx(h.x), mz(h.z) - 4); m.lineTo(mx(h.x) + 3.5, mz(h.z) + 3); m.lineTo(mx(h.x) - 3.5, mz(h.z) + 3); m.closePath(); m.fill(); }
+  for (const w of WATER) { if (GETIJ.includes(w)) continue; m.fillStyle = '#2f7fc1'; m.fillRect(mx(w.x1), mz(w.z1), mx(w.x2) - mx(w.x1), mz(w.z2) - mz(w.z1)); m.strokeStyle = '#9cc9ee'; m.lineWidth = 1.5;
     for (let gy = mz(w.z1) + 6; gy < mz(w.z2) - 3; gy += 9) { m.beginPath(); for (let gx = mx(w.x1) + 3; gx < mx(w.x2) - 3; gx += 6) m.lineTo(gx, gy + ((gx / 6) % 2 ? 2 : -2)); m.stroke(); } }
   velden.forEach((v) => { if (v.rest <= 0) return; m.beginPath(); if (v.rijk) { m.fillStyle = '#fbbf24'; const cx = mx(v.x), cy = mz(v.z); m.moveTo(cx, cy - 8); m.lineTo(cx + 7, cy); m.lineTo(cx, cy + 8); m.lineTo(cx - 7, cy); m.closePath(); } else { m.fillStyle = '#5a3b22'; m.arc(mx(v.x), mz(v.z), 6, 0, 6.3); } m.fill(); });
-  for (const e of ents) { if (e.dood || e.bus) continue; m.fillStyle = CSSK[e.team]; tekenTeken(m, e.team ? VIJ[e.team - 1].sym : 'vierkant', mx(e.x), mz(e.z), e.b ? 8 : 5); }
+  for (const p of POSTEN) { m.fillStyle = p.eig >= 0 ? CSSK[p.eig] : '#f8fafc'; m.strokeStyle = '#111827'; m.lineWidth = 1; const cx = mx(p.x), cy = mz(p.z); m.beginPath(); m.moveTo(cx - 1, cy + 5); m.lineTo(cx - 1, cy - 6); m.lineTo(cx + 6, cy - 3); m.lineTo(cx - 1, cy); m.closePath(); m.fill(); m.stroke(); }   // 678/379: een vlaggetje
+  for (const e of ents) { if (e.dood || e.bus || (e.schuil && vijand(e.team, 0))) continue; m.fillStyle = CSSK[e.team]; tekenTeken(m, e.team ? VIJ[e.team - 1].sym : 'vierkant', mx(e.x), mz(e.z), e.b ? 8 : 5); }
   m.strokeStyle = '#fff'; m.lineWidth = 2; const bw = kijk.d * 0.9 * (innerWidth / innerHeight), bh = kijk.d * 0.8; m.strokeRect(mx(kijk.x - bw / 2), mz(kijk.z - bh / 2), bw / (2 * MX) * W, bh / (2 * MZ) * H);
 }
 
@@ -1815,20 +2204,85 @@ window.addEventListener('keydown', (ev) => {
 
 // ---------- start en hoofdlus ----------
 for (let t = 0; t < NT; t++) {
+  if (t === 0 && M && M.doel === 'commando') { let i = 0; for (const [kd, n] of M.troep) for (let j = 0; j < n; j++, i++) maak(0, kd, BASIS[0].x + (i % 4) * 1.6 - 2.4, BASIS[0].z + Math.floor(i / 4) * 1.6 - 2.4); continue; }   // 678/381: een ploeg, geen basis
   const hq = maak(t, 'hq', BASIS[t].x, BASIS[t].z); const s = teams[t].slots[0]; const c = maak(t, 'centrale', s.x, s.z); c.slot = s; s.bezet = c.id; maak(t, 'oogster', c.x, c.z + 3);
 }
+// 678/379: VERSPREIDE BASISSEN (eigenaar 18:18). Op een grote kaart heeft elk leger behalve zijn hoofdbasis een VOORPOST (een
+// kazerne en twee torens, op een derde van de weg naar het midden, in de eigen bouwstijl). Daartussen staan witte WACHTPOSTEN: wie er
+// zes seconden ALLEEN bij staat, neemt hem in, en een eigen post levert anderhalve munt per seconde. Jij kiest de volgorde. Een
+// wachtpost is geen gebouw: hij telt niet mee voor winnen of verliezen, en hij kan niet kapot. Standaard aan op Heel groot.
+const VERSPREID = !M && MX >= 60 && (Q.get('basissen') ? Q.get('basissen') === 'verspreid' : KAART === 'heelgroot');
+const POSTEN = [], POST_TIJD = 6, POST_GELD = 1.5, POST_R = 5;
+function zetPostEig(p, t) { p.eig = t; p.vlag.material.color.set(t >= 0 ? CSSK[t] : '#f8fafc'); p.v = 0; p.vlag.position.y = 2.6; }
+function maakPost(x, z) { const g = new THREE.Group(); g.add(cyl(0.9, 1.1, 0.3, 0x6b7280, 0, 0.15, 0, 8)); g.add(cyl(0.06, 0.06, 3.2, 0xe5e7eb, 0, 1.7, 0, 6));
+  const vlag = doos(1.1, 0.6, 0.05, 0xf8fafc, 0.55, 2.6, 0); vlag.material = vlag.material.clone(); g.add(vlag);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(POST_R - 0.15, POST_R, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.35, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; g.add(ring);
+  g.position.set(x, 0, z); scene.add(g); const p = { x, z, eig: -1, door: -1, v: 0, kas: 0, g, vlag }; return p; }
+for (const [x, z] of K.posten || []) POSTEN.push(maakPost(x, z));   // 678/381: de terpen van Franeker
+if (VERSPREID) {
+  for (let t = 0; t < NT; t++) { const B = BASIS[t]; let x = B.x * 0.68, z = B.z * 0.68; if (inWater(x, z, 3)) [x, z] = naarLand(x, z);
+    maak(t, 'kazerne', x, z); maak(t, 'toren', x + 4, z + 3); maak(t, 'toren', x - 4, z - 3); }
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.4; let x = Math.cos(a) * MX * 0.42, z = Math.sin(a) * MZ * 0.48; if (inWater(x, z, 2)) [x, z] = naarLand(x, z);
+    if (BASIS.some((B) => Math.hypot(B.x - x, B.z - z) < 26 || Math.hypot(B.x * 0.68 - x, B.z * 0.68 - z) < 12) || POSTEN.some((p) => Math.hypot(p.x - x, p.z - z) < 14)) continue; POSTEN.push(maakPost(x, z)); }
+}
+function postStap(dt) {
+  for (const p of POSTEN) {
+    const bij = new Set(); for (const e of ents) if (!e.dood && !e.b && !e.bus && !e.D.vliegt && !e.D.oogst && Math.hypot(e.x - p.x, e.z - p.z) < POST_R) bij.add(e.team);
+    if (bij.size === 1) { const t = [...bij][0]; if (t !== p.eig) { if (p.door !== t) { p.door = t; p.v = 0; } p.v += dt; p.vlag.position.y = 0.6 + 2 * Math.min(1, p.v / POST_TIJD);
+        if (p.v >= POST_TIJD) { const was = p.eig; zetPostEig(p, t); klink('plof', p.x, p.z); if (t === 0) melding('Wachtpost ingenomen: +' + POST_GELD + ' munten per seconde', 1.8); else if (was === 0) melding('Je wachtpost is ingenomen!', 1.8); } } }
+    else if (p.eig >= 0 || p.v > 0) { p.v = Math.max(0, p.v - dt); if (p.eig < 0) p.vlag.position.y = 0.6 + 2 * Math.min(1, p.v / POST_TIJD); }
+    if (p.eig >= 0 && teams[p.eig]) { p.kas += dt * POST_GELD; if (p.kas >= 1) { const n = Math.floor(p.kas); p.kas -= n; teams[p.eig].geld += n; } }
+  }
+}
 let vorige = performance.now(), hudT = 0, eindeGetoond = false; const uitgeschakeld = new Set();
+// 678/380: na een gewonnen missie eerst de keuze (als die er is), dan het gevolg en het Havenjournaal, dan pas Volgende missie
+function verhaalEinde() {
+  const vak = $('eKeuze'); vak.innerHTML = ''; vak.style.display = 'flex';
+  const toonVerder = (zinnen) => { for (const z of zinnen) { if (!z) continue; const p = el('p', 'verder', ''); p.textContent = z; vak.appendChild(p); }
+    if (MISSIE + 1 < MISSIES.length) $('eVolg').style.display = ''; else { const p = el('p', 'verder', ''); p.textContent = 'Het verhaal is uitgespeeld!'; vak.appendChild(p); } };
+  const journaal = () => { const j = M.journaal ? M.journaal(KEUZES) : ''; return j ? 'Havenjournaal: ' + j : ''; };
+  if (!M.keuze) { toonVerder([journaal()]); return; }
+  const kz = M.keuze, q = el('p', 'verder', ''); q.textContent = kz.vraag; vak.appendChild(q);
+  for (const o of kz.opties) { const mag = !o.kan || o.kan(KEUZES);
+    const b = el('button', 'groot', '', () => { zetKeuze(kz.id, o.w); vak.innerHTML = '';
+      const z = [o.gevolg]; if (kz.id === 'D') z.push(...slotTekst(KEUZES)); else z.push(journaal()); toonVerder(z); zeg('radio', z.join(' ')); });
+    b.appendChild(document.createTextNode(o.label)); if (!mag) { b.disabled = true; const s = el('small', '', ''); s.textContent = o.nee; b.appendChild(s); } b.dataset.keuze = o.w; vak.appendChild(b); }
+}
 function eindeCheck() {
-  if (eindeGetoond) return; const mijn = ents.some((e) => e.team === 0 && e.b && !e.dood), zijn = ents.some((e) => e.team > 0 && e.b && !e.dood);
+  if (eindeGetoond) return; let mijn = ents.some((e) => e.team === 0 && e.b && !e.dood); const fortKlaar = !!(M && M.fortS && tijd >= M.fortS && mijn); let zijn = !fortKlaar && ents.some((e) => e.team > 0 && e.b && !e.dood), doelTekst = '';
+  // 678/381: de andere doelen. Commando: zolang er iemand van je ploeg leeft; gewonnen als hun hoofdkwartier weg is.
+  if (M && M.doel === 'commando') { mijn = ents.some((e) => e.team === 0 && !e.dood); if (!mijn) doelTekst = 'Verloren. Je ploeg is gevallen.'; if (zijn && !ents.some((e) => e.team > 0 && e.kind === 'hq' && !e.dood)) { zijn = false; doelTekst = 'Gewonnen! Hun hoofdkwartier is weg.'; } }
+  if (M && M.doel === 'konvooi') { const k = konvooiStand(); if (k.binnen >= k.nodig) { zijn = false; doelTekst = 'Gewonnen! ' + k.binnen + ' busjes turf zijn in Bolsward.'; } else if (k.binnen + k.onderweg < k.nodig) { mijn = false; doelTekst = 'Verloren. Er komen te weinig busjes aan.'; } }
+  if (M && M.doel === 'terpen' && zijn && (VS.f.terpT || 0) >= M.terpS) { zijn = false; doelTekst = 'Gewonnen! Alle terpen zijn van jou.'; }
   if (NT > 2) for (let t = 1; t < NT; t++) if (!uitgeschakeld.has(t) && !ents.some((e) => e.team === t && e.b && !e.dood)) { uitgeschakeld.add(t); melding(SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' is verslagen', 3); }
-  if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; wisBewaard(); const gewonnen = !zijn; zeg(gewonnen ? 'gewonnen' : 'verloren', gewonnen ? 'Gewonnen!' : 'Verloren.'); $('eindtekst').textContent = gewonnen ? (NT > 2 ? 'Gewonnen! Alle vijandelijke basissen zijn weg.' : 'Gewonnen! De vijandelijke basis is weg.') : 'Verloren. Je basis is vernietigd.';
-    if (gewonnen && M) { try { localStorage.setItem('oorlog-missie', String(Math.max(vrij, MISSIE + 1))); } catch (e) { /* geen opslag */ } if (MISSIE + 1 < MISSIES.length) $('eVolg').style.display = ''; else $('eindtekst').textContent += ' Het verhaal is uitgespeeld!'; }
+  if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; wisBewaard(); const gewonnen = !zijn; zeg(gewonnen ? 'gewonnen' : 'verloren', gewonnen ? 'Gewonnen!' : 'Verloren.'); $('eindtekst').textContent = doelTekst ? doelTekst : fortKlaar ? (EUROPA_AAN ? 'Volgehouden! Ze trekken zich terug.' : 'Het ophaalschip is er! Iedereen aan boord.') : gewonnen ? (NT > 2 ? 'Gewonnen! Alle vijandelijke basissen zijn weg.' : 'Gewonnen! De vijandelijke basis is weg.') : 'Verloren. Je basis is vernietigd.';
+    if (gewonnen && M) { try { localStorage.setItem(MISSIE_SL, String(Math.max(vrij, MISSIE + 1))); } catch (e) { /* geen opslag */ } verhaalEinde(); }
     $('einde').style.display = 'flex'; }
 }
 // 678/339: de spellus kan niet meer stil sterven. Eerst de volgende beurt vastleggen, dan pas rekenen: een fout in een stap
 // stopte vroeger de hele requestAnimationFrame-keten (geen beweging, munten stil, terwijl knoppen gewoon bleven reageren).
 let laatsteFrame = performance.now(), laatsteVoortgang = performance.now(), vorigeTijd = 0, fouten = 0, laatsteFout = '';
 // 678/377: wat de speler van een schuilende jager ziet. Een vijand: niets. Een eigen jager: doorschijnend.
+// 678/381: wie op een terp, toren of dijk staat schiet 35% verder. Dat gaat via een afgeleide tabel (Object.create), zodat al het
+// bestaande rekenwerk met e.D.range vanzelf meedoet; van de terp af = de gewone tabel terug. In het riet verstopt, tot je schiet.
+const HOOG_D = new Map();
+function hoogD(D) { let h = HOOG_D.get(D); if (!h) { h = Object.create(D); h.range = D.range * 1.35; h.opHoog = true; HOOG_D.set(D, h); } return h; }
+let landT = 0;
+function landschapStap(dt) {
+  landT += dt; if (landT < 0.25) return; landT = 0;
+  for (const e of ents) { if (e.dood) continue; const D0 = e.D.opHoog ? Object.getPrototypeOf(e.D) : e.D;
+    if (HOOG.length || DIJK.length) { const wil = D0.range && !D0.vliegt && opHoog(e.x, e.z) ? hoogD(D0) : D0; if (e.D !== wil) e.D = wil; }
+    if (RIET.length && !e.b && !D0.schuil) { const r = !!inR(RIET, e.x, e.z) && !(e.gezien > tijd); if (r !== !!e.schuil) e.schuil = r; e.rietBeeld = true; } }
+  tijStap();
+}
+// 678/381: GETIJ. Het wad is de eerste helft van elke twee minuten water (vloed) en daarna droog (eb). Wie er bij vloed op staat,
+// verliest een vijfde van zijn kracht en spoelt naar de kant; een schip dat bij eb op het wad ligt, valt droog.
+const TIJ_S = 120; let vloed = null;
+function tijStap() { if (!GETIJ.length) return; const nu = (tijd % TIJ_S) < TIJ_S / 2; if (nu === vloed) return; const eerste = vloed === null; vloed = nu;
+  for (const w of GETIJ) { const i = WATER.indexOf(w); if (nu && i < 0) WATER.push(w); if (!nu && i >= 0) WATER.splice(i, 1); if (w.mesh) w.mesh.visible = nu; }
+  if (nu) for (const e of ents) if (!e.dood && !e.b && !e.D.vliegt && !e.D.vaart && inR(GETIJ, e.x, e.z)) { schade(e, e.max * 0.2, null); [e.x, e.z] = naarLand(e.x, e.z); }
+  if (!eerste) { melding(nu ? 'Vloed: het wad loopt onder water' : 'Eb: het wad valt droog, je kunt erover', 2.4); zeg('getij', nu ? 'Vloed' : 'Eb'); } }
+const tijTekst = () => !GETIJ.length ? '' : ((tijd % TIJ_S) < TIJ_S / 2 ? 'Vloed: het wad is water' : 'Eb: het wad is droog') + ' (nog ' + Math.ceil(TIJ_S / 2 - (tijd % (TIJ_S / 2))) + ' s). ';
 function schuilBeeld(e) { const zicht = !e.schuil ? 1 : vijand(e.team, 0) ? 0 : 0.35; if (e._zicht === zicht) return; e._zicht = zicht; e.g.visible = zicht > 0;
   e.g.traverse((o) => { if (o.material) { if (!o._eigen) { o.material = o.material.clone(); o._eigen = true; } o.material.transparent = zicht < 1; o.material.opacity = zicht; } }); }
 function simStap(dt) {
@@ -1836,9 +2290,9 @@ function simStap(dt) {
   for (const e of ents) { if (e.dood) continue; if (e.b) gebouwStap(e, dt); else eenheidStap(e, dt); }
   scheiding(); for (const e of ents) if (!e.dood) { let y = e.D.vliegt ? (e.hoogte == null ? VLIEG_H : e.hoogte) : 0;
     if (e.D.spring) { const rijdt = e.x !== e._hx || e.z !== e._hz; e._hx = e.x; e._hz = e.z; e._sp = rijdt ? (e._sp || 0) + dt * 6 : 0; y = Math.abs(Math.sin(e._sp)) * 0.7; }   // 678/374: een springpak springt
-    e.g.position.set(e.x, y, e.z); if (e.D.schuil) schuilBeeld(e); }
+    e.g.position.set(e.x, y, e.z); if (e.D.schuil || e.rietBeeld) schuilBeeld(e); }
   for (let i = ents.length - 1; i >= 0; i--) if (ents[i].dood) ents.splice(i, 1);
-  effectStap(dt); hudT += dt; if (hudT > 0.4) { hudT = 0; hud(); hint(); eindeCheck(); }
+  if (POSTEN.length) postStap(dt); landschapStap(dt); if (M) verhaalStap(dt); radioStap(); effectStap(dt); hudT += dt; if (hudT > 0.4) { hudT = 0; hud(); hint(); eindeCheck(); }
   if (!Number.isFinite(tijd)) throw new Error('de speltijd is geen getal meer');
 }
 function frame(nu) {
@@ -1885,7 +2339,23 @@ setInterval(() => {
 doek.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toonVast('Het beeld is even weg (de videokaart). Het spel rekent door.', true); });
 doek.addEventListener('webglcontextrestored', () => { verbergVast(); });
 // pauze is nu zichtbaar: een gepauzeerd spel zag er precies uit als een vastgelopen spel
-function toonPauze() { $('pauzeScherm').style.display = pauze && spelAan ? 'flex' : 'none'; }
+// 678/382: RECLAME VOOR SPELGELD. Alleen in de pauze (het spel staat stil, dus nooit midden in een gevecht), alleen na een tik op de
+// knop, hoogstens drie keer per partij en niet vaker dan eens per drie minuten speeltijd. De knop komt er ALLEEN als er echt een
+// reclame klaarstaat; zolang spelReclame uit staat (tot Google het goedkeurt) is er dus geen knop. Auto drukt er nooit op.
+const BEL_MUNTEN = 300, BEL_MAX = 3, BEL_TUSSEN = 180;
+const BEL = { n: 0, t: -1e9 };
+let pauzeWasZichtbaar = false;
+function beloningMag() { return BEL.n < BEL_MAX && tijd - BEL.t >= BEL_TUSSEN; }
+function beloningVul() {
+  const vak = $('beloningVak'); if (!vak) return;
+  if (!window.SpelReclame || !SpelReclame.beloningKnop || !beloningMag()) { vak.innerHTML = ''; vak.hidden = true; return; }
+  SpelReclame.beloningKnop(vak, { naam: 'oorlog-munten', tekst: '\u{1F4FA} Bekijk een reclame: +' + BEL_MUNTEN + ' munten',
+    geef: () => { teams[0].geld += BEL_MUNTEN; BEL.n++; BEL.t = tijd; melding('+' + BEL_MUNTEN + ' munten, dank je wel', 2); hud(); bewaar(); } });
+}
+function toonPauze() { const zien = pauze && spelAan; $('pauzeScherm').style.display = zien ? 'flex' : 'none';
+  if (zien && !pauzeWasZichtbaar) beloningVul();
+  if (!zien && pauzeWasZichtbaar && window.SpelReclame) SpelReclame.leegPauze($('beloningVak'));
+  pauzeWasZichtbaar = zien; }
 $('pauzeVerder').onclick = () => { pauze = false; hud(); };
 
 // ---------- 678/339: de wedstrijd tussentijds bewaren (elke tien seconden, en meteen als je de app wegzet) ----------
@@ -1897,7 +2367,7 @@ function bewaar() {
     const sl = (e) => e.slot ? teams[e.team].slots.indexOf(e.slot) : -1;
     const d = { v: 1, zoek: ZOEK, wanneer: Date.now(), tijd, nid, kijk: { x: kijk.x, z: kijk.z, d: kijk.d },
       teams: teams.map((T) => ({ geld: T.geld, bouw: T.bouw ? { kind: T.bouw.kind, t: T.bouw.t, slot: teams[teams.indexOf(T)].slots.indexOf(T.bouw.slot) } : null })),
-      rij: { e: RIJ.e.slice(), b: RIJ.b.slice() }, tempo, plekken: teams.map((T) => T.slots.slice(T.vast).map((q) => [q.x, q.z])), velden: velden.map((v) => v.rest), AIS: AIS.map((a) => Object.assign({}, a)), groepen,
+      rij: { e: RIJ.e.slice(), b: RIJ.b.slice() }, tempo, plekken: teams.map((T) => T.slots.slice(T.vast).map((q) => [q.x, q.z])), velden: velden.map((v) => v.rest), posten: POSTEN.map((p) => p.eig), verhaal: VS, beloning: { n: BEL.n, t: BEL.t }, AIS: AIS.map((a) => Object.assign({}, a)), groepen,
       ents: ents.filter((e) => !e.dood && !e.D.straal).map((e) => ({ id: e.id, team: e.team, kind: e.kind, x: e.x, z: e.z, hp: e.hp, q: e.q, qt: e.qt, laad: e.laad, load: e.load, reload: e.reload, slot: sl(e), bus: e.bus ? e.bus.id : 0,
         order: e.order ? (e.order.t === 'att' ? { t: 'att', tgt: e.order.tgt && e.order.tgt.id } : { t: e.order.t, x: e.order.x, z: e.order.z }) : null })) };
     localStorage.setItem(BEWAAR, JSON.stringify(d));
@@ -1908,6 +2378,9 @@ function wisBewaard() { try { localStorage.removeItem(BEWAAR); } catch (e) { /* 
 function hervat(d) {
   for (const e of ents) { scene.remove(e.g); ruimOp(e.g, false); } ents.length = 0; sel.clear(); selGebouw = null;
   teams.forEach((T, t) => { if (T.bouw && T.bouw.spook) { scene.remove(T.bouw.spook); ruimOp(T.bouw.spook, true); } T.bouw = null; T.slots.length = T.vast; ((d.plekken || [])[t] || []).forEach(([x, z]) => T.slots.push({ x, z, bezet: null })); T.slots.forEach((s) => { s.bezet = null; }); T.geld = d.teams[t].geld; });
+  (d.posten || []).forEach((t, i) => { if (POSTEN[i]) zetPostEig(POSTEN[i], t); });   // 678/379
+  if (d.beloning) { BEL.n = d.beloning.n | 0; BEL.t = +d.beloning.t || -1e9; }   // 678/382
+  if (d.verhaal) { VS.gedaan = d.verhaal.gedaan || []; VS.f = d.verhaal.f || {}; }   // 678/380
   const opId = new Map();
   for (const x of d.ents) {
     const e = maak(x.team, x.kind, x.x, x.z); e.id = x.id; Object.assign(e, { hp: x.hp, q: x.q || [], qt: x.qt || 0, laad: x.laad || 0, load: x.load || 0, reload: x.reload || 0 });
@@ -1932,30 +2405,34 @@ setInterval(bewaar, 10000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) bewaar(); });
 window.addEventListener('pagehide', bewaar);
 // ---------- startmenu: verhaal (standaard) of skirmish ----------
-let vrij = 0; try { vrij = Math.max(0, parseInt(localStorage.getItem('oorlog-missie'), 10) || 0); } catch (e) { /* geen opslag */ }
+let vrij = 0; try { vrij = Math.max(0, parseInt(localStorage.getItem(MISSIE_SL), 10) || 0); } catch (e) { /* geen opslag */ }
 const snelStr = SNEL > 1 ? '&snel=' + SNEL : '';
 // 678/357: tussen twee missies de (uitgeschakelde) adBreak-haak. Lost altijd op; zonder toelating tot de H5-beta meteen.
-$('eVolg').onclick = () => { const verder = () => { location.search = '?missie=' + (MISSIE + 1) + snelStr; }; if (window.SpelReclame) SpelReclame.tussenMissies('missie').then(verder, verder); else verder(); };
+$('eVolg').onclick = () => { const verder = () => { location.search = '?missie=' + (MISSIE + 1) + snelStr + VT_STR; }; if (window.SpelReclame) SpelReclame.tussenMissies('missie').then(verder, verder); else verder(); };
 $('eMenu').onclick = () => { location.href = location.pathname + (SNEL > 1 ? '?snel=' + SNEL : ''); };
 function el(tag, cls, html, fn) { const x = document.createElement(tag); if (cls) x.className = cls; if (html != null) x.innerHTML = html; if (fn) x.onclick = fn; return x; }
 function bouwMenu() {
   const m = $('menu'); m.innerHTML = ''; const bin = el('div', 'bin'); m.appendChild(bin);
-  bin.appendChild(el('h1', '', 'Havenoorlog'));
+  bin.appendChild(el('h1', '', EUROPA_AAN ? 'Havenoorlog Europa' : 'Havenoorlog'));
+  if (EUROPA_AAN) { const p = el('p', '', ''); p.textContent = 'Deel 1: Friesland. Dertien missies op kaarten die lijken op de echte plek. Na het verhaal van Havenoorlog: het Bewind heeft het noorden bezet.'; bin.appendChild(p);
+    bin.appendChild(el('button', '', '← Terug naar Havenoorlog', () => { location.href = 'oorlog.html'; })); }
+  else bin.appendChild(el('button', 'groot', '🗺 Europa, deel 1: Friesland<small>dertien missies op kaarten van echte plekken</small>', () => { location.search = '?veldtocht=europa'; }));
   { const d = leesBewaard(); if (d) bin.appendChild(el('button', 'groot', '▶ Verder met je wedstrijd<small>' + Math.floor(d.teams[0].geld) + ' munten, ' + Math.max(1, Math.round((Date.now() - d.wanneer) / 60000)) + ' min geleden bewaard</small>', () => { location.search = (d.zoek ? d.zoek + '&' : '') + 'hervat=1'; })); }
   AutoSchakelaar.menu(bin, 'oorlog', 'Auto aan: jouw basis bouwt, maakt een leger en valt zelf aan. Je kunt altijd zelf meespelen.');
   if (window.Geluid && Geluid.menu) Geluid.menu(bin, 'oorlog');   // 678/364: Geluid en Muziek ook op het startscherm
-  bin.appendChild(el('p', '', 'Het verhaal begint bij missie 1. Wil je zelf alles kiezen, zoals in een skirmish van vroeger, scroll dan naar beneden.'));
+  if (!EUROPA_AAN) bin.appendChild(el('p', '', 'Het verhaal begint bij missie 1. Wil je zelf alles kiezen, zoals in een skirmish van vroeger, scroll dan naar beneden.'));
   const v = Math.min(vrij, MISSIES.length - 1);
-  bin.appendChild(el('button', 'groot', '▶ Verhaal<small>Missie ' + (v + 1) + ': ' + MISSIES[v].naam + '</small>', () => { location.search = '?missie=' + v + snelStr; }));
+  bin.appendChild(el('button', 'groot', '▶ Verhaal<small>Missie ' + (v + 1) + ': ' + MISSIES[v].naam + '</small>', () => { location.search = '?missie=' + v + snelStr + VT_STR; }));
   const lijst = el('div', 'rijtje');
-  MISSIES.forEach((ms, i) => { const b = el('button', 'klein', (i + 1) + '<small>' + ms.naam + '</small>', () => { location.search = '?missie=' + i + snelStr; }); if (i > vrij) { b.disabled = true; b.innerHTML = '🔒<small>' + ms.naam + '</small>'; } lijst.appendChild(b); });
+  MISSIES.forEach((ms, i) => { const b = el('button', 'klein', (i + 1) + '<small>' + ms.naam + '</small>', () => { location.search = '?missie=' + i + snelStr + VT_STR; }); if (i > vrij) { b.disabled = true; b.innerHTML = '🔒<small>' + ms.naam + '</small>'; } lijst.appendChild(b); });
   bin.appendChild(lijst);
+  if (EUROPA_AAN) { const br = el('p', '', ''); br.textContent = 'De kaarten zijn nagetekend naar de echte plekken (onderzoek in docs/europa-plan.md). Er zijn geen kaartgegevens van anderen gebruikt.'; br.style.fontSize = '15px'; bin.appendChild(br); m.style.display = 'block'; return; }   // het menu ook laten ZIEN (de gewone weg zet dit pas onderaan)
   bin.appendChild(el('h2', '', 'Skirmish'));
   bin.appendChild(el('p', '', 'Kies zelf de kaart, hoeveel tegenstanders en hoe sterk elk is, het startgeld en of de superwapens meedoen. Alles wordt onthouden voor de volgende keer.'));
   // 678/370: de keuzes worden BEWAARD (oorlog-skirmish). Per tegenstander een eigen regel: naam, kleur en teken, moeilijkheid, startgeld,
   // superwapen en welke soorten wapens hij mag bouwen.
   const STD_VIJ = () => ({ moe: 'n', geld: 800, silo: 1, soort: 'svbl', leger: 'l' });
-  let sk = { kaart: 'friesland', fac: 'l', geld: 800, silo: 1, snel: Math.min(3, SNEL), leger: null, n: 1, samen: 1, vij: [STD_VIJ(), STD_VIJ(), STD_VIJ(), STD_VIJ()] };
+  let sk = { basissen: null, kaart: 'friesland', fac: 'l', geld: 800, silo: 1, snel: Math.min(3, SNEL), leger: null, n: 1, samen: 1, vij: [STD_VIJ(), STD_VIJ(), STD_VIJ(), STD_VIJ()] };
   try { const o = JSON.parse(localStorage.getItem('oorlog-skirmish') || 'null'); if (o && typeof o === 'object') { sk = Object.assign(sk, o); sk.vij = [0, 1, 2, 3].map((i) => Object.assign(STD_VIJ(), (o.vij || [])[i] || {})); } } catch (e) { /* geen opslag */ }
   if (!KAARTEN[sk.kaart]) sk.kaart = 'friesland';
   const bewaar = () => { try { localStorage.setItem('oorlog-skirmish', JSON.stringify(sk)); } catch (e) { /* geen opslag */ } };
@@ -1966,7 +2443,8 @@ function bouwMenu() {
   const kop = (ouder, t) => ouder.appendChild(el('h3', '', t));
   function teken() {
     vak.innerHTML = ''; const max = maxTegen(sk.kaart); if (sk.n > max) sk.n = max;
-    kop(vak, 'Kaart'); knopRij(vak, Object.keys(KAARTEN).map((k) => [k, KAARTEN[k].naam, KAARTEN[k].tekst]), sk.kaart, (w) => { sk.kaart = w; });
+    kop(vak, 'Kaart'); knopRij(vak, Object.keys(KAARTEN).filter((k) => !/^e-/.test(k)).map((k) => [k, KAARTEN[k].naam, KAARTEN[k].tekst]), sk.kaart, (w) => { sk.kaart = w; });
+    if (KAARTEN[sk.kaart].MX >= 60) { const nu = sk.basissen || (sk.kaart === 'heelgroot' ? 'verspreid' : 'een'); kop(vak, 'Basissen'); knopRij(vak, [['verspreid', 'Verspreid', 'voorposten en wachtposten'], ['een', 'Een basis', 'alles bij elkaar']], nu, (w) => { sk.basissen = w; }); }   // 678/379
     kop(vak, 'Tegenstanders'); knopRij(vak, [1, 2, 3, 4].map((n) => [n, String(n), n > max ? 'past niet' : '', n > max]), sk.n, (w) => { sk.n = w; });
     vak.appendChild(el('p', 'klein', 'Op ' + KAARTEN[sk.kaart].naam + ' ' + (max === 1 ? 'past een tegenstander: er is maar plek voor twee basissen.' : 'passen er ' + max + ' tegenstanders, elk met een eigen basis.') + (sk.n > 1 ? ' Meer tegenstanders is meer werk voor je toestel.' : '')));
     const kl = teamKleuren(kleurKeuze);
@@ -1999,13 +2477,20 @@ function bouwMenu() {
   teken();
   bin.appendChild(el('button', 'groot', '⚔ Start skirmish', () => {
     const n = Math.min(sk.n, maxTegen(sk.kaart)), L = { m: 'makkelijk', n: 'normaal', z: 'zwaar' }, vij = sk.vij.slice(0, n).map((v) => v.moe + ':' + v.geld + ':' + v.silo + ':' + v.soort + ':' + (v.leger || 'l')).join(';');
-    bewaar(); location.search = '?kaart=' + sk.kaart + '&moeilijk=' + L[sk.vij[0].moe] + '&geld=' + sk.geld + '&silo=' + sk.silo + '&vij=' + encodeURIComponent(vij) + '&samen=' + sk.samen + '&fac=' + (sk.fac || 'l') + '&leger=' + (sk.leger || aanbevolen(n)) + (sk.snel > 1 ? '&snel=' + sk.snel : '');
+    bewaar(); location.search = '?kaart=' + sk.kaart + '&moeilijk=' + L[sk.vij[0].moe] + '&geld=' + sk.geld + '&silo=' + sk.silo + '&vij=' + encodeURIComponent(vij) + '&samen=' + sk.samen + '&fac=' + (sk.fac || 'l') + '&leger=' + (sk.leger || aanbevolen(n)) + (sk.snel > 1 ? '&snel=' + sk.snel : '') + (KAARTEN[sk.kaart].MX >= 60 && sk.basissen ? '&basissen=' + sk.basissen : '');
   }));
   m.style.display = 'block';
 }
 function briefing() {
   const b = $('brief'); b.innerHTML = ''; const bin = el('div', 'bin'); b.appendChild(bin);
-  bin.appendChild(el('h1', '', 'Missie ' + (MISSIE + 1) + ': ' + M.naam)); bin.appendChild(el('p', '', M.tekst));
+  const hk = el('p', '', ''); hk.textContent = (EUROPA_AAN ? 'Europa, ' : 'Hoofdstuk ' + (M.hfd + 1) + ': ') + HOOFDSTUKKEN[M.hfd]; bin.appendChild(hk);
+  bin.appendChild(el('h1', '', 'Missie ' + (MISSIE + 1) + ': ' + M.naam));
+  const terug = M.terug ? M.terug(KEUZES) : ''; if (terug) { const p = el('p', 'terug', ''); p.textContent = terug; bin.appendChild(p); }
+  const tk = el('p', '', ''); tk.textContent = M.tekst; bin.appendChild(tk);
+  if (M.echt) { const ec = el('p', 'terug', ''); ec.textContent = 'Echt: ' + M.echt; bin.appendChild(ec); }
+  const tegen = el('p', '', ''); tegen.textContent = 'Tegen: ' + VIJ.map((v) => (LEGER_INFO[v.leger] || LEGER_INFO.land).naam).join(' en ') + '.'; bin.appendChild(tegen);
+  const voorlees = (terug ? terug + ' ' : '') + M.tekst;
+  bin.appendChild(el('button', '', '🔊 Lees voor', () => { try { const u = new SpeechSynthesisUtterance(voorlees); u.lang = 'nl-NL'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* geen stem */ } }));
   bin.appendChild(el('p', '', 'Kaart: ' + K.naam + ' (' + K.tekst + '). Tegenstander: ' + MOEILIJK + '. Startgeld: ' + STARTGELD + '.' + (SILO_AAN ? '' : ' Geen superwapen in deze missie.')));
   AutoSchakelaar.menu(bin, 'oorlog', 'Auto aan: jouw basis bouwt, maakt een leger en valt zelf aan. Je kunt altijd zelf meespelen.');
   if (window.Geluid && Geluid.menu) Geluid.menu(bin, 'oorlog');   // 678/364: Geluid en Muziek ook op het startscherm
@@ -2037,7 +2522,7 @@ else if (BEWAARD && BEWAARD.zoek === ZOEK) {
 else if (M) { spelAan = false; toonSch(false); briefing(); }
 autoRuimte(); window.addEventListener('resize', autoRuimte);
 hud(); hint(); requestAnimationFrame(frame);
-window.__oorlog = { tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
+window.__oorlog = { BEL, BEL_MUNTEN, BEL_MAX, beloningMag, beloningVul, EUROPA_AAN, WAL, STEEG, RIET, GETIJ, BOS, DIJK, HOOG, blokBij, isZwaar, opHoog, landschapStap, tijStap, get vloed() { return vloed; }, konvooiStand, loopNaar, WATER, K, MISSIES, KEUZES, VS, RADIO, radioStap, verhaalStap, verhaalEinde, slotTekst, zetKeuze, bewaar, simStap, zetTijd: (v) => { tijd = v; }, baukeLeeft, M: () => M, MISSIE: () => MISSIE, POSTEN, VERSPREID: () => VERSPREID, postStap, tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
   meet: () => ({ ents: ents.length, eff: effecten.length, scene: scene.children.length, geo: R.info.memory.geometries, tex: R.info.memory.textures, calls: R.info.render.calls, tris: R.info.render.triangles }) };
 </script>
 </body>

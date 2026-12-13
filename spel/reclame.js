@@ -124,8 +124,58 @@
     });
   }
 
+  // ---- 678/382: RECLAME VOOR SPELGELD (beloning) -- ALLEEN als de speler zelf tikt ----
+  // aanbod(naam) vraagt of er een beloningsreclame klaarstaat. Antwoord: null (niet mogelijk; dan is er ook GEEN knop) of
+  // { bron, toon() }, en toon() lost op met 'bekeken' (de speler heeft hem afgekeken: geef de beloning) of 'niet'.
+  // Dezelfde sloten als tussenMissies: spelReclame aan (pas na de goedkeuring van Google), geen koper, en de adBreak-functie van
+  // Google op de pagina. Op CrazyGames hun 'rewarded'. Een aanbod is EENMALIG: na toon() is het op.
+  // Google eist dat de reclame pas start NA een tik van de speler op een knop die we tonen in beforeReward; zo is het hier ook:
+  // aanbod() vraagt alleen, toon() start pas als de pagina het na een tik aanroept.
+  function aanbod(naam) {
+    var cg = crazy();
+    if (cg) return Promise.resolve({ bron: 'crazygames', toon: function () {
+      return new Promise(function (k) { try { cg.ad.requestAd('rewarded', { adFinished: function () { k('bekeken'); }, adError: function () { k('niet'); }, adStarted: function () {} }); } catch (e) { k('niet'); } }); } });
+    return laadInstellingen().then(function (i) {
+      if (!i || i.spelReclame !== true || koper() || typeof wortel.adBreak !== 'function') return null;
+      return new Promise(function (klaar) {
+        var gemeld = false, uitslag = null, bekeken = false;
+        function af(w) { if (!gemeld) { gemeld = true; klaar(w); } }
+        function einde(w) { if (uitslag) { var u = uitslag; uitslag = null; u(w); } }
+        try {
+          wortel.adBreak({ type: 'reward', name: String(naam || 'beloning').slice(0, 40),
+            beforeReward: function (showAdFn) {
+              af({ bron: 'google', toon: function () { return new Promise(function (k) { uitslag = k; try { showAdFn(); } catch (e) { einde('niet'); } }); } });
+            },
+            adViewed: function () { bekeken = true; einde('bekeken'); },
+            adDismissed: function () { einde('niet'); },
+            adBreakDone: function () { af(null); einde(bekeken ? 'bekeken' : 'niet'); } });
+        } catch (e) { af(null); }
+        setTimeout(function () { af(null); }, 8000);
+      });
+    });
+  }
+
+  // De knop. Hij verschijnt ALLEEN als er echt een reclame klaarstaat (anders blijft het vak leeg en verborgen), en hij doet
+  // niets vanzelf. o = { tekst, naam, geef() } -- geef() wordt alleen aangeroepen na 'bekeken'. Geeft het aanbod terug (of null).
+  function beloningKnop(vak, o) {
+    if (!vak) return Promise.resolve(null);
+    vak.innerHTML = ''; vak.hidden = true;
+    return aanbod(o && o.naam).then(function (a) {
+      if (!a) return null;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'beloningKnop'; b.textContent = (o && o.tekst) || 'Bekijk een reclame voor een beloning';
+      var uitleg = document.createElement('small'); uitleg.textContent = 'Dit is reclame. Je kiest het zelf; het hoeft niet.';
+      b.onclick = function () {
+        b.disabled = true;
+        a.toon().then(function (w) { vak.innerHTML = ''; vak.hidden = true; if (w === 'bekeken' && o && typeof o.geef === 'function') o.geef(); if (o && typeof o.klaar === 'function') o.klaar(w); });
+      };
+      vak.appendChild(b); vak.appendChild(uitleg); vak.hidden = false;
+      return a;
+    });
+  }
+
   function leegPauze(vak) { if (vak) { vak.innerHTML = ''; vak.hidden = true; } }
 
-  wortel.SpelReclame = { stand: stand, tussenMissies: tussenMissies, vulPauze: vulPauze, leegPauze: leegPauze, zetToestemming: zetToestemming, koper: koper,
+  wortel.SpelReclame = { stand: stand, tussenMissies: tussenMissies, aanbod: aanbod, beloningKnop: beloningKnop, vulPauze: vulPauze, leegPauze: leegPauze, zetToestemming: zetToestemming, koper: koper,
     TOESTEMMING: TOESTEMMING, KOOP_SLEUTELS: KOOP_SLEUTELS, _reset: function () { inst = null; scriptGeladen = false; } };
 })(typeof window !== 'undefined' ? window : this);
