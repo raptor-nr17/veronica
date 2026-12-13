@@ -832,6 +832,29 @@
     var goud = new THREE.MeshLambertMaterial({ color: 0xf8c63a, emissive: 0x5a3d00 });
     function muntMesh() { var m = new THREE.Mesh(GEO.munt, goud); m.castShadow = true; return m; }
 
+    // ---- 678/404: de lading van het handelsschip ----
+    // Laden: wat er in de bakken van het schip ligt staat aan dek (per soort een eigen vak, zo zie je wat er nog mist).
+    // Varen: de volle lading gaat mee de zee op en is op het verste punt van de reis weg (verkocht); het schip komt leeg terug.
+    var LADING_DEK = 1.02, LADING_X = 0.55;   // boven de laadruimte, achter de stuurhut
+    function ladingTel(d, q, s) {
+      var uit = {}, weg = s.schip.fase === 'weg';
+      for (var k in d.in) uit[k] = weg ? (s.schip.t < K.GETAL.REIS_S / 2 ? d.in[k] : 0) : Math.min(d.in[k], Math.floor(q.bak[k] || 0));
+      return uit;
+    }
+    function ladingTeken(z, d, q, s) {
+      var n = ladingTel(d, q, s), sl = JSON.stringify(n);
+      if (sl === z.ladingSl) return; z.ladingSl = sl;
+      while (z.lading.children.length) z.lading.remove(z.lading.children[0]);
+      var soorten = Object.keys(d.in);
+      soorten.forEach(function (it, i) {
+        var x0 = (i - (soorten.length - 1) / 2) * 0.62;
+        for (var j = 0; j < n[it]; j++) {
+          var m = itemMesh(it), kol = j % 3, laag = Math.floor(j / 3);
+          m.position.set(x0, laag * ITEM_H * 1.3, (kol - 1) * 0.3); m.scale.setScalar(1.3); z.lading.add(m);
+        }
+      });
+    }
+
     // ---- een stapel spullen op een vaste plek: hoogstens MAX stuks getekend, de rest "zit in de stapel" ----
     function Stapel(x, z, y0, kolommen, perKolom) {
       var g = new THREE.Group(); g.position.set(x, y0, z); scene.add(g);
@@ -1036,6 +1059,7 @@
         if (d.soort === 'winkel' || d.soort === 'schip') { z.hoop = MuntHoop(sp.x, sp.y); var mat2 = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.03, 20), '#c8553d', false); mat2.position.set(sp.x, 0.015, sp.y); scene.add(mat2); }
         z.bord = receptBord(sid); z.bord.position.set(d.x + d.w / 2, d.model === 'molen' ? 4.2 : d.model === 'schip' ? 2.6 : 3.0, d.y + d.h / 2); scene.add(z.bord);
       }
+      if (d.soort === 'schip') { z.lading = new THREE.Group(); z.lading.position.set(d.w / 2 + LADING_X, LADING_DEK, d.h / 2); g.add(z.lading); z.ladingSl = ''; }   // 678/404: de lading staat zichtbaar aan dek
       g.traverse(function (o) { if (o.userData && o.userData.wieken) z.wieken = o.userData.wieken; });
       info.gebouwen++;
       return z;
@@ -1063,6 +1087,7 @@
         // rook uit de schoorsteen als het gebouw werkt
         if (!LICHT && q.klok > 0 && (d.model === 'rokerij' || d.model === 'bakkerij')) { z.rook -= dt; if (z.rook <= 0) { z.rook = 0.5; wolk(d.x + d.w * 0.72, 2.6, d.y + d.h * 0.35, false, 0.7); } }
         // het schip vaart weg en komt terug
+        if (z.lading) ladingTeken(z, d, q, s);
         if (d.soort === 'schip') { var weg = s.schip.fase === 'weg' ? Math.sin(Math.PI * s.schip.t / K.GETAL.REIS_S) : 0; z.g.position.set(d.x + weg * 16, Math.sin(klok * 1.8) * 0.04, d.y + weg * 5); }
       });
     }
@@ -1744,7 +1769,8 @@
       var uit = []; for (var ry = bh - 1; ry >= 0; ry--) for (var rx = 0; rx < bw; rx++) { var o = (ry * bw + rx) * 4; uit.push(Math.round(0.2126 * buf[o] + 0.7152 * buf[o + 1] + 0.0722 * buf[o + 2])); }
       return { b: bw, h: bh, grijs: uit };
     }
-    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, plaatsKaart: plaatsKaart, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs };
+    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, plaatsKaart: plaatsKaart, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs,
+      lading: function () { var z = stZicht.schip; if (!z || !z.lading) return null; var t = {}; z.lading.children.forEach(function (m) { t[m.userData.item] = (t[m.userData.item] || 0) + 1; }); return t; } };
     info.klaar = true; teken(0.016); requestAnimationFrame(beeld);
   }
   var tik = function () {};
@@ -1755,7 +1781,7 @@
     zet: function (x, y) { s.speler.x = x; s.speler.y = y; CAM.x = x; CAM.y = y; },
     auto: function (aan) { auto = !!aan; }, stap: function (dt, inv) { K.stap(s, dt, inv || { dx: 0, dy: 0 }); },
     teken: function (dt) { if (D) D.teken(dt || 0.016); }, naarScherm: function (x, y, h) { return D ? D.naarScherm(x, y, h) : null; },
-    kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; },
+    kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; }, lading: function () { return D ? D.lading() : null; },
     volg: function () { return volgBoot; }, zetVolg: zetVolg, cam: function () { return { x: CAM.x, y: CAM.y }; },
     toonBoot: toonBoot, bootOpen: function () { return $('boot').hidden ? ($('tuig').hidden ? null : 'tuig') : 'boot'; },
     toonFilm: toonFilm, filmOpen: function () { return !!filmAf; }, filmS: function (n) { FILM_S = n; }, filmPad: function () { return filmPad; },
