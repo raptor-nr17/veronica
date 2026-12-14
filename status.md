@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 14-12-2026 12:27 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 14-12-2026 12:36 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,8 +37,8 @@ Gemaakt 14-12-2026 12:27 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 60.0 s, bron brein, kennis op woorden, 5.52 tok/s: De controle-telefoon kijkt de antwoorden van het brein na met een ander taalmodel en zegt of ze kloppen.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 14-12 12:14 | Qwen3-4B-IQ4_NL.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.6 tok/s (1497 tokens) | schrijven 2.37 tok/s (middelste van 3, spreiding 1.76) | eerste woord 128.8 s, met cache 0.4 s | nieuwe vraag 6.9 s (24 tokens gelezen) | belasting 15.57; klok grote kern
 - 14-12 12:21 | Qwen3.5-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
+- 14-12 12:29 | Qwen3.5-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.5 tok/s (1370 tokens) | schrijven 5.08 tok/s (middelste van 3, spreiding 0.71) | eerste woord 74.1 s, met cache 106.5 s | nieuwe vraag 78.1 s (1371 tokens gelezen) | belasting 13.95; klok grote 
 - opwarmen: 14-12 11:48 | 398 tokens gelezen in 22.9 s (bewaard in 0.1 s)
 - opwarmen: 14-12 11:54 | 10 tokens gelezen in 1.2 s
 
@@ -49,11 +49,11 @@ Gemaakt 14-12-2026 12:27 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 10:15:38 Brein: de server was weg op de telefoon. Laatste teken van de server 9 min geleden; telefoon aan sinds 3951 min; adb op de telefoon gestart 43 min geleden; 5285 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 11:58:09 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 12:07:58 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
 - 12:08:24 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 12:21:40 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 12:22:08 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 12:34:41 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 14-12 12:14, klaar: Modelproef: Qwen3.5-4B-Q4_0.gguf
@@ -137,7 +137,7 @@ Gemaakt 14-12-2026 12:27 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 14-12 12:24
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 14-12 12:33
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3.5-4B-Q4_0.gguf
@@ -155,5 +155,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de snelheidsmeting
-- laatste regel in het logboek: 12:22:08 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- een les, een proef of modelwissel
+- laatste regel in het logboek: 12:34:41 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
