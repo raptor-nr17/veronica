@@ -158,6 +158,18 @@
   function bijKlaar(s, i) { if (!vrij(s, i) || s.bij[i]) return false; s.bij[i] = true; if (s.vp[i].length < VOORPOST_MAX) s.vp[i].push('toren'); s.kas = Math.min(KAS_MAX, s.kas + BIJ_KAS); return true; }
   // De plekken die al open zijn (gehaalde 'houd'-doelen): daar mag je bouwen.
   const faseOpen = (st, fases) => fases.slice(0, st.i).filter((f) => f.soort === 'houd');
-  const api = { TA_NA, TA_WACHT, VERDEDIG_S, tegenaanvalDoel, naWinst, naAndereMissie, verdedigUit, BIJ_KAS, bijKan, bijFases, bijKlaar, FASES, FASE_BELONING, fasesVoor, faseNieuw, faseStap, fasesKlaar, faseTekst, faseOpen, SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
+  // ---- 678/415: stap 7, STERREN en de oplopende moeilijkheid. Per gebied drie sterren (bits), de beste ooit blijft staan.
+  // 1 = geen eigen gebouw kwijt, 2 = binnen twintig minuten, 4 = zonder Fabriek (je hebt er nooit een gehad). Alleen bij een
+  // gewone winst; een verdediging of bijmissie geeft geen sterren. Moeilijker: de vijand krijgt 50 munten extra per vrij
+  // gebied, hoogstens 1200 (alleen bij een gewone missie).
+  const STER_S = 1200, STER_REGELS = [{ bit: 1, naam: 'Geen gebouw kwijt' }, { bit: 2, naam: 'Binnen 20 minuten' }, { bit: 4, naam: 'Zonder Fabriek' }];
+  function sterBits(info) { return (info.kwijt === 0 ? 1 : 0) | (info.tijd <= STER_S ? 2 : 0) | (info.fabriek ? 0 : 4); }
+  const sterAantal = (b) => (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1);
+  function zetSterren(s, i, bits) { if (!GEBIEDEN[i] || !vrij(s, i)) return 0; s.st[i] = (s.st[i] | bits) & 7; return s.st[i]; }
+  const telSterren = (s) => s.st.reduce((a, b) => a + sterAantal(b), 0);
+  const sterTeken = (b) => STER_REGELS.map((r) => (b & r.bit ? '★' : '☆')).join('');
+  const VIJAND_PER_VRIJ = 50, VIJAND_EXTRA_MAX = 1200;
+  const vijandExtra = (s) => Math.min(VIJAND_EXTRA_MAX, VIJAND_PER_VRIJ * telVrij(s));
+  const api = { STER_S, STER_REGELS, sterBits, sterAantal, zetSterren, telSterren, sterTeken, VIJAND_PER_VRIJ, VIJAND_EXTRA_MAX, vijandExtra, TA_NA, TA_WACHT, VERDEDIG_S, tegenaanvalDoel, naWinst, naAndereMissie, verdedigUit, BIJ_KAS, bijKan, bijFases, bijKlaar, FASES, FASE_BELONING, fasesVoor, faseNieuw, faseStap, fasesKlaar, faseTekst, faseOpen, SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else wortel.GroteWereld = api;
 })(typeof window !== 'undefined' ? window : this);
