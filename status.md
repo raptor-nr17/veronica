@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 14-12-2026 17:46 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 14-12-2026 17:57 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,10 +37,10 @@ Gemaakt 14-12-2026 17:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 60.0 s, bron brein, kennis op woorden, 5.52 tok/s: De controle-telefoon kijkt de antwoorden van het brein na met een ander taalmodel en zegt of ze kloppen.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 14-12 16:21 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | meting mislukt (RemoteDisconnected)
 - 14-12 16:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 11.4 tok/s (1501 tokens) | schrijven 2.54 tok/s (middelste van 3, spreiding 1.35) | eerste woord 131.7 s, met cache 0.5 s | nieuwe vraag 7.2 s (24 tokens gelezen) | belasti
-- opwarmen: 14-12 17:40 | 1 tokens gelezen in 0.3 s
+- 14-12 17:50 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - opwarmen: 14-12 17:46 | 10 tokens gelezen in 1.2 s
+- opwarmen: 14-12 17:55 | 395 tokens gelezen in 21.6 s (bewaard in 0.3 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 14-12-2026 17:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 17:32:38 Brein: de server was weg op de telefoon. Laatste teken van de server 5 min geleden; telefoon aan sinds 4388 min; adb op de telefoon gestart 75 min geleden; 4783 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 17:28:56 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
-- 17:28:58 Beheerder (lokale AI): 3 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
-- 17:32:38 Brein: de server was weg op de telefoon. Laatste teken van de server 5 min geleden; telefoon aan sinds 4388 min; adb op de telefoon gestart 75 min geleden; 4783 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 - 17:38:52 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 17:39:05 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 17:51:03 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
+- 17:51:14 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 17:57:34 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 14-12 17:33, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -73,8 +73,8 @@ Gemaakt 14-12-2026 17:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de stand nakijken: laatste 20 keer 95% beantwoord, 30% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 05-12 23:05 brein in-orde, regel probleem; 05-12 23:42 brein in-orde, regel probleem; 06-12 13:06 brein geen-antwoord, regel probleem
   - sinds de vraag aangepast werd (08-12 01:16): 6 keer, 100% beantwoord, 100% eens
-- de papierhandel bijstellen: laatste 20 keer 75% beantwoord, 70% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 13-12 23:47 brein geen-antwoord, regel niets; 14-12 01:48 brein geen-antwoord, regel niets; 14-12 04:09 brein geen-antwoord, regel niets
+- de papierhandel bijstellen: laatste 20 keer 70% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 14-12 01:48 brein geen-antwoord, regel niets; 14-12 04:09 brein geen-antwoord, regel niets; 14-12 17:57 brein geen-antwoord, regel niets
 - de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 47.5, een range vraagt onder 20)
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 100% beantwoord, 90% eens met de vaste regel -- OVERGEDRAGEN, de keuze van het brein geldt
 - het leerlab: wisselt de trading bot van instelling: laatste 17 keer 82% beantwoord, 76% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -96,7 +96,7 @@ Gemaakt 14-12-2026 17:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 14-12 17:40
+- stand gemeten: 14-12 17:56
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 18,3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,7 +137,7 @@ Gemaakt 14-12-2026 17:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 14-12 17:43
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 14-12 17:54
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -155,4 +155,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 17:44:52 Het brein antwoordde niet over het een telefoonren; de vaste regel een telefoont.
+- laatste regel in het logboek: 17:57:34 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
