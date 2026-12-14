@@ -246,7 +246,7 @@
   #leeg { color: var(--zacht); }
   #veronicaZegt { flex-basis: 100%; font-size: 20px; font-weight: 700; }
   #spraakZin { flex-basis: 100%; color: var(--zacht); font-size: 18px; }
-  #micKnop { font-size: 24px; } #micKnop[aria-pressed="true"] { background: #45d8ff; color: #000; }
+  #micKnop { font-size: 24px; } #micKnop[aria-pressed="true"] { background: #45d8ff; color: #000; outline: 4px solid #fff; } #micKnop[data-stand="geen-toegang"], #micKnop[data-stand="geen-mic"] { border: 3px dashed #ffb000; }
   #noodstopBevestig { background: var(--rood); border-color: var(--rood); color: #fff; font-weight: 800; }
   #noodstopBevestig[hidden] { display: none; }
   #lnaUitleg, #vindUitleg { flex-basis: 100%; background: #fff3c4; color: #222; padding: 10px 12px; border-radius: 8px; font-size: 18px; }
@@ -337,7 +337,7 @@ body.simpel .nietSimpel { display: none; }
 body.simpel #statusRegel, body.simpel #lnaUitleg, body.simpel #vindUitleg, body.simpel #volLokaalBalk, body.simpel #alleenLokaalBalk,
 body.simpel #tab-gesprek, body.simpel #tab-prive, body.simpel #meerKnop, body.simpel #lnaRegel, body.simpel #avengersPaneel { display: none !important; }
 body.simpel #veronicaZin { display: none !important; }
-body.simpel #hoofdKnoppen > :not(#veronicaVorm):not(#veronicaZin):not(#stemReden):not(#vraagRij):not(#vraagStatus):not(#voorleesKnop):not(#praatTik):not(#praatWie):not(#luisterStand):not(#versieStand) { display: none !important; }
+body.simpel #hoofdKnoppen > :not(#veronicaVorm):not(#veronicaZin):not(#stemReden):not(#vraagRij):not(#vraagStatus):not(#voorleesKnop):not(#praatTik):not(#praatWie):not(#luisterStand):not(#versieStand):not(#spraakZin) { display: none !important; }
 body.simpel #tab-live { font-size: 22px; min-height: 56px; min-width: 120px; }
 body.simpel #veronicaVorm { width: min(240px, 60vw); height: min(240px, 60vw); }
 body.simpel #hoofdVraag { font-size: 24px; min-height: 60px; }

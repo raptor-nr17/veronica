@@ -1,0 +1,75 @@
+// 678/409: DE GROTE WERELD van Havenoorlog (docs/havenoorlog-grote-wereld.md), stap 1: de wereldstand en de overzichtskaart.
+// Een doorlopende wereld van gebieden; een missie speelt in een gebied, en wat je wint blijft liggen. Dit bestand rekent alleen
+// (geen scherm, geen klok, geen toeval); oorlog.html tekent en speelt. Opslag: EEN sleutel, 'oorlog-wereld', klein gehouden.
+(function (wortel) {
+  'use strict';
+  const SLEUTEL = 'oorlog-wereld';
+  // De veertien gebieden van het verhaal (missie = index in HAVEN_MISSIES). x/y = plek op de overzichtskaart (0..4 en 0..5,
+  // in een raster van zeshoeken). De buren volgen het verhaal (een keten) met een paar zijpaden binnen een hoofdstuk, zodat je
+  // soms kunt kiezen maar het verhaal niet uit de bocht vliegt.
+  const GEBIEDEN = [
+    { id: 0, missie: 0, x: 0, y: 0, buren: [1] },
+    { id: 1, missie: 1, x: 1, y: 0, buren: [0, 2] },
+    { id: 2, missie: 2, x: 2, y: 0, buren: [1, 3, 4] },
+    { id: 3, missie: 3, x: 3, y: 0, buren: [2, 4, 5] },
+    { id: 4, missie: 4, x: 2, y: 1, buren: [2, 3, 5] },
+    { id: 5, missie: 5, x: 3, y: 1, buren: [3, 4, 6] },
+    { id: 6, missie: 6, x: 2, y: 2, buren: [5, 7, 8] },
+    { id: 7, missie: 7, x: 1, y: 2, buren: [6, 8] },
+    { id: 8, missie: 8, x: 1, y: 3, buren: [6, 7, 9] },
+    { id: 9, missie: 9, x: 2, y: 3, buren: [8, 10, 11] },
+    { id: 10, missie: 10, x: 3, y: 3, buren: [9, 11] },
+    { id: 11, missie: 11, x: 2, y: 4, buren: [9, 10, 12] },
+    { id: 12, missie: 12, x: 1, y: 4, buren: [11, 13] },
+    { id: 13, missie: 13, x: 1, y: 5, buren: [12] },
+  ];
+  const STANDEN = ['vrij', 'bezet'];
+  // 678/410, stap 2: DE VOORPOST. Na een overwinning blijven hoogstens zes gebouwen liggen (in deze volgorde van belang); geen
+  // hoofdkwartier en geen raketsilo (een superwapen erft niet mee). Ze staan er weer als je dat gebied of een buurgebied speelt.
+  const VOORPOST_MAX = 6, VOORPOST_SOORTEN = ['kazerne', 'fabriek', 'toren', 'centrale', 'werf', 'vliegveld'];
+  // 678/411, stap 3: VETERANEN. Hoogstens twaalf eenheden die een missie overleefden gaan mee, met een streepje per overleefde
+  // missie (hoogstens drie). Per streepje 15% meer levens en 10% meer schade. Plus de KAS: een kwart van het geld, hoogstens 1000.
+  const VET_MAX = 12, VET_STREEP_MAX = 3, KAS_DEEL = 0.25, KAS_MAX = 1000;
+  function nieuw() { return { v: 1, g: GEBIEDEN.map(() => 'bezet'), vp: GEBIEDEN.map(() => []), vet: [], kas: 0 }; }
+  // Een bewaarde stand wordt nagekeken: wat niet klopt valt terug op bezet, zodat een kapotte opslag nooit het spel breekt.
+  function schoon(o) {
+    const s = nieuw(); if (!o || typeof o !== 'object' || !Array.isArray(o.g)) return s;
+    GEBIEDEN.forEach((_, i) => { if (STANDEN.includes(o.g[i])) s.g[i] = o.g[i];
+      const vp = Array.isArray(o.vp) && Array.isArray(o.vp[i]) ? o.vp[i] : []; s.vp[i] = vp.filter((k) => VOORPOST_SOORTEN.includes(k)).slice(0, VOORPOST_MAX);
+      if (s.g[i] !== 'vrij') s.vp[i] = []; });
+    s.vet = (Array.isArray(o.vet) ? o.vet : []).filter((v) => v && typeof v.k === 'string' && /^[a-z]{2,12}$/.test(v.k)).slice(0, VET_MAX)
+      .map((v) => ({ k: v.k, s: Math.max(1, Math.min(VET_STREEP_MAX, Math.floor(+v.s) || 1)) }));
+    s.kas = Math.max(0, Math.min(KAS_MAX, Math.floor(+o.kas) || 0));
+    return s;
+  }
+  function lees(opslag) { try { return schoon(JSON.parse(opslag.getItem(SLEUTEL) || 'null')); } catch (e) { return nieuw(); } }
+  function bewaar(opslag, s) { try { opslag.setItem(SLEUTEL, JSON.stringify(schoon(s))); return true; } catch (e) { return false; } }
+  const vrij = (s, i) => s.g[i] === 'vrij';
+  // Speelbaar = nog bezet en het grenst aan iets dat vrij is. Het eerste gebied is altijd speelbaar zolang het bezet is.
+  // Een vrij gebied mag je opnieuw spelen (voor de lol), maar dat verandert niets aan de wereld.
+  function speelbaar(s, i) { const G = GEBIEDEN[i]; if (!G) return false; if (vrij(s, i)) return true; return i === 0 || G.buren.some((b) => vrij(s, b)); }
+  // Wat de kaart toont per gebied: 'vrij' (vinkje), 'aanval' (uitroepteken: hier kun je heen) of 'dicht' (slotje, gearceerd).
+  function beeld(s, i) { return vrij(s, i) ? 'vrij' : speelbaar(s, i) ? 'aanval' : 'dicht'; }
+  function winst(s, i) { if (!GEBIEDEN[i]) return s; s.g[i] = 'vrij'; return s; }
+  // Wat er van een gewonnen missie blijft liggen: de overlevende gebouwen, gesorteerd op belang, hoogstens zes.
+  function kiesVoorpost(soorten) { const uit = []; for (const k of VOORPOST_SOORTEN) for (const x of soorten) if (x === k && uit.length < VOORPOST_MAX) uit.push(k); return uit; }
+  function zetVoorpost(s, i, soorten) { if (GEBIEDEN[i] && vrij(s, i)) s.vp[i] = kiesVoorpost(soorten); return s; }
+  // De voorpost bij het starten van gebied i: speel je een vrij gebied opnieuw, dan je eigen voorpost daar; anders die van het
+  // vrije buurgebied met de grootste voorpost (bij gelijkspel het laagste nummer). Geen vrije buur = geen voorpost.
+  function voorpostVoor(s, i) { const G = GEBIEDEN[i]; if (!G) return { van: -1, soorten: [] };
+    if (vrij(s, i) && s.vp[i].length) return { van: i, soorten: s.vp[i].slice() };
+    let best = -1; for (const b of G.buren) if (vrij(s, b) && (best < 0 || s.vp[b].length > s.vp[best].length)) best = b;
+    return best < 0 ? { van: -1, soorten: [] } : { van: best, soorten: s.vp[best].slice() }; }
+  // Na een missie: wie er nog leeft. eenheden = [{ k, s }] met s = streepjes die hij al had (0 = nieuw). Gewonnen = een streepje
+  // erbij; verloren = geen streepje, maar wie het overleefde blijft. Wie het meest heeft meegemaakt gaat voor.
+  function veteranenNa(eenheden, gewonnen) {
+    return eenheden.map((e) => ({ k: e.k, s: Math.min(VET_STREEP_MAX, (e.s || 0) + (gewonnen ? 1 : 0)) })).filter((e) => e.s > 0)
+      .sort((a, b) => b.s - a.s).slice(0, VET_MAX); }
+  const kasNa = (geld) => Math.max(0, Math.min(KAS_MAX, Math.floor((+geld || 0) * KAS_DEEL)));
+  const vetLeven = (st) => 1 + 0.15 * st, vetSchade = (st) => 1 + 0.1 * st;
+  const telVrij = (s) => s.g.filter((x) => x === 'vrij').length;
+  // Het gebied waar een missie speelt (een op een in stap 1).
+  const gebiedVanMissie = (m) => { const G = GEBIEDEN.find((g) => g.missie === m); return G ? G.id : -1; };
+  const api = { SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else wortel.GroteWereld = api;
+})(typeof window !== 'undefined' ? window : this);
