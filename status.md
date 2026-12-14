@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 14-12-2026 06:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 14-12-2026 06:34 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 14-12-2026 06:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 14-12 05:13 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 14-12 05:55 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (URLError)
-- opwarmen: 14-12 05:51 | 10 tokens gelezen in 1.2 s
-- opwarmen: 14-12 06:22 | 15 tokens gelezen in 0.9 s
+- opwarmen: 14-12 06:28 | 1 tokens gelezen in 0.3 s
+- opwarmen: 14-12 06:34 | 1 tokens gelezen in 0.3 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 14-12-2026 06:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:43:44 Modelproef: de vaste toets van het huidige brein kwam niet rond; de modelproef begint later opnieuw.
 
 ## Laatste regels over de rollen
-- 06:02:32 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 06:08:24 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 06:20:26 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 06:20:49 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 06:22:41 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 06:32:09 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 06:32:31 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
 - 14-12 01:00, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -137,7 +137,7 @@ Gemaakt 14-12-2026 06:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 14-12 06:22
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 14-12 06:31
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -155,4 +155,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: Overgeslagen: <adres> antwoordt niet (geen modelnaam) -- geen STOP.
+- laatste regel in het logboek: 06:32:31 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
