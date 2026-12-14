@@ -1147,14 +1147,21 @@
         for (var q = 0; q < K.VOORWERPEN.length; q++) { var vw = K.VOORWERPEN[q]; if (vw.x !== undefined && Math.abs(vw.x - px) < 3.6 && py > vw.y - 2.6 && py < vw.y + 7) return false; }
         return true;
     }
+    var SEIZOEN_S = 240, SEIZOENEN = [
+      { naam: 'lente', grond: [1.0, 1.0, 1.0], sneeuw: 0, kroon: ['#62c46e', '#7bd27f', '#f2a7c3', '#e88fb0'], vlok: '#ffc4d6', val: 0.9, n: 1 },
+      { naam: 'zomer', grond: [1.04, 1.02, 0.9], sneeuw: 0, kroon: ['#2f7a3d', '#3a8a48', '#4c9e57', '#e88fb0'], vlok: null, val: 0, n: 0 },
+      { naam: 'herfst', grond: [1.0, 0.86, 0.68], sneeuw: 0, kroon: ['#d9822b', '#c8553d', '#e3b04b', '#b5652a'], vlok: '#c8553d', val: 0.7, n: 0.7 },
+      { naam: 'winter', grond: [0.92, 0.96, 1.04], sneeuw: 0.32, kroon: ['#e9eef0', '#dfe7ea', '#f4f6f7', '#cfd8dc'], vlok: '#ffffff', val: 0.6, n: 1 },
+    ];
+    var kroonMat = new THREE.MeshLambertMaterial({ color: '#ffffff' }), kroonBoom = null, kroonSoort = [];   // 678/406: de kleur per boom wisselt per seizoen
     function boomOp(x, y) { var z = K.zoneVan(x, y), h = hs(x, y, 11); return (z === 'bos' && h > 0.86 && vrij(x, y)) || (!z && h > 0.8) || (z === 'land' && h > 0.975 && vrij(x, y)) || (z === 'dorp' && h > 0.97 && vrij(x, y)); }
     (function () {
       var plek = [], x, y;
       for (y = 1; y < 46; y++) for (x = 0; x < B; x++) {
         if (boomOp(x, y)) plek.push([x + 0.5, y + 0.5, 0.8 + hs(x, y, 12) * 0.7, hs(x, y, 13)]);
       }
-      var stam = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 0.6, 6), M.mat('#6b4a2a'), plek.length), kroon = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 9, 7), M.mat('#3f9d52'), plek.length), mm = new THREE.Matrix4();
-      plek.forEach(function (p, i) { mm.makeScale(p[2], p[2], p[2]); mm.setPosition(p[0], 0.3 * p[2], p[1]); stam.setMatrixAt(i, mm); mm.makeScale(p[2], p[2] * (0.9 + p[3] * 0.5), p[2]); mm.setPosition(p[0], 1.0 * p[2], p[1]); kroon.setMatrixAt(i, mm); kroon.setColorAt(i, M.fleur(['#3f9d52', '#4cae5e', '#62c46e', '#e88fb0'][Math.floor(p[3] * 3.99)])); });
+      var stam = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 0.6, 6), M.mat('#6b4a2a'), plek.length), kroon = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 9, 7), kroonMat, plek.length), mm = new THREE.Matrix4();
+      plek.forEach(function (p, i) { mm.makeScale(p[2], p[2], p[2]); mm.setPosition(p[0], 0.3 * p[2], p[1]); stam.setMatrixAt(i, mm); mm.makeScale(p[2], p[2] * (0.9 + p[3] * 0.5), p[2]); mm.setPosition(p[0], 1.0 * p[2], p[1]); kroon.setMatrixAt(i, mm); kroonSoort[i] = Math.floor(p[3] * 3.99); kroon.setColorAt(i, new THREE.Color(M.fleur(SEIZOENEN[1].kroon[kroonSoort[i]]))); }); kroonBoom = kroon;
       stam.castShadow = kroon.castShadow = true; scene.add(stam, kroon);
     })();
 
@@ -1191,6 +1198,41 @@
       while (huisjes.length > n) scene.remove(huisjes.pop());   // een nieuw spel: weer klein
       huisjes.forEach(function (g) { if (g.userData.groei < 1) { g.userData.groei = Math.min(1, g.userData.groei + dt * 1.5); var f = g.userData.groei; g.scale.set(f, f, f); } });
       info.huisjes = huisjes.length;
+    }
+
+    // ---- 678/406: DE SEIZOENEN. Lente, zomer, herfst en winter wisselen met de speltijd (vier minuten elk, beginnen in de lente).
+    // Alleen beeld: de kleur van de grond en de boomkruinen vloeit zacht over, en er valt bloesem, blad of sneeuw rond het
+    // poppetje. De kern rekent niets anders; geen toeval (de vlokken komen uit een vaste rij).
+    function seizoenVan(t) { return Math.floor(Math.max(0, t) / SEIZOEN_S) % 4; }
+    var VLOK_N = 160, vlokGeo = new THREE.BufferGeometry(), vlokPos = new Float32Array(VLOK_N * 3);
+    for (var vi = 0; vi < VLOK_N; vi++) { vlokPos[vi * 3] = (hs(vi, 1, 31) - 0.5) * 22; vlokPos[vi * 3 + 1] = hs(vi, 2, 32) * 6; vlokPos[vi * 3 + 2] = (hs(vi, 3, 33) - 0.5) * 18; }
+    vlokGeo.setAttribute('position', new THREE.BufferAttribute(vlokPos, 3));
+    var vlokMat = new THREE.PointsMaterial({ color: '#ffffff', size: 0.16, transparent: true, opacity: 0, depthWrite: false }), vlokken = new THREE.Points(vlokGeo, vlokMat);
+    vlokken.frustumCulled = false; scene.add(vlokken);
+    var sneeuwMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }), sneeuwLaag = new THREE.Mesh(new THREE.PlaneGeometry(B, H), sneeuwMat);
+    sneeuwLaag.rotation.x = -Math.PI / 2; sneeuwLaag.position.set(B / 2, 0.002, H / 2); sneeuwLaag.renderOrder = -1; sneeuwLaag.visible = false; scene.add(sneeuwLaag);   // een dun laagje sneeuw in de winter
+    var seiz = { nu: -1, van: 1, naar: 1, f: 1, grond: [1, 1, 1] }, kc = new THREE.Color(), kc2 = new THREE.Color();
+    function tekenSeizoen(dt) {
+      var i = seizoenVan(s.tijd), S2 = SEIZOENEN[i], f = seiz.nu < 0 ? 1 : Math.min(1, dt * 0.6);   // bij het openen meteen goed, daarna zacht
+      if (i !== seiz.nu) { seiz.van = seiz.nu < 0 ? i : seiz.naar; seiz.naar = i; seiz.f = seiz.nu < 0 ? 1 : 0; seiz.nu = i; seiz.kleurd = false; }
+      if (kroonBoom && (seiz.f < 1 || !seiz.kleurd)) {   // de kruinen van de ene naar de andere kleur, in een paar tellen
+        seiz.f = Math.min(1, seiz.f + dt * 0.35); seiz.kleurd = true;
+        for (var b = 0; b < kroonSoort.length; b++) { kc.set(M.fleur(SEIZOENEN[seiz.van].kroon[kroonSoort[b]])); kc2.set(M.fleur(SEIZOENEN[seiz.naar].kroon[kroonSoort[b]])); kroonBoom.setColorAt(b, kc.lerp(kc2, seiz.f)); }
+        kroonBoom.instanceColor.needsUpdate = true;
+      }
+      for (var k = 0; k < 3; k++) seiz.grond[k] += (S2.grond[k] - seiz.grond[k]) * f;
+      grond.material.color.setRGB(seiz.grond[0], seiz.grond[1], seiz.grond[2]);
+      sneeuwMat.opacity += (S2.sneeuw - sneeuwMat.opacity) * f; sneeuwLaag.visible = sneeuwMat.opacity > 0.01;
+      var doelOp = S2.vlok ? (LICHT ? 0.55 : 0.85) : 0; vlokMat.opacity += (doelOp - vlokMat.opacity) * f; vlokken.visible = vlokMat.opacity > 0.02;
+      if (S2.vlok) vlokMat.color.set(S2.vlok);
+      if (vlokken.visible) {
+        vlokken.position.set(s.speler.x, 0, s.speler.y);
+        for (var j = 0; j < VLOK_N; j++) { if (LICHT && j % 2) { vlokPos[j * 3 + 1] = -5; continue; }
+          var y = vlokPos[j * 3 + 1] - dt * S2.val; if (y < 0) y += 6; vlokPos[j * 3 + 1] = y;
+          vlokPos[j * 3] += Math.sin(klok * 0.9 + j) * dt * 0.25 * S2.n; }
+        vlokGeo.attributes.position.needsUpdate = true;
+      }
+      info.seizoen = S2.naam;
     }
 
     // ---- de steiger (palen), het begingeschenk, het viskrat van de boten, de ring ----
@@ -1764,7 +1806,7 @@
       tikDt = dt; info.doet = {}; verwerkNieuws(); tekenZwevers(dt); if (seinT > 0) { seinT -= dt; if (seinT <= 0) $('melding').hidden = true; else { var vh = $('verhaal'), mb = 96; if (!vh.hidden) mb = Math.max(96, window.innerHeight - vh.getBoundingClientRect().top + 10); $('melding').style.bottom = mb + 'px'; } }   // nooit over het verhaal heen
       var p = s.speler; if (p.loopt) fase += dt;
       speler.g.position.x = p.x; speler.g.position.z = p.y; speler.g.rotation.y = Math.PI / 2 - p.richting; speler.beweeg(p.loopt, fase);
-      tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenDorp(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenOogsters(dt); tekenVanzelf(dt); tekenManagers(); tekenToeristen(); tekenBoten(dt); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenNamen(dt); tekenLijnen(); tekenDoel(); autoKaart(dt); tekenHud(); tekenFilmKnop();
+      tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenDorp(dt); tekenSeizoen(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenOogsters(dt); tekenVanzelf(dt); tekenManagers(); tekenToeristen(); tekenBoten(dt); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenNamen(dt); tekenLijnen(); tekenDoel(); autoKaart(dt); tekenHud(); tekenFilmKnop();
       if (verhaalT > 0) { verhaalT -= dt; if (verhaalRij.length && verhaalT <= 8 - VERHAAL_BEURT_S) { var vr = verhaalRij.shift(); toonVerhaal(vr[0], vr[1], vr[2], vr[3]); } else if (verhaalT <= 0) $('verhaal').hidden = true; }
       giftHoop.zet(s.gift); ringLos.visible = s.ring === 1; if (s.ring === 1) { ringLos.position.set(K.RINGPLEK.x, 0.7 + Math.sin(klok * 3) * 0.12, K.RINGPLEK.y); ringLos.rotation.y = klok * 2; }
       // wat vliegt
@@ -1804,7 +1846,8 @@
       var uit = []; for (var ry = bh - 1; ry >= 0; ry--) for (var rx = 0; rx < bw; rx++) { var o = (ry * bw + rx) * 4; uit.push(Math.round(0.2126 * buf[o] + 0.7152 * buf[o + 1] + 0.0722 * buf[o + 2])); }
       return { b: bw, h: bh, grijs: uit };
     }
-    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, plaatsKaart: plaatsKaart, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs, huisPlekken: function () { return HUIS_PLEK.map(function (h) { return { x: h.x, y: h.y, zone: h.zone }; }); },
+    D = { THREE: THREE, scene: scene, camera: camera, teken: teken, plaatsKaart: plaatsKaart, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs, seizoen: function () { var c = new THREE.Color(), ok = 0; if (kroonBoom) for (var b = 0; b < kroonSoort.length; b++) { kroonBoom.getColorAt(b, c); var dd = new THREE.Color(M.fleur(SEIZOENEN[seiz.naar].kroon[kroonSoort[b]])); if (Math.abs(c.r - dd.r) + Math.abs(c.g - dd.g) + Math.abs(c.b - dd.b) < 0.01) ok++; } return { naam: info.seizoen, sneeuw: +sneeuwMat.opacity.toFixed(2), vlokken: vlokken.visible, bomen: kroonSoort.length, bomenGoed: ok }; },
+      huisPlekken: function () { return HUIS_PLEK.map(function (h) { return { x: h.x, y: h.y, zone: h.zone }; }); },
       lading: function () { var z = stZicht.schip; if (!z || !z.lading) return null; var t = {}; z.lading.children.forEach(function (m) { t[m.userData.item] = (t[m.userData.item] || 0) + 1; }); return t; } };
     info.klaar = true; teken(0.016); requestAnimationFrame(beeld);
   }
@@ -1816,7 +1859,7 @@
     zet: function (x, y) { s.speler.x = x; s.speler.y = y; CAM.x = x; CAM.y = y; },
     auto: function (aan) { auto = !!aan; }, stap: function (dt, inv) { K.stap(s, dt, inv || { dx: 0, dy: 0 }); },
     teken: function (dt) { if (D) D.teken(dt || 0.016); }, naarScherm: function (x, y, h) { return D ? D.naarScherm(x, y, h) : null; },
-    kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; }, lading: function () { return D ? D.lading() : null; }, huisPlekken: function () { return D ? D.huisPlekken() : null; },
+    kaart: function () { return kaartId; }, bewaar: bewaar, itemBeeld: function (it) { return D ? D.itemBeeld(it) : null; }, schermGrijs: function (x, y, w, h) { return D ? D.schermGrijs(x, y, w, h) : null; }, lading: function () { return D ? D.lading() : null; }, huisPlekken: function () { return D ? D.huisPlekken() : null; }, seizoen: function () { return D ? D.seizoen() : null; },
     volg: function () { return volgBoot; }, zetVolg: zetVolg, cam: function () { return { x: CAM.x, y: CAM.y }; },
     toonBoot: toonBoot, bootOpen: function () { return $('boot').hidden ? ($('tuig').hidden ? null : 'tuig') : 'boot'; },
     toonFilm: toonFilm, filmOpen: function () { return !!filmAf; }, filmS: function (n) { FILM_S = n; }, filmPad: function () { return filmPad; },
