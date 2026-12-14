@@ -42,7 +42,7 @@
   // 678/411, stap 3: VETERANEN. Hoogstens twaalf eenheden die een missie overleefden gaan mee, met een streepje per overleefde
   // missie (hoogstens drie). Per streepje 15% meer levens en 10% meer schade. Plus de KAS: een kwart van het geld, hoogstens 1000.
   const VET_MAX = 12, VET_STREEP_MAX = 3, KAS_DEEL = 0.25, KAS_MAX = 1000;
-  function nieuw() { return { v: 1, g: GEBIEDEN.map(() => 'bezet'), vp: GEBIEDEN.map(() => []), vet: [], kas: 0, ta: -1, taN: 0, taW: 0, bij: GEBIEDEN.map(() => false), st: GEBIEDEN.map(() => 0) }; }
+  function nieuw() { return { v: 1, g: GEBIEDEN.map(() => 'bezet'), vp: GEBIEDEN.map(() => []), vet: [], kas: 0, ta: -1, taL: [], taN: 0, taW: 0, bij: GEBIEDEN.map(() => false), st: GEBIEDEN.map(() => 0) }; }
   // Een bewaarde stand wordt nagekeken: wat niet klopt valt terug op bezet, zodat een kapotte opslag nooit het spel breekt.
   function schoon(o) {
     const s = nieuw(); if (!o || typeof o !== 'object' || !Array.isArray(o.g)) return s;
@@ -53,6 +53,7 @@
     // De tegenaanval: hoogstens een gebied tegelijk, en alleen als dat gebied ook echt 'dreigt'.
     const ta = Math.floor(+o.ta); s.ta = ta >= 0 && ta < GEBIEDEN.length && s.g[ta] === 'dreigt' ? ta : -1;
     s.g.forEach((x, i) => { if (x === 'dreigt' && i !== s.ta) s.g[i] = 'vrij'; });
+    s.taL = (Array.isArray(o.taL) ? o.taL : []).map((x) => Math.floor(+x)).filter((x) => x >= 0 && x < GEBIEDEN.length).slice(-2);
     s.taN = Math.max(0, Math.min(9, Math.floor(+o.taN) || 0)); s.taW = s.ta >= 0 ? Math.max(0, Math.min(9, Math.floor(+o.taW) || 0)) : 0;
     s.vet = (Array.isArray(o.vet) ? o.vet : []).filter((v) => v && typeof v.k === 'string' && /^[a-z]{2,12}$/.test(v.k)).slice(0, VET_MAX)
       .map((v) => ({ k: v.k, s: Math.max(1, Math.min(VET_STREEP_MAX, Math.floor(+v.s) || 1)) }));
@@ -96,6 +97,18 @@
     0: [{ soort: 'houd', naam: 'het midden van de kade', x: 0, z: 1, r: 5, s: 30 }, { soort: 'basis' }],
     1: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld bij hun basis', x: 30, z: 0, r: 5, s: 25 }, { soort: 'basis' }],
     2: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld aan hun kant', x: 20, z: -20, r: 5, s: 25 }, { soort: 'basis' }],
+    // 678/419: ook de elf oude missies die nog geen doelen hadden (Het Fort niet: dat is al een missie om vol te houden). Alleen
+    // turfvelden die op die kaart liggen; de namen zeggen waar op het veld, niets over de echte plek.
+    3: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld aan hun kant', x: 36, z: 10, r: 5, s: 25 }, { soort: 'basis' }],
+    4: [{ soort: 'houd', naam: 'het turfveld bij de brug', x: 0, z: 0, r: 5, s: 35 }, { soort: 'basis' }],
+    5: [{ soort: 'houd', naam: 'het turfveld aan de zijkant', x: 14, z: 8, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld bij hun basis', x: 30, z: 0, r: 5, s: 25 }, { soort: 'basis' }],
+    6: [{ soort: 'houd', naam: 'het turfveld aan de zijkant', x: -18, z: -22, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld aan hun kant', x: 22, z: -6, r: 5, s: 25 }, { soort: 'basis' }],
+    7: [{ soort: 'houd', naam: 'het turfveld aan de zijkant', x: 0, z: -30, r: 5, s: 30 }, { soort: 'basis' }],
+    8: [{ soort: 'houd', naam: 'het eerste turfveld aan de rand', x: 0, z: 31, r: 5, s: 30 }, { soort: 'houd', naam: 'het tweede turfveld aan de rand', x: 0, z: -31, r: 5, s: 30 }, { soort: 'basis' }],
+    9: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 35 }, { soort: 'houd', naam: 'het turfveld aan hun kant', x: 44, z: -12, r: 5, s: 25 }, { soort: 'basis' }],
+    11: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 40 }, { soort: 'basis' }],
+    12: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld aan de zijkant', x: 18, z: 22, r: 5, s: 25 }, { soort: 'basis' }],
+    13: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld aan hun kant', x: 20, z: -20, r: 5, s: 25 }, { soort: 'basis' }],
     // 678/413: de tien nieuwe gebieden. Een doel ligt op een turfveld of op de plek zelf (het klif, het gemaal: `hoog` in de kaart).
     14: [{ soort: 'houd', naam: 'het Rode Klif', x: 0, z: 0, r: 6, s: 35 }, { soort: 'basis' }],
     15: [{ soort: 'houd', naam: 'het haventje', x: 0, z: 8, r: 5, s: 30 }, { soort: 'basis' }],
@@ -131,15 +144,18 @@
   // gelijkspel het laagste nummer; nooit het gebied dat je net won, nooit het eerste gebied. Hoogstens een tegelijk.
   // Laat je hem liggen en speel je twee andere missies, dan valt het gebied (bezet, voorpost weg). Verdedigen = een korte missie.
   const TA_NA = 2, TA_WACHT = 2, VERDEDIG_S = 240;
+  // 678/418: niet een van de laatste twee aangevallen gebieden (taL) als er een ander randgebied is: anders is het steeds de grootste
+  // voorpost (de meting: zes keer gebied 2), en met alleen de vorige wisselt hij tussen twee gebieden.
   function tegenaanvalDoel(s, net) {
-    let best = -1;
+    let best = -1, reserve = -1;
     for (const G of GEBIEDEN) { const i = G.id; if (i === 0 || i === net || !vrij(s, i) || !G.buren.some((b) => s.g[b] === 'bezet')) continue;
+      if (s.taL.includes(i)) { if (reserve < 0 || s.taL.indexOf(i) < s.taL.indexOf(reserve)) reserve = i; continue; }
       if (best < 0 || s.vp[i].length > s.vp[best].length) best = i; }
-    return best; }
+    return best >= 0 ? best : reserve; }
   // Na een gewonnen gewone missie in gebied `net`. Geeft het gebied terug dat nu dreigt, of -1.
   function naWinst(s, net) {
     if (s.ta >= 0) return -1; s.taN++; if (s.taN < TA_NA) return -1;
-    const d = tegenaanvalDoel(s, net); if (d < 0) return -1; s.g[d] = 'dreigt'; s.ta = d; s.taN = 0; s.taW = 0; return d; }
+    const d = tegenaanvalDoel(s, net); if (d < 0) return -1; s.g[d] = 'dreigt'; s.ta = d; s.taL = s.taL.filter((x) => x !== d).concat(d).slice(-2); s.taN = 0; s.taW = 0; return d; }
   // Na elke andere missie (gewonnen of niet, geen verdediging): de klok van de tegenaanval tikt. Geeft het gevallen gebied terug, of -1.
   function naAndereMissie(s, gespeeld) {
     if (s.ta < 0 || gespeeld === s.ta) return -1; s.taW++; if (s.taW < TA_WACHT) return -1;
@@ -168,8 +184,10 @@
   function zetSterren(s, i, bits) { if (!GEBIEDEN[i] || !vrij(s, i)) return 0; s.st[i] = (s.st[i] | bits) & 7; return s.st[i]; }
   const telSterren = (s) => s.st.reduce((a, b) => a + sterAantal(b), 0);
   const sterTeken = (b) => STER_REGELS.map((r) => (b & r.bit ? '★' : '☆')).join('');
-  const VIJAND_PER_VRIJ = 50, VIJAND_EXTRA_MAX = 1200;
-  const vijandExtra = (s) => Math.min(VIJAND_EXTRA_MAX, VIJAND_PER_VRIJ * telVrij(s));
-  const api = { STER_S, STER_REGELS, sterBits, sterAantal, zetSterren, telSterren, sterTeken, VIJAND_PER_VRIJ, VIJAND_EXTRA_MAX, vijandExtra, TA_NA, TA_WACHT, VERDEDIG_S, tegenaanvalDoel, naWinst, naAndereMissie, verdedigUit, BIJ_KAS, bijKan, bijFases, bijKlaar, FASES, FASE_BELONING, fasesVoor, faseNieuw, faseStap, fasesKlaar, faseTekst, faseOpen, SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
+  // 678/418: de vijand groeit ook mee met je veteranen: 20 munten per streepje (twaalf veteranen met drie streepjes = 720 erbij).
+  const VIJAND_PER_VRIJ = 50, VIJAND_EXTRA_MAX = 1200, VIJAND_PER_STREEP = 20, VIJAND_VET_MAX = VET_MAX * VET_STREEP_MAX * 20;
+  const streepjes = (s) => s.vet.reduce((n, v) => n + v.s, 0);
+  const vijandExtra = (s) => Math.min(VIJAND_EXTRA_MAX, VIJAND_PER_VRIJ * telVrij(s)) + Math.min(VIJAND_VET_MAX, VIJAND_PER_STREEP * streepjes(s));
+  const api = { STER_S, STER_REGELS, sterBits, sterAantal, zetSterren, telSterren, sterTeken, VIJAND_PER_VRIJ, VIJAND_EXTRA_MAX, VIJAND_PER_STREEP, VIJAND_VET_MAX, streepjes, vijandExtra, TA_NA, TA_WACHT, VERDEDIG_S, tegenaanvalDoel, naWinst, naAndereMissie, verdedigUit, BIJ_KAS, bijKan, bijFases, bijKlaar, FASES, FASE_BELONING, fasesVoor, faseNieuw, faseStap, fasesKlaar, faseTekst, faseOpen, SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else wortel.GroteWereld = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -15552,13 +15552,13 @@ TRADER_STIL = {'btc-onder-200': 'BTC staat onder zijn 200-daags gemiddelde, dus 
                'te-weinig-dagen': 'nog te weinig dagen om een range te zien',
                'omlaag': 'de markt daalt: in kas (spot, geen hefboom, niet short)', 'onduidelijk': 'de trend is onduidelijk: wachten',
                'geen-moment': 'de trend is er, maar nog geen mooi moment (de score haalt de drempel niet)', 'kans': 'er is een kans; wacht op het oordeel van de lokale AI (hoogstens twee uur)',
-               'ai-nee': 'de lokale AI zei nee tegen de laatste kans'}
+               'ai-nee': 'de lokale AI zei nee tegen de laatste kans', 'plafond': 'gridbot D zit aan zijn plafond van 60%: hij koopt niet bij tot er een stuk verkocht is'}
 try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, geen adres
     tr = json.load(open(os.path.join(REK, 'trader.json')))
     d = tr.get('trader') or {}
     uit += ['', '## Papierhandel (nepgeld, geen echte orders)', '- stand gemeten: %s' % time.strftime('%d-%m %H:%M', time.localtime(int(tr.get('t') or 0)))]
-    for b, n in (('trend', 'trading bot'), ('grid', 'gridbot'), ('range', 'range-grid (proef)'), ('wissel', 'wisselbot (strategie per trend)')):
-        if b == 'wissel' and not d.get('wissel'): continue   # 678/289: pas vanaf de JARVIS met de wisselbot
+    for b, n in (('trend', 'trading bot'), ('grid', 'gridbot'), ('range', 'range-grid (proef)'), ('wissel', 'wisselbot (strategie per trend)'), ('gridd', 'gridbot D (1,5% per stuk, hoogstens 60% erin)')):
+        if b in ('wissel', 'gridd') and not d.get(b): continue   # 678/289, 678/416: pas vanaf de JARVIS met die bot
         x = d.get(b) or {}
         uit.append('- %s: %s, nepgeld %s (begon met 1000), val vanaf de top %s%%' % (n, 'aan' if x.get('aan') else ('NOODREM' if x.get('nood') else 'uit'), x.get('w'), x.get('val')))
         _r = TRADER_STIL.get(x.get('r') or '')   # 678/236: waarom hij stilstaat (een vaste zin per code; de code komt uit de hartslag)
@@ -15574,6 +15574,7 @@ try:   # 678/142: de papierhandel (nepgeld): alleen getallen, geen telefoon, gee
             _p = x.get('p')
             if isinstance(_p, list) and len(_p) == 3: uit.append('  - in BTC sinds de instap rond %s; stop %s; %s' % (_p[0], _p[1], ('doel %s' % _p[2]) if _p[2] else 'meelopende stop'))
             if isinstance(x.get('n'), int) and x.get('n'): uit.append('  - afgesloten: %s keer, %s met winst' % (x.get('n'), x.get('wn')))
+        if b == 'gridd' and x.get('aan') and isinstance(x.get('e'), (int, float)) and not isinstance(x.get('e'), bool) and 0 <= x.get('e') <= 100: uit.append('  - erin: %s%% van het nepgeld (plafond 60%%)' % x.get('e'))   # 678/416
     if d.get('fout'): uit.append('- let op: %s' % schoon(d.get('fout'))[:80])
     _oud = int(time.time()) - int(tr.get('t') or 0)   # 678/238 (status 6 dec: om 07:13 nog de stand van 04:18, zonder te zeggen dat hij oud was)
     if _oud >= 5400:
@@ -17070,7 +17071,7 @@ except Exception: raise SystemExit
 d = tr.get('trader') or {}; t = int(tr.get('t') or d.get('t') or 0)
 def g(x, lo, hi):
     return x if isinstance(x, (int, float)) and not isinstance(x, bool) and lo <= x <= hi else None
-STIL = ('btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen', 'omlaag', 'onduidelijk', 'geen-moment', 'kans', 'ai-nee')
+STIL = ('btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen', 'omlaag', 'onduidelijk', 'geen-moment', 'kans', 'ai-nee', 'plafond')
 ECHT = ('uit', 'geen-slot', 'geen-sleutel', 'geen-saldo', 'okx-fout', 'nood', 'klein', 'gedaan')
 def bot(x):
     x = x if isinstance(x, dict) else {}
@@ -17086,6 +17087,7 @@ def wissel(x):   # 678/289: de wisselbot -- markt, strategie, score en een posit
     return dict(bot(x), rg=x.get('rg') if x.get('rg') in ('omhoog', 'omlaag', 'zijwaarts', 'onduidelijk') else None,
                 s=x.get('s') if x.get('s') in ('terugval', 'band', 'kas', 'wachten') else None, sc=g(x.get('sc'), 0, 100), p=p, n=g(x.get('n'), 0, 1000), wn=g(x.get('wn'), 0, 1000))
 bots['wissel'] = wissel(d.get('wissel'))
+bots['gridd'] = dict(bot(d.get('gridd')), e=g((d.get('gridd') or {}).get('e'), 0, 100)) if isinstance(d.get('gridd'), dict) else None   # 678/416
 def kort():   # 678/272: de leerbot op 2 minuten (papier)
     try: k = json.load(open(os.path.join(REK, 'leerlab', 'kort.json')))
     except Exception: return None
@@ -17111,7 +17113,7 @@ try: regels = [json.loads(l) for l in open(H) if l.strip()]
 except Exception: regels = []
 if t > 0 and (not regels or t > int(regels[-1][0])):
     kk = kort()
-    regels.append([t, bots['trend']['w'], bots['grid']['w'], bots['range']['w'], echt['w'] if echt else None, kk['w'] if kk else None, bots['wissel']['w'] if bots['wissel'] else None])
+    regels.append([t, bots['trend']['w'], bots['grid']['w'], bots['range']['w'], echt['w'] if echt else None, kk['w'] if kk else None, bots['wissel']['w'] if bots['wissel'] else None, bots['gridd']['w'] if bots['gridd'] else None])
     regels = regels[-5000:]
     with open(H + '.t', 'w') as f: f.write(''.join(json.dumps(x) + '\n' for x in regels))
     os.replace(H + '.t', H)
@@ -17139,7 +17141,7 @@ def kansen():   # 678/301: het kansboek van de wisselbot (678/300) -- alleen aan
             'gelijk': sum(1 for x in nk if x['uitslag'] == 'gelijk'), 'brein_n': len(tel('brein')), 'brein_goed': sum(1 for x in tel('brein') if x['brein'] == x.get('juist')),
             'regel_n': len(tel('regel')), 'regel_goed': sum(1 for x in tel('regel') if x['regel'] == x.get('juist'))} if kb else None
 uit = {'v': 1, 't': t, 'nu': nu, 'stil_uur': (nu - t) // 3600 if t else None, 'bots': bots, 'echt': echt, 'leren': leren(), 'lab': lab(), 'kort': kort(), 'kansen': kansen(),
-       'hist': {k: [(p[i] if len(p) > i else None) for p in punten] for i, k in enumerate(('t', 'trend', 'grid', 'range', 'echt', 'kort', 'wissel'))}}
+       'hist': {k: [(p[i] if len(p) > i else None) for p in punten] for i, k in enumerate(('t', 'trend', 'grid', 'range', 'echt', 'kort', 'wissel', 'gridd'))}}
 print(json.dumps(uit, separators=(',', ':')))
 PY
 }

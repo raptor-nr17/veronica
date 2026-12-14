@@ -273,7 +273,7 @@
     if (!x || typeof x !== 'object') return null;
     // 678/236: r = waarom de bot stilstaat (alleen een code uit een vaste lijst), z = inzet van de trading bot, adx = trendsterkte voor de range
     // 678/262: ma = afstand van BTC tot het gemiddelde waarboven de bot weer belegt (procent)
-    const STIL = ['btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen', 'omlaag', 'onduidelijk', 'geen-moment', 'kans', 'ai-nee'];
+    const STIL = ['btc-onder-200', 'geen-munt', 'filter', 'geen-range', 'na-uitbraak', 'te-weinig-dagen', 'omlaag', 'onduidelijk', 'geen-moment', 'kans', 'ai-nee', 'plafond'];   // 678/416: plafond = gridbot D zit aan zijn 60%
     const bot = (b) => (b && typeof b === 'object' ? { aan: b.aan === true, nood: b.nood === true, w: getal(b.w, 0, 1e9), val: getal(b.val, -100, 0), i: getal(b.i, 0, 1000),
       r: STIL.includes(b.r) ? b.r : null, z: getal(b.z, 0, 100), adx: getal(b.adx, 0, 100), ma: getal(b.ma, -100, 1000), k: getal(b.k, 1, 24) } : null);
     // 678/270: de ECHTE bot (trader-echt.js): stand, slot, waarde, val, aantal stops op de beurs, een code. Nooit een sleutel of order-id.
@@ -289,7 +289,9 @@
       kt: getal(wb.kt, 0, 1e11), n: getal(wb.n, 0, 1000), wn: getal(wb.wn, 0, 1000),
       // 678/290: de candle-patronen van de laatste kaars: hoogstens vier codes, alleen kleine letters en een liggend streepje
       pt: Array.isArray(wb.pt) && wb.pt.length ? wb.pt.filter((p) => /^[a-z_]{3,20}$/.test(p)).slice(0, 4) : null })) : null;
-    return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range), wissel,
+    // 678/416: gridbot D, zonder lege velden; e = hoeveel procent van zijn nepgeld er in munten zit (plafond 60)
+    const gridd = x.gridd && typeof x.gridd === 'object' ? zonderLeeg(Object.assign(bot(x.gridd), { e: getal(x.gridd.e, 0, 100) })) : null;
+    return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range), wissel, gridd,
       rk: (Array.isArray(x.rk) ? x.rk : []).slice(0, 3).map((k) => (Array.isArray(k) ? [getal(k[0], 0, 1e9), getal(k[1], 0, 1e9), getal(k[2], 1, 60)] : null))
         .filter((k) => k && k.every((v) => v !== null)),
       kz: Number.isInteger(x.kz) && x.kz >= 0 && x.kz <= 2 ? x.kz : null,
