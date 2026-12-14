@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 14-12-2026 22:40 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 14-12-2026 22:49 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -11,10 +11,10 @@ Gemaakt 14-12-2026 22:40 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## Weg volgens de beheerder
 - telefoon 1: poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel
-- telefoon 2: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
-- telefoon 3: poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel
-- telefoon 4: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
-- telefoon 5: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit); <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline; <adres> offline
+- telefoon 2: poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel
+- telefoon 3: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
+- telefoon 4: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit); <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline; <adres> offline
+- telefoon 5: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
@@ -50,15 +50,15 @@ Gemaakt 14-12-2026 22:40 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 20:42:49 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 4579 min; adb op de telefoon gestart 189 min geleden; 5347 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 21:44:50 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - 21:56:56 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - 22:09:00 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - 22:21:04 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - 22:32:56 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
+- 22:44:59 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 
 ## Laatste start van het brein
 - 14-12 19:12, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 22:40:18 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 22:49:22 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 12-12 02:47):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 - herstart controle (log van 12-12 00:42):   de rol in JARVIS kwam hier kort geleden niet op gang; de oude weg (adb). |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 - herstart verdeler (log van 14-12 11:54): Verdeler: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Verdeler: <toestel> krijgt een klein, snel model (deelt vragen in en beantwoordt korte); hij wordt NIET schoongeveegd. | Verdeler: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
@@ -78,8 +78,8 @@ Gemaakt 14-12-2026 22:40 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - laatste verschillen: 14-12 17:57 brein geen-antwoord, regel niets; 14-12 19:59 brein geen-antwoord, regel niets; 14-12 22:19 brein geen-antwoord, regel niets
 - de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 47.5, een range vraagt onder 20)
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 90% beantwoord, 80% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- het leerlab: wisselt de trading bot van instelling: laatste 20 keer 65% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 14-12 19:23 brein geen-antwoord, regel nee; 14-12 20:27 brein geen-antwoord, regel nee; 14-12 21:31 brein geen-antwoord, regel nee
+- het leerlab: wisselt de trading bot van instelling: laatste 20 keer 60% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 14-12 20:27 brein geen-antwoord, regel nee; 14-12 21:31 brein geen-antwoord, regel nee; 14-12 22:43 brein geen-antwoord, regel nee
 - het gridlab: wisselt de gridbot van lijnen of afstand: laatste 18 keer 72% beantwoord, 72% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 14-12 11:19 brein geen-antwoord, regel nee; 14-12 19:35 brein geen-antwoord, regel nee; 14-12 20:55 brein geen-antwoord, regel nee
 - de wisselbot: ja of nee tegen een kans: nog niet gemeten
@@ -111,6 +111,7 @@ Gemaakt 14-12-2026 22:40 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
+- wacht op het besluit van het brein (porren): brein is weg en geen opvolger is bereikbaar; verdeler is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/20/5; laatste twee jaar -19.4% per jaar, val -39.8% tegen -3.4% per jaar, val -14.0%
@@ -138,14 +139,14 @@ Gemaakt 14-12-2026 22:40 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 14-12 22:37
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 14-12 22:46
 - rektelefoons bereikbaar: 0 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: fout: De controle lag stil en kwam bij het herstarten niet op (zie Log).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 14-12 21:43:18 | brein is 3076 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
-- 14-12 21:43:19 | verdeler is 3077 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 14-12 22:01:27 | controle is 4165 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 14-12 22:43:41 | brein is 6698 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 14-12 22:43:41 | verdeler is 6699 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -155,4 +156,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 22:32:56 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
+- laatste regel in het logboek: 22:44:59 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
