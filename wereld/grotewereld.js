@@ -70,6 +70,35 @@
   const telVrij = (s) => s.g.filter((x) => x === 'vrij').length;
   // Het gebied waar een missie speelt (een op een in stap 1).
   const gebiedVanMissie = (m) => { const G = GEBIEDEN.find((g) => g.missie === m); return G ? G.id : -1; };
-  const api = { SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
+  // ---- 678/412: stap 4, FASES in een missie. Twee tot vier doelen na elkaar. 'houd' = sta met eigen troepen op een plek zonder
+  // vijandelijke troepen erbij, zo lang als `s` (seconden); stilstaan telt niet terug, weggaan zet de klok stil, niet op nul.
+  // 'basis' = alle vijandelijke gebouwen weg (het oude winnen), altijd als laatste. Plekken in kaarteenheden (de motor vermenigvuldigt
+  // met VELD_X), altijd op een turfveld uit de kaart: niets dat er niet ligt. Een gehaald 'houd'-doel opent dat stuk van het veld:
+  // je mag er bouwen (een vooruitgeschoven plek). Alleen in de grote wereld, eerst in de eerste drie missies.
+  const FASES = {
+    0: [{ soort: 'houd', naam: 'het midden van de kade', x: 0, z: 1, r: 5, s: 30 }, { soort: 'basis' }],
+    1: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld bij hun basis', x: 30, z: 0, r: 5, s: 25 }, { soort: 'basis' }],
+    2: [{ soort: 'houd', naam: 'het turfveld in het midden', x: 0, z: 0, r: 5, s: 30 }, { soort: 'houd', naam: 'het turfveld aan hun kant', x: 20, z: -20, r: 5, s: 25 }, { soort: 'basis' }],
+  };
+  const FASE_BELONING = 150;
+  const fasesVoor = (m) => (FASES[m] || null);
+  const faseNieuw = () => ({ i: 0, t: 0 });
+  // Een stap. info = { eigen: eigen troepen op de plek, vijand: vijandelijke troepen op de plek, basisWeg: geen vijandelijk gebouw meer }.
+  // Geeft het doel terug dat net gehaald is (of null). Een doel tegelijk, in volgorde.
+  function faseStap(st, fases, info, dt) {
+    const f = fases[st.i]; if (!f) return null;
+    if (f.soort === 'houd') { if (info.eigen && !info.vijand) st.t += dt; if (st.t < f.s) return null; }
+    else if (f.soort === 'basis') { if (!info.basisWeg) return null; }
+    st.i++; st.t = 0; return f; }
+  const fasesKlaar = (st, fases) => st.i >= fases.length;
+  function faseTekst(st, fases) {
+    const f = fases[st.i]; if (!f) return 'Alle doelen gehaald.';
+    const kop = 'Doel ' + (st.i + 1) + ' van ' + fases.length + ': ';
+    // Het korte stuk vooraan: op een telefoon ziet de speler alleen de eerste regels van de hint.
+    if (f.soort === 'houd') return kop + 'de gele ring, ' + Math.floor(st.t) + ' van ' + f.s + ' s. Houd ' + f.naam + ' met je troepen.';
+    return kop + 'vernietig hun gebouwen.'; }
+  // De plekken die al open zijn (gehaalde 'houd'-doelen): daar mag je bouwen.
+  const faseOpen = (st, fases) => fases.slice(0, st.i).filter((f) => f.soort === 'houd');
+  const api = { FASES, FASE_BELONING, fasesVoor, faseNieuw, faseStap, fasesKlaar, faseTekst, faseOpen, SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else wortel.GroteWereld = api;
 })(typeof window !== 'undefined' ? window : this);
