@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 14-12-2026 20:22 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 14-12-2026 20:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - verdeler: nee
 - bibliothecaris: nee
@@ -37,8 +37,8 @@ Gemaakt 14-12-2026 20:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 52.0 s, bron brein, kennis op woorden, 3.78 tok/s: De controle-telefoon kijkt de antwoorden van het brein na met een ander taalmodel en zegt of ze kloppen.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 14-12 19:35 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 14-12 19:53 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
+- 14-12 20:30 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (TimeoutError)
 - opwarmen: 14-12 20:14 | 10 tokens gelezen in 1.2 s
 - opwarmen: 14-12 20:19 | 1 tokens gelezen in 0.2 s
 
@@ -77,8 +77,8 @@ Gemaakt 14-12-2026 20:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - laatste verschillen: 14-12 04:09 brein geen-antwoord, regel niets; 14-12 17:57 brein geen-antwoord, regel niets; 14-12 19:59 brein geen-antwoord, regel niets
 - de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 47.5, een range vraagt onder 20)
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 95% beantwoord, 85% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-- het leerlab: wisselt de trading bot van instelling: laatste 19 keer 73% beantwoord, 68% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 14-12 05:13 brein geen-antwoord, regel nee; 14-12 18:23 brein geen-antwoord, regel nee; 14-12 19:23 brein geen-antwoord, regel nee
+- het leerlab: wisselt de trading bot van instelling: laatste 20 keer 70% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 14-12 18:23 brein geen-antwoord, regel nee; 14-12 19:23 brein geen-antwoord, regel nee; 14-12 20:27 brein geen-antwoord, regel nee
 - het gridlab: wisselt de gridbot van lijnen of afstand: laatste 17 keer 76% beantwoord, 76% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 14-12 08:18 brein geen-antwoord, regel nee; 14-12 11:19 brein geen-antwoord, regel nee; 14-12 19:35 brein geen-antwoord, regel nee
 - de wisselbot: ja of nee tegen een kans: nog niet gemeten
@@ -96,7 +96,7 @@ Gemaakt 14-12-2026 20:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 3 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 14-12 20:19
+- stand gemeten: 14-12 20:31
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 18,3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,15 +137,15 @@ Gemaakt 14-12-2026 20:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 14-12 20:19
-- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 14-12 20:30
+- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 12-12 02:46
-  - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
+  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De controle draait op <toestel> (context 2048; 2729 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 14-12 18:00:53 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
 - 14-12 18:40:02 | verdeler is 904 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 14-12 19:40:28 | verdeler is 903 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 14-12 20:30:33 | de overname-ronde duurde 106 s (een telefoon antwoordt traag op adb).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -154,5 +154,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de snelheidsmeting
-- laatste regel in het logboek: 20:20:45 Modelproef: begint (nu Qwen3-4B-Q4_K_M.gguf); elke kandidaat wordt gemeten op snelheid en met beide lesrijen.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 20:30:48 Modelproef: de meting van het huidige brein gaf niets (0 tok/s); de modelproef wacht tot meten weer werkt.
