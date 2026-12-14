@@ -250,6 +250,18 @@ const KAARTEN = {
   // naar de hoek die het dichtst bij hun doel ligt; later varen hier schepen (marine, vliegdekschip).
   ijsselmeer: { naam: 'IJsselmeer', tekst: 'groot, een meer in het midden met een dijk boven en onder; schepen', MX: 60, MZ: 40, bomen: 260, basis: [[-38, 0], [38, 0]],
     velden: [[-46, 16], [-46, -16], [46, -16], [46, 16], [0, 33], [0, -33], [-38, 31], [38, -31], [-38, -31], [38, 31]], water: [[-30, -26, 30, 26]] },
+  // 678/408: ZEE EN EILANDEN. Twee eilanden met zee ertussen; midden een zandbank (getij) die bij eb droogvalt, zodat het landleger
+  // alleen dan kan oversteken. Op twee eilandjes in zee ligt turf die alleen schepen, amfibie en de lucht halen.
+  zee: { naam: 'Zee en eilanden', tekst: 'twee eilanden, een zandbank die bij eb droogvalt en turf op eilandjes in zee', MX: 60, MZ: 40, bomen: 180, basis: [[-44, 0], [44, 0]],
+    velden: [[-52, 14], [-52, -14], [-36, 20], [-36, -20], [52, 14], [52, -14], [36, 20], [36, -20], [0, 18], [0, -18]],
+    water: [[-60, 32, 60, 40], [-60, -40, 60, -32], [-26, 4, -6, 32], [6, 4, 26, 32], [-6, 4, 6, 12], [-6, 24, 6, 32],
+      [-26, -32, -6, -4], [6, -32, 26, -4], [-6, -12, 6, -4], [-6, -32, 6, -24], [-42, 10, -34, 15], [34, -15, 42, -10]],   // de laatste twee: een havenkom bij elke basis, anders staat een werf te ver weg
+    getij: [[-26, -4, 26, 4]] },
+  // 678/408: DE GROTE HAVEN. De zee aan de noordkant, drie havenkommen die het land in snijden; de kades ertussen zijn de enige weg
+  // langs het water. Wie de zee heeft, kan de kades van achteren raken.
+  haven: { naam: 'De Grote Haven', tekst: 'zee aan de noordkant, drie havenkommen en smalle kades ertussen', MX: 60, MZ: 40, bomen: 160, basis: [[-46, -16], [46, -16]],
+    velden: [[-52, -30], [-36, -32], [-50, 0], [52, -30], [36, -32], [50, 0], [0, -30], [-14, -10], [14, -10], [0, 2]],
+    water: [[-60, 22, 60, 40], [-32, 2, -22, 22], [22, 2, 32, 22], [-6, 10, 6, 22], [-46, -4, -38, 2], [38, -4, 46, 2]], dijk: [[-60, 19, -32, 22], [32, 19, 60, 22]] },
   dijk:      { naam: 'De Dijk', tekst: 'groot, de legers staan recht tegenover elkaar', MX: 60, MZ: 40, bomen: 260, basis: [[-50, 0], [50, 0]], velden: [[-42, 12], [-42, -12], [42, -12], [42, 12], [0, 0], [-20, 20], [20, -20], [-20, -22], [20, 22], [0, -30], [0, 30]] },
 };
 // 678/380: DE VERHAALCAMPAGNE (docs/havenoorlog-verhaal.md). Veertien missies in vijf hoofdstukken. Een missie heeft een briefing
@@ -637,7 +649,7 @@ const BOUW = {
   schroot: { naam: 'Schroothoop',   hp: 300, r: 2.0, kost: 250, tijd: 8, eerst: 'fabriek', max: 1 },   // 678/376: alleen de Machines; elk wrak in de buurt wordt geld
 };
 const MV = { schim: 'Schimmen', werper: 'Schijfwerpers', netter: 'Netwerpers', richter: 'Schouderkanonnen', leider: 'Jachtleiders', valk: 'Jachtvalken', looprobot: 'Looprobots', infiltrant: 'Infiltranten', kamikaze: 'Kamikazedrones', zwerm: 'Zwermen', verk: 'Verkenningsdrones', jachttank: 'Jachttanks', loper: 'Zware lopers', kbvlieg: 'Vliegende kanonneerboten', hack: 'Hackdrones', marinier: 'Mariniers', kikvors: 'Kikvorsmannen', amfib: 'Amfibietanks', hover: 'Hovercrafts', heli: 'Zeehelikopters', springer: 'Springpakkers', atoom: 'Atoomgrenadiers', val: 'Valcapsules', rover: 'Maanrovers', ophaal: 'Ophaalschepen', soldaat: 'Soldaten', raket: 'Raketwerpers', sluip: 'Sluipschutters', tank: 'Pantserwagens', zwaar: 'Zware tanks', jeep: 'Jeeps', oogster: 'Turfstekers', busje: 'Troepenbusjes', mortier: 'Mortiertanks', trans: 'Transportboten', kanon: 'Kanonneerboten', jager: 'Torpedojagers', drager: 'Vliegdekschepen', straal: 'Straaljagers', jachtvl: 'Jachtvliegtuigen', bommen: 'Bommenwerpers', moeder: 'Moederschepen', minijet: 'Kleine jets' };
-const LIJST = { bouw: ['centrale', 'kazerne', 'fabriek', 'toren', 'vliegveld', 'silo'], sold: ['soldaat', 'raket', 'sluip'], voer: ['oogster', 'jeep', 'busje', 'tank', 'zwaar', 'mortier'], lucht: ['jachtvl', 'bommen', 'moeder'] };
+const LIJST = { bouw: ['centrale', 'kazerne', 'fabriek', 'toren', 'vliegveld', 'silo'], sold: ['soldaat', 'raket', 'sluip'], voer: ['oogster', 'jeep', 'busje', 'tank', 'zwaar', 'mortier'], lucht: ['jachtvl', 'bommen', 'moeder', 'vtol'] };
 const EENH_ALLE = () => [...LIJST.sold, ...LIJST.voer, ...LIJST.lucht, ...(LIJST.schip || [])];
 const SILO_TIJD = 150; // seconden spelttijd om de raket op te laden
 if (SPELER_LEGER === 'aliens') { LIJST.sold = ['kruiper', 'krijger', 'spuwer', 'vlam']; LIJST.voer = ['oogster', 'bolder', 'koningin']; LIJST.lucht = ['fladder']; LIJST.bouw = LIJST.bouw.filter((k) => k !== 'vliegveld'); LIJST.bouw.splice(LIJST.bouw.indexOf('toren') + 1, 0, 'gat'); }   // 678/373
@@ -706,6 +718,7 @@ const EENH = {
   kikvors: { naam: 'Kikvorsman',    kost: 90,  tijd: 5,  hp: 55,  dmg: 16, reload: 1.2, range: 3.2, snel: 3.6, bouw: 'kazerne', leger: 'marine', amfibie: true, rr: 0.5 },
   amfib:   { naam: 'Amfibietank',   kost: 190, tijd: 9,  hp: 250, dmg: 21, reload: 1.0, range: 6.5, snel: 3.5, bouw: 'fabriek', leger: 'marine', amfibie: true, rr: 1.0 },
   hover:   { naam: 'Hovercraft',    kost: 200, tijd: 8,  hp: 170, dmg: 7,  reload: 0.3, range: 5.5, snel: 6.6, bouw: 'fabriek', leger: 'marine', amfibie: true, plek: 5, rr: 1.1 },
+  vtol:    { naam: 'Kantelrotor',   kost: 280, tijd: 10, hp: 170, dmg: 18, reload: 0.8, range: 6, snel: 8.0, bouw: 'fabriek', vliegt: true, lucht: true, rr: 0.9, hoog: 4 },   // 678/408: VTOL, landmacht, geen startbaan nodig
   heli:    { naam: 'Zeehelikopter', kost: 240, tijd: 9,  hp: 150, dmg: 10, reload: 0.45, range: 5, snel: 7.5, bouw: 'fabriek', leger: 'marine', vliegt: true, lucht: true, rr: 0.9, hoog: 4 },
   // 678/376: DE MACHINES. Eigen ontwerpen en namen, geen bekend filmwezen. Valt de AI-kern, dan worden ze dom en traag. Torens van
   // de andere legers schieten EMP: dubbel tegen machines en ze staan even stil. De infiltrant lijkt een vijandelijke soldaat tot hij
@@ -733,7 +746,7 @@ const EENH = {
 const TE_VOET = (e) => e && !e.b && !e.dood && (e.kind === 'soldaat' || e.kind === 'raket' || e.kind === 'sluip' || !!e.D.voet);   // 678/374: ook springpakkers en grenadiers stappen in
 // 678/373: wat elk leger mag bouwen en kopen. De gedeelde basis staat in beide.
 const LEGER_LIJST = {
-  land: { bouw: null, eenh: ['soldaat', 'raket', 'sluip', 'oogster', 'jeep', 'busje', 'tank', 'zwaar', 'mortier', 'trans', 'kanon', 'jager', 'drager', 'jachtvl', 'bommen', 'moeder'] },
+  land: { bouw: null, eenh: ['soldaat', 'raket', 'sluip', 'oogster', 'jeep', 'busje', 'tank', 'zwaar', 'mortier', 'trans', 'kanon', 'jager', 'drager', 'jachtvl', 'bommen', 'moeder', 'vtol'] },
   aliens: { bouw: ['centrale', 'kazerne', 'fabriek', 'toren', 'gat', 'silo'], eenh: ['kruiper', 'krijger', 'spuwer', 'vlam', 'oogster', 'bolder', 'koningin', 'fladder'] },
   ruimte: { bouw: ['centrale', 'kazerne', 'fabriek', 'toren', 'silo'], eenh: ['springer', 'atoom', 'val', 'oogster', 'rover', 'ophaal'] },
   jagers: { bouw: ['centrale', 'kazerne', 'fabriek', 'toren', 'silo'], eenh: ['schim', 'werper', 'netter', 'oogster', 'richter', 'leider', 'valk'] },
@@ -1099,6 +1112,11 @@ function marineModel(t, k) {
   else if (k === 'kikvors') { const pp = poppetje(t, 's'); pp.scale.y = 0.9; g.add(pp); g.add(doos(0.36, 0.12, 0.12, 0xfbbf24, 0, 1.22, 0.2)); g.add(cyl(0.1, 0.1, 0.5, 0x111827, 0, 0.85, -0.35, 8)); g.add(doos(0.22, 0.04, 0.5, 0x111827, -0.13, 0.03, 0.3)); g.add(doos(0.22, 0.04, 0.5, 0x111827, 0.13, 0.03, 0.3)); }
   else if (k === 'amfib') { const romp = doos(1.6, 0.6, 2.6, STAAL, 0, 0.5, 0); g.add(romp); const neus = doos(1.6, 0.4, 0.6, STAAL, 0, 0.6, 1.45); neus.rotation.x = -0.6; g.add(neus); g.add(doos(1.65, 0.12, 2.65, TCM[t], 0, 0.82, 0));
     for (const x of [-0.85, 0.85]) g.add(doos(0.25, 0.4, 2.4, 0x111827, x, 0.25, 0)); g.add(cyl(0.45, 0.5, 0.35, 0x475569, 0, 1.0, -0.2, 10)); const lp = cyl(0.08, 0.08, 1.3, 0x334155, 0, 1.05, 0.5, 6); lp.rotation.x = Math.PI / 2; g.add(lp); }
+  else if (k === 'vtol') {   // 678/408: romp, vleugel, twee kantelbare rotors op de vleugelpunten en een staart in teamkleur
+    const romp = bol(0.5, 0x9ca3af, 0, 0, 0); romp.scale.set(0.8, 0.7, 2.0); g.add(romp); g.add(doos(3.0, 0.08, 0.55, 0x6b7280, 0, 0.15, 0.1));
+    g.add(doos(0.9, 0.08, 0.4, TCM[t], 0, 0.3, -1.0)); g.add(doos(0.08, 0.55, 0.4, TCM[t], 0, 0.45, -1.0)); g.add(doos(0.55, 0.25, 0.5, 0x93c5fd, 0, 0.3, 0.55));
+    for (const x of [-1.5, 1.5]) { g.add(cyl(0.16, 0.16, 0.6, 0x4b5563, x, 0.35, 0.1, 8)); g.add(cyl(0.75, 0.75, 0.03, 0x1f2937, x, 0.68, 0.1, 14, true)); }
+  }
   else if (k === 'hover') { const rok = cyl(1.0, 1.1, 0.4, 0x111827, 0, 0.2, 0, 14); rok.scale.z = 1.5; g.add(rok); g.add(doos(1.6, 0.45, 2.6, 0xe5e7eb, 0, 0.6, 0)); g.add(doos(1.65, 0.12, 2.65, TCM[t], 0, 0.85, 0)); g.add(doos(1.0, 0.5, 0.8, 0x38bdf8, 0, 1.05, 0.7));
     for (const x of [-0.5, 0.5]) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.07, 6, 14), mat(0x334155)); f.position.set(x, 1.15, -1.1); g.add(f); } }
   else { const romp = bol(0.55, STAAL, 0, 0, 0); romp.scale.set(0.8, 0.75, 1.6); g.add(romp); g.add(doos(0.1, 0.1, 1.6, STAAL, 0, 0.05, -1.3)); g.add(doos(0.5, 0.06, 0.1, TCM[t], 0, 0.1, -2.0)); g.add(bol(0.3, 0x38bdf8, 0, 0.1, 0.55));
@@ -1338,7 +1356,7 @@ function mesh(e) {
   if (e.b && legerVan(t) === 'jagers' && JAGER_BOUW[k]) return jagerBouwModel(t, k);   // 678/377
   if (e.D && e.D.leger === 'jagers') return jagerModel(t, k);
   if (e.D && e.D.machine) return machineModel(t, k, e.vermomd ? e.vermomdAls : null);
-  if (k === 'marinier' || k === 'kikvors' || k === 'amfib' || k === 'hover' || k === 'heli') return marineModel(t, k);
+  if (k === 'marinier' || k === 'kikvors' || k === 'amfib' || k === 'hover' || k === 'heli' || k === 'vtol') return marineModel(t, k);
   if (k === 'springer' || k === 'atoom' || k === 'rover' || k === 'ophaal') return ruimteModel(t, k);
   if (RIJK && !BAK_EENVOUDIG) { const rk = e.b ? rijkGebouw(e, t, k, g) : rijkVoertuig(e, t, k, g); if (rk) return rk; }   // 678/397 (678/399: de verre trede is eenvoudig)
   if (k === 'soldaat') g.add(poppetje(t, 's'));
@@ -1444,12 +1462,16 @@ function mesh(e) {
 }
 let DOM_T = -1, DOM = [];
 function machineDom(t) { if (legerVan(t) !== 'machine') return false; if (DOM_T !== tijd) { DOM_T = tijd; DOM = teams.map((_, i) => !ents.some((o) => o.team === i && o.kind === 'hq' && !o.dood)); } return DOM[t]; }   // 678/376: een keer per stap
+// 678/408: de AMFIBISCHE TURFWAGEN. Dezelfde Turfsteker (alles wat op 'oogster' let blijft werken), bij de Marine met drijvers en amfibie.
+const AMF_OOGST = Object.assign({}, EENH.oogster, { naam: 'Amfibische turfsteker', amfibie: true, snel: 2.4 });
 function maak(team, kind, x, z) {
-  const b = !!BOUW[kind], D = b ? bouwD(team, kind) : EENH[kind];   // 678/373: een alien-gebouw heeft zijn eigen naam
+  const b = !!BOUW[kind], D = b ? bouwD(team, kind) : (kind === 'oogster' && legerVan(team) === 'marine') ? AMF_OOGST : EENH[kind];   // 678/373: een alien-gebouw heeft zijn eigen naam
   const e = { id: nid++, team, kind, b, D, hp: D.hp, max: D.hp, x, z, r: b ? D.r : (D.rr || 0.7), order: null, tgt: null, reload: 0, q: [], qt: 0, st: 'zoek', last: null, load: 0, tm: 0, veld: null, slot: null, dood: false, y: 0, laad: 0, in: [], bus: null };
   if (!b && team > 0 && VIJ[team - 1] && MOE[VIJ[team - 1].moe].hp) { e.hp = e.max = Math.round(D.hp * MOE[VIJ[team - 1].moe].hp); }
   if (!b && D.vermomd) { const v = teams.findIndex((_, i) => vijand(i, team)); if (v >= 0) { e.vermomd = true; e.vermomdAls = v; } }   // 678/376: de infiltrant draagt de kleur van de vijand
-  e.g = (b || !instKan(kind)) ? mesh(e) : new THREE.Object3D(); if (!b) e.g.scale.setScalar(kind === 'zwaar' ? 1.8 : D.vaart ? 1.6 : D.vliegt ? 1.5 : 1.35); e.g.position.set(x, 0, z); if (e.g.isGroup || e.g.isMesh) scene.add(e.g); ents.push(e); return e;
+  e.g = (b || !instKan(kind)) ? mesh(e) : new THREE.Object3D();
+  if (D === AMF_OOGST && e.g.isGroup) for (const x of [-0.98, 0.98]) { e.g.add(doos(0.32, 0.36, 2.7, 0x0ea5e9, x, 0.42, -0.1)); e.g.add(doos(0.34, 0.06, 2.72, 0xf8fafc, x, 0.62, -0.1)); }   // 678/408: drijvers, ook op het rijke model
+  if (!b) e.g.scale.setScalar(kind === 'zwaar' ? 1.8 : D.vaart ? 1.6 : D.vliegt ? 1.5 : 1.35); e.g.position.set(x, 0, z); if (e.g.isGroup || e.g.isMesh) scene.add(e.g); ents.push(e); return e;
 }
 // ---------- 678/365: EEN TEKENBEURT PER SOORT ----------
 // Elk model is tientallen losse vormen (een tank ruim twintig). Met 2 x 200 eenheden waren dat duizenden tekenbeurten per beeld.
@@ -2702,6 +2724,7 @@ const ICON = {
   kikvors: I('<path d="M2 22q8-4 15 0t15 0" fill="none" stroke="#38bdf8"/><circle cx="15" cy="8" r="3.5" fill="#fde68a"/><rect x="12" y="7" width="7" height="2" fill="#fbbf24" stroke="none"/><rect x="10" y="12" width="9" height="7" rx="2" fill="#334155"/><rect x="19" y="12" width="3" height="6" rx="1" fill="#111827"/>'),
   amfib: I('<path d="M2 24q8-3 15 0t15 0" fill="none" stroke="#38bdf8"/><path d="M3 20h26l3-5H6z" fill="#cbd5e1"/><rect x="10" y="10" width="11" height="5" rx="2" fill="#94a3b8"/><rect x="20" y="11" width="11" height="2.5" fill="#64748b"/>'),
   hover: I('<rect x="3" y="18" width="28" height="5" rx="2.5" fill="#111827"/><rect x="5" y="12" width="22" height="6" rx="2" fill="#e2e8f0"/><rect x="18" y="9" width="7" height="4" fill="#38bdf8" stroke="none"/><circle cx="8" cy="9" r="3" fill="none"/>'),
+  vtol: I('<path d="M3 16h26" fill="none"/><ellipse cx="16" cy="17" rx="4" ry="7" fill="#cbd5e1"/><ellipse cx="5" cy="10" rx="4" ry="1.4" fill="#334155" stroke="none"/><ellipse cx="27" cy="10" rx="4" ry="1.4" fill="#334155" stroke="none"/><path d="M5 11v5M27 11v5" fill="none"/><circle cx="16" cy="13" r="1.8" fill="#38bdf8" stroke="none"/>'),
   heli: I('<path d="M3 6h28M17 6v4" fill="none"/><ellipse cx="14" cy="15" rx="8" ry="5" fill="#cbd5e1"/><path d="M22 15h9l1-3" fill="none"/><circle cx="11" cy="14" r="2.4" fill="#38bdf8" stroke="none"/><path d="M9 21l-2 3h14l-2-3" fill="none"/>'),
   springer: I('<circle cx="15" cy="6" r="3.5" fill="#e5e7eb"/><rect x="12" y="5" width="6" height="1.6" fill="#67e8f9" stroke="none"/><rect x="10" y="10" width="10" height="9" rx="2" fill="#e5e7eb"/><rect x="5" y="10" width="4" height="8" rx="1.5" fill="#9ca3af"/><path d="M6 19l-1 4M8 19l1 4" stroke="#fbbf24" fill="none"/><path d="M11 19v5M18 19v5" fill="none"/><path d="M20 13l10-2" fill="none" stroke="#67e8f9" stroke-width="2.4"/>'),
   atoom: I('<circle cx="13" cy="6" r="3.5" fill="#e5e7eb"/><rect x="9" y="10" width="9" height="9" rx="2" fill="#e5e7eb"/><path d="M10 19v5M17 19v5" fill="none"/><rect x="16" y="9" width="13" height="4" rx="2" fill="#9ca3af"/><circle cx="30" cy="11" r="3" fill="#a3e635"/><circle cx="30" cy="11" r="1" fill="#111827" stroke="none"/>'),
@@ -3436,7 +3459,7 @@ hud(); hint(); requestAnimationFrame(frame);
 // 678/396: de motor voor buiten (Havenoorlog Europa en andere deelbestanden): alleen lezen en de leesbaar-keuze, niets dat het spel scheef zet
 window.HavenoorlogMotor = Object.freeze({ VERSIE: 2, STANDAARD: MOTOR_STD, opties: () => Object.assign({}, MOTOR), slimTeam, zetLeesbaar, iso: ISO,
   begroting: () => ({ vol: TB.vol, ver: TB.ver, plaatje: TB.plaatje, buitenBeeld: TB.uit, driehoeken: TB.triNu, grens: TB.tri, resolutie: TB.pr, beeldMs: Math.round(TB.ema * 10) / 10, fpsMax: TB.fpsMax }) });
-window.__oorlog = { VG, VORM, VORMEN, VORM_NAAM, vormStuur, vormPlekken, vormRol, vormKies, vormVan, zetVorm, vormKiezer, allesTegelijk, allemaalAanvallen, alleEenheden, PANDEN, PUIN, PAND_SOORT, maakPand, pandRaak, pandInstort, pandTik, pandAI, pandStap, maakPanden, bakModel, velden, TB, TRI, PLAATJE, plaatjeVoor, FRUST, KAND, begrotingTik, DECOR, RIJK, schaduwIM, MOTOR, slimTeam, slimStap, slimVerzamel, grondPunt, zetCamera, instTeken, slimScore, SLIM, beweging, STOF, stofIM, LOOP_NIET, ISO, pxPerM, schuif, zetLeesbaar, BEL, BEL_MUNTEN, BEL_MAX, beloningMag, beloningVul, EUROPA_AAN, WAL, STEEG, RIET, GETIJ, BOS, DIJK, HOOG, blokBij, isZwaar, opHoog, landschapStap, tijStap, get vloed() { return vloed; }, konvooiStand, loopNaar, WATER, K, MISSIES, KEUZES, VS, RADIO, radioStap, verhaalStap, verhaalEinde, slotTekst, zetKeuze, bewaar, simStap, zetTijd: (v) => { tijd = v; }, baukeLeeft, M: () => M, MISSIE: () => MISSIE, POSTEN, VERSPREID: () => VERSPREID, postStap, tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
+window.__oorlog = { mesh, VG, VORM, VORMEN, VORM_NAAM, vormStuur, vormPlekken, vormRol, vormKies, vormVan, zetVorm, vormKiezer, allesTegelijk, allemaalAanvallen, alleEenheden, PANDEN, PUIN, PAND_SOORT, maakPand, pandRaak, pandInstort, pandTik, pandAI, pandStap, maakPanden, bakModel, velden, TB, TRI, PLAATJE, plaatjeVoor, FRUST, KAND, begrotingTik, DECOR, RIJK, schaduwIM, MOTOR, slimTeam, slimStap, slimVerzamel, grondPunt, zetCamera, instTeken, slimScore, SLIM, beweging, STOF, stofIM, LOOP_NIET, ISO, pxPerM, schuif, zetLeesbaar, BEL, BEL_MUNTEN, BEL_MAX, beloningMag, beloningVul, EUROPA_AAN, WAL, STEEG, RIET, GETIJ, BOS, DIJK, HOOG, blokBij, isZwaar, opHoog, landschapStap, tijStap, get vloed() { return vloed; }, konvooiStand, loopNaar, WATER, K, MISSIES, KEUZES, VS, RADIO, radioStap, verhaalStap, verhaalEinde, slotTekst, zetKeuze, bewaar, simStap, zetTijd: (v) => { tijd = v; }, baukeLeeft, M: () => M, MISSIE: () => MISSIE, POSTEN, VERSPREID: () => VERSPREID, postStap, tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
   meet: () => ({ ents: ents.length, eff: effecten.length, scene: scene.children.length, geo: R.info.memory.geometries, tex: R.info.memory.textures, calls: R.info.render.calls, tris: R.info.render.triangles }) };
 </script>
 </body>
