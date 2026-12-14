@@ -266,6 +266,39 @@ const KAARTEN = {
     velden: [[-52, -30], [-36, -32], [-50, 0], [52, -30], [36, -32], [50, 0], [0, -30], [-14, -10], [14, -10], [0, 2]],
     water: [[-60, 22, 60, 40], [-32, 2, -22, 22], [22, 2, 32, 22], [-6, 10, 6, 22], [-46, -4, -38, 2], [38, -4, 46, 2]], dijk: [[-60, 19, -32, 22], [32, 19, 60, 22]] },
   dijk:      { naam: 'De Dijk', tekst: 'groot, de legers staan recht tegenover elkaar', MX: 60, MZ: 40, bomen: 260, basis: [[-50, 0], [50, 0]], velden: [[-42, 12], [-42, -12], [42, -12], [42, 12], [0, 0], [-20, 20], [20, -20], [-20, -22], [20, 22], [0, -30], [0, 30]] },
+  // 678/413: DE TIEN GEBIEDEN VAN DE GROTE WERELD (stap 5). Echte plekken in Gaasterland en rond de Fluessen; wat er in de tekst
+  // staat is nagekeken (bronnen in docs/havenoorlog-grote-wereld.md). De kaart zelf is een spelkaart: de vorm van het land klopt in
+  // grote lijnen (klif, meer, haven, bos), de maten niet. Alleen in de grote wereld (?wereld=), niet in de skirmish-lijst.
+  'w-rodeklif': { naam: 'Het Rode Klif', tekst: 'een klif van keileem aan het IJsselmeer', wereld: true, MX: 45, MZ: 30, bomen: 120, basis: [[-34, 18], [34, -18]],
+    velden: [[-30, 24], [-24, 10], [30, -24], [24, -10], [-6, 12], [6, -12], [-20, -20], [20, 20]], water: [[-45, -30, -40, 30]],
+    hoog: [[0, 0, 6, 'Het Rode Klif', 'klif']] },
+  'w-laaxum': { naam: 'Laaxum', tekst: 'een klein vissershaventje onder de kliffen', wereld: true, MX: 40, MZ: 28, bomen: 110, basis: [[-30, -10], [30, -10]],
+    velden: [[-24, -20], [24, -20], [-16, 4], [16, 4], [0, 8], [-32, 10], [32, 10]], water: [[-40, 20, 40, 28], [-4, 13, 4, 20]],
+    hoog: [[0, -18, 5, 'Gaasterland', 'klif']] },
+  'w-mirns': { naam: 'Het Mirnser Klif', tekst: 'een klif met ondiep water ervoor', wereld: true, MX: 50, MZ: 32, bomen: 150, basis: [[-24, 18], [38, -18]],
+    velden: [[-26, 26], [-16, 8], [38, -26], [30, -6], [0, 0], [16, 16], [-6, -22], [22, -26]], water: [[-50, -32, -40, 32]], getij: [[-40, -32, -34, 32]],
+    hoog: [[-10, -10, 5, 'Het Mirnser Klif', 'klif']] },
+  'w-oudemirdum': { naam: 'Het Oudemirdumer Klif', tekst: 'een klif aan het water, bos erachter', wereld: true, MX: 50, MZ: 34, bomen: 220, basis: [[-40, -14], [40, -14]],
+    velden: [[-44, -26], [-32, -2], [44, -26], [32, -2], [0, 8], [-16, -18], [16, -18], [-24, 16], [24, 16]], water: [[-50, 26, 50, 34]],
+    bos: [[-10, -30, 10, -20], [-30, 4, -18, 8], [18, 4, 30, 8]], hoog: [[0, 18, 6, 'Het Oudemirdumer Klif', 'klif']] },
+  'w-rijsterbos': { naam: 'Het Rijsterbos', tekst: 'een groot bos met paden en open plekken', wereld: true, MX: 50, MZ: 34, bomen: 380, basis: [[-40, 0], [40, 0]],
+    velden: [[-44, 18], [-44, -18], [44, 18], [44, -18], [0, 0], [-16, 22], [16, -22], [0, 26], [0, -26]],
+    bos: [[-30, -34, -22, -6], [-30, 6, -22, 34], [22, -34, 30, -6], [22, 6, 30, 34], [-12, -16, 12, -8], [-12, 8, 12, 16], [-12, 30, 12, 34], [-12, -34, 12, -30]] },
+  'w-molkwerum': { naam: 'Molkwerum', tekst: 'een dorp van eilandjes met vaarten ertussen', wereld: true, MX: 45, MZ: 30, bomen: 120, basis: [[-36, 0], [36, 0]],
+    velden: [[-38, 18], [-38, -18], [38, 18], [38, -18], [0, 0], [-12, 16], [12, -16], [-12, -20], [12, 20]],
+    water: [[-24, -30, -21, -6], [-24, 4, -21, 30], [-8, -30, -5, -14], [-8, -6, -5, 6], [-8, 14, -5, 30], [5, -30, 8, -14], [5, -6, 8, 6], [5, 14, 8, 30], [21, -30, 24, -4], [21, 6, 24, 30],
+      [-21, 9, -8, 12], [8, -12, 21, -9]] },
+  'w-galama': { naam: 'De Galamadammen', tekst: 'een smalle strook land tussen twee meren, met een kanaal dwars erdoor', wereld: true, MX: 50, MZ: 34, bomen: 90, basis: [[-42, 0], [42, 0]],
+    velden: [[-46, 8], [-46, -8], [46, 8], [46, -8], [-20, 6], [20, -6], [-20, -6], [20, 6], [0, 0]],
+    water: [[-50, 12, 50, 34], [-50, -34, 50, -12], [-2, -12, 2, -3], [-2, 3, 2, 12]] },
+  'w-fluessen': { naam: 'De Fluessen', tekst: 'een groot meer in het midden; schepen', wereld: true, MX: 60, MZ: 40, bomen: 200, basis: [[-48, 0], [48, 0]],
+    velden: [[-52, 20], [-52, -20], [52, 20], [52, -20], [0, 32], [0, -32], [-38, 32], [38, -32], [-38, -32], [38, 32]], water: [[-32, -24, 32, 24]] },
+  'w-heeg': { naam: 'Het Heegermeer', tekst: 'een meer met een vaart naar de Fluessen', wereld: true, MX: 55, MZ: 36, bomen: 180, basis: [[-44, -22], [44, 22]],
+    velden: [[-48, -30], [-34, -12], [48, 30], [34, 12], [0, -26], [-20, 20], [20, -16], [46, -24], [-46, 26]],
+    water: [[-14, -8, 30, 10], [-55, 0, -14, 4]] },
+  'w-gemaal': { naam: 'Het Woudagemaal', tekst: 'een dijk aan het IJsselmeer met het stoomgemaal erop, de polder erachter', wereld: true, MX: 50, MZ: 34, bomen: 140, basis: [[-40, -12], [40, -12]],
+    velden: [[-44, -26], [-30, 4], [44, -26], [30, 4], [0, -4], [-14, -22], [14, -22], [0, 12]], water: [[-50, 24, 50, 34]], dijk: [[-50, 20, 50, 24]],
+    hoog: [[0, 18, 3, 'Het Woudagemaal', 'toren']] },
 };
 // 678/380: DE VERHAALCAMPAGNE (docs/havenoorlog-verhaal.md). Veertien missies in vijf hoofdstukken. Een missie heeft een briefing
 // (hoogstens vier regels, ook voorgelezen), een terugblik die van de vorige keuzes afhangt, tegenstanders per leger, radioberichten op
@@ -277,7 +310,7 @@ const KEUZE_SL = EUROPA_AAN ? 'europa-keuzes' : 'oorlog-keuzes';
 const KEUZES = (() => { try { const k = JSON.parse(localStorage.getItem(KEUZE_SL)); return k && typeof k === 'object' ? k : {}; } catch (e) { return {}; } })();
 function zetKeuze(k, w) { KEUZES[k] = w; try { localStorage.setItem(KEUZE_SL, JSON.stringify(KEUZES)); } catch (e) { /* geen opslag */ } }
 const baukeLeeft = () => KEUZES.C !== 'mee';
-const HOOFDSTUKKEN = EUROPA_AAN ? ['Deel 1: Friesland'] : ['De haven', 'Er speelt meer', 'De wending', 'Samen', 'Het slot'];
+const HOOFDSTUKKEN = EUROPA_AAN ? ['Deel 1: Friesland'] : ['De haven', 'Er speelt meer', 'De wending', 'Samen', 'Het slot', 'De grote wereld'];
 const smedingVrij = (k) => k.A === 'gaan';
 const HAVEN_MISSIES = [
   { hfd: 0, naam: 'De Kade', kaart: 'kade', geld: 800, moeilijk: 'makkelijk', silo: false, vij: [{ leger: 'land' }],
@@ -464,7 +497,53 @@ const EUROPA = [
     stappen: [{ t: 20, wie: 'Bauke', tekst: 'Die kazematten hebben muren van een meter dik. Die gaan niet zomaar om.' }, { t: 150, wie: 'Tjits', tekst: 'De voorpost wordt aangevallen. Laat hem gaan als het moet.' }],
     journaal: () => 'Een eerbetoon aan wie hier ooit standhield. Dezelfde dijk, een ander verhaal.' },
 ];
+// 678/413: DE TIEN NIEUWE GEBIEDEN (stap 5). Alleen in de grote wereld; het verhaal van veertien missies blijft zoals het is.
+// Wat een personage zegt over de plek is nagekeken; de rest is het spel (bronnen in docs/havenoorlog-grote-wereld.md).
+const WERELD_MISSIES = [
+  { hfd: 5, naam: 'Het Rode Klif', kaart: 'w-rodeklif', geld: 900, moeilijk: 'normaal', silo: false, vij: [{ leger: 'land', geld: 600 }],
+    tekst: 'Bij Warns staat een klif van keileem, zo hoog als een huis van drie verdiepingen. Wie erop staat, ziet de hele kust. Neem het klif.',
+    stappen: [{ t: 30, wie: 'Tjits', tekst: 'Op dit klif versloegen de Friezen in 1345 het leger van de graaf van Holland.' }, { t: 120, wie: 'Bauke', tekst: 'Op de grote steen bovenop staat: leaver dea as slaef. Liever dood dan slaaf.' }],
+    journaal: () => 'Het klif is weer van iedereen. De steen staat er nog. Hij staat er altijd nog.' },
+  { hfd: 5, naam: 'Laaxum', kaart: 'w-laaxum', geld: 850, moeilijk: 'normaal', silo: false, vij: [{ leger: 'marine', geld: 600 }],
+    tekst: 'Laaxum is een klein vissershaventje aan het IJsselmeer, onder de kliffen van Gaasterland. De Marine ligt in de haven. Haal ze eruit.',
+    stappen: [{ t: 40, wie: 'Tjits', tekst: 'Hier visten ze vroeger op bot en paling.' }, { t: 150, wie: 'Bosma', tekst: 'Een haven zo klein dat de Marine er niet kan keren. Mooi.' }],
+    journaal: () => 'De vissers van Laaxum melden: rustig weer, weinig vis, geen Marine.' },
+  { hfd: 5, naam: 'Het Mirnser Klif', kaart: 'w-mirns', geld: 900, moeilijk: 'normaal', silo: false, vij: [{ leger: 'ruimte', geld: 650 }],
+    tekst: 'Bij Mirns ligt nog een klif, met heel ondiep water ervoor. Bij eb loopt de rand droog. De Ruimtedienst is erop geland.',
+    stappen: [{ t: 30, wie: 'Tjits', tekst: 'Het water is hier zo ondiep dat er altijd kitesurfers zijn. Vandaag niet.' }, { t: 140, wie: 'Bauke', tekst: 'Gaasterland heeft drie kliffen. Dit is er een van, het Rode Klif ook.' }],
+    journaal: () => 'De kitesurfers zijn terug op het Mirnser Klif. De Ruimtedienst niet.' },
+  { hfd: 5, naam: 'Het Oudemirdumer Klif', kaart: 'w-oudemirdum', geld: 900, moeilijk: 'normaal', silo: false, vij: [{ leger: 'aliens', geld: 600 }],
+    tekst: 'Het derde klif van Gaasterland, bij Oudemirdum, met bos erachter. In het bos zitten Kruipers. Neem het klif en ruim het bos op.',
+    stappen: [{ t: 40, wie: 'Bauke', tekst: 'In de keileem van dit klif zitten stenen die het ijs helemaal uit het oosten heeft meegenomen.' }, { t: 160, wie: 'Tjits', tekst: 'Er komt iets uit het bos. Veel iets.' }],
+    journaal: () => 'Geologen zijn blij met het klif. Over de gaten in het bos zeggen ze niets.' },
+  { hfd: 5, naam: 'Het Rijsterbos', kaart: 'w-rijsterbos', geld: 950, moeilijk: 'normaal', silo: false, vij: [{ leger: 'jagers', geld: 650 }],
+    tekst: 'Het Rijsterbos is een groot bos in Gaasterland. De Jagers verstoppen zich tussen de bomen. Houd de open plek in het midden.',
+    stappen: [{ t: 30, wie: 'Tjits', tekst: 'Ik zie niemand. Dat zegt niets in een bos.' }, { t: 130, wie: 'Bosma', tekst: 'Blijf op de paden. In de bomen ziet niemand je aankomen, ook wij niet.' }],
+    journaal: () => 'Wandelaars in het Rijsterbos vinden vreemde sporen. De boswachter zegt: dieren.' },
+  { hfd: 5, naam: 'Molkwerum', kaart: 'w-molkwerum', geld: 900, moeilijk: 'normaal', silo: false, vij: [{ leger: 'machine', geld: 650 }],
+    tekst: 'Molkwerum heette vroeger het Friese doolhof: het dorp ligt op eilandjes met vaarten ertussen. Zoek de weg naar hun basis.',
+    stappen: [{ t: 35, wie: 'Tjits', tekst: 'Vroeger had Molkwerum een sluis en een haven aan de Zuiderzee. In de jaren zestig is de haven gedempt.' }, { t: 150, wie: 'Bauke', tekst: 'Elke vaart een andere kant op. Wie dit dorp heeft gebouwd, hield van omlopen.' }],
+    journaal: () => 'Molkwerum is weer een doolhof voor iedereen, niet alleen voor machines.' },
+  { hfd: 5, naam: 'De Galamadammen', kaart: 'w-galama', geld: 950, moeilijk: 'normaal', silo: false, vij: [{ leger: 'marine', geld: 650 }, { leger: 'land', moe: 'licht', geld: 400, wacht: 600 }],
+    tekst: 'Bij Koudum gaat het Johan Frisokanaal van de Morra naar de Holken, met smalle stroken land ertussen. Wie de dam heeft, heeft de weg.',
+    stappen: [{ t: 30, wie: 'Tjits', tekst: 'Hier loopt het kanaal tussen de Morra en de Holken. Er is maar een plek om over te steken.' }, { t: 150, wie: 'Bosma', tekst: 'De dam is smal. Stuur er niet je hele leger tegelijk over.' }],
+    journaal: () => 'Over de Galamadammen fietst weer iedereen. Er is een nieuw bord: Verboden voor tanks.' },
+  { hfd: 5, naam: 'De Fluessen', kaart: 'w-fluessen', geld: 1000, moeilijk: 'normaal', silo: false, vij: [{ leger: 'marine', geld: 700 }],
+    tekst: 'De Fluessen is het op een na grootste meer van Friesland. Aan de overkant zit de Marine. Bouw een werf of loop om.',
+    stappen: [{ t: 30, wie: 'Tjits', tekst: 'Alleen het Tjeukemeer is groter. Dit is een heel eind varen.' }, { t: 140, wie: 'Bosma', tekst: 'Wie om het meer heen loopt, is er ook. Langzaam, maar droog.' }],
+    journaal: () => 'De Fluessen is vrij. De zeilers zeggen dat ze niets gemerkt hebben.' },
+  { hfd: 5, naam: 'Het Heegermeer', kaart: 'w-heeg', geld: 1000, moeilijk: 'normaal', silo: false, vij: [{ leger: 'machine', geld: 650 }, { leger: 'aliens', moe: 'licht', geld: 400, wacht: 600 }],
+    tekst: 'Het Heegermeer ligt bij Heeg en staat in verbinding met de Fluessen. Twee legers vechten hier, en jij zit ertussen.',
+    stappen: [{ t: 30, wie: 'Tjits', tekst: 'Het meer heet naar het dorp Heeg. In het Fries: Hegemer Mar.' }, { t: 160, wie: 'Bauke', tekst: 'Laat ze eerst elkaar maar bevechten. Wij kijken.' }],
+    journaal: () => 'Het Heegermeer is rustig. De vaart naar de Fluessen ook.' },
+  { hfd: 5, naam: 'Het Woudagemaal', kaart: 'w-gemaal', geld: 1100, moeilijk: 'zwaar', silo: true, vij: [{ leger: 'machine', geld: 900 }],
+    tekst: 'Bij Lemmer staat het Woudagemaal, het grootste stoomgemaal dat nog werkt. De Machines willen het water in eigen hand. Houd het gemaal.',
+    stappen: [{ t: 30, wie: 'Bauke', tekst: 'Dit gemaal staat op de werelderfgoedlijst van UNESCO. Er gaat hier niets kapot.' }, { t: 180, wie: 'Tjits', tekst: 'Als het gemaal stopt, loopt de polder onder. Zo simpel is het.' }],
+    journaal: () => 'Het Woudagemaal pompt weer. De polder is droog. Niemand heeft iets gevraagd, en zo hoort het.' },
+];
+const HAVEN_N = HAVEN_MISSIES.length;   // 678/413: het gewone verhaal (de regel hieronder is een haak van Europa: precies zo laten)
 const MISSIES = EUROPA_AAN ? EUROPA : HAVEN_MISSIES;
+if (!EUROPA_AAN && Q.has('wereld')) MISSIES.push(...WERELD_MISSIES);   // 678/413: de tien gebieden van de grote wereld
 // het einde na keuze D: twee eindes, met een zin van Smeding als hij vrij is
 function slotTekst(k) {
   const z = ['Bosma: Een haven is van wie er woont.'];
@@ -479,7 +558,19 @@ const MODUS = Q.has('missie') ? 'verhaal' : 'skirmish';
 // 678/409: DE GROTE WERELD (grotewereld.js). ?wereld=kaart = de overzichtskaart, ?missie=<n>&wereld=1 = die missie als gebied.
 const GW = window.GroteWereld, WERELD = !!GW && Q.has('wereld') && !EUROPA_AAN;
 const MISSIE = Math.max(0, Math.min(MISSIES.length - 1, parseInt(Q.get('missie'), 10) || 0));
-const M = MODUS === 'verhaal' ? MISSIES[MISSIE] : null;
+// 678/414: stap 6. Een gebied dat 'dreigt' speel je als VERDEDIGING (een korte houdmissie: je eigen voorpost, een sterkere vijand, geen
+// doelen); &bij=1 op een vrij gebied is de BIJMISSIE (een lichte vijand, twee wachtposten houden, hun basis hoeft niet weg).
+const WMODUS = (() => { if (!WERELD || MODUS !== 'verhaal') return ''; const w = GW.lees(localStorage), gi = GW.gebiedVanMissie(MISSIE); if (gi < 0) return '';
+  if (w.g[gi] === 'dreigt') return 'verdedig'; if (Q.get('bij') === '1' && GW.bijKan(w, gi)) return 'bij'; return ''; })();
+function wereldVariant(m, soort) { const v = Object.assign({}, m);
+  if (soort === 'verdedig') { v.naam = 'Verdediging: ' + m.naam; v.fortS = GW.VERDEDIG_S; v.verdedig = true; v.doel = undefined; v.silo = false;
+    v.tekst = 'De vijand valt dit gebied terug aan. Houd je voorpost ' + GW.VERDEDIG_S / 60 + ' minuten vol, dan trekken ze zich terug. Je hoeft hun basis niet te slopen.';
+    v.vij = m.vij.map((x) => Object.assign({}, x, { geld: Math.round((x.geld || m.geld) * 1.5) })); }
+  else { v.naam = 'Bijmissie: ' + m.naam; v.bij = true; v.doel = undefined; v.fortS = undefined; v.silo = false; v.moeilijk = 'makkelijk';
+    v.tekst = 'Een kleine klus in een vrij gebied: houd de wachtposten op de turfvelden bezet. Hun basis hoeft niet weg. Beloning: een Toren erbij in je voorpost en ' + GW.BIJ_KAS + ' munten in de kas.';
+    v.vij = m.vij.map((x) => Object.assign({}, x, { geld: Math.round((x.geld || m.geld) * 0.6), moe: 'makkelijk' })); }
+  v.stappen = []; v.start = []; v.keuze = undefined; v.journaal = undefined; v.terug = undefined; v.echt = undefined; return v; }   // geen verhaal: dat hoort bij de eerste keer
+const M = MODUS === 'verhaal' ? (WMODUS ? wereldVariant(MISSIES[MISSIE], WMODUS) : MISSIES[MISSIE]) : null;
 const KAART = M ? M.kaart : (KAARTEN[Q.get('kaart')] ? Q.get('kaart') : 'friesland');
 // 12 dec (eigenaar, na zijn eigen skirmish): het speelveld nog eens TWEE KEER zo groot (bovenop de 4x van a6b05985); sinds 678/345 ook in het verhaal.
 // Alles schaalt mee: rand, bases, turfvelden; de bomen x3 (oppervlak x4, maar niet zo vol dat het traag wordt). De verhaalmissies blijven zoals ze zijn.
@@ -3007,6 +3098,7 @@ function hint() {
   let t;
   if (tijd < 30) t = 'Tik op je eigen eenheden om ze te kiezen, dubbel tikken kiest alle van dat soort. Tik op de grond om ze te sturen, op een vijand (driehoekje) om aan te vallen. Houd een groepsknop ingedrukt om je keuze te bewaren.';
   else if (FASEN && !GW.fasesKlaar(faseStand(), FASEN)) t = GW.faseTekst(faseStand(), FASEN);   // 678/412
+  else if (M && M.verdedig) t = 'Houd je voorpost: nog ' + Math.max(0, Math.ceil(M.fortS - tijd)) + ' seconden. Bouw Torens.';   // 678/414
   else if (M && M.fortS) t = tijTekst() + 'Houd vol: nog ' + Math.max(0, Math.ceil(M.fortS - tijd)) + (EUROPA_AAN ? ' seconden. Bouw Torens.' : ' seconden tot het ophaalschip er is. Bouw Torens.');
   else if (M && M.doel === 'konvooi') { const k = konvooiStand(); t = tijd < M.konvooi.start ? 'Het konvooi vertrekt over ' + Math.ceil(M.konvooi.start - tijd) + ' seconden. Maak de bruggen vrij.' : 'Konvooi: ' + k.binnen + ' van de ' + k.nodig + ' busjes binnen, ' + k.onderweg + ' onderweg.'; }
   else if (M && M.doel === 'commando') t = 'Geen basis: sluip met je ploeg naar binnen en sloop hun Hoofdkwartier.';
@@ -3164,7 +3256,7 @@ if (VOORPOST.staat.length) setTimeout(() => melding('Je voorpost uit gebied ' + 
 // 678/412: stap 4 van de grote wereld, FASES. Doelen na elkaar (grotewereld.js rekent); hier alleen het meten, de ring op de kaart,
 // de beloning en het openen van het veld. `var` met opzet: plekRedenVoor, aiTeam, hint en eindeCheck vragen hem, en een var is er al
 // (null) voordat dit blok draait. De stand staat in VS.f.fase, dus hij gaat mee in het bewaren.
-var FASEN = WERELD && M && !EUROPA_AAN && GW.fasesVoor(MISSIE) ? GW.fasesVoor(MISSIE) : null;
+var FASEN = !WERELD || !M || EUROPA_AAN || M.verdedig ? null : M.bij ? GW.bijFases(KAARTEN[KAART].velden, KAARTEN[KAART].basis) : GW.fasesVoor(MISSIE) || null;
 const FASE_RING = (() => { if (!FASEN) return null; const g = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; g.add(ring);
@@ -3229,16 +3321,24 @@ function eindeCheck() {
   if (M && M.doel === 'commando') { mijn = ents.some((e) => e.team === 0 && !e.dood); if (!mijn) doelTekst = 'Verloren. Je ploeg is gevallen.'; if (zijn && !ents.some((e) => e.team > 0 && e.kind === 'hq' && !e.dood)) { zijn = false; doelTekst = 'Gewonnen! Hun hoofdkwartier is weg.'; } }
   if (M && M.doel === 'konvooi') { const k = konvooiStand(); if (k.binnen >= k.nodig) { zijn = false; doelTekst = 'Gewonnen! ' + k.binnen + ' busjes turf zijn in Bolsward.'; } else if (k.binnen + k.onderweg < k.nodig) { mijn = false; doelTekst = 'Verloren. Er komen te weinig busjes aan.'; } }
   if (M && M.doel === 'terpen' && zijn && (VS.f.terpT || 0) >= M.terpS) { zijn = false; doelTekst = 'Gewonnen! Alle terpen zijn van jou.'; }
+  if (M && M.bij && mijn && zijn && GW.fasesKlaar(faseStand(), FASEN)) { zijn = false; doelTekst = 'Gewonnen! De wachtposten zijn van jou.'; }   // 678/414: bijmissie
+  if (M && M.verdedig && fortKlaar && !doelTekst) doelTekst = 'Volgehouden! De tegenaanval is afgeslagen.';
   if (FASEN && !zijn && mijn && !GW.fasesKlaar(faseStand(), FASEN)) zijn = true;   // 678/412: eerst alle doelen, ook als hun basis al weg is
   if (FASEN && !zijn && mijn && !doelTekst) doelTekst = 'Gewonnen! Alle ' + FASEN.length + ' doelen gehaald.';
   if (NT > 2) for (let t = 1; t < NT; t++) if (!uitgeschakeld.has(t) && !ents.some((e) => e.team === t && e.b && !e.dood)) { uitgeschakeld.add(t); melding(SYM_TEKEN[VIJ[t - 1].sym] + ' ' + naamVan(t) + ' is verslagen', 3); }
   if (!mijn || !zijn) { eindeGetoond = true; spelAan = false; wisBewaard(); const gewonnen = !zijn; zeg(gewonnen ? 'gewonnen' : 'verloren', gewonnen ? 'Gewonnen!' : 'Verloren.'); $('eindtekst').textContent = doelTekst ? doelTekst : fortKlaar ? (EUROPA_AAN ? 'Volgehouden! Ze trekken zich terug.' : 'Het ophaalschip is er! Iedereen aan boord.') : gewonnen ? (NT > 2 ? 'Gewonnen! Alle vijandelijke basissen zijn weg.' : 'Gewonnen! De vijandelijke basis is weg.') : 'Verloren. Je basis is vernietigd.';
-    if (gewonnen && M) { try { localStorage.setItem(MISSIE_SL, String(Math.max(vrij, MISSIE + 1))); } catch (e) { /* geen opslag */ } verhaalEinde(); }
+    if (gewonnen && M) { if (MISSIE < HAVEN_N) try { localStorage.setItem(MISSIE_SL, String(Math.max(vrij, MISSIE + 1))); } catch (e) { /* geen opslag */ } verhaalEinde(); }
     if (WERELD) { const w = GW.lees(localStorage), gi = GW.gebiedVanMissie(MISSIE);
-      if (gewonnen && M) { GW.winst(w, gi); GW.zetVoorpost(w, gi, ents.filter((e) => e.team === 0 && e.b && !e.dood).map((e) => e.kind)); w.kas = GW.kasNa(teams[0].geld); }
+      const regels = [];   // 678/414: wat er in de wereld verandert, als zinnen onder de uitslag
+      if (M.verdedig) { const d = GW.verdedigUit(w, gewonnen); if (gewonnen) { GW.zetVoorpost(w, d, ents.filter((e) => e.team === 0 && e.b && !e.dood).map((e) => e.kind)); w.kas = GW.kasNa(teams[0].geld); regels.push('Gebied ' + (d + 1) + ' blijft vrij.'); } else regels.push('Gebied ' + (d + 1) + ' is weer bezet. Je kunt het opnieuw veroveren.'); }
+      else { const gevallen = GW.naAndereMissie(w, gi); if (gevallen >= 0) regels.push('Gebied ' + (gevallen + 1) + ' is gevallen: niemand verdedigde het. Het is weer bezet.');
+        if (gewonnen && M.bij) { w.kas = GW.kasNa(teams[0].geld); if (GW.bijKlaar(w, gi)) regels.push('Bijmissie gehaald: een Toren erbij in je voorpost en ' + GW.BIJ_KAS + ' munten in de kas.'); }
+        else if (gewonnen) { const was = w.g[gi]; GW.winst(w, gi); GW.zetVoorpost(w, gi, ents.filter((e) => e.team === 0 && e.b && !e.dood).map((e) => e.kind)); w.kas = GW.kasNa(teams[0].geld);
+          if (was !== 'vrij') { const d = GW.naWinst(w, gi); if (d >= 0) regels.push('Let op: de vijand valt gebied ' + (d + 1) + ' terug aan. Verdedig het binnen ' + GW.TA_WACHT + ' missies, anders valt het.'); } } }
       // 678/411: veteranen. Alleen wie op eigen benen meedoet (geen turfwagens, geen gekaapte of ingeladen eenheden).
       w.vet = GW.veteranenNa(ents.filter((e) => e.team === 0 && !e.b && !e.dood && !e.D.oogst && !e.echtTeam && magEenheid(0, e.kind) && !e.D.vaart).map((e) => ({ k: e.kind, s: e.vet || 0 })), gewonnen);
       GW.bewaar(localStorage, w); $('eWereld').style.display = '';
+      for (const r of regels) { const q = el('p', 'verder', ''); q.textContent = r; q.dataset.wereld = '1'; $('eKeuze').appendChild(q); }
       const p = el('p', 'verder', ''); p.textContent = w.vet.length ? w.vet.length + ' veteranen gaan mee naar het volgende gebied' + (gewonnen && w.kas ? ', met ' + w.kas + ' munten uit de kas.' : '.') : 'Er gaan geen veteranen mee.'; $('eKeuze').style.display = 'flex'; $('eKeuze').appendChild(p); }   // 678/409, 678/410: de voorpost
     $('einde').style.display = 'flex'; }
 }
@@ -3438,7 +3538,7 @@ function bouwMenu() {
   const kop = (ouder, t) => ouder.appendChild(el('h3', '', t));
   function teken() {
     vak.innerHTML = ''; const max = maxTegen(sk.kaart); if (sk.n > max) sk.n = max;
-    kop(vak, 'Kaart'); knopRij(vak, Object.keys(KAARTEN).filter((k) => !/^e-/.test(k)).map((k) => [k, KAARTEN[k].naam, KAARTEN[k].tekst]), sk.kaart, (w) => { sk.kaart = w; });
+    kop(vak, 'Kaart'); knopRij(vak, Object.keys(KAARTEN).filter((k) => !/^[ew]-/.test(k)).map((k) => [k, KAARTEN[k].naam, KAARTEN[k].tekst]), sk.kaart, (w) => { sk.kaart = w; });
     if (KAARTEN[sk.kaart].MX >= 60) { const nu = sk.basissen || (sk.kaart === 'heelgroot' ? 'verspreid' : 'een'); kop(vak, 'Basissen'); knopRij(vak, [['verspreid', 'Verspreid', 'voorposten en wachtposten'], ['een', 'Een basis', 'alles bij elkaar']], nu, (w) => { sk.basissen = w; }); }   // 678/379
     kop(vak, 'Tegenstanders'); knopRij(vak, [1, 2, 3, 4].map((n) => [n, String(n), n > max ? 'past niet' : '', n > max]), sk.n, (w) => { sk.n = w; });
     vak.appendChild(el('p', 'klein', 'Op ' + KAARTEN[sk.kaart].naam + ' ' + (max === 1 ? 'past een tegenstander: er is maar plek voor twee basissen.' : 'passen er ' + max + ' tegenstanders, elk met een eigen basis.') + (sk.n > 1 ? ' Meer tegenstanders is meer werk voor je toestel.' : '')));
@@ -3513,10 +3613,11 @@ function bouwWereldKaart() {
   const w = GW.lees(localStorage), G = GW.GEBIEDEN;
   bin.appendChild(el('h1', '', 'De grote wereld'));
   const uitleg = el('p', '', ''); uitleg.textContent = GW.telVrij(w) + ' van de ' + G.length + ' gebieden ' + (GW.telVrij(w) === 1 ? 'is' : 'zijn') + ' vrij. Je kunt alleen naar een gebied dat aan een vrij gebied grenst.'; bin.appendChild(uitleg);
+  if (w.ta >= 0) { const a = el('p', '', ''); a.id = 'wkAlarm'; a.style.cssText = 'font-weight:800;color:#fecaca'; a.textContent = '⚠ Gebied ' + (w.ta + 1) + ' wordt aangevallen. Verdedig het, anders valt het na nog ' + (GW.TA_WACHT - w.taW) + (GW.TA_WACHT - w.taW === 1 ? ' andere missie.' : ' andere missies.'); bin.appendChild(a); }   // 678/414
   const plek = (g) => [60 + g.x * 112 + (g.y % 2 ? 56 : 0), 58 + g.y * 98];
   const hex = (cx, cy, r) => [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 6 + i * Math.PI / 3; return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
-  const KL = { vrij: '#15803d', aanval: '#b45309', dicht: '#334155' }, TEKEN = { vrij: '✔', aanval: '!', dicht: '🔒' };
-  let svg = '<svg id="wkSvg" viewBox="0 0 520 600" style="width:100%;max-width:560px;display:block;margin:0 auto" role="img" aria-label="Overzichtskaart">' +
+  const KL = { vrij: '#15803d', aanval: '#b45309', dicht: '#334155', dreigt: '#b91c1c' }, TEKEN = { vrij: '✔', aanval: '!', dicht: '🔒', dreigt: '⚠' };
+  let svg = '<svg id="wkSvg" viewBox="0 0 640 720" style="width:100%;max-width:640px;display:block;margin:0 auto" role="img" aria-label="Overzichtskaart">' +
     '<defs><pattern id="wkArc" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#334155"/><line x1="0" y1="0" x2="0" y2="10" stroke="#64748b" stroke-width="4"/></pattern></defs>';
   for (const g of G) for (const b of g.buren) if (b > g.id) { const [x1, y1] = plek(g), [x2, y2] = plek(G[b]); svg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#94a3b8" stroke-width="4" stroke-dasharray="8 6"/>'; }
   for (const g of G) { const [cx, cy] = plek(g), st = GW.beeld(w, g.id);
@@ -3524,17 +3625,19 @@ function bouwWereldKaart() {
       '<text x="' + cx + '" y="' + (cy - 6) + '" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">' + TEKEN[st] + '</text><text x="' + cx + '" y="' + (cy + 26) + '" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">' + (g.id + 1) + '</text></g>'; }
   const rij = el('div', 'wkRij'); bin.appendChild(rij); const kaartVak = el('div', 'wkKaart'); rij.appendChild(kaartVak);
   kaartVak.insertAdjacentHTML('beforeend', svg + '</svg>');
-  const leg = el('p', '', '✔ vrij &nbsp; ! hier kun je heen &nbsp; 🔒 nog dicht'); leg.style.fontSize = '18px'; kaartVak.appendChild(leg);
+  const leg = el('p', '', '✔ vrij &nbsp; ! hier kun je heen &nbsp; ⚠ wordt aangevallen &nbsp; 🔒 nog dicht'); leg.style.fontSize = '18px'; kaartVak.appendChild(leg);
   const kies = el('div', 'wkKies'); rij.appendChild(kies);
   const toon = (i) => { kies.innerHTML = ''; const g = G[i], st = GW.beeld(w, i), ms = MISSIES[g.missie];
     for (const n of document.querySelectorAll('.wkGebied polygon')) n.setAttribute('stroke-width', '3');
     const gk = document.querySelector('.wkGebied[data-gebied="' + i + '"] polygon'); if (gk) gk.setAttribute('stroke-width', '7');
     const h = el('h2', '', ''); h.textContent = (i + 1) + '. ' + ms.naam; kies.appendChild(h);
-    const p = el('p', '', ''); p.textContent = st === 'vrij' ? 'Dit gebied is vrij. Je mag het nog een keer spelen; de wereld blijft zoals hij is.' : st === 'aanval' ? ms.tekst : 'Dit gebied is nog dicht. Maak eerst een gebied ernaast vrij.'; kies.appendChild(p);
-    const b = el('button', 'groot', st === 'dicht' ? '🔒 Nog dicht' : '▶ Speel dit gebied', () => { location.search = '?missie=' + g.missie + '&wereld=1' + snelStr; });
-    b.id = 'wkStart'; if (st === 'dicht') b.disabled = true; kies.appendChild(b); };
+    const p = el('p', '', ''); p.textContent = st === 'dreigt' ? 'De vijand valt dit gebied terug aan. Houd je voorpost ' + GW.VERDEDIG_S / 60 + ' minuten vol, dan blijft het vrij.' : st === 'vrij' ? 'Dit gebied is vrij. Je mag het nog een keer spelen; de wereld blijft zoals hij is.' : st === 'aanval' ? ms.tekst : 'Dit gebied is nog dicht. Maak eerst een gebied ernaast vrij.'; kies.appendChild(p);
+    const b = el('button', 'groot', st === 'dicht' ? '🔒 Nog dicht' : st === 'dreigt' ? '⚠ Verdedig dit gebied' : '▶ Speel dit gebied', () => { location.search = '?missie=' + g.missie + '&wereld=1' + snelStr; });
+    b.id = 'wkStart'; if (st === 'dicht') b.disabled = true; kies.appendChild(b);
+    if (GW.bijKan(w, i)) { const bb = el('button', 'groot', '★ Bijmissie<small>wachtposten houden: een Toren en ' + GW.BIJ_KAS + ' munten</small>', () => { location.search = '?missie=' + g.missie + '&wereld=1&bij=1' + snelStr; }); bb.id = 'wkBij'; kies.appendChild(bb); }
+    else if (st === 'vrij' && w.bij[i]) { const q = el('p', '', '★ Bijmissie gehaald'); q.id = 'wkBijKlaar'; kies.appendChild(q); } };
   for (const n of document.querySelectorAll('.wkGebied')) n.addEventListener('click', () => toon(+n.dataset.gebied));
-  const eerst = G.find((g) => GW.beeld(w, g.id) === 'aanval') || G[0]; toon(eerst.id);
+  const eerst = G.find((g) => GW.beeld(w, g.id) === 'dreigt') || G.find((g) => GW.beeld(w, g.id) === 'aanval') || G[0]; toon(eerst.id);
   bin.appendChild(el('button', '', '← Menu', () => { location.href = location.pathname + (SNEL > 1 ? '?snel=' + SNEL : ''); }));
 }
 if (MENU) { spelAan = false; toonSch(false); if (GW && Q.get('wereld') === 'kaart' && !EUROPA_AAN) bouwWereldKaart(); else bouwMenu(); }
@@ -3552,7 +3655,7 @@ hud(); hint(); requestAnimationFrame(frame);
 // 678/396: de motor voor buiten (Havenoorlog Europa en andere deelbestanden): alleen lezen en de leesbaar-keuze, niets dat het spel scheef zet
 window.HavenoorlogMotor = Object.freeze({ VERSIE: 2, STANDAARD: MOTOR_STD, opties: () => Object.assign({}, MOTOR), slimTeam, zetLeesbaar, iso: ISO,
   begroting: () => ({ vol: TB.vol, ver: TB.ver, plaatje: TB.plaatje, buitenBeeld: TB.uit, driehoeken: TB.triNu, grens: TB.tri, resolutie: TB.pr, beeldMs: Math.round(TB.ema * 10) / 10, fpsMax: TB.fpsMax }) });
-window.__oorlog = { get FASEN() { return FASEN; }, faseStand, faseHuidig, fasePunt, faseInfo, faseTik, faseOpenPunten, FASE_RING, GW, WERELD, VOORPOST, VETERANEN, VET_MERK, mesh, VG, VORM, VORMEN, VORM_NAAM, vormStuur, vormPlekken, vormRol, vormKies, vormVan, zetVorm, vormKiezer, allesTegelijk, allemaalAanvallen, alleEenheden, PANDEN, PUIN, PAND_SOORT, maakPand, pandRaak, pandInstort, pandTik, pandAI, pandStap, maakPanden, bakModel, velden, TB, TRI, PLAATJE, plaatjeVoor, FRUST, KAND, begrotingTik, DECOR, RIJK, schaduwIM, MOTOR, slimTeam, slimStap, slimVerzamel, grondPunt, zetCamera, instTeken, slimScore, SLIM, beweging, STOF, stofIM, LOOP_NIET, ISO, pxPerM, schuif, zetLeesbaar, BEL, BEL_MUNTEN, BEL_MAX, beloningMag, beloningVul, EUROPA_AAN, WAL, STEEG, RIET, GETIJ, BOS, DIJK, HOOG, blokBij, isZwaar, opHoog, landschapStap, tijStap, get vloed() { return vloed; }, konvooiStand, loopNaar, WATER, K, MISSIES, KEUZES, VS, RADIO, radioStap, verhaalStap, verhaalEinde, slotTekst, zetKeuze, bewaar, simStap, zetTijd: (v) => { tijd = v; }, baukeLeeft, M: () => M, MISSIE: () => MISSIE, POSTEN, VERSPREID: () => VERSPREID, postStap, tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
+window.__oorlog = { WMODUS, get FASEN() { return FASEN; }, faseStand, faseHuidig, fasePunt, faseInfo, faseTik, faseOpenPunten, FASE_RING, GW, WERELD, VOORPOST, VETERANEN, VET_MERK, mesh, VG, VORM, VORMEN, VORM_NAAM, vormStuur, vormPlekken, vormRol, vormKies, vormVan, zetVorm, vormKiezer, allesTegelijk, allemaalAanvallen, alleEenheden, PANDEN, PUIN, PAND_SOORT, maakPand, pandRaak, pandInstort, pandTik, pandAI, pandStap, maakPanden, bakModel, velden, TB, TRI, PLAATJE, plaatjeVoor, FRUST, KAND, begrotingTik, DECOR, RIJK, schaduwIM, MOTOR, slimTeam, slimStap, slimVerzamel, grondPunt, zetCamera, instTeken, slimScore, SLIM, beweging, STOF, stofIM, LOOP_NIET, ISO, pxPerM, schuif, zetLeesbaar, BEL, BEL_MUNTEN, BEL_MAX, beloningMag, beloningVul, EUROPA_AAN, WAL, STEEG, RIET, GETIJ, BOS, DIJK, HOOG, blokBij, isZwaar, opHoog, landschapStap, tijStap, get vloed() { return vloed; }, konvooiStand, loopNaar, WATER, K, MISSIES, KEUZES, VS, RADIO, radioStap, verhaalStap, verhaalEinde, slotTekst, zetKeuze, bewaar, simStap, zetTijd: (v) => { tijd = v; }, baukeLeeft, M: () => M, MISSIE: () => MISSIE, POSTEN, VERSPREID: () => VERSPREID, postStap, tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
   meet: () => ({ ents: ents.length, eff: effecten.length, scene: scene.children.length, geo: R.info.memory.geometries, tex: R.info.memory.textures, calls: R.info.render.calls, tris: R.info.render.triangles }) };
 </script>
 </body>
