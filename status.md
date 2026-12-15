@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 15-12-2026 11:59 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 15-12-2026 12:08 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 15-12-2026 11:59 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 15-12 11:40 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 19.5 tok/s (33 tokens) | schrijven 6.57 tok/s (middelste van 3, spreiding 0.29) | eerste woord 1.7 s, met cache 0.2 s | nieuwe vraag 1.5 s (24 tokens gelezen) | belasting 1
 - 15-12 11:58 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 19.6 tok/s (33 tokens) | schrijven 6.69 tok/s (middelste van 3, spreiding 0.29) | eerste woord 1.7 s, met cache 0.2 s | nieuwe vraag 1.8 s (24 tokens gelezen) | belasting 12.06; klok grote kern 0.5
-- opwarmen: 15-12 11:51 | 10 tokens gelezen in 0.8 s
 - opwarmen: 15-12 11:59 | 63 tokens gelezen in 3.1 s
+- opwarmen: 15-12 12:05 | 10 tokens gelezen in 1.0 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 15-12-2026 11:59 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 10:17:44 Brein: de server was weg op de telefoon. Laatste teken van de server 5 min geleden; telefoon aan sinds 5394 min; adb op de telefoon gestart 52 min geleden; 5422 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 11:46:43 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 11:48:51 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 11:51:25 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
 - 11:51:27 Beheerder (lokale AI): 4 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 11:59:07 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 12:01:00 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
 - 15-12 11:40, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -65,9 +65,9 @@ Gemaakt 15-12-2026 11:59 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart reserve-bibliothecaris (log van 11-12 17:57):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 15% beantwoord, 15% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 20 keer 20% beantwoord, 20% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 15-12 06:21 brein geen-antwoord, regel ja; 15-12 07:34 brein geen-antwoord, regel ja; 15-12 10:11 brein geen-antwoord, regel ja
-  - sinds de vraag aangepast werd (09-12 03:01): 20 keer, 15% beantwoord, 15% eens
+  - sinds de vraag aangepast werd (09-12 03:01): 20 keer, 20% beantwoord, 20% eens
 - de volgende klus kiezen: laatste 20 keer 95% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 03-12 10:13 brein 6, regel l4; 04-12 02:23 brein 6, regel l4; 09-12 01:50 brein geen-antwoord, regel l4
 - de stand nakijken: laatste 20 keer 95% beantwoord, 30% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -110,7 +110,6 @@ Gemaakt 15-12-2026 11:59 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
-- wacht op het besluit van het brein (porren): verdeler is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/20/5; laatste twee jaar -19.4% per jaar, val -39.8% tegen -3.4% per jaar, val -14.0%
@@ -138,7 +137,7 @@ Gemaakt 15-12-2026 11:59 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 15-12 11:56
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 15-12 12:05
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -156,4 +155,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 11:59:07 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- laatste regel in het logboek: 12:04:01 Het brein besloot Claude te een telefoonren: er is een reden met (Claude een telefoonren).
