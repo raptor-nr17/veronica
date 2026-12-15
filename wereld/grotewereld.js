@@ -188,6 +188,38 @@
   const VIJAND_PER_VRIJ = 50, VIJAND_EXTRA_MAX = 1200, VIJAND_PER_STREEP = 20, VIJAND_VET_MAX = VET_MAX * VET_STREEP_MAX * 20;
   const streepjes = (s) => s.vet.reduce((n, v) => n + v.s, 0);
   const vijandExtra = (s) => Math.min(VIJAND_EXTRA_MAX, VIJAND_PER_VRIJ * telVrij(s)) + Math.min(VIJAND_VET_MAX, VIJAND_PER_STREEP * streepjes(s));
-  const api = { STER_S, STER_REGELS, sterBits, sterAantal, zetSterren, telSterren, sterTeken, VIJAND_PER_VRIJ, VIJAND_EXTRA_MAX, VIJAND_PER_STREEP, VIJAND_VET_MAX, streepjes, vijandExtra, TA_NA, TA_WACHT, VERDEDIG_S, tegenaanvalDoel, naWinst, naAndereMissie, verdedigUit, BIJ_KAS, bijKan, bijFases, bijKlaar, FASES, FASE_BELONING, fasesVoor, faseNieuw, faseStap, fasesKlaar, faseTekst, faseOpen, SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
+  // ---- 678/420: voorstel 3, een EIGEN VERHAAL bij een bijmissie en een verdediging. Drie regels over de radio van Tjits en
+  // Bauke (eigen personages, docs/havenoorlog-verhaal.md), per gebied een andere combinatie, vast en zonder toeval. Ze zeggen
+  // niets over de echte plek: alleen {naam} (de naam van de missie) en wat er in de missie gebeurt.
+  const WR = {
+    bij: [
+      [['Tjits', 'Rustig hier bij {naam}. Bijna te rustig. Zet je mensen op de wachtposten.'], ['Bauke', 'Een wachtpost is een paal, een vlag en iemand die blijft staan. Meer is het niet.'],
+        ['Tjits', 'Bosma, ik hoor ze praten bij {naam}. Ze denken dat we hier niet meer kijken.'], ['Bauke', 'Wie de turfvelden houdt, houdt de weg. Zo was het altijd.'],
+        ['Tjits', 'Een klusje, zei je? Dan wil ik vanavond wel een kop koffie extra.'], ['Bauke', 'Ik heb die posten zelf nog uitgezet. Krom, maar ze staan.']],
+      [['Tjits', 'Ze sturen een klein clubje op de posten af. Hou ze daar weg.'], ['Bauke', 'Op een post niet weglopen, dan telt de klok door.'],
+        ['Tjits', 'Ik zie ze op de radar. Klein clubje. Je kunt het hebben.'], ['Bauke', 'Laat de toren maar het werk doen. Daar is hij voor.'],
+        ['Tjits', 'Durk zei altijd: een post is pas van jou als je er een nacht gestaan hebt.'], ['Bauke', 'Het waait. Goed voor de vlag, slecht voor mijn pijp.']],
+      [['Tjits', 'Klaar bij {naam}. Zet het in het journaal: de wachtposten zijn van ons.'], ['Bauke', 'Die nieuwe toren zet ik bij je voorpost. Niet zeuren over de kleur.'],
+        ['Tjits', 'Ze trekken weg. Bosma, dat was netjes.'], ['Bauke', 'Weer een plek waar de turf kan rijden. Daar doe je het voor.'],
+        ['Tjits', 'Kas aangevuld. Ik heb niks gezegd over die koffie, hoor.'], ['Bauke', 'Goed werk. Nu gauw terug, voor ze het merken.']],
+    ],
+    verdedig: [
+      [['Tjits', 'Alarm bij {naam}! Ze komen terug voor je voorpost.'], ['Bauke', 'Ik wist het. Je laat iets staan, en ze komen het halen.'],
+        ['Tjits', 'Bosma, ze hebben meer geld dan de vorige keer. Pas op.'], ['Bauke', 'Torens bouwen. Geen wagens. Torens.'],
+        ['Tjits', 'Een paar minuten volhouden, dan houden ze op. Dat zeggen ze altijd.'], ['Bauke', 'Rustig blijven. Een muur rent niet weg.']],
+      [['Tjits', 'Ze proberen het nog een keer. Blijf staan.'], ['Bauke', 'Hoor je dat? Dat is het geluid van iemand die het opgeeft. Niet wij.'],
+        ['Tjits', 'Ze proberen het van de zijkant. Kijk links en rechts.'], ['Bauke', 'Repareren kan later. Eerst blijven staan.'],
+        ['Tjits', 'Nog even. Ik tel met je mee.'], ['Bauke', 'Mijn pijp is uit. Dat is een goed teken.']],
+      [['Tjits', 'Ze trekken zich terug! {naam} blijft van ons.'], ['Bauke', 'Zie je wel. Een voorpost is een belofte.'],
+        ['Tjits', 'Gehouden. Ik zet het in het journaal, met een uitroepteken.'], ['Bauke', 'Goed. Nu weet de vijand ook dat we terugkomen.'],
+        ['Tjits', 'Volgehouden. Bosma, jij bent koppiger dan Bauke.'], ['Bauke', 'Dat is het eerste aardige dat iemand over mij zegt.']],
+    ],
+  };
+  const WR_T = { bij: [12, 75, 0], verdedig: [10, 120, 0] };   // 0 = het eind: de app zegt die regel bij het winnen
+  function wereldRadio(soort, i, naam) {
+    const P = WR[soort]; if (!P || !GEBIEDEN[i]) return [];
+    // Per regel een andere stap door de lijst: zo krijgen de 24 gebieden elk een andere combinatie (de test telt ze).
+    return P.map((pool, n) => { const [wie, tekst] = pool[(i + Math.floor(i / pool.length) * (n + 1) + 2 * n) % pool.length]; return { t: WR_T[soort][n], wie, tekst: tekst.replace('{naam}', naam || 'dit gebied'), eind: n === 2 }; }); }
+  const api = { WR, wereldRadio, STER_S, STER_REGELS, sterBits, sterAantal, zetSterren, telSterren, sterTeken, VIJAND_PER_VRIJ, VIJAND_EXTRA_MAX, VIJAND_PER_STREEP, VIJAND_VET_MAX, streepjes, vijandExtra, TA_NA, TA_WACHT, VERDEDIG_S, tegenaanvalDoel, naWinst, naAndereMissie, verdedigUit, BIJ_KAS, bijKan, bijFases, bijKlaar, FASES, FASE_BELONING, fasesVoor, faseNieuw, faseStap, fasesKlaar, faseTekst, faseOpen, SLEUTEL, GEBIEDEN, nieuw, schoon, lees, bewaar, speelbaar, beeld, winst, telVrij, gebiedVanMissie, VOORPOST_MAX, VOORPOST_SOORTEN, kiesVoorpost, zetVoorpost, voorpostVoor, VET_MAX, VET_STREEP_MAX, KAS_MAX, veteranenNa, kasNa, vetLeven, vetSchade };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else wortel.GroteWereld = api;
 })(typeof window !== 'undefined' ? window : this);

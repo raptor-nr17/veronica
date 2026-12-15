@@ -569,7 +569,9 @@ function wereldVariant(m, soort) { const v = Object.assign({}, m);
   else { v.naam = 'Bijmissie: ' + m.naam; v.bij = true; v.doel = undefined; v.fortS = undefined; v.silo = false; v.moeilijk = 'makkelijk';
     v.tekst = 'Een kleine klus in een vrij gebied: houd de wachtposten op de turfvelden bezet. Hun basis hoeft niet weg. Beloning: een Toren erbij in je voorpost en ' + GW.BIJ_KAS + ' munten in de kas.';
     v.vij = m.vij.map((x) => Object.assign({}, x, { geld: Math.round((x.geld || m.geld) * 0.6), moe: 'makkelijk' })); }
-  v.stappen = []; v.start = []; v.keuze = undefined; v.journaal = undefined; v.terug = undefined; v.echt = undefined; return v; }   // geen verhaal: dat hoort bij de eerste keer
+  // 678/420: een eigen verhaal over de radio (twee regels in de missie, de derde bij het winnen)
+  const gi = GW.gebiedVanMissie(MISSIE), wr = GW.wereldRadio(soort === 'verdedig' ? 'verdedig' : 'bij', gi, m.naam); v.wrEind = wr.find((x) => x.eind) || null;
+  v.stappen = wr.filter((x) => !x.eind).map(({ t, wie, tekst }) => ({ t, wie, tekst })); v.start = []; v.keuze = undefined; v.journaal = undefined; v.terug = undefined; v.echt = undefined; return v; }   // geen verhaal: dat hoort bij de eerste keer
 const M = MODUS === 'verhaal' ? (WMODUS ? wereldVariant(MISSIES[MISSIE], WMODUS) : MISSIES[MISSIE]) : null;
 // 678/415: stap 7, hoe verder je in de wereld bent, hoe meer geld de vijand heeft (alleen een gewone missie in de wereld)
 const VIJ_EXTRA = WERELD && M && !WMODUS ? GW.vijandExtra(GW.lees(localStorage)) : 0;
@@ -3343,6 +3345,7 @@ function eindeCheck() {
           if (!M.bij) { const bits = GW.sterBits({ kwijt: VS.f.kwijt || 0, tijd, fabriek: !!VS.f.fab }); GW.zetSterren(w, gi, bits);   // 678/415
             regels.push('Sterren ' + GW.sterTeken(bits) + ': ' + GW.STER_REGELS.map((r) => (bits & r.bit ? '✔ ' : '✗ ') + r.naam.toLowerCase()).join(', ') + '.'); }
           if (was !== 'vrij') { const d = GW.naWinst(w, gi); if (d >= 0) regels.push('Let op: de vijand valt gebied ' + (d + 1) + ' terug aan. Verdedig het binnen ' + GW.TA_WACHT + ' missies, anders valt het.'); } } }
+      if (gewonnen && M.wrEind) regels.push(M.wrEind.wie + ': ' + M.wrEind.tekst);   // 678/420: de slotregel van het eigen verhaal
       // 678/411: veteranen. Alleen wie op eigen benen meedoet (geen turfwagens, geen gekaapte of ingeladen eenheden).
       w.vet = GW.veteranenNa(ents.filter((e) => e.team === 0 && !e.b && !e.dood && !e.D.oogst && !e.echtTeam && magEenheid(0, e.kind) && !e.D.vaart).map((e) => ({ k: e.kind, s: e.vet || 0 })), gewonnen);
       GW.bewaar(localStorage, w); $('eWereld').style.display = '';
