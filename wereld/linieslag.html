@@ -150,7 +150,7 @@ function bouwMenu() {
     for (const g of GV.GEVECHTEN.filter((x) => x.regio === regio)) {
       const b = maakEl('button', 'slagKaart'); b.dataset.gevecht = g.id;
       const s = maakEl('span', 'ster', (vg[g.id] && vg[g.id].k0 ? '★' : '☆') + (vg[g.id] && vg[g.id].k1 ? '★' : '☆')); s.title = 'Gewonnen met de ene of de andere kant';
-      b.append(s, maakEl('b', '', g.naam + ' ' + g.jaar), maakEl('small', '', g.datum + ' — ' + g.kanten[0].naam + ' tegen ' + g.kanten[1].naam.toLowerCase()));
+      b.append(s, maakEl('b', '', g.naam + ' ' + g.jaar), maakEl('small', '', g.datum + ' — ' + g.kanten[0].naam + ' tegen ' + (g.kanten[1].inZin || g.kanten[1].naam)));
       b.onclick = () => { klink('klik'); kiesKant(g); };
       bak.appendChild(b);
     }
@@ -431,7 +431,7 @@ function kaartIcoon(soort, kleur) {
   return s;
 }
 function tekenPaneel() {
-  const p = $('paneel'); p.textContent = '';
+  const p = $('paneel'); p.textContent = ''; st.pr = null;
   if (st.fase === 'opstel') return paneelOpstel(p);
   if (st.fase === 'gevecht') return paneelGevecht(p);
 }
@@ -548,11 +548,13 @@ function startGevecht() {
 let paneelTik = 0;
 function paneelGevecht(p) {
   const g = st.g, s = st.slag;
+  // 678/427: het paneel wordt alleen opnieuw gebouwd als er iets verandert; de getallen en het logboek worden op hun plek
+  // bijgewerkt (werkGevechtBij). Een knop die elke halve seconde vervangen wordt, is met een vinger niet te raken.
+  const pr = { balken: [] };
   const sterk = maakEl('div', 'sterkte');
   for (const k of [st.speler, 1 - st.speler]) {
-    const lijst = s.eenheden.filter((u) => u.kant === k), nu = lijst.filter(K.levend).reduce((a, u) => a + u.n, 0), b0 = lijst.reduce((a, u) => a + u.n0, 0);
-    const balk = maakEl('div', 'balk'), i = maakEl('i'); i.style.width = (100 * nu / Math.max(1, b0)) + '%'; i.style.background = g.kanten[k].kleur; balk.appendChild(i);
-    sterk.append(maakEl('span', '', g.kanten[k].naam), balk, maakEl('span', '', String(nu * g.schaal.manPerFiguur)));
+    const balk = maakEl('div', 'balk'), i = maakEl('i'), getal = maakEl('span', '', ''); i.style.background = g.kanten[k].kleur; balk.appendChild(i);
+    sterk.append(maakEl('span', '', g.kanten[k].naam), balk, getal); pr.balken.push({ k, i, getal });
   }
   p.appendChild(sterk);
   const tk = maakEl('div', 'tijdknoppen');
@@ -560,7 +562,7 @@ function paneelGevecht(p) {
   p.appendChild(tk);
   const u = st.gekozen && K.levend(st.gekozen) ? st.gekozen : null;
   if (u) {
-    p.appendChild(maakEl('div', 'gekozen', u.naam + ' — ' + u.n * g.schaal.manPerFiguur + ' man, moed ' + Math.max(0, Math.round(u.moraal)) + (u.kruit !== Infinity ? ', kruit voor ' + u.kruit + ' salvo\'s' : '')));
+    pr.gekozen = maakEl('div', 'gekozen', ''); p.appendChild(pr.gekozen);
     const bd = maakEl('div', 'bediening');
     const kn = (naam, id, f, aan) => { const x = maakEl('button', aan ? 'aan' : '', naam); x.dataset.bevel = id; x.onclick = () => { klink('klik'); f(); tekenPaneel(); }; return x; };
     bd.append(
@@ -572,8 +574,23 @@ function paneelGevecht(p) {
     if (u.soort === 'inf' || u.soort === 'licht') for (const [v, naam] of [['linie2', 'Linie'], ['colonne', 'Colonne']].concat(u.soort === 'inf' ? [['carre', 'Carré']] : [])) bd.appendChild(kn(naam, 'vorm-' + v, () => { K.zetVorm(u, v); u.vasteVorm = u.vorm; u.vasteFiles = u.files; u.vormTijd = 10; }, u.vorm === v));
     p.appendChild(bd);
   } else p.appendChild(maakEl('div', 'gekozen', 'Tik op een eigen eenheid voor een bevel.'));
-  const log = maakEl('div', 'logboek'); for (const l of s.log.slice(-8).reverse()) log.appendChild(maakEl('div', '', l.klok + '  ' + l.tekst)); p.appendChild(log);
+  pr.log = maakEl('div', 'logboek'); p.appendChild(pr.log);
+  pr.u = u; pr.vorm = u ? u.vorm : null; st.pr = pr;
+  werkGevechtBij();
+}
+function werkGevechtBij() {
+  const pr = st.pr, s = st.slag, g = st.g; if (!pr || !s) return false;
+  const u = st.gekozen && K.levend(st.gekozen) ? st.gekozen : null;
+  if (u !== pr.u || (u && u.vorm !== pr.vorm)) return false;              // er is iets veranderd: opnieuw bouwen
+  for (const b of pr.balken) {
+    const lijst = s.eenheden.filter((x) => x.kant === b.k), nu = lijst.filter(K.levend).reduce((a, x) => a + x.n, 0), b0 = lijst.reduce((a, x) => a + x.n0, 0);
+    b.i.style.width = (100 * nu / Math.max(1, b0)) + '%'; tekst(b.getal, String(nu * g.schaal.manPerFiguur));
+  }
+  if (u && pr.gekozen) tekst(pr.gekozen, u.naam + ' — ' + u.n * g.schaal.manPerFiguur + ' man, moed ' + Math.max(0, Math.round(u.moraal)) + (u.kruit !== Infinity ? ', kruit voor ' + u.kruit + ' salvo\'s' : ''));
+  const regels = s.log.slice(-8).reverse().map((l) => l.klok + '  ' + l.tekst);
+  if (regels.join('\n') !== pr.logTekst) { pr.logTekst = regels.join('\n'); pr.log.textContent = ''; for (const r of regels) pr.log.appendChild(maakEl('div', '', r)); }
   tekst($('kopStand'), s.uitslag ? s.uitslag.klok : K.klok(s));
+  return true;
 }
 function toonUitslag() {
   const s = st.slag, u = s.uitslag, g = st.g, gewonnen = u.winnaar === st.speler; bewaarVoortgang(g.id, st.speler, gewonnen);
@@ -584,7 +601,7 @@ function toonUitslag() {
   const ul = maakEl('ul');
   for (const k of [0, 1]) { const x = u.per[k]; ul.appendChild(maakEl('li', '', g.kanten[k].naam + ': ' + x.begin * g.schaal.manPerFiguur + ' man, verloren ongeveer ' + x.verliesMan + ' man; ' + x.gevlucht + ' van de ' + x.eenheden + ' eenheden zijn op de vlucht geslagen.')); }
   p.appendChild(ul);
-  const belangrijk = s.log.filter((l) => /breekt|verzamelt|bajonet|carré|stormt|neemt|nemen|houden|gebroken|kruit|flank|rug|staan in/.test(l.tekst));
+  const belangrijk = s.log.filter((l) => /breekt|verzamelt|bajonet|carré|stormt|neemt|nemen|houden|houdt|gebroken|kruit|flank|rug|staan in|staat in/.test(l.tekst));
   const al = new Set(), uniek = belangrijk.filter((l) => { if (al.has(l.tekst)) return false; al.add(l.tekst); return true; });
   const ul2 = maakEl('ul'); for (const l of uniek.slice(0, 14)) ul2.appendChild(maakEl('li', '', l.klok + ' — ' + l.tekst)); if (uniek.length) { p.appendChild(maakEl('h3', '', 'Het verloop')); p.appendChild(ul2); }
   v.appendChild(p);
@@ -623,7 +640,7 @@ function lus(t) {
     while (simRest >= 1 && n++ < 240) { K.stap(st.slag, 1); simRest -= 1; if (st.slag.uitslag) break; }
     for (const u of st.slag.eenheden) u.loopt = voor.get(u.id) !== u.x + ',' + u.z;
     nieuweSchoten();
-    if ((paneelTik += dt) > 0.5) { paneelTik = 0; tekenPaneel(); }
+    if ((paneelTik += dt) > 0.5) { paneelTik = 0; if (!werkGevechtBij()) tekenPaneel(); }
   }
   if (st.fase === 'gevecht' && st.slag && st.slag.uitslag) {   // even laten zien hoe het afloopt, dan de uitslag
     if (st.over == null) { st.over = 2.5; tekenPaneel(); hint(st.slag.uitslag.zin); }

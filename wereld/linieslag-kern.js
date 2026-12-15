@@ -263,6 +263,9 @@
   function kanVerzamelen(u) { return (u.verzameld || 0) < 2 && u.n >= 0.3 * u.n0 && u.soort !== 'kan'; }
   function doetNogMee(u) { return levend(u) || (u.n > 0 && (u.staat === 'verzamel' || (u.staat === 'vlucht' && kanVerzamelen(u)))); }
   function kantNaam(slag, k) { return slag.g.kanten[k].naam; }
+  // 678/427: "het Frans leger" is enkelvoud, "de Amerikanen" meervoud; het werkwoord volgt de naam
+  function eenLeger(slag, k) { return /leger$/i.test(kantNaam(slag, k)); }
+  function ww(slag, k, mv, ev) { return kantNaam(slag, k) + ' ' + (eenLeger(slag, k) ? ev : mv); }
 
   function verlies(slag, u, aantal, door) {
     if (aantal <= 0 || u.n <= 0) return;
@@ -330,6 +333,14 @@
     slag.schoten.push({ t: slag.t, van: u.id, x: u.x, z: u.z, a: u.a, nx: doel.x, nz: doel.z, soort: 'musket', breed: maat(u, g).breed });
     eenmaal(slag, u, 'vuur', u.naam + ' (' + kantNaam(slag, u.kant) + ') geeft het eerste salvo.');
   }
+  // 678/427: achter de top. Een kogel gaat rechtdoor; staat het doel achter de top van een heuvel (gezien vanaf het kanon), dan
+  // raakt hij minder. Zo hield een linie op de achterhelling van een rug het uit onder zwaar geschut.
+  function achterTop(g, ax, az, bx, bz) {
+    const ha = terrein(g, ax, az).hoogte, hb = terrein(g, bx, bz).hoogte;
+    let top = -Infinity;
+    for (let i = 1; i < 8; i++) { const f = i / 8; top = Math.max(top, terrein(g, ax + (bx - ax) * f, az + (bz - az) * f).hoogte - (ha + (hb - ha) * f)); }
+    return top > 0.6;
+  }
   function vuurKanon(slag, u, doel, d) {
     const g = slag.g;
     if (u.kruit <= 0) { eenmaal(slag, u, 'kruit', u.naam + ' heeft geen kruit meer.'); return; }
@@ -338,7 +349,8 @@
     const dicht = doel.vorm === 'carre' ? 1.8 : doel.vorm === 'colonne' ? 1.6 : doel.soort === 'cav' ? 1.0 : 0.8;
     const perStuk = schroot ? 8 * Math.max(0, 1 - m / 400) : 3 * Math.max(0, 1 - m / (SOORT.kan.vuur * 1.3));
     const stukken = u.n * (g.schaal.stukkenPerModel || 1);
-    const doden = stukken * perStuk * dicht * SOORT[doel.soort].kwetsKan * (schroot ? ter.dekking : Math.max(0.6, ter.dekking)) / g.schaal.manPerFiguur;
+    const top = !schroot && achterTop(g, u.x, u.z, doel.x, doel.z) ? 0.5 : 1;
+    const doden = stukken * perStuk * dicht * top * SOORT[doel.soort].kwetsKan * (schroot ? ter.dekking : Math.max(0.6, ter.dekking)) / g.schaal.manPerFiguur;
     verlies(slag, doel, doden, schroot ? 'vuur' : 'kogel');
     doel.moraal -= (schroot ? 1.2 : 0.2) * (ter.dekking < 0.8 ? 0.5 : 1);
     slag.schoten.push({ t: slag.t, van: u.id, x: u.x, z: u.z, a: u.a, nx: doel.x, nz: doel.z, soort: schroot ? 'schroot' : 'kogel' });
@@ -498,7 +510,7 @@
       const aanv = g.kanten[0].rol === 'aanval' ? 0 : 1, verd = 1 - aanv;
       const binnen = (u) => levend(u) && afst(u.x, u.z, g.doel.x, g.doel.z) < g.doel.r;
       const a = slag.eenheden.some((u) => u.kant === aanv && binnen(u) && u.soort !== 'kan'), v = slag.eenheden.some((u) => u.kant === verd && binnen(u));
-      if (a && !v) { slag.doelTijd += dt; if (slag.doelTijd === dt) meld(slag, kantNaam(slag, aanv) + ' staan in ' + g.doel.naam + '.'); }
+      if (a && !v) { slag.doelTijd += dt; if (slag.doelTijd === dt) meld(slag, ww(slag, aanv, 'staan', 'staat') + ' in ' + g.doel.naam + '.'); }
       else slag.doelTijd = 0;
       if (slag.doelTijd >= DOEL_TIJD) return eindig(slag, aanv, 'doel');
       if (slag.t >= g.maxTijd) return eindig(slag, verd, 'tijd');
@@ -515,7 +527,7 @@
       const begin = lijst.reduce((s, u) => s + u.n0, 0), over = lijst.reduce((s, u) => s + Math.max(0, u.n), 0);
       return { begin, verlies: begin - over, verliesMan: (begin - over) * man, gevlucht: lijst.filter((u) => u.gevlucht).length, eenheden: lijst.length };
     });
-    const zin = reden === 'doel' ? kantNaam(slag, winnaar) + ' nemen ' + g.doel.naam + ' in.' : reden === 'tijd' ? kantNaam(slag, winnaar) + ' houden stand tot de avond.' : 'Het leger van ' + kantNaam(slag, 1 - winnaar).toLowerCase() + ' is gebroken.';
+    const verl = 1 - winnaar, zin = reden === 'doel' ? ww(slag, winnaar, 'nemen', 'neemt') + ' ' + g.doel.naam + ' in.' : reden === 'tijd' ? ww(slag, winnaar, 'houden', 'houdt') + ' stand tot de avond.' : (eenLeger(slag, verl) ? 'Het ' + kantNaam(slag, verl) : 'Het leger van de ' + kantNaam(slag, verl).toLowerCase()) + ' is gebroken.';
     meld(slag, zin);
     slag.uitslag = { winnaar, reden, zin, per, tijd: slag.t, klok: klok(slag) };
     return slag.uitslag;
@@ -523,7 +535,7 @@
 
   const LinieKern = {
     SOORT, VORMEN, terrein, maat, plekken, hoeken, totRand, maakEenheid, plekReden, kostenVan, aantalVan, magErbij, vanLijn, zetVorm,
-    zetBreedte, filesGrens, doetNogMee, kanVerzamelen, autoOpstelling, historisch, maakSlag, stap, klok, levend, rijen, vormVanFiles, lokaal, totLijn,
+    zetBreedte, filesGrens, doetNogMee, kanVerzamelen, autoOpstelling, historisch, maakSlag, stap, klok, levend, rijen, vormVanFiles, achterTop, lokaal, totLijn,
     CARRE_ALARM, STORM_AFSTAND, SCHROOT, DOEL_TIJD,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LinieKern;
