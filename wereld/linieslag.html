@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linieslag</title>
+<meta name="description" content="Linieslag: bouw een echte slag uit de achttiende eeuw na. Stel zelf je leger op en druk op Aanvallen.">
+<!-- 678/426 (15 dec, eigenaar): LINIESLAG. Een eigen spel naast Havenoorlog: een historisch gevecht nabouwen. Eerst stel je zelf je leger op
+     (opstelfase: eigen zone geel, de vijand rood; sleep een eenheid naar het veld en trek een lijn voor de breedte; kies linie, colonne of
+     carre; draai en verschuif tot je tevreden bent; alles binnen een puntenbudget). Dan druk je op Aanvallen en vechten de eenheden zelf.
+     De rekenkern staat in linieslag-kern.js, de gevechten met hun feiten en bronnen in linieslag-gevechten.js.
+     RECHTEN (docs/rechten-havenoorlog.md): alles zelf getekend en zelf geschreven, alleen controleerbare feiten, geen namen van andere spellen.
+     STIJL (docs/volgende-versie.md): rustig en nuchter, aardetinten, een duidelijke kleur per kant. -->
+<script src="../spel/auto-schakelaar.js"></script>
+<script src="../spel/geluid-mixer.js"></script>
+<script src="linieslag-kern.js"></script>
+<script src="linieslag-gevechten.js"></script>
+<style>
+  :root { --kop: 56px; --paneel: 330px; --onder: 0px; --geel: #e0b93c; --rood: #b9473a; --hout: #2b2a22; --papier: #ece3cc; --inkt: #22211b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #23251d; color: var(--papier); font: 17px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; cursor: pointer; touch-action: manipulation; }
+  .scherm { position: fixed; inset: 0; overflow: auto; background: #23251d; z-index: 50; display: none; }
+  .scherm.aan { display: block; }
+  .vel { max-width: 820px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 18px 40px; }
+  h1 { font: 800 34px/1.1 Georgia, "Times New Roman", serif; margin: 70px 0 6px; color: #f1e6c8; letter-spacing: .5px; }
+  h2 { font: 700 22px/1.2 Georgia, serif; margin: 22px 0 10px; color: #e9dcb8; }
+  .ondertitel { color: #c9bd9d; margin: 0 0 14px; }
+  .rij { display: flex; flex-wrap: wrap; gap: 12px; }
+  .slagKaart { flex: 1 1 230px; min-height: 120px; text-align: left; background: #3a3a2c; color: var(--papier); border: 2px solid #5b5a44; border-radius: 12px; padding: 14px; }
+  .slagKaart b { display: block; font: 700 22px Georgia, serif; }
+  .slagKaart small { color: #c9bd9d; font-size: 16px; }
+  .slagKaart.later { opacity: .55; cursor: default; }
+  .slagKaart .ster { float: right; color: var(--geel); font-size: 18px; }
+  .knop { min-height: 52px; padding: 10px 18px; border-radius: 10px; border: 2px solid #6d6a4f; background: #4a4835; color: #fff; font-weight: 700; }
+  .knop.groot { min-height: 64px; font-size: 20px; padding: 12px 22px; }
+  .knop.hoofd { background: #7a2b22; border-color: #d8a45a; }
+  .knop:disabled { opacity: .45; cursor: default; }
+  .kantKeuze { flex: 1 1 240px; text-align: left; }
+  .kantKeuze i { display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: -3px; margin-right: 8px; border: 2px solid #fff; }
+  .papier { background: var(--papier); color: var(--inkt); border-radius: 12px; padding: 16px 18px; margin: 12px 0; }
+  .papier h3 { margin: 0 0 6px; font: 700 19px Georgia, serif; }
+  .papier ul { margin: 6px 0 0 18px; padding: 0; }
+  .papier li { margin: 3px 0; }
+  .klein { font-size: 16px; color: #6a6450; }
+  /* het spel */
+  #spel { position: fixed; inset: 0; display: none; }
+  #spel.aan { display: block; }
+  #kop { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--kop) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 300px 0 10px; display: flex; align-items: center; gap: 10px; background: rgba(28,29,22,.92); border-bottom: 2px solid #4d4b38; z-index: 20; }
+  #kop .terug { min-height: 44px; min-width: 44px; padding: 4px 12px; border-radius: 8px; border: 2px solid #6d6a4f; background: #3a3a2c; color: #fff; font-weight: 700; }
+  #kopNaam { font: 700 19px Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #kopStand { font-size: 16px; color: #d9cfae; white-space: nowrap; }
+  #veld { position: absolute; left: 0; top: calc(var(--kop) + env(safe-area-inset-top)); right: var(--paneel); bottom: 0; touch-action: none; }
+  #veld canvas { display: block; width: 100%; height: 100%; }
+  #paneel { position: absolute; right: 0; top: calc(var(--kop) + env(safe-area-inset-top)); bottom: 0; width: var(--paneel); background: #2e2e24; border-left: 2px solid #4d4b38; overflow-y: auto; padding: 10px 10px calc(14px + env(safe-area-inset-bottom)); z-index: 15; }
+  #hint { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--kop) + env(safe-area-inset-top) + 8px); max-width: min(92%, 560px); background: rgba(20,20,15,.88); color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 17px; text-align: center; z-index: 18; pointer-events: none; }
+  #hint:empty { display: none; }
+  .budget { height: 14px; border-radius: 7px; background: #45432f; overflow: hidden; margin: 4px 0 2px; }
+  .budget i { display: block; height: 100%; background: var(--geel); }
+  .kaarten { display: flex; flex-direction: column; gap: 8px; }
+  .kaart { display: grid; grid-template-columns: 54px 1fr; gap: 2px 10px; align-items: center; text-align: left; min-height: 66px; padding: 6px 10px; border-radius: 10px; border: 2px solid #5b5a44; background: #3d3c2e; color: var(--papier); }
+  .kaart svg { grid-row: span 2; width: 54px; height: 44px; }
+  .kaart b { font-size: 17px; }
+  .kaart span { font-size: 15px; color: #cdbf98; }
+  .kaart.aan { border-color: var(--geel); box-shadow: inset 0 0 0 2px var(--geel); background: #4a4632; }
+  .kaart:disabled { opacity: .45; }
+  .bediening { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .bediening button { min-height: 48px; border-radius: 9px; border: 2px solid #5b5a44; background: #3d3c2e; color: #fff; font-weight: 700; font-size: 16px; }
+  .bediening button.aan { border-color: var(--geel); background: #5a5236; }
+  .bediening button.breed { grid-column: span 2; }
+  .sterkte { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; font-size: 15px; margin: 6px 0; }
+  .sterkte .balk { height: 10px; border-radius: 5px; background: #45432f; overflow: hidden; } .sterkte .balk i { display: block; height: 100%; }
+  .logboek { font-size: 15px; color: #e1d6b6; margin-top: 8px; max-height: 160px; overflow: auto; }
+  .logboek div { padding: 3px 0; border-bottom: 1px solid #3d3c2e; }
+  .gekozen { font-size: 16px; margin: 8px 0 0; color: #f1e6c8; }
+  .tijdknoppen { display: flex; gap: 6px; margin-top: 8px; }
+  .tijdknoppen button { flex: 1; min-height: 46px; border-radius: 9px; border: 2px solid #5b5a44; background: #3d3c2e; color: #fff; font-weight: 700; }
+  .tijdknoppen button.aan { border-color: var(--geel); background: #5a5236; }
+  #plusmin { position: absolute; left: 10px; bottom: calc(10px + var(--onder) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; z-index: 16; }
+  #plusmin button { width: 48px; height: 48px; border-radius: 10px; border: 2px solid #6d6a4f; background: rgba(40,40,31,.9); color: #fff; font: 800 24px system-ui; }
+  @media (max-width: 760px) {
+    :root { --paneel: 0px; --onder: 270px; --kop: 52px; }
+    h1 { margin-top: 118px; }
+    #kop { padding-right: 270px; }
+    #kopStand { display: none; }
+    #veld { right: 0; bottom: var(--onder); }
+    #paneel { top: auto; left: 0; right: 0; width: auto; height: var(--onder); border-left: 0; border-top: 2px solid #4d4b38; padding: 8px; }
+    .kaarten { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .kaart { flex: 0 0 176px; min-height: 62px; }
+    .bediening { grid-template-columns: repeat(4, 1fr); }
+    .bediening button { font-size: 15px; min-height: 46px; padding: 2px; }
+    .bediening button.breed { grid-column: span 2; }
+    .logboek { max-height: 70px; }
+    #hint { top: calc(var(--kop) + env(safe-area-inset-top) + 66px); font-size: 16px; }
+    .kaart { grid-template-columns: 40px 1fr; flex-basis: 150px; min-height: 56px; padding: 4px 8px; }
+    .kaart svg { width: 40px; height: 34px; }
+    .kaart .man { display: none; }
+    #aanvallen { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 12px #2e2e24; }
+    #puntenStand { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<!-- het menu: kies een gevecht en een kant -->
+<section id="menu" class="scherm aan">
+  <div class="vel">
+    <h1>Linieslag</h1>
+    <p class="ondertitel">Bouw een echte slag na. Stel zelf je leger op en druk op Aanvallen.</p>
+    <div id="menuAuto"></div>
+    <h2>Amerika</h2><div class="rij" id="lijstAmerika"></div>
+    <h2>Europa</h2><div class="rij" id="lijstEuropa"></div>
+    <p class="klein" style="color:#a99d7e;margin-top:22px">Alle aantallen komen uit bronnen die je kunt nakijken. Waar de bronnen verschillen, staat de bandbreedte erbij. Kaarten, poppetjes en teksten zijn zelf gemaakt.</p>
+  </div>
+</section>
+<!-- de uitleg voor het gevecht -->
+<section id="uitleg" class="scherm">
+  <div class="vel" id="uitlegVel"></div>
+</section>
+<!-- de uitslag -->
+<section id="uitslag" class="scherm">
+  <div class="vel" id="uitslagVel"></div>
+</section>
+<!-- het gevecht zelf -->
+<div id="spel">
+  <div id="kop"><button class="terug" id="naarMenu" aria-label="Terug naar het menu">☰</button><span id="kopNaam"></span><span id="kopStand"></span></div>
+  <div id="veld"></div>
+  <div id="hint"></div>
+  <div id="plusmin"><button id="zoomIn" aria-label="Dichterbij">+</button><button id="zoomUit" aria-label="Verder weg">−</button></div>
+  <div id="paneel"></div>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.min.js';
+const K = window.LinieKern, GV = window.LinieGevechten;
+const $ = (id) => document.getElementById(id);
+const st = { fase: 'menu', g: null, speler: 0, eigen: [], vijand: [], slag: null, kies: null, gekozen: null, snel: 1, pauze: false, autoTel: null, vorige: null, bevelDoel: false };
+let teller = 0;
+function bewaarVoortgang(id, kant, gewonnen) { try { const v = JSON.parse(localStorage.getItem('linieslag_voortgang') || '{}'); v[id] = v[id] || {}; if (gewonnen) v[id]['k' + kant] = true; localStorage.setItem('linieslag_voortgang', JSON.stringify(v)); } catch (e) { /* zonder opslag: niets */ } }
+function voortgang() { try { return JSON.parse(localStorage.getItem('linieslag_voortgang') || '{}'); } catch (e) { return {}; } }
+function tekst(el, t) { el.textContent = t; return el; }
+function maakEl(tag, kl, t) { const e = document.createElement(tag); if (kl) e.className = kl; if (t != null) e.textContent = t; return e; }
+function hint(t) { $('hint').textContent = t || ''; }
+function klink(id) { if (window.Geluid) Geluid.speel(id); }
+
+// ---------------- het menu ----------------
+function bouwMenu() {
+  const vg = voortgang();
+  for (const regio of ['Amerika', 'Europa']) {
+    const bak = $('lijst' + regio); bak.textContent = '';
+    for (const g of GV.GEVECHTEN.filter((x) => x.regio === regio)) {
+      const b = maakEl('button', 'slagKaart'); b.dataset.gevecht = g.id;
+      const s = maakEl('span', 'ster', (vg[g.id] && vg[g.id].k0 ? '★' : '☆') + (vg[g.id] && vg[g.id].k1 ? '★' : '☆')); s.title = 'Gewonnen met de ene of de andere kant';
+      b.append(s, maakEl('b', '', g.naam + ' ' + g.jaar), maakEl('small', '', g.datum + ' — ' + g.kanten[0].naam + ' tegen ' + g.kanten[1].naam.toLowerCase()));
+      b.onclick = () => { klink('klik'); kiesKant(g); };
+      bak.appendChild(b);
+    }
+    for (const l of GV.LATER.filter((x) => x.regio === regio)) { const b = maakEl('button', 'slagKaart later'); b.disabled = true; b.append(maakEl('b', '', l.naam + ' ' + l.jaar), maakEl('small', '', 'komt nog')); bak.appendChild(b); }
+  }
+}
+function toonScherm(id) { for (const s of document.querySelectorAll('.scherm')) s.classList.toggle('aan', s.id === id); $('spel').classList.toggle('aan', id === 'spel'); st.fase = id === 'spel' ? st.fase : id; }
+function kiesKant(g) {
+  st.g = g; const v = $('uitlegVel'); v.textContent = '';
+  const terug = maakEl('button', 'knop', '← Andere slag'); terug.onclick = () => toonScherm('menu'); terug.style.marginTop = '70px';
+  v.append(terug, maakEl('h1', '', g.naam), maakEl('p', 'ondertitel', g.datum + ' — ' + g.plaats));
+  const p = maakEl('div', 'papier'); for (const zin of g.briefing) p.appendChild(maakEl('p', '', zin));
+  const sch = maakEl('p', '', g.schaal.uitleg); sch.style.fontWeight = '700'; p.appendChild(sch);
+  v.appendChild(p);
+  const f = maakEl('div', 'papier'); f.appendChild(maakEl('h3', '', 'Hoe groot waren de legers?'));
+  const ul = maakEl('ul'); for (const z of g.feiten.sterkte) ul.appendChild(maakEl('li', '', z)); f.appendChild(ul);
+  f.appendChild(maakEl('p', 'klein', g.feiten.spel + ' Bronnen: ' + g.feiten.bronnen.join(', ') + '.'));
+  v.appendChild(f);
+  v.appendChild(maakEl('h2', '', 'Met welke kant speel je?'));
+  const rij = maakEl('div', 'rij');
+  g.kanten.forEach((k, i) => {
+    const b = maakEl('button', 'knop groot kantKeuze'); b.dataset.kant = i;
+    const blok = maakEl('i'); blok.style.background = k.kleur;
+    b.append(blok, document.createTextNode(k.naam + (k.rol === 'aanval' ? ' (aanvallen)' : ' (verdedigen)')));
+    const u = maakEl('div', 'klein', k.uitleg); u.style.color = '#e6dbbd'; u.style.fontWeight = '400'; u.style.marginTop = '4px'; b.appendChild(u);
+    b.onclick = () => { klink('klik'); begin(g, i); };
+    rij.appendChild(b);
+  });
+  v.appendChild(rij);
+  toonScherm('uitleg'); $('uitleg').scrollTop = 0;
+}
+
+// ---------------- three.js: de wereld ----------------
+const veld = $('veld');
+const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
+R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.outputColorSpace = THREE.SRGBColorSpace;
+veld.appendChild(R.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#8e9a8c'); scene.fog = new THREE.Fog('#8e9a8c', 120, 320);
+const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 900);
+scene.add(new THREE.HemisphereLight('#d9dccb', '#4d4432', 1.25));
+const zon = new THREE.DirectionalLight('#fff1d6', 2.1); zon.position.set(-40, 80, 30); scene.add(zon);
+let wereld = new THREE.Group(); scene.add(wereld);
+const kijk = { x: 50, z: 35, afst: 90, hoek: 0.95, draai: 0 };   // draai = PI als je van de andere kant kijkt
+// de hoogte van het veld een keer uitrekenen (per halve eenheid) en daarna alleen opzoeken: scheelt elk beeld duizenden berekeningen
+let HG = null;
+function maakHoogte() { const g = st.g, W = g.veld.W, H = g.veld.H, n = 2, nx = W * n + 1, nz = H * n + 1, a = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = K.terrein(g, i / n, j / n).hoogte; HG = { a, nx, nz, n }; }
+function hoogte(x, z) {
+  if (!st.g) return 0; if (!HG) return K.terrein(st.g, x, z).hoogte;
+  const fx = Math.max(0, Math.min(HG.nx - 1.001, x * HG.n)), fz = Math.max(0, Math.min(HG.nz - 1.001, z * HG.n)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, A = HG.a, w = HG.nx;
+  return (A[j * w + i] * (1 - u) + A[j * w + i + 1] * u) * (1 - v) + (A[(j + 1) * w + i] * (1 - u) + A[(j + 1) * w + i + 1] * u) * v;
+}
+function w3(x, z, y) { return new THREE.Vector3(x, (y || 0) + hoogte(x, z), -z); }
+function zetCamera() {
+  const r = veld.getBoundingClientRect(); const w = Math.max(1, r.width), h = Math.max(1, r.height);
+  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const terug = st.speler === 1 ? -1 : 1;
+  cam.position.set(kijk.x, kijk.afst * Math.sin(kijk.hoek), -kijk.z + terug * kijk.afst * Math.cos(kijk.hoek));
+  cam.lookAt(kijk.x, 0, -kijk.z);
+  scene.fog.near = kijk.afst * 1.6; scene.fog.far = kijk.afst * 4.5;
+}
+function pasCameraAan() {
+  const g = st.g; if (!g) return; const r = veld.getBoundingClientRect();
+  kijk.x = g.veld.W / 2; kijk.z = g.veld.H / 2 - (st.speler === 0 ? 4 : -4);
+  // zo ver weg dat de breedte EN de diepte van het veld in beeld passen (op een staande telefoon is de breedte de grens)
+  const asp = r.width / Math.max(1, r.height), tv = Math.tan(21 * Math.PI / 180), th = tv * asp;
+  kijk.afst = Math.max(g.veld.W * 0.5 / th, g.veld.H * 0.5 / tv);
+  zetCamera();
+}
+// een plek op het scherm naar het veld (raak het terrein)
+const ray = new THREE.Raycaster(); let grondMesh = null;
+function opVeld(cx, cy) {
+  const r = veld.getBoundingClientRect(), v = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(v, cam); const hit = grondMesh ? ray.intersectObject(grondMesh)[0] : null;
+  if (hit) return { x: hit.point.x, z: -hit.point.z };
+  const p = new THREE.Vector3(); ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p); return { x: p.x, z: -p.z };
+}
+function schermVan(x, z, y) { const p = w3(x, z, y || 0).project(cam), r = veld.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, z: p.z }; }
+
+function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function kleurMix(a, b, t) { return new THREE.Color(a).lerp(new THREE.Color(b), t); }
+// het terrein: zelf getekend uit de gegevens, gedempte kleuren (olijf, bruin, grijs), vlekken, de hoogte iets lichter
+function bouwWereld() {
+  scene.remove(wereld); wereld.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); wereld = new THREE.Group(); scene.add(wereld);
+  HG = null;
+  const g = st.g, W = g.veld.W, H = g.veld.H, s = W > 120 ? 1.5 : 1, nx = Math.round(W / s), nz = Math.round(H / s);
+  const pos = [], col = [], idx = [];
+  for (let j = 0; j <= nz + 8; j++) for (let i = -4; i <= nx + 4; i++) {
+    const x = i * s, z = (j - 4) * s, t = K.terrein(g, x, z);
+    pos.push(x, t.hoogte, -z);
+    const n = hash(Math.floor(x / 3), Math.floor(z / 3)) * 0.6 + hash(i, j) * 0.4;
+    let c = kleurMix('#6c7046', '#7d6c4a', n * 0.7);
+    c.lerp(new THREE.Color('#8c8f63'), Math.min(1, t.hoogte / 6) * 0.5);
+    if (t.traag < 0.4) c = kleurMix('#4f5536', '#5d5a3a', n);
+    if (t.water) c = new THREE.Color('#58707a');
+    if (x < 0 || x > W || z < 0 || z > H) c.multiplyScalar(0.8);
+    col.push(c.r, c.g, c.b);
+  }
+  const rij = nx + 9;
+  for (let j = 0; j < nz + 8; j++) for (let i = 0; i < nx + 8; i++) { const a = j * rij + i, b = a + 1, c = a + rij, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  grondMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); wereld.add(grondMesh);
+  maakHoogte();
+  for (const f of g.terrein) {
+    if (f.soort === 'rivier') lint(f.punten, f.breed, '#4f6a76', 0.06, 0.92);
+    if (f.soort === 'moeras') { lint(f.punten, f.breed, '#4a5134', 0.04, 0.9); riet(f); }
+    if (f.soort === 'dorp') dorp(f);
+    if (f.soort === 'bos') bos(f);
+    if (f.soort === 'schans') schans(f);
+    if (f.soort === 'hek') hek(f);
+    if (f.soort === 'muur') muur(f);
+    if (f.soort === 'label' || f.soort === 'dorp' || (f.soort === 'heuvel' && f.naam) || f.soort === 'rivier' || f.soort === 'moeras') bord(f);
+  }
+  if (g.doel) { const r = new THREE.Mesh(new THREE.RingGeometry(g.doel.r - 0.35, g.doel.r, 48), new THREE.MeshBasicMaterial({ color: '#d6b452', transparent: true, opacity: 0.7, depthTest: false })); r.rotation.x = -Math.PI / 2; r.position.copy(w3(g.doel.x, g.doel.z, 0.2)); r.renderOrder = 4; wereld.add(r); }
+  zones = [maakZone(g.kanten[st.speler].zone, '#e0b93c'), maakZone(g.kanten[1 - st.speler].zone, '#b9473a')];
+}
+let zones = [];
+function maakZone(z, kleur) {
+  const grp = new THREE.Group(), w = z.x1 - z.x0, d = z.z1 - z.z0;
+  const vlak = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.16, depthTest: false }));
+  vlak.rotation.x = -Math.PI / 2; vlak.position.set(z.x0 + w / 2, 0.3, -(z.z0 + d / 2)); vlak.renderOrder = 3;
+  const lijn = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[z.x0, z.z0], [z.x1, z.z0], [z.x1, z.z1], [z.x0, z.z1]].map(([x, zz]) => w3(x, zz, 0.3))), new THREE.LineBasicMaterial({ color: kleur, depthTest: false }));
+  lijn.renderOrder = 3; grp.add(vlak, lijn); wereld.add(grp);
+  // het vlak moet de heuvels volgen: een plat vlak op hoogte, alleen als tint (depthTest uit), en de rand op de grond
+  return grp;
+}
+function lint(punten, breed, kleur, y, op) {
+  const pos = [], idx = [];
+  const fijn = []; for (let i = 0; i + 1 < punten.length; i++) { const [ax, az] = punten[i], [bx, bz] = punten[i + 1], n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 2)); for (let k = 0; k < n; k++) fijn.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); } fijn.push(punten[punten.length - 1]);
+  fijn.forEach(([x, z], i) => { const [px, pz] = fijn[Math.max(0, i - 1)], [qx, qz] = fijn[Math.min(fijn.length - 1, i + 1)], dx = qx - px, dz = qz - pz, l = Math.hypot(dx, dz) || 1, nx = -dz / l * breed / 2, nz = dx / l * breed / 2;
+    pos.push(x + nx, hoogte(x, z) + y, -(z + nz), x - nx, hoogte(x, z) + y, -(z - nz)); if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i); });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: kleur, transparent: op < 1, opacity: op, side: THREE.DoubleSide })); wereld.add(m);
+}
+function riet(f) { const geo = new THREE.ConeGeometry(0.12, 0.6, 4), m = new THREE.MeshLambertMaterial({ color: '#6b6a3a' }), n = 160, im = new THREE.InstancedMesh(geo, m, n), o = new THREE.Object3D(); let k = 0;
+  for (let i = 0; i < n; i++) { const p = Math.floor(hash(i, 7) * (f.punten.length - 1)), t = hash(i, 9), [ax, az] = f.punten[p], [bx, bz] = f.punten[p + 1], x = ax + (bx - ax) * t + (hash(i, 3) - 0.5) * f.breed * 0.8, z = az + (bz - az) * t + (hash(i, 4) - 0.5) * f.breed * 0.8; o.position.copy(w3(x, z, 0.3)); o.updateMatrix(); im.setMatrixAt(k++, o.matrix); }
+  im.count = k; wereld.add(im); }
+function dorp(f) {
+  const n = Math.round(f.r * 1.4), muurM = new THREE.MeshLambertMaterial({ color: '#a8977a' }), dakM = new THREE.MeshLambertMaterial({ color: f.brand ? '#3c3027' : '#6e4a3a' });
+  for (let i = 0; i < n; i++) { const a = hash(i, f.x | 0) * Math.PI * 2, r = Math.sqrt(hash(i, f.z | 0)) * f.r * 0.85, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r, rot = hash(i, 5) * Math.PI;
+    const h = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 2.0), muurM); h.position.copy(w3(x, z, 0.5)); h.rotation.y = rot; wereld.add(h);
+    const d = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.9, 4), dakM); d.position.copy(w3(x, z, 1.45)); d.rotation.y = rot + Math.PI / 4; d.scale.z = 1.4; wereld.add(d); }
+  if (f.brand) for (let i = 0; i < 6; i++) rook.push({ x: f.x + (hash(i, 11) - 0.5) * f.r, z: f.z + (hash(i, 12) - 0.5) * f.r, vast: true, fase: hash(i, 13) });
+}
+function bos(f) { const n = Math.round(f.r * f.r * 0.5), geo = new THREE.ConeGeometry(0.9, 2.6, 6), m = new THREE.MeshLambertMaterial({ color: '#3f4f30' }), im = new THREE.InstancedMesh(geo, m, n), o = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { const a = hash(i, 21) * Math.PI * 2, r = Math.sqrt(hash(i, 22)) * f.r, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r, sc = 0.8 + hash(i, 23) * 0.6; o.position.copy(w3(x, z, 1.2 * sc)); o.scale.setScalar(sc); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }
+  wereld.add(im); }
+function schans(f) { const m = new THREE.MeshLambertMaterial({ color: '#7a6446' }), h = 0.8, t = 0.8;
+  for (const [x, z, w, d] of [[f.x, f.z - f.d / 2, f.w, t], [f.x, f.z + f.d / 2, f.w, t], [f.x - f.w / 2, f.z, t, f.d], [f.x + f.w / 2, f.z, t, f.d]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.copy(w3(x, z, h / 2)); wereld.add(b); } }
+function langs(punten, stap, doe) { for (let i = 0; i + 1 < punten.length; i++) { const [ax, az] = punten[i], [bx, bz] = punten[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / stap)); for (let k = 0; k <= n; k++) doe(ax + (bx - ax) * k / n, az + (bz - az) * k / n, Math.atan2(bz - az, bx - ax)); } }
+function hek(f) { const m = new THREE.MeshLambertMaterial({ color: '#6b5739' }), hooi = new THREE.MeshLambertMaterial({ color: '#a89a5c' });
+  langs(f.punten, 1.2, (x, z, a) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.12), m); p.position.copy(w3(x, z, 0.45)); wereld.add(p); const r = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.08), m); r.position.copy(w3(x, z, 0.7)); r.rotation.y = a; wereld.add(r); const hh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 0.35), hooi); hh.position.copy(w3(x, z, 0.25)); hh.rotation.y = a; wereld.add(hh); }); }
+function muur(f) { const m = new THREE.MeshLambertMaterial({ color: f.naam.includes('borst') ? '#7a6446' : '#8a8578' });
+  langs(f.punten, 1.0, (x, z, a) => { const b = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.7, 0.6), m); b.position.copy(w3(x, z, 0.35)); b.rotation.y = a; wereld.add(b); }); }
+function bord(f) {
+  const naam = f.naam; if (!naam || naam === 'bos') return;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 96; x.font = 'italic 600 44px Georgia, serif';
+  const w = Math.min(500, x.measureText(naam).width + 24); x.fillStyle = 'rgba(30,28,20,.55)'; x.fillRect((512 - w) / 2, 14, w, 64); x.fillStyle = '#f2e9cf'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(naam, 256, 48);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sp.renderOrder = 8;
+  const px = f.x != null ? f.x : f.punten[Math.floor(f.punten.length / 2)][0], pz = f.z != null ? f.z : f.punten[Math.floor(f.punten.length / 2)][1];
+  const sch = st.g.veld.W / 100; sp.scale.set(12 * sch, 2.25 * sch, 1); sp.position.copy(w3(px, pz + (f.soort === 'dorp' ? f.r + 1 : 0), 3)); wereld.add(sp);
+}
+
+// ---------------- de poppetjes ----------------
+// Zelf getekend uit blokjes: een lijf in de kleur van de kant, een hoofd, een hoed; ruiters op een paard; kanonnen met wielen.
+const POP = { lijf: new THREE.BoxGeometry(0.26, 0.5, 0.17), hoofd: new THREE.BoxGeometry(0.15, 0.15, 0.15), hoed: new THREE.BoxGeometry(0.3, 0.06, 0.26), paard: new THREE.BoxGeometry(0.26, 0.36, 0.78), poot: new THREE.BoxGeometry(0.24, 0.36, 0.6) };
+let lagen = null;
+function maakLagen() {
+  if (lagen) for (const l of Object.values(lagen)) { if (l.parent) l.parent.remove(l); }
+  const g = st.g, tel = [0, 0].map((_, k) => g.kanten[k].eenheden.reduce((s, t) => s + t.figuren * t.max, 0) + 40);
+  const mk = (geo, kleur, n) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: kleur }), n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
+  lagen = {};
+  for (const k of [0, 1]) {
+    lagen['lijf' + k] = mk(POP.lijf, g.kanten[k].kleur, tel[k]); lagen['hoofd' + k] = mk(POP.hoofd, '#d9b896', tel[k]); lagen['hoed' + k] = mk(POP.hoed, '#22201a', tel[k]);
+    lagen['paard' + k] = mk(POP.paard, '#5b4330', tel[k]); lagen['poot' + k] = mk(POP.poot, '#4a3626', tel[k]);
+    lagen['gevallen' + k] = mk(new THREE.BoxGeometry(0.45, 0.08, 0.2), new THREE.Color(g.kanten[k].kleur).multiplyScalar(0.6), 4000);
+  }
+  lagen.loop = mk(new THREE.CylinderGeometry(0.09, 0.12, 1.2, 8).rotateX(Math.PI / 2), '#2d2c28', 40);
+  lagen.wiel = mk(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12).rotateZ(Math.PI / 2), '#5a452f', 80);
+  lagen.vlag = mk(new THREE.PlaneGeometry(0.9, 0.6), '#ffffff', 80); lagen.vlag.material.side = THREE.DoubleSide;
+  lagen.stok = mk(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 5), '#3b3125', 80);
+}
+const O = new THREE.Object3D(), KL = new THREE.Color();
+const FIG = 1.5;   // de poppetjes zijn groter dan op schaal, anders zijn ze op een telefoon niet te zien
+function zet(laag, i, x, y, z, ry, sx, sy, sz) { O.position.set(x, y, z); O.rotation.set(0, ry, 0); O.scale.set((sx || 1) * FIG, (sy || 1) * FIG, (sz || 1) * FIG); O.updateMatrix(); laag.setMatrixAt(i, O.matrix); }
+function tekenEenheden(lijst, nu) {
+  const tel = {}; for (const k in lagen) tel[k] = 0;
+  const gp = st.slag ? st.slag.gevallen : [];
+  // de gevallenen: alleen de NIEUWE erbij zetten (ze bewegen niet meer)
+  if (!st.slag || st.gevGetekend == null || st.gevGetekend > gp.length) { st.gevGetekend = 0; for (const k of [0, 1]) lagen['gevallen' + k].count = 0; }
+  for (; st.gevGetekend < gp.length; st.gevGetekend++) { const p = gp[st.gevGetekend], l = lagen['gevallen' + p.kant]; if (l.count >= 4000) continue; zet(l, l.count, p.x, hoogte(p.x, p.z) + 0.05, -p.z, hash(st.gevGetekend, 3) * 6); l.count++; l.instanceMatrix.needsUpdate = true; }
+  for (const u of lijst) {
+    if (u.n <= 0 || u.staat === 'weg') continue;
+    const pl = K.plekken(u, st.g), ry = -u.a, k = u.kant, loopt = u.loopt;
+    const vlucht = u.staat === 'vlucht';
+    pl.forEach(([x, z], i) => {
+      let px = x, pz = z;
+      if (vlucht) { px += (hash(i, u.n0) - 0.5) * 2.2; pz += (hash(i, u.n0 + 3) - 0.5) * 2.2; }
+      const h = hoogte(px, pz), bob = loopt ? Math.abs(Math.sin(nu * 9 + i)) * 0.06 : 0;
+      if (u.soort === 'kan') {
+        const [fx, fz] = [Math.sin(u.a), Math.cos(u.a)];
+        zet(lagen.loop, tel.loop++, px, h + FIG * 0.38, -pz, ry);
+        for (const s of [-1, 1]) zet(lagen.wiel, tel.wiel++, px + Math.cos(u.a) * 0.38 * s - fx * 0.2, h + FIG * 0.32, -(pz - Math.sin(u.a) * 0.38 * s - fz * 0.2), ry);
+        for (let b = 0; b < 3; b++) { const bx = px - fx * (0.9 + 0.1 * b) + Math.cos(u.a) * (b - 1) * 0.45, bz = pz - fz * (0.9 + 0.1 * b) - Math.sin(u.a) * (b - 1) * 0.45; zet(lagen['lijf' + k], tel['lijf' + k]++, bx, h + FIG * 0.25, -bz, ry); zet(lagen['hoofd' + k], tel['hoofd' + k]++, bx, h + FIG * 0.58, -bz, ry); zet(lagen['hoed' + k], tel['hoed' + k]++, bx, h + FIG * 0.68, -bz, ry); }
+        return;
+      }
+      if (u.soort === 'cav') {
+        zet(lagen['paard' + k], tel['paard' + k]++, px, h + FIG * 0.52 + bob, -pz, ry);
+        zet(lagen['poot' + k], tel['poot' + k]++, px, h + FIG * 0.18, -pz, ry, 1, 1, 1);
+        zet(lagen['lijf' + k], tel['lijf' + k]++, px, h + FIG * 0.95 + bob, -pz, ry, 1, 0.85, 1);
+        zet(lagen['hoofd' + k], tel['hoofd' + k]++, px, h + FIG * 1.27 + bob, -pz, ry);
+        zet(lagen['hoed' + k], tel['hoed' + k]++, px, h + FIG * 1.37 + bob, -pz, ry);
+        return;
+      }
+      zet(lagen['lijf' + k], tel['lijf' + k]++, px, h + FIG * 0.25 + bob, -pz, ry);
+      zet(lagen['hoofd' + k], tel['hoofd' + k]++, px, h + FIG * 0.58 + bob, -pz, ry);
+      zet(lagen['hoed' + k], tel['hoed' + k]++, px, h + FIG * 0.68 + bob, -pz, ry);
+    });
+    if (u.soort !== 'kan') {   // een vaandel achter het midden, in de kleur van de kant
+      const [fx, fz] = [Math.sin(u.a), Math.cos(u.a)], m = K.maat(u, st.g), vx = u.x - fx * (m.diep / 2 + 0.6), vz = u.z - fz * (m.diep / 2 + 0.6), h = hoogte(vx, vz);
+      zet(lagen.stok, tel.stok, vx, h + FIG * 0.9, -vz, 0); lagen.stok.setColorAt(tel.stok++, KL.set(u === st.gekozen ? '#e0b93c' : '#3b3125'));
+      zet(lagen.vlag, tel.vlag, vx + 0.45, h + FIG * 1.5 + Math.sin(nu * 3 + u.x) * 0.03, -vz, Math.sin(nu * 2 + u.z) * 0.2); lagen.vlag.setColorAt(tel.vlag++, KL.set(vlucht ? '#e8e2d0' : st.g.kanten[k].kleur));
+    }
+  }
+  for (const k in lagen) { if (k.startsWith('gevallen')) continue; lagen[k].count = tel[k] || 0; lagen[k].instanceMatrix.needsUpdate = true; if (lagen[k].instanceColor) lagen[k].instanceColor.needsUpdate = true; }
+}
+// de rechthoek van de gekozen eenheid en van wat je aan het neerzetten bent (groen mag, rood niet)
+const kaderM = { ja: new THREE.LineBasicMaterial({ color: '#4ade80', depthTest: false }), nee: new THREE.LineBasicMaterial({ color: '#ef4444', depthTest: false }), kies: new THREE.LineBasicMaterial({ color: '#e0b93c', depthTest: false }), doel: new THREE.LineBasicMaterial({ color: '#ef4444', depthTest: false }) };
+const kaders = [];
+function kader(u, mat) { const h = K.hoeken(u, st.g).slice(0, 4).map(([x, z]) => w3(x, z, 0.35)); const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(h), mat); l.renderOrder = 9; scene.add(l); kaders.push(l); }
+function wisKaders() { while (kaders.length) { const l = kaders.pop(); scene.remove(l); l.geometry.dispose(); } }
+
+// ---------------- rook en vuur ----------------
+const rook = [], rookTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); return t; })();
+const wolken = []; const gezien = new Set();
+function wolk(x, z, grootte, kleur, duur) { let s = wolken.find((w) => !w.aan); if (!s) { if (wolken.length > 260) return; s = { sp: new THREE.Sprite(new THREE.SpriteMaterial({ map: rookTex, transparent: true, depthWrite: false })) }; scene.add(s.sp); wolken.push(s); }
+  s.aan = true; s.t = 0; s.duur = duur; s.x = x; s.z = z; s.g = grootte; s.sp.material.color.set(kleur); s.sp.visible = true; }
+function rookStap(dt, nu) {
+  for (const w of wolken) { if (!w.aan) continue; w.t += dt; const f = w.t / w.duur; if (f >= 1) { w.aan = false; w.sp.visible = false; continue; } const s = w.g * (0.6 + f * 1.4); w.sp.scale.set(s, s, 1); w.sp.position.copy(w3(w.x, w.z, 0.7 + f * 1.6)); w.sp.material.opacity = 0.55 * (1 - f); }
+  for (const r of rook) if (r.vast && hash(Math.floor(nu * 2 + r.fase * 10), r.x | 0) < dt * 3) wolk(r.x, r.z, 2.4, '#6a6660', 6);
+}
+function nieuweSchoten() {
+  if (!st.slag) return;
+  for (const s of st.slag.schoten) {
+    const sleutel = s.van + '@' + s.t; if (gezien.has(sleutel)) continue; gezien.add(sleutel); if (gezien.size > 4000) gezien.clear();
+    const fx = Math.sin(s.a), fz = Math.cos(s.a);
+    if (s.soort === 'musket') { const sx = Math.cos(s.a), sz = -Math.sin(s.a), n = Math.max(2, Math.min(6, Math.round(s.breed / 2))); for (let i = 0; i < n; i++) { const t = (i / (n - 1) - 0.5) * s.breed; wolk(s.x + sx * t + fx * 0.8, s.z + sz * t + fz * 0.8, 1.6, '#eeeae0', 3.2); } if (++teller % 3 === 0) klink('schot'); }
+    else { wolk(s.x + fx * 1.2, s.z + fz * 1.2, 2.6, '#f3efe6', 4); wolk(s.nx, s.nz, s.soort === 'schroot' ? 1.4 : 1.8, '#8a7a5e', 1.6); klink('zwaar'); }
+  }
+}
+
+// ---------------- de opstelfase ----------------
+function begin(g, kant) {
+  st.g = g; st.speler = kant; st.slag = null; st.kies = null; st.gekozen = null; st.snel = 1; st.pauze = false; st.vorige = null;
+  st.eigen = []; st.vijand = K.historisch(g, 1 - kant); st.fase = 'opstel';
+  gezien.clear(); for (const w of wolken) { w.aan = false; w.sp.visible = false; } rook.length = 0;
+  toonScherm('spel'); st.fase = 'opstel';
+  bouwWereld(); maakLagen(); pasCameraAan();
+  tekst($('kopNaam'), g.naam + ' ' + g.jaar);
+  if (AS && AS.aan()) zetAutoOpstelling(true);
+  tekenPaneel();
+  hint(st.eigen.length ? '' : 'Kies een eenheid en trek een lijn in het gele vlak. De lengte is de breedte.');
+  for (const z of zones) z.visible = true;
+}
+function eenhedenNu() { return st.slag ? st.slag.eenheden : [...st.eigen, ...st.vijand]; }
+function zetAutoOpstelling(stil) {
+  st.eigen = K.autoOpstelling(st.g, st.speler); st.gekozen = null;
+  if (!stil) hint('Auto heeft je leger opgesteld. Verander wat je wilt, of druk op Aanvallen.');
+  klink('klaar');
+}
+function kaartIcoon(soort, kleur) {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 54 44'); s.setAttribute('aria-hidden', 'true');
+  const r = (x, y, w, h, f) => { const e = document.createElementNS(ns, 'rect'); e.setAttribute('x', x); e.setAttribute('y', y); e.setAttribute('width', w); e.setAttribute('height', h); e.setAttribute('fill', f); s.appendChild(e); };
+  const c = (x, y, rr, f) => { const e = document.createElementNS(ns, 'circle'); e.setAttribute('cx', x); e.setAttribute('cy', y); e.setAttribute('r', rr); e.setAttribute('fill', f); s.appendChild(e); };
+  if (soort === 'kan') { r(10, 20, 30, 6, '#2d2c28'); c(16, 30, 8, '#5a452f'); c(16, 30, 3, '#2d2c28'); r(36, 26, 14, 4, '#5a452f'); }
+  else if (soort === 'cav') { for (let i = 0; i < 2; i++) { r(6 + i * 22, 22, 18, 9, '#5b4330'); r(8 + i * 22, 31, 3, 9, '#4a3626'); r(19 + i * 22, 31, 3, 9, '#4a3626'); r(11 + i * 22, 10, 7, 12, kleur); c(14.5 + i * 22, 7, 3, '#d9b896'); } }
+  else { const n = soort === 'licht' ? 3 : 5; for (let i = 0; i < n; i++) { const x = 4 + i * (soort === 'licht' ? 16 : 10); r(x, 14, 7, 18, kleur); c(x + 3.5, 10, 3, '#d9b896'); r(x - 1, 5, 9, 2, '#22201a'); r(x + 1, 32, 2, 8, '#2b2a22'); r(x + 4, 32, 2, 8, '#2b2a22'); } }
+  return s;
+}
+function tekenPaneel() {
+  const p = $('paneel'); p.textContent = '';
+  if (st.fase === 'opstel') return paneelOpstel(p);
+  if (st.fase === 'gevecht') return paneelGevecht(p);
+}
+function paneelOpstel(p) {
+  const g = st.g, kt = g.kanten[st.speler], kost = K.kostenVan(g, st.speler, st.eigen);
+  const kop = maakEl('div', '', 'Punten: ' + kost + ' van ' + kt.budget); kop.style.fontWeight = '700'; kop.id = 'puntenStand';
+  const b = maakEl('div', 'budget'); const i = maakEl('i'); i.style.width = Math.min(100, kost / kt.budget * 100) + '%'; b.appendChild(i);
+  tekst($('kopStand'), 'Opstellen — punten ' + kost + '/' + kt.budget);
+  p.append(kop, b);
+  const kaarten = maakEl('div', 'kaarten');
+  for (const t of kt.eenheden) {
+    const reden = K.magErbij(g, st.speler, st.eigen, t.id), nog = t.max - K.aantalVan(st.eigen, t.id);
+    const k = maakEl('button', 'kaart' + (st.kies === t.id ? ' aan' : '')); k.dataset.type = t.id; k.disabled = !!reden;
+    const info = maakEl('span', '', 'nog ' + nog + ' · ' + t.kosten + ' p'); const man = maakEl('span', 'man', ' · ' + (t.figuren * g.schaal.manPerFiguur) + ' man'); info.appendChild(man);
+    k.append(kaartIcoon(t.soort, kt.kleur), maakEl('b', '', t.naam), info);
+    if (reden && nog > 0) k.title = reden;
+    k.onclick = () => { klink('klik'); stopAutoTel(); st.kies = st.kies === t.id ? null : t.id; st.gekozen = null; hint(st.kies ? 'Trek een lijn in het gele vlak voor de breedte, of tik er één keer.' : ''); tekenPaneel(); };
+    kaarten.appendChild(k);
+  }
+  p.appendChild(kaarten);
+  const u = st.gekozen;
+  const bd = maakEl('div', 'bediening');
+  if (u) {
+    p.appendChild(maakEl('div', 'gekozen', u.naam + ' — ' + u.n * g.schaal.manPerFiguur + ' man'));
+    const vormKnop = (v, naam) => { const x = maakEl('button', u.vorm === v ? 'aan' : '', naam); x.dataset.vorm = v; x.onclick = () => verander(u, () => { K.zetVorm(u, v); u.vasteVorm = u.vorm; u.vasteFiles = u.files; }); return x; };
+    if (u.soort !== 'kan') bd.append(vormKnop('linie2', 'Linie 2'), vormKnop('linie3', 'Linie 3'), vormKnop('colonne', 'Colonne'));
+    if (u.soort === 'inf') bd.append(vormKnop('carre', 'Carré'));
+    const kn = (naam, id, f) => { const x = maakEl('button', '', naam); x.dataset.doe = id; x.onclick = f; return x; };
+    if (u.soort !== 'kan' && u.vorm !== 'carre') bd.append(kn('Breder', 'breder', () => verander(u, () => { K.zetBreedte(u, u.files + 1); u.vasteVorm = u.vorm; u.vasteFiles = u.files; })), kn('Smaller', 'smaller', () => verander(u, () => { K.zetBreedte(u, u.files - 1); u.vasteVorm = u.vorm; u.vasteFiles = u.files; })));
+    bd.append(kn('↺ Draai', 'links', () => verander(u, () => { u.a -= Math.PI / 12; })), kn('Draai ↻', 'rechts', () => verander(u, () => { u.a += Math.PI / 12; })));
+    const weg = kn('Weghalen', 'weg', () => { st.eigen = st.eigen.filter((x) => x !== u); st.gekozen = null; klink('klik'); tekenPaneel(); }); weg.className = 'breed'; bd.appendChild(weg);
+  }
+  const auto = maakEl('button', 'breed', 'Slimme opstelling'); auto.dataset.doe = 'auto'; auto.onclick = () => { stopAutoTel(); zetAutoOpstelling(); tekenPaneel(); };
+  const leeg = maakEl('button', 'breed', 'Alles weghalen'); leeg.dataset.doe = 'leeg'; leeg.onclick = () => { stopAutoTel(); st.eigen = []; st.gekozen = null; tekenPaneel(); };
+  bd.append(auto, leeg);
+  p.appendChild(bd);
+  const start = maakEl('button', 'knop groot hoofd', 'Aanvallen!'); start.id = 'aanvallen'; start.disabled = !st.eigen.length; start.style.width = '100%'; start.style.marginTop = '10px';
+  start.onclick = () => startGevecht();
+  p.appendChild(start);
+}
+function verander(u, f) {
+  const oud = { a: u.a, files: u.files, vorm: u.vorm, vasteVorm: u.vasteVorm, vasteFiles: u.vasteFiles, x: u.x, z: u.z }; f();
+  const r = K.plekReden(st.g, st.speler, u, st.eigen);
+  if (r) { Object.assign(u, oud); hint('Dat kan niet: ' + r + '.'); klink('alarm'); } else { hint(''); klink('klik'); }
+  tekenPaneel();
+}
+// een eenheid neerzetten met een lijn van a naar b (dezelfde weg als met de vinger of de muis)
+function plaatsLijn(typeId, ax, az, bx, bz) {
+  const reden = K.magErbij(st.g, st.speler, st.eigen, typeId); if (reden) return reden;
+  const plek = K.vanLijn(st.g, st.speler, typeId, ax, az, bx, bz), u = K.maakEenheid(st.g, st.speler, typeId, plek, st.speler + '-' + typeId + '-' + (++teller));
+  const r = K.plekReden(st.g, st.speler, u, st.eigen); if (r) return r;
+  st.eigen.push(u); st.gekozen = u;
+  if (K.magErbij(st.g, st.speler, st.eigen, typeId)) st.kies = null;
+  return null;
+}
+
+// ---------------- tikken, slepen, zoomen ----------------
+const wijs = new Map(); let sleep = null;
+function eenheidOp(x, z, kant) { let best = null, bd = 1.2; for (const u of eenhedenNu()) { if ((kant != null && u.kant !== kant) || u.n <= 0 || u.staat === 'weg') continue; const d = K.totRand(u, x, z, st.g); if (d < bd) { bd = d; best = u; } } return best; }
+veld.addEventListener('pointerdown', (e) => {
+  wijs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (wijs.size === 2) { sleep = { soort: 'knijp', d: afstWijs(), afst: kijk.afst }; return; }
+  veld.setPointerCapture(e.pointerId);
+  const p = opVeld(e.clientX, e.clientY); stopAutoTel();
+  if (st.fase === 'opstel' && st.kies) { sleep = { soort: 'lijn', ax: p.x, az: p.z, bx: p.x, bz: p.z, sx: e.clientX, sy: e.clientY }; return; }
+  if (st.fase === 'opstel') { const u = eenheidOp(p.x, p.z, st.speler); if (u) { st.gekozen = u; sleep = { soort: 'schuif', u, dx: u.x - p.x, dz: u.z - p.z, x0: u.x, z0: u.z, sx: e.clientX, sy: e.clientY }; tekenPaneel(); return; } }
+  if (st.fase === 'gevecht') {
+    const u = eenheidOp(p.x, p.z);
+    if (st.bevelDoel && st.gekozen && u && u.kant !== st.speler) { st.gekozen.bevel = 'aanval'; st.gekozen.doel = u.id; st.gekozen.staat = 'staan'; st.bevelDoel = false; hint(st.gekozen.naam + ' valt ' + u.naam + ' aan.'); klink('klik'); tekenPaneel(); return; }
+    if (u && u.kant === st.speler) { st.gekozen = u; st.bevelDoel = false; hint(''); klink('klik'); tekenPaneel(); return; }
+  }
+  sleep = { soort: 'pan', sx: e.clientX, sy: e.clientY, kx: kijk.x, kz: kijk.z, p0: p, beweeg: false };
+});
+function afstWijs() { const [a, b] = [...wijs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
+veld.addEventListener('pointermove', (e) => {
+  if (wijs.has(e.pointerId)) wijs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!sleep) return;
+  if (sleep.soort === 'knijp' && wijs.size === 2) { kijk.afst = Math.max(20, Math.min(260, sleep.afst * sleep.d / Math.max(20, afstWijs()))); zetCamera(); return; }
+  const p = opVeld(e.clientX, e.clientY);
+  if (sleep.soort === 'lijn') { sleep.bx = p.x; sleep.bz = p.z; }
+  else if (sleep.soort === 'schuif') { const u = sleep.u; u.x = p.x + sleep.dx; u.z = p.z + sleep.dz; sleep.rood = !!K.plekReden(st.g, st.speler, u, st.eigen); }
+  else if (sleep.soort === 'pan') { const r = veld.getBoundingClientRect(), f = kijk.afst / Math.max(200, r.height) * 1.2, dx = e.clientX - sleep.sx, dy = e.clientY - sleep.sy; if (Math.hypot(dx, dy) > 8) sleep.beweeg = true; const om = st.speler === 1 ? -1 : 1; kijk.x = Math.max(0, Math.min(st.g.veld.W, sleep.kx - dx * f * om)); kijk.z = Math.max(-10, Math.min(st.g.veld.H + 10, sleep.kz + dy * f * om)); zetCamera(); }
+});
+function loslaten(e) {
+  wijs.delete(e.pointerId);
+  if (!sleep) return; const s = sleep; if (s.soort === 'knijp') { if (wijs.size === 0) sleep = null; return; } sleep = null;
+  if (s.soort === 'lijn') {
+    const kort = Math.hypot(e.clientX - s.sx, e.clientY - s.sy) < 8;   // een tik, geen lijn
+    const r = kort ? plaatsLijn(st.kies, s.ax, s.az, s.ax, s.az) : plaatsLijn(st.kies, s.ax, s.az, s.bx, s.bz);
+    if (r) { hint('Dat kan niet: ' + r + '.'); klink('alarm'); } else { hint(st.kies ? 'Nog een? Trek weer een lijn. Of kies een andere eenheid.' : 'Tik op een eenheid om hem te verschuiven, te draaien of een andere vorm te geven.'); klink('klik'); }
+    tekenPaneel(); return;
+  }
+  if (s.soort === 'schuif') { if (K.plekReden(st.g, st.speler, s.u, st.eigen)) { s.u.x = s.x0; s.u.z = s.z0; hint('Daar kan hij niet staan: hij staat weer op zijn oude plek.'); klink('alarm'); } tekenPaneel(); return; }
+  if (s.soort === 'pan' && !s.beweeg && st.fase === 'opstel' && st.gekozen) { st.gekozen = null; tekenPaneel(); }
+}
+veld.addEventListener('pointerup', loslaten); veld.addEventListener('pointercancel', loslaten);
+veld.addEventListener('wheel', (e) => { e.preventDefault(); kijk.afst = Math.max(20, Math.min(260, kijk.afst * (e.deltaY > 0 ? 1.1 : 0.9))); zetCamera(); }, { passive: false });
+$('zoomIn').onclick = () => { kijk.afst = Math.max(20, kijk.afst * 0.8); zetCamera(); };
+$('zoomUit').onclick = () => { kijk.afst = Math.min(260, kijk.afst * 1.25); zetCamera(); };
+$('naarMenu').onclick = () => { klink('klik'); st.slag = null; st.fase = 'menu'; stopAutoTel(); bouwMenu(); toonScherm('menu'); };
+
+// ---------------- het gevecht ----------------
+function startGevecht() {
+  if (!st.eigen.length) return;
+  stopAutoTel(); st.kies = null; st.gekozen = null; st.bevelDoel = false;
+  const nul = st.speler === 0 ? st.eigen : st.vijand, een = st.speler === 0 ? st.vijand : st.eigen;
+  st.vorige = st.eigen.map((u) => ({ type: u.type, x: u.x, z: u.z, a: u.a, files: u.files, vorm: u.vorm }));
+  st.slag = K.maakSlag(st.g, nul, een, { speler: st.speler }); st.fase = 'gevecht'; st.over = null; st.gevGetekend = null;
+  for (const z of zones) z.visible = false;
+  hint('Het gevecht begint. Tik op een eigen eenheid voor een bevel.'); klink('klaar');
+  setTimeout(() => { if (st.fase === 'gevecht' && $('hint').textContent.startsWith('Het gevecht')) hint(''); }, 4000);
+  tekenPaneel();
+}
+let paneelTik = 0;
+function paneelGevecht(p) {
+  const g = st.g, s = st.slag;
+  const sterk = maakEl('div', 'sterkte');
+  for (const k of [st.speler, 1 - st.speler]) {
+    const lijst = s.eenheden.filter((u) => u.kant === k), nu = lijst.filter(K.levend).reduce((a, u) => a + u.n, 0), b0 = lijst.reduce((a, u) => a + u.n0, 0);
+    const balk = maakEl('div', 'balk'), i = maakEl('i'); i.style.width = (100 * nu / Math.max(1, b0)) + '%'; i.style.background = g.kanten[k].kleur; balk.appendChild(i);
+    sterk.append(maakEl('span', '', g.kanten[k].naam), balk, maakEl('span', '', String(nu * g.schaal.manPerFiguur)));
+  }
+  p.appendChild(sterk);
+  const tk = maakEl('div', 'tijdknoppen');
+  for (const [n, naam] of [[0, '❚❚'], [1, '1×'], [2, '2×'], [4, '4×']]) { const b = maakEl('button', (n === 0 ? st.pauze : !st.pauze && st.snel === n) ? 'aan' : '', naam); b.dataset.snel = n; b.setAttribute('aria-label', n ? 'Snelheid ' + n : 'Pauze'); b.onclick = () => { if (n === 0) st.pauze = !st.pauze; else { st.pauze = false; st.snel = n; } tekenPaneel(); }; tk.appendChild(b); }
+  p.appendChild(tk);
+  const u = st.gekozen && K.levend(st.gekozen) ? st.gekozen : null;
+  if (u) {
+    p.appendChild(maakEl('div', 'gekozen', u.naam + ' — ' + u.n * g.schaal.manPerFiguur + ' man, moed ' + Math.max(0, Math.round(u.moraal)) + (u.kruit !== Infinity ? ', kruit voor ' + u.kruit + ' salvo\'s' : '')));
+    const bd = maakEl('div', 'bediening');
+    const kn = (naam, id, f, aan) => { const x = maakEl('button', aan ? 'aan' : '', naam); x.dataset.bevel = id; x.onclick = () => { klink('klik'); f(); tekenPaneel(); }; return x; };
+    bd.append(
+      kn('Val aan…', 'aanval', () => { st.bevelDoel = true; hint('Tik nu op een vijandelijke eenheid.'); }, st.bevelDoel),
+      kn('Houd stand', 'houd', () => { u.bevel = 'houd'; u.doel = null; u.staat = 'staan'; hint(u.naam + ' houdt stand.'); }, u.bevel === 'houd'),
+      kn('Terug', 'terug', () => { u.bevel = 'terug'; u.doel = null; u.staat = 'staan'; hint(u.naam + ' trekt terug.'); }, u.bevel === 'terug'),
+      kn('Zelf', 'auto', () => { u.bevel = 'auto'; u.doel = null; hint(u.naam + ' vecht zelf.'); }, u.bevel === 'auto'),
+    );
+    if (u.soort === 'inf' || u.soort === 'licht') for (const [v, naam] of [['linie2', 'Linie'], ['colonne', 'Colonne']].concat(u.soort === 'inf' ? [['carre', 'Carré']] : [])) bd.appendChild(kn(naam, 'vorm-' + v, () => { K.zetVorm(u, v); u.vasteVorm = u.vorm; u.vasteFiles = u.files; u.vormTijd = 10; }, u.vorm === v));
+    p.appendChild(bd);
+  } else p.appendChild(maakEl('div', 'gekozen', 'Tik op een eigen eenheid voor een bevel.'));
+  const log = maakEl('div', 'logboek'); for (const l of s.log.slice(-8).reverse()) log.appendChild(maakEl('div', '', l.klok + '  ' + l.tekst)); p.appendChild(log);
+  tekst($('kopStand'), s.uitslag ? s.uitslag.klok : K.klok(s));
+}
+function toonUitslag() {
+  const s = st.slag, u = s.uitslag, g = st.g, gewonnen = u.winnaar === st.speler; bewaarVoortgang(g.id, st.speler, gewonnen);
+  const v = $('uitslagVel'); v.textContent = '';
+  const t = maakEl('h1', '', gewonnen ? 'Gewonnen!' : 'Verloren'); t.style.color = gewonnen ? '#e0b93c' : '#e1a092'; t.id = 'uitslagKop';
+  v.append(t, maakEl('p', 'ondertitel', u.zin + ' (' + u.klok + ')'));
+  const p = maakEl('div', 'papier'); p.appendChild(maakEl('h3', '', 'Wat er gebeurde in jouw slag'));
+  const ul = maakEl('ul');
+  for (const k of [0, 1]) { const x = u.per[k]; ul.appendChild(maakEl('li', '', g.kanten[k].naam + ': ' + x.begin * g.schaal.manPerFiguur + ' man, verloren ongeveer ' + x.verliesMan + ' man; ' + x.gevlucht + ' van de ' + x.eenheden + ' eenheden zijn op de vlucht geslagen.')); }
+  p.appendChild(ul);
+  const belangrijk = s.log.filter((l) => /breekt|verzamelt|bajonet|carré|stormt|neemt|nemen|houden|gebroken|kruit|flank|rug|staan in/.test(l.tekst));
+  const al = new Set(), uniek = belangrijk.filter((l) => { if (al.has(l.tekst)) return false; al.add(l.tekst); return true; });
+  const ul2 = maakEl('ul'); for (const l of uniek.slice(0, 14)) ul2.appendChild(maakEl('li', '', l.klok + ' — ' + l.tekst)); if (uniek.length) { p.appendChild(maakEl('h3', '', 'Het verloop')); p.appendChild(ul2); }
+  v.appendChild(p);
+  const f = maakEl('div', 'papier'); f.appendChild(maakEl('h3', '', 'Zo ging het in het echt'));
+  f.appendChild(maakEl('p', '', g.feiten.uitkomst));
+  const ul3 = maakEl('ul'); for (const z of g.feiten.verliezen) ul3.appendChild(maakEl('li', '', z)); f.appendChild(ul3);
+  f.appendChild(maakEl('p', 'klein', 'Het spel rekent met spelregels, niet met de echte gebeurtenissen. ' + g.schaal.uitleg + ' Bronnen: ' + g.feiten.bronnen.join(', ') + '.'));
+  v.appendChild(f);
+  const rij = maakEl('div', 'rij');
+  const opn = maakEl('button', 'knop groot hoofd', 'Opnieuw opstellen'); opn.id = 'opnieuw'; opn.onclick = () => { const vorige = st.vorige; begin(g, st.speler); if (vorige && !(AS && AS.aan())) { st.eigen = []; for (const p2 of vorige) { const e = K.maakEenheid(g, st.speler, p2.type, p2, st.speler + '-' + p2.type + '-' + (++teller)); if (!K.plekReden(g, st.speler, e, st.eigen) && !K.magErbij(g, st.speler, st.eigen, p2.type)) st.eigen.push(e); } } tekenPaneel(); };
+  const andere = maakEl('button', 'knop groot', 'Ander gevecht'); andere.onclick = () => { bouwMenu(); toonScherm('menu'); };
+  const kant = maakEl('button', 'knop groot', 'Speel de andere kant'); kant.onclick = () => begin(g, 1 - st.speler);
+  rij.append(opn, kant, andere); v.appendChild(rij);
+  toonScherm('uitslag'); $('uitslag').scrollTop = 0; klink(gewonnen ? 'klaar' : 'alarm');
+}
+
+// ---------------- Auto ----------------
+// Auto stelt je leger slim op en begint na een korte aftelling zelf; een tik op het veld stopt de aftelling.
+let AS = null;
+function stopAutoTel() { if (st.autoTel) { clearInterval(st.autoTel); st.autoTel = null; hint(''); } }
+function autoWissel(aan) {
+  if (!aan) { stopAutoTel(); return; }
+  if (st.fase === 'opstel') { zetAutoOpstelling(); tekenPaneel(); let n = 5; hint('Auto heeft je leger opgesteld. Aanvallen over ' + n + ' s (tik op het veld om zelf te schikken).');
+    st.autoTel = setInterval(() => { n--; if (st.fase !== 'opstel') return stopAutoTel(); if (n <= 0) { stopAutoTel(); startGevecht(); } else hint('Auto heeft je leger opgesteld. Aanvallen over ' + n + ' s (tik op het veld om zelf te schikken).'); }, 1000); }
+}
+
+// ---------------- de lus ----------------
+let vorigeT = performance.now(), simRest = 0, nu = 0;
+function lus(t) {
+  requestAnimationFrame(lus);
+  const dt = Math.min(0.1, (t - vorigeT) / 1000); vorigeT = t; nu += dt;
+  if (!$('spel').classList.contains('aan') || !st.g) return;
+  if (st.fase === 'gevecht' && st.slag && !st.slag.uitslag && !st.pauze) {
+    simRest += dt * st.g.tijdschaal * st.snel; let n = 0;
+    const voor = new Map(st.slag.eenheden.map((u) => [u.id, u.x + ',' + u.z]));
+    while (simRest >= 1 && n++ < 240) { K.stap(st.slag, 1); simRest -= 1; if (st.slag.uitslag) break; }
+    for (const u of st.slag.eenheden) u.loopt = voor.get(u.id) !== u.x + ',' + u.z;
+    nieuweSchoten();
+    if ((paneelTik += dt) > 0.5) { paneelTik = 0; tekenPaneel(); }
+  }
+  if (st.fase === 'gevecht' && st.slag && st.slag.uitslag) {   // even laten zien hoe het afloopt, dan de uitslag
+    if (st.over == null) { st.over = 2.5; tekenPaneel(); hint(st.slag.uitslag.zin); }
+    st.over -= dt; if (st.over <= 0) { st.fase = 'uitslag'; toonUitslag(); }
+  }
+  rookStap(dt, nu);
+  wisKaders();
+  if (st.fase === 'opstel') {
+    for (const u of st.eigen) kader(u, u === st.gekozen ? (sleep && sleep.soort === 'schuif' && sleep.rood ? kaderM.nee : kaderM.kies) : kaderM.ja);
+    if (sleep && sleep.soort === 'lijn' && st.kies) { const plek = K.vanLijn(st.g, st.speler, st.kies, sleep.ax, sleep.az, sleep.bx, sleep.bz), sp = K.maakEenheid(st.g, st.speler, st.kies, plek, 'spook'); kader(sp, K.plekReden(st.g, st.speler, sp, st.eigen) ? kaderM.nee : kaderM.ja); sp.kant = st.speler; tekenEenheden([...eenhedenNu(), sp], nu); }
+    else tekenEenheden(eenhedenNu(), nu);
+  } else {
+    if (st.gekozen && K.levend(st.gekozen)) { kader(st.gekozen, kaderM.kies); const d = st.gekozen.doel && st.slag.eenheden.find((v) => v.id === st.gekozen.doel); if (d && K.levend(d)) kader(d, kaderM.doel); }
+    tekenEenheden(eenhedenNu(), nu);
+  }
+  R.render(scene, cam);
+}
+requestAnimationFrame(lus);
+new ResizeObserver(() => { if (st.g) zetCamera(); }).observe(veld);
+
+// ---------------- opstarten ----------------
+if (window.Geluid) Geluid.maak('linieslag');
+AS = window.AutoSchakelaar ? AutoSchakelaar.maak('linieslag', { bijWissel: autoWissel, begin: false }) : null;
+if (window.AutoSchakelaar) AutoSchakelaar.menu($('menuAuto'), 'linieslag', 'Auto aan: je leger wordt slim opgesteld en begint zelf. Je kunt altijd zelf ingrijpen.');
+bouwMenu();
+// voor de test: dezelfde wegen als de vinger, zonder te raden waar iets op het scherm staat
+window.__linie = {
+  K, GV, st, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling,
+  stand: () => ({ fase: st.fase, gevecht: st.g && st.g.id, speler: st.speler, eigen: st.eigen.length, punten: st.g ? K.kostenVan(st.g, st.speler, st.eigen) : 0, uitslag: st.slag && st.slag.uitslag, klok: st.slag ? K.klok(st.slag) : null }),
+  versnel: (n) => { if (st.slag) for (let i = 0; i < n && !st.slag.uitslag; i++) K.stap(st.slag, 1); },
+};
+</script>
+</body>
+</html>
