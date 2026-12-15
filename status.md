@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 16-12-2026 00:48 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 16-12-2026 00:57 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 16-12-2026 00:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 16-12 00:26 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 19.9 tok/s (33 tokens) | schrijven 6.44 tok/s (middelste van 3, spreiding 0.42) | eerste woord 1.7 s, met cache 0.2 s | nieuwe vraag 1.4 s (24 tokens gelezen) | belasting 1
 - 16-12 00:43 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 12.0 tok/s (33 tokens) | schrijven 5.80 tok/s (middelste van 3, spreiding 1.24) | eerste woord 2.7 s, met cache 0.7 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 13.39; klok grote kern 1.9
-- opwarmen: 16-12 00:33 | 1 tokens gelezen in 0.4 s
 - opwarmen: 16-12 00:45 | 63 tokens gelezen in 3.1 s
+- opwarmen: 16-12 00:52 | 10 tokens gelezen in 0.8 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,18 +49,18 @@ Gemaakt 16-12-2026 00:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 17:58:59 Brein: de server was weg op de telefoon. Laatste teken van de server 10 min geleden; telefoon aan sinds 5855 min; adb op de telefoon gestart 23 min geleden; 5356 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 
 ## Laatste regels over de rollen
-- 00:33:01 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 00:41:28 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
-- 00:41:28 Beheerder: bibliothecaris antwoordt al 218 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
-- 00:41:30 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 00:41:57 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 00:48:49 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 00:52:19 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
+- 00:52:19 Beheerder: verdeler antwoordt al 20 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 00:52:48 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
 - 16-12 00:25, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - laatste stap bij het zoeken van de telefoon: 06:24:15 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (wifi). Nu het brein starten.
 - herstart brein (log van 15-12 06:25):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (wifi)). Typ nu in Veronica.
 - herstart controle (log van 15-12 06:21):   06:21:30   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   06:21:30 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
-- herstart verdeler (log van 16-12 00:05):   00:05:30   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   00:05:31 adb ziet nu: <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
+- herstart verdeler (log van 16-12 00:52):   00:52:47   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   00:52:48 adb ziet nu: <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
 - herstart bibliothecaris (log van 16-12 00:41):   00:41:56   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   00:41:57 adb ziet nu: <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
 - herstart reserve-bibliothecaris (log van 11-12 17:57):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 
@@ -137,7 +137,7 @@ Gemaakt 16-12-2026 00:48 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 00:45
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 00:54
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -155,4 +155,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 00:47:11 Stem via de kabel: <toestel>: het stemmodel staat erop (358 beeen telefoonen, nagekeken door JARVIS); hij laadt het nu. Zet de stem aan om hem te gebruiken.
+- laatste regel in het logboek: 00:53:22 Leereen telefoon: blijven (brein: nee, vaste regel: nee -- kiezen won niet van vast blijven op data die het niet had gezien).
