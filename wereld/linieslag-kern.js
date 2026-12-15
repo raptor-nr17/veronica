@@ -17,7 +17,8 @@
   };
   const VORMEN = ['linie2', 'linie3', 'colonne', 'carre'];
   const SCHROOT = 350;               // m: daaronder schiet een kanon schroot
-  const STORM_AFSTAND = 60;          // m: van hieruit kan een eenheid met de bajonet aanvallen
+  const STORM_AFSTAND = 60;
+  const NAAR_DOEL_VECHT = 350;      // m: een eenheid op weg naar het doel vecht alleen met een vijand die dichterbij is (678/430)          // m: van hieruit kan een eenheid met de bajonet aanvallen
   const CARRE_ALARM = 150;           // m: vijandelijke ruiters zo dichtbij = infanterie vormt een carre
   const CARRE_TIJD = 15;             // s gevechtstijd om een carre te vormen
   const BREEK = 20;                  // moraal daaronder = de eenheid breekt en vlucht
@@ -47,6 +48,8 @@
       if (f.soort === 'dorp') { if (afst(x, z, f.x, f.z) < f.r) { o.dekking = Math.min(o.dekking, 0.55); o.traag = Math.min(o.traag, 0.7); o.traagCav = Math.min(o.traagCav, 0.5); o.naam = f.naam; } continue; }
       if (f.soort === 'bos') { if (afst(x, z, f.x, f.z) < f.r) { o.dekking = Math.min(o.dekking, 0.7); o.traag = Math.min(o.traag, 0.6); o.traagCav = Math.min(o.traagCav, 0.35); o.naam = f.naam; } continue; }
       if (f.soort === 'schans') { if (Math.abs(x - f.x) < f.w / 2 + 0.5 && Math.abs(z - f.z) < f.d / 2 + 0.5) { o.dekking = Math.min(o.dekking, 0.35); o.traag = Math.min(o.traag, 0.6); o.traagCav = Math.min(o.traagCav, 0.3); o.naam = f.naam; } continue; }
+      // 678/429: een verhakking (omgehakte bomen met de takken naar de vijand) houdt een aanvaller op, maar dekt bijna niet
+      if (f.soort === 'verhakking') { if (totLijn(x, z, f.punten) < 2) { o.dekking = Math.min(o.dekking, 0.9); o.traag = Math.min(o.traag, 0.2); o.traagCav = Math.min(o.traagCav, 0.1); o.naam = f.naam; } continue; }
       if (f.soort === 'hek' || f.soort === 'muur') {
         if (totLijn(x, z, f.punten) < 1.6) { o.dekking = Math.min(o.dekking, f.soort === 'muur' ? 0.5 : 0.6); o.traag = Math.min(o.traag, 0.5); o.traagCav = Math.min(o.traagCav, 0.3); o.naam = f.naam; }
       }
@@ -115,7 +118,7 @@
     return {
       id: id || (kant + '-' + typeId + '-' + Math.round(plek.x * 10) + '-' + Math.round(plek.z * 10)),
       kant, type: typeId, naam: t.naam, soort, n0: n, n, x: plek.x, z: plek.z, a: plek.a == null ? (kant === 0 ? 0 : Math.PI) : plek.a,
-      files, vorm, vasteVorm: vorm, vasteFiles: files, moraal: t.moraal || 95, melee: t.melee || 1, vuurKracht: t.vuur || 1, kruit: t.kruit == null ? Infinity : t.kruit,
+      files, vorm, vasteVorm: vorm, vasteFiles: files, moraal: t.moraal || 95, melee: t.melee || 1, vuurKracht: t.vuur || 1, kruit: t.kruit == null ? Infinity : t.kruit, bajonet: !!t.bajonet,
       kosten: t.kosten, laad: 0, staat: 'staan', bevel: 'auto', doel: null, schade: 0, vormTijd: 0, rustTijd: 0, onderVuur: 0,
       vecht: null, gezegd: {}, gevlucht: false,
     };
@@ -239,6 +242,9 @@
     for (const h of g.kanten[kant].historisch || []) {
       const u = maakEenheid(g, kant, h.type, h, kant + '-' + h.type + '-' + uit.length);
       if (h.bevel) u.bevel = h.bevel; if (h.naam) u.naam = h.naam;
+      // 678/430: een eenheid kan een andere rol hebben dan haar kant (bij Austerlitz vielen de geallieerden in het zuiden zelf aan)
+      if (h.rol) u.rol = h.rol;
+      if (h.naarDoel) u.naarDoel = true;
       if (h.houdTot) { u.bevel = 'houd'; u.houdTot = h.houdTot; }      // een reserve: blijft staan tot die tijd (zoals de Franse ruiters en de Garde bij Waterloo)
       uit.push(u);
     }
@@ -321,6 +327,8 @@
     if (!gericht && u.soort !== 'cav' && u.vorm !== 'colonne' && u.staat !== 'vlucht') return false;
     const ter = terrein(g, u.x, u.z), traag = u.soort === 'cav' ? ter.traagCav : ter.traag;
     let v = (snel / g.veld.meterPerEenheid) * traag * dt; if (u.vorm === 'carre') v *= 0.3;
+    // 678/429: in het donker sluipt een colonne langzaam en stil naar voren; pas de bajonetaanval zelf gaat op volle snelheid
+    if (g.nacht && u.staat !== 'storm' && u.staat !== 'vlucht') v *= 0.4;
     const step = Math.min(v, d), nx = u.x + (tx - u.x) / d * step, nz = u.z + (tz - u.z) / d * step;
     if (terrein(g, nx, nz).water) return true;
     // niet dwars door een vijand heen lopen (alleen bij een bajonet- of ruiteraanval komt het tot een gevecht)
@@ -460,6 +468,20 @@
     if (u.bevel === 'aanval' && u.doel) { doel = slag.eenheden.find((v) => v.id === u.doel && levend(v)) || null; if (!doel) { u.bevel = 'auto'; u.doel = null; } }
     if (u.soort === 'cav') return denkRuiter(slag, u, dt, doel);
     if (!doel) doel = dichtste(slag, u);
+    // 678/430: een eenheid met de opdracht "naar het doel" (Soult bij Austerlitz) loopt naar het doel en vecht onderweg alleen met
+    // een vijand die dichtbij komt; op het doel blijft ze staan tot er een vijand in de buurt is
+    if (u.naarDoel && u.bevel === 'auto' && u.staat !== 'storm' && doelLijst(g)) {
+      const dl = doelLijst(g), dd = dl.reduce((a, b) => (afst(u.x, u.z, a.x, a.z) <= afst(u.x, u.z, b.x, b.z) ? a : b));
+      // een vijand IN het doel is altijd aan de beurt: anders staan twee eenheden tegelijk op een groot doel en gebeurt er niets
+      const inDoel = dichtste(slag, u, (v) => afst(v.x, v.z, dd.x, dd.z) < dd.r);
+      if (inDoel) doel = inDoel;
+      const ver = !inDoel && (!doel || afst(u.x, u.z, doel.x, doel.z) * mpe > NAAR_DOEL_VECHT);
+      if (ver) {
+        if (afst(u.x, u.z, dd.x, dd.z) > dd.r * 0.5) { beweeg(slag, u, dd.x, dd.z, u.vorm === 'colonne' ? sd.loop * 1.25 : sd.loop, dt); return; }
+        if (doel) draai(u, Math.atan2(doel.x - u.x, doel.z - u.z), dt, g);
+        return;
+      }
+    }
     if (!doel) return;
     const d = afst(u.x, u.z, doel.x, doel.z), m = Math.max(0, totRand(doel, u.x, u.z, g) - maat(u, g).diep / 2) * mpe;
     const doelA = Math.atan2(doel.x - u.x, doel.z - u.z), verdedig = (rolVan(slag, u) === 'verdediging' && u.bevel === 'auto') || u.bevel === 'houd';
@@ -479,9 +501,13 @@
     const magStorm = u.vorm !== 'carre' && m < STORM_AFSTAND && u.moraal >= 55 && u.moraal > doel.moraal + 5 && (!verdedig || u.kruit <= 0 || doel.n < doel.n0 * 0.6) && doel.soort !== 'cav'
       // eerst vuren, dan pas de bajonet: de vijand moet al geschokt zijn, geen kruit meer hebben, of er is al vaak gevuurd
       && (doel.moraal < 65 || (doel.kruit <= 0 && doel.soort !== 'kan') || (u.salvos || 0) >= 10 || u.bevel === 'aanval');
+    // 678/429: ongeladen geweren (zoals de colonnes bij Yorktown): niet vuren, meteen met de bajonet zodra de vijand dichtbij is
+    const bajonetStorm = u.bajonet && !verdedig && u.vorm !== 'carre' && m < STORM_AFSTAND && u.moraal >= 50 && doel.soort !== 'cav';
+    if (bajonetStorm) { u.staat = 'storm'; meld(slag, u.naam + ' (' + wie(slag, u) + ') stormt met de bajonet, zonder te schieten.', u); return; }
     if (magStorm) { u.staat = 'storm'; meld(slag, u.naam + ' (' + wie(slag, u) + ') valt aan met de bajonet.', u); return; }
     // een verdediger wacht tot de vijand dichtbij is; met weinig kruit nog langer (zoals de militie bij Bunker Hill)
     const vuurAf = verdedig ? (u.kruit === Infinity ? 100 : 70) : sd.mik;
+    if (u.bajonet && !verdedig) { beweeg(slag, u, doel.x, doel.z, u.vorm === 'colonne' ? sd.loop * 1.25 : sd.loop, dt); return; }
     if (m <= vuurAf) {
       const ok = draai(u, doelA, dt, g);
       if (ok && u.laad <= 0) { vuurInfanterie(slag, u, doel, d); u.laad = sd.laad; }
@@ -524,18 +550,29 @@
     beweeg(slag, u, px, pz, sd.loop, dt);
   }
 
+  // 678/429: een gevecht heeft een doel (g.doel) of meer doelen (g.doelen, zoals de schansen 9 en 10 bij Yorktown)
+  function doelLijst(g) { return g.doelen && g.doelen.length ? g.doelen : g.doel ? [g.doel] : null; }
   function bekijkEinde(slag, dt) {
     const g = slag.g;
     for (const k of [0, 1]) {
       if (!slag.eenheden.some((u) => u.kant === k && doetNogMee(u))) return eindig(slag, 1 - k, 'vernietigd');
     }
-    if (g.doel) {
+    const doelen = doelLijst(g);
+    if (doelen) {
       const aanv = g.kanten[0].rol === 'aanval' ? 0 : 1, verd = 1 - aanv;
-      const binnen = (u) => levend(u) && afst(u.x, u.z, g.doel.x, g.doel.z) < g.doel.r;
-      const a = slag.eenheden.some((u) => u.kant === aanv && binnen(u) && u.soort !== 'kan'), v = slag.eenheden.some((u) => u.kant === verd && binnen(u));
-      if (a && !v) { slag.doelTijd += dt; if (slag.doelTijd === dt) meld(slag, ww(slag, aanv, 'staan', 'staat') + ' in ' + g.doel.naam + '.'); }
-      else slag.doelTijd = 0;
-      if (slag.doelTijd >= DOEL_TIJD) return eindig(slag, aanv, 'doel');
+      if (!slag.doelTijden) { slag.doelTijden = doelen.map(() => 0); slag.genomen = doelen.map(() => false); }
+      doelen.forEach((d, i) => {
+        if (slag.genomen[i]) return;
+        const binnen = (u) => levend(u) && afst(u.x, u.z, d.x, d.z) < d.r;
+        const a = slag.eenheden.some((u) => u.kant === aanv && binnen(u) && u.soort !== 'kan'), v = slag.eenheden.some((u) => u.kant === verd && binnen(u));
+        // 678/430: een doel kan een eigen houdtijd hebben (d.houd, in s); dan zegt de melding hoe lang nog
+        if (a && !v) { slag.doelTijden[i] += dt; if (slag.doelTijden[i] === dt) meld(slag, ww(slag, aanv, 'staan', 'staat') + (d.op ? ' op ' : ' in ') + d.naam + '.' + (d.houd ? ' Ze moeten er ' + Math.round(d.houd / 60) + ' minuten blijven.' : '')); }
+        else slag.doelTijden[i] = 0;
+        // 678/429: met meer doelen telt elk doel apart; een genomen schans blijft genomen
+        if (slag.doelTijden[i] >= (d.houd || DOEL_TIJD) && doelen.length > 1) { slag.genomen[i] = true; meld(slag, ww(slag, aanv, 'nemen', 'neemt') + ' ' + d.naam + ' in.'); }
+      });
+      slag.doelTijd = Math.max(...slag.doelTijden);
+      if (doelen.length === 1 ? slag.doelTijden[0] >= (doelen[0].houd || DOEL_TIJD) : slag.genomen.every(Boolean)) return eindig(slag, aanv, 'doel');
       if (slag.t >= g.maxTijd) return eindig(slag, verd, 'tijd');
     } else if (slag.t >= g.maxTijd) {
       const kracht = [0, 1].map((k) => slag.eenheden.filter((u) => u.kant === k && levend(u)).reduce((s, u) => s + u.n, 0));
@@ -552,7 +589,10 @@
       const mens = lijst.filter((u) => u.soort !== 'kan'), mBegin = mens.reduce((s, u) => s + u.n0, 0), mOver = mens.reduce((s, u) => s + Math.max(0, u.n), 0);
       return { begin, verlies: begin - over, beginMan: mBegin * man, verliesMan: (mBegin - mOver) * man, gevlucht: lijst.filter((u) => u.gevlucht).length, eenheden: lijst.length };
     });
-    const verl = 1 - winnaar, zin = reden === 'doel' ? ww(slag, winnaar, 'nemen', 'neemt') + ' ' + g.doel.naam + ' in.' : reden === 'tijd' ? ww(slag, winnaar, 'houden', 'houdt') + ' stand tot de avond.' : (eenLeger(slag, verl) ? hoofd(g.kanten[verl].inZin || 'het ' + kantNaam(slag, verl)) : 'Het leger van de ' + (g.kanten[verl].inZin || kantNaam(slag, verl))) + ' is gebroken.';
+    const verl = 1 - winnaar; let zin = reden === 'doel' ? ww(slag, winnaar, 'nemen', 'neemt') + ' ' + (g.doelenNaam || g.doel.naam) + ' in.' : reden === 'tijd' ? ww(slag, winnaar, 'houden', 'houdt') + ' stand tot de avond.' : (eenLeger(slag, verl) ? hoofd(g.kanten[verl].inZin || 'het ' + kantNaam(slag, verl)) : 'Het leger van de ' + (g.kanten[verl].inZin || kantNaam(slag, verl))) + ' is gebroken.';
+    // 678/429: met meer doelen (de schansen bij Yorktown) zegt de uitslag wat de aanvaller innam, ook als de verdediger eerst vluchtte
+    const dl = doelLijst(g);
+    if (reden === 'vernietigd' && dl && dl.length > 1 && g.kanten[winnaar].rol === 'aanval') zin = ww(slag, winnaar, 'nemen', 'neemt') + ' ' + (g.doelenNaam || dl.map((d) => d.naam).join(' en ')) + ' in.';
     meld(slag, zin);
     slag.uitslag = { winnaar, reden, zin, per, tijd: slag.t, klok: klok(slag) };
     return slag.uitslag;
@@ -560,7 +600,7 @@
 
   const LinieKern = {
     SOORT, VORMEN, terrein, maat, plekken, hoeken, totRand, maakEenheid, plekReden, kostenVan, aantalVan, magErbij, vanLijn, zetVorm,
-    zetBreedte, filesGrens, doetNogMee, wachtNog, wie, kanVerzamelen, autoOpstelling, historisch, maakSlag, stap, klok, levend, rijen, vormVanFiles, achterTop, lokaal, totLijn,
+    zetBreedte, filesGrens, doetNogMee, doelLijst, wachtNog, wie, kanVerzamelen, autoOpstelling, historisch, maakSlag, stap, klok, levend, rijen, vormVanFiles, achterTop, lokaal, totLijn,
     CARRE_ALARM, STORM_AFSTAND, SCHROOT, DOEL_TIJD,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LinieKern;

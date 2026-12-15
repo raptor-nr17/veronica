@@ -190,7 +190,7 @@ R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.outputColorSpace =
 veld.appendChild(R.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#8e9a8c'); scene.fog = new THREE.Fog('#8e9a8c', 120, 320);
 const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 900);
-scene.add(new THREE.HemisphereLight('#d9dccb', '#4d4432', 1.25));
+const hemi = new THREE.HemisphereLight('#d9dccb', '#4d4432', 1.25); scene.add(hemi);
 const zon = new THREE.DirectionalLight('#fff1d6', 2.1); zon.position.set(-40, 80, 30); scene.add(zon);
 let wereld = new THREE.Group(); scene.add(wereld);
 const kijk = { x: 50, z: 35, afst: 90, hoek: 0.95, draai: 0 };   // draai = PI als je van de andere kant kijkt
@@ -260,10 +260,14 @@ function bouwWereld() {
     if (f.soort === 'bos') bos(f);
     if (f.soort === 'schans') schans(f);
     if (f.soort === 'hek') hek(f);
+    if (f.soort === 'verhakking') verhakking(f);
     if (f.soort === 'muur') muur(f);
     if (f.soort === 'label' || f.soort === 'dorp' || (f.soort === 'heuvel' && f.naam) || f.soort === 'rivier' || f.soort === 'moeras') bord(f);
   }
-  if (g.doel) { const r = new THREE.Mesh(new THREE.RingGeometry(g.doel.r - 0.35, g.doel.r, 48), new THREE.MeshBasicMaterial({ color: '#d6b452', transparent: true, opacity: 0.7, depthTest: false })); r.rotation.x = -Math.PI / 2; r.position.copy(w3(g.doel.x, g.doel.z, 0.2)); r.renderOrder = 4; wereld.add(r); }
+  for (const d of K.doelLijst(g) || []) { const r = new THREE.Mesh(new THREE.RingGeometry(d.r - 0.35, d.r, 48), new THREE.MeshBasicMaterial({ color: '#d6b452', transparent: true, opacity: 0.7, depthTest: false })); r.rotation.x = -Math.PI / 2; r.position.copy(w3(d.x, d.z, 0.2)); r.renderOrder = 4; wereld.add(r); }
+  // 678/429: een gevecht in de avond of de nacht (Yorktown) krijgt donkerder licht; de poppetjes blijven goed te zien
+  const nacht = !!g.nacht; scene.background.set(nacht ? '#4a5266' : '#8e9a8c'); scene.fog.color.set(nacht ? '#4a5266' : '#8e9a8c');
+  hemi.intensity = nacht ? 0.95 : 1.25; zon.color.set(nacht ? '#c9d2ff' : '#fff1d6'); zon.intensity = nacht ? 1.3 : 2.1;
   zones = [maakZone(g.kanten[st.speler].zone, '#e0b93c'), maakZone(g.kanten[1 - st.speler].zone, '#b9473a')];
 }
 let zones = [];
@@ -302,6 +306,9 @@ function schans(f) { const m = new THREE.MeshLambertMaterial({ color: '#7a6446' 
 function langs(punten, stap, doe) { for (let i = 0; i + 1 < punten.length; i++) { const [ax, az] = punten[i], [bx, bz] = punten[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / stap)); for (let k = 0; k <= n; k++) doe(ax + (bx - ax) * k / n, az + (bz - az) * k / n, Math.atan2(bz - az, bx - ax)); } }
 function hek(f) { const m = new THREE.MeshLambertMaterial({ color: '#6b5739' }), hooi = new THREE.MeshLambertMaterial({ color: '#a89a5c' });
   langs(f.punten, 1.2, (x, z, a) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.12), m); p.position.copy(w3(x, z, 0.45)); wereld.add(p); const r = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.08), m); r.position.copy(w3(x, z, 0.7)); r.rotation.y = a; wereld.add(r); const hh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 0.35), hooi); hh.position.copy(w3(x, z, 0.25)); hh.rotation.y = a; wereld.add(hh); }); }
+// 678/429: een verhakking: omgehakte stammen met de takken naar voren, schuin over elkaar
+function verhakking(f) { const m = new THREE.MeshLambertMaterial({ color: '#5a4a32' });
+  langs(f.punten, 0.9, (x, z, a) => { for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.4, 5), m); b.position.copy(w3(x + s * 0.15, z, 0.3)); b.rotation.set(Math.PI / 2 - 0.5, a + s * 0.5, 0); wereld.add(b); } }); }
 function muur(f) { const m = new THREE.MeshLambertMaterial({ color: f.naam.includes('borst') ? '#7a6446' : '#8a8578' });
   langs(f.punten, 1.0, (x, z, a) => { const b = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.7, 0.6), m); b.position.copy(w3(x, z, 0.35)); b.rotation.y = a; wereld.add(b); }); }
 function bord(f) {
