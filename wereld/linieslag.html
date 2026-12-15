@@ -320,7 +320,9 @@ const POP = { lijf: new THREE.BoxGeometry(0.26, 0.5, 0.17), hoofd: new THREE.Box
 let lagen = null;
 function maakLagen() {
   if (lagen) for (const l of Object.values(lagen)) { if (l.parent) l.parent.remove(l); }
-  const g = st.g, tel = [0, 0].map((_, k) => g.kanten[k].eenheden.reduce((s, t) => s + t.figuren * t.max, 0) + 40);
+  const g = st.g, extra = (k) => (g.kanten[k].versterking || []).reduce((s, golf) => s + golf.eenheden.reduce((a, h) => a + ((g.kanten[k].eenheden.find((t) => t.id === h.type) || {}).figuren || 0), 0), 0);
+  const tel = [0, 0].map((_, k) => g.kanten[k].eenheden.reduce((s, t) => s + t.figuren * t.max, 0) + extra(k) + 40);
+  const stuks = [0, 1].reduce((s, k) => s + g.kanten[k].eenheden.reduce((a, t) => a + t.max, 0) + (g.kanten[k].versterking || []).reduce((a, golf) => a + golf.eenheden.length, 0), 0) + 10;
   const mk = (geo, kleur, n) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: kleur }), n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
   lagen = {};
   for (const k of [0, 1]) {
@@ -328,10 +330,10 @@ function maakLagen() {
     lagen['paard' + k] = mk(POP.paard, '#5b4330', tel[k]); lagen['poot' + k] = mk(POP.poot, '#4a3626', tel[k]);
     lagen['gevallen' + k] = mk(new THREE.BoxGeometry(0.45, 0.08, 0.2), new THREE.Color(g.kanten[k].kleur).multiplyScalar(0.6), 4000);
   }
-  lagen.loop = mk(new THREE.CylinderGeometry(0.09, 0.12, 1.2, 8).rotateX(Math.PI / 2), '#2d2c28', 40);
-  lagen.wiel = mk(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12).rotateZ(Math.PI / 2), '#5a452f', 80);
-  lagen.vlag = mk(new THREE.PlaneGeometry(0.9, 0.6), '#ffffff', 80); lagen.vlag.material.side = THREE.DoubleSide;
-  lagen.stok = mk(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 5), '#3b3125', 80);
+  lagen.loop = mk(new THREE.CylinderGeometry(0.09, 0.12, 1.2, 8).rotateX(Math.PI / 2), '#2d2c28', stuks);
+  lagen.wiel = mk(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12).rotateZ(Math.PI / 2), '#5a452f', stuks * 2);
+  lagen.vlag = mk(new THREE.PlaneGeometry(0.9, 0.6), '#ffffff', stuks); lagen.vlag.material.side = THREE.DoubleSide;
+  lagen.stok = mk(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 5), '#3b3125', stuks);
 }
 const O = new THREE.Object3D(), KL = new THREE.Color();
 const FIG = 1.5;   // de poppetjes zijn groter dan op schaal, anders zijn ze op een telefoon niet te zien
@@ -343,7 +345,7 @@ function tekenEenheden(lijst, nu) {
   if (!st.slag || st.gevGetekend == null || st.gevGetekend > gp.length) { st.gevGetekend = 0; for (const k of [0, 1]) lagen['gevallen' + k].count = 0; }
   for (; st.gevGetekend < gp.length; st.gevGetekend++) { const p = gp[st.gevGetekend], l = lagen['gevallen' + p.kant]; if (l.count >= 4000) continue; zet(l, l.count, p.x, hoogte(p.x, p.z) + 0.05, -p.z, hash(st.gevGetekend, 3) * 6); l.count++; l.instanceMatrix.needsUpdate = true; }
   for (const u of lijst) {
-    if (u.n <= 0 || u.staat === 'weg') continue;
+    if (u.n <= 0 || u.staat === 'weg' || u.staat === 'wacht') continue;
     const pl = K.plekken(u, st.g), ry = -u.a, k = u.kant, loopt = u.loopt;
     const vlucht = u.staat === 'vlucht';
     pl.forEach(([x, z], i) => {
@@ -490,7 +492,7 @@ function plaatsLijn(typeId, ax, az, bx, bz) {
 
 // ---------------- tikken, slepen, zoomen ----------------
 const wijs = new Map(); let sleep = null;
-function eenheidOp(x, z, kant) { let best = null, bd = 1.2; for (const u of eenhedenNu()) { if ((kant != null && u.kant !== kant) || u.n <= 0 || u.staat === 'weg') continue; const d = K.totRand(u, x, z, st.g); if (d < bd) { bd = d; best = u; } } return best; }
+function eenheidOp(x, z, kant) { let best = null, bd = 1.2; for (const u of eenhedenNu()) { if ((kant != null && u.kant !== kant) || u.n <= 0 || u.staat === 'weg' || u.staat === 'wacht') continue; const d = K.totRand(u, x, z, st.g); if (d < bd) { bd = d; best = u; } } return best; }
 veld.addEventListener('pointerdown', (e) => {
   wijs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (wijs.size === 2) { sleep = { soort: 'knijp', d: afstWijs(), afst: kijk.afst }; return; }
@@ -583,8 +585,8 @@ function werkGevechtBij() {
   const u = st.gekozen && K.levend(st.gekozen) ? st.gekozen : null;
   if (u !== pr.u || (u && u.vorm !== pr.vorm)) return false;              // er is iets veranderd: opnieuw bouwen
   for (const b of pr.balken) {
-    const lijst = s.eenheden.filter((x) => x.kant === b.k), nu = lijst.filter(K.levend).reduce((a, x) => a + x.n, 0), b0 = lijst.reduce((a, x) => a + x.n0, 0);
-    b.i.style.width = (100 * nu / Math.max(1, b0)) + '%'; tekst(b.getal, String(nu * g.schaal.manPerFiguur));
+    const lijst = s.eenheden.filter((x) => x.kant === b.k && x.staat !== 'wacht' && x.soort !== 'kan'), nu = lijst.filter(K.levend).reduce((a, x) => a + x.n, 0), b0 = lijst.reduce((a, x) => a + x.n0, 0);
+    b.i.style.width = (100 * nu / Math.max(1, b0)) + '%'; tekst(b.getal, getal(nu * g.schaal.manPerFiguur));
   }
   if (u && pr.gekozen) tekst(pr.gekozen, u.naam + ' — ' + u.n * g.schaal.manPerFiguur + ' man, moed ' + Math.max(0, Math.round(u.moraal)) + (u.kruit !== Infinity ? ', kruit voor ' + u.kruit + ' salvo\'s' : ''));
   const regels = s.log.slice(-8).reverse().map((l) => l.klok + '  ' + l.tekst);
@@ -592,6 +594,7 @@ function werkGevechtBij() {
   tekst($('kopStand'), s.uitslag ? s.uitslag.klok : K.klok(s));
   return true;
 }
+function getal(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function toonUitslag() {
   const s = st.slag, u = s.uitslag, g = st.g, gewonnen = u.winnaar === st.speler; bewaarVoortgang(g.id, st.speler, gewonnen);
   const v = $('uitslagVel'); v.textContent = '';
@@ -599,9 +602,9 @@ function toonUitslag() {
   v.append(t, maakEl('p', 'ondertitel', u.zin + ' (' + u.klok + ')'));
   const p = maakEl('div', 'papier'); p.appendChild(maakEl('h3', '', 'Wat er gebeurde in jouw slag'));
   const ul = maakEl('ul');
-  for (const k of [0, 1]) { const x = u.per[k]; ul.appendChild(maakEl('li', '', g.kanten[k].naam + ': ' + x.begin * g.schaal.manPerFiguur + ' man, verloren ongeveer ' + x.verliesMan + ' man; ' + x.gevlucht + ' van de ' + x.eenheden + ' eenheden zijn op de vlucht geslagen.')); }
+  for (const k of [0, 1]) { const x = u.per[k]; ul.appendChild(maakEl('li', '', g.kanten[k].naam + (g.kanten[k].versterking ? ' en ' + g.kanten[k].versterking.map((v) => v.kantNaam).filter(Boolean).join(', ') : '') + ': ' + getal(x.beginMan) + ' man, verloren ongeveer ' + getal(x.verliesMan) + ' man; ' + x.gevlucht + ' van de ' + x.eenheden + ' eenheden zijn op de vlucht geslagen.')); }
   p.appendChild(ul);
-  const belangrijk = s.log.filter((l) => /breekt|verzamelt|bajonet|carré|stormt|neemt|nemen|houden|houdt|gebroken|kruit|flank|rug|staan in|staat in/.test(l.tekst));
+  const belangrijk = s.log.filter((l) => /breekt|verzamelt|bajonet|carré|stormt|neemt|nemen|houden|houdt|gebroken|kruit|flank|rug|staan in|staat in|reserve|van opzij/.test(l.tekst));
   const al = new Set(), uniek = belangrijk.filter((l) => { if (al.has(l.tekst)) return false; al.add(l.tekst); return true; });
   const ul2 = maakEl('ul'); for (const l of uniek.slice(0, 14)) ul2.appendChild(maakEl('li', '', l.klok + ' — ' + l.tekst)); if (uniek.length) { p.appendChild(maakEl('h3', '', 'Het verloop')); p.appendChild(ul2); }
   v.appendChild(p);
