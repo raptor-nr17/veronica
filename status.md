@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 16-12-2026 08:15 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 16-12-2026 08:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -13,7 +13,7 @@ Gemaakt 16-12-2026 08:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit); <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
 - telefoon 2: poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel
 - telefoon 3: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
-- telefoon 4: de telefoon is op het net, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
+- telefoon 4: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
@@ -39,8 +39,8 @@ Gemaakt 16-12-2026 08:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 16-12 07:47 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.8 tok/s (33 tokens) | schrijven 6.60 tok/s (middelste van 3, spreiding 0.54) | eerste woord 2.0 s, met cache 0.2 s | nieuwe vraag 1.6 s (24 tokens gelezen) | belasting 12.90; klok grote kern 0.5
 - 16-12 08:02 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 20.0 tok/s (33 tokens) | schrijven 6.80 tok/s (middelste van 3, spreiding 0.21) | eerste woord 1.6 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 12.26; klok grote kern 0.5
-- opwarmen: 16-12 08:09 | 10 tokens gelezen in 1.0 s
 - opwarmen: 16-12 08:15 | 1 tokens gelezen in 0.5 s
+- opwarmen: 16-12 08:21 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 16-12-2026 08:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 04:34:07 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 6490 min; adb op de telefoon gestart 21 min geleden; 5155 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 07:41:45 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 07:49:52 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 07:54:03 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 08:01:55 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 08:04:12 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 08:18:10 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 16-12 07:23, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -87,11 +87,11 @@ Gemaakt 16-12-2026 08:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de bibliotheek keuren (reclame, bouwdetails, toerist): nog niet gemeten
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (0 wachten op de keurmeester, 11 goedgekeurd, waarvan 0 door de keurmeester, 0 afgewezen door de keurmeester), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 5 wachten, 20 nagekeken (58 vragen, 36 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+- verhalen keuren: 5 wachten, 20 nagekeken (59 vragen, 37 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - vraag 1: 20 keer gevraagd, 14 keer eens; de vaste regel zei 19 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 6 keer gevraagd, 4 keer eens
-  - vraag 5: 19 keer gevraagd, 10 keer eens; de vaste regel zei 1 keer ja
-    - sinds 9 december (met het aantal punten dat NIET in orde is): 5 keer gevraagd, 3 keer eens
+  - vraag 5: 20 keer gevraagd, 11 keer eens; de vaste regel zei 1 keer ja
+    - sinds 9 december (met het aantal punten dat NIET in orde is): 6 keer gevraagd, 4 keer eens
   - vraag 8: 19 keer gevraagd, 12 keer eens; de vaste regel zei 19 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 5 keer gevraagd, 3 keer eens
 
@@ -137,7 +137,7 @@ Gemaakt 16-12-2026 08:15 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 08:12
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 08:21
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -156,4 +156,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 08:09:33 Overname: verdeler was 2540 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
+- laatste regel in het logboek: 08:20:02 Keuren: verhaal w020 vraag 5 -- vaste regel nee, het brein zei nee.
