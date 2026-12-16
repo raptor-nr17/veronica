@@ -503,6 +503,7 @@
     const g = slag.g; dt = dt || 1;
     slag.t += dt;
     slag.schoten = slag.schoten.filter((s) => slag.t - s.t < 6);
+    planTik(slag);
     for (const u of slag.eenheden) {
       if (u.staat === 'wacht') {
         if (slag.t < u.komt) continue;
@@ -559,7 +560,7 @@
     const ruiterDichtbij = u.soort === 'inf' ? dichtste(slag, u, (v) => v.soort === 'cav' && afst(u.x, u.z, v.x, v.z) * mpe < CARRE_ALARM) : null;
     // infanterie vormt zelf een carre als er vijandelijke ruiters aankomen, en gaat daarna terug naar haar eigen vorm
     if (sdu.kanCarre && u.vorm !== 'carre' && ruiterDichtbij && u.moraal > 35) { u.vorm = 'carre'; u.vormTijd = CARRE_TIJD; u.rustTijd = 0; eenmaal(slag, u, 'carre', u.naam + ' vormt een carré tegen de ruiters.'); }
-    if (u.vorm === 'carre' && u.vasteVorm !== 'carre') {
+    if (u.vorm === 'carre' && u.vasteVorm !== 'carre' && !u.carreBevel) {
       if (!dichtste(slag, u, (v) => v.soort === 'cav' && afst(u.x, u.z, v.x, v.z) * mpe < CARRE_ALARM * 1.5)) { u.rustTijd += dt; if (u.rustTijd > 30) { u.vorm = u.vasteVorm; u.files = Math.min(u.vasteFiles, filesGrens(u.n, u.soort)[1]); u.vormTijd = CARRE_TIJD / 2; } }
       else u.rustTijd = 0;
     }
@@ -570,6 +571,9 @@
       if (beweeg(slag, u, u.x, achter, sdu.loop, dt)) { u.bevel = 'houd'; eenmaal(slag, u, 'terug', u.naam + ' is teruggetrokken.'); }
       return;
     }
+    // 678/434: een bevel van de speler: oprukken naar een plek, of om de vijand heen (flank)
+    if (u.bevel === 'naar' && u.punt && naarPlek(slag, u, dt)) return;
+    if (u.bevel === 'flank' && naarFlank(slag, u, dt)) return;
     // het doel kiezen
     let doel = null;
     if (u.bevel === 'aanval' && u.doel) { doel = slag.eenheden.find((v) => v.id === u.doel && levend(v)) || null; if (!doel) { u.bevel = 'auto'; u.doel = null; } }
@@ -594,7 +598,7 @@
     const doelA = Math.atan2(doel.x - u.x, doel.z - u.z), verdedig = (rolVan(slag, u) === 'verdediging' && u.bevel === 'auto') || u.bevel === 'houd';
     if (u.soort === 'kan') {
       const inBereik = m < sdu.vuur;
-      if (inBereik) { const ok = draai(u, doelA, dt, g); if (ok && u.laad <= 0) { vuurKanon(slag, u, doel, d); u.laad = m < SCHROOT ? 20 : sdu.laad; } }
+      if (inBereik) { const ok = draai(u, doelA, dt, g); if (ok && u.laad <= 0 && u.vuurVrij !== false) { vuurKanon(slag, u, doel, d); u.laad = m < SCHROOT ? 20 : sdu.laad; } }
       else if (!verdedig) beweeg(slag, u, doel.x, doel.z, sdu.loop, dt);
       return;
     }
@@ -605,6 +609,7 @@
       if (u.moraal < 45) { u.staat = 'staan'; meld(slag, 'De aanval van ' + u.naam + ' loopt vast.', u); }
       return;
     }
+    if (u.bajonetBevel && u.vorm !== 'carre' && m < STORM_AFSTAND * 1.5 && u.moraal >= 35 && doel.soort !== 'cav') { u.bajonetBevel = false; u.staat = 'storm'; meld(slag, u.naam + ' (' + wie(slag, u) + ') valt op bevel aan met de bajonet.', u); return; }
     const magStorm = u.vorm !== 'carre' && m < STORM_AFSTAND && u.moraal >= 55 && u.moraal > doel.moraal + 5 && (!verdedig || u.kruit <= 0 || doel.n < doel.n0 * 0.6) && doel.soort !== 'cav'
       // eerst vuren, dan pas de bajonet: de vijand moet al geschokt zijn, geen kruit meer hebben, of er is al vaak gevuurd
       && (doel.moraal < 65 || (doel.kruit <= 0 && doel.soort !== 'kan') || (u.salvos || 0) >= 10 || u.bevel === 'aanval');
@@ -617,10 +622,11 @@
     if (u.bajonet && !verdedig) { beweeg(slag, u, doel.x, doel.z, u.vorm === 'colonne' ? sdu.loop * 1.25 : sdu.loop, dt); return; }
     if (m <= vuurAf) {
       const ok = draai(u, doelA, dt, g);
-      if (ok && u.laad <= 0) { vuurInfanterie(slag, u, doel, d); u.laad = sdu.laad; }
+      if (ok && u.laad <= 0 && u.vuurVrij !== false) { vuurInfanterie(slag, u, doel, d); u.laad = sdu.laad; }
       return;
     }
     if (verdedig) { draai(u, doelA, dt, g); return; }
+    if (u.bajonetBevel) { beweeg(slag, u, doel.x, doel.z, u.vorm === 'colonne' ? sdu.loop * 1.25 : sdu.loop, dt); return; }
     beweeg(slag, u, doel.x, doel.z, u.vorm === 'colonne' ? sdu.loop * 1.25 : sdu.loop, dt);
   }
 
@@ -655,6 +661,213 @@
     if ((naast && m < 160) || m < 40 || doel.soort === 'kan' && m < 200) { u.staat = 'storm'; meld(slag, u.naam + ' (' + wie(slag, u) + ') stormt op ' + doel.naam + ' in.', u); return; }
     if (verdedig && m > 400) { draai(u, Math.atan2(doel.x - u.x, doel.z - u.z), dt, g); return; }
     beweeg(slag, u, px, pz, sdu.loop, dt);
+  }
+
+  // ======================= 678/434: BEVELEN EN STRATEGIEEN VAN DE SPELER =======================
+  // Een bevel komt altijd via geefBevel() (de pagina en de test gebruiken dezelfde weg). Een strategie zet meer eenheden tegelijk
+  // neer via dezelfde functie, eventueel met een wachttijd of een voorwaarde (slag.plan). De tegenstander gebruikt dit niet: die
+  // vecht zoals altijd ('auto'), zodat de historische uitkomsten niet veranderen.
+  const BEVELEN = ['oprukken', 'aanval', 'houd', 'terug', 'vuurbevel', 'vuur', 'bajonet', 'carre', 'flank', 'auto'];
+  const NAAR_VECHT = 220;            // m: wie oprukt, blijft staan en vecht als een vijand zo dichtbij is (spelkeuze)
+  const FLANK_RUIM = 5;              // veld-eenheden naast de vijand, waar een flankaanval vandaan komt
+  function naarPlek(slag, u, dt) {
+    const g = slag.g, sdu = sd(u), mpe = g.veld.meterPerEenheid, p = u.punt;
+    // onderweg: een vijand dichtbij gaat voor (de infanterie vuurt, de ruiters stormen erop in), behalve op de terugweg
+    if (!u.puntTerug && u.soort !== 'staf') {
+      const v = dichtste(slag, u, (w) => afst(u.x, u.z, w.x, w.z) * mpe < (u.soort === 'kan' ? sdu.vuur * 0.8 : NAAR_VECHT) && !(u.soort === 'cav' && w.vorm === 'carre'));
+      if (v) { if (u.soort === 'cav') { u.bevel = 'aanval'; u.doel = v.id; } return false; }
+    }
+    const snel = u.puntTerug ? sdu.loop * 0.9 : u.vorm === 'colonne' ? sdu.loop * 1.25 : sdu.loop;
+    if (beweeg(slag, u, p.x, p.z, snel, dt) || afst(u.x, u.z, p.x, p.z) < 0.6) {
+      const na = u.naAankomst || 'houd'; u.punt = null; u.puntTerug = false;
+      if (p.a != null) u.a = p.a;
+      u.bevel = na === 'aanval' ? 'auto' : na; if (na === 'aanval') u.bajonetBevel = u.soort === 'inf' || u.soort === 'licht';
+      eenmaal(slag, u, 'aangekomen' + Math.round(slag.t), u.naam + ' (' + wie(slag, u) + ') is op zijn plek.');
+    }
+    return true;
+  }
+  function flankPunt(slag, u, doel) {
+    const g = slag.g, md = maat(doel, g), l = lokaal(doel, u.x, u.z), [sx, sz] = opzij(doel.a), [fx, fz] = vooruit(doel.a);
+    const kant = u.flankKant || (l.s >= 0 ? 1 : -1);
+    return { x: doel.x + sx * kant * (md.breed / 2 + FLANK_RUIM) - fx * md.diep * 0.5, z: doel.z + sz * kant * (md.breed / 2 + FLANK_RUIM) - fz * md.diep * 0.5 };
+  }
+  function naarFlank(slag, u, dt) {
+    const doel = slag.eenheden.find((v) => v.id === u.doel && levend(v));
+    if (!doel) { u.bevel = 'auto'; u.doel = null; return false; }
+    const p = flankPunt(slag, u, doel);
+    if (afst(u.x, u.z, p.x, p.z) < 2.5 || beweeg(slag, u, p.x, p.z, sd(u).loop * (u.vorm === 'colonne' ? 1.25 : 1), dt)) {
+      // naast de vijand: draaien en erin, van opzij
+      u.bevel = 'aanval'; u.bajonetBevel = u.soort === 'inf' || u.soort === 'licht';
+      meld(slag, u.naam + ' (' + wie(slag, u) + ') staat naast ' + doel.naam + ' en valt van opzij aan.', u);
+    }
+    return true;
+  }
+  // het plan: bevelen die later ingaan (na een tijd, of als er een gat in de vijandelijke linie valt)
+  function planTik(slag) {
+    if (!slag.plan || !slag.plan.length) return;
+    const blijft = [];
+    for (const s of slag.plan) {
+      const klaar = s.t != null ? slag.t >= s.t : s.als === 'gat' ? slag.eenheden.some((v) => v.kant !== s.kant && v.soort !== 'staf' && (v.gevlucht || v.staat === 'vlucht')) : true;
+      if (!klaar) { blijft.push(s); continue; }
+      const lijst = slag.eenheden.filter((u) => s.ids.includes(u.id) && levend(u));
+      if (lijst.length) { voerUit(slag, lijst, s.wat, s.o || {}); if (s.zin) meld(slag, s.zin, lijst[0]); }
+    }
+    slag.plan = blijft;
+  }
+  // geefBevel: de ENE ingang voor een bevel van de speler. lijst = eenheden (of ids), wat = een van BEVELEN, o = {x, z, doel, wacht}
+  function geefBevel(slag, lijst0, wat, o) {
+    o = o || {};
+    if (!BEVELEN.includes(wat)) return { zin: 'Dat bevel bestaat niet.', n: 0 };
+    const lijst = (lijst0 || []).map((x) => (typeof x === 'string' ? slag.eenheden.find((u) => u.id === x) : x)).filter((u) => u && levend(u));
+    if (!lijst.length) return { zin: 'Kies eerst een eigen eenheid.', n: 0 };
+    if (o.wacht > 0) { voerUit(slag, lijst, 'houd', {}); (slag.plan = slag.plan || []).push({ t: slag.t + o.wacht, ids: lijst.map((u) => u.id), wat, o: Object.assign({}, o, { wacht: 0 }), kant: lijst[0].kant }); return { zin: 'Over ' + Math.round(o.wacht) + ' s: ' + wat + '.', n: lijst.length }; }
+    return voerUit(slag, lijst, wat, o);
+  }
+  function voerUit(slag, lijst, wat, o) {
+    const g = slag.g; let n = 0;
+    const doel = o.doel ? slag.eenheden.find((v) => v.id === o.doel && levend(v)) : null;
+    // meer eenheden naar een plek: naast elkaar neerzetten, niet op een hoop
+    const breedte = lijst.reduce((s, u) => s + maat(u, g).breed + 1, 0);
+    let schuif = -breedte / 2, richting = o.x != null ? Math.atan2(o.x - lijst.reduce((s, u) => s + u.x, 0) / lijst.length, o.z - lijst.reduce((s, u) => s + u.z, 0) / lijst.length) : 0;
+    const [sx, sz] = opzij(richting);
+    for (const u of lijst) {
+      if (u.soort === 'staf' && !['oprukken', 'houd', 'terug', 'auto'].includes(wat)) continue;
+      const w = maat(u, g).breed + 1, mid = schuif + w / 2; schuif += w;
+      if (u.staat === 'storm' && !u.vecht && wat !== 'bajonet') u.staat = 'staan';
+      u.punt = null; u.puntTerug = false; u.naAankomst = null; u.bajonetBevel = false; u.houdTot = 0;
+      if (wat !== 'carre' && u.carreBevel) { u.carreBevel = false; if (u.vorm === 'carre') { u.vorm = u.vasteVorm === 'carre' ? 'linie2' : u.vasteVorm; u.vormTijd = CARRE_TIJD; } }
+      if (wat === 'auto') { u.bevel = 'auto'; u.doel = null; u.reserve = false; }
+      else if (wat === 'houd') { u.doel = null; if (o.x != null) { u.bevel = 'naar'; u.punt = { x: o.x + sx * mid, z: o.z + sz * mid, a: o.a }; u.naAankomst = 'houd'; } else u.bevel = 'houd'; }
+      else if (wat === 'oprukken') { if (o.x == null) continue; u.doel = null; u.bevel = 'naar'; u.punt = { x: o.x + sx * mid, z: o.z + sz * mid, a: o.a }; u.naAankomst = o.daarna || 'houd'; }
+      else if (wat === 'terug') {
+        u.doel = null; u.reserve = false;
+        if (o.x != null) { u.bevel = 'naar'; u.punt = { x: o.x + sx * mid, z: o.z + sz * mid, a: u.a }; u.puntTerug = true; u.naAankomst = 'houd'; }
+        else u.bevel = 'terug';
+      }
+      else if (wat === 'aanval') { if (!doel) continue; u.bevel = 'aanval'; u.doel = doel.id; u.reserve = false; }
+      else if (wat === 'bajonet') {
+        const d = doel || dichtste(slag, u); if (!d) continue;
+        u.bevel = 'aanval'; u.doel = d.id; u.reserve = false; if (u.soort === 'inf' || u.soort === 'licht') u.bajonetBevel = true;
+        if (u.vorm === 'carre') { u.carreBevel = false; u.vorm = u.vasteVorm === 'carre' ? 'linie2' : u.vasteVorm; }
+      }
+      // flank: de kant ligt vast bij het bevel (wie recht voor de vijand staat, wisselt anders elke stap van kant)
+      else if (wat === 'flank') { if (!doel) continue; u.doel = doel.id; u.reserve = false; u.flankKant = o.flankKant || Math.sign(lokaal(doel, u.x, u.z).s) || 1; u.bevel = u.soort === 'cav' ? 'aanval' : u.soort === 'kan' ? 'aanval' : 'flank'; }
+      else if (wat === 'vuurbevel') { u.vuurVrij = false; if (u.bevel === 'auto') u.bevel = 'houd'; }
+      else if (wat === 'vuur') { u.vuurVrij = true; u.laad = Math.min(u.laad, 1); }
+      else if (wat === 'carre') { if (!sd(u).kanCarre) continue; if (u.vorm !== 'carre') { u.vorm = 'carre'; u.vormTijd = CARRE_TIJD; } u.carreBevel = true; u.bevel = 'houd'; u.doel = null; }
+      if (wat !== 'vuurbevel' && wat !== 'vuur' && wat !== 'carre' && wat !== 'houd' && u.vuurVrij === false && wat !== 'terug') u.vuurVrij = true;
+      n++;
+    }
+    const ev = { oprukken: 'rukt op', aanval: 'valt aan', houd: 'houdt stand', terug: 'trekt terug', vuurbevel: 'wacht met vuren tot jij Vuur! zegt', vuur: 'vuurt', bajonet: 'valt aan met de bajonet', carre: 'vormt een carré', flank: 'gaat om de vijand heen', auto: 'vecht zelf' };
+    const mv = { oprukken: 'rukken op', aanval: 'vallen aan', houd: 'houden stand', terug: 'trekken terug', vuurbevel: 'wachten met vuren tot jij Vuur! zegt', vuur: 'vuren', bajonet: 'vallen aan met de bajonet', carre: 'vormen een carré', flank: 'gaan om de vijand heen', auto: 'vechten zelf' };
+    const zin = n ? (n === 1 ? lijst.find((u) => u.soort !== 'staf' || ['oprukken', 'houd', 'terug', 'auto'].includes(wat)).naam + ' ' + ev[wat] : n + ' eenheden ' + mv[wat]) + '.' : 'Dat kan deze eenheid niet.';
+    return { zin, n };
+  }
+
+  // --- de strategieen: meer eenheden tegelijk, op een manier die echt gebruikt is ---
+  const STRATEGIEEN = [
+    { id: 'tang', naam: 'Tang', uitleg: 'Het midden houdt vast, de vleugels gaan er links en rechts omheen.' },
+    { id: 'flankL', naam: 'Flank links', uitleg: 'Ruiters en de linkervleugel gaan links om de vijand heen.' },
+    { id: 'flankR', naam: 'Flank rechts', uitleg: 'Ruiters en de rechtervleugel gaan rechts om de vijand heen.' },
+    { id: 'doorbraak', naam: 'Doorbraak', uitleg: 'Kanonnen op het midden, colonnes erin, ruiters door het gat.' },
+    { id: 'schuinL', naam: 'Schuin links', uitleg: 'De linkervleugel valt aan, een voor een; de rechter wacht.' },
+    { id: 'schuinR', naam: 'Schuin rechts', uitleg: 'De rechtervleugel valt aan, een voor een; de linker wacht.' },
+    { id: 'schijn', naam: 'Schijnaftocht', uitleg: 'Het midden wijkt, de vijand volgt, dan slaan allen terug.' },
+    { id: 'diepte', naam: 'Diepte', uitleg: 'Twee linies: de achterste springt in waar de voorste breekt.' },
+    { id: 'heuvel', naam: 'Heuvel', uitleg: 'Vuurlinie op de hoogste plek, ruiters erachter.' },
+    { id: 'reserve', naam: 'Reserve los', uitleg: 'Alle eenheden die wachten gaan nu de strijd in.' },
+  ];
+  // de ligging van de twee legers: midden van ons leger, richting naar de vijand, en per eenheid "opzij" en "vooruit"
+  function ligging(slag, kant) {
+    const eigen = slag.eenheden.filter((u) => u.kant === kant && levend(u) && u.soort !== 'staf');
+    const vij = slag.eenheden.filter((u) => u.kant !== kant && levend(u) && u.soort !== 'staf');
+    if (!eigen.length || !vij.length) return null;
+    const m = (l) => ({ x: l.reduce((s, u) => s + u.x, 0) / l.length, z: l.reduce((s, u) => s + u.z, 0) / l.length });
+    const O = m(eigen), E = m(vij), a = Math.atan2(E.x - O.x, E.z - O.z), [fx, fz] = vooruit(a), [sx, sz] = opzij(a);
+    // rechts zoals de speler het ziet, kijkend naar de vijand: het scherm spiegelt z, dus rechts = opzij (LINKS_TEKEN = -1).
+    // Nagekeken in de browser (check_linieslag_bevelen): "Flank links" gaat op het scherm naar links.
+    const rx = sx * -LINKS_TEKEN, rz = sz * -LINKS_TEKEN;
+    const zij = (u) => (u.x - O.x) * rx + (u.z - O.z) * rz, voor = (u) => (u.x - O.x) * fx + (u.z - O.z) * fz;   // zij: hoe ver naar rechts
+    return { eigen, vij, O, E, a, fx, fz, rx, rz, zij, voor };
+  }
+  const LINKS_TEKEN = -1;
+  function strategie(slag, kant, id) {
+    const L = ligging(slag, kant); if (!L) return { zin: 'Er is niemand meer om te bevelen.', n: 0 };
+    const g = slag.g, { eigen, vij, zij, voor } = L;
+    const plan = (slag.plan = (slag.plan || []).filter((s) => s.kant !== kant));     // een nieuwe strategie vervangt het oude plan
+    const ids = (l) => l.map((u) => u.id);
+    const geef = (l, wat, o) => (l.length ? voerUit(slag, l, wat, o || {}).n : 0);
+    const later = (l, wat, o, t, zin) => { if (l.length) plan.push({ t: slag.t + t, ids: ids(l), wat, o, kant, zin }); };
+    const inf = eigen.filter((u) => u.soort === 'inf' || u.soort === 'licht'), cav = eigen.filter((u) => u.soort === 'cav'), kan = eigen.filter((u) => u.soort === 'kan');
+    const opZij = (l) => l.slice().sort((a, b) => zij(a) - zij(b));        // van links naar rechts
+    const derden = (l) => { const s = opZij(l), k = Math.max(1, Math.round(s.length / 3)); return s.length < 3 ? { l: s.slice(0, 1), m: [], r: s.slice(1) } : { l: s.slice(0, k), m: s.slice(k, s.length - k), r: s.slice(s.length - k) }; };
+    const vijZij = opZij(vij), vLinks = vijZij[0], vRechts = vijZij[vijZij.length - 1];
+    const vMidden = vij.slice().sort((a, b) => Math.abs(zij(a) - (zij(vLinks) + zij(vRechts)) / 2) - Math.abs(zij(b) - (zij(vLinks) + zij(vRechts)) / 2))[0];
+    const steunVuur = (d) => { for (const k of kan) { k.vuurVrij = true; } geef(kan, 'aanval', { doel: d.id }); };   // een grote batterij: alle kanonnen op een doel
+    const linksRechts = (l) => { const s = opZij(l), h = Math.ceil(s.length / 2); return [s.slice(0, h), s.slice(h)]; };
+    const kantVan = (d, links) => Math.sign(lokaal(d, d.x + (links ? -1 : 1) * L.rx, d.z + (links ? -1 : 1) * L.rz).s) || 1;   // de kant van d die naar links (of rechts) wijst
+    let zin = '', n = 0;
+    if (id === 'tang') {
+      const d = derden(inf), [cl, cr] = linksRechts(cav);
+      n += geef(d.m, 'houd'); for (const u of d.m) u.vuurVrij = true;
+      n += geef(d.l.concat(cl), 'flank', { doel: vLinks.id, flankKant: kantVan(vLinks, true) });
+      n += geef(d.r.concat(cr), 'flank', { doel: vRechts.id, flankKant: kantVan(vRechts, false) });
+      steunVuur(vMidden); n += kan.length;
+      zin = 'Tang: het midden houdt vast, de vleugels gaan links en rechts om de vijand heen.';
+    } else if (id === 'flankL' || id === 'flankR') {
+      const links = id === 'flankL', d = derden(inf), vleugel = links ? d.l : d.r, rest = d.m.concat(links ? d.r : d.l), doel = links ? vLinks : vRechts;
+      n += geef(vleugel.concat(cav), 'flank', { doel: doel.id, flankKant: kantVan(doel, links) });
+      n += geef(rest, 'houd'); steunVuur(doel); n += kan.length;
+      zin = 'Flank ' + (links ? 'links' : 'rechts') + ': ruiters en de ' + (links ? 'linker' : 'rechter') + 'vleugel gaan om ' + doel.naam + ' heen.';
+    } else if (id === 'doorbraak') {
+      const d = derden(inf), spits = d.m.length ? d.m : d.l.concat(d.r);
+      for (const u of spits) if (u.soort === 'inf' && u.vorm !== 'carre') zetVorm(u, 'colonne');
+      steunVuur(vMidden); n += kan.length;
+      n += geef(spits, 'oprukken', { x: vMidden.x - L.fx * 4, z: vMidden.z - L.fz * 4, daarna: 'aanval' });
+      if (d.m.length) n += geef(d.l.concat(d.r), 'houd');
+      n += geef(cav, 'houd'); for (const c of cav) c.reserve = false;
+      if (cav.length) plan.push({ als: 'gat', ids: ids(cav), wat: 'oprukken', o: { x: vMidden.x + L.fx * 6, z: vMidden.z + L.fz * 6, daarna: 'aanval' }, kant, zin: 'Er is een gat in de linie: de ruiters gaan erdoor.' });
+      zin = 'Doorbraak: de kanonnen beschieten het midden, colonnes vallen aan, de ruiters wachten op een gat.';
+    } else if (id === 'schuinL' || id === 'schuinR') {
+      const links = id === 'schuinL', s = opZij(inf), h = Math.ceil(s.length / 2), aanval = links ? s.slice(0, h) : s.slice(h).reverse(), weiger = links ? s.slice(h) : s.slice(0, h);
+      const doel = links ? vLinks : vRechts;
+      n += geef(weiger, 'houd');
+      aanval.forEach((u, i) => { const p = { x: doel.x - L.fx * 3 + L.rx * (links ? 1 : -1) * i * 4, z: doel.z - L.fz * 3 + L.rz * (links ? 1 : -1) * i * 4 };
+        if (i === 0) n += geef([u], 'oprukken', Object.assign(p, { daarna: 'aanval' })); else { later([u], 'oprukken', Object.assign(p, { daarna: 'aanval' }), i * 20); voerUit(slag, [u], 'houd', {}); n++; } });
+      n += geef(cav, 'flank', { doel: doel.id, flankKant: kantVan(doel, links) });
+      steunVuur(doel); n += kan.length;
+      zin = 'Schuin ' + (links ? 'links' : 'rechts') + ': de ' + (links ? 'linker' : 'rechter') + 'vleugel valt aan, een eenheid na de andere; de andere vleugel wacht.';
+    } else if (id === 'schijn') {
+      const d = derden(inf), wijk = d.m.length ? d.m : inf;
+      for (const u of wijk) { voerUit(slag, [u], 'terug', { x: u.x - L.fx * 8, z: u.z - L.fz * 8 }); n++; }
+      if (d.m.length) n += geef(d.l.concat(d.r), 'houd');
+      n += geef(cav, 'houd');
+      later(wijk, 'bajonet', {}, 45, 'Het midden keert om en slaat terug!');
+      if (cav.length) later(cav, 'flank', { doel: vMidden.id }, 45, null);
+      zin = 'Schijnaftocht: het midden wijkt; na driekwart minuut keert het om, en de ruiters vallen van opzij aan.';
+    } else if (id === 'diepte') {
+      const s = inf.slice().sort((a, b) => voor(b) - voor(a)), h = Math.ceil(s.length / 2), voorste = s.slice(0, h), achterste = s.slice(h);
+      n += geef(voorste, 'houd');
+      const front = voorste.length ? Math.min(...voorste.map(voor)) : 0;
+      for (const u of achterste) { const terug = voor(u) - (front - 10); voerUit(slag, [u], 'houd', terug > 0 ? { x: u.x - L.fx * terug, z: u.z - L.fz * terug } : {}); u.reserve = true; n++; }
+      n += geef(cav, 'houd'); for (const c of cav) c.reserve = true;
+      zin = 'Diepte: de voorste linie houdt stand; de tweede linie en de ruiters springen in waar de voorste breekt.';
+    } else if (id === 'heuvel') {
+      const z = g.kanten[kant].zone; let best = null;
+      for (let x = z.x0 + 2; x <= z.x1 - 2; x += 2) for (let zz = z.z0 + 1; zz <= z.z1 - 1; zz += 2) { const t = terrein(g, x, zz); if (t.water) continue; if (!best || t.hoogte > best.h) best = { x, z: zz, h: t.hoogte }; }
+      if (!best || best.h < 0.5) return { zin: 'Er is geen heuvel in jouw gebied.', n: 0 };
+      n += geef(inf.concat(kan), 'houd', { x: best.x, z: best.z, a: L.a });
+      n += geef(cav, 'houd', { x: best.x - L.fx * 8, z: best.z - L.fz * 8, a: L.a }); for (const c of cav) c.reserve = true;
+      zin = 'Heuvel: de vuurlinie gaat op de hoogste plek staan; de ruiters wachten erachter.';
+    } else if (id === 'reserve') {
+      const wacht = eigen.filter((u) => u.reserve || u.houdTot || u.bevel === 'houd');
+      for (const u of wacht) { u.reserve = false; u.houdTot = 0; }
+      n += geef(wacht, 'auto');
+      slag.plan = plan.filter((s) => s.kant !== kant);
+      zin = n ? 'De reserve gaat de strijd in: ' + n + ' eenheden.' : 'Er wacht geen reserve.';
+    } else return { zin: 'Die strategie bestaat niet.', n: 0 };
+    meld(slag, zin);
+    return { zin, n };
   }
 
   // 678/429: een gevecht heeft een doel (g.doel) of meer doelen (g.doelen, zoals de schansen 9 en 10 bij Yorktown)
@@ -711,6 +924,7 @@
     SOORT, VORMEN, terrein, maat, plekken, hoeken, totRand, maakEenheid, plekReden, kostenVan, aantalVan, magErbij, vanLijn, zetVorm,
     zetBreedte, filesGrens, doetNogMee, doelLijst, wachtNog, wie, kanVerzamelen, autoOpstelling, historisch, maakSlag, stap, klok, levend, rijen, vormVanFiles, achterTop, lokaal, totLijn,
     CARRE_ALARM, STORM_AFSTAND, SCHROOT, DOEL_TIJD,
+    BEVELEN, STRATEGIEEN, geefBevel, strategie, ligging, flankPunt, LINKS_TEKEN,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LinieKern;
   else wortel.LinieKern = LinieKern;
