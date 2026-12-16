@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 16-12-2026 15:50 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 16-12-2026 15:59 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,10 +37,10 @@ Gemaakt 16-12-2026 15:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 25.7 s, bron brein, kennis op woorden, 6.11 tok/s: De controle-telefoon controleert de antwoorden van het brein met het model Llama-3.2-3B-Instruct-Q4_K_M en zegt of 
 
 ## Eerste woord (vaste meting, nieuwste)
-- 16-12 15:38 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 20.9 tok/s (33 tokens) | schrijven 7.24 tok/s (middelste van 3, spreiding 0.42) | eerste woord 1.6 s, met cache 0.2 s | nieuwe vraag 1.2 s (24 tokens gelezen) | belasting 14.41; klok grote kern 1.82 
 - 16-12 15:39 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 19.3 tok/s (33 tokens) | schrijven 6.48 tok/s (middelste van 3, spreiding 1.17) | eerste woord 1.7 s, met cache 0.2 s | nieuwe vraag 1.8 s (24 tokens gelezen) | belasting 1
-- opwarmen: 16-12 15:41 | 66 tokens gelezen in 3.4 s
-- opwarmen: 16-12 15:47 | 10 tokens gelezen in 0.8 s
+- 16-12 15:52 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 20.2 tok/s (33 tokens) | schrijven 7.07 tok/s (middelste van 3, spreiding 0.31) | eerste woord 1.6 s, met cache 0.2 s | nieuwe vraag 1.4 s (24 tokens gelezen) | belasting 11.33; klok grote kern 0.5
+- opwarmen: 16-12 15:53 | 63 tokens gelezen in 3.1 s
+- opwarmen: 16-12 15:59 | 10 tokens gelezen in 0.9 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 16-12-2026 15:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 15:12:23 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 7128 min; adb op de telefoon gestart 58 min geleden; 5196 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 15:24:57 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 15:37:01 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 15:43:03 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 15:45:08 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 15:49:04 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 15:58:58 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 16-12 15:38, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -96,7 +96,7 @@ Gemaakt 16-12-2026 15:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 7 keer gevraagd, 4 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 16-12 15:42
+- stand gemeten: 16-12 15:53
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,15 +137,15 @@ Gemaakt 16-12-2026 15:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 15:47
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 15:56
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De controle lag stil en kwam bij het herstarten niet op (zie Log).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 16-12 14:29:08 | verdeler was 725 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
 - 16-12 14:47:15 | de opvolger van verdeler laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor verdeler slaan we hem 6 uur over.
 - 16-12 14:50:16 | verdeler is 546 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 16-12 15:50:40 | verdeler is 546 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -155,4 +155,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 15:49:04 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- laatste regel in het logboek: 15:58:58 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
