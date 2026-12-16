@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 16-12-2026 13:25 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 16-12-2026 13:34 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,10 +37,10 @@ Gemaakt 16-12-2026 13:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 25.4 s, bron brein, kennis op woorden, 6.09 tok/s: De controle-telefoon controleert de antwoorden van het brein met het model Llama-3.2-3B-Instruct-Q4_K_M en zegt of 
 
 ## Eerste woord (vaste meting, nieuwste)
-- 16-12 13:23 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (URLError)
 - 16-12 13:25 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 23.8 tok/s (33 tokens) | schrijven 7.56 tok/s (middelste van 3, spreiding 0.63) | eerste woord 1.4 s, met cache 0.1 s | nieuwe vraag 1.2 s (24 tokens gelezen) | belasting 13.11; klok grote kern 0.52 
-- opwarmen: 16-12 13:10 | 10 tokens gelezen in 1.2 s
-- opwarmen: 16-12 13:16 | 1 tokens gelezen in 0.3 s
+- 16-12 13:26 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 20.0 tok/s (33 tokens) | schrijven 6.44 tok/s (middelste van 3, spreiding 0.18) | eerste woord 1.7 s, met cache 0.2 s | nieuwe vraag 1.4 s (24 tokens gelezen) | belasting 1
+- opwarmen: 16-12 13:28 | 66 tokens gelezen in 3.4 s
+- opwarmen: 16-12 13:34 | 10 tokens gelezen in 1.3 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,14 +49,14 @@ Gemaakt 16-12-2026 13:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 12:23:20 Brein: de server was weg op de telefoon. Laatste teken van de server 17 min geleden; telefoon aan sinds 6959 min; adb op de telefoon gestart 28 min geleden; 5386 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 13:11:21 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
-- 13:12:01 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 13:23:35 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
 - 13:24:01 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 13:24:01 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 13:33:49 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 13:34:16 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
-- 16-12 13:23, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
+- 16-12 13:25, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - laatste stap bij het zoeken van de telefoon: 06:24:15 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (wifi). Nu het brein starten.
 - herstart brein (log van 15-12 06:25):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (wifi)). Typ nu in Veronica.
 - herstart controle (log van 15-12 06:21):   06:21:30   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   06:21:30 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
@@ -76,7 +76,7 @@ Gemaakt 16-12-2026 13:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de papierhandel bijstellen: laatste 20 keer 60% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 15-12 16:14 brein geen-antwoord, regel niets; 16-12 07:29 brein geen-antwoord, regel niets; 16-12 12:16 brein geen-antwoord, regel niets
 - de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 47.9, een range vraagt onder 20)
-- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 75% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 70% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - het leerlab: wisselt de trading bot van instelling: laatste 20 keer 90% beantwoord, 85% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 15-12 16:31 brein ja, regel nee; 16-12 03:01 brein geen-antwoord, regel nee; 16-12 06:43 brein geen-antwoord, regel nee
 - het gridlab: wisselt de gridbot van lijnen of afstand: laatste 20 keer 85% beantwoord, 85% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -87,16 +87,16 @@ Gemaakt 16-12-2026 13:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de bibliotheek keuren (reclame, bouwdetails, toerist): nog niet gemeten
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (0 wachten op de keurmeester, 11 goedgekeurd, waarvan 0 door de keurmeester, 0 afgewezen door de keurmeester), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 4 wachten, 21 nagekeken (61 vragen, 39 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+- verhalen keuren: 4 wachten, 21 nagekeken (62 vragen, 39 eens met de vaste regel); alleen advies, niets gaat vanzelf live
   - vraag 1: 21 keer gevraagd, 15 keer eens; de vaste regel zei 20 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 7 keer gevraagd, 5 keer eens
-  - vraag 5: 20 keer gevraagd, 11 keer eens; de vaste regel zei 1 keer ja
-    - sinds 9 december (met het aantal punten dat NIET in orde is): 6 keer gevraagd, 4 keer eens
+  - vraag 5: 21 keer gevraagd, 11 keer eens; de vaste regel zei 1 keer ja
+    - sinds 9 december (met het aantal punten dat NIET in orde is): 7 keer gevraagd, 4 keer eens
   - vraag 8: 20 keer gevraagd, 13 keer eens; de vaste regel zei 20 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 6 keer gevraagd, 4 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 16-12 13:16
+- stand gemeten: 16-12 13:28
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,10 +137,10 @@ Gemaakt 16-12-2026 13:25 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 13:22
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 13:31
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
-  - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
+  - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De controle lag stil en kwam bij het herstarten niet op (zie Log).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 16-12 10:48:39 | verdeler is 361 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
@@ -154,5 +154,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel
-- laatste regel in het logboek: 13:24:01 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 13:34:16 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
