@@ -48,3 +48,11 @@ Een commandostation in Chrome voor je **eigen** telefoons met
 
 Open de pagina in Chrome en kies in de adresbalk "Installeren". Koppelen doe je bij
 **Koppelen**: typ het adres en de code van je hoofdtelefoon, of scan de QR die hij toont.
+
+## Rechten
+
+© 2026 de eigenaar van deze repository. Alle rechten voorbehouden. Dit is geen open source: niets uit deze
+repository mag gekopieerd of hergebruikt worden zonder toestemming. Zie `LICENSE`.
+Onderdelen van derden (three.js, jsQR, qrcode-generator, ya-webadb, scrcpy,
+transformers.js, ONNX Runtime Web, de CC0-zeegeluiden) houden hun eigen licentie; die
+staat in `LICENSE` met de plek van elk licentiebestand.

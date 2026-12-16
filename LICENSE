@@ -1,0 +1,36 @@
+Copyright (c) 2026 raptor-nr17. Alle rechten voorbehouden.
+
+Dit is GEEN open-sourcesoftware. De code, de spellen, de tekeningen, de teksten, de
+geluiden die zelf gemaakt zijn en het ontwerp in deze repository zijn auteursrechtelijk
+beschermd. Dat de bestanden hier openbaar te zien zijn, betekent niet dat je ze mag
+gebruiken.
+
+Zonder schriftelijke toestemming van de eigenaar mag je niets uit deze repository
+kopieren, verspreiden, aanpassen, in een ander werk opnemen, opnieuw publiceren of
+hergebruiken, geheel of gedeeltelijk. Je mag de spellen en de pagina's alleen spelen en
+bekijken op de plek waar de eigenaar ze publiceert.
+
+Toestemming vragen kan via de eigenaar van deze repository op GitHub.
+
+ONDERDELEN VAN DERDEN houden hun eigen licentie. Die licentie geldt alleen voor dat
+onderdeel, niet voor de rest van deze repository:
+
+- three.js (wereld/vendor/three.min.js), MIT -- wereld/vendor/three-LICENSE.txt
+- jsQR (jsQR.js), Apache 2.0 -- jsQR.LICENSE
+- qrcode-generator van Kazuhiko Arase (qrcode.js), MIT -- vermeld bovenin qrcode.js
+- ya-webadb / Tango (besturen-adb.js) en scrcpy-server v3.3.3 (scrcpy-server.bin),
+  MIT en Apache 2.0 -- besturen.LICENSE
+- transformers.js en ONNX Runtime Web (map betekenis/), Apache 2.0 en MIT --
+  betekenis/LICENSE en betekenis/HERKOMST.md
+- dezelfde bibliotheken in spraak-voor-claude.zip -- lib/LICENSE en lib/HERKOMST.md in
+  het zipbestand
+- de zeegeluiden (map spel/zee/), CC0 -- spel/zee/LICENTIES.md
+
+---
+
+Copyright (c) 2026 raptor-nr17. All rights reserved.
+
+This is NOT open-source software. No part of this repository may be copied,
+distributed, modified, republished or reused, in whole or in part, without the prior
+written permission of the owner. Third-party components listed above keep their own
+licences, which apply only to those components.

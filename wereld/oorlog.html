@@ -7,6 +7,7 @@
 <title>Havenoorlog (proef)</title>
 <script src="../spel/auto-schakelaar.js"></script>
 <script src="../spel/grootte.js"></script>
+<script src="../spel/rechten.js"></script>
 <script src="../spel/havenkas.js"></script>
 <script src="../spel/reclame.js"></script>
 <script src="../spel/geluid-mixer.js"></script>
@@ -3975,6 +3976,7 @@ function bouwMenu() {
     const n = Math.min(sk.n, maxTegen(sk.kaart)), L = { m: 'makkelijk', n: 'normaal', z: 'zwaar' }, vij = sk.vij.slice(0, n).map((v) => v.moe + ':' + v.geld + ':' + v.silo + ':' + v.soort + ':' + (v.leger || 'l')).join(';');
     bewaar(); location.search = '?kaart=' + sk.kaart + '&moeilijk=' + L[sk.vij[0].moe] + '&geld=' + sk.geld + '&silo=' + sk.silo + '&vij=' + encodeURIComponent(vij) + '&samen=' + sk.samen + '&fac=' + (sk.fac || 'l') + '&leger=' + (sk.leger || aanbevolen(n)) + (sk.snel > 1 ? '&snel=' + sk.snel : '') + (KAARTEN[sk.kaart].MX >= 60 && sk.basissen ? '&basissen=' + sk.basissen : '');
   }));
+  if (window.Rechten) Rechten.zet(bin);   // 678/434: copyright onderaan het startscherm
   m.style.display = 'block';
 }
 function briefing() {
