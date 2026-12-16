@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 16-12-2026 23:02 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 16-12-2026 23:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -37,10 +37,10 @@ Gemaakt 16-12-2026 23:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 18.3 s, bron brein, kennis op woorden, 7.14 tok/s: De controle-telefoon werkt momenteel niet.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 16-12 22:31 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 19.6 tok/s (33 tokens) | schrijven 6.94 tok/s (middelste van 3, spreiding 0.25) | eerste woord 1.7 s, met cache 0.2 s | nieuwe vraag 1.5 s (24 tokens gelezen) | belasting 11.46; klok grote kern 0.5
 - 16-12 22:32 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.9 tok/s (33 tokens) | schrijven 7.64 tok/s (middelste van 3, spreiding 0.36) | eerste woord 1.8 s, met cache 1.7 s | nieuwe vraag 1.3 s (24 tokens gelezen) | belasting 12.87; klok grote kern 0.52 
-- opwarmen: 16-12 22:53 | 10 tokens gelezen in 0.9 s
+- 16-12 23:04 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 21.5 tok/s (33 tokens) | schrijven 6.83 tok/s (middelste van 3, spreiding 2.40) | eerste woord 1.5 s, met cache 1.3 s | nieuwe vraag 2.5 s (24 tokens gelezen) | belasting 13.52; klok grote kern 1.9
 - opwarmen: 16-12 22:59 | 1 tokens gelezen in 0.2 s
+- opwarmen: 16-12 23:05 | 48 tokens gelezen in 3.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,15 +49,15 @@ Gemaakt 16-12-2026 23:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 18:13:41 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 7310 min; adb op de telefoon gestart 61 min geleden; 5142 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 22:36:01 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 22:36:05 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 22:45:42 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 22:57:57 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 22:58:04 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
+- 23:08:04 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 23:10:01 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
 - 16-12 22:31, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
-- laatste stap bij het zoeken van de telefoon: 22:55:56   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- laatste stap bij het zoeken van de telefoon: 23:08:04   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 15-12 06:25):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (wifi)). Typ nu in Veronica.
 - herstart controle (log van 15-12 06:21):   06:21:30   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   06:21:30 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - herstart verdeler (log van 16-12 20:49): Verdeler: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is. | Verdeler: <toestel> krijgt een klein, snel model (deelt vragen in en beantwoordt korte); hij wordt NIET schoongeveegd. | Verdeler: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
@@ -137,7 +137,7 @@ Gemaakt 16-12-2026 23:02 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 16-12 22:59
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 16-12 23:08
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_0.gguf
@@ -154,5 +154,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 22:58:04 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 23:10:01 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
