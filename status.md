@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 16-12-2026 19:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 16-12-2026 19:50 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 16-12-2026 19:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 16-12 19:30 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | meting mislukt (RemoteDisconnected)
 - 16-12 19:32 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 17.7 tok/s (33 tokens) | schrijven 6.97 tok/s (middelste van 3, spreiding 0.27) | eerste woord 1.9 s, met cache 0.2 s | nieuwe vraag 1.7 s (24 tokens gelezen) | belasting 1
-- opwarmen: 16-12 19:26 | 10 tokens gelezen in 0.6 s
-- opwarmen: 16-12 19:35 | 10 tokens gelezen in 0.9 s
+- opwarmen: 16-12 19:41 | 10 tokens gelezen in 0.7 s
+- opwarmen: 16-12 19:47 | 10 tokens gelezen in 1.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 16-12-2026 19:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 18:13:41 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 7310 min; adb op de telefoon gestart 61 min geleden; 5142 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 19:18:52 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
-- 19:22:35 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 19:30:37 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 19:30:55 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
 - 19:34:43 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 19:42:38 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 19:42:45 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
+- 19:46:47 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 16-12 19:30, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -82,8 +82,8 @@ Gemaakt 16-12-2026 19:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - het gridlab: wisselt de gridbot van lijnen of afstand: laatste 20 keer 75% beantwoord, 75% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 16-12 09:03 brein geen-antwoord, regel nee; 16-12 16:42 brein geen-antwoord, regel nee; 16-12 19:34 brein geen-antwoord, regel nee
 - de wisselbot: ja of nee tegen een kans: nog niet gemeten
-- het wissellab: wisselt de wisselbot van drempel of stop: laatste 20 keer 60% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 16-12 10:39 brein geen-antwoord, regel nee; 16-12 15:08 brein geen-antwoord, regel nee; 16-12 16:34 brein ja, regel nee
+- het wissellab: wisselt de wisselbot van drempel of stop: laatste 20 keer 55% beantwoord, 50% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 16-12 15:08 brein geen-antwoord, regel nee; 16-12 16:34 brein ja, regel nee; 16-12 19:46 brein geen-antwoord, regel nee
 - de bibliotheek keuren (reclame, bouwdetails, toerist): nog niet gemeten
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (0 wachten op de keurmeester, 11 goedgekeurd, waarvan 0 door de keurmeester, 0 afgewezen door de keurmeester), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
@@ -96,7 +96,7 @@ Gemaakt 16-12-2026 19:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 7 keer gevraagd, 4 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 16-12 19:31
+- stand gemeten: 16-12 19:46
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,7 +137,7 @@ Gemaakt 16-12-2026 19:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 19:38
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 19:47
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -155,4 +155,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 19:38:09 Zelfeen telefoonigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS).
+- laatste regel in het logboek: 19:48:14 Bijgewerkt vanaf de site (http 200).
