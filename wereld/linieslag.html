@@ -12,6 +12,7 @@
      RECHTEN (docs/rechten-havenoorlog.md): alles zelf getekend en zelf geschreven, alleen controleerbare feiten, geen namen van andere spellen.
      STIJL (docs/volgende-versie.md): rustig en nuchter, aardetinten, een duidelijke kleur per kant. -->
 <script src="../spel/auto-schakelaar.js"></script>
+<script src="../spel/grootte.js"></script>
 <script src="../spel/geluid-mixer.js"></script>
 <script src="linieslag-kern.js"></script>
 <script src="linieslag-gevechten.js"></script>
@@ -97,6 +98,49 @@
     .kaart .man { display: none; }
     #aanvallen { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 12px #2e2e24; }
     #puntenStand { font-size: 16px; }
+  }
+  /* 678/431 (15 dec, eigenaar: "de knoppen en de tekst zijn te klein, ik kan ze niet lezen"): DE INSTELLING GROOTTE
+     (../spel/grootte.js, gedeeld met Havenoorlog en Europa). Groot staat standaard aan: het paneel met legerkaartjes,
+     opstelknoppen, gevechtsknoppen en logboek wordt twee keer zo groot (extra groot: twee en een half keer). Normaal = de oude maat (geen data-groter). Zoom staat op de
+     INHOUD van het paneel, niet op het paneel zelf. Het paneel wordt breder (Chromebook) of hoger (telefoon) en scrolt. */
+  html[data-grootte="groot"] { --gz: 2; --gzA: 1.4; }
+  html[data-grootte="extra"] { --gz: 2.5; --gzA: 1.7; }
+  html[data-grootte="groot"] { --paneel: clamp(380px, 44vw, 640px); }
+  html[data-grootte="extra"] { --paneel: clamp(420px, 54vw, 780px); }
+  html[data-groter] #paneel > * { zoom: var(--gz); }
+  html[data-groter] #paneel { padding: 8px 8px calc(14px + env(safe-area-inset-bottom)); }
+  html[data-groter] .vel { zoom: var(--gzA); }
+  html[data-groter] { --kop: calc(56px * var(--gzA)); }
+  html[data-groter] #kop > * { zoom: var(--gzA); }
+  html[data-groter] #kop { padding-right: calc(300px * var(--gzA)); }
+  html[data-groter] #hint { font-size: calc(17px * var(--gzA)); line-height: 1.25; left: calc((100% - var(--paneel)) / 2); max-width: min(calc(100% - var(--paneel) - 24px), 640px); width: max-content; }   /* midden boven het VELD, niet over het paneel */
+  html[data-groter] #plusmin > * { zoom: var(--gzA); }
+  html[data-groter] .kaart span, html[data-groter] .sterkte, html[data-groter] .logboek { font-size: 15px; color: #efe6cc; }
+  html[data-groter] .kaart b { font-size: 16px; }
+  html[data-groter] .kaart:disabled { opacity: 1; background: #34332a; color: #e8dfc4; }
+  html[data-groter] .kaart:disabled svg { opacity: .5; }
+  html[data-groter] .knop:disabled { opacity: 1; background: #34332a; color: #e8dfc4; border-style: dashed; }
+  html[data-groter] .slagKaart.later { opacity: 1; border-style: dashed; color: #e8dfc4; }
+  html[data-groter] .slagKaart small, html[data-groter] .ondertitel { color: #e8dfc4; }
+  html[data-groter] .bediening { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  html[data-groter] .bediening button { font-size: 15px; line-height: 1.15; padding: 4px; }
+  html[data-groter] .logboek { max-height: 200px; }
+  html[data-groter] #paneel { overflow-x: hidden; }
+  html[data-groter] .tijdknoppen button { min-width: 0; padding: 0 2px; }
+  html[data-groter] .budget { height: 12px; }
+  @media (max-width: 760px) {
+    html[data-groter] { --paneel: 0px; --kop: calc(52px * var(--gzA)); }
+      html[data-grootte="groot"] { --onder: 52vh; }
+    html[data-grootte="extra"] { --onder: 58vh; }
+    html[data-groter] #kop { padding-right: calc(250px * var(--gzA)); }
+    html[data-groter] #kop > #kopNaam { font-size: 15px; }
+    html[data-groter] #hint { top: calc(var(--kop) + env(safe-area-inset-top) + 58px); left: calc(18px + 48px * var(--gzA)); right: 8px; transform: none; width: auto; max-width: none; }   /* onder de schakelaars, over de hele breedte */
+    html[data-groter] .kaarten { flex-direction: column; overflow-x: visible; }   /* onder elkaar over de hele breedte: niets valt buiten beeld */
+    html[data-groter] .kaart { flex: none; width: 100%; }
+    html[data-groter] .kaart .man { display: inline; }
+    html[data-groter] .bediening { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+    html[data-groter] .bediening button.breed { grid-column: span 2; }
+    html[data-groter] .logboek { max-height: 110px; }
   }
 </style>
 </head>
@@ -675,6 +719,7 @@ new ResizeObserver(() => { if (st.g) zetCamera(); }).observe(veld);
 if (window.Geluid) Geluid.maak('linieslag');
 AS = window.AutoSchakelaar ? AutoSchakelaar.maak('linieslag', { bijWissel: autoWissel, begin: false }) : null;
 if (window.AutoSchakelaar) AutoSchakelaar.menu($('menuAuto'), 'linieslag', 'Auto aan: je leger wordt slim opgesteld en begint zelf. Je kunt altijd zelf ingrijpen.');
+if (window.Grootte) Grootte.knop($('menuAuto'));   // 678/431: groot staat standaard aan; hier kies je normaal of extra groot
 bouwMenu();
 // voor de test: dezelfde wegen als de vinger, zonder te raden waar iets op het scherm staat
 window.__linie = {
