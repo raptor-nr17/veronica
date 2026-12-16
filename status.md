@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 16-12-2026 04:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 16-12-2026 04:18 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- adb: de rol in JARVIS kwam kort geleden niet op gang (over hoogstens 6 uur opnieuw)
 - verdeler: nee
 - bibliothecaris: nee
@@ -37,10 +37,10 @@ Gemaakt 16-12-2026 04:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 93.6 s, bron brein, kennis op woorden, 3.04 tok/s: De controle-telefoon controleert de antwoorden van het brein met een ander taalmodel en zegt of ze kloppen.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 16-12 03:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 16.5 tok/s (33 tokens) | schrijven 6.36 tok/s (middelste van 3, spreiding 0.50) | eerste woord 2.0 s, met cache 0.3 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 1
-- 16-12 03:41 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 20.3 tok/s (33 tokens) | schrijven 6.43 tok/s (middelste van 3, spreiding 0.34) | eerste woord 1.6 s, met cache 0.2 s | nieuwe vraag 1.4 s (24 tokens gelezen) | belasting 11.73; klok grote kern 0.5
-- opwarmen: 16-12 03:55 | 10 tokens gelezen in 1.0 s
+- 16-12 04:13 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 24.0 tok/s (33 tokens) | schrijven 7.06 tok/s (middelste van 3, spreiding 0.71) | eerste woord 1.4 s, met cache 0.2 s | nieuwe vraag 1.4 s (24 tokens gelezen) | belasting 14.74; klok grote kern 0.52 
+- 16-12 04:15 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 20.4 tok/s (33 tokens) | schrijven 6.17 tok/s (middelste van 3, spreiding 0.28) | eerste woord 1.6 s, met cache 0.3 s | nieuwe vraag 9.9 s (24 tokens gelezen) | belasting 1
 - opwarmen: 16-12 04:01 | 1 tokens gelezen in 0.3 s
+- opwarmen: 16-12 04:07 | 10 tokens gelezen in 1.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,14 +49,14 @@ Gemaakt 16-12-2026 04:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:01:46 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 6398 min; adb op de telefoon gestart 64 min geleden; 5120 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 03:53:40 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- 03:55:57 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 04:05:11 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
 - 04:05:11 Beheerder: bibliothecaris antwoordt al 233 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 04:05:37 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 04:08:01 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 04:08:35 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
-- 16-12 03:33, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
+- 16-12 04:14, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - laatste stap bij het zoeken van de telefoon: 06:24:15 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (wifi). Nu het brein starten.
 - herstart brein (log van 15-12 06:25):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (wifi)). Typ nu in Veronica.
 - herstart controle (log van 15-12 06:21):   06:21:30   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   06:21:30 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
@@ -96,7 +96,7 @@ Gemaakt 16-12-2026 04:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 5 keer gevraagd, 3 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 16-12 04:00
+- stand gemeten: 16-12 04:12
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -110,6 +110,7 @@ Gemaakt 16-12-2026 04:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
+- wacht op het besluit van het brein (porren): verdeler is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/15/5; laatste twee jaar -19.7% per jaar, val -39.8% tegen -2.7% per jaar, val -10.7%
@@ -137,15 +138,15 @@ Gemaakt 16-12-2026 04:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 04:04
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 16-12 04:13
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
-  - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
+  - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_0.gguf
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De controle lag stil en kwam bij het herstarten niet op (zie Log).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 16-12 02:06:31 | de opvolger van verdeler laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor verdeler slaan we hem 6 uur over.
 - 16-12 02:09:31 | verdeler is 543 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 16-12 03:09:50 | verdeler is 361 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 16-12 04:10:08 | verdeler is 1990 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -154,5 +155,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 04:06:15 Leereen telefoon: blijven (brein: nee, vaste regel: nee -- kiezen won niet van vast blijven op data die het niet had gezien).
+- een proef of modelwissel
+- laatste regel in het logboek: 04:15:12 Modelproef: LFM2.5-8B-A1B-Q4_K_M.gguf is nog niet binnen; de volgende keer verder.
