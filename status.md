@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 16-12-2026 11:00 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 16-12-2026 11:09 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 16-12-2026 11:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 16-12 09:50 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 19.7 tok/s (33 tokens) | schrijven 6.82 tok/s (middelste van 3, spreiding 0.17) | eerste woord 1.7 s, met cache 0.2 s | nieuwe vraag 1.5 s (24 tokens gelezen) | belasting 11.88; klok grote kern 0.5
 - 16-12 10:23 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 11.8 tok/s (33 tokens) | schrijven 5.67 tok/s (middelste van 3, spreiding 2.32) | eerste woord 2.8 s, met cache 2.6 s | nieuwe vraag 1.3 s (24 tokens gelezen) | belasting 15.93; klok grote kern 1.8
-- opwarmen: 16-12 10:48 | 1 tokens gelezen in 0.3 s
 - opwarmen: 16-12 10:55 | 10 tokens gelezen in 0.9 s
+- opwarmen: 16-12 11:03 | 10 tokens gelezen in 0.9 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -87,16 +87,16 @@ Gemaakt 16-12-2026 11:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de bibliotheek keuren (reclame, bouwdetails, toerist): nog niet gemeten
 - bibliotheek vullen: 24 onderwerpen gezocht, 20 voorstellen (0 wachten op de keurmeester, 11 goedgekeurd, waarvan 0 door de keurmeester, 0 afgewezen door de keurmeester), 4 afgekeurd door de code, 0 niets gevonden, 0 zonder zin van het model
 - bibliotheek, zoeken (04-12 19:05): zoeken lukt
-- verhalen keuren: 5 wachten, 20 nagekeken (60 vragen, 38 eens met de vaste regel); alleen advies, niets gaat vanzelf live
-  - vraag 1: 20 keer gevraagd, 14 keer eens; de vaste regel zei 19 keer ja
-    - sinds 9 december (met het aantal punten dat NIET in orde is): 6 keer gevraagd, 4 keer eens
+- verhalen keuren: 4 wachten, 21 nagekeken (61 vragen, 39 eens met de vaste regel); alleen advies, niets gaat vanzelf live
+  - vraag 1: 21 keer gevraagd, 15 keer eens; de vaste regel zei 20 keer ja
+    - sinds 9 december (met het aantal punten dat NIET in orde is): 7 keer gevraagd, 5 keer eens
   - vraag 5: 20 keer gevraagd, 11 keer eens; de vaste regel zei 1 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 6 keer gevraagd, 4 keer eens
   - vraag 8: 20 keer gevraagd, 13 keer eens; de vaste regel zei 20 keer ja
     - sinds 9 december (met het aantal punten dat NIET in orde is): 6 keer gevraagd, 4 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 16-12 10:51
+- stand gemeten: 16-12 11:07
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,7 +137,7 @@ Gemaakt 16-12-2026 11:00 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 10:57
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 16-12 11:06
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 15-12 06:24
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).
@@ -154,5 +154,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 10:59:10 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- een proef of modelwissel, de snelheidsmeting
+- laatste regel in het logboek: 11:09:24 Keuren: verhaal w021 vraag 1 -- vaste regel ja, het brein zei ja.
