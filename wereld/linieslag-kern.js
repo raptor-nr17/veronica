@@ -801,7 +801,10 @@
     const inf = eigen.filter((u) => u.soort === 'inf' || u.soort === 'licht'), cav = eigen.filter((u) => u.soort === 'cav'), kan = eigen.filter((u) => u.soort === 'kan');
     const opZij = (l) => l.slice().sort((a, b) => zij(a) - zij(b));        // van links naar rechts
     const derden = (l) => { const s = opZij(l), k = Math.max(1, Math.round(s.length / 3)); return s.length < 3 ? { l: s.slice(0, 1), m: [], r: s.slice(1) } : { l: s.slice(0, k), m: s.slice(k, s.length - k), r: s.slice(s.length - k) }; };
-    const vijZij = opZij(vij), vLinks = vijZij[0], vRechts = vijZij[vijZij.length - 1];
+    // 678/436: de vleugels van de VOORSTE linie van de vijand, niet een eenheid diep achter die linie. Bij Leuthen stonden
+    // huzaren ver achter de Oostenrijkse linkervleugel; "Schuin rechts" stuurde de Pruisen daarom langs de hele linie.
+    const vijVoor = (() => { const l = vij.filter((u) => u.soort !== 'kan'), basis = l.length ? l : vij, m = Math.min(...basis.map(voor)); return basis.filter((u) => voor(u) <= m + 12); })();
+    const vijZij = opZij(vijVoor), vLinks = vijZij[0], vRechts = vijZij[vijZij.length - 1];
     const vMidden = vij.slice().sort((a, b) => Math.abs(zij(a) - (zij(vLinks) + zij(vRechts)) / 2) - Math.abs(zij(b) - (zij(vLinks) + zij(vRechts)) / 2))[0];
     const steunVuur = (d) => { for (const k of kan) { k.vuurVrij = true; } geef(kan, 'aanval', { doel: d.id }); };   // een grote batterij: alle kanonnen op een doel
     const linksRechts = (l) => { const s = opZij(l), h = Math.ceil(s.length / 2); return [s.slice(0, h), s.slice(h)]; };

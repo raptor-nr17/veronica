@@ -207,7 +207,8 @@ function bouwMenu() {
   const vg = voortgang();
   for (const regio of ['Amerika', 'Europa']) {
     const bak = $('lijst' + regio); bak.textContent = '';
-    for (const g of GV.GEVECHTEN.filter((x) => x.regio === regio)) {
+    // 678/436: op jaartal, zodat een nieuw gevecht vanzelf op zijn plek in de tijd staat
+    for (const g of GV.GEVECHTEN.filter((x) => x.regio === regio).sort((a, b) => a.jaar - b.jaar)) {
       const b = maakEl('button', 'slagKaart'); b.dataset.gevecht = g.id;
       const s = maakEl('span', 'ster', (vg[g.id] && vg[g.id].k0 ? '★' : '☆') + (vg[g.id] && vg[g.id].k1 ? '★' : '☆')); s.title = 'Gewonnen met de ene of de andere kant';
       b.append(s, maakEl('b', '', g.naam + ' ' + g.jaar), maakEl('small', '', g.datum + ' — ' + g.kanten[0].naam + ' tegen ' + (g.kanten[1].inZin || g.kanten[1].naam)));
