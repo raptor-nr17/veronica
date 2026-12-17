@@ -147,10 +147,23 @@
       files, vorm, vasteVorm: vorm, vasteFiles: files, moraal: kies('moraal', 95), melee: kies('melee', 1), vuurKracht: kies('vuur', 1), kruit: t.kruit == null ? Infinity : t.kruit, bajonet: !!t.bajonet,
       kosten: t.kosten, laad: 0, staat: 'staan', bevel: 'auto', doel: null, schade: 0, vormTijd: 0, rustTijd: 0, onderVuur: 0,
       vecht: null, gezegd: {}, gevlucht: false,
+      // 678/437: `carre: false` = deze eenheid vormt in die slag niet vanzelf een carré, maar blijft in linie en vuurt (de Britten bij
+      // Minden en de linie van Howard bij Cowpens deden dat ook). Op bevel van de speler kan het wel.
+      geenCarre: t.carre === false,
+      // 678/437: `verzamelen` = hoe vaak deze eenheid zich na een vlucht nog verzamelt (standaard 2). Bij Rossbach vluchtte het
+      // Frans-keizerlijke leger en kwam het niet terug: daar staat 0.
+      maxVerzamel: t.verzamelen == null ? 2 : t.verzamelen,
+      // 678/437: `keertTerug` = na het verzamelen loopt de eenheid terug naar haar eigen plek en vecht verder (de militie van Pickens
+      // bij Cowpens kwam zo terug in het gevecht). Zonder deze vlag blijft een verzamelde eenheid achteraan staan, zoals voorheen.
+      thuis: t.keertTerug ? { x: plek.x, z: plek.z, a: plek.a == null ? (kant === 0 ? 0 : Math.PI) : plek.a } : null,
     };
   }
 
   // --- is deze plek in de opstelfase goed? alle hoeken in de eigen zone, niet in water, niet over een andere eenheid ---
+  // 678/437: waar is "achter" voor een kant? Weg van de vijand: ligt het midden van de eigen zone boven dat van de vijand, dan is
+  // boven achter. Eerder keek de kern of de zone boven het midden van het VELD begon; een zone die net voor het midden begon
+  // (Leuthen, Malplaquet, Austerlitz) liet vluchtende eenheden zo dwars door de vijand naar de verkeerde rand lopen.
+  function achterBoven(g, kant) { const a = g.kanten[kant].zone, b = g.kanten[1 - kant].zone; return (a.z0 + a.z1) < (b.z0 + b.z1); }
   function inZone(z, x, zz) { return x >= z.x0 && x <= z.x1 && zz >= z.z0 && zz <= z.z1; }
   function plekReden(g, kant, u, andere) {
     const zone = g.kanten[kant].zone;
@@ -279,6 +292,9 @@
       // 678/430: een eenheid kan een andere rol hebben dan haar kant (bij Austerlitz vielen de geallieerden in het zuiden zelf aan)
       if (h.rol) u.rol = h.rol;
       if (h.naarDoel) u.naarDoel = true;
+      // 678/437: een eenheid die niet aanvalt, wat er ook gebeurt (de ruiters van Sackville bij Minden, de reserve van Tarleton bij
+      // Cowpens). Ze kijkt de vijand aan en vecht alleen als ze zelf wordt aangevallen. Een bevel van de speler heft het op.
+      if (h.stil) u.stil = true;
       if (h.houdTot) { u.bevel = 'houd'; u.houdTot = h.houdTot; }      // een reserve: blijft staan tot die tijd (zoals de Franse ruiters en de Garde bij Waterloo)
       uit.push(u);
     }
@@ -313,7 +329,7 @@
   function eenmaal(slag, u, sleutel, tekst) { if (u.gezegd[sleutel]) return; u.gezegd[sleutel] = true; meld(slag, tekst, u); }
   function levend(u) { return u.n > 0 && u.staat !== 'vlucht' && u.staat !== 'weg' && u.staat !== 'verzamel' && u.staat !== 'wacht'; }
   const VERZAMEL_TIJD = 120;         // s: zo lang staat een gevluchte eenheid achter de linie voor ze opnieuw gaat
-  function kanVerzamelen(u) { return (u.verzameld || 0) < 2 && u.n >= 0.3 * u.n0 && u.soort !== 'kan' && u.soort !== 'staf'; }
+  function kanVerzamelen(u) { return (u.verzameld || 0) < (u.maxVerzamel == null ? 2 : u.maxVerzamel) && u.n >= 0.3 * u.n0 && u.soort !== 'kan' && u.soort !== 'staf'; }
   function doetNogMee(u) { return levend(u) || u.staat === 'wacht' || (u.n > 0 && (u.staat === 'verzamel' || (u.staat === 'vlucht' && kanVerzamelen(u)))); }
   function kantNaam(slag, k) { return slag.g.kanten[k].naam; }
   function hoofd(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -375,7 +391,7 @@
     if (!eigen.length) return;
     // de dichtstbijzijnde eigen eenheid, en dan een stukje achter haar (van de vijand af)
     let b = eigen[0]; for (const v of eigen) if (afst(u.x, u.z, v.x, v.z) < afst(u.x, u.z, b.x, b.z)) b = v;
-    const zone = g.kanten[u.kant].zone, terugZ = (zone.z0 + zone.z1) / 2 < g.veld.H / 2 ? -1 : 1, mb = maat(b, g);
+    const zone = g.kanten[u.kant].zone, terugZ = achterBoven(g, u.kant) ? -1 : 1, mb = maat(b, g);
     const tx = b.x, tz = b.z + terugZ * (mb.diep / 2 + 2.5);
     if (afst(u.x, u.z, tx, tz) > 1.5) beweeg(slag, u, tx, tz, sd(u).loop, dt);
   }
@@ -523,7 +539,7 @@
       u.steun = steunVan(slag, u);
       if (u.staat !== 'vlucht' && u.staat !== 'verzamel' && (u.moraal < BREEK - (u.steun ? STEUN_BREEK : 0) || u.n < 0.3 * u.n0)) breek(slag, u, u.n < 0.3 * u.n0 ? 'na zware verliezen' : '');
       if (u.staat === 'vlucht') {
-        const zone = g.kanten[u.kant].zone, randZ = zone.z0 < g.veld.H / 2 ? -2 : g.veld.H + 2;
+        const zone = g.kanten[u.kant].zone, randZ = achterBoven(g, u.kant) ? -2 : g.veld.H + 2;
         const snel = u.soort === 'cav' ? 6 : 2.6; u.vorm = u.vorm === 'carre' ? 'linie2' : u.vorm;
         u.a = Math.atan2(0, randZ - u.z);
         const v = (snel / g.veld.meterPerEenheid) * dt; u.z += Math.sign(randZ - u.z) * v;
@@ -534,7 +550,8 @@
       }
       if (u.staat === 'verzamel') {
         u.verzamelTijd -= dt;
-        if (u.verzamelTijd <= 0) { u.staat = 'staan'; u.verzameld = (u.verzameld || 0) + 1; u.moraal = 55; u.bevel = 'auto'; u.doel = null; u.vorm = u.vasteVorm === 'carre' ? 'linie2' : u.vasteVorm; meld(slag, u.naam + ' (' + wie(slag, u) + ') verzamelt zich en gaat opnieuw.', u); }
+        if (u.verzamelTijd <= 0) { u.staat = 'staan'; u.verzameld = (u.verzameld || 0) + 1; u.moraal = 55; u.bevel = 'auto'; u.doel = null; u.vorm = u.vasteVorm === 'carre' ? 'linie2' : u.vasteVorm; meld(slag, u.naam + ' (' + wie(slag, u) + ') verzamelt zich en gaat opnieuw.', u);
+          if (u.thuis) { u.bevel = 'naar'; u.punt = { x: u.thuis.x, z: u.thuis.z, a: u.thuis.a }; u.naAankomst = 'auto'; } }
         continue;
       }
       if (u.onderVuur <= 0 || u.steun) u.moraal = Math.min(u.moraal + (u.onderVuur <= 0 ? 0.08 : 0.04) * dt, (g.kanten[u.kant].eenheden.find((e) => e.id === u.type) || {}).moraal || 95);
@@ -559,15 +576,16 @@
     if (u.genie && genieWerk(slag, u, dt)) return;
     const ruiterDichtbij = u.soort === 'inf' ? dichtste(slag, u, (v) => v.soort === 'cav' && afst(u.x, u.z, v.x, v.z) * mpe < CARRE_ALARM) : null;
     // infanterie vormt zelf een carre als er vijandelijke ruiters aankomen, en gaat daarna terug naar haar eigen vorm
-    if (sdu.kanCarre && u.vorm !== 'carre' && ruiterDichtbij && u.moraal > 35) { u.vorm = 'carre'; u.vormTijd = CARRE_TIJD; u.rustTijd = 0; eenmaal(slag, u, 'carre', u.naam + ' vormt een carré tegen de ruiters.'); }
+    if (sdu.kanCarre && !u.geenCarre && u.vorm !== 'carre' && ruiterDichtbij && u.moraal > 35) { u.vorm = 'carre'; u.vormTijd = CARRE_TIJD; u.rustTijd = 0; eenmaal(slag, u, 'carre', u.naam + ' vormt een carré tegen de ruiters.'); }
     if (u.vorm === 'carre' && u.vasteVorm !== 'carre' && !u.carreBevel) {
       if (!dichtste(slag, u, (v) => v.soort === 'cav' && afst(u.x, u.z, v.x, v.z) * mpe < CARRE_ALARM * 1.5)) { u.rustTijd += dt; if (u.rustTijd > 30) { u.vorm = u.vasteVorm; u.files = Math.min(u.vasteFiles, filesGrens(u.n, u.soort)[1]); u.vormTijd = CARRE_TIJD / 2; } }
       else u.rustTijd = 0;
     }
     if (u.vormTijd > 0) return;
+    if (u.stil) { const v = dichtste(slag, u); if (v) draai(u, Math.atan2(v.x - u.x, v.z - u.z), dt, g); return; }
 
     if (u.bevel === 'terug') {
-      const zone = g.kanten[u.kant].zone, achter = zone.z0 < g.veld.H / 2 ? zone.z0 + 2 : zone.z1 - 2;
+      const zone = g.kanten[u.kant].zone, achter = achterBoven(g, u.kant) ? zone.z0 + 2 : zone.z1 - 2;
       if (beweeg(slag, u, u.x, achter, sdu.loop, dt)) { u.bevel = 'houd'; eenmaal(slag, u, 'terug', u.naam + ' is teruggetrokken.'); }
       return;
     }
@@ -734,7 +752,7 @@
       if (u.soort === 'staf' && !['oprukken', 'houd', 'terug', 'auto'].includes(wat)) continue;
       const w = maat(u, g).breed + 1, mid = schuif + w / 2; schuif += w;
       if (u.staat === 'storm' && !u.vecht && wat !== 'bajonet') u.staat = 'staan';
-      u.punt = null; u.puntTerug = false; u.naAankomst = null; u.bajonetBevel = false; u.houdTot = 0;
+      u.punt = null; u.puntTerug = false; u.naAankomst = null; u.bajonetBevel = false; u.houdTot = 0; u.stil = false;
       if (wat !== 'carre' && u.carreBevel) { u.carreBevel = false; if (u.vorm === 'carre') { u.vorm = u.vasteVorm === 'carre' ? 'linie2' : u.vasteVorm; u.vormTijd = CARRE_TIJD; } }
       if (wat === 'auto') { u.bevel = 'auto'; u.doel = null; u.reserve = false; }
       else if (wat === 'houd') { u.doel = null; if (o.x != null) { u.bevel = 'naar'; u.punt = { x: o.x + sx * mid, z: o.z + sz * mid, a: o.a }; u.naAankomst = 'houd'; } else u.bevel = 'houd'; }
@@ -766,16 +784,16 @@
 
   // --- de strategieen: meer eenheden tegelijk, op een manier die echt gebruikt is ---
   const STRATEGIEEN = [
-    { id: 'tang', naam: 'Tang', uitleg: 'Het midden houdt vast, de vleugels gaan er links en rechts omheen.' },
-    { id: 'flankL', naam: 'Flank links', uitleg: 'Ruiters en de linkervleugel gaan links om de vijand heen.' },
-    { id: 'flankR', naam: 'Flank rechts', uitleg: 'Ruiters en de rechtervleugel gaan rechts om de vijand heen.' },
-    { id: 'doorbraak', naam: 'Doorbraak', uitleg: 'Kanonnen op het midden, colonnes erin, ruiters door het gat.' },
-    { id: 'schuinL', naam: 'Schuin links', uitleg: 'De linkervleugel valt aan, een voor een; de rechter wacht.' },
-    { id: 'schuinR', naam: 'Schuin rechts', uitleg: 'De rechtervleugel valt aan, een voor een; de linker wacht.' },
-    { id: 'schijn', naam: 'Schijnaftocht', uitleg: 'Het midden wijkt, de vijand volgt, dan slaan allen terug.' },
-    { id: 'diepte', naam: 'Diepte', uitleg: 'Twee linies: de achterste springt in waar de voorste breekt.' },
-    { id: 'heuvel', naam: 'Heuvel', uitleg: 'Vuurlinie op de hoogste plek, ruiters erachter.' },
-    { id: 'reserve', naam: 'Reserve los', uitleg: 'Alle eenheden die wachten gaan nu de strijd in.' },
+    { id: 'tang', naam: 'Tang', uitleg: 'Het midden houdt vast, de vleugels gaan er links en rechts omheen.', wanneer: 'Je bent sterker dan de vijand, en er is ruimte opzij.' },
+    { id: 'flankL', naam: 'Flank links', uitleg: 'Ruiters en de linkervleugel gaan links om de vijand heen.', wanneer: 'Links van de vijand is open veld en hij kijkt vooruit.' },
+    { id: 'flankR', naam: 'Flank rechts', uitleg: 'Ruiters en de rechtervleugel gaan rechts om de vijand heen.', wanneer: 'Rechts van de vijand is open veld en hij kijkt vooruit.' },
+    { id: 'doorbraak', naam: 'Doorbraak', uitleg: 'Kanonnen op het midden, colonnes erin, ruiters door het gat.', wanneer: 'Het midden van de vijand is dun en je hebt kanonnen.' },
+    { id: 'schuinL', naam: 'Schuin links', uitleg: 'De linkervleugel valt aan, een voor een; de rechter wacht.', wanneer: 'Je bent kleiner: wees sterk op een plek, niet overal.' },
+    { id: 'schuinR', naam: 'Schuin rechts', uitleg: 'De rechtervleugel valt aan, een voor een; de linker wacht.', wanneer: 'Je bent kleiner: wees sterk op een plek, niet overal.' },
+    { id: 'schijn', naam: 'Schijnaftocht', uitleg: 'Het midden wijkt, de vijand volgt, dan slaan allen terug.', wanneer: 'De vijand valt graag aan en je hebt ruiters.' },
+    { id: 'diepte', naam: 'Diepte', uitleg: 'Twee linies: de achterste springt in waar de voorste breekt.', wanneer: 'De vijand slaat hard toe en je wilt niet breken.' },
+    { id: 'heuvel', naam: 'Heuvel', uitleg: 'Vuurlinie op de hoogste plek, ruiters erachter.', wanneer: 'Er ligt een heuvel bij jou en de vijand komt.' },
+    { id: 'reserve', naam: 'Reserve los', uitleg: 'Alle eenheden die wachten gaan nu de strijd in.', wanneer: 'De strijd hangt in de lucht: nu alles erin.' },
   ];
   // de ligging van de twee legers: midden van ons leger, richting naar de vijand, en per eenheid "opzij" en "vooruit"
   function ligging(slag, kant) {
@@ -880,7 +898,8 @@
     for (const k of [0, 1]) {
       // 678/433: kanonnen zonder voetvolk of ruiters houden geen veld; de bediening laat ze achter (bij Waterloo bleven de Franse
       // kanonnen staan). Staat er alleen nog geschut, dan is het leger gebroken.
-      if (!slag.eenheden.some((u) => u.kant === k && u.soort !== 'staf' && u.soort !== 'kan' && doetNogMee(u))) return eindig(slag, 1 - k, 'vernietigd');
+      // 678/437: net zo min een eenheid die niet aanvalt (`stil`): de reserve van Tarleton reed weg toen de rest gebroken was
+      if (!slag.eenheden.some((u) => u.kant === k && u.soort !== 'staf' && u.soort !== 'kan' && !u.stil && doetNogMee(u))) return eindig(slag, 1 - k, 'vernietigd');
     }
     const doelen = doelLijst(g);
     if (doelen) {

@@ -81,6 +81,20 @@
   .bediening button.breed.mi { flex-direction: row; gap: 8px; }
   .bevelKop { font-size: 15px; margin: 12px 0 2px; color: #e8dfc4; letter-spacing: .02em; }
   .uitlegStrat { font-size: 14px; color: #e8dfc4; margin: 6px 0 0; }
+  /* 678/437: uitleg voor een beginner; vorm EN tekst, nooit alleen kleur */
+  .tipPlan, .jePlan { font-size: 16px; margin: 4px 0 6px; padding: 6px 10px; border-radius: 8px; background: rgba(255,240,180,.12); color: #fff4cf; border-left: 4px solid #f2c94c; }
+  .jePlan { border-left-style: double; border-left-width: 6px; }
+  #bevelUitleg { display: none; position: absolute; inset: 0; z-index: 40; overflow-y: auto; background: #18160f; color: #f3ecd6; padding: calc(12px + env(safe-area-inset-top)) 16px 28px; font-size: 17px; line-height: 1.35; }
+  #bevelUitleg.aan { display: block; }
+  #bevelUitleg .buKop { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px; position: sticky; top: calc(-12px - env(safe-area-inset-top)); background: #18160f; padding: 6px 210px 6px 0; }   /* rechts vrij: daar staan de Auto- en geluidschakelaar */
+  #bevelUitleg h2 { margin: 0; font-size: 22px; flex: 1 1 100%; }
+  #bevelUitleg h3 { font-size: 18px; margin: 18px 0 6px; color: #f2c94c; }
+  #bevelUitleg .buDicht { min-width: 120px; min-height: 48px; font-size: 17px; }
+  #bevelUitleg .buRegel { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.12); max-width: 760px; }
+  #bevelUitleg .buRegel svg { width: 34px; height: 34px; flex: none; margin-top: 2px; }
+  #bevelUitleg .buRegel b, #bevelUitleg .buRegel span, #bevelUitleg .buRegel i { display: block; }
+  #bevelUitleg .buRegel i { color: #d9cfae; }
+  #bevelUitleg .buStap { max-width: 760px; }
   .planEerst { width: 100%; margin-top: 8px; min-height: 48px; border-radius: 9px; border: 2px solid #5b5a44; background: #3d3c2e; color: #fff; font-weight: 700; font-size: 15px; }
   .planEerst.aan { border-color: var(--geel); background: #5a5236; }
   .tijdknoppen button.pauzeKnop { flex: 2; }
@@ -187,6 +201,7 @@
   <div id="hint"></div>
   <div id="plusmin"><button id="zoomIn" aria-label="Dichterbij">+</button><button id="zoomUit" aria-label="Verder weg">−</button><button id="draaiL" aria-label="Camera naar links draaien">⟲</button><button id="draaiR" aria-label="Camera naar rechts draaien">⟳</button></div>
   <div id="paneel"></div>
+  <div id="bevelUitleg" role="dialog" aria-label="Wat doet elke knop?"></div>
 </div>
 
 <script type="module">
@@ -675,7 +690,7 @@ $('naarMenu').onclick = () => { klink('klik'); st.slag = null; st.fase = 'menu';
 // ---------------- het gevecht ----------------
 function startGevecht() {
   if (!st.eigen.length) return;
-  stopAutoTel(); st.kies = null; st.gekozen = null; st.bevelDoel = false; st.keuze = []; st.groep = null; st.wacht = null; st.erbij = false;
+  stopAutoTel(); st.kies = null; st.gekozen = null; st.bevelDoel = false; st.keuze = []; st.groep = null; st.wacht = null; st.erbij = false; st.plan = null; toonBevelUitleg(false);
   const nul = st.speler === 0 ? st.eigen : st.vijand, een = st.speler === 0 ? st.vijand : st.eigen;
   st.vorige = st.eigen.map((u) => ({ type: u.type, x: u.x, z: u.z, a: u.a, files: u.files, vorm: u.vorm }));
   st.slag = K.maakSlag(st.g, nul, een, { speler: st.speler }); st.fase = 'gevecht'; st.pauze = localStorage.getItem('linieslag_planeerst') === '1'; st.over = null; st.gevGetekend = null;
@@ -703,16 +718,16 @@ function paneelGevecht(p) {
   // een doel vraagt daarna een tik op de kaart (een plek of een vijand). Alles gaat via K.geefBevel of K.strategie, net als in de test.
   const keuze = gekozenNu(), u = keuze.length === 1 ? keuze[0] : null;
   pr.gekozen = maakEl('div', 'gekozen', ''); p.appendChild(pr.gekozen);
-  p.appendChild(maakEl('h3', 'bevelKop', 'Kies wie'));
+  p.appendChild(maakEl('h3', 'bevelKop', 'Stap 1: kies wie'));
   const kr = maakEl('div', 'bediening groepen');
   for (const [id, naam] of GROEPEN) { const b = knopMetIcoon(naam, id, st.groep === id); b.dataset.kies = id; b.onclick = () => { klink('klik'); kiesGroep(id); tekenPaneel(); }; kr.appendChild(b); }
   const erbij = knopMetIcoon(st.erbij ? '✓ Erbij tikken' : 'Erbij tikken', 'erbij', st.erbij); erbij.dataset.kies = 'erbij'; erbij.setAttribute('aria-pressed', st.erbij ? 'true' : 'false');
   erbij.onclick = () => { klink('klik'); st.erbij = !st.erbij; hint(st.erbij ? 'Tik op eigen eenheden om ze erbij te kiezen (of weer weg te halen).' : ''); tekenPaneel(); };
   kr.appendChild(erbij); p.appendChild(kr);
   if (keuze.length) {
-    p.appendChild(maakEl('h3', 'bevelKop', 'Bevel'));
+    p.appendChild(maakEl('h3', 'bevelKop', 'Stap 2: kies een bevel'));
     const bd = maakEl('div', 'bediening bevelen');
-    const wacht = (wat, vraag) => () => { st.wacht = wat; hint(vraag); };
+    const wacht = (wat, vraag) => () => { st.wacht = wat; hint(BEVEL_UITLEG[wat][0] + ' ' + vraag); };
     const meteen = (wat) => () => doeBevel(wat, {});
     const vuurNu = keuze.some((x) => x.vuurVrij === false);
     const rij = [
@@ -734,12 +749,19 @@ function paneelGevecht(p) {
     if (u && (u.soort === 'inf' || u.soort === 'licht')) for (const [v, naam] of [['linie2', 'Linie'], ['colonne', 'Colonne']]) { const b = knopMetIcoon(naam, v, u.vorm === v); b.dataset.bevel = 'vorm-' + v; b.onclick = () => { K.zetVorm(u, v); u.vormTijd = 10; klink('klik'); tekenPaneel(); }; bd.appendChild(b); }
     p.appendChild(bd);
   }
-  p.appendChild(maakEl('h3', 'bevelKop', 'Plan voor het hele leger'));
+  p.appendChild(maakEl('h3', 'bevelKop', 'Of: één plan voor het hele leger'));
+  // 678/437: een TIP per gevecht en kant, alleen als de kern bewijst dat dat plan wint (check_linieslag_bevelen)
+  const tip = g.tip && g.tip[st.speler], tipS = tip && K.STRATEGIEEN.find((x) => x.id === tip.plan);
+  if (tipS) p.appendChild(maakEl('p', 'tipPlan', 'Tip: probeer ' + tipS.naam + '. ' + tip.waarom));
   const sp = maakEl('div', 'bediening strategieen');
-  for (const s of K.STRATEGIEEN) { const b = knopMetIcoon(s.naam, s.id, false); b.dataset.strat = s.id; b.title = s.uitleg; b.setAttribute('aria-label', s.naam + ': ' + s.uitleg);
-    b.onclick = () => { klink('klik'); const r = K.strategie(st.slag, st.speler, s.id); st.keuze = []; st.groep = null; st.wacht = null; hint(r.zin); klink(r.n ? 'klaar' : 'alarm'); tekenPaneel(); }; sp.appendChild(b); }
+  for (const s of K.STRATEGIEEN) { const b = knopMetIcoon(s.naam, s.id, st.plan === s.id); b.dataset.strat = s.id; b.title = s.uitleg + ' Goed als: ' + s.wanneer; b.setAttribute('aria-label', s.naam + ': ' + s.uitleg);
+    b.onclick = () => { klink('klik'); const r = K.strategie(st.slag, st.speler, s.id); st.keuze = []; st.groep = null; st.wacht = null; st.plan = r.n && s.id !== 'reserve' ? s.id : st.plan; /* Reserve los is een moment, geen plan */ hint(r.zin + (r.n ? ' Goed als: ' + s.wanneer.charAt(0).toLowerCase() + s.wanneer.slice(1) : '')); klink(r.n ? 'klaar' : 'alarm'); tekenPaneel(); }; sp.appendChild(b); }
   p.appendChild(sp);
+  if (st.plan) { const sp2 = K.STRATEGIEEN.find((x) => x.id === st.plan); p.appendChild(maakEl('p', 'jePlan', 'Je plan: ' + sp2.naam + '. ' + sp2.uitleg)); }
   p.appendChild(maakEl('p', 'klein uitlegStrat', 'Een plan geeft elke eenheid een bevel. Daarna kun je elke eenheid nog apart bijsturen. Tip: druk eerst op Pauze.'));
+  // 678/437: alles over bevelen en plannen op een scherm, in gewone woorden (ook zonder muis: geen uitleg alleen in een title)
+  const ub = knopMetIcoon('Wat doet elke knop?', 'vraag', false); ub.className += ' breed'; ub.dataset.doe = 'uitlegBevelen'; ub.onclick = () => { klink('klik'); toonBevelUitleg(true); };
+  const ur = maakEl('div', 'bediening'); ur.appendChild(ub); p.appendChild(ur);
   pr.log = maakEl('div', 'logboek'); p.appendChild(pr.log);
   pr.sleutel = paneelSleutel(); st.pr = pr;
   werkGevechtBij();
@@ -820,6 +842,7 @@ const ICOON = {
   flank: '<path d="M6 26C6 12 12 8 26 8M26 8l-7-5M26 8l-7 5" fill="none"/><rect x="18" y="16" width="9" height="5"/>',
   auto: '<circle cx="16" cy="16" r="10" fill="none"/><path d="M16 9v7l5 4" fill="none"/>',
   annuleer: '<path d="M7 7l18 18M25 7L7 25" fill="none"/>',
+  vraag: '<circle cx="16" cy="16" r="12" fill="none"/><path d="M12 12.5a4 4 0 1 1 5.5 3.7c-1 .5-1.5 1.2-1.5 2.3v1.5" fill="none"/><circle cx="16" cy="24" r="1.2"/>',
   linie2: '<rect x="4" y="12" width="24" height="3"/><rect x="4" y="17" width="24" height="3"/>',
   colonne: '<rect x="12" y="4" width="8" height="24"/>',
   tang: '<rect x="12" y="20" width="8" height="5"/><path d="M8 22C4 12 8 6 14 6M24 22c4-10 0-16-6-16" fill="none"/><path d="M14 6l-4-3M14 6l-4 3M18 6l4-3M18 6l4 3" fill="none"/>',
@@ -838,6 +861,36 @@ function knopMetIcoon(naam, id, aan) {
   b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + (ICOON[id] || '') + '</svg>';
   b.appendChild(maakEl('span', '', naam)); if (aan) b.setAttribute('aria-pressed', 'true');
   return b;
+}
+// 678/437: wat elk bevel doet, en wanneer het goed is -- voor een beginner, hoogstens 12 woorden per regel (check_linieslag_bevelen)
+const BEVEL_UITLEG = {
+  oprukken: ['Lopen naar een plek die jij aanwijst.', 'goed om een betere plek te pakken.'],
+  aanval: ['Recht op een vijand af, en vechten.', 'goed tegen een vijand die al wankelt.'],
+  houd: ['Blijven staan en terugschieten.', 'goed achter een muur, op een heuvel of als lokaas.'],
+  terug: ['Langzaam achteruit, met het gezicht naar de vijand.', 'goed om een eenheid te redden die het niet houdt.'],
+  vuurbevel: ['Pas schieten als jij Vuur! zegt.', 'goed om één groot salvo van dichtbij te geven.'],
+  vuur: ['Nu schieten, allemaal tegelijk.', 'goed als de vijand dichtbij is.'],
+  bajonet: ['Niet schieten, met de bajonet erin.', 'goed tegen een vijand die net heeft geschoten.'],
+  carre: ['Een vierkant met overal geweren naar buiten.', 'goed tegen ruiters, slecht tegen kanonnen.'],
+  flank: ['Om de vijand heen lopen en opzij aanvallen.', 'goed als een ander hem van voren vasthoudt.'],
+  auto: ['De eenheid vecht zelf, zonder jouw bevel.', 'goed als je even niet weet wat te doen.'],
+  linie2: ['Een lange rij: iedereen kan schieten.', 'goed om te vuren, traag om te lopen.'],
+  colonne: ['Een smalle, diepe rij: snel lopen.', 'goed om te verplaatsen, slecht onder vuur.'],
+};
+const BEVEL_NAAM = { oprukken: 'Oprukken', aanval: 'Aanvallen', houd: 'Stand houden', terug: 'Terugtrekken', vuurbevel: 'Vuur op bevel', vuur: 'Vuur!', bajonet: 'Bajonet', carre: 'Carré', flank: 'Flank', auto: 'Zelf vechten', linie2: 'Linie', colonne: 'Colonne' };
+function toonBevelUitleg(aan) {
+  const v = $('bevelUitleg'); if (!v) return; v.textContent = ''; v.classList.toggle('aan', !!aan); if (!aan) return;
+  const kop = maakEl('div', 'buKop'); kop.appendChild(maakEl('h2', '', 'Wat doet elke knop?'));
+  const dicht = maakEl('button', 'buDicht', '✕ Sluiten'); dicht.dataset.doe = 'uitlegDicht'; dicht.onclick = () => { klink('klik'); toonBevelUitleg(false); }; kop.prepend(dicht); v.appendChild(kop);   // links: rechtsboven staat de Auto-schakelaar
+  v.appendChild(maakEl('p', 'buStap', 'Zo geef je een bevel: 1. Tik op je eigen eenheid (of kies een groep). 2. Tik op een bevel. 3. Vraagt het om een plek of een vijand? Tik dan op de kaart.'));
+  const regel = (id, naam, wat, wanneer) => { const r = maakEl('div', 'buRegel'); r.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + (ICOON[id] || '') + '</svg>';
+    const t = maakEl('div'); t.append(maakEl('b', '', naam), maakEl('span', '', wat), maakEl('i', '', wanneer)); r.appendChild(t); r.dataset.uitleg = id; return r; };
+  v.appendChild(maakEl('h3', '', 'Bevelen (voor de eenheden die je kiest)'));
+  for (const id of Object.keys(BEVEL_UITLEG)) { const [wat, wanneer] = BEVEL_UITLEG[id]; v.appendChild(regel(id, BEVEL_NAAM[id], wat, wanneer.charAt(0).toUpperCase() + wanneer.slice(1))); }
+  v.appendChild(maakEl('h3', '', 'Plannen (voor je hele leger tegelijk)'));
+  for (const s of K.STRATEGIEEN) v.appendChild(regel(s.id, s.naam, s.uitleg, 'Goed als: ' + s.wanneer.charAt(0).toLowerCase() + s.wanneer.slice(1)));
+  v.appendChild(maakEl('p', 'buStap', 'Een plan geeft elke eenheid een bevel. Daarna kun je elke eenheid nog apart bijsturen. Druk eerst op Pauze: dan heb je alle tijd.'));
+  v.scrollTop = 0;
 }
 const GROEPEN = [['alle', 'Alle'], ['voet', 'Voetvolk'], ['ruiters', 'Ruiters'], ['kanonnen', 'Kanonnen'], ['links', 'Links'], ['midden', 'Midden'], ['rechts', 'Rechts'], ['reservegroep', 'Wachtenden']];
 function eigenNu() { return st.slag ? st.slag.eenheden.filter((u) => u.kant === st.speler && K.levend(u)) : []; }
@@ -863,7 +916,7 @@ function huidigBevel(u) {
   return u.bevel;
 }
 function doeBevel(wat, o) {
-  const r = K.geefBevel(st.slag, gekozenNu(), wat, o); st.wacht = null; hint(r.zin); klink(r.n ? 'klaar' : 'alarm'); return r;
+  const r = K.geefBevel(st.slag, gekozenNu(), wat, o); st.wacht = null; hint(r.zin + (r.n && BEVEL_UITLEG[wat] ? ' — ' + BEVEL_UITLEG[wat][1] : '')); klink(r.n ? 'klaar' : 'alarm'); return r;
 }
 // een tik op de kaart tijdens het gevecht: wie kiezen, een doel aanwijzen, of een vijand aanvallen
 function tikGevecht(p) {

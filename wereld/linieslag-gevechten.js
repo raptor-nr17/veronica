@@ -9,6 +9,8 @@
     {
       id: 'bunkerhill', naam: 'Bunker Hill', jaar: 1775, datum: '17 juni 1775', regio: 'Amerika', plaats: 'Charlestown, tegenover Boston',
       starttijd: '15:00', maxTijd: 3 * 3600, tijdschaal: 18, winnaar: 0,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'flankL', waarom: 'Recht op de schans af kost veel man: ga er omheen.' } },
       veld: { W: 100, H: 70, meterPerEenheid: 12, tussen: 0.6 },
       schaal: { manPerFiguur: 20, stukkenPerModel: 1, uitleg: 'Eén poppetje is 20 man. Eén kanon is één echt kanon.' },
       kanten: [
@@ -92,6 +94,8 @@
     {
       id: 'saratoga', naam: 'Saratoga', jaar: 1777, datum: '7 oktober 1777', regio: 'Amerika', plaats: 'Bemis Heights, bij de Hudson ten zuiden van Saratoga (New York)',
       starttijd: '14:00', maxTijd: 4 * 3600, tijdschaal: 24, winnaar: 0,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'tang', waarom: 'Je hebt meer man: sluit de vijand van twee kanten in.' } },
       veld: { W: 110, H: 80, meterPerEenheid: 20, tussen: 0.6 },
       schaal: { manPerFiguur: 100, stukkenPerModel: 1, uitleg: 'Eén poppetje is 100 man. Eén kanon is één echt kanon. Het slagveld is ingekort.' },
       kanten: [
@@ -179,6 +183,8 @@
     {
       id: 'yorktown', naam: 'Yorktown', jaar: 1781, datum: '14 oktober 1781', regio: 'Amerika', plaats: 'de schansen 9 en 10 bij Yorktown (Virginia)',
       starttijd: '20:00', maxTijd: 1.5 * 3600, tijdschaal: 6, winnaar: 0, nacht: true,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'tang', waarom: 'Je hebt meer man: sluit de vijand van twee kanten in.' } },
       veld: { W: 80, H: 80, meterPerEenheid: 8, tussen: 0.6 },
       schaal: { manPerFiguur: 10, stukkenPerModel: 1, uitleg: 'Eén poppetje is 10 man. Het spel speelt alleen de nachtaanval op de twee schansen, niet het hele beleg.' },
       kanten: [
@@ -244,6 +250,8 @@
     {
       id: 'blenheim', naam: 'Blenheim', jaar: 1704, datum: '13 augustus 1704', regio: 'Europa', plaats: 'Blindheim aan de Donau, Beieren',
       starttijd: '12:30', maxTijd: 7 * 3600, tijdschaal: 45, winnaar: 0,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 1: { plan: 'diepte', waarom: 'Houd een tweede linie achter je midden: daar brak het in het echt.' } },
       veld: { W: 150, H: 100, meterPerEenheid: 33, tussen: 0.6 },
       schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
       kanten: [
@@ -329,6 +337,8 @@
     {
       id: 'ramillies', naam: 'Ramillies', jaar: 1706, datum: '23 mei 1706', regio: 'Europa', plaats: 'Ramillies in Brabant (België)',
       starttijd: '13:00', maxTijd: 6 * 3600, tijdschaal: 40, winnaar: 0,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'tang', waarom: 'Je hebt meer man: sluit de vijand van twee kanten in.' } },
       veld: { W: 150, H: 100, meterPerEenheid: 35, tussen: 0.6 },
       schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
       kanten: [
@@ -411,6 +421,8 @@
     {
       id: 'fontenoy', naam: 'Fontenoy', jaar: 1745, datum: '11 mei 1745', regio: 'Europa', plaats: 'Fontenoy bij Doornik (Henegouwen, België)',
       starttijd: '06:00', maxTijd: 6 * 3600, tijdschaal: 40, winnaar: 1,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 1: { plan: 'diepte', waarom: 'Houd troepen achter de hand: zo werd de Britse colonne gestopt.' } },
       veld: { W: 150, H: 100, meterPerEenheid: 30, tussen: 0.6 },
       schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
       kanten: [
@@ -495,6 +507,8 @@
     {
       id: 'austerlitz', naam: 'Austerlitz', jaar: 1805, datum: '2 december 1805', regio: 'Europa', plaats: 'bij Austerlitz (Slavkov) in Moravië (Tsjechië)',
       starttijd: '08:30', maxTijd: 8 * 3600, tijdschaal: 45, winnaar: 0,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'heuvel', waarom: 'Wie de hoogte heeft, schiet verder en ziet de vijand komen.' }, 1: { plan: 'tang', waarom: 'Je hebt meer man: sluit de vijand van twee kanten in.' } },
       veld: { W: 170, H: 110, meterPerEenheid: 50, tussen: 0.6 },
       schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
       kanten: [
@@ -660,6 +674,8 @@
     {
       id: 'waterloo', naam: 'Waterloo', jaar: 1815, datum: '18 juni 1815', regio: 'Europa', plaats: 'ten zuiden van Waterloo (België)',
       starttijd: '11:30', maxTijd: 9 * 3600, tijdschaal: 45, winnaar: 1,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'flankR', waarom: 'Niet recht op de Engelse linie af, maar er langs.' }, 1: { plan: 'diepte', waarom: 'Twee linies: de achterste vangt op waar de voorste breekt.' } },
       veld: { W: 160, H: 100, meterPerEenheid: 30, tussen: 0.6 },
       schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
       kanten: [
@@ -779,6 +795,8 @@
     {
       id: 'quebec', naam: 'Quebec', jaar: 1759, datum: '13 september 1759', regio: 'Amerika', plaats: 'de Vlakte van Abraham, buiten Quebec (Canada)',
       starttijd: '10:00', maxTijd: 3 * 3600, tijdschaal: 12, winnaar: 1,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 1: { plan: 'heuvel', waarom: 'Zo deed Wolfe: op een rij op de hoogte, en dan wachten.' } },
       veld: { W: 120, H: 80, meterPerEenheid: 15, tussen: 0.6 },
       schaal: { manPerFiguur: 20, stukkenPerModel: 1, uitleg: 'Eén poppetje is 20 man. Eén kanon is 1 echt kanon. Het slagveld is ingekort.' },
       kanten: [
@@ -856,6 +874,8 @@
     {
       id: 'leuthen', naam: 'Leuthen', jaar: 1757, datum: '5 december 1757', regio: 'Europa', plaats: 'Leuthen (Lutynia) bij Breslau in Silezië (Polen)',
       starttijd: '13:00', maxTijd: 5 * 3600, tijdschaal: 40, winnaar: 0,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'schuinR', waarom: 'Zo deed Frederik het: sterk op één vleugel, de rest wacht.' }, 1: { plan: 'flankL', waarom: 'Wacht niet af: ga om de Pruisische aanval heen.' } },
       veld: { W: 170, H: 110, meterPerEenheid: 50, tussen: 0.6 },
       schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
       kanten: [
@@ -955,6 +975,8 @@
     {
       id: 'malplaquet', naam: 'Malplaquet', jaar: 1709, datum: '11 september 1709', regio: 'Europa', plaats: 'Malplaquet bij Bergen (Mons), op de grens van Henegouwen en Frankrijk',
       starttijd: '08:00', maxTijd: 7 * 3600, tijdschaal: 45, winnaar: 0,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'schuinL', waarom: 'Sterk op één vleugel in plaats van overal tegelijk.' }, 1: { plan: 'schuinL', waarom: 'Val zelf aan op één vleugel in plaats van alleen te wachten.' } },
       veld: { W: 170, H: 110, meterPerEenheid: 40, tussen: 0.6 },
       schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
       kanten: [
@@ -1042,6 +1064,260 @@
         uitkomst: 'De aanvallen op beide bossen kostten veel levens, vooral bij de Nederlanders op de linkervleugel. Villars haalde troepen uit zijn midden om het bos van Sars te houden; daarna namen de Britten van Orkney de schansen in het midden. Na een groot ruitergevecht trokken de Fransen in goede orde terug. De geallieerden hielden het veld, maar met twee keer zoveel verliezen.',
         spel: 'In het spel: Geallieerden 86.000 man (860 poppetjes) en 10 batterijen, Fransen 76.400 man (764 poppetjes) en 8 batterijen. Hoe het voetvolk en de ruiters verdeeld waren is niet gevonden; de verdeling is een benadering.',
         bronnen: ['en.wikipedia.org (Battle of Malplaquet)', 'britishbattles.com (Battle of Malplaquet)', 'warhistory.org (The Battle of Malplaquet)', 'ospreypublishing.com (Europe\'s bloodiest 18th century battle)'],
+      },
+    },
+    {
+      id: 'cowpens', naam: 'Cowpens', jaar: 1781, datum: '17 januari 1781', regio: 'Amerika', plaats: 'de Cowpens, een weide in South Carolina',
+      starttijd: '07:00', maxTijd: 1 * 3600, tijdschaal: 10, winnaar: 1,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 1: { plan: 'diepte', waarom: 'Zo deed Morgan: rijen achter elkaar, de voorste mogen wijken.' } },
+      veld: { W: 100, H: 80, meterPerEenheid: 10, tussen: 0.6 },
+      schaal: { manPerFiguur: 5, stukkenPerModel: 1, uitleg: 'Eén poppetje is 5 man. Eén kanon is 1 echt kanon. Het slagveld is ingekort.' },
+      kanten: [
+        {
+          naam: 'Britten', kleur: '#9a2f27', rol: 'aanval', bevelhebber: 'luitenant-kolonel Tarleton', budget: 96,
+          zone: { x0: 6, x1: 94, z0: 2, z1: 18 },
+          uitleg: 'Je hebt de hele nacht gemarcheerd. Val meteen aan en neem de heuvel waar de Amerikaanse linie staat.',
+          eenheden: [
+            { id: 'leg', soortId: 'linie', soort: 'inf', naam: 'Infanterie van het Brits Legioen', figuren: 40, max: 1, kosten: 10, moraal: 82 },
+            { id: 'fus', soortId: 'linie', soort: 'inf', naam: '7e regiment (veel rekruten)', figuren: 40, max: 1, kosten: 9, moraal: 72, melee: 0.9 },
+            { id: 'li', soortId: 'licht', soort: 'licht', naam: 'Lichte infanterie', figuren: 40, max: 1, kosten: 10, moraal: 85 },
+            { id: 'hl', soortId: 'hooglander', soort: 'inf', naam: '71e Hooglanders', figuren: 50, max: 1, kosten: 12, moraal: 90 },
+            { id: 'cav', soortId: 'dragonder', soort: 'cav', naam: 'Ruiters van het Brits Legioen', figuren: 25, max: 2, kosten: 11, moraal: 70 },
+            { id: 'ld', soortId: 'dragonder', soort: 'cav', naam: '17e Lichte Dragonders', figuren: 10, max: 1, kosten: 9, moraal: 95 },
+            { id: 'kan', soortId: 'licht3', soort: 'kan', naam: 'Licht kanon (3-ponder)', figuren: 1, max: 2, kosten: 7, moraal: 90, melee: 0.3 },
+            { id: 'off', soortId: 'officier', soort: 'staf', naam: 'Tarleton en zijn staf', figuren: 2, max: 1, kosten: 4 },
+          ],
+          historisch: [
+            { type: 'li', x: 30, z: 12, a: 0, naam: 'Lichte infanterie (rechts)' },
+            { type: 'leg', x: 44, z: 12, a: 0, naam: 'Infanterie van het Brits Legioen' },
+            { type: 'fus', x: 58, z: 12, a: 0, naam: '7e regiment' },
+            { type: 'kan', x: 38, z: 14, a: 0, bevel: 'houd' }, { type: 'kan', x: 52, z: 14, a: 0, bevel: 'houd' },
+            { type: 'ld', x: 16, z: 13, a: 0, naam: '17e Lichte Dragonders (rechterflank)' },
+            { type: 'cav', x: 76, z: 12, a: 0, naam: 'Ruiters van het Legioen (linkerflank)' },
+            { type: 'hl', x: 64, z: 5, a: 0, naam: '71e Hooglanders (reserve)', houdTot: 0.3 * 3600 },
+            { type: 'cav', x: 44, z: 5, a: 0, naam: 'Ruiters van het Legioen (reserve, vallen niet aan)', stil: true },
+            { type: 'off', x: 30, z: 4, a: 0, naam: 'Tarleton en zijn staf' },
+          ],
+        },
+        {
+          naam: 'Amerikanen', kleur: '#3f5f8f', rol: 'verdediging', bevelhebber: 'brigadegeneraal Morgan', budget: 108,
+          zone: { x0: 6, x1: 94, z0: 41, z1: 77 },
+          uitleg: 'Drie linies achter elkaar. De schutters en de militie vuren en wijken. Op de heuvel staan je beste soldaten, en achter de tweede heuvel wachten je ruiters.',
+          eenheden: [
+            { id: 'sch', soortId: 'schutter', soort: 'licht', naam: 'Schutters (eerste linie)', figuren: 15, max: 2, kosten: 8, moraal: 80, keertTerug: true },
+            { id: 'mil', soortId: 'militie', soort: 'inf', naam: 'Militie van Pickens (tweede linie)', figuren: 24, max: 4, kosten: 7, moraal: 65, keertTerug: true },
+            { id: 'cont', soortId: 'linie', soort: 'inf', naam: 'Continentalen uit Maryland en Delaware', figuren: 40, max: 2, kosten: 11, moraal: 110, melee: 1.15, vuur: 1.15, carre: false },
+            { id: 'virg', soortId: 'militie', soort: 'inf', naam: 'Oud-soldaten uit Virginia', figuren: 28, max: 2, kosten: 9, moraal: 90, melee: 0.8, vuur: 0.95, carre: false },
+            { id: 'drag', soortId: 'dragonder', soort: 'cav', naam: 'Ruiters van Washington', figuren: 30, max: 1, kosten: 11, moraal: 100, keertTerug: true },
+            { id: 'off', soortId: 'officier', soort: 'staf', naam: 'Morgan en zijn staf', figuren: 2, max: 1, kosten: 4 },
+            { id: 'vaan', soortId: 'vaandel', soort: 'staf', naam: 'Vaandel en tamboers', figuren: 2, max: 1, kosten: 3 },
+          ],
+          historisch: [
+            { type: 'sch', x: 34, z: 42, a: Math.PI, vorm: 'verspreid', naam: 'Schutters van McDowell' },
+            { type: 'sch', x: 66, z: 42, a: Math.PI, vorm: 'verspreid', naam: 'Schutters van Cunningham' },
+            { type: 'mil', x: 24, z: 51, a: Math.PI, naam: 'Militie van Pickens (rechts)' },
+            { type: 'mil', x: 50, z: 51, a: Math.PI, naam: 'Militie van Pickens (midden)' },
+            { type: 'mil', x: 76, z: 51, a: Math.PI, naam: 'Militie van Pickens (links)' },
+            { type: 'mil', x: 50, z: 47, a: Math.PI, naam: 'Militie uit Georgia en de Carolina\'s' },
+            { type: 'virg', x: 26, z: 60, a: Math.PI, naam: 'Oud-soldaten uit Virginia (rechts)' },
+            { type: 'cont', x: 42, z: 60, a: Math.PI, naam: 'Continentalen uit Maryland' },
+            { type: 'cont', x: 58, z: 60, a: Math.PI, naam: 'Continentalen uit Delaware en Maryland' },
+            { type: 'virg', x: 74, z: 60, a: Math.PI, naam: 'Oud-soldaten uit Virginia (links)' },
+            { type: 'drag', x: 50, z: 74, a: Math.PI, naam: 'Ruiters van Washington (achter de heuvel)', houdTot: 0.35 * 3600 },
+            { type: 'off', x: 50, z: 66, a: Math.PI, naam: 'Morgan en zijn staf' }, { type: 'vaan', x: 50, z: 64, a: Math.PI },
+          ],
+        },
+      ],
+      terrein: [
+        { soort: 'heuvel', naam: 'de heuvel van Howard', x: 50, z: 60, r: 16, h: 1 },
+        { soort: 'heuvel', naam: 'de tweede heuvel (de ruiters wachten erachter)', x: 50, z: 74, r: 10, h: 1 },
+        { soort: 'bos', naam: 'open bos', x: 8, z: 44, r: 7 },
+        { soort: 'bos', naam: 'open bos', x: 92, z: 50, r: 7 },
+        { soort: 'label', naam: 'de Green River Road (Tarleton komt hierlangs)', x: 50, z: 3 },
+        { soort: 'label', naam: 'de Broad River (achter de Amerikanen)', x: 26, z: 78 },
+      ],
+      doel: { x: 50, z: 60, r: 10, naam: 'de heuvel van Howard', op: true },
+      briefing: [
+        'Cowpens, 17 januari 1781. Tarleton heeft de Amerikanen de hele nacht achtervolgd. Bij zonsopgang staan ze voor hem op een open weide met twee lage heuvels.',
+        'Morgan zet drie linies achter elkaar. De schutters vuren en wijken. De militie vuurt twee keer en loopt dan achter de heuvel. Daar staat de derde linie, en daarachter wachten de ruiters van Washington.',
+      ],
+      feiten: {
+        sterkte: ['Britten: ongeveer 1.100 tot 1.150 man en 2 lichte kanonnen (3-ponders).', 'Amerikanen: de bronnen verschillen sterk: van ongeveer 830 tot 1.000 man (Morgan meldde er 800) tot ongeveer 1.900 in een later, groot onderzoek.', 'Linies: ongeveer 120 tot 150 schutters, ongeveer 300 militie bij Pickens (andere tellingen hoger), ongeveer 400 tot 600 man bij Howard, en ongeveer 100 tot 150 ruiters bij Washington.'],
+        verliezen: ['Britten: ongeveer 110 doden en 200 tot 229 gewonden, en ongeveer 530 tot 630 gevangenen; ook de 2 kanonnen gingen verloren.', 'Amerikanen: weinig; de tellingen lopen van 12 doden en ongeveer 60 gewonden tot 25 doden en 124 gewonden.'],
+        uitkomst: 'De schutters en de militie vuurden en weken, precies zoals Morgan had gevraagd. De Britten dachten dat de Amerikanen vluchtten en stormden de heuvel op. Daar draaide de linie van Howard zich om en vuurde van dichtbij, terwijl de ruiters van Washington en de teruggekeerde militie van opzij kwamen. Binnen een uur was het voorbij. Amerikaanse overwinning.',
+        spel: 'In het spel: Britten 1.160 man (232 poppetjes) en 2 kanonnen, Amerikanen 1.480 man (296 poppetjes). Dat ligt binnen de bandbreedte van de bronnen, aan de lage kant van het grote onderzoek. De militie en de schutters lopen na een vlucht terug naar hun plek, zoals de militie van Pickens deed, en de linie van Howard vormt geen carré.',
+        bronnen: ['nps.gov (Battle of Cowpens; British Units at Cowpens)', 'battlefields.org (Cowpens)', 'mountvernon.org (Battle of Cowpens)', 'worldhistory.org (Battle of Cowpens)', 'army.mil (Battle of Cowpens)'],
+      },
+    },
+    {
+      id: 'rossbach', naam: 'Rossbach', jaar: 1757, datum: '5 november 1757', regio: 'Europa', plaats: 'Rossbach bij Merseburg in Saksen (Duitsland)',
+      starttijd: '15:15', maxTijd: 1.5 * 3600, tijdschaal: 30, winnaar: 1,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 1: { plan: 'schuinR', waarom: 'Val met alles op één vleugel aan, voor de vijand klaarstaat.' } },
+      veld: { W: 170, H: 110, meterPerEenheid: 40, tussen: 0.6 },
+      schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
+      kanten: [
+        {
+          naam: 'Frans-keizerlijk leger', kleur: '#8a8f9a', rol: 'aanval', bevelhebber: 'prins van Saksen-Hildburghausen en prins de Soubise', budget: 206,
+          zone: { x0: 4, x1: 166, z0: 2, z1: 44 },
+          uitleg: 'Je marcheert in lange colonnes om de Pruisen heen. Kom achter hun linie, bij Reichardtswerben, voor ze je zien.',
+          eenheden: [
+            { id: 'fr', soortId: 'musketier', soort: 'inf', naam: 'Franse brigade', figuren: 30, max: 8, kosten: 9, moraal: 70, melee: 0.95, verzamelen: 0 },
+            { id: 'rijk', soortId: 'linie', soort: 'inf', naam: 'Keizerlijke brigade (Reichsarmee)', figuren: 25, max: 4, kosten: 7, moraal: 50, melee: 0.8, vuur: 0.85, verzamelen: 0 },
+            { id: 'kur', soortId: 'kurassier', soort: 'cav', naam: 'Oostenrijkse kurassiers', figuren: 20, max: 2, kosten: 12, moraal: 90, verzamelen: 0 },
+            { id: 'frcav', soortId: 'zwaar', soort: 'cav', naam: 'Franse ruiters', figuren: 15, max: 2, kosten: 10, moraal: 85, verzamelen: 0 },
+            { id: 'kan', soortId: 'veldkanon', soort: 'kan', naam: 'Batterij', figuren: 1, max: 8, kosten: 8, moraal: 85, melee: 0.3 },
+            { id: 'off', soortId: 'officier', soort: 'staf', naam: 'Hildburghausen en Soubise met hun staf', figuren: 2, max: 1, kosten: 4 },
+            { id: 'vaan', soortId: 'vaandel', soort: 'staf', naam: 'Vaandel en tamboers', figuren: 2, max: 1, kosten: 3 },
+          ],
+          historisch: [
+            { type: 'kur', x: 74, z: 38, a: 0.5, naam: 'Kurassiers van Brettlach', naarDoel: true },
+            { type: 'kur', x: 62, z: 38, a: 0.5, naam: 'Kurassiers van Trauttmannsdorff', naarDoel: true },
+            { type: 'frcav', x: 50, z: 34, a: 0.5, naam: 'Franse ruiters', naarDoel: true }, { type: 'frcav', x: 38, z: 34, a: 0.5, naarDoel: true },
+            { type: 'fr', x: 64, z: 26, a: 0.5, vorm: 'colonne', naam: 'Franse brigade Piémont', naarDoel: true }, { type: 'fr', x: 52, z: 24, a: 0.5, vorm: 'colonne', naarDoel: true },
+            { type: 'fr', x: 76, z: 26, a: 0.5, vorm: 'colonne', naarDoel: true }, { type: 'fr', x: 40, z: 22, a: 0.5, vorm: 'colonne', naarDoel: true },
+            { type: 'fr', x: 64, z: 14, a: 0.5, vorm: 'colonne', naarDoel: true }, { type: 'fr', x: 52, z: 12, a: 0.5, vorm: 'colonne', naarDoel: true },
+            { type: 'fr', x: 76, z: 14, a: 0.5, vorm: 'colonne', naarDoel: true }, { type: 'fr', x: 40, z: 10, a: 0.5, vorm: 'colonne', naarDoel: true },
+            { type: 'rijk', x: 28, z: 24, a: 0.5, vorm: 'colonne', naam: 'Keizerlijke brigade' }, { type: 'rijk', x: 16, z: 22, a: 0.5, vorm: 'colonne' },
+            { type: 'rijk', x: 28, z: 10, a: 0.5, vorm: 'colonne' }, { type: 'rijk', x: 16, z: 8, a: 0.5, vorm: 'colonne' },
+            { type: 'kan', x: 88, z: 30, a: 0.5 }, { type: 'kan', x: 88, z: 18, a: 0.5 }, { type: 'kan', x: 46, z: 18, a: 0.5 }, { type: 'kan', x: 22, z: 16, a: 0.5 },
+            { type: 'kan', x: 58, z: 6, a: 0.5 }, { type: 'kan', x: 70, z: 6, a: 0.5 },
+            { type: 'off', x: 30, z: 4, a: 0.5, naam: 'Hildburghausen en Soubise met hun staf' }, { type: 'vaan', x: 58, z: 20, a: 0.5 },
+          ],
+        },
+        {
+          naam: 'Pruisen', kleur: '#2f3f6b', rol: 'verdediging', bevelhebber: 'koning Frederik II', budget: 162,
+          zone: { x0: 4, x1: 166, z0: 52, z1: 106 },
+          uitleg: 'De vijand is twee keer zo groot en denkt dat je wegloopt. Wacht met je ruiters achter de Pölzen-heuvel en sla toe als hun colonnes vlak voor je zijn.',
+          eenheden: [
+            { id: 'inf', soortId: 'musketier', soort: 'inf', naam: 'Brigade voetvolk', figuren: 28, max: 6, kosten: 10, moraal: 105, melee: 1.05 },
+            { id: 'kur', soortId: 'kurassier', soort: 'cav', naam: 'Ruiters van Seydlitz', figuren: 20, max: 2, kosten: 13, moraal: 105 },
+            { id: 'hus', soortId: 'huzaar', soort: 'cav', naam: 'Huzaren', figuren: 12, max: 1, kosten: 9, moraal: 95 },
+            { id: 'zwaar', soortId: 'zwaar12', soort: 'kan', naam: 'Zware batterij op de Janusheuvel', figuren: 1, max: 2, kosten: 10, moraal: 95, melee: 0.3 },
+            { id: 'kan', soortId: 'veldkanon', soort: 'kan', naam: 'Batterij', figuren: 1, max: 6, kosten: 8, moraal: 90, melee: 0.3 },
+            { id: 'off', soortId: 'officier', soort: 'staf', naam: 'Frederik en zijn staf', figuren: 2, max: 1, kosten: 4 },
+            { id: 'vaan', soortId: 'vaandel', soort: 'staf', naam: 'Vaandel en tamboers', figuren: 2, max: 1, kosten: 3 },
+          ],
+          historisch: [
+            { type: 'kur', x: 134, z: 58, a: Math.PI, naam: 'Ruiters van Seydlitz (eerste linie)', rol: 'aanval', houdTot: 0.15 * 3600 },
+            { type: 'kur', x: 148, z: 64, a: Math.PI, naam: 'Ruiters van Seydlitz (tweede linie)', rol: 'aanval', houdTot: 0.25 * 3600 },
+            { type: 'hus', x: 160, z: 58, a: Math.PI, naam: 'Huzaren', rol: 'aanval', houdTot: 0.25 * 3600 },
+            { type: 'inf', x: 100, z: 56, a: Math.PI, naam: 'Voetvolk bij de Janusheuvel' }, { type: 'inf', x: 116, z: 56, a: Math.PI, naam: 'Voetvolk bij de Janusheuvel' },
+            { type: 'zwaar', x: 104, z: 64, a: Math.PI, bevel: 'houd', naam: 'Zware batterij van Moller' }, { type: 'zwaar', x: 114, z: 64, a: Math.PI, bevel: 'houd', naam: 'Zware batterij van Moller' },
+            { type: 'inf', x: 86, z: 70, a: Math.PI, naam: 'Voetvolk (tweede linie)', houdTot: 0.75 * 3600 }, { type: 'inf', x: 128, z: 74, a: Math.PI, houdTot: 0.75 * 3600 },
+            { type: 'inf', x: 58, z: 92, a: Math.PI, naam: 'Voetvolk van de linkervleugel (komt niet in actie)', bevel: 'houd' }, { type: 'inf', x: 40, z: 92, a: Math.PI, bevel: 'houd' },
+            { type: 'kan', x: 92, z: 66, a: Math.PI, bevel: 'houd' }, { type: 'kan', x: 124, z: 66, a: Math.PI, bevel: 'houd' },
+            { type: 'kan', x: 72, z: 80, a: Math.PI, bevel: 'houd' }, { type: 'kan', x: 48, z: 84, a: Math.PI, bevel: 'houd' },
+            { type: 'off', x: 108, z: 84, a: Math.PI, naam: 'Frederik en zijn staf' }, { type: 'vaan', x: 108, z: 72, a: Math.PI },
+          ],
+        },
+      ],
+      terrein: [
+        { soort: 'heuvel', naam: 'de Janusheuvel', x: 108, z: 58, r: 12, h: 2 },
+        { soort: 'heuvel', naam: 'de Pölzen-heuvel (de ruiters wachten erachter)', x: 140, z: 54, r: 14, h: 2 },
+        { soort: 'dorp', naam: 'Reichardtswerben', x: 150, z: 86, r: 6 },
+        { soort: 'dorp', naam: 'Rossbach', x: 40, z: 100, r: 6 },
+        { soort: 'dorp', naam: 'Tagewerben', x: 162, z: 100, r: 5 },
+        { soort: 'label', naam: 'Pettstädt (waar de colonnes vandaan komen)', x: 30, z: 2 },
+        { soort: 'label', naam: 'Merseburg (achter de Pruisen)', x: 100, z: 108 },
+      ],
+      doel: { x: 150, z: 86, r: 12, naam: 'de weg bij Reichardtswerben, achter de Pruisen' },
+      briefing: [
+        'Rossbach, 5 november 1757. Een Frans en keizerlijk leger, twee keer zo groot als dat van Frederik, marcheert in lange colonnes om de Pruisen heen. Ze denken dat de Pruisen weglopen.',
+        'Frederik verschuift zijn leger ongezien achter de heuvels. Om kwart over drie opent de zware batterij op de Janusheuvel het vuur, en de ruiters van Seydlitz komen over de Pölzen-heuvel recht op de kop van de colonnes af.',
+      ],
+      feiten: {
+        sterkte: ['Pruisen: ongeveer 20.000 tot 22.000 man en ongeveer 79 kanonnen.', 'Frans-keizerlijk leger: ongeveer 41.000 tot 42.000 man; het aantal kanonnen loopt in de bronnen uiteen van 45 tot 114.', 'De ruiters van Seydlitz: ongeveer 4.000 man (een bron); het aantal eskadrons is niet in twee bronnen gevonden.'],
+        verliezen: ['Pruisen: heel weinig; een vaak genoemd getal is 169 doden en 379 gewonden, maar dat is niet in een tweede bron gevonden.', 'Frans-keizerlijk leger: ongeveer 8.000 tot 10.000 (doden, gewonden en gevangenen), van wie ongeveer 5.000 gevangenen.'],
+        uitkomst: 'De ruiters van Seydlitz verrasten de kop van de colonnes, die nog niet in slagorde stonden. Een tweede aanval vanuit Tagewerben maakte het af, terwijl het Pruisische voetvolk en de batterij op de Janusheuvel de Franse infanterie onder vuur namen. Het gevecht duurde ongeveer anderhalf uur en de uitkomst stond eigenlijk nooit ter discussie. Pruisische overwinning.',
+        spel: 'In het spel: Frans-keizerlijk leger 41.400 man (414 poppetjes) en 6 batterijen, Pruisen 22.400 man (224 poppetjes) en 6 batterijen. Een deel van het Pruisische voetvolk blijft achter, omdat het in het echt bijna niet in actie kwam. Wie van het Frans-keizerlijke leger vlucht, komt niet terug, zoals in het echt. Hoe de legers verdeeld waren is een benadering.',
+        bronnen: ['britishbattles.com (Battle of Rossbach)', 'en.wikipedia.org (Battle of Rossbach)', 'warhistory.org (Rossbach)', 'military-history.fandom.com (Battle of Rossbach)', 'germanhistorydocs.org (plan van de slag bij Rossbach, ca. 1760)'],
+      },
+    },
+    {
+      id: 'minden', naam: 'Minden', jaar: 1759, datum: '1 augustus 1759', regio: 'Europa', plaats: 'de vlakte bij Minden aan de Weser (Duitsland)',
+      starttijd: '06:00', maxTijd: 4 * 3600, tijdschaal: 40, winnaar: 1,
+      // 678/437: een tip voor een beginner -- alleen een plan waarvan de kern bewijst dat het hier wint (check_linieslag_bevelen)
+      tip: { 0: { plan: 'tang', waarom: 'Sluit de vijand van twee kanten in.' }, 1: { plan: 'schuinR', waarom: 'Sterk op één vleugel in plaats van overal tegelijk.' } },
+      veld: { W: 170, H: 110, meterPerEenheid: 40, tussen: 0.6 },
+      schaal: { manPerFiguur: 100, stukkenPerModel: 10, uitleg: 'Eén poppetje is 100 man. Eén kanon is 10 echte kanonnen. Het slagveld is ingekort.' },
+      kanten: [
+        {
+          naam: 'Fransen', kleur: '#55698a', rol: 'verdediging', bevelhebber: 'maarschalk de Contades', budget: 226,
+          zone: { x0: 4, x1: 166, z0: 2, z1: 44 },
+          uitleg: 'Je ruiters staan in het midden, je voetvolk op de vleugels: de grond aan de zijkanten is te ruw voor paarden. Houd het midden.',
+          eenheden: [
+            { id: 'inf', soortId: 'musketier', soort: 'inf', naam: 'Brigade voetvolk', figuren: 34, max: 10, kosten: 10, moraal: 90, melee: 1 },
+            { id: 'cav', soortId: 'zwaar', soort: 'cav', naam: 'Brigade ruiters', figuren: 20, max: 4, kosten: 12, moraal: 95 },
+            { id: 'gcav', soortId: 'gardecav', soort: 'cav', naam: 'Gendarmes en carabiniers', figuren: 20, max: 1, kosten: 15, moraal: 105 },
+            { id: 'kan', soortId: 'veldkanon', soort: 'kan', naam: 'Batterij', figuren: 1, max: 8, kosten: 8, moraal: 90, melee: 0.3 },
+            { id: 'off', soortId: 'officier', soort: 'staf', naam: 'Contades en zijn staf', figuren: 2, max: 1, kosten: 4 },
+            { id: 'vaan', soortId: 'vaandel', soort: 'staf', naam: 'Vaandel en tamboers', figuren: 2, max: 1, kosten: 3 },
+          ],
+          historisch: [
+            { type: 'cav', x: 66, z: 36, a: 0, naam: 'Ruiters in het midden (eerste linie)' }, { type: 'cav', x: 86, z: 36, a: 0, naam: 'Ruiters in het midden (eerste linie)' },
+            { type: 'cav', x: 106, z: 36, a: 0, naam: 'Ruiters in het midden (eerste linie)' },
+            { type: 'gcav', x: 86, z: 26, a: 0, naam: 'Gendarmes en carabiniers (tweede linie)', houdTot: 0.5 * 3600 },
+            { type: 'cav', x: 70, z: 24, a: 0, naam: 'Ruiters (tweede linie)', houdTot: 0.5 * 3600 },
+            { type: 'inf', x: 14, z: 34, a: 0, naam: 'Voetvolk van Broglie (rechts, bij de Weser)' }, { type: 'inf', x: 28, z: 34, a: 0 }, { type: 'inf', x: 42, z: 34, a: 0 },
+            { type: 'inf', x: 128, z: 34, a: 0, naam: 'Voetvolk (linkervleugel)' }, { type: 'inf', x: 142, z: 34, a: 0 }, { type: 'inf', x: 156, z: 34, a: 0 },
+            { type: 'inf', x: 28, z: 20, a: 0, naam: 'Tweede linie voetvolk', houdTot: 1 * 3600 }, { type: 'inf', x: 142, z: 20, a: 0, houdTot: 1 * 3600 },
+            { type: 'inf', x: 50, z: 14, a: 0, naam: 'Saksen (reserve)', houdTot: 1.5 * 3600 }, { type: 'inf', x: 120, z: 14, a: 0, naam: 'Reserve', houdTot: 1.5 * 3600 },
+            { type: 'kan', x: 56, z: 40, a: 0, bevel: 'houd' }, { type: 'kan', x: 76, z: 41, a: 0, bevel: 'houd' }, { type: 'kan', x: 96, z: 41, a: 0, bevel: 'houd' },
+            { type: 'kan', x: 116, z: 40, a: 0, bevel: 'houd' }, { type: 'kan', x: 22, z: 40, a: 0, bevel: 'houd' }, { type: 'kan', x: 148, z: 40, a: 0, bevel: 'houd' },
+            { type: 'off', x: 86, z: 8, a: 0, naam: 'Contades en zijn staf' }, { type: 'vaan', x: 86, z: 30, a: 0 },
+          ],
+        },
+        {
+          naam: 'Geallieerden', kleur: '#9a2f27', rol: 'aanval', bevelhebber: 'hertog Ferdinand van Brunswijk', budget: 224,
+          zone: { x0: 4, x1: 166, z0: 52, z1: 106 },
+          uitleg: 'Wacht niet af. Je Britse en Hannoverse bataljons rukken op tegen de Franse ruiters in het midden. Houd de linie dicht en blijf vuren.',
+          eenheden: [
+            { id: 'br', soortId: 'linie', soort: 'inf', naam: 'Britse brigade (Spörcken)', figuren: 25, max: 2, kosten: 13, moraal: 115, melee: 1.15, vuur: 1.15 },
+            { id: 'han', soortId: 'linie', soort: 'inf', naam: 'Hannoverse bataljons', figuren: 20, max: 1, kosten: 11, moraal: 105, melee: 1.05 },
+            { id: 'inf', soortId: 'linie', soort: 'inf', naam: 'Brigade voetvolk', figuren: 30, max: 8, kosten: 10, moraal: 95, melee: 1 },
+            { id: 'sack', soortId: 'zwaar', soort: 'cav', naam: 'Britse ruiters van Sackville', figuren: 15, max: 2, kosten: 10, moraal: 100 },
+            { id: 'drag', soortId: 'dragonder', soort: 'cav', naam: 'Brigade ruiters', figuren: 20, max: 2, kosten: 12, moraal: 95 },
+            { id: 'kan', soortId: 'veldkanon', soort: 'kan', naam: 'Batterij', figuren: 1, max: 8, kosten: 8, moraal: 90, melee: 0.3 },
+            { id: 'off', soortId: 'officier', soort: 'staf', naam: 'Ferdinand en zijn staf', figuren: 2, max: 1, kosten: 4 },
+            { id: 'vaan', soortId: 'vaandel', soort: 'staf', naam: 'Vaandel en tamboers', figuren: 2, max: 1, kosten: 3 },
+          ],
+          historisch: [
+            { type: 'br', x: 78, z: 56, a: Math.PI, naam: 'Britse brigade (12e, 23e, 37e)' }, { type: 'br', x: 94, z: 56, a: Math.PI, naam: 'Britse brigade (20e, 25e, 51e)' },
+            { type: 'han', x: 108, z: 58, a: Math.PI, naam: 'Hannoverse bataljons' },
+            { type: 'inf', x: 62, z: 62, a: Math.PI, naam: 'Voetvolk in het midden' }, { type: 'inf', x: 124, z: 62, a: Math.PI },
+            { type: 'inf', x: 18, z: 58, a: Math.PI, naam: 'Voetvolk van Wangenheim (bij Todtenhausen)' }, { type: 'inf', x: 34, z: 58, a: Math.PI },
+            { type: 'inf', x: 140, z: 62, a: Math.PI, naam: 'Voetvolk (rechtervleugel)' }, { type: 'inf', x: 156, z: 62, a: Math.PI },
+            { type: 'inf', x: 70, z: 76, a: Math.PI, naam: 'Tweede linie', houdTot: 1 * 3600 }, { type: 'inf', x: 108, z: 76, a: Math.PI, houdTot: 1 * 3600 },
+            { type: 'drag', x: 26, z: 72, a: Math.PI, naam: 'Ruiters bij Todtenhausen' }, { type: 'drag', x: 48, z: 74, a: Math.PI, houdTot: 1.25 * 3600 },
+            { type: 'sack', x: 150, z: 80, a: Math.PI, naam: 'Britse ruiters van Sackville (vallen niet aan)', stil: true }, { type: 'sack', x: 136, z: 84, a: Math.PI, naam: 'Britse ruiters van Sackville (vallen niet aan)', stil: true },
+            { type: 'kan', x: 70, z: 54, a: Math.PI, bevel: 'houd' }, { type: 'kan', x: 86, z: 53, a: Math.PI, bevel: 'houd' }, { type: 'kan', x: 102, z: 53, a: Math.PI, bevel: 'houd' },
+            { type: 'kan', x: 116, z: 55, a: Math.PI, bevel: 'houd' }, { type: 'kan', x: 26, z: 54, a: Math.PI, bevel: 'houd' }, { type: 'kan', x: 148, z: 56, a: Math.PI, bevel: 'houd' },
+            { type: 'off', x: 88, z: 92, a: Math.PI, naam: 'Ferdinand en zijn staf' }, { type: 'vaan', x: 88, z: 64, a: Math.PI },
+          ],
+        },
+      ],
+      terrein: [
+        { soort: 'rivier', naam: 'de Weser', punten: [[2, -2], [3, 50], [2, 112]], breed: 6 },
+        { soort: 'dorp', naam: 'Todtenhausen', x: 20, z: 66, r: 6 },
+        { soort: 'dorp', naam: 'Hahlen', x: 152, z: 70, r: 5 },
+        { soort: 'dorp', naam: 'Stemmer', x: 90, z: 100, r: 5 },
+        { soort: 'bos', naam: 'struiken en tuinen', x: 160, z: 46, r: 7 },
+        { soort: 'label', naam: 'Minden (achter de Franse linie)', x: 22, z: 4 },
+        { soort: 'label', naam: 'moeras van de Bastau (achter de Fransen)', x: 110, z: 3 },
+      ],
+      doel: { x: 86, z: 28, r: 12, naam: 'het Franse midden' },
+      briefing: [
+        'Minden, 1 augustus 1759. Contades rukt bij het eerste licht op. Zijn ruiters staan, tegen de gewoonte in, in het midden van de linie, met het voetvolk op de vleugels.',
+        'Ferdinand wacht niet af. Britse en Hannoverse bataljons rukken op, recht op die ruiters af, en de Franse ruiters vallen ze aan, keer op keer. De Britse ruiters van Sackville komen niet: hij weigert te gaan.',
+      ],
+      feiten: {
+        sterkte: ['Geallieerden: ongeveer 37.000 tot 41.000 man; een bron noemt 170 kanonnen.', 'Fransen en Saksen: ongeveer 44.000 tot 51.000 man; een bron noemt 162 kanonnen.', 'Tegenover de ruiters stonden zes Britse regimenten (12e, 20e, 23e, 25e, 37e en 51e) en Hannoverse bataljons; de bronnen noemen er twee of drie.'],
+        verliezen: ['Geallieerden: ongeveer 2.800 (doden, gewonden en vermisten; een bron noemt 2.762).', 'Fransen: ongeveer 7.000.'],
+        uitkomst: 'De Britse en Hannoverse bataljons rukten op tegen de Franse ruiters in het midden. Ze bleven in een dichte linie en sloegen drie ruiteraanvallen af met geweervuur; wie de linie bereikte kreeg de bajonet. Daarna viel het Franse midden uiteen. Omdat Sackville weigerde met zijn ruiters aan te vallen, ontkwamen veel Fransen. Geallieerde overwinning.',
+        spel: 'In het spel: Fransen 44.400 man (444 poppetjes) en 6 batterijen, Geallieerden 38.400 man (384 poppetjes) en 6 batterijen. De ruiters van Sackville vallen niet aan, zoals in het echt. Het gevecht is ingekort: in het spel is het midden binnen ongeveer een half uur beslist. Hoe de legers verdeeld waren is een benadering.',
+        bronnen: ['britishbattles.com (Battle of Minden)', 'historyofwar.org (Battle of Minden, 1 August 1759)', 'en.wikipedia.org (Battle of Minden)', 'ebsco.com (Battle of Minden)', 'warfarehistorynetwork.com (Miracle Victory at the Battle of Minden)'],
       },
     },
   ];
