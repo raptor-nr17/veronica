@@ -8330,9 +8330,10 @@
   // 563: Veronica als levende vorm. De stand (rustig/bezig/probleem) uit de bestaande toestand; de zin eronder is dezelfde statusZin.
   function vormStand() {
     try {
-      if ((window.AvV && AvV.actief) || (window.TrapV && TrapV.bezig) || S.taken.some((t) => t.status === 'bezig')) return 'bezig';
-      const sn = statusNu();
-      if (sn && !sn.rustig) return 'probleem';
+      // G2: dezelfde regel als het lichtje van JARVIS (de voordeur in de kern); Veronica kent hier alleen bezig en probleem.
+      const bezig = !!((window.AvV && AvV.actief) || (window.TrapV && TrapV.bezig) || S.taken.some((t) => t.status === 'bezig'));
+      const sn = bezig ? null : statusNu();
+      return Voordeur.stand({ bezig, probleem: !!(sn && !sn.rustig) });
     } catch (e) { /* onbekend = rust */ }
     return 'rust';
   }
@@ -8913,7 +8914,9 @@
       if (s.hitteStand === 'oranje' || s.hitteStand === 'rood' || s.vervangen) continue;
       vrij += 1;
     }
-    return K.vraagWachtReden({ telefoons: S.telefoons.length, bereikbaar, capabel, vrij, bezig, rust, uitgesloten: uitgeslotenNamen, lichtAlleen: capabel === 0 && licht > 0 });
+    const levend = Object.values((typeof HB !== 'undefined' && HB.per) || {}).filter((h) => h && typeof h.t === 'number' && nu() - h.t < 5 * 60 * 1000).length;   // 678/440
+    return K.vraagWachtReden({ telefoons: S.telefoons.length, bereikbaar, capabel, vrij, bezig, rust, uitgesloten: uitgeslotenNamen, lichtAlleen: capabel === 0 && licht > 0,
+      levend, brein: { stand: BreinV.stand, artemisWeg: !!BreinV.artemisWeg } });
   }
   // 678 (15 nov, eigenaar: "gewoon de tekst, en een play-knopje"): bij elk antwoord een knop die het voorleest via de Chromebook zelf.
   // Het antwoord staat altijd als tekst; automatisch voorlezen (spreek) mag daarnaast, de knop werkt ook als de stem uit staat.

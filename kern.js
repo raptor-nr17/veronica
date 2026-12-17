@@ -390,6 +390,14 @@
     const x = s || {};
     const n = (v) => Number(v) || 0;
     if (n(x.telefoons) === 0) return 'Er zijn nog geen telefoons gekoppeld. Tik op Meer en dan op Koppelen.';
+    if (n(x.bereikbaar) === 0 && n(x.levend) > 0) {
+      // 678/440 (17 dec, eigenaar testte 12:12: "4 melden zich" en toch "Geen telefoon is nu bereikbaar"): leeft er een telefoon (een verse
+      // hartslag via de relay), dan zeggen we dat NOOIT. Dan zeggen we wat er wel stuk is: rechtstreeks geen verbinding, en waarom het brein niet antwoordt.
+      const br = x.brein || {};
+      const waarom = br.artemisWeg ? 'ARTEMIS op deze computer antwoordt niet, dus ik kom niet bij het brein'
+        : br.stand ? `het brein antwoordt niet (de stand is "${String(br.stand).slice(0, 40)}")` : 'het brein antwoordt niet';
+      return `${n(x.levend)} ${n(x.levend) === 1 ? 'telefoon leeft' : 'telefoons leven'} (ze melden zich via de relay), maar ik bereik er nu geen rechtstreeks en ${waarom}. Ik pak je vraag op zodra het brein of een telefoon antwoordt.`;
+    }
     if (n(x.bereikbaar) === 0) return 'Geen telefoon is nu bereikbaar; ik pak je vraag op zodra er een terugkomt.';
     if (Array.isArray(x.uitgesloten) && x.uitgesloten.length && n(x.vrij) === 0 && n(x.bezig) === 0) {
       return `Je hebt 'vragen van Veronica' uitgezet voor ${x.uitgesloten.slice(0, 3).join(', ')}. Zet dat aan bij 'Wie doet wat', of koppel een andere telefoon.`;
@@ -1242,7 +1250,7 @@
   const GEEN_LNA_ZIN = 'Chrome laat Veronica de telefoon niet bereiken: toegang tot het lokale netwerk staat uit. Klik links van het adres op het slotje, dan Site-instellingen, en zet "Lokaal netwerk" op Toestaan. Laad de pagina daarna opnieuw.';
   const BRIEF_WACHT_MS = 15000, ZOEK_LANG_MS = 30000, BRIEF_FOUTEN = 3;
   // 449: het versienummer van Veronica, zichtbaar op Koppelen (zo is te zien dat de nieuwe er is).
-  const VERONICA_VERSIE = '1.9.156';
+  const VERONICA_VERSIE = '1.9.157';
   // 460: de ENE officiele plek waar OlliteRT vandaan komt (gratis, Apache 2.0). Veronica toont er een QR van; er wordt niets gedownload.
   const OLLITERT_PAGINA = 'https://github.com/NightMean/OlliteRT/releases/latest';
   const WACHT_ZIN = 'Scan deze QR met JARVIS (de knop Koppel met Veronica). De telefoon geeft daarna zelf zijn adres door; ik wacht daarop en raad niets.';

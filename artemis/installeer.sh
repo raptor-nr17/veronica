@@ -617,7 +617,7 @@ TOEGESTAAN |= {'kabel-vast'}; LOPEND |= {'kabel-vast'}   # 678/390: herstart-vas
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
 TOEGESTAAN.update({'moe-meet', 'warmte'}); LOPEND.update({'moe-meet'})   # 678/330: de MoE-knop stond niet in de lijst (een tik deed niets); warmte = lezen, kort
 TOEGESTAAN.update({'stem-waarom'})   # 678/361: "Waarom zwijgt JARVIS?" -- lezen, kort, per telefoon tegelijk
-TOEGESTAAN.update({'proef3d', 'spelmeet'}); LOPEND.update({'proef3d', 'spelmeet'})   # 678/439: spelmeet = Linieslag en Havenoorlog meten
+TOEGESTAAN.update({'proef3d', 'spelmeet', 'speltest-uitslag'}); LOPEND.update({'proef3d', 'spelmeet'})   # 678/439: spelmeet = Linieslag en Havenoorlog meten
 TOEGESTAAN.update({'proef3d'}); LOPEND.update({'proef3d'})   # 678/273: de 3D-proef op de rektelefoons (een paar minuten: op de achtergrond)
 TOEGESTAAN.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'}); LOPEND.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'})   # 678 (20 nov): de rij-code van Veronica op de telefoons (duurt tot twee minuten: op de achtergrond)
 REKDOK_LOPEND = {}
@@ -2242,7 +2242,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Spellen meten op de rektelefoons (Linieslag, Havenoorlog)</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -2661,6 +2661,22 @@ class H(BaseHTTPRequestHandler):
             if b is None: self._schrijf(503, 'De wereld is nog niet op de site te vinden.'); return
             self.send_response(200); self.send_header('Content-Type', MEET3D[pad]); self.send_header('Content-Length', str(len(b)))
             self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(b)
+        elif p.path == '/speltest':
+            # 678/440: de speltest per telefoon met de schermbeelden naast elkaar (alleen deze computer; de console luistert op 127.0.0.1)
+            try: d = json.load(open(os.path.join(REK, 'spelmeet-uitslag.json')))
+            except Exception: d = {}
+            try: namen = json.load(open(os.path.join(REK, 'spelmeet', 'namen.json')))
+            except Exception: namen = {}
+            e = lambda x: html.escape(str(x if x is not None else ''))
+            rij = []
+            for k in sorted(d):
+                if not re.fullmatch(r'[a-z0-9-]{1,20} (linie|oorlog)-[a-z]{2,20}', k): continue
+                x = d[k]; lab, spel = k.split(' ', 1); n = lab + '_' + spel
+                st = '<br>'.join('%s: <b>%s</b> beelden/s' % (e(a.get('stand')), e(a.get('fps'))) for a in (x.get('stappen') or []))
+                eind = ('vloeiend op ' + e(x.get('kanAan'))) if x.get('kanAan') else e(x.get('fout') or ('ook op het laagste detail te traag' if x.get('klaar') else 'niet afgerond'))
+                foto = '<img src="/spelmeet-foto?n=%s" alt="schermbeeld" style="max-width:220px;border:2px solid #333">' % n if os.path.isfile(os.path.join(REK, 'spelmeet', n + '.png')) else ''
+                rij.append('<div style="display:inline-block;vertical-align:top;margin:8px;padding:10px;border:2px solid #888;border-radius:10px;width:250px"><h3>%s (%s)</h3><p>%s</p><p>%s</p><p>%s</p>%s</div>' % (e(namen.get(lab, '?')), e(lab), e(spel), st, eind, foto))
+            self._schrijf(200, '<!doctype html><meta charset=utf-8><title>Speltest</title><body style="font:20px system-ui;background:#f8fafc"><h1>Speltest op de telefoons</h1>' + (''.join(rij) or '<p>Nog geen speltest gedaan.</p>') + '</body>', 'text/html; charset=utf-8')
         elif p.path == '/spelmeet-foto':
             # 678/439: het schermbeeld van een spelmeting (blijft op deze computer; nooit naar het meldkanaal). Alleen een vaste naamvorm.
             n = (q.get('n') or [''])[0]
@@ -16119,12 +16135,25 @@ open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F
 spelmeet_ronde() {   # $1 waarom
   mkdir "$REK_MAP/spelmeet.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/spelmeet.lock" -maxdepth 0 -mmin +40 2>/dev/null)" ] && rm -rf "${REK_MAP:?}/spelmeet.lock"; zeg "De spelmeting loopt al."; return 0; }
   printf '%s\n' "$(date +%s)" >"$REK_MAP/spelmeet.t"
-  mkdir -p "$REK_MAP/spelmeet"
+  mkdir -p "$REK_MAP/spelmeet"; rm -f "${REK_MAP:?}/spelmeet/namen.json"
   local s rol lab slot sch n=0 i url regel spel pad
   for s in $(verbonden | sort); do
     is_f8 "$s" && continue
     toegestaan "$s" || continue
     n=$((n + 1)); rol="$(rek_rol_van "$s" 2>/dev/null | cut -d'|' -f1 | tr -cd 'a-z')"; lab="${rol:-rek}-$n"
+    # de naam van het toestel ALLEEN voor de console op deze computer; nooit in het meldkanaal
+    SLEUTEL="$lab" NAAM="$(timeout 8 "$ADB" -s "$s" shell getprop ro.product.model 2>/dev/null | tr -cd 'A-Za-z0-9 ._-' | head -c 40)" F="$REK_MAP/spelmeet/namen.json" python3 -I -c '
+import os, json
+try: d = json.load(open(os.environ["F"]))
+except Exception: d = {}
+d[os.environ["SLEUTEL"]] = os.environ["NAAM"] or "?"
+open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F"] + ".t", os.environ["F"])' 2>/dev/null || true
+    # 678/440 (eigenaar: "laat het brein met rust, het model moet blijven draaien"): de brein-telefoon wordt NIET gemeten,
+    # ook niet als een opvolger hem waarneemt. Alleen met SPELMEET_BREIN=1 (met de hand, als het brein bewust stil staat).
+    if [ "$rol" = brein ] && [ "${SPELMEET_BREIN:-0}" != 1 ]; then
+      for regel in $SPELMEET_SPELLEN; do spelmeet_noteer "$lab" "${regel%%|*}" "de brein-telefoon: overgeslagen, het brein blijft draaien"; done
+      zeg "Speltest $lab: de brein-telefoon, overgeslagen (het brein blijft draaien)."; continue
+    fi
     wand_wek "$s"
     read -r slot sch <<<"$(wand_slot "$s")"
     if [ "$slot" != open ]; then
@@ -16159,6 +16188,24 @@ except Exception: pass' 2>/dev/null || true
   printf '%s %s\n' "$(date +%s)" "$n" >"$REK_MAP/spelmeet-laatst"
   logregel "Spelmeting ($1): $n rektelefoons; uitslag in het standverslag."
   rm -rf "${REK_MAP:?}/spelmeet.lock"
+}
+speltest_uitslag() {   # 678/440: de uitslag per telefoon in gewone zinnen, voor de console (met de naam van het toestel; blijft op deze computer)
+  F="$SPELMEET_F" N="$REK_MAP/spelmeet/namen.json" python3 -I -c '
+import os, json, re, time
+try: d = json.load(open(os.environ["F"]))
+except Exception: d = {}
+try: namen = json.load(open(os.environ["N"]))
+except Exception: namen = {}
+if not d: print("Nog geen speltest gedaan. Tik op \"Speltest op de telefoons\" en wacht een paar minuten.")
+for k in sorted(d):
+    x = d[k]; lab, spel = (k.split(" ", 1) + [""])[:2]
+    kop = "%s (%s), %s" % (namen.get(lab, "?"), lab, {"linie-austerlitz": "Linieslag Austerlitz", "linie-bunkerhill": "Linieslag Bunker Hill", "oorlog-friesland": "Havenoorlog"}.get(spel, spel))
+    if x.get("fout") and not x.get("stappen"): print("- " + kop + ": " + str(x["fout"])); continue
+    st = "; ".join("%s: %s beelden/s" % (a.get("stand"), a.get("fps")) for a in (x.get("stappen") or []))
+    eind = ("vloeiend op " + str(x["kanAan"])) if x.get("kanAan") else ("ook op het laagste detail te traag" if x.get("klaar") else "niet afgerond")
+    print("- %s: %s. %s. Schermbeeld: /spelmeet-foto?n=%s_%s" % (kop, st or "geen meting", eind, lab, spel))
+print("Schermbeelden naast elkaar: /speltest")
+'
 }
 spelmeet_tik() {   # beheerronde: vanzelf EEN keer (nog geen afgeronde meting), elke zes uur een nieuwe poging, nooit tijdens een les of de 3D-proef
   [ -s "$SPELMEET_F" ] && grep -q '"klaar": true' "$SPELMEET_F" 2>/dev/null && return 0
@@ -19092,6 +19139,7 @@ case "${1:-status}" in
   proef3d-los) proef3d_ronde "${2:-vanzelf}" ;;   # 678/273: eenmalig vanzelf, vanuit de beheerronde
   spelmeet) spelmeet_ronde "met de hand" ;;   # 678/439
   spelmeet-los) spelmeet_ronde "${2:-vanzelf}" ;;
+  speltest-uitslag) speltest_uitslag ;;   # 678/440: lezen, kort
   jarvis-aan-kabel) jarvis_aan_kabel ;;   # 678 (20 nov): JARVIS van Uit naar Aan met een tik via adb -- alleen op verzoek van een mens
   verhuis-ronde-los) verhuis_ronde "${2:-vanzelf}" ;;   # 678 (20 nov): na een verhuizing de vijf stappen
   controle-proef-los) rm -rf "$REK_MAP/controleproef.lock"; mkdir "$REK_MAP/controleproef.lock" 2>/dev/null && printf '%s\n' "$$" >"$REK_MAP/controleproef.lock/pid"; controle_proef; rm -rf "$REK_MAP/controleproef.lock" ;;   # 678 (21 nov): de controle-proef, los van de console
