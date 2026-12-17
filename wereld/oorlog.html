@@ -8,6 +8,7 @@
 <script src="../spel/auto-schakelaar.js"></script>
 <script src="../spel/grootte.js"></script>
 <script src="../spel/rechten.js"></script>
+<script src="../spel/spelmeting.js"></script>
 <script src="../spel/havenkas.js"></script>
 <script src="../spel/reclame.js"></script>
 <script src="../spel/geluid-mixer.js"></script>
@@ -4124,6 +4125,27 @@ window.HavenoorlogMotor = Object.freeze({ VERSIE: 2, STANDAARD: MOTOR_STD, optie
   begroting: () => ({ vol: TB.vol, ver: TB.ver, plaatje: TB.plaatje, buitenBeeld: TB.uit, driehoeken: TB.triNu, grens: TB.tri, resolutie: TB.pr, beeldMs: Math.round(TB.ema * 10) / 10, fpsMax: TB.fpsMax }) });
 window.__oorlog = { raaktLucht, AFWEER_EENH, luchtMag, LUCHT_WACHT, afweerNamen, kiesDeel, deelLijst, DEEL, LIJST, get luchtGemeld() { return luchtGemeld; }, ECHT, KUST, KLIF_ROTS, BRAND, brandplek, BOOM_PLEK, ROTS_PLEK, ECHT_GRADE, echtKleur, knopFoto, TCB, TCM, beeldVerzadiging: () => { const gl = R.getContext(); R.render(scene, cam); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4 * w * h); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let s = 0, n = 0; for (let i = 0; i < px.length; i += 4 * 7) { s += (Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2])) / 255; n++; } return s / n; }, echtShader: () => THREE.ShaderLib.lambert.fragmentShader.indexOf('// ECHT') >= 0, zetZijDicht, WMODUS, VIJ_EXTRA, sterMerk, get FASEN() { return FASEN; }, faseStand, faseHuidig, fasePunt, faseInfo, faseTik, faseOpenPunten, FASE_RING, GW, WERELD, VOORPOST, VETERANEN, VET_MERK, mesh, VG, VORM, VORMEN, VORM_NAAM, vormStuur, vormPlekken, vormRol, vormKies, vormVan, zetVorm, vormKiezer, allesTegelijk, allemaalAanvallen, alleEenheden, PANDEN, PUIN, PAND_SOORT, maakPand, pandRaak, pandInstort, pandTik, pandAI, pandStap, maakPanden, bakModel, velden, TB, TRI, PLAATJE, plaatjeVoor, FRUST, KAND, begrotingTik, DECOR, RIJK, schaduwIM, MOTOR, slimTeam, slimStap, slimVerzamel, grondPunt, zetCamera, instTeken, slimScore, SLIM, beweging, STOF, stofIM, LOOP_NIET, ISO, pxPerM, schuif, zetLeesbaar, BEL, BEL_MUNTEN, BEL_MAX, beloningMag, beloningVul, EUROPA_AAN, WAL, STEEG, RIET, GETIJ, BOS, DIJK, HOOG, blokBij, isZwaar, opHoog, landschapStap, tijStap, get vloed() { return vloed; }, konvooiStand, loopNaar, WATER, K, MISSIES, KEUZES, VS, RADIO, radioStap, verhaalStap, verhaalEinde, slotTekst, zetKeuze, bewaar, simStap, zetTijd: (v) => { tijd = v; }, baukeLeeft, M: () => M, MISSIE: () => MISSIE, POSTEN, VERSPREID: () => VERSPREID, postStap, tunnel, zelfvernietiging, schuilBeeld, schade, vuur, machineDom, ontmasker, rijErbij, get valRicht() { return valRicht; }, set valRicht(v) { valRicht = v; }, valpuntVan, valLanding, baanBombardement, LEGER_T, legerVan, magEenheid, magGebouw, bouwD, zuurPlas, rijMin, rijLeeg, rijIets, RIJ, get plaatsNu() { return plaats; }, get gereed() { return GEREED; }, schermVan: scherm, zetGereed, verkoop, verkoopWaarde, repareer, handBouw, celVrij, rasterN, rasterCellen, plaatsVoorstel, BOUWSTRAAL, CEL, startBouw, bouwStap, plaatsBevestig, plaatsZet, plaatsBegin, plaatsStop, rijMin, NT, VIJ, SAMEN, vijand, basissenVoor, maxTegen, doelTeamVan, teamKleuren, BASIS, EENH, vuurBoog, mortierInslag, boogDoel, achterDeLinie, effecten: () => effecten, aiTeam, roepIn, instapKandidaten, legerPlek, aantalEenheden, kanKopen, hud, gekozenEenh, get CAP() { return CAP; }, set CAP(v) { CAP = v; }, LEGER_KEUZES, LEGER_TREDEN, toestelLeger, LW, legerWacht, INST, kogelIM, R, vernietig, WEG, dichtsteVijand, AUTO_BODEM, VLIEG_H, WATER, inWater, naarLand, maak, doodMaken, instap, uitstap, get plaats() { return plaats; }, plekReden, plaatsBevestig, plaatsZet, MODUS, KAART, MISSIE, MOEILIJK, STARTGELD, SILO_AAN, K, lanceer, siloKlaar, zetKleuren, KLEUREN, groepen, SILO_TIJD, kijk, teams, ents, startBouw, koop, sel, AI, AIS, auto, velden, get tijd() { return tijd; }, get tempo() { return tempo; }, kn, scherm: (x, z) => scherm(x, 0, z),
   meet: () => ({ ents: ents.length, eff: effecten.length, scene: scene.children.length, geo: R.info.memory.geometries, tex: R.info.memory.textures, calls: R.info.render.calls, tris: R.info.render.triangles }) };
+// 678/439: DE METING OP EEN REKTELEFOON (?meet=1, met de kaart in het adres). ARTEMIS opent dit via adb reverse. Twee legers van zestig
+// staan midden op de kaart tegenover elkaar (onsterfelijk, zodat het beeld vol blijft), de knoppenkolom staat zoals op die telefoon
+// (smal op een telefoon), en SpelMeting meet. Te traag (onder 30 beelden/s) = de pagina laadt opnieuw met minder detail: eerst
+// detail=laag, dan ook de eenvoudige tekenstijl. Havenoorlog kiest zijn detail bij het laden, daarom een herlading en geen schakelaar.
+if (window.SpelMeting && SpelMeting.AAN && !MENU) {
+  AIS.forEach((a) => { if (a) a.volgende = 1e9; }); LW.t0 = 0;
+  const soorten = ['soldaat', 'raket', 'sluip', 'tank', 'jeep', 'zwaar'];
+  for (let t = 0; t < 2; t++) for (let i = 0; i < 60; i++) { const e = maak(t, soorten[i % 6], (t ? 7 : -7) + (i % 10) * 0.9, -6 + Math.floor(i / 10) * 1.8); e.hp = e.max = 1e6; }
+  kijk.x = 0; kijk.z = 0; kijk.d = 40;
+  const TREDEN = [{ detail: 'auto', stijl: 'echt' }, { detail: 'laag', stijl: 'echt' }, { detail: 'laag', stijl: 'eenvoudig' }];
+  const nu = TREDEN.findIndex((x) => x.detail === MOTOR.detail && x.stijl === MOTOR.stijl);
+  SpelMeting.start({
+    spel: 'oorlog-' + KAART, gl: () => R.getContext(),
+    stand: () => 'detail ' + MOTOR.detail + ', stijl ' + MOTOR.stijl,
+    extra: () => ({ tri: R.info.render.triangles, figuren: ents.filter((e) => !e.b && !e.dood).length, kolom: Math.round($('paneel').getBoundingClientRect().width) }),
+    verlaag: () => {
+      const v = TREDEN[(nu < 0 ? 0 : nu) + 1]; if (!v) return false;
+      const q = new URLSearchParams(location.search); q.set('detail', v.detail); q.set('stijl', v.stijl); location.replace('?' + q.toString()); return 'herlaad';
+    },
+  });
+}
 </script>
 </body>
 </html>

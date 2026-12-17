@@ -14,6 +14,7 @@
 <script src="../spel/auto-schakelaar.js"></script>
 <script src="../spel/grootte.js"></script>
 <script src="../spel/rechten.js"></script>
+<script src="../spel/spelmeting.js"></script>
 <script src="../spel/geluid-mixer.js"></script>
 <script src="linieslag-eenheden.js"></script>
 <script src="linieslag-kern.js"></script>
@@ -1181,6 +1182,28 @@ window.__linie = {
   clipVan,
   versnel: (n) => { if (st.slag) for (let i = 0; i < n && !st.slag.uitslag; i++) K.stap(st.slag, 1); },
 };
+// 678/439: DE METING OP EEN REKTELEFOON (?meet=1&gevecht=<id>). ARTEMIS opent dit via adb reverse; het gevecht begint meteen met de
+// historische opstelling van beide kanten (geluid klinkt niet zonder tik), en SpelMeting meet de beelden per seconde. Te traag (onder 30) = een trede
+// lager, in dezelfde volgorde als de regelaar (eerst de grens voor het fijne poppetje omhoog, dan de scherpte omlaag), en opnieuw meten.
+// De regelaar zelf staat stil zolang er gemeten wordt, anders meet je hem in plaats van de telefoon. Daarna gaat hij weer gewoon aan.
+if (window.SpelMeting && SpelMeting.AAN) {
+  const gid = SpelMeting.Q.get('gevecht'), g = GV.GEVECHTEN.find((x) => x.id === gid) || GV.GEVECHTEN.find((x) => x.id === 'austerlitz');
+  begin(g, 0); st.eigen = K.historisch(st.g, 0); startGevecht(); st.pauze = false;
+  kwal.vast = true; kwal.drempel = 32; kwal.dpr = kwal.max; R.setPixelRatio(kwal.dpr); zetCamera();
+  const tel = () => Object.values(figuren || {}).reduce((s, l) => s + l.count, 0);
+  SpelMeting.start({
+    spel: 'linie-' + g.id, gl: () => R.getContext(),
+    stand: () => 'detail ' + Math.round(kwal.drempel) + ' px, scherpte ' + kwal.dpr,
+    extra: () => ({ tri: R.info.render.triangles, figuren: tel(), drempel: Math.round(kwal.drempel), scherpte: kwal.dpr }),
+    verlaag: () => {
+      if (kwal.drempel < 90) { kwal.drempel = Math.min(90, kwal.drempel * 1.6); kwal.stappen++; return true; }
+      if (kwal.dpr > 1) { kwal.dpr = Math.max(1, kwal.dpr - 0.25); R.setPixelRatio(kwal.dpr); zetCamera(); kwal.stappen++; return true; }
+      return false;
+    },
+    // na de meting blijft het detail waar de telefoon vloeiend was, en mag de regelaar weer verder kijken
+    klaar: () => { kwal.vast = false; },
+  });
+}
 </script>
 </body>
 </html>
