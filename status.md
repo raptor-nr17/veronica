@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 18-12-2026 00:20 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 18-12-2026 00:29 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - verdeler: nee -- JARVIS: de rol draait in JARVIS zelf (blijvend, over Tailscale)
 - bibliothecaris: nee
@@ -49,15 +49,15 @@ Gemaakt 18-12-2026 00:20 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 23:04:45 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 9040 min; adb op de telefoon gestart 3 min geleden; 4793 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 23:49:23 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
-- 23:57:08 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 00:01:41 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 00:09:23 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 00:17:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 00:21:56 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 00:21:56 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 00:29:28 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 17-12 23:05, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 23:30:58 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 00:29:30 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 17-12 17:32):   17:32:15 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   17:32:15 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 18-12 00:00):   overname: het model dat hier al klaar staat (geen download, niets over te zetten). |   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod
 - herstart verdeler (log van 18-12 00:00): Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v | Verdeler: <toestel> krijgt een klein, snel model (deelt vragen in en beantwoordt korte); hij wordt NIET schoongeveegd. | Verdeler: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
@@ -96,7 +96,7 @@ Gemaakt 18-12-2026 00:20 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 18-12 00:17
+- stand gemeten: 18-12 00:29
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 16,7% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -110,6 +110,7 @@ Gemaakt 18-12-2026 00:20 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - markt: omlaag; strategie: kas; score 0 (drempel 60)
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
+- wacht op het besluit van het brein (porren): verdeler is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/20/5; laatste twee jaar -19.6% per jaar, val -39.7% tegen -3.5% per jaar, val -14.0%
@@ -140,15 +141,15 @@ Gemaakt 18-12-2026 00:20 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 17-12 23:28: geen rektelefoon aan adb (de meting opent de browser via adb)
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 00:19
-- rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 18-12 00:26
+- rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - controle wordt waargenomen door een opvolger, sinds 17-12 23:59
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: laadt: De controle is aan JARVIS op <toestel> gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).
-- verdeler wordt waargenomen door een opvolger, sinds 18-12 00:00
-  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: laadt: De verdeler is aan JARVIS op <toestel> gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).
-- 18-12 00:00:05 | verdeler was 3058 s weg; de opvolger S75 neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
+- verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: laadt: De verdeler is aan JARVIS op <toestel> gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - 18-12 00:01:49 | de overname-ronde duurde 282 s (een telefoon antwoordt traag op adb).
 - 18-12 00:19:51 | de opvolger van verdeler laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor verdeler slaan we hem 6 uur over.
+- 18-12 00:27:21 | verdeler is 827 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -158,4 +159,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 00:19:51 Overname: de opvolger van verdeler laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor verdeler slaan we hem 6 uur over.
+- laatste regel in het logboek: 00:29:28 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
