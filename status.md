@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 17-12-2026 01:19 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 17-12-2026 01:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -49,11 +49,11 @@ Gemaakt 17-12-2026 01:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 00:22:02 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 7678 min; adb op de telefoon gestart 110 min geleden; 4896 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 
 ## Laatste regels over de rollen
-- 01:04:51 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
-- 01:05:30 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
 - 01:06:12 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 01:06:15 Beheerder (lokale AI): 4 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 - 01:11:37 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 01:23:19 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 01:25:07 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 17-12 00:48, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -96,7 +96,7 @@ Gemaakt 17-12-2026 01:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 17-12 01:12
+- stand gemeten: 17-12 01:24
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 21,5% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -110,6 +110,7 @@ Gemaakt 17-12-2026 01:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - markt: omlaag; strategie: kas; score 0 (drempel 60)
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
+- wacht op het besluit van het brein (porren): brein is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/15/5; laatste twee jaar -19.7% per jaar, val -39.8% tegen -2.7% per jaar, val -10.7%
@@ -137,15 +138,14 @@ Gemaakt 17-12-2026 01:19 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 17-12 01:18
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 17-12 01:27
 - rektelefoons bereikbaar: 1 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
-- brein wordt waargenomen door een opvolger, sinds 15-12 06:24
-  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
-- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De controle lag stil en kwam bij het herstarten niet op (zie Log).; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
+- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: fout: De controle lag stil en kwam bij het herstarten niet op (zie Log).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 16-12 23:26:43 | verdeler is 340 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
-- 17-12 00:30:06 | verdeler is 360 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 17-12 01:06:03 | de overname-ronde duurde 151 s (een telefoon antwoordt traag op adb).
+- 17-12 01:23:19 | de opvolger van brein laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor brein slaan we hem 6 uur over.
+- 17-12 01:26:39 | brein is 561 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -155,4 +155,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: Overgeslagen: <adres> antwoordt niet (geen modelnaam) -- geen STOP.
+- laatste regel in het logboek: 01:26:39 Overname: brein is 561 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
