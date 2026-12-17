@@ -345,7 +345,7 @@
     const weg = Math.min(u.n, Math.floor(u.schade));
     if (weg > 0) {
       const pl = plekken(u, slag.g);
-      for (let i = 0; i < weg; i++) { const p = pl[(slag.teller++ * 7) % Math.max(1, Math.min(pl.length, u.files || pl.length))] || [u.x, u.z]; if (slag.gevallen.length < 4000) slag.gevallen.push({ x: p[0], z: p[1], kant: u.kant, t: slag.t, a: u.a }); }
+      for (let i = 0; i < weg; i++) { const p = pl[(slag.teller++ * 7) % Math.max(1, Math.min(pl.length, u.files || pl.length))] || [u.x, u.z]; if (slag.gevallen.length < 4000) slag.gevallen.push({ x: p[0], z: p[1], kant: u.kant, t: slag.t, a: u.a, van: u.id }); }
       u.n -= weg; u.schade -= weg;
       u.moraal -= (weg / u.n0) * 70 * (terrein(slag.g, u.x, u.z).dekking < 0.8 ? 0.7 : 1);
       if (u.vorm === 'verspreid' || u.soort === 'staf') u.files = Math.max(1, u.n);

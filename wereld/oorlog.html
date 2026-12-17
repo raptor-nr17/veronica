@@ -128,12 +128,50 @@
     html[data-groter] body.zij #boven { flex-wrap:wrap; }
     html[data-groter] body.zij #hint { flex:1 1 100%; margin-top:0; -webkit-line-clamp:2; }
     html[data-groter] body.zij #paneel { top:calc(var(--autoTop, 6px) + var(--bovenH, 56px) + 6px); }
-    html[data-groter] body.zij:not(.zijDicht) #mini { display:none; }
     html[data-groter] body.zij #radio { left:6px; right:6px; max-width:none; top:auto; bottom:12px; z-index:70; }
     html[data-groter] body.zij #vormKiezer { right:6px; width:calc(100vw - 12px); z-index:75; }
     html[data-groter] body.zij #plaatsBalk { left:50%; width:calc(100vw - 16px); max-width:none; box-sizing:border-box; }
     html[data-groter] body.zij #plaatsBalk .zin { flex:1 1 auto; }
     html[data-groter] body.zij #bericht { left:50%; width:calc(100vw - 24px); } }
+  /* 678/438 (17 dec, eigenaar: "het bouwmenu rechts is op mijn telefoon veel te breed, het beslaat bijna het hele scherm. Maak het veel
+     smaller, zodat ik het spel erachter kan zien, maar laat de letters groot en leesbaar"): OP EEN TELEFOON een SMALLE KOLOM van ongeveer
+     een derde (40% van de breedte, liggend hoogstens 240 px), met de knop Verberg/Menu bovenaan. Geen zoom in de kolom (zoom op een smalle
+     kolom maakt de ruimte voor tekst de helft kleiner): de letters krijgen hier zelf hun maat, 22 px (extra groot 25 px), en een knop staat
+     ONDER elkaar: plaatje boven, naam eronder over de hele breedte. Een lange naam (Kruisraketbunker) wordt door pasNamenIn() een paar px
+     kleiner tot hij past, nooit kleiner dan 17 px, en nooit afgebroken midden in een woord. De Chromebook blijft zoals hij was. */
+  @media (max-width: 700px), (max-height: 520px) and (pointer: coarse) {
+    html[data-groter] body.zij { --zijB: clamp(150px, 40vw, 240px); --zijF: 22px; --zijK: 17px; }
+    html[data-grootte="extra"] body.zij { --zijB: clamp(164px, 44vw, 270px); --zijF: 25px; --zijK: 19px; }
+    html[data-groter] body.zij.zijDicht { --zijB: 84px; }
+    html[data-groter] body.zij #paneel > :not(#vormKiezer) { zoom: 1; }
+    html[data-groter] body.zij #paneel { padding:2px 2px 10px; gap:6px; }
+    html[data-groter] body.zij #paneel .rij, html[data-groter] body.zij #rTabs, html[data-groter] body.zij #rActies, html[data-groter] body.zij #rBest, html[data-groter] body.zij #rGroep { grid-template-columns:1fr !important; gap:6px; }
+    html[data-groter] body.zij #zijKlap { font-size:var(--zijF); min-height:56px; }
+    html[data-groter] body.zij.zijDicht #zijKlap { font-size:18px; min-height:64px; }
+    html[data-groter] body.zij #rTabs button { font-size:var(--zijF); min-height:52px; padding:4px 6px; white-space:nowrap; }
+    html[data-groter] body.zij button.tile:not(.rijk) { min-height:60px; padding:4px 6px 6px; }
+    html[data-groter] body.zij button.tile:not(.rijk) svg { width:32px; height:26px; }
+    html[data-groter] body.zij button.tile .nm, html[data-groter] body.zij #rActies button.tile .nm { font-size:var(--zijF); line-height:1.15; white-space:nowrap; }
+    html[data-groter] body.zij button.tile small { font-size:var(--zijK); line-height:1.2; }
+    html[data-groter] body.zij button.tile.rijk { flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:3px; min-height:64px; padding:6px 8px calc(var(--zijK) + 10px) 8px; text-align:left; }
+    html[data-groter] body.zij button.tile.rijk img.foto { width:52px; height:39px; }
+    html[data-groter] body.zij button.tile.rijk svg:not(.slotje) { width:40px; height:32px; }
+    html[data-groter] body.zij button.tile.rijk .tk { width:100%; }
+    html[data-groter] body.zij button.tile.rijk .tk > * { overflow-wrap:normal; word-break:normal; }
+    html[data-groter] body.zij button.tile.rijk .nm, html[data-groter] body.zij button.tile.rijk .nm.lang { font-size:var(--zijF); letter-spacing:0; }
+    html[data-groter] body.zij button.tile.rijk small, html[data-groter] body.zij button.tile.rijk small.lang { font-size:var(--zijK); letter-spacing:0; white-space:normal; }
+    html[data-groter] body.zij button.tile.rijk .lu { font-size:15px; line-height:20px; }
+    html[data-groter] body.zij button.tile.rijk:disabled::after { font-size:15px; line-height:18px; bottom:3px; right:22px; }
+    html[data-groter] body.zij button.tile.rijk .slotje { width:16px; height:17px; bottom:3px; }
+    html[data-groter] body.zij button.tile.rijk .rijTel { top:-6px; right:-2px; }
+
+    body.zij #rTabs .toets { display:none; }   /* een telefoon heeft geen toetsenbord */
+  }
+  @media (max-height: 520px) and (pointer: coarse) and (min-width: 701px) {   /* liggend: de tabbladen twee naast elkaar, anders vullen ze de hele hoogte */
+    html[data-groter] body.zij #paneel #rTabs { grid-template-columns:1fr 1fr !important; }
+    html[data-groter] body.zij #rTabs button { min-height:48px; padding:2px 3px; }
+    html[data-groter] body.zij #zijKlap { min-height:48px; }
+  }
   @media (min-width: 701px) { html[data-groter] body.zij.zijDicht #plaatsBalk, html[data-groter] body.zij.zijDicht #bericht { left:calc((100vw - var(--zijB)) / 2); } }
   .rij { display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; } .rij > * { min-width:0; }   /* 678/376: een lang woord mag een kolom niet breder maken dan het scherm */
   button { font:inherit; font-weight:700; color:#fff; background:var(--knop); border:0; border-radius:10px; padding:4px 2px; min-height:46px; font-size:14px; line-height:1.15; }
@@ -2766,11 +2804,11 @@ function plaatsStop() {
   plaats = null; $('plaatsBalk').style.display = 'none';
   if (zijPlaatsDicht) { zijPlaatsDicht = false; zetZijDicht(false, true); }
 }
-// 678/431: op een telefoon is de kolom met de grote letters bijna even breed als het scherm. Tijdens het kiezen van een bouwplek
-// klapt hij dan vanzelf in (zonder dat te onthouden), zodat je de kaart ziet; na Bouw hier of het kruisje komt hij terug.
+// 678/431, 678/438: op een telefoon (smalle kolom) of met een kolom die meer dan de helft van het scherm beslaat klapt hij tijdens het kiezen van een bouwplek
+// vanzelf in (zonder dat te onthouden), zodat je de kaart ziet; na Bouw hier of het kruisje komt hij terug.
 let zijPlaatsDicht = false;
 function zijDichtVoorPlaatsen() { if (!ZIJ || document.body.classList.contains('zijDicht')) return; const pn = $('paneel'); if (!pn) return;
-  if (pn.getBoundingClientRect().width > innerWidth * 0.55) { zijPlaatsDicht = true; zetZijDicht(true, true); } }
+  if (pn.getBoundingClientRect().width > innerWidth * 0.55 || (SMAL_MQ && SMAL_MQ.matches && document.documentElement.dataset.groter)) { zijPlaatsDicht = true; zetZijDicht(true, true); } }
 // 678/424: een voorstel voor de eerste plek: het vrije punt dichtst bij je basis dat binnen de bouwstraal past
 function plaatsVoorstel(k) { const hq = ents.find((e) => e.team === 0 && e.kind === 'hq' && !e.dood) || BASIS[0], kand = [];
   for (const e of ents) if (e.b && !e.dood && e.team === 0 && !e.D.muur) for (let a = 0; a < 16; a++) { const d = e.r + BOUW[k].r + 1.2; kand.push([e.x + Math.cos(a * Math.PI / 8) * d, e.z + Math.sin(a * Math.PI / 8) * d]); }
@@ -3486,7 +3524,27 @@ function hud() {
   { const h = '<span class="nm">Snelheid</span><b class="tempoX">' + tempo + 'x</b>'; if (kn.tempo._h !== h) { kn.tempo._h = h; kn.tempo.innerHTML = h; kn.tempo.classList.toggle('aan', tempo > 1); kn.tempo.title = 'Snelheid ' + tempo + 'x. Tik voor ' + (TEMPI[(TEMPI.indexOf(tempo) + 1) % TEMPI.length] || 1) + 'x.'; } }
   { const h = '<span class="nm">Kleur</span><small>' + KLEUREN[kleurKeuze].naam + '</small>'; if (kn.kleur._h !== h) { kn.kleur._h = h; kn.kleur.innerHTML = h; } }
   for (const [n, rij] of [['bouw', 'rBouw'], ['sold', 'rSold'], ['voer', 'rVoer']].concat(LIJST.schip ? [['schip', 'rSchip']] : [], [['lucht', 'rLucht']])) { $(rij).style.display = tabNu === n ? 'grid' : 'none'; kn['tab' + n].classList.toggle('actief', tabNu === n); }
+  pasNamenIn();
 }
+// 678/438: in de SMALLE kolom op een telefoon past een lange naam (Kruisraketbunker) soms niet op een regel. Dan maken we HEM een paar
+// px kleiner, nooit kleiner dan 17 px, en breken nooit midden in een woord (een afgebroken woord is voor wie dyslectisch is het lastigst).
+// Alleen waar de naam niet past, en alleen opnieuw als de tekst of de breedte verandert (anders kost het elk beeld werk).
+const SMAL_MQ = window.matchMedia ? matchMedia('(max-width: 700px), (max-height: 520px) and (pointer: coarse)') : null;
+function pasNamenIn() {
+  const smal = ZIJ && SMAL_MQ && SMAL_MQ.matches && document.documentElement.hasAttribute('data-groter') && !document.body.classList.contains('zijDicht');
+  if (!smal && !pasNamenIn.aan) return;   // niets in te passen en niets terug te zetten: meteen klaar (hud() wordt heel vaak aangeroepen)
+  pasNamenIn.aan = smal;
+  for (const el of $('paneel').querySelectorAll('.nm, #rTabs button')) {
+    if (!smal) { if (el._pas) { el._pas = null; el.style.fontSize = ''; } continue; }
+    if (!el.offsetWidth) continue;
+    const sleutel = el.textContent + '|' + el.clientWidth;
+    if (el._pas === sleutel) continue;
+    el.style.fontSize = ''; let f = parseFloat(getComputedStyle(el).fontSize) || 22;
+    while (el.scrollWidth > el.clientWidth + 0.5 && f > 17) { f -= 1; el.style.fontSize = f + 'px'; }
+    el._pas = el.textContent + '|' + el.clientWidth;
+  }
+}
+if (SMAL_MQ && SMAL_MQ.addEventListener) SMAL_MQ.addEventListener('change', () => { if (typeof hud === 'function') hud(); });
 function hint() {
   let t; const TB = teams[0].bouw;
   if (GEREED) t = GEREED === 'verkoop' ? 'Verkopen: tik op een eigen gebouw, en nog eens om het te verkopen. Tik weer op Verkopen om te stoppen.' : 'Repareren: tik op een eigen gebouw. Het kost munten tot het weer heel is.';   // 678/424
