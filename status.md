@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 17-12-2026 23:51 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 18-12-2026 00:00 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: nee -- JARVIS: de rol draait in JARVIS zelf (blijvend, over Tailscale)
 - verdeler: nee -- JARVIS: de rol draait in JARVIS zelf (blijvend, over Tailscale)
 - bibliothecaris: nee
@@ -19,8 +19,8 @@ Gemaakt 17-12-2026 23:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 123; klaar op deze computer: code 123
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (17-12 23:31): de server heeft niets nieuwers (304)
-- gezien (laatste dag): code 123: 3 telefoons
+- laatste poging van de serverlink (17-12 23:57): de server heeft niets nieuwers (304)
+- gezien (laatste dag): code 123: 4 telefoons
 
 ## Verdeler: geheugen
 - 1449 MB vrij na het vrijmaken, 875 MB nodig bij de volle context (bij de laatste start, 09-12 22:22)
@@ -39,8 +39,8 @@ Gemaakt 17-12-2026 23:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 17-12 01:05 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 17-12 23:46 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
-- opwarmen: 17-12 23:45 | 10 tokens gelezen in 0.5 s
 - opwarmen: 17-12 23:51 | 1 tokens gelezen in 0.2 s
+- opwarmen: 17-12 23:57 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,18 +49,18 @@ Gemaakt 17-12-2026 23:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 23:04:45 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 9040 min; adb op de telefoon gestart 3 min geleden; 4793 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout
 
 ## Laatste regels over de rollen
-- 23:29:12 Verdeler: de rol in JARVIS kwam in 26 minuten niet op gang; terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS.
 - 23:29:48 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 23:29:48 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 23:31:57 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 23:49:23 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
+- 23:57:08 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 17-12 23:05, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 23:30:58 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 17-12 17:32):   17:32:15 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   17:32:15 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
-- herstart controle (log van 17-12 23:29):   23:29:48   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   23:29:48 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
-- herstart verdeler (log van 17-12 23:29):   23:29:48   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   23:29:48 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
+- herstart controle (log van 17-12 23:59): Controle op een telefoon (<toestel>, route: kabel). Eerst het geheugen vrijmaken, dan het slimste model dat past. |   de eigen motor van JARVIS gaat uit (JARVIS zelf blijft draaien). |   vrij geheugen: 3454 MB -> 3632 MB.
+- herstart verdeler (log van 18-12 00:00): Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v | Verdeler: <toestel> krijgt een klein, snel model (deelt vragen in en beantwoordt korte); hij wordt NIET schoongeveegd. | Verdeler: deze telefoon neemt nu een hogere rol waar; deze rol wacht tot die terug is.
 - herstart bibliothecaris (log van 17-12 03:17):   03:17:49   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   03:17:49 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - herstart reserve-bibliothecaris (log van 11-12 17:57):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 
@@ -140,13 +140,13 @@ Gemaakt 17-12-2026 23:51 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 17-12 23:28: geen rektelefoon aan adb (de meting opent de browser via adb)
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 17-12 23:50
-- rektelefoons bereikbaar: 0 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 17-12 23:59
+- rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: laadt: De controle is aan JARVIS op <toestel> gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: laadt: De verdeler is aan JARVIS op <toestel> gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
-- 17-12 23:16:34 | de opvolger van verdeler laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor verdeler slaan we hem 6 uur over.
-- 17-12 23:23:28 | controle is 885 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
-- 17-12 23:23:45 | verdeler is 879 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 17-12 23:59:47 | controle was 3063 s weg; de opvolger S75 neemt het over (met het model dat daar klaar staat).
+- 18-12 00:00:05 | controle was waargenomen door deze opvolger; die rol zoekt nu een andere opvolger.
+- 18-12 00:00:05 | verdeler was 3058 s weg; de opvolger S75 neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -156,4 +156,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 23:49:23 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
+- laatste regel in het logboek: 00:00:05 Overname: verdeler was 3058 s weg; de opvolger S75 neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
