@@ -1,5 +1,6 @@
 # Por van de waakhond
 
-Gemaakt 17-12-2026 05:42. Kijk in status.md voor de hele stand.
+Gemaakt 17-12-2026 06:12. Kijk in status.md voor de hele stand.
 
-- 17-12 05:41 brein is weg en geen opvolger is bereikbaar
+- 17-12 05:53 controle is weg en geen opvolger is bereikbaar
+- 17-12 05:53 verdeler is weg en geen opvolger is bereikbaar
