@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 17-12-2026 02:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 17-12-2026 02:25 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -12,8 +12,8 @@ Gemaakt 17-12-2026 02:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Weg volgens de beheerder
 - telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit); <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
 - telefoon 2: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
-- telefoon 3: poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel
-- telefoon 4: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
+- telefoon 3: de telefoon is op het net en JARVIS klopt, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug
+- telefoon 4: poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
@@ -49,16 +49,16 @@ Gemaakt 17-12-2026 02:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 01:33:11 Brein: de server was weg op de telefoon. Laatste teken van de server 9 min geleden; telefoon aan sinds 7749 min; adb op de telefoon gestart 45 min geleden; 2873 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 02:04:35 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
-- 02:04:35 Beheerder: verdeler antwoordt al 23 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
-- 02:04:35 Beheerder: bibliothecaris antwoordt al 334 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 02:05:22 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
-- 02:05:22 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
+- 02:17:06 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
+- 02:17:06 Beheerder: brein antwoordt al 5 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
+- 02:17:54 Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- 02:21:16 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 
 ## Laatste start van het brein
 - 17-12 00:48, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
-- laatste stap bij het zoeken van de telefoon: 02:16:30   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
-- herstart brein (log van 17-12 01:42):   01:42:14 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   01:42:14 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
+- laatste stap bij het zoeken van de telefoon: 02:25:32     - cat-s75 (<adres>) reageert niet op adb 5555 -- adb-over-tcp staat waarschijnlijk uit (na een herstart). Zet 'm weer aan: sluit die telefoon één keer met de kabel aan en druk op 'Telefoon klaarzetten' (dat zet 5555 herstart-va
+- herstart brein (log van 17-12 02:17):   02:17:54 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   02:17:54 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 17-12 01:52):   01:52:52   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   01:52:52 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - herstart verdeler (log van 17-12 02:05):   02:05:21   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   02:05:21 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - herstart bibliothecaris (log van 17-12 02:05):   02:05:21   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   02:05:22 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
@@ -79,8 +79,8 @@ Gemaakt 17-12-2026 02:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 45% beantwoord, 40% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - het leerlab: wisselt de trading bot van instelling: laatste 20 keer 65% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 16-12 22:51 brein ja, regel nee; 17-12 00:04 brein geen-antwoord, regel nee; 17-12 02:04 brein geen-antwoord, regel nee
-- het gridlab: wisselt de gridbot van lijnen of afstand: laatste 20 keer 65% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
-  - laatste verschillen: 16-12 19:34 brein geen-antwoord, regel nee; 16-12 20:35 brein geen-antwoord, regel nee; 16-12 21:49 brein geen-antwoord, regel nee
+- het gridlab: wisselt de gridbot van lijnen of afstand: laatste 20 keer 60% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+  - laatste verschillen: 16-12 20:35 brein geen-antwoord, regel nee; 16-12 21:49 brein geen-antwoord, regel nee; 17-12 02:17 brein geen-antwoord, regel nee
 - de wisselbot: ja of nee tegen een kans: nog niet gemeten
 - het wissellab: wisselt de wisselbot van drempel of stop: laatste 20 keer 50% beantwoord, 45% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 16-12 20:48 brein geen-antwoord, regel nee; 16-12 21:59 brein geen-antwoord, regel nee; 16-12 23:12 brein geen-antwoord, regel nee
@@ -96,7 +96,7 @@ Gemaakt 17-12-2026 02:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 17-12 02:04
+- stand gemeten: 17-12 02:16
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 20,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -137,7 +137,7 @@ Gemaakt 17-12-2026 02:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 17-12 02:14
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 17-12 02:24
 - rektelefoons bereikbaar: 0 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
@@ -154,4 +154,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 02:12:21 Overname: de overname-ronde duurde 119 s (een telefoon antwoordt traag op adb).
+- laatste regel in het logboek: 02:21:16 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
