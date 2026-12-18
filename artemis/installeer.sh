@@ -11968,7 +11968,18 @@ def vz_klaar(b):
     n = b.rsplit(".", 1)[0].lower()
     if any(w in n for w in ("nakijken", "concept", "draft")): return False
     m = re.search(r"\(([a-z]{2})\)\s*$", n)
-    return not (m and m.group(1) not in TALEN)
+    if m and m.group(1) not in TALEN: return False
+    # 678/449 (eigenaar, 18 dec; YouTube-regel "inauthentic content"): ALLEEN videos met echt eigen materiaal. Vanzelf mag: 01, 02, 03 en 10
+    # (Engels, met echte rekbeelden). Al het andere (uitlegvideos die nog een sjabloon zijn, Shorts, alles zonder nummer) alleen als het in
+    # youtube/goedgekeurd.txt staat (een bestandsnaam per regel: de lokale keurlijst of Cowork keurde het). Vertalingen NOOIT als losse video:
+    # die komen later als extra audiotaal bij de Engelse video.
+    if m and m.group(1) not in ("en", "nl"): return False
+    if b in GOEDGEKEURD: return True
+    g = re.match(r"(\d{1,3})\s", b)
+    return bool(g) and int(g.group(1)) in ECHT_MATERIAAL and bool(m) and m.group(1) == "en"
+ECHT_MATERIAAL = {1, 2, 3, 10}
+try: GOEDGEKEURD = set(r.strip() for r in open(os.path.join(YM, "goedgekeurd.txt"), encoding="utf-8") if r.strip())
+except Exception: GOEDGEKEURD = set()
 TALEN = {"en": "", "nl": "", "es": "Espanol", "fr": "Francais", "it": "Italiano", "pt": "Portugues", "de": "Deutsch", "ja": "Japanese", "zh": "Chinese", "hi": "Hindi"}
 def vz_taal(b):
     m = re.search(r"\(([A-Za-z]{2})\)\s*$", b.rsplit(".", 1)[0]); return m.group(1).lower() if m else ""
