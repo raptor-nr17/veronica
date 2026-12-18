@@ -12495,9 +12495,11 @@ def scherm_dump(waarom):   # 678/458 (Cowork, 19:35): wat staat er ECHT op het s
             b = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", nd)
             y = (int(b.group(2)) + int(b.group(4))) // 2 if b else 0
             plek = "boven" if y < h * 0.15 else ("onder" if y > h * 0.85 else "midden")
-            r = "%s: %s%s%s%s" % (plek, t[:40], (" | " + dd[:40]) if dd else "", " [tik]" if at("clickable") == "true" else "", "" if pk == YT else (" (" + pk.split(".")[-1] + ")"))
-            if r not in regels: regels.append(r)
-        open(os.path.join(d, "laatste.txt"), "a").write("Scherm " + time.strftime("%H:%M:%S") + " (" + waarom + "), " + str(len(nodes)) + " onderdelen:\n" + "\n".join(regels[:60]) + "\n")
+            rid = at("resource-id").split(":id/")[-1]; kl = at("class").split(".")[-1]   # 678/459 (Cowork, 20:20): LETTERLIJK -- hele tekst, hele omschrijving, id en soort
+            r = "%s y=%d: tekst=%s omschrijving=%s%s%s%s%s" % (plek, y, json.dumps(t[:200], ensure_ascii=False), json.dumps(dd[:200], ensure_ascii=False), (" id=" + rid) if rid else "", (" soort=" + kl) if kl else "",
+                " [tik]" if at("clickable") == "true" else "", "" if pk == YT else (" (" + pk.split(".")[-1] + ")"))
+            regels.append(r)
+        open(os.path.join(d, "laatste.txt"), "a").write("Scherm " + time.strftime("%H:%M:%S") + " (" + waarom + "), " + str(len(nodes)) + " onderdelen, " + str(len(regels)) + " met tekst:\n" + "\n".join(regels[:150]) + "\n")
         stap("scherm gelezen (" + waarom + "): " + str(len(regels)) + " teksten, in youtube/scherm/laatste.txt")
     except Exception as e: stap("scherm niet te lezen: " + type(e).__name__)
 LOGIN = ("inloggen", "log in", "sign in", "aanmelden", "wachtwoord", "password", "account kiezen", "kies een account", "choose an account", "account toevoegen", "add account", "kanaal maken", "create a channel", "create channel")
@@ -12694,17 +12696,33 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         faal("de tab Jij (of You, of de profielfoto) was niet te vinden; knoppen in beeld: %s (er is niets geupload)" % (", ".join(lb) or "geen"))
     tik(jij, soort); ns = knopen(False); wachtwoord(ns)
     if kanaal_in_beeld(ns): stap("kanaal klopt al"); return
-    w = vind(ns, ("van account wisselen", "account wisselen", "wissel van account", "switch account"))
-    if not w: faal("de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
-    tik(w, "account wisselen")
-    k = None
-    for i in range(3):
+    # 678/459 (Cowork, 20:20): de wisselknop heet per versie anders, staat soms alleen in de omschrijving, onder de kanaalnaam of achter de profielfoto rechtsboven
+    WISSEL = ("van account wisselen", "account wisselen", "wissel van account", "switch account", "account wijzigen", "change account", "van kanaal wisselen", "kanaal wisselen", "wissel van kanaal", "switch channel")
+    def doel_in(ns): return next((m for m in ns if m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n)), None)
+    def profielfoto(ns):
+        h = max([x["b"][3] for x in ns] or [1])
+        return next((m for m in ns if m["y"] < h * 0.3 and re.search(r"account|avatar|profielfoto|profile|profiel", m["d"].lower())
+                     and not re.search(r"beheren|manage|google-account|google account|toevoegen|\badd\b", (m["t"] + " " + m["d"]).lower())), None)
+    w = vind(ns, WISSEL); k = None
+    if not w:
+        for poging in ("omlaag", "profielfoto"):
+            if poging == "omlaag": veeg(ns, True); ns = knopen(False); wachtwoord(ns)
+            else:
+                pf = profielfoto(ns)
+                if not pf: continue
+                tik(pf, "profielfoto"); ns = knopen(False); wachtwoord(ns); scherm_dump("na de profielfoto")
+            w = vind(ns, WISSEL)
+            if w: break
+            if poging == "profielfoto": k = doel_in(ns)
+    if not w and not k: faal("de knop om van kanaal te wisselen was niet te vinden (ook niet onder de kanaalnaam of achter de profielfoto; er is niets geupload)")
+    if w: tik(w, "account wisselen")
+    for i in range(0 if k else 3):
         ns = knopen(False); wachtwoord(ns)
-        k = next((m for m in ns if m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n)), None)
+        k = doel_in(ns)
         if k or i == 2: break
         veeg(ns, True)
     if not k:
-        sh("input keyevent 4"); faal("het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
+        scherm_dump("de lijst met kanalen"); sh("input keyevent 4"); faal("het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
     tik(k, "kanaal")
     ns = knopen(False); jij, soort = jij_knop(ns)
     if jij: tik(jij, soort); ns = knopen(False)
@@ -12751,31 +12769,45 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
             veeg(ns, i < keer // 2); ns = wk()
         return ns, None
     sh("input keyevent KEYCODE_WAKEUP"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
-    am("am start -a android.intent.action.VIEW -d " + Q + "https://studio.youtube.com" + Q + " -p " + CHROME); stap("Chrome: studio geopend")
-    ok = False
-    for i in range(10):
-        time.sleep(1); v = vooraan()
-        if web_vooraan(v) or (not v and CHROME in vooraan_boom()): ok = True; break
+    STUDIO = Q + "https://studio.youtube.com" + Q
+    # 678/459 (Cowork, 20:20: "Studio in Chrome op een telefoon stuurt vaak door naar de app of vraagt eerst om de desktopweergave"):
+    # Chrome zelf openen (niet de link aan Android geven), en springt toch de YouTube-app naar voren, dan Chrome nog eens
+    ok = False; v = ""
+    for p in range(2):
+        if p == 0: f = am("am start -n " + Q + CHROME + "/com.google.android.apps.chrome.Main" + Q + " -a android.intent.action.VIEW -d " + STUDIO)
+        if p == 1 or f: am("am start -a android.intent.action.VIEW -d " + STUDIO + " -p " + CHROME)
+        stap("Chrome: studio geopend")
+        for i in range(10):
+            time.sleep(1); v = vooraan()
+            if web_vooraan(v) or (not v and CHROME in vooraan_boom()): ok = True; break
+            if v.split("/")[0] == YT: stap("Chrome stuurde door naar de YouTube-app"); sh("input keyevent KEYCODE_HOME"); time.sleep(1); break
+        if ok: break
     if not ok: stop("mislukt", "via Chrome: Chrome kwam niet vooraan (vooraan stond: %s)" % toon(v))
-    ns = wk()
+    ns = wk(); scherm_dump("Chrome: YouTube Studio net open")
     UPL = ("video" + chr(39) + "s uploaden", "videos uploaden", "upload videos", "video uploaden", "upload video")
-    if not (vind(ns, ("maken", "create"), exact=True) or vind(ns, UPL)):   # de mobiele pagina: de computerversie aanzetten
+    BLIJF = ("doorgaan in browser", "doorgaan in de browser", "verder in browser", "continue in browser", "blijf in browser", "stay in browser", "niet nu", "not now", "nee, bedankt", "no thanks", "use the web version", "webversie gebruiken")
+    b = vind(ns, BLIJF)
+    if b: tik(b, "in de browser blijven"); time.sleep(2); ns = wk()
+    if not (vind(ns, ("maken", "create"), exact=True) or vind(ns, UPL)):   # de mobiele pagina: de computerversie aanzetten (dat vraagt Studio eerst)
         m = vind(ns, ("meer opties", "more options"))
         if m:
-            tik(m, "Chrome-menu"); ns = wk(); dz = vind(ns, ("desktopsite", "desktop site", "computerversie", "versie voor computer"))
+            tik(m, "Chrome-menu"); ns = wk(); dz = vind(ns, ("desktopsite", "desktop site", "computerversie", "versie voor computer", "desktopweergave"))
             if dz and not gekozen(ns, dz): tik(dz, "desktopsite")
-            elif dz: sh("input keyevent 4")
             else: sh("input keyevent 4")
-            time.sleep(3); ns = wk()
+            if not dz: stap("Chrome-menu zonder desktopsite")
+            time.sleep(4); ns = wk()
+            b = vind(ns, BLIJF)
+            if b: tik(b, "in de browser blijven"); time.sleep(2); ns = wk()
+            scherm_dump("Chrome: na de desktopsite")
     if naam:   # eerst het kanaal: staat het niet in beeld, dan wisselen; lukt dat niet, dan NIETS uploaden
         def in_beeld(ns): return any(m["t"].strip().lower() == naam or m["d"].strip().lower().startswith(naam) for m in ns)
         if not in_beeld(ns):
             a = next((m for m in ns if re.search(r"account|avatar|profielfoto|profile", m["d"].lower())), None)
-            if not a: stop("mislukt", "via Chrome: de accountknop om het kanaal te kiezen was niet te vinden (er is niets geupload)")
+            if not a: scherm_dump("Chrome: geen accountknop"); stop("mislukt", "via Chrome: de accountknop om het kanaal te kiezen was niet te vinden (er is niets geupload)")
             tik(a, "account"); ns = wk()
             if not in_beeld(ns):
-                w = vind(ns, ("van account wisselen", "account wisselen", "switch account"))
-                if not w: stop("mislukt", "via Chrome: de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
+                w = vind(ns, ("van account wisselen", "account wisselen", "wissel van account", "switch account", "account wijzigen", "change account", "van kanaal wisselen", "kanaal wisselen", "switch channel"))
+                if not w: scherm_dump("Chrome: na de accountknop"); stop("mislukt", "via Chrome: de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
                 tik(w, "account wisselen"); ns = wk()
             k = next((m for m in ns if m["t"].strip().lower() == naam or m["d"].strip().lower().startswith(naam)), None)
             if not k: stop("mislukt", "via Chrome: het gekozen kanaal stond niet in de lijst (er is niets geupload)")
@@ -13056,7 +13088,7 @@ youtube_status() {   # voor de console (deze computer): de lijsten met titels, w
   yt_lijst overzicht
   [ -s "$YT_MAP/uitslag" ] && zeg "Laatste uitslag: $(cut -f2 "$YT_MAP/uitslag")"
   if [ -s "$YT_MAP/stappen.log" ]; then zeg "Laatste stappen op de telefoon:"; tail -20 "$YT_MAP/stappen.log" | while IFS= read -r r; do zeg "    $r"; done; fi   # 678/458
-  if [ -s "$YT_MAP/scherm/laatste.txt" ]; then zeg "Laatst gelezen scherm:"; head -200 "$YT_MAP/scherm/laatste.txt" | while IFS= read -r r; do zeg "    $r"; done; fi
+  if [ -s "$YT_MAP/scherm/laatste.txt" ]; then zeg "Gelezen schermen van de laatste druk op de knop (letterlijk; de kanaalnaam heet hier [het gekozen kanaal]):"; head -1500 "$YT_MAP/scherm/laatste.txt" | while IFS= read -r r; do zeg "    $r"; done; fi   # 678/459: alle schermen, niet afgekapt
   return 0
 }
 yt_waarom() {   # 678/448: per rektelefoon in adb waarom hij de upload niet kon doen; geen enkele in adb = dat zeggen, met de weg terug
@@ -13093,8 +13125,11 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
   # eigenaar (18 dec): maar EEN kabel naar de Chromebook; de rektelefoons hangen via Tailscale (adb over het netwerk). Dus eerst de bruggen
   # naar hun vaste 100.x nakijken (alleen wat stuk is wordt herbouwd), dan de vaste brein-telefoon, dan de Cat, dan een andere rektelefoon met de app.
   declare -F rek_via_tailscale >/dev/null 2>&1 && { rek_via_tailscale >/dev/null 2>&1 || true; }
+  mkdir -p "$YT_MAP/scherm"; : > "$YT_MAP/scherm/laatste.txt"   # 678/459: EEN keer leeg per druk op de knop -- de schermen van ALLE pogingen blijven staan voor YouTube: status
+  local s0
   for stap in cat eerst ander; do   # 678/450 (eigenaar, 18 dec): eerst de Cat (daar staat YouTube open en ingelogd), dan de brein-telefoon
-    wie=""; n0="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"; rm -f "$YT_MAP/laatste-telefoon" "$YT_MAP/uitslag" "$YT_MAP/scherm/laatste.txt" "$YT_MAP/pogingen.json"   # 678/458: geen oude uitslag van een vorige poging herhalen
+    wie=""; n0="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"; rm -f "$YT_MAP/laatste-telefoon" "$YT_MAP/uitslag" "$YT_MAP/pogingen.json"   # 678/458: geen oude uitslag van een vorige poging herhalen
+    printf '=== Poging via %s, %s ===\n' "$stap" "$(date +%H:%M:%S)" >> "$YT_MAP/scherm/laatste.txt"; s0="$(wc -l < "$YT_MAP/scherm/laatste.txt")"
     if [ "$stap" = ander ]; then YT_VANZELF_TIJD="$t" YT_MARGE_S=600 youtube_tik >/dev/null 2>&1 || true
     else YT_VANZELF_TIJD="$t" YT_MARGE_S=600 YT_KIES="$stap" youtube_tik >/dev/null 2>&1 || true; fi
     [ -s "$YT_MAP/laatste-telefoon" ] && { tel="$(cut -f1 "$YT_MAP/laatste-telefoon")"; wie="$(cut -f2 "$YT_MAP/laatste-telefoon")"; }
@@ -13112,8 +13147,10 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
     fi
     if [ -s "$YT_MAP/uitslag" ]; then zeg "Poging via ${wie:-$stap}: $(cut -f2 "$YT_MAP/uitslag")"
     else zeg "Poging via $stap: niets geprobeerd (geen telefoon voor deze stap, of een upload liep al)."; fi
-    if [ -s "$YT_MAP/scherm/laatste.txt" ]; then zeg "Wat de telefoon ${wie:-} liet zien:"; sed 's/^/    /' "$YT_MAP/scherm/laatste.txt" | head -200 | while IFS= read -r r; do zeg "$r"; done; fi   # 678/458: de uiautomator-dump in het log (alleen deze computer)
+    if [ "$(wc -l < "$YT_MAP/scherm/laatste.txt")" -gt "$s0" ]; then zeg "Wat de telefoon ${wie:-} liet zien:"; tail -n +"$((s0 + 1))" "$YT_MAP/scherm/laatste.txt" | head -400 | sed 's/^/    /' | while IFS= read -r r; do zeg "$r"; done; fi   # 678/458: de uiautomator-dump in het log (alleen deze computer)
   done
+  rm -f "$YT_MAP/pogingen.json"   # 678/459 (Cowork, 20:20): na een mislukte druk op de knop staan de pogingen weer echt op nul (anders zegt de status "op")
+  zeg "De pogingen van vandaag staan weer op nul: de knop kan meteen nog eens. De schermen van deze pogingen staan letterlijk in YouTube: status."
   zeg "YouTube: nu niet gelukt, niet via de vaste brein-telefoon en niet via de Cat (via Tailscale). Staat de videomap in Linux-bestanden of op de Cat, is de YouTube-app ingelogd, en staat de telefoon open?"
   yt_waarom   # 678/448: per telefoon in adb WAAROM niet (zo is te zien of het aan adb, de lijst, de app of het inloggen ligt)
   return 0
