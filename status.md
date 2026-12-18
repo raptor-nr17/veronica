@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 18-12-2026 19:54 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 18-12-2026 20:03 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -39,8 +39,8 @@ Gemaakt 18-12-2026 19:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 18-12 19:36 | Qwen3-4B-Q4_0.gguf, kernen c0 2, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 14.2 tok/s (33 tokens) | schrijven 4.51 tok/s (middelste van 3, spreiding 0.04) | eerste woord 2.3 s, met cache 0.2 s | nieuwe vraag 1.7 s (24 tokens gelezen) | belasting 19.49; klok grote kern 1.25 
 - 18-12 19:39 | Qwen3-4B-Q4_K_M.gguf, kernen c0 2, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 5.8 tok/s (33 tokens) | schrijven 4.13 tok/s (middelste van 3, spreiding 0.14) | eerste woord 5.6 s, met cache 0.2 s | nieuwe vraag 1.8 s (24 tokens gelezen) | belasting 18
-- opwarmen: 18-12 19:48 | 37 tokens gelezen in 1.4 s
 - opwarmen: 18-12 19:54 | 10 tokens gelezen in 0.5 s
+- opwarmen: 18-12 20:00 | 10 tokens gelezen in 0.5 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,11 +49,11 @@ Gemaakt 18-12-2026 19:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 19:54:35 Fout-dagboek: 2 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 19:46:31 Bibliothecaris: de server was weg op de telefoon. Laatste teken van de server 32 min geleden; telefoon aan sinds 10280 min; adb op de telefoon gestart 0 min geleden; 1113 MB vrij. Oorzaak volgens de telefoon: de server brak zelf af (een afbreekregel in zijn logboek).
-- 19:52:37 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 19:52:43 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 19:52:44 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 19:52:53 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 19:56:20 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 20:03:40 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 18-12 19:43, klaar: Het brein draait op een telefoon (context 4096; 4341 MB vrij bij het starten).
@@ -96,11 +96,11 @@ Gemaakt 18-12-2026 19:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 18-12 19:54: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- 18-12 20:03: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
 - kaartje van de Chromebook (2 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 18-12 19:49
+- stand gemeten: 18-12 20:03
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 16,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -148,9 +148,9 @@ Gemaakt 18-12-2026 19:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-18): 0 video ingepland voor het tijdstip uit de lijst, 8 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 19:51
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 20:00
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
-- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3903 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3903 MB vrij bij het starten).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - 18-12 19:13:59 | brein was 378 s weg; de opvolger S75 neemt het over (met het model dat daar klaar staat).
 - 18-12 19:14:16 | verdeler is 380 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 18-12 19:42:31 | de eigen telefoon van brein is weer bereikbaar; de rol gaat terug (poging 1), en de opvolger krijgt zijn eigen rol weer.
@@ -162,5 +162,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een les
-- laatste regel in het logboek: 19:54:35 Fout-dagboek: 2 nieuwe vraag/vragen; de dagboekles vanzelf.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 20:03:40 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
