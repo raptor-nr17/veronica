@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 18-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 18-12-2026 15:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -37,10 +37,10 @@ Gemaakt 18-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 44.7 s, bron brein, kennis op ?, 4.57 tok/s: De controle-telefoon controleert de antwoorden van het brein met een ander taalmodel en zegt of ze kloppen.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 18-12 14:25 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 33.4 tok/s (33 tokens) | schrijven 6.30 tok/s (middelste van 3, spreiding 0.13) | eerste woord 1.0 s, met cache 0.2 s | nieuwe vraag 0.8 s (24 tokens gelezen) | belasting 17.35; klok grote kern 1.54 
-- 18-12 15:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 35.2 tok/s (33 tokens) | schrijven 6.06 tok/s (middelste van 3, spreiding 0.26) | eerste woord 0.9 s, met cache 0.2 s | nieuwe vraag 0.8 s (24 tokens gelezen) | belasting 15.30; klok grote kern 0.8
-- opwarmen: 18-12 15:18 | 10 tokens gelezen in 0.5 s
+- 18-12 15:36 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 30.7 tok/s (33 tokens) | schrijven 6.16 tok/s (middelste van 3, spreiding 0.03) | eerste woord 1.1 s, met cache 0.2 s | nieuwe vraag 0.8 s (24 tokens gelezen) | belasting 17.16; klok grote kern 2.1
+- 18-12 15:37 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 33.2 tok/s (33 tokens) | schrijven 6.15 tok/s (middelste van 3, spreiding 0.11) | eerste woord 1.0 s, met cache 0.2 s | nieuwe vraag 0.7 s (24 tokens gelezen) | belasting 18.48; klok grote kern 2.40 
 - opwarmen: 18-12 15:24 | 10 tokens gelezen in 0.5 s
+- opwarmen: 18-12 15:32 | 10 tokens gelezen in 0.5 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,14 +49,14 @@ Gemaakt 18-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 15:25:13 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
 
 ## Laatste regels over de rollen
-- 15:24:27 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
-- 15:28:50 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 15:28:51 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 15:28:52 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 15:32:29 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
+- 15:33:31 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
+- 15:35:44 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 15:40:05 Verdeler: de rol in JARVIS antwoordt niet; de rol opnieuw doorgegeven over Tailscale (JARVIS start hem zelf).
 
 ## Laatste start van het brein
-- 18-12 14:24, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
+- 18-12 15:36, klaar: Modelproef: Qwen3-4B-Q4_0.gguf
 - laatste stap bij het zoeken van de telefoon: 15:28:49   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 18-12 13:30):   ggml-org/gemma-4-E4B-it-GGUF: geen Q4_K_M-model met een controlesom; volgende. |   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat.
 - herstart controle (log van 18-12 13:30):   overname: het model dat hier al klaar staat (geen download, niets over te zetten). |   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod
@@ -96,7 +96,7 @@ Gemaakt 18-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 18-12 15:32: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- 18-12 15:41: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
 
 ## Papierhandel (nepgeld, geen echte orders)
 - stand gemeten: 18-12 15:32
@@ -146,15 +146,15 @@ Gemaakt 18-12-2026 15:32 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-18): 0 video ingepland voor het tijdstip uit de lijst, 2 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 15:28
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 15:40
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 18-12 13:29
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3903 MB vrij bij het starten).
 - verdeler wordt waargenomen door een opvolger, sinds 18-12 15:24
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: laadt: De verdeler is aan JARVIS op <toestel> gegeven; JARVIS haalt en laadt het model zelf (dat kan even duren).
-- 18-12 13:46:41 | de opvolger van verdeler laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor verdeler slaan we hem 6 uur over.
 - 18-12 13:49:43 | verdeler is 547 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
 - 18-12 15:24:27 | verdeler was 366 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
+- 18-12 15:34:29 | de overname-ronde duurde 120 s (een telefoon antwoordt traag op adb).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -163,5 +163,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 15:32:29 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
+- een les, een proef of modelwissel
+- laatste regel in het logboek: 15:40:05 Verdeler: de rol in JARVIS antwoordt niet; de rol opnieuw doorgegeven over Tailscale (JARVIS start hem zelf).
