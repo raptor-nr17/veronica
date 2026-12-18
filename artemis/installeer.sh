@@ -251,6 +251,7 @@ const PERSOONLIJKHEID = [
 // De klussen van de wingman. Een nieuwe klus = een regel hier, een plek in ARTEMIS die hem draait en wingman_les aanroept, en een test.
 const KLUSSEN = {
   youtube: 'elke dag een vrijgegeven video op het eigen kanaal zetten (om 18:00, Engels eerst)',
+  voorman: 'als voorman een klus van de werklijst doen die hij zelf kan, en de uitslag terugmelden',
   idee: 'een spelidee kiezen (genre en thema uit een lijstje)',
   beoordeel: 'een spelidee beoordelen (vier cijfers)',
   nakijk: 'een uitlegtekst nakijken',
@@ -576,25 +577,42 @@ vergeet() {
 # niets veranderd. De bron wordt doorgegeven zodat hij blijft staan. Nooit iets uitvoeren uit het opgehaalde script zelf.
 # 678 (16 nov): SNELLER BIJWERKEN. Naast het script staat artemis/versie.txt (de vingerafdruk, 64 tekens). De console kijkt elke minuut naar dat
 # kleine bestand en werkt pas bij als het verschilt van de versie die draait (bron-sha) -- in plaats van eens per ~30 minuten het hele script.
+# 678/451 (eigenaar, 18 dec: "zet ARTEMIS-, rek-, SLAN- en wingman-code niet meer op de openbare site"). DE PRIVE-BRON: staat er een
+# repo + tak in ~/.artemis-rek/prive-bron en een LEESTOKEN in ~/.artemis-rek/prive-kop (600; de kop "Authorization: Bearer ..." -- het token
+# staat zo nooit op een opdrachtregel of in een logboek), dan haalt ARTEMIS zichzelf uit DIE repo via api.github.com. Anders: de site (oude weg).
+PRIVE_BRON_F="$REK_MAP/prive-bron"; PRIVE_KOP_F="$REK_MAP/prive-kop"
+prive_bron_aan() { [ -s "$PRIVE_BRON_F" ] && [ -s "$PRIVE_KOP_F" ]; }
+bron_haal() {   # $1 pad in de repo/site (artemis/versie.txt), $2 uitvoerbestand, $3 extra curl-opties (tijd) -> echoot de HTTP-code
+  local pad="$1" uit="$2" rp tak base
+  if prive_bron_aan; then
+    rp="$(head -1 "$PRIVE_BRON_F" | cut -d' ' -f1)"; tak="$(head -1 "$PRIVE_BRON_F" | cut -d' ' -f2)"
+    curl -fsSL --compressed --retry "${BIJWERK_RETRY:-1}" --retry-delay 2 -m "${3:-90}" -H "@$PRIVE_KOP_F" -H 'Accept: application/vnd.github.raw' -H 'Cache-Control: no-cache' -w '%{http_code}' -o "$uit" "https://api.github.com/repos/$rp/contents/$pad?ref=$tak" 2>/dev/null
+  else
+    [ -s "$BRONF" ] || { printf '000'; return 1; }
+    base="$(cat "$BRONF")"
+    curl -fsSL --compressed --retry "${BIJWERK_RETRY:-1}" --retry-delay 2 -m "${3:-90}" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' -w '%{http_code}' -o "$uit" "$base/$pad?nc=$(date +%s)-$RANDOM" 2>/dev/null
+  fi
+}
+bron_naam() { if prive_bron_aan; then printf 'de prive-repo'; else printf 'de site'; fi; }
 versie_kijk() {
-  [ -s "$BRONF" ] || return 0
-  local base v eigen t0 nu
-  base="$(cat "$BRONF")"; eigen="$(head -1 "$REK_MAP/bron-sha" 2>/dev/null | tr -d '\r\n ')"
-  v="$(curl -fsS -m 15 -H 'Cache-Control: no-cache' "$base/artemis/versie.txt?nc=$(date +%s)" 2>/dev/null | head -1 | tr -cd '0-9a-f')"
+  { [ -s "$BRONF" ] || prive_bron_aan; } || return 0
+  local base v eigen t0 nu tv
+  eigen="$(head -1 "$REK_MAP/bron-sha" 2>/dev/null | tr -d '\r\n ')"
+  tv="$(mktemp)" || return 0; bron_haal artemis/versie.txt "$tv" 15 >/dev/null; v="$(head -1 "$tv" 2>/dev/null | tr -cd '0-9a-f')"; rm -f "$tv"
   [ "${#v}" = 64 ] || return 0
   [ "$v" = "$eigen" ] && return 0
   nu="$(date +%s)"; t0="$(head -1 "$REK_MAP/versie-kijk.t" 2>/dev/null | tr -cd '0-9')"; t0="${t0:-0}"
   [ $((nu - t0)) -ge 180 ] || return 0   # hoogstens eens per 3 minuten een poging (de site kan even achterlopen)
   printf '%s\n' "$nu" >"$REK_MAP/versie-kijk.t"
-  logregel "Nieuwe versie op de site ($(printf '%s' "$v" | cut -c1-12)); ik werk meteen bij."
+  logregel "Nieuwe versie op $(bron_naam) ($(printf '%s' "$v" | cut -c1-12)); ik werk meteen bij."
   zelf_bijwerken >/dev/null 2>&1 || true
 }
 zelf_bijwerken() {
-  [ -s "$BRONF" ] || { zeg "Geen bron voor bijwerken ingesteld (niet meegegeven bij de installatie)."; return 1; }
+  { [ -s "$BRONF" ] || prive_bron_aan; } || { zeg "Geen bron voor bijwerken ingesteld (niet meegegeven bij de installatie)."; return 1; }
   command -v curl >/dev/null 2>&1 || { zeg "Bijwerken: curl ontbreekt."; return 1; }
-  local base tmp code rc poging=0 klaar=0 fout="" grootte; base="$(cat "$BRONF")"; tmp="$(mktemp)" || return 1
+  local base tmp code rc poging=0 klaar=0 fout="" grootte; base="$(cat "$BRONF" 2>/dev/null)"; tmp="$(mktemp)" || return 1
   # 586: toon de HTTP-code, zodat je ziet WAAROM het niet lukt (000 = geen internet/site weg, 404 = verkeerd adres).
-  zeg "Bijwerken 1/4: script ophalen van $base/artemis/installeer.sh ..."
+  zeg "Bijwerken 1/4: script ophalen van $(bron_naam) ..."
   # 605: cache-buster + no-cache-koppen. GitHub Pages (Fastly) cachet een bestand ~10 min; ZONDER dit kreeg de zelf-bijwerker een
   # OUDE installeer.sh terug en bleef een nieuwe versie (bv. §604) uren weg, ook na 'Bijwerken'. Een unieke query (?nc=<epoch>) plus
   # Cache-Control: no-cache dwingt een VERSE kopie af, zodat een nieuwe versie altijd vanzelf binnenkomt.
@@ -604,7 +622,7 @@ zelf_bijwerken() {
   # leest EN de eindregel draagt (of een oudere versie zonder eindregel-afspraak die wel bash leest) wordt gebruikt.
   while [ "$poging" -lt "${BIJWERK_POGINGEN:-3}" ] && [ "$klaar" = 0 ]; do
     poging=$((poging + 1))
-    code="$(curl -fsSL --compressed --retry "${BIJWERK_RETRY:-1}" --retry-delay 2 -m "${BIJWERK_TIMEOUT:-90}" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' -w '%{http_code}' "$base/artemis/installeer.sh?nc=$(date +%s)-$poging" -o "$tmp" 2>/dev/null)"; rc=$?; code="${code:-000}"
+    code="$(bron_haal artemis/installeer.sh "$tmp" "${BIJWERK_TIMEOUT:-90}")"; rc=$?; code="${code:-000}"
     if [ "$rc" -ne 0 ] || [ "$code" != "200" ] || [ ! -s "$tmp" ]; then fout="ophalen mislukte (http $code, curl $rc)"; sleep 2; continue; fi
     grootte="$(wc -c <"$tmp" 2>/dev/null | tr -d ' ')"
     if ! bash -n "$tmp" 2>/dev/null; then fout="het bestand ($grootte bytes) is geen geldige bash -- waarschijnlijk afgekapt"; cp "$tmp" "$REK_MAP/bijwerken-mislukt.sh" 2>/dev/null && chmod 600 "$REK_MAP/bijwerken-mislukt.sh" 2>/dev/null; sleep 2; continue; fi
@@ -614,7 +632,7 @@ zelf_bijwerken() {
   if [ "$klaar" != 1 ]; then zeg "Bijwerken: het opgehaalde script is niet bruikbaar na $poging pogingen ($fout); niets veranderd. Probeer het zo nog eens, liefst op een snelle verbinding."; rm -f "$tmp"; return 1; fi
   if ! grep -q 'artemis-rek' "$tmp" || ! grep -q 'ARTEMIS_REPO=' "$tmp"; then zeg "Bijwerken: het opgehaalde script lijkt niet op ARTEMIS; niets veranderd."; rm -f "$tmp"; return 1; fi
   if ARTEMIS_BRON="$base" bash "$tmp" --alleen-bestanden "$REK_MAP" "$BIN_SELF" >/dev/null 2>&1; then
-    logregel "Bijgewerkt vanaf de site (http $code)."
+    logregel "Bijgewerkt vanaf $(bron_naam) (http $code)."
     date +%s >"$REK_MAP/laatst-bijgewerkt" 2>/dev/null; chmod 600 "$REK_MAP/laatst-bijgewerkt" 2>/dev/null || true   # 678: voor de zelfronde
     sha256sum "$tmp" 2>/dev/null | cut -c1-64 >"$REK_MAP/bron-sha" 2>/dev/null || true   # 678 (16 nov): WELKE versie draait er (de vingerafdruk van het opgehaalde script) -- voor het standverslag
     # 592g: herschrijf artemis.jsonc met de ZOJUIST opgehaalde generator (zelfherstel is de standaard). Zo landt een nieuw
@@ -847,10 +865,11 @@ TOEGESTAAN |= {'kabel-vast'}; LOPEND |= {'kabel-vast'}   # 678/390: herstart-vas
 # overslaat en alleen het JARVIS-pakket aanraakt; jarvis-terugval alleen op de proeftelefoon (zet de bewaarde vrijgegeven JARVIS terug).
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
 TOEGESTAAN.update({'moe-meet', 'warmte'}); LOPEND.update({'moe-meet'})   # 678/330: de MoE-knop stond niet in de lijst (een tik deed niets); warmte = lezen, kort
-TOEGESTAAN.update({'video-cat', 'video-status', 'kaartje-kijk', 'kaartje-opruim'}); LOPEND.update({'video-cat'})   # 678/444: video's naar de Cat (lang: achtergrond), het kaartje van de Chromebook (kijken, opruimen met twee drukken)
+TOEGESTAAN.update({'video-cat', 'video-status', 'kaartje-kijk', 'kaartje-opruim'}); LOPEND.update({'video-cat'})
+TOEGESTAAN.update({'kaartje-voorbereid', 'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'}); LOPEND.update({'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'})   # 678/455: een nieuw kaartje (voorbereiden, testen, modellen erop)   # 678/444: video's naar de Cat (lang: achtergrond), het kaartje van de Chromebook (kijken, opruimen met twee drukken)
 TOEGESTAAN.update({'stem-waarom'})   # 678/361: "Waarom zwijgt JARVIS?" -- lezen, kort, per telefoon tegelijk
 TOEGESTAAN.update({'proef3d', 'spelmeet', 'speltest-uitslag'}); LOPEND.update({'proef3d', 'spelmeet'})   # 678/439: spelmeet = Linieslag en Havenoorlog meten
-TOEGESTAAN.update({'wingman-status', 'wingman-deel', 'youtube-drive'}); LOPEND.update({'wingman-deel', 'youtube-drive'})   # 678/448: de wingman met geheugen
+TOEGESTAAN.update({'wingman-status', 'wingman-deel', 'youtube-drive', 'wingman-voorman'}); LOPEND.update({'wingman-deel', 'youtube-drive', 'wingman-voorman'})   # 678/448: de wingman met geheugen
 TOEGESTAAN.update({'youtube-status', 'youtube-ja', 'youtube-tik', 'youtube-uit', 'youtube-aan', 'youtube-vanzelf-aan', 'youtube-vanzelf-uit', 'youtube-nu'}); LOPEND.update({'youtube-tik', 'youtube-nu'})   # YouTube op het rek: status, week vrijgeven (twee keer drukken), nu een upload proberen (achtergrond), uit/aan
 TOEGESTAAN.update({'proef3d'}); LOPEND.update({'proef3d'})   # 678/273: de 3D-proef op de rektelefoons (een paar minuten: op de achtergrond)
 TOEGESTAAN.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'}); LOPEND.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'})   # 678 (20 nov): de rij-code van Veronica op de telefoons (duurt tot twee minuten: op de achtergrond)
@@ -2435,6 +2454,8 @@ def lus():
                 threading.Thread(target=doe_args, args=(['youtube-tik'], 1500), daemon=True).start()   # YouTube op het rek: hoogstens een vrijgegeven video per keer (eigen slot)
             if RONDE % 5 == 2:
                 threading.Thread(target=doe_args, args=(['wingman-deel'], 600), daemon=True).start()   # 678/448: het geheugen van de wingman op elke rektelefoon (samenvoegen + terugzetten)
+            if RONDE % 5 == 4:
+                threading.Thread(target=doe_args, args=(['wingman-voorman'], 900), daemon=True).start()   # 678/453: de wingman als voorman -- een klus van de werklijst die hij zelf kan
             threading.Thread(target=doe_args, args=(['brein-beheer'], 600), daemon=True).start()   # 678/138: de nakijkronde door de lokale AI; brein_beheer_tijd kijkt zelf op de klok (elke tien minuten)
             # 678 (22 nov, punt 5): na een (her)start van het brein het vaste begin een keer inlezen (elke minuut kijken kost niets: hij doet alleen iets na een start)
             threading.Thread(target=opwarm_brein, daemon=True).start()
@@ -2481,7 +2502,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=youtube-nu>YouTube: eerste video nu (brein-telefoon, anders de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -2510,6 +2531,10 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <input id=vgBron type=text autocomplete=off spellcheck=false placeholder="eigenaar/repo tak (toevoegen)" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
 <input id=vgToken type=password autocomplete=off spellcheck=false placeholder="leestoken (privé-repo, optioneel)" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
 <button id=vgBewaar>Bewaar voortgang</button></p>
+<p style="margin-top:6px">Privé-bron (ARTEMIS werkt zichzelf voortaan bij uit een PRIVÉ-repo in plaats van de openbare site): zet <code>eigenaar/repo tak</code> en een token met ALLEEN leesrecht op die ene repo. Blijft alleen hier (600), wordt nooit getoond.<br>
+<input id=pbBron type=text autocomplete=off spellcheck=false placeholder="eigenaar/repo tak" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
+<input id=pbToken type=password autocomplete=off spellcheck=false placeholder="leestoken privé-repo" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
+<button id=pbBewaar>Bewaar privé-bron</button></p>
 <p style="margin-top:6px">Meldkanaal (elke tien minuten een korte stand op de tak <code>status</code> van de repo van de site; NIET main, de site bouwt niet opnieuw): een token met ALLEEN schrijfrecht op de inhoud van die ene repo. Blijft alleen hier (600), wordt nooit getoond.<br>
 <input id=meldToken type=password autocomplete=off spellcheck=false placeholder="schrijftoken meldkanaal" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
 <button id=meldBewaar>Bewaar en meld nu</button></p>
@@ -2644,6 +2669,17 @@ if(vgb)vgb.addEventListener('click',async()=>{{
     const r=await fetch('/voortgang-bron',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'bron='+encodeURIComponent(bron)+'&token='+encodeURIComponent(token)}});
     uit.textContent=nu()+' — '+(await r.text());
     document.getElementById('vgToken').value='';
+  }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
+}});
+const pbb=document.getElementById('pbBewaar');
+if(pbb)pbb.addEventListener('click',async()=>{{
+  const bron=(document.getElementById('pbBron').value||'').trim();
+  const token=(document.getElementById('pbToken').value||'').trim();
+  uit.textContent=nu()+' — privé-bron bewaren…';
+  try{{
+    const r=await fetch('/prive-bron',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'bron='+encodeURIComponent(bron)+'&token='+encodeURIComponent(token)}});
+    uit.textContent=nu()+' — '+(await r.text());
+    document.getElementById('pbToken').value='';
   }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
 }});
 const mlb=document.getElementById('meldBewaar');
@@ -3367,6 +3403,32 @@ class H(BaseHTTPRequestHandler):
                     os.chmod(pad, 0o600)
                 uitslag = doe_args(['meld-nu'], 120)
                 self._schrijf(200, ('Opgeslagen, alleen hier op de Chromebook. ' if tok else '') + 'Meldkanaal: ' + (uitslag or 'geen uitslag (geen token, of de repo van de site is niet bekend)'))
+            except Exception as e:
+                self._schrijf(500, 'fout: ' + str(e))
+            return
+        if p.path == '/prive-bron':
+            # 678/451: de PRIVE-BRON voor het zelf bijwerken (eigenaar/repo tak + leestoken); alleen hier (600), strikt gevalideerd, nooit teruggegeven.
+            ln = int(self.headers.get('Content-Length', 0) or 0)
+            f = urllib.parse.parse_qs(self.rfile.read(ln).decode('utf-8', 'replace') if ln else '')
+            bron = (f.get('bron', [''])[0]).strip(); tok = (f.get('token', [''])[0]).strip(); gedaan = []
+            try:
+                if bron:
+                    if not re.match(r'^[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100} [A-Za-z0-9._/-]{1,100}$', bron):
+                        self._schrijf(200, 'Dat is geen bron. Schrijf: eigenaar/repo tak.'); return
+                    pad = os.path.join(REK, 'prive-bron')
+                    with open(pad, 'w') as fh: fh.write(bron + '\n')
+                    os.chmod(pad, 0o600); gedaan.append('bron')
+                if tok:
+                    if not re.match(r'^[A-Za-z0-9_]{20,255}$', tok):
+                        self._schrijf(200, 'Dat lijkt geen GitHub-token (letters, cijfers en _, minstens 20 tekens).'); return
+                    pad = os.path.join(REK, 'prive-kop')
+                    fd = os.open(pad, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                    with os.fdopen(fd, 'w') as fh: fh.write('Authorization: Bearer ' + tok + '\n')
+                    os.chmod(pad, 0o600); gedaan.append('leestoken')
+                if not gedaan:
+                    self._schrijf(200, 'Niets gewijzigd (beide velden leeg).'); return
+                klaar = os.path.exists(os.path.join(REK, 'prive-bron')) and os.path.exists(os.path.join(REK, 'prive-kop'))
+                self._schrijf(200, 'Opgeslagen (' + ', '.join(gedaan) + '), alleen hier op de Chromebook. ' + ('Druk nu op Bijwerken: ARTEMIS haalt zichzelf voortaan uit de privé-repo.' if klaar else 'Nog niet compleet: zowel de bron als het token is nodig.'))
             except Exception as e:
                 self._schrijf(500, 'fout: ' + str(e))
             return
@@ -7091,16 +7153,28 @@ video_status_regel() {   # een regel voor Status (lokaal; mag het pad op de tele
 # LIJST (geen zwarte lijst): afgebroken downloads (*.deel, *.nieuw), oude modellen in artemis-opslag/brein die geen rol gebruikt, het meetmodel, oude
 # traces en een oude tailscale.apk. Nooit jarvis.apk/terugval.apk/proef.apk, nooit het kennisboek, nooit iets buiten artemis-opslag, nooit iets met
 # zcash of verus in het pad, nooit een model dat een rol nu draait. Eerst tonen; pas een TWEEDE druk binnen vijf minuten haalt echt weg.
-KAARTJE="${KAARTJE:-/mnt/chromeos/removable/UNTITLED}"
+KAARTJE="${KAARTJE:-}"   # 678/455: leeg = zelf vinden (elk kaartje, welke naam ook); alleen een test zet hem vast
 KAARTJE_PLAN_F="$REK_MAP/kaartje-opruim.plan"
 KAARTJE_TEL_F="$REK_MAP/kaartje-tel"               # alleen getallen (het openbare verslag leest dit)
-kaartje_pad() {
-  if [ -d "$KAARTJE" ]; then printf '%s' "${KAARTJE%/}"; return 0; fi
+# 678/454 (18 dec, eigenaar 17:44): het kaartje stond op 0 MB vrij door oude proefmodellen. Wat de eigenaar NOEMDE als in gebruik blijft ALTIJD
+# staan (ook als geen rol het nu draait, bijvoorbeeld omdat een telefoon even weg is), en het meetmodel blijft ook staan. Een eigen lijst kan erbij
+# in $REK_MAP/kaartje-behoud (een naam per regel).
+KAARTJE_BEHOUD_STD="Qwen3-4B-Q4_K_M.gguf gemma-3-4b-it-Q4_K_M.gguf gemma-3-1b-it-Q4_K_M.gguf Qwen3.5-0.8B-Q4_0.gguf meet-model.gguf"
+kaartje_pad() {   # 678/455: elk kaartje, welke naam ook (niet vast op een naam); KAARTJE wint alleen als hij gezet is
+  if [ -n "$KAARTJE" ] && [ -d "$KAARTJE" ]; then printf '%s' "${KAARTJE%/}"; return 0; fi
   if [ -n "${ARTEMIS_KAART:-}" ] && [ -d "$ARTEMIS_KAART" ]; then printf '%s' "${ARTEMIS_KAART%/}"; return 0; fi
+  local d; for d in ${KAARTJE_WORTELS:-/mnt/chromeos/removable /media/removable}; do
+    for d in "$d"/*/; do [ -d "$d" ] && { printf '%s' "${d%/}"; return 0; }; done
+  done
   return 1
 }
-kaartje_in_gebruik() {   # de modelnamen die een rol nu draait of klaar heeft staan (een per regel)
+kaartje_geen_zin() {   # een eerlijke zin als er geen kaartje te zien is
+  zeg "Er is geen kaartje te zien vanuit Linux. Zit het kaartje erin, deel het dan met Linux: Bestanden, rechtermuisknop op de SD-kaart, Delen met Linux. Daarna opnieuw drukken."
+}
+kaartje_in_gebruik() {   # de modelnamen die een rol nu draait of klaar heeft staan, plus de vaste behoudlijst (een per regel)
   local f
+  printf '%s\n' ${KAARTJE_BEHOUD_STD:-}
+  [ -s "$REK_MAP/kaartje-behoud" ] && grep -v '^ *#' "$REK_MAP/kaartje-behoud" | awk '{print $1}'
   for f in "$REK_MAP/brein-model" "$REK_MAP"/*/brein-model "$REK_MAP/brein-model-extra" "$REK_MAP"/*/brein-model-extra; do
     [ -s "$f" ] && head -1 "$f" | tr -d '\r' | awk '{print $1}'
   done
@@ -7108,13 +7182,14 @@ kaartje_in_gebruik() {   # de modelnamen die een rol nu draait of klaar heeft st
   return 0
 }
 kaartje_py() {   # $1 lijst|plan|weg -> doet het werk in python (een wandeling over het kaartje)
-  local k; k="$(kaartje_pad)" || { zeg "Het kaartje van de Chromebook is niet gedeeld met Linux (Bestanden > SD-kaart > Delen met Linux)."; return 1; }
-  KAART="$k" MODUS="$1" PLAN="$KAARTJE_PLAN_F" TEL="$KAARTJE_TEL_F" IN_GEBRUIK="$(kaartje_in_gebruik | sort -u)" \
-  MODEL_DAGEN="${KAARTJE_MODEL_DAGEN:-7}" TRACE_DAGEN="${KAARTJE_TRACE_DAGEN:-3}" APK_DAGEN="${KAARTJE_APK_DAGEN:-30}" PLAN_S="${KAARTJE_PLAN_S:-300}" \
+  local k; k="$(kaartje_pad)" || { kaartje_geen_zin; return 1; }
+  KAART="$k" MODUS="$1" PLAN="$KAARTJE_PLAN_F" TEL="$KAARTJE_TEL_F" IN_GEBRUIK="$(kaartje_in_gebruik | sort -u)" BEHOUD="${KAARTJE_BEHOUD_STD:-}" \
+  MODEL_DAGEN="${KAARTJE_MODEL_DAGEN:-0.04}" TRACE_DAGEN="${KAARTJE_TRACE_DAGEN:-3}" APK_DAGEN="${KAARTJE_APK_DAGEN:-30}" PLAN_S="${KAARTJE_PLAN_S:-300}" \
   python3 -I - <<'PY'
 import os, sys, time, json, re, shutil
 E = os.environ; K = os.path.realpath(E['KAART']); OPS = os.path.join(K, 'artemis-opslag'); NU = time.time()
 GEBRUIK = set(x.strip() for x in E.get('IN_GEBRUIK', '').split('\n') if x.strip())
+GEBRUIK |= set(E.get('BEHOUD', '').split())   # 678/454: de behoudlijst ook als de lijst van de rollen niet te lezen was
 BESCHERMD = re.compile(r'(?i)zcash|verus|komodo|\bhush\b')
 def mb(b): return ('%.1f GB' % (b / 1073741824.0)) if b >= 1073741824 else ('%d MB' % (b // 1048576)) if b >= 1048576 else ('%d kB' % (b // 1024))
 def van_artemis(p):
@@ -7154,7 +7229,6 @@ def kandidaten():
             if l in ('jarvis.apk', 'jarvis.apk.code', 'terugval.apk', 'terugval.apk.code', 'proef.apk'): continue
             if l.endswith('.deel') or l.endswith('.nieuw'): reden = 'afgebroken download'
             elif top == 'brein' and os.sep not in rel[len(top) + 1:] and l.endswith('.gguf') and oud >= float(E['MODEL_DAGEN']): reden = 'oud model dat geen rol gebruikt (opnieuw te halen)'
-            elif rel == 'meet-model.gguf' and oud >= float(E['MODEL_DAGEN']): reden = 'meetmodel (opnieuw te halen)'
             elif top == 'traces' and oud >= float(E['TRACE_DAGEN']): reden = 'oude trace'
             elif rel == 'tailscale.apk' and oud >= float(E['APK_DAGEN']): reden = 'oude apk (opnieuw te halen)'
             if reden: uit.append((rel, st.st_size, reden))
@@ -7175,6 +7249,21 @@ M = E['MODUS']
 try:
     du = shutil.disk_usage(K); vrij = du.free
 except Exception: vrij = -1
+if M == 'proef':
+    # 678/454: NA EEN METING meteen weg: proefmodellen in brein/ die geen rol gebruikt en niet op de behoudlijst staan, en afgebroken downloads.
+    # Geen tweede druk nodig (de eigenaar gaf er op 18 dec toestemming voor); wel altijd een melding met wat er weg ging.
+    n = 0; weg = 0; namen = []
+    for r, g, why in kandidaten():
+        top = r.split(os.sep)[0]; l = r.lower()
+        if not (top == 'brein' or l.endswith('.deel') or l.endswith('.nieuw')): continue
+        p = os.path.join(OPS, r); rp = os.path.realpath(p)
+        if os.path.islink(p) or not rp.startswith(OPS + os.sep) or BESCHERMD.search(rp) or os.path.basename(rp) in GEBRUIK: continue
+        try: os.remove(p); n += 1; weg += g; namen.append(os.path.basename(r))
+        except Exception: pass
+    try: vrij = shutil.disk_usage(K).free
+    except Exception: pass
+    if n: print('Kaartje: na de meting %d proefmodel(len) weg (%s), samen %s. Nu vrij: %s.' % (n, ', '.join(namen[:6]) + (' ...' if len(namen) > 6 else ''), mb(weg), mb(vrij) if vrij >= 0 else '?'))
+    sys.exit(0)
 if M == 'lijst':
     items = []; mapgr = {}
     for d, ms, fs in os.walk(K, followlinks=False):
@@ -7234,6 +7323,172 @@ PY
 }
 kaartje_kijk() { kaartje_py lijst; }
 kaartje_opruim() { kaartje_py plan; }
+kaartje_na_meting() {   # 678/454: na een modelproef of MoE-meting de proefmodellen meteen van het kaartje, met een melding
+  local u; u="$(kaartje_py proef 2>/dev/null)" || return 0
+  [ -n "$u" ] && logregel "$u"
+  return 0
+}
+# 678/455 (18 dec, eigenaar): EEN NIEUW KAARTJE IN DE CHROMEBOOK (het kaartje uit de Cat, mogelijk groter dan 100 GB). Drie stappen, in die volgorde:
+# (1) "Nieuw kaartje: voorbereiden" (VOOR het wisselen): de lijst van de modellen in gebruik (naam, plek bij Hugging Face, controlesom, grootte)
+#     gaat naar de Chromebook zelf ($REK_MAP), want het oude kaartje gaat eruit. Raakt het kaartje niet aan.
+# (2) "Nieuw kaartje testen": de echte grootte, de vrije ruimte en de schrijfsnelheid, en schrijven + teruglezen (een nepkaartje meldt meer
+#     ruimte dan het heeft en geeft bij teruglezen iets anders terug). Eerste druk = de snelle proef (1 GB); tweede druk binnen vijf minuten = de
+#     volle proef (vult de vrije ruimte op een marge na, leest alles terug). Alleen EIGEN proefbestanden in .artemis-kaarttest; die gaan na
+#     afloop weer weg. Er wordt NIETS gewist dat er al stond. Eerlijk: op een NEPkaartje kan schrijven bestaande bestanden op datzelfde kaartje
+#     beschadigen -- dat zeggen we vooraf.
+# (3) "Nieuw kaartje: modellen erop": pas als de proef op DIT kaartje geslaagd is. Haalt de modellen uit de lijst van stap 1 opnieuw bij Hugging
+#     Face (controlesom), op het nieuwe kaartje. Nooit iets op een telefoon, nooit de Cat.
+KAARTNIEUW_LIJST_F="$REK_MAP/kaartje-modellen.json"
+KAARTNIEUW_OK_F="$REK_MAP/kaartje-test.ok"
+KAARTNIEUW_PLAN_F="$REK_MAP/kaartje-test.plan"
+kaartje_nieuw_py() {   # $1 voorbereid|snel|vol -> python, op het kaartje dat kaartje_pad vindt
+  local k=""; k="$(kaartje_pad)" || { [ "$1" = voorbereid ] || { kaartje_geen_zin; return 1; }; }
+  KAART="$k" MODUS="$1" LIJST="$KAARTNIEUW_LIJST_F" OK="$KAARTNIEUW_OK_F" PLAN="$KAARTNIEUW_PLAN_F" PLAN_S="${KAARTJE_PLAN_S:-300}" \
+  IN_GEBRUIK="$(kaartje_in_gebruik | sort -u)" BEHOUD="${KAARTJE_BEHOUD_STD:-}" OPSLAG="${JAPK_PLEK:-}" \
+  SNEL_MB="${KAARTJE_TEST_SNEL_MB:-1024}" STUK_MB="${KAARTJE_TEST_STUK_MB:-256}" MARGE_MB="${KAARTJE_TEST_MARGE_MB:-1024}" \
+  python3 -I - <<'PY'
+import os, sys, time, json, hashlib, shutil, glob
+E = os.environ; M = E['MODUS']; NU = time.time()
+def mb(b): return ('%.1f GB' % (b / 1073741824.0)) if b >= 1073741824 else ('%d MB' % (b // 1048576))
+GEBRUIK = sorted(set(x.strip() for x in (E.get('IN_GEBRUIK', '') + '\n' + E.get('BEHOUD', '').replace(' ', '\n')).split('\n') if x.strip().endswith('.gguf')))
+if M == 'voorbereid':
+    # de lijsten van Hugging Face die ARTEMIS al bewaarde (naam, sha256, grootte per bestand) -> per model in gebruik waar het vandaan komt
+    bronnen = []
+    for d in [os.path.join(E.get('OPSLAG', ''), 'brein')] + ([os.path.join(E['KAART'], 'artemis-opslag', 'brein')] if E.get('KAART') else []):
+        for f in glob.glob(os.path.join(d, 'lijst-*.json')):
+            try: bronnen.append((os.path.basename(f)[6:-5].replace('_', '/', 1), json.load(open(f))))
+            except Exception: pass
+    uit = []; mis = []
+    for n in GEBRUIK:
+        if n == 'meet-model.gguf': continue   # dat haalt ARTEMIS zelf opnieuw (model_zorg)
+        gev = None
+        for repo, d in bronnen:
+            for x in d.get('siblings') or []:
+                f = x.get('lfs') or {}
+                if x.get('rfilename') == n and len(str(f.get('sha256') or '')) == 64 and isinstance(f.get('size'), int):
+                    gev = {'naam': n, 'repo': repo, 'sha': f['sha256'], 'grootte': f['size']}; break
+            if gev: break
+        (uit if gev else mis).append(gev or n)
+    json.dump({'t': int(NU), 'modellen': uit, 'onbekend': mis}, open(E['LIJST'] + '.nieuw', 'w')); os.replace(E['LIJST'] + '.nieuw', E['LIJST'])
+    print('Nieuw kaartje, voorbereiden: %d model(len) bewaard in de lijst op deze Chromebook (samen %s): %s.' % (len(uit), mb(sum(x['grootte'] for x in uit)), ', '.join(x['naam'] for x in uit) or 'geen'))
+    if mis: print('Niet terug te vinden bij Hugging Face (de rol kiest die zelf opnieuw): %s.' % ', '.join(mis))
+    print('Het kaartje is niet aangeraakt. Je kunt nu wisselen; druk daarna op "Nieuw kaartje testen".')
+    sys.exit(0)
+K = os.path.realpath(E['KAART']); T = os.path.join(K, '.artemis-kaarttest')
+try: du = shutil.disk_usage(K)
+except Exception as e: print('Het kaartje is niet te lezen (%s). Deel het opnieuw met Linux.' % type(e).__name__); sys.exit(1)
+try: kid = '%s|%d' % (K, du.total)
+except Exception: kid = K
+def blok(i, j):   # een blok van 1 MiB met een inhoud die bij precies deze plek hoort (een nepkaartje dat rondloopt geeft iets anders terug)
+    h = hashlib.sha256(b'kaarttest|%d|%d' % (i, j)).digest()
+    return (h * 32768)[:1048576]
+def schrijf(i, mbs):
+    p = os.path.join(T, 'proef-%05d.bin' % i); t0 = time.time()
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        for j in range(mbs): os.write(fd, blok(i, j))
+        os.fsync(fd)
+    finally: os.close(fd)
+    return time.time() - t0
+def lees(i, mbs):
+    p = os.path.join(T, 'proef-%05d.bin' % i); t0 = time.time(); fd = os.open(p, os.O_RDONLY)
+    try:
+        try: os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)   # niet uit het geheugen lezen, echt van het kaartje
+        except Exception: pass
+        for j in range(mbs):
+            if os.read(fd, 1048576) != blok(i, j): return None, j
+    finally: os.close(fd)
+    return time.time() - t0, -1
+def opruimen():
+    for f in glob.glob(os.path.join(T, 'proef-*.bin')):
+        try: os.remove(f)
+        except Exception: pass
+    try: os.rmdir(T)
+    except Exception: pass
+def proef(totaal_mb):
+    os.makedirs(T, exist_ok=True); stuk = int(E['STUK_MB']); n = max(1, -(-totaal_mb // stuk)); sw = 0.0; sl = 0.0; gedaan = 0
+    try:
+        for i in range(n):
+            m = min(stuk, totaal_mb - i * stuk); sw += schrijf(i, m); gedaan += m
+            if M == 'vol' and i % 4 == 3: print('  geschreven: %s van %s' % (mb(gedaan * 1048576), mb(totaal_mb * 1048576)), flush=True)
+        for i in range(n):
+            m = min(stuk, totaal_mb - i * stuk); dt, fout = lees(i, m)
+            if dt is None: return False, 'bij het teruglezen klopte stuk %d (na %s) niet: dit kaartje bewaart niet wat erop gezet wordt -- waarschijnlijk een NEPkaartje, of het is kapot. Niet gebruiken.' % (i, mb((i * stuk + fout) * 1048576)), sw, sl, gedaan
+            sl += dt
+        return True, '', sw, sl, gedaan
+    except OSError as e:
+        return False, 'schrijven of lezen lukte niet (%s, na %s). Is het kaartje schrijfbaar en gedeeld met Linux?' % (e.strerror or type(e).__name__, mb(gedaan * 1048576)), sw, sl, gedaan
+    finally: opruimen()
+kop = 'Kaartje %s: %s groot volgens het kaartje zelf, %s vrij.' % (os.path.basename(K), mb(du.total), mb(du.free))
+if M == 'snel':
+    plan = None
+    try:
+        plan = json.load(open(E['PLAN']))
+        if NU - float(plan.get('t', 0)) > float(E['PLAN_S']) or plan.get('kaart') != kid: plan = None
+    except Exception: plan = None
+    if plan is not None: print('VOL'); sys.exit(0)   # tweede druk: de schil start de volle proef op de achtergrond
+    print(kop)
+    mbs = min(int(E['SNEL_MB']), max(0, du.free // 1048576 - 64))
+    if mbs < 16: print('Te weinig vrije ruimte voor een proef.'); sys.exit(1)
+    goed, why, sw, sl, g = proef(mbs)
+    if not goed: print('SNELLE PROEF MISLUKT: ' + why); sys.exit(1)
+    ws = g / max(sw, 1e-6); ls = g / max(sl, 1e-6); vrij_mb = du.free // 1048576 - int(E['MARGE_MB'])
+    print('Snelle proef goed: %s geschreven en teruggelezen, alles klopt. Schrijven %.0f MB/s, lezen %.0f MB/s.' % (mb(g * 1048576), ws, ls))
+    if ws < 10: print('Let op: onder 10 MB/s is traag voor modellen (een model van 2,5 GB duurt dan langer dan vier minuten).')
+    print('Een nepkaartje zie je pas als je het VOL schrijft. Druk binnen vijf minuten nog een keer op "Nieuw kaartje testen" voor de volle proef: ongeveer %d minuten. Die schrijft alleen eigen proefbestanden in de vrije ruimte en haalt ze daarna weer weg; wat er al op stond blijft staan. Eerlijk: is het een nepkaartje, dan kan het vol schrijven bestanden die er al op stonden beschadigen.' % max(1, int(vrij_mb * (1 / ws + 1 / max(ls, 1)) / 60)))
+    json.dump({'t': NU, 'kaart': kid}, open(E['PLAN'], 'w'))
+    sys.exit(0)
+if M == 'vol':
+    try: os.remove(E['PLAN'])
+    except Exception: pass
+    mbs = du.free // 1048576 - int(E['MARGE_MB'])
+    if mbs < 16: print('Te weinig vrije ruimte voor de volle proef.'); sys.exit(1)
+    print(kop + ' Volle proef: %s schrijven en teruglezen.' % mb(mbs * 1048576), flush=True)
+    goed, why, sw, sl, g = proef(mbs)
+    if not goed:
+        try: os.remove(E['OK'])
+        except Exception: pass
+        print('VOLLE PROEF MISLUKT: ' + why); sys.exit(1)
+    open(E['OK'], 'w').write(json.dumps({'t': int(NU), 'kaart': kid, 'schrijf': round(g / max(sw, 1e-6)), 'lees': round(g / max(sl, 1e-6))}) + '\n')
+    print('VOLLE PROEF GOED: %s geschreven en teruggelezen, alles klopt; het kaartje is echt. Schrijven %.0f MB/s, lezen %.0f MB/s. De proefbestanden zijn weer weg. Druk nu op "Nieuw kaartje: modellen erop".' % (mb(g * 1048576), g / max(sw, 1e-6), g / max(sl, 1e-6)))
+    sys.exit(0)
+if M == 'ok':   # is DIT kaartje (zelfde plek en grootte) door de volle proef gekomen?
+    try: d = json.load(open(E['OK']))
+    except Exception: sys.exit(1)
+    sys.exit(0 if d.get('kaart') == kid else 1)
+PY
+}
+kaartje_voorbereid() { kaartje_nieuw_py voorbereid; }
+kaartje_test() {   # eerste druk = snelle proef; tweede druk binnen vijf minuten = de volle proef (lang: op de achtergrond)
+  local u; u="$(kaartje_nieuw_py snel)"; local rc=$?
+  if [ "$u" = VOL ]; then kaartje_test_vol; return $?; fi
+  [ -n "$u" ] && printf '%s\n' "$u"; return $rc
+}
+kaartje_test_vol() {
+  local u; u="$(kaartje_nieuw_py vol)"; local rc=$?
+  printf '%s\n' "$u"; logregel "$(printf '%s' "$u" | grep -E 'PROEF (GOED|MISLUKT)' | head -1)"
+  return $rc
+}
+kaartje_modellen() {   # stap 3: pas na een geslaagde volle proef op DIT kaartje; de modellen opnieuw bij Hugging Face, met controlesom
+  local kp; kp="$(kaartje_pad)" || { kaartje_geen_zin; return 1; }
+  kaartje_nieuw_py ok || { zeg "Eerst de volle proef op dit kaartje: druk twee keer op \"Nieuw kaartje testen\" (de tweede keer binnen vijf minuten). Pas daarna gaan de modellen erop."; return 1; }
+  [ -s "$KAARTNIEUW_LIJST_F" ] || { zeg "Er is geen lijst van de modellen. Die wordt gemaakt met \"Nieuw kaartje: voorbereiden\" (voor het wisselen)."; return 1; }
+  local regels r naam repo sha groot n=0 mis=0
+  regels="$(python3 -I -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+for x in d.get("modellen") or []: print(x["naam"], x["repo"], x["sha"], x["grootte"])' "$KAARTNIEUW_LIJST_F" 2>/dev/null)"
+  JAPK_PLEK="$kp/artemis-opslag"; mkdir -p "$JAPK_PLEK/brein" 2>/dev/null || { zeg "Op het kaartje kan geen map gemaakt worden."; return 1; }
+  while IFS=' ' read -r naam repo sha groot; do
+    [ -n "$naam" ] || continue
+    case "$naam$repo$sha$groot" in *[!A-Za-z0-9._/-]*) mis=$((mis + 1)); continue ;; esac
+    if brein_model_haal "$repo" "$naam" "$sha" "$groot" >/dev/null; then n=$((n + 1)); else mis=$((mis + 1)); fi
+  done <<EOF_KM
+$regels
+EOF_KM
+  model_zorg >/dev/null 2>&1 || true
+  zeg "Nieuw kaartje: $n model(len) staan erop$([ "$mis" -gt 0 ] && echo ", $mis nog niet (druk later opnieuw: de download gaat verder waar hij stopte)"). Vrij: $(df -Pm "$kp" 2>/dev/null | awk 'NR==2{print $4}') MB."
+  logregel "Nieuw kaartje: $n model(len) erop, $mis nog niet."
+}
 # 609: DE LOKALE BEHEERDER -- opslag. Kijkt vanzelf (vanuit de console-lus) of een rektelefoon te weinig vrije ruimte heeft en ruimt
 # dan VEILIG op (rek_ruim_veilig). Alleen een stabiel verbonden, toegestane, niet-F8 telefoon; getemperd per telefoon; logt het, en
 # zet een nette LET OP-regel als het na opruimen nog krap blijft (die toont Status/Log, zodat de eigenaar het ziet). NOOIT de F8.
@@ -11911,7 +12166,7 @@ yt_bieb_haal() {   # 678/447: de NAMEN van de video's in de videobibliotheek (de
   { LC_ALL=C sort -u "$t" | grep -Ei '\.(mp4|mov|webm|mkv)$' || true; } >"$YT_MAP/bieb.txt"; rm -f "$t"
 }
 yt_lijst() {   # $1 volgende|overzicht|vrijgeef|meld: de weeklijsten, de vrijgave, het grootboek en de pogingen (python, alleen deze map)
-  OP="$1" YM="$YT_MAP" NU="${YT_NU:-$(date +%s)}" TZN="$YT_TZ" MAXP="$YT_MAX_POGING" VZT="$YT_VANZELF_TIJD" VZV="$YT_VANZELF_VOORUIT" MARGE="${YT_MARGE_S:-3600}" JA_S="${YT_JA_S:-900}" python3 -I -c '
+  OP="$1" YM="$YT_MAP" YB="$(yt_bron 2>/dev/null)" NU="${YT_NU:-$(date +%s)}" TZN="$YT_TZ" MAXP="$YT_MAX_POGING" VZT="$YT_VANZELF_TIJD" VZV="$YT_VANZELF_VOORUIT" MARGE="${YT_MARGE_S:-3600}" JA_S="${YT_JA_S:-900}" python3 -I -c '
 import os, re, json, glob, hashlib, datetime
 from zoneinfo import ZoneInfo
 E = os.environ; YM = E["YM"]; NU = int(E["NU"]); TZ = ZoneInfo(E["TZN"]); OP = E["OP"]
@@ -11974,13 +12229,43 @@ def vz_klaar(b):
     # youtube/goedgekeurd.txt staat (een bestandsnaam per regel: de lokale keurlijst of Cowork keurde het). Vertalingen NOOIT als losse video:
     # die komen later als extra audiotaal bij de Engelse video.
     if m and m.group(1) not in ("en", "nl"): return False
-    if b in GOEDGEKEURD: return True
-    g = re.match(r"(\d{1,3})\s", b)
+    if vz_klaar_echt(b): return True
+    # 678/452 (eigenaar, 18 dec): DE LOKALE KEURLIJST. Ook een goedgekeurde video moet er doorheen; wat niet slaagt komt op de lijst voor Cowork.
+    return b in GOEDGEKEURD and not keurlijst(b)
+def vz_klaar_echt(b):   # 01, 02, 03 en 10 in het Engels: echt rekmateriaal, door de eigenaar zo aangewezen
+    g = re.match(r"(\d{1,3})\s", b); m = re.search(r"\(([a-z]{2})\)\s*$", b.rsplit(".", 1)[0].lower())
     return bool(g) and int(g.group(1)) in ECHT_MATERIAAL and bool(m) and m.group(1) == "en"
+OVERDRIJF = ("ongelofelijk", "schokkend", "beste ooit", "gegarandeerd", "je gelooft nooit", "geheim", "100%", "!!", "shocking", "unbelievable", "insane",
+             "you won", "guaranteed", "best ever", "secret", "mind-blowing", "mind blowing", "game changer", "game-changer", "nobody tells you")
+def keur_zijbestand(b):   # <naam>.keur.json naast de video: wat elke zin in beeld laat zien (echt/sjabloon), het onderwerp; None = niet gevonden
+    for d in [os.path.join(YM, "bieb")] + ([E["YB"]] if E.get("YB") else []):
+        try: return json.load(open(os.path.join(d, b.rsplit(".", 1)[0] + ".keur.json"), encoding="utf-8"))
+        except Exception: pass
+    return None
+def norm_onderwerp(t): return re.sub(r"[^a-z0-9]+", " ", str(t or "").lower()).strip()
+def keurlijst(b):   # -> lijst met redenen waarom NIET (leeg = geslaagd). De code oordeelt; nooit het model.
+    k = keur_zijbestand(b)
+    if not isinstance(k, dict): return ["geen keurbestand (" + b.rsplit(".", 1)[0] + ".keur.json) naast de video"]
+    r = []; zinnen = k.get("zinnen") if isinstance(k.get("zinnen"), list) else []
+    echt = [z for z in zinnen if isinstance(z, dict) and z.get("beeld") == "echt"]
+    if len(zinnen) < 5: r.append("te weinig zinnen beschreven in het keurbestand (minstens vijf)")
+    elif len(echt) * 10 < len(zinnen) * 4: r.append("echt materiaal bij %d van %d zinnen (minstens 4 van 10)" % (len(echt), len(zinnen)))
+    if zinnen and (not isinstance(zinnen[0], dict) or zinnen[0].get("beeld") != "echt" or not isinstance(zinnen[-1], dict) or zinnen[-1].get("beeld") != "echt"):
+        r.append("begint of eindigt niet met echte rekbeelden")
+    o = norm_onderwerp(k.get("onderwerp"))
+    if not o: r.append("geen onderwerp in het keurbestand")
+    elif o in ONLINE_ONDERWERPEN: r.append("dit onderwerp staat al online")
+    tekst = (vz_titel(b) + " " + str(k.get("beschrijving") or "")).lower()
+    w = [x for x in OVERDRIJF if x in tekst] + [x for x in re.findall(r"\b[A-Z]{4,}\b", vz_titel(b) + " " + str(k.get("beschrijving") or "")) if x not in ("JARVIS", "ARTEMIS", "SLAN")]
+    if w: r.append("overdrijving in titel of beschrijving (" + ", ".join(sorted(set(w)))[:80] + ")")
+    return r
+ONLINE_ONDERWERPEN = set()
 ECHT_MATERIAAL = {1, 2, 3, 10}
 try: GOEDGEKEURD = set(r.strip() for r in open(os.path.join(YM, "goedgekeurd.txt"), encoding="utf-8") if r.strip())
 except Exception: GOEDGEKEURD = set()
 TALEN = {"en": "", "nl": "", "es": "Espanol", "fr": "Francais", "it": "Italiano", "pt": "Portugues", "de": "Deutsch", "ja": "Japanese", "zh": "Chinese", "hi": "Hindi"}
+for _g in GEDAAN:   # 678/452: de onderwerpen die al online staan (uit het keurbestand, bij het inplannen bewaard)
+    if _g.get("uitslag") in ("ingepland", "onzeker") and _g.get("onderwerp"): ONLINE_ONDERWERPEN.add(norm_onderwerp(_g.get("onderwerp")))
 def vz_taal(b):
     m = re.search(r"\(([A-Za-z]{2})\)\s*$", b.rsplit(".", 1)[0]); return m.group(1).lower() if m else ""
 def vz_titel(b):
@@ -12008,7 +12293,8 @@ def vanzelf():
     for i, b in enumerate(kand):
         d = d0 + datetime.timedelta(days=i)
         if (d - vd).days > VZ_VOORUIT: break
-        uit.append({"bestand": b, "titel": vz_titel(b), "beschrijving": "", "dag": d.isoformat(), "tijd": VZ_TIJD})
+        kz = keur_zijbestand(b) or {}
+        uit.append({"bestand": b, "titel": vz_titel(b), "beschrijving": str(kz.get("beschrijving") or "")[:4000], "onderwerp": str(kz.get("onderwerp") or "")[:120], "dag": d.isoformat(), "tijd": VZ_TIJD})
     return uit
 VZ = vanzelf()
 if OP == "volgende":
@@ -12038,6 +12324,21 @@ elif OP == "overzicht":
         for v in l["videos"]:
             t = v.get("titel") if isinstance(v, dict) else "?"
             print("  - %s | %s %s | %s" % (t, (v or {}).get("dag", "?"), (v or {}).get("tijd") or "18:00", stand(l["week"], v)))
+    # 678/452: DE LIJST VOOR COWORK -- elke video zonder echt rekmateriaal (niet 01/02/03/10) met wat de lokale keurlijst ervan vindt
+    try: alle = [r.strip() for r in open(os.path.join(YM, "bieb.txt"), encoding="utf-8") if r.strip()]
+    except Exception: alle = []
+    cw = []
+    for b in sorted(set(alle)):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ ()-]{0,120}\.(mp4|mov|webm|mkv)", b, re.I) or vz_klaar_echt(b): continue
+        if any(x in b.lower() for x in ("nakijken", "concept", "draft")): continue
+        tl = vz_taal(b)
+        if tl and tl not in ("en", "nl"): continue
+        rs = keurlijst(b); cw.append("- %s: %s" % (b, "geslaagd" + (" (en goedgekeurd)" if b in GOEDGEKEURD else " (wacht op goedkeuring in goedgekeurd.txt)") if not rs else "; ".join(rs)))
+    if cw:
+        print("Keurlijst (lokaal, voor Cowork):"); [print("  " + x) for x in cw]
+        try:
+            open(os.path.join(YM, "voor-cowork.md.t"), "w").write("# Videos voor Cowork (lokale keurlijst)\n\n" + "\n".join(cw) + "\n"); os.replace(os.path.join(YM, "voor-cowork.md.t"), os.path.join(YM, "voor-cowork.md"))
+        except Exception: pass
     for r in regels(os.path.join(YM, "verslag.jsonl"))[-6:]:
         print("Laatst: %s %s -- %s (%s)" % (datetime.datetime.fromtimestamp(r.get("t", 0), TZ).strftime("%d-%m %H:%M"), r.get("titel", "?"), r.get("uitslag", "?"), r.get("reden", "")))
 elif OP == "vrijgeef":
@@ -12546,7 +12847,7 @@ youtube_tik_een() {
   u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uitslag"])' 2>/dev/null)"; reden="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["reden"])' 2>/dev/null)"
   case "$u" in
     ingepland|onzeker)
-      W="$w" B="$b" SHA="$sha" U="$u" IT="$it" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": json.loads(E["IT"]).get("dag"), "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
+      W="$w" B="$b" SHA="$sha" U="$u" IT="$it" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": json.loads(E["IT"]).get("dag"), "onderwerp": json.loads(E["IT"]).get("onderwerp") or "", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
       printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "$mp" >>"$YT_MAP/opruim.txt"
       [ -n "$muri" ] && printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}" >>"$YT_MAP/opruim.txt"
       if [ "$u" = ingepland ]; then logregel "YouTube: een goedgekeurde video is ingepland in de app (niet voor kinderen, computerstem vermeld)."
@@ -13088,6 +13389,69 @@ wingman_status() {   # voor de console: wie hij is, zijn klussen, wat hij leerde
   zeg "Zijn geheugen staat op deze computer en op ${op:-0} rektelefoon(s) (nooit de F8); valt er een weg, dan staat het nog op de rest."
   [ -f "$REK_MAP/wingman-uit" ] && zeg "Het nachtwerk van de wingman staat UIT (YouTube draait apart door)."
   return 0
+}
+# 678/453 (eigenaar, 18 dec): DE WINGMAN ALS VOORMAN -- de vierde agent, lokaal, zonder tokens. De kleinste werkende versie: Claude stuurt
+# de werklijst via het versleutelde kanaal ("<nr> werklijst", regels "- ..."), de wingman kiest de bovenste open klus die HIJ kan (een vaste
+# lijst hieronder; de rest blijft voor Claude), doet hem, schrijft de uitslag in de klussenlijst en meldt hem terug op hetzelfde kanaal.
+# Grenzen: hij pusht niets naar GitHub, zet niets openbaar, geeft geen geld uit, en voert nooit tekst uit de werklijst uit -- alleen de
+# vaste klussen hieronder, gekozen op een trefwoord.
+WM_LIJST_F="$REK_MAP/wingman-werklijst.json"; WM_KLUSSEN_F="$REK_MAP/wingman-klussen.jsonl"
+wingman_voorman_kan() {   # $1 klustekst -> de vaste klus die hij kan ("" = niet voor hem)
+  local t; t="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
+  case "$t" in
+    *keurlijst*) printf 'keurlijst' ;;
+    *youtube*|*video*) printf 'youtube' ;;
+    *wingman*|*geheugen*) printf 'wingman' ;;
+    *rollen*|*brein*|*rek*) printf 'rek' ;;
+    *) printf '' ;;
+  esac
+}
+wingman_voorman_doe() {   # $1 vaste klus -> de uitslag op stdout (alleen lezen; nooit iets veranderen)
+  case "$1" in
+    keurlijst) youtube_status 2>/dev/null | sed -n '/^Keurlijst/,/^[^ ]/p' | head -40 ;;
+    youtube) youtube_status 2>/dev/null | head -30 ;;
+    wingman) wingman_status 2>/dev/null | head -30 ;;
+    rek) brein_status 2>/dev/null | head -30 ;;
+  esac
+}
+wingman_voorman() {
+  [ -s "$WM_LIJST_F" ] || return 1
+  local keus kid tekst klus uit f nu
+  keus="$(F="$WM_LIJST_F" python3 -I -c '
+import json, os
+d = json.load(open(os.environ["F"]))
+for i, k in enumerate(d.get("klussen") or []):
+    if not k.get("af") and not k.get("niet"): print("%d\t%s\t%s" % (i, d.get("kanaal") or "", k.get("tekst", "").replace("\t", " ")[:200])); break
+' 2>/dev/null)"
+  while [ -n "$keus" ]; do
+    tekst="$(printf '%s' "$keus" | cut -f3)"; klus="$(wingman_voorman_kan "$tekst")"
+    [ -n "$klus" ] && break
+    F="$WM_LIJST_F" I="$(printf '%s' "$keus" | cut -f1)" python3 -I -c '
+import json, os
+d = json.load(open(os.environ["F"])); d["klussen"][int(os.environ["I"])]["niet"] = True
+open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F"] + ".t", os.environ["F"])' 2>/dev/null
+    keus="$(F="$WM_LIJST_F" python3 -I -c '
+import json, os
+d = json.load(open(os.environ["F"]))
+for i, k in enumerate(d.get("klussen") or []):
+    if not k.get("af") and not k.get("niet"): print("%d\t%s\t%s" % (i, d.get("kanaal") or "", k.get("tekst", "").replace("\t", " ")[:200])); break
+' 2>/dev/null)"
+  done
+  [ -n "$keus" ] || return 1
+  kid="$(printf '%s' "$keus" | cut -f2)"
+  uit="$(wingman_voorman_doe "$klus" 2>/dev/null </dev/null)"
+  uit="$(printf '%s' "$uit" | sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?/<adres>/g; s/[A-Za-z0-9]{14,}/<code>/g' | head -40)"
+  nu="${WG_NU:-$(date +%s)}"
+  F="$WM_LIJST_F" I="$(printf '%s' "$keus" | cut -f1)" K="$WM_KLUSSEN_F" KL="$klus" T="$tekst" NU="$nu" OK="$([ -n "$uit" ] && echo ja || echo nee)" python3 -I -c '
+import json, os
+E = os.environ; d = json.load(open(E["F"])); d["klussen"][int(E["I"])]["af"] = True
+open(E["F"] + ".t", "w").write(json.dumps(d)); os.replace(E["F"] + ".t", E["F"])
+open(E["K"], "a").write(json.dumps({"t": int(E["NU"]), "klus": E["T"][:200], "soort": E["KL"], "uitslag": "klaar" if E["OK"] == "ja" else "mislukt"}) + "\n")' 2>/dev/null
+  if [ -n "$uit" ]; then wingman_les voorman ja "de klus $klus van de werklijst ging goed"; else wingman_les voorman nee "de klus $klus gaf geen uitslag"; fi
+  f="$(mktemp)" || return 0
+  { printf 'Wingman (voorman): klus "%s" -- %s\n' "$tekst" "$([ -n "$uit" ] && echo klaar || echo 'mislukt, geen uitslag')"; printf '%s\n' "$uit"; } >"$f"
+  declare -F kanaal_tekst_terug >/dev/null && kanaal_tekst_terug "$kid" "$f" >/dev/null 2>&1
+  rm -f "$f"; return 0
 }
 lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, dan de stand (elk half uur), dan de klus (elk uur)
   [ "${LT_UIT:-}" = 1 ] && return 0
@@ -15816,6 +16180,7 @@ EOF_KAND
   printf '%s\n' "$sig" >"$REK_MAP/modelproef.sig"
   rm -rf "$REK_MAP/brein.lock"
   logregel "Modelproef klaar: gekozen $best_m${best_mx:+ $best_mx} (toets $best_score/40, schrijven $best_tps tok/s; was $oud_m)."
+  kaartje_na_meting
 }
 # 678/328 (11 dec, eigenaar: "mix-van-experts gebruiken om het rek sterker en sneller te maken -- eerst meten"). DE MOE-METING. Per
 # rektelefoon (nooit de F8): de kale schrijf- en leessnelheid van het INTERNE geheugen en van de SD-kaart (512 MB met dd; met O_DIRECT als
@@ -16089,6 +16454,7 @@ EOF_MOE
   done
   rm -rf "$lock"
   logregel "MoE-meting klaar: $(grep -c ' | ' "$uitslag") regels in $uitslag."
+  kaartje_na_meting
   echo "Klaar: de telefoon mag van de kabel." >>"$uitslag"
   while IFS= read -r r; do zeg "  $r"; done < "$uitslag"
   [ -n "$id" ] && kanaal_tekst_terug "$id" "$uitslag"
@@ -19179,7 +19545,7 @@ for regel in raw.splitlines():
         vraag = d; break
 if not vraag:
     raise SystemExit(0)
-if os.environ.get('BREIN_OK') != '1' and vraag.get('soort') not in ('bieb', 'onderwerp', 'video'):   # 678/303: zonder brein alleen de bibliotheek; de rest blijft wachten (niet afgevinkt)
+if os.environ.get('BREIN_OK') != '1' and vraag.get('soort') not in ('bieb', 'onderwerp', 'video', 'werklijst'):   # 678/303: zonder brein alleen de bibliotheek; de rest blijft wachten (niet afgevinkt)
     raise SystemExit(0)
 # 678 (15 nov): soort "les" = de vaste lesrij en meting (brein-les) op de achtergrond starten. Er wordt NIETS uit de vraag uitgevoerd: alleen
 # het eigen, vaste lesprogramma; brein-les zet de uitslag zelf met dit kanaal-id terug. Een keer per vraag.
@@ -19232,6 +19598,14 @@ if vraag.get('soort') == 'veronica':   # 678 (18 nov): een vraag langs PRECIES h
                          ''.join('\n\nOpgezochte tekst [%d] %s: %s' % (i + 1, str(b.get('titel'))[:120], str(b.get('tekst'))[:900]) for i, b in enumerate(_br[:3]))))
     except Exception as _e:
         _kanaal_antwoord('', 'het pad van Veronica gaf geen antwoord (%s)' % type(_e).__name__)
+    raise SystemExit(0)
+if vraag.get('soort') == 'werklijst':   # 678/453: de werklijst voor de wingman als voorman (regels "- ..."); alleen tekst bewaard, nooit uitgevoerd
+    _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'wingman-werklijst.json')
+    _k = [re.sub(r'[\x00-\x1f`$<>]', ' ', x.strip()[2:]).strip()[:200] for x in str(vraag.get('vraag') or '').splitlines() if x.strip().startswith('- ')][:60]
+    _k = [{'tekst': re.sub(r'^\[[ xX]\]\s*', '', x)} for x in _k if x]
+    with open(_f + '.t', 'w') as fh: fh.write(json.dumps({'kanaal': vraag.get('id'), 'klussen': _k}))
+    os.replace(_f + '.t', _f)
+    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) en meldt de uitslag hier; de rest blijft voor Claude.' % len(_k))
     raise SystemExit(0)
 if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -- een video met een kijklink van de eigenaar; ARTEMIS haalt hem op en zet hem in de videobibliotheek
     _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0; _kn = 0
@@ -20862,6 +21236,10 @@ case "${1:-status}" in
   video-map-tel) video_map_tel; echo ;;      # 678/444: de map op de telefoon (voor de YouTube-uploader)
   kaartje-kijk) kaartje_kijk ;;              # 678/444: de 30 grootste dingen op het kaartje van de Chromebook (alleen kijken)
   kaartje-opruim) kaartje_opruim ;;          # 678/444: eerste druk = tonen, tweede druk binnen vijf minuten = alleen dingen van ARTEMIS weg      # 165: een versleutelde nachtkopie (idempotent per dag)
+  kaartje-voorbereid) kaartje_voorbereid ;;   # 678/455: lijst van de modellen in gebruik naar deze Chromebook (voor het wisselen)
+  kaartje-test) kaartje_test ;;              # 678/455: snelle proef; tweede druk binnen vijf minuten = volle proef
+  kaartje-test-vol) kaartje_test_vol ;;
+  kaartje-modellen) kaartje_modellen ;;      # 678/455: pas na een geslaagde volle proef op dit kaartje
   opslag-leeg-tik) opslag_leeg_tik ;;   # 678 (24 nov): eenmalig de opslag van brein- en controle-telefoon leeg (toestemming eigenaar)
   beheerder-opslag) beheerder_opslag ;;      # 609: de lokale beheerder -- vanzelf de opslag van de rektelefoons bewaken + veilig opruimen
   beheerder) beheerder_ronde ;;              # 675: de lokale beheerder -- weggevallen rektelefoon zelf draadloos terughalen, anders de eigenaar via Veronica (kabel/tik)
@@ -20880,6 +21258,7 @@ case "${1:-status}" in
   speltest-uitslag) speltest_uitslag ;;   # 678/440: lezen, kort
   youtube-drive) youtube_drive ;;   # 678/448: video's die via het kanaal kwamen ophalen, in de videobibliotheek zetten en meteen uploaden
   wingman-status) wingman_status ;;   # 678/448: de wingman (persoonlijkheid, klussen, lessen, op hoeveel telefoons)
+  wingman-voorman) wingman_voorman ;;   # 678/453: een klus van de werklijst (via het kanaal) doen en de uitslag terugmelden
   wingman-deel) wingman_geheugen_deel && zeg "Wingman: geheugen samengevoegd en op $(cut -f2 "$WG_F.deel-stand" 2>/dev/null) rektelefoon(s) gezet." || zeg "Wingman: geen telefoon of geen node." ;;
   youtube-status) youtube_status ;;   # YouTube op het rek: de lijsten met titels en wat er gebeurde (alleen deze computer)
   youtube-ja) youtube_ja ;;   # eerst tonen, binnen een kwartier nog een keer = de week vrijgeven
