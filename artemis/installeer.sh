@@ -12673,6 +12673,14 @@ def actief_naam(ns):   # "Geselecteerd account: <naam>, ..." -- welk kanaal staa
         g = re.match(r"^(geselecteerd account|selected account|huidig account|current account)\s*[:,]?\s*(.+)$", x["d"].strip(), re.I)
         if g: return g.group(2).split(",")[0].strip().lower()
     return None
+def bevestigd(ns, n):   # 678/461 (Cowork, 21:40): "kanaal klopt al" ALLEEN als het geselecteerde account op het scherm het gekozen kanaal is (naam of handle)
+    h = "@" + re.sub(r"[^a-z0-9]", "", n)
+    for x in ns:
+        g = re.match(r"^(geselecteerd account|selected account|huidig account|current account)\s*[:,]?\s*(.+)$", x["d"].strip(), re.I)
+        if g:
+            r = g.group(2).strip().lower(); nm = r.split(",")[0].strip()
+            return bool(n) and (nm == n or nm.startswith(n) or (len(h) > 2 and re.search(re.escape(h) + r"\d*\b", r) is not None))
+    return False
 def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanalen; de upload gaat op het kanaal uit youtube/kanaal (de naam staat alleen lokaal)
     naam = (E.get("KANAAL") or "").strip(); n = naam.lower()
     if not naam: return
@@ -12687,7 +12695,7 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
     scherm_dump("YouTube-app open, voor het kanaal kiezen")
     def faal(r):   # 678/458: elk mislukken bij het kanaal kiezen gaat naar de Chrome-weg (die kijkt het kanaal zelf na); eerst het scherm bewaren
         scherm_dump("kanaal kiezen lukte niet"); stop("mislukt", "kanaal kiezen in de app lukte niet: " + r)
-    if any(m["t"].strip().lower() == n and m["y"] < max([x["b"][3] for x in ns] or [1]) * 0.25 for m in ns): stap("het kanaal staat al bovenin: niet wisselen"); return   # 678/458: al actief (alleen de naam bovenin telt, geen video van dat kanaal)
+    if bevestigd(ns, n): stap("kanaal klopt al: het geselecteerde account is het gekozen kanaal"); return   # 678/461: een naam bovenin is geen bewijs, alleen het geselecteerde account
     def jij_knop(ns):   # 678/457 (Cowork, 19:03: "de tab Jij was niet te vinden"): de tab heet per versie en taal anders, of is een profielfoto
         n = vind(ns, ("jij", "you", "ik"), exact=True)
         if n: return n, "jij"
@@ -12710,7 +12718,7 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         lb = knoplabels(ns); stap("geen tab Jij; knoppen in beeld: " + ", ".join(lb))
         faal("de tab Jij (of You, of de profielfoto) was niet te vinden; knoppen in beeld: %s (er is niets geupload)" % (", ".join(lb) or "geen"))
     tik(jij, soort); ns = knopen(False); wachtwoord(ns)
-    if kanaal_in_beeld(ns): stap("kanaal klopt al"); return
+    if bevestigd(ns, n): stap("kanaal klopt al: het geselecteerde account is het gekozen kanaal"); return
     # 678/459 (Cowork, 20:20): de wisselknop heet per versie anders, staat soms alleen in de omschrijving, onder de kanaalnaam of achter de profielfoto rechtsboven
     WISSEL = ("van account wisselen", "account wisselen", "wissel van account", "switch account", "account wijzigen", "change account", "van kanaal wisselen", "kanaal wisselen", "wissel van kanaal", "switch channel")
     def doel_in(ns):   # liever het handle (uniek) dan de naam; nooit de rij van het account dat al geselecteerd is
@@ -12729,6 +12737,7 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
                 pf = profielfoto(ns)
                 if not pf: continue
                 tik(pf, "profielfoto"); ns = knopen(False); wachtwoord(ns); scherm_dump("na de profielfoto")
+                if bevestigd(ns, n): stap("kanaal klopt al: het geselecteerde account is het gekozen kanaal"); sh("input keyevent 4"); time.sleep(1); return
             w = vind(ns, WISSEL)
             if w: break
             if poging == "profielfoto": k = doel_in(ns)
@@ -12745,10 +12754,16 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
     ns = knopen(False); scherm_dump("na het kiezen van het kanaal")
     a = actief_naam(ns)
     if a is not None and not (a == n or a.startswith(n)): faal("na het tikken stond nog een ander kanaal geselecteerd (er is niets geupload)")
-    jij, soort = jij_knop(ns)
-    if jij: tik(jij, soort); ns = knopen(False)
-    if not kanaal_in_beeld(ns): faal("na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
-    stap("kanaal gekozen")
+    if not bevestigd(ns, n):   # 678/461: NAKIJKEN -- het scherm Accounts nog een keer openen en het geselecteerde account lezen
+        jij, soort = jij_knop(ns)
+        if jij: tik(jij, soort); ns = knopen(False); wachtwoord(ns)
+        if not bevestigd(ns, n):
+            pf = profielfoto(ns)
+            if pf: tik(pf, "profielfoto (nakijken)"); ns = knopen(False); wachtwoord(ns)
+            scherm_dump("nakijken: welk account is geselecteerd")
+            if not bevestigd(ns, n): faal("na het wisselen stond het gekozen kanaal niet als geselecteerd account in beeld (er is niets geupload)")
+            sh("input keyevent 4"); time.sleep(1)
+    stap("kanaal gekozen (nagekeken: het geselecteerde account is het gekozen kanaal)")
 def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BEGINSCHERM (JARVIS en Veronica naar de achtergrond), YouTube vooraan, dan pas de video
     v = ""; hc = comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")
     for p in range(3):
@@ -12830,10 +12845,11 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
             if b: tik(b, "in de browser blijven"); time.sleep(2); ns = wk()
             scherm_dump("Chrome: na de desktopsite")
     if naam:   # eerst het kanaal: staat het niet in beeld, dan wisselen; lukt dat niet, dan NIETS uploaden
-        def in_beeld(ns):
-            a = actief_naam(ns)
-            if a is not None: return a == naam or a.startswith(naam)
-            return any(is_doel(m, naam) for m in ns)
+        def in_beeld(ns):   # 678/461: alleen het geselecteerde account, of het ENIGE handle in het accountmenu (een naam ergens in beeld is geen bewijs)
+            if actief_naam(ns) is not None: return bevestigd(ns, naam)
+            h = "@" + re.sub(r"[^a-z0-9]", "", naam)
+            hs = [m for m in ns if m["t"].strip().startswith("@")]
+            return len(hs) == 1 and re.match(re.escape(h) + r"\d*$", hs[0]["t"].strip().lower()) is not None
         if not in_beeld(ns):
             a = next((m for m in ns if re.search(r"account|avatar|profielfoto|profile", m["d"].lower())), None)
             if not a: scherm_dump("Chrome: geen accountknop"); stop("mislukt", "via Chrome: de accountknop om het kanaal te kiezen was niet te vinden (er is niets geupload)")
@@ -13038,13 +13054,29 @@ if E["U"] != "wacht": open(E["F"], "a").write(json.dumps({"t": int(E["NU"]), "we
   esac
   return 0
 }
+yt_niets() { printf '%s\n' "$1" > "$YT_MAP/niets" 2>/dev/null; }   # 678/461 (Cowork, 21:40): WAAROM er niets geprobeerd is (YouTube: nu zegt het)
+yt_slot_oud() {   # 678/461: 0 = het slot is van een poging die niet meer loopt (het proces is weg, geen eigenaar en ouder dan tien minuten, of ouder dan veertig)
+  local l="$YT_MAP/tik.lock" lp
+  [ -d "$l" ] || return 1
+  [ -n "$(find "$l" -maxdepth 0 -mmin +40 2>/dev/null)" ] && return 0
+  lp="$(tr -cd 0-9 < "$l/pid" 2>/dev/null)"
+  if [ -n "$lp" ]; then kill -0 "$lp" 2>/dev/null && return 1; return 0; fi
+  [ -n "$(find "$l" -maxdepth 0 -mmin +10 2>/dev/null)" ]
+}
 youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen lijst, geen telefoon, of alles af)
-  [ -f "$YT_MAP/uit" ] && return 1
+  rm -f "$YT_MAP/niets" 2>/dev/null
+  [ -f "$YT_MAP/uit" ] && { yt_niets "YouTube op het rek staat uit"; return 1; }
   mkdir -p "$YT_MAP/lijsten" "$YT_MAP/werk" 2>/dev/null
   if ! mkdir "$YT_MAP/tik.lock" 2>/dev/null; then
-    [ -n "$(find "$YT_MAP/tik.lock" -maxdepth 0 -mmin +40 2>/dev/null)" ] && rm -rf "${YT_MAP:?}/tik.lock"
-    return 1
+    if yt_slot_oud; then
+      rm -rf "${YT_MAP:?}/tik.lock"
+      printf '%s\n' "er stond nog een oud slot van een eerdere poging die niet meer liep: dat is opgeruimd" >> "$YT_MAP/slot-weg"
+      mkdir "$YT_MAP/tik.lock" 2>/dev/null || { yt_niets "een slot: er begon net een andere upload"; return 1; }
+    else
+      yt_niets "een slot: er loopt nu echt nog een upload (dat proces leeft nog)"; return 1
+    fi
   fi
+  printf '%s\n' "$$" > "$YT_MAP/tik.lock/pid"
   local r=1; youtube_tik_een && r=0
   yt_lijst meld
   rm -rf "${YT_MAP:?}/tik.lock"
@@ -13052,18 +13084,18 @@ youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen li
 }
 youtube_tik_een() {
   youtube_opruim >/dev/null 2>&1 || true
-  les_loopt && return 1
-  command -v "$ADB" >/dev/null 2>&1 || return 1
+  les_loopt && { yt_niets "er loopt een les op het rek"; return 1; }
+  command -v "$ADB" >/dev/null 2>&1 || { yt_niets "adb is er niet"; return 1; }
   yt_lijsten_haal >/dev/null 2>&1 || true
   yt_bieb_haal >/dev/null 2>&1 || true
   local it s id tz slot w b sha mini mp lv lm uri muri=""  uit u reden ext
   YT_HUIDIG=""
-  it="$(yt_lijst volgende)"; [ -n "$it" ] || return 1
+  it="$(yt_lijst volgende)"; [ -n "$it" ] || { yt_niets "geen video klaar om te uploaden (alles is al gedaan, of er staat niets in de lijst)"; return 1; }
   if [ -z "${YT_KIES:-}" ] && wingman_wacht youtube; then   # 678/448: de laatste drie keer lukte het niet: de wingman wacht twee uur (de knop YouTube: nu gaat altijd door)
     yt_verslag wacht "de wingman wacht even: de laatste drie pogingen lukten niet (hij probeert het over twee uur weer)" "$it"; return 1
   fi
   s="$(yt_telefoon)" || { yt_verslag wacht "geen rektelefoon met de YouTube-app bereikbaar (nooit de F8)" "$it"; return 1; }
-  is_f8 "$s" && return 1
+  is_f8 "$s" && { yt_niets "geen telefoon: alleen de F8, en die nooit"; return 1; }
   YT_HUIDIG="$s"
   printf '%s\t%s\n' "$s" "$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-' | cut -c1-40)" >"$YT_MAP/laatste-telefoon"   # alleen voor de console (YouTube: nu)
   id="$(toestel_id "$s")"
@@ -13161,12 +13193,13 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
   mkdir -p "$YT_MAP/scherm"; : > "$YT_MAP/scherm/laatste.txt"   # 678/459: EEN keer leeg per druk op de knop -- de schermen van ALLE pogingen blijven staan voor YouTube: status
   local s0
   for stap in cat eerst ander; do   # 678/450 (eigenaar, 18 dec): eerst de Cat (daar staat YouTube open en ingelogd), dan de brein-telefoon
-    wie=""; n0="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"; rm -f "$YT_MAP/laatste-telefoon" "$YT_MAP/uitslag" "$YT_MAP/pogingen.json"   # 678/458: geen oude uitslag van een vorige poging herhalen
+    wie=""; n0="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"; rm -f "$YT_MAP/laatste-telefoon" "$YT_MAP/uitslag" "$YT_MAP/pogingen.json" "$YT_MAP/niets" "$YT_MAP/slot-weg"   # 678/458: geen oude uitslag van een vorige poging herhalen
     printf '=== Poging via %s, %s ===\n' "$stap" "$(date +%H:%M:%S)" >> "$YT_MAP/scherm/laatste.txt"; s0="$(wc -l < "$YT_MAP/scherm/laatste.txt")"
     if [ "$stap" = ander ]; then YT_VANZELF_TIJD="$t" YT_MARGE_S=600 youtube_tik >/dev/null 2>&1 || true
     else YT_VANZELF_TIJD="$t" YT_MARGE_S=600 YT_KIES="$stap" youtube_tik >/dev/null 2>&1 || true; fi
     [ -s "$YT_MAP/laatste-telefoon" ] && { tel="$(cut -f1 "$YT_MAP/laatste-telefoon")"; wie="$(cut -f2 "$YT_MAP/laatste-telefoon")"; }
     n1="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"
+    [ -s "$YT_MAP/slot-weg" ] && zeg "Poging via $stap: $(head -1 "$YT_MAP/slot-weg")."   # 678/461: een oud slot ruimt de knop zelf op, en zegt het
     if [ "$n1" -gt "$n0" ]; then
       if tail -1 "$YT_MAP/gedaan.jsonl" | grep -q '"uitslag": "ingepland"'; then
         if grep -q 'via YouTube Studio in Chrome' "$YT_MAP/uitslag" 2>/dev/null; then
@@ -13179,7 +13212,8 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
       return 0
     fi
     if [ -s "$YT_MAP/uitslag" ]; then zeg "Poging via ${wie:-$stap}: $(cut -f2 "$YT_MAP/uitslag")"
-    else zeg "Poging via $stap: niets geprobeerd (geen telefoon voor deze stap, of een upload liep al)."; fi
+    elif [ -s "$YT_MAP/niets" ]; then zeg "Poging via $stap: niets geprobeerd -- reden: $(head -1 "$YT_MAP/niets")."
+    else zeg "Poging via $stap: niets geprobeerd -- reden: geen telefoon voor deze stap."; fi
     if [ "$(wc -l < "$YT_MAP/scherm/laatste.txt")" -gt "$s0" ]; then zeg "Wat de telefoon ${wie:-} liet zien:"; tail -n +"$((s0 + 1))" "$YT_MAP/scherm/laatste.txt" | head -400 | sed 's/^/    /' | while IFS= read -r r; do zeg "$r"; done; fi   # 678/458: de uiautomator-dump in het log (alleen deze computer)
   done
   rm -f "$YT_MAP/pogingen.json"   # 678/459 (Cowork, 20:20): na een mislukte druk op de knop staan de pogingen weer echt op nul (anders zegt de status "op")
