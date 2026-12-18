@@ -12098,7 +12098,7 @@ yt_telefoon() {   # -> de rektelefoon met de YouTube-app: youtube/telefoon (toes
       # 678/448: het schoonvegen van de brein-telefoon zette YouTube uit voor deze gebruiker (alleen voor gebruiker 0). Dat zetten we zelf terug:
       # install-existing haalt alleen de app terug die al op de systeempartitie staat (niets nieuws installeren), met de gegevens die bleven staan.
       timeout 30 "$ADB" -s "$s" shell cmd package install-existing "$YT_PKG" 2>/dev/null | grep -qi 'installed' \
-        && logregel "YouTube: de app stond uit op een rektelefoon (door het schoonvegen) en is teruggezet."
+        && logregel "YouTube: de app stond uit op een rektelefoon (door het schoonvegen) en is teruggezet." >&2   # 678/450: naar stderr -- de uitvoer van yt_telefoon is het serienummer
       timeout 15 "$ADB" -s "$s" shell pm path "$YT_PKG" 2>/dev/null | grep -q '^package:' || continue
     fi
     [ -n "${YT_KIES:-}" ] && { printf '%s' "$s"; return 0; }
@@ -12448,7 +12448,8 @@ youtube_tik_een() {
   printf '%s\t%s\n' "$s" "$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-' | cut -c1-40)" >"$YT_MAP/laatste-telefoon"   # alleen voor de console (YouTube: nu)
   id="$(toestel_id "$s")"
   tz="$(timeout 10 "$ADB" -s "$s" shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r\n ')"
-  [ "$tz" = "$YT_TZ" ] || { yt_verslag wacht "de telefoon staat niet in de Nederlandse tijdzone: het tijdstip zou niet kloppen" "$it"; return 1; }
+  # 678/450: een andere naam met dezelfde klok (Europe/Brussels, of leeg bij automatische tijdzone) is goed: vergelijk ook de afwijking van UTC nu
+  [ "$tz" = "$YT_TZ" ] || [ "$(timeout 10 "$ADB" -s "$s" shell date +%z 2>/dev/null | tr -d '\r\n ')" = "$(TZ="$YT_TZ" date +%z)" ] || { yt_verslag wacht "de telefoon staat niet in de Nederlandse tijdzone: het tijdstip zou niet kloppen" "$it"; return 1; }
   reden="$(wand_gate "$s")" || { yt_verslag wacht "de telefoon mag nu niet bestuurd worden (gevoelige app of niet op de lijst)" "$it"; return 1; }
   slot="$(wand_slot "$s")"
   case "$slot" in *" uit") timeout 10 "$ADB" -s "$s" shell input keyevent 224 >/dev/null 2>&1; sleep 1; slot="$(wand_slot "$s")" ;; esac
