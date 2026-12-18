@@ -12662,12 +12662,27 @@ def tik_icoon():   # 678/450: het YouTube-icoon op het beginscherm zelf aantikke
         if bb and re.fullmatch(r"youtube\|?|\|?youtube|youtube\|youtube", lab):
             x1, y1, x2, y2 = map(int, bb.groups()); sh("input tap %d %d" % ((x1 + x2) // 2, (y1 + y2) // 2)); stap("tik YouTube-icoon"); return True
     stap("geen YouTube-icoon in beeld"); return False
+def is_doel(m, n):   # 678/460 (Cowork, 21:05): het kanaal herken je aan de naam OF aan het handle (@ + de naam zonder spaties, met eventueel cijfers erachter)
+    h = "@" + re.sub(r"[^a-z0-9]", "", n)
+    return bool(n) and (m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n) or (len(h) > 2 and m["t"].strip().lower().startswith(h)))
+def rij_van(ns, m):   # de kleinste TIKBARE ouder rond dit onderdeel (op het scherm Accounts is de naam zelf niet tikbaar, de rij wel)
+    o = [x for x in ns if x["k"] and x["b"][0] <= m["x"] <= x["b"][2] and x["b"][1] <= m["y"] <= x["b"][3]]
+    return min(o, key=lambda x: (x["b"][2] - x["b"][0]) * (x["b"][3] - x["b"][1])) if o else m
+def actief_naam(ns):   # "Geselecteerd account: <naam>, ..." -- welk kanaal staat er NU aan (None = staat niet in beeld)
+    for x in ns:
+        g = re.match(r"^(geselecteerd account|selected account|huidig account|current account)\s*[:,]?\s*(.+)$", x["d"].strip(), re.I)
+        if g: return g.group(2).split(",")[0].strip().lower()
+    return None
 def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanalen; de upload gaat op het kanaal uit youtube/kanaal (de naam staat alleen lokaal)
     naam = (E.get("KANAAL") or "").strip(); n = naam.lower()
     if not naam: return
     def wachtwoord(ns):
         if any(m["p"] == "com.google.android.gms" for m in ns): stop("inloggen", "YouTube vraagt om in te loggen: de eigenaar logt zelf in op de telefoon")
-    def kanaal_in_beeld(ns): return any(m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n) for m in ns)
+    def kanaal_in_beeld(ns):   # 678/460: staat er een "geselecteerd account", dan telt ALLEEN dat; op het scherm met de kanalenlijst telt een naam nooit
+        a = actief_naam(ns)
+        if a is not None: return a == n or a.startswith(n)
+        if any(m["t"].strip().lower() in ("andere accounts", "other accounts", "account toevoegen", "add account") for m in ns): return False
+        return any(is_doel(m, n) for m in ns)
     ns = knopen(False); wachtwoord(ns)
     scherm_dump("YouTube-app open, voor het kanaal kiezen")
     def faal(r):   # 678/458: elk mislukken bij het kanaal kiezen gaat naar de Chrome-weg (die kijkt het kanaal zelf na); eerst het scherm bewaren
@@ -12698,7 +12713,10 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
     if kanaal_in_beeld(ns): stap("kanaal klopt al"); return
     # 678/459 (Cowork, 20:20): de wisselknop heet per versie anders, staat soms alleen in de omschrijving, onder de kanaalnaam of achter de profielfoto rechtsboven
     WISSEL = ("van account wisselen", "account wisselen", "wissel van account", "switch account", "account wijzigen", "change account", "van kanaal wisselen", "kanaal wisselen", "wissel van kanaal", "switch channel")
-    def doel_in(ns): return next((m for m in ns if m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n)), None)
+    def doel_in(ns):   # liever het handle (uniek) dan de naam; nooit de rij van het account dat al geselecteerd is
+        kn = [m for m in ns if is_doel(m, n) and not re.match(r"^(geselecteerd|selected|huidig|current)", m["d"].strip(), re.I)]
+        kn.sort(key=lambda m: 0 if m["t"].strip().startswith("@") else 1)
+        return kn[0] if kn else None
     def profielfoto(ns):
         h = max([x["b"][3] for x in ns] or [1])
         return next((m for m in ns if m["y"] < h * 0.3 and re.search(r"account|avatar|profielfoto|profile|profiel", m["d"].lower())
@@ -12723,8 +12741,11 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         veeg(ns, True)
     if not k:
         scherm_dump("de lijst met kanalen"); sh("input keyevent 4"); faal("het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
-    tik(k, "kanaal")
-    ns = knopen(False); jij, soort = jij_knop(ns)
+    tik(rij_van(ns, k), "kanaal (de rij)")
+    ns = knopen(False); scherm_dump("na het kiezen van het kanaal")
+    a = actief_naam(ns)
+    if a is not None and not (a == n or a.startswith(n)): faal("na het tikken stond nog een ander kanaal geselecteerd (er is niets geupload)")
+    jij, soort = jij_knop(ns)
     if jij: tik(jij, soort); ns = knopen(False)
     if not kanaal_in_beeld(ns): faal("na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
     stap("kanaal gekozen")
@@ -12743,7 +12764,16 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
     sc = comp("send"); fout = am("am start -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM " + Q + E["URI"] + Q + " --grant-read-uri-permission " + (("-n " + Q + sc + Q) if sc else ("-p " + YT)))
     stap("video gedeeld met " + (sc.split("/")[-1][-40:] if sc else YT))
     ok, v = wacht_yt()
-    if not ok: stop("mislukt", "YouTube stond vooraan, maar het uploadscherm opende niet (%s%s)" % (toon(v), ("; " + fout[:120]) if fout else ""))
+    if not ok:   # 678/460 (Cowork, 21:05: "de launcher kwam vooraan"): de app terug naar voren en nog een keer delen, zonder vaste activity
+        scherm_dump("na het delen, geen uploadscherm"); stap("uploadscherm kwam niet (" + toon(v) + "): de app terug en nog een keer")
+        am("am start -n " + Q + (comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")) + Q); time.sleep(2)
+        fout = am("am start -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM " + Q + E["URI"] + Q + " --grant-read-uri-permission -p " + YT)
+        ok, v = wacht_yt()
+    if not ok:   # en wat de knop Maken (+) laat zien, voor de volgende ronde (er wordt hier nog niets gekozen)
+        am("am start -n " + Q + (comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")) + Q); time.sleep(2)
+        ns = knopen(False); mk = vind(ns, ("maken", "create", "aanmaken", "uploaden", "upload"), exact=True)
+        if mk: tik(mk, "Maken (+)"); time.sleep(2); scherm_dump("na de knop Maken")
+        stop("mislukt", "YouTube stond vooraan, maar het uploadscherm opende niet, ook niet na een tweede keer delen (%s%s)" % (toon(v), ("; " + fout[:120]) if fout else ""))
 CHROME = "com.android.chrome"
 def vooraan_boom():   # 678/457: welke apps staan er in het scherm zelf (uiautomator) -- een tweede bron naast dumpsys
     x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
@@ -12800,7 +12830,10 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
             if b: tik(b, "in de browser blijven"); time.sleep(2); ns = wk()
             scherm_dump("Chrome: na de desktopsite")
     if naam:   # eerst het kanaal: staat het niet in beeld, dan wisselen; lukt dat niet, dan NIETS uploaden
-        def in_beeld(ns): return any(m["t"].strip().lower() == naam or m["d"].strip().lower().startswith(naam) for m in ns)
+        def in_beeld(ns):
+            a = actief_naam(ns)
+            if a is not None: return a == naam or a.startswith(naam)
+            return any(is_doel(m, naam) for m in ns)
         if not in_beeld(ns):
             a = next((m for m in ns if re.search(r"account|avatar|profielfoto|profile", m["d"].lower())), None)
             if not a: scherm_dump("Chrome: geen accountknop"); stop("mislukt", "via Chrome: de accountknop om het kanaal te kiezen was niet te vinden (er is niets geupload)")
@@ -12809,9 +12842,9 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
                 w = vind(ns, ("van account wisselen", "account wisselen", "wissel van account", "switch account", "account wijzigen", "change account", "van kanaal wisselen", "kanaal wisselen", "switch channel"))
                 if not w: scherm_dump("Chrome: na de accountknop"); stop("mislukt", "via Chrome: de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
                 tik(w, "account wisselen"); ns = wk()
-            k = next((m for m in ns if m["t"].strip().lower() == naam or m["d"].strip().lower().startswith(naam)), None)
-            if not k: stop("mislukt", "via Chrome: het gekozen kanaal stond niet in de lijst (er is niets geupload)")
-            tik(k, "kanaal"); time.sleep(3); ns = wk()
+            k = next((m for m in sorted(ns, key=lambda m: 0 if m["t"].strip().startswith("@") else 1) if is_doel(m, naam)), None)
+            if not k: scherm_dump("Chrome: de lijst met kanalen"); stop("mislukt", "via Chrome: het gekozen kanaal stond niet in de lijst (er is niets geupload)")
+            tik(rij_van(ns, k), "kanaal (de rij)"); time.sleep(3); ns = wk()
             if not in_beeld(ns): stop("mislukt", "via Chrome: na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
         stap("Chrome: kanaal klopt")
     c = vind(ns, ("maken", "create"), exact=True)
