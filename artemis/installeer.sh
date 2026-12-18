@@ -12469,6 +12469,20 @@ youtube_status() {   # voor de console (deze computer): de lijsten met titels, w
   [ -s "$YT_MAP/uitslag" ] && zeg "Laatste uitslag: $(cut -f2 "$YT_MAP/uitslag")"
   return 0
 }
+yt_waarom() {   # 678/448: per rektelefoon in adb waarom hij de upload niet kon doen; geen enkele in adb = dat zeggen, met de weg terug
+  local s id n=0 naam
+  for s in $(verbonden); do
+    n=$((n + 1)); naam="$(toestel_naam "$s" 2>/dev/null | tr -cd 'A-Za-z0-9 ._-' | cut -c1-30)"; naam="${naam:-telefoon $n}"
+    if is_f8 "$s"; then zeg "  $naam: de F8 (doet nooit mee)"; continue; fi
+    id="$(toestel_id "$s")"
+    toegestaan "$id" || { zeg "  $naam: staat niet op de lijst van rektelefoons (knop Zoek telefoons)"; continue; }
+    [ -n "$(find "$YT_MAP/niet-ingelogd-$id" -maxdepth 0 -mmin -1440 2>/dev/null)" ] && { zeg "  $naam: vroeg om in te loggen; een dag niet (log op die telefoon in de YouTube-app in)"; continue; }
+    timeout 15 "$ADB" -s "$s" shell pm path "$YT_PKG" 2>/dev/null | grep -q '^package:' || { zeg "  $naam: geen YouTube-app (of de telefoon antwoordde niet)"; continue; }
+    zeg "  $naam: heeft de app, maar de poging lukte niet (zie de regels hierboven)"
+  done
+  [ "$n" -gt 0 ] || zeg "  Geen enkele rektelefoon hangt aan adb: adb draadloos staat uit (meestal na een herstart). Een keer de kabel en de knop Koppel via de kabel (blijft draadloos) zet het terug."
+  return 0
+}
 youtube_nu() {   # 678/447 (18 dec, eigenaar: "ik wil dat de eerste video NU via de telefoon op YouTube komt"): de eerstvolgende klare
   # video van ELKE DAG VANZELF, ingepland over ongeveer twintig minuten (de app plant alleen in de toekomst), eerst op de vaste brein-telefoon, anders op de
   # Cat -- via Tailscale (adb over het netwerk; er is maar EEN kabel naar de Chromebook). Zelfde weg als altijd: nooit inloggen, niet voor kinderen, computerstem vermeld, elke video een keer.
@@ -12506,6 +12520,7 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
     [ -s "$YT_MAP/uitslag" ] && zeg "Poging via ${wie:-$stap}: $(cut -f2 "$YT_MAP/uitslag")"
   done
   zeg "YouTube: nu niet gelukt, niet via de vaste brein-telefoon en niet via de Cat (via Tailscale). Staat de videomap in Linux-bestanden of op de Cat, is de YouTube-app ingelogd, en staat de telefoon open?"
+  yt_waarom   # 678/448: per telefoon in adb WAAROM niet (zo is te zien of het aan adb, de lijst, de app of het inloggen ligt)
   return 0
 }
 youtube_ja() { mkdir -p "$YT_MAP/lijsten"; yt_lijsten_haal >/dev/null 2>&1 || true; yt_lijst vrijgeef; }
