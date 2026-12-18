@@ -12288,8 +12288,21 @@ def kies_tijd():
     toetsenbord_weg(); ns = knopen(); ok = vind(ns, OKW, exact=True)
     if ok: tik(ok, "ok")
 getikt = False
+def vooraan():   # welk pakket staat er nu vooraan ("" = onbekend)
+    m = re.search(r"(?:mResumedActivity|topResumedActivity|mFocusedApp)[^\n]*?\s([a-zA-Z][\w.]+)/", sh("dumpsys activity activities | grep -E \"mResumedActivity|topResumedActivity\"; dumpsys window | grep mFocusedApp"))
+    return m.group(1) if m else ""
+def open_app():   # 678/450 (eigenaar, 18 dec): eerst wakker, slot zonder code weg, het BEGINSCHERM (JARVIS en Veronica naar de achtergrond), dan pas YouTube
+    v = ""
+    for p in range(3):
+        sh("input keyevent KEYCODE_WAKEUP"); sh("wm dismiss-keyguard"); sh("input keyevent KEYCODE_HOME"); stap("beginscherm"); time.sleep(1)
+        sh("am start -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM " + Q + E["URI"] + Q + " --grant-read-uri-permission -p " + YT); stap("app open")
+        for i in range(8):
+            time.sleep(1); v = vooraan()
+            if v == YT or not v: return
+        stap("vooraan: " + v)
+    stop("mislukt", "de YouTube-app kwam niet vooraan (drie keer beginscherm en opnieuw geopend)")
 try:
-    sh("am start -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM " + Q + E["URI"] + Q + " --grant-read-uri-permission -p " + YT); stap("app open")
+    open_app()
     for i in range(5):
         ns = knopen()
         if is_details(ns): break
@@ -12439,7 +12452,9 @@ youtube_tik_een() {
   reden="$(wand_gate "$s")" || { yt_verslag wacht "de telefoon mag nu niet bestuurd worden (gevoelige app of niet op de lijst)" "$it"; return 1; }
   slot="$(wand_slot "$s")"
   case "$slot" in *" uit") timeout 10 "$ADB" -s "$s" shell input keyevent 224 >/dev/null 2>&1; sleep 1; slot="$(wand_slot "$s")" ;; esac
-  case "$slot" in open\ *) ;; *) yt_verslag wacht "de telefoon staat op slot (ARTEMIS ontgrendelt nooit)" "$it"; return 1 ;; esac
+  # 678/450 (eigenaar, 18 dec): een slot ZONDER code veegt ARTEMIS weg (tel_ontgrendel: wakker + dismiss-keyguard, wat ook een veeg doet); een code typt hij nooit
+  case "$slot" in open\ *) ;; *) tel_ontgrendel "$s" >/dev/null 2>&1 || true; slot="$(wand_slot "$s")" ;; esac
+  case "$slot" in open\ *) ;; *) yt_verslag wacht "de telefoon staat op slot met een code (ARTEMIS typt nooit een code): een keer zelf ontgrendelen" "$it"; return 1 ;; esac
   w="$(printf '%s' "$it" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["week"])')"
   b="$(printf '%s' "$it" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["bestand"])')"
   mini="$(printf '%s' "$it" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("miniatuur") or "")')"
@@ -12513,6 +12528,7 @@ d = d.replace(second=0, microsecond=0) + datetime.timedelta(minutes=m - d.minute
 print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.environ["NU"]), ZoneInfo(os.environ["TZN"])).day else "")' 2>/dev/null)"
   [ -n "$t" ] || { zeg "YouTube: te laat op de dag voor nu; de eerste video gaat morgen om $YT_VANZELF_TIJD."; return 1; }
   rm -f "$YT_MAP/vanzelf-uit"
+  rm -f "$YT_MAP/pogingen.json"   # 678/450: een druk op de knop is een nieuwe kans -- de pogingen van vandaag staan weer op nul
   # eigenaar (18 dec): "probeer ook de Cat, neem de telefoon die het eerst lukt en meld welke het was" -- eerst de telefoon aan de kabel,
   # lukt dat niet, dan de Cat (of een andere rektelefoon met de app). Nooit de F8; elke video een keer (gedaan.jsonl).
   local n0 n1 tel="" wie="" stap
