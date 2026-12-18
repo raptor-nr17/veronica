@@ -208,22 +208,33 @@ function nachtPlan(stand) {
   return { rek: rek, cloud: cloud, lokaal: rek.length > 0 };
 }
 // 678/443: welk werkje het rek NU doet (de nachtronde van ARTEMIS doet er een per keer: het brein is traag). nacht = { gedaan: [soorten
-// die vannacht gelukt zijn], pogingen: { soort: n }, idee: {genre, thema} of null, al: ['genre/thema', ...] (al eerder bedacht),
-// tekst: een uitlegtekst die wacht of null }. Hoogstens twee pogingen per werkje per nacht: een brein dat steeds iets anders zegt
-// dan het lijstje houdt de ronde niet bezet. Een script schrijven kan het rek nog niet: dat staat in het plan als cloud-werk.
-const MAX_POGINGEN = 2;
+// die vannacht gelukt zijn, in volgorde], pogingen: { soort: n }, idee: {genre, thema} of null (het laatste idee), al: ['genre/thema', ...]
+// (al eerder bedacht), tekst: een uitlegtekst die wacht of null }. Een script schrijven kan het rek nog niet: dat staat in het plan als cloud-werk.
+// 678/462 (eigenaar, 18 dec 22:40: "waarom is de wingman niet door blijven draaien"): niet meer EEN idee per nacht maar hoogstens
+// MAX_IDEEEN, elk eerst beoordeeld voor het volgende komt; een tekst die wacht wordt nagekeken (daarna gaat hij naar klaar/, dus de
+// volgende tekst is een nieuwe). Twee keer achter elkaar mis bij een werkje (pogingen min gelukt) = dat werkje niet meer vannacht:
+// een brein dat steeds iets anders zegt dan het lijstje houdt de ronde niet bezet.
+const MAX_POGINGEN = 2, MAX_IDEEEN = 4;
+function telIn(lijst, x) { return lijst.filter((y) => y === x).length; }
 function volgendWerkje(plan, nacht) {
   const n = nacht || {}, gedaan = n.gedaan || [], pog = n.pogingen || {};
-  for (const soort of (plan && plan.rek) || []) {
-    if (!WERKJES[soort] || gedaan.includes(soort) || (pog[soort] || 0) >= MAX_POGINGEN) continue;
-    if (soort === 'idee') return { soort, invoer: { al: (n.al || []).slice(-10) } };
-    if (soort === 'beoordeel' && n.idee && GENRES.includes(n.idee.genre) && THEMAS.includes(n.idee.thema))
-      return { soort, invoer: { idee: 'een klein browserspel, genre ' + n.idee.genre + ', thema ' + n.idee.thema } };
+  const ideeen = telIn(gedaan, 'idee'), oordelen = telIn(gedaan, 'beoordeel');
+  const mis = (s) => (pog[s] || 0) - telIn(gedaan, s) >= MAX_POGINGEN;
+  const idee = n.idee && GENRES.includes(n.idee.genre) && THEMAS.includes(n.idee.thema) ? n.idee : null;
+  const wachtOpOordeel = !!idee && oordelen < ideeen && !mis('beoordeel');
+  const rek = (plan && plan.rek) || [];
+  // een tekst die een mens klaarlegde gaat voor een nieuw idee
+  if (rek.includes('nakijk') && n.tekst && !mis('nakijk')) return { soort: 'nakijk', invoer: { tekst: String(n.tekst) } };
+  for (const soort of rek) {
+    if (!WERKJES[soort] || mis(soort)) continue;
+    if (soort === 'idee' && ideeen < MAX_IDEEEN && !wachtOpOordeel) return { soort, invoer: { al: (n.al || []).slice(-10) } };
+    if (soort === 'beoordeel' && wachtOpOordeel)
+      return { soort, invoer: { idee: 'een klein browserspel, genre ' + idee.genre + ', thema ' + idee.thema } };
     if (soort === 'nakijk' && n.tekst) return { soort, invoer: { tekst: String(n.tekst) } };
   }
   return null;
 }
-module.exports = { WERKJES, GENRES, THEMAS, CRITERIA, MAX_POGINGEN, vraag, keur, bewaarRegel, nachtPlan, volgendWerkje };
+module.exports = { WERKJES, GENRES, THEMAS, CRITERIA, MAX_POGINGEN, MAX_IDEEEN, vraag, keur, bewaarRegel, nachtPlan, volgendWerkje };
 WINGMAN
   # 678/448: de persoonlijkheid en het geheugen van de wingman (tools/wingman/geheugen.js, letterlijk; node tools/wingman/inbed.js)
   cat >"$rek/wingman-geheugen.js" <<'WGEHEUGEN'
@@ -351,6 +362,311 @@ function boekje(lessen, nu) {
 }
 module.exports = { NAAM, PERSOONLIJKHEID, KLUSSEN, MAX_LESSEN, IN_VRAAG, schoon, maakLes, herhaling, voegSamen, leesRegels, lessenVoor, metGeheugen, advies, stand, boekje };
 WGEHEUGEN
+  # 678/462: dezelfde rekenregels in python (op de Chromebook staat geen node; node tools/wingman/inbed.js zet ze hier neer)
+  cat >"$rek/wingman_rekwerk.py" <<'WINGMANPY'
+# 678/462: DEZELFDE rekenregels als tools/wingman/rekwerk.js, in python (op de Chromebook staat geen node; python3 wel). De js-versie
+# blijft de beschrijving; check_wingman_python.js eist dat beide op dezelfde invoer precies hetzelfde teruggeven. Puur: geen netwerk,
+# geen opslag, geen klok. inbed.js zet dit letterlijk in installeer.sh.
+import json, re
+
+GENRES = ['puzzel', 'behendigheid', 'bouwen', 'raden', 'geheugen', 'tactiek']
+THEMAS = ['haven', 'vissen', 'zeilen', 'dijk', 'vuurtoren', 'molen', 'markt', 'weer']
+OORDELEN = ['goed', 'twijfel', 'slecht']
+CRITERIA = ['leuk', 'simpel', 'kort', 'eigen']
+VERBODEN = re.compile(r'\b(publiceer|publiceren|upload|account|wachtwoord|betaal|betalen|koop|kopen|creditcard|iban|inlog)', re.I | re.ASCII)
+MAX_POGINGEN = 2
+MAX_IDEEEN = 4   # 678/462: zoveel ideeen (elk met een oordeel) per nacht; daarna is het werk van die nacht af
+
+
+def js_str(x):
+    if x is None: return 'null'
+    if x is True: return 'true'
+    if x is False: return 'false'
+    if isinstance(x, float) and x.is_integer(): return str(int(x))
+    return str(x)
+
+
+def leeg(x):   # !x in js (een lege lijst of een leeg object is in js WEL waar)
+    return x is None or x is False or x == '' or (isinstance(x, (int, float)) and not isinstance(x, bool) and x == 0)
+
+
+def dump(x):
+    return json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+
+
+def kies(lijst, a):
+    s = ('' if leeg(a) else js_str(a)).strip().lower()
+    return s if s in lijst else None
+
+
+def _groep(p, t, flags=0):
+    m = re.search(p, t, flags)
+    return m.group(1) if m else None
+
+
+def vraag_idee(inv):
+    al = inv.get('al') if isinstance(inv, dict) else None
+    return ('Kies voor een klein browserspel EEN genre en EEN thema. Antwoord met precies twee regels:\n' +
+            'genre: <een van ' + ', '.join(GENRES) + '>\nthema: <een van ' + ', '.join(THEMAS) + '>' +
+            ('\nNiet deze combinaties, die zijn al gemaakt: ' + '; '.join('' if x is None else js_str(x) for x in al[:10]) if not leeg(al) else ''))
+
+
+def keur_idee(t, inv):
+    g = kies(GENRES, _groep(r'genre:\s*(\S+)', t, re.I))
+    th = kies(THEMAS, _groep(r'thema:\s*(\S+)', t, re.I))
+    if not g or not th: return None
+    al = inv.get('al') if isinstance(inv, dict) else None
+    if not leeg(al) and (g + '/' + th) in al: return None
+    return {'genre': g, 'thema': th}
+
+
+def vraag_beoordeel(inv):
+    return ('Beoordeel dit spelidee voor een kind van acht tot twaalf. Geef elk punt een cijfer van 1 tot 5.\n' +
+            'Idee: ' + js_str(inv.get('idee') if 'idee' in inv else '\x00')[:400].replace('\x00', 'undefined') + '\nAntwoord met precies vier regels: ' + ', '.join(c + ': <1-5>' for c in CRITERIA))
+
+
+def keur_beoordeel(t, inv):
+    r = {}
+    for c in CRITERIA:
+        m = re.search(c + r':\s*([1-5])\b', t, re.I | re.ASCII)
+        if not m: return None
+        r[c] = int(m.group(1))
+    som = sum(r[c] for c in CRITERIA)
+    r['oordeel'] = 'goed' if som >= 15 else 'twijfel' if som >= 11 else 'slecht'
+    return r
+
+
+def vraag_nakijk(inv):
+    return ('Is deze uitlegtekst duidelijk voor een kind van tien? Antwoord met EEN woord: ' + ', '.join(OORDELEN) +
+            '.\nTekst: ' + js_str(inv.get('tekst') if 'tekst' in inv else '\x00')[:1500].replace('\x00', 'undefined'))
+
+
+def keur_nakijk(t, inv):
+    m = re.search(r'[a-z]+', t, re.I | re.ASCII)
+    o = kies(OORDELEN, m.group(0) if m else None)
+    if not o: return None
+    tekst = js_str(inv.get('tekst')) if 'tekst' in inv else 'undefined'
+    zinnen = [z.strip() for z in re.split(r'[.!?]+', tekst)]
+    zinnen = [z for z in zinnen if z]
+    lang = len([z for z in zinnen if len(re.split(r'\s+', z)) > 20])
+    return {'oordeel': 'twijfel' if lang > 2 and o == 'goed' else o, 'langeZinnen': lang}
+
+
+WERKJES = {
+    'idee': (vraag_idee, keur_idee),
+    'beoordeel': (vraag_beoordeel, keur_beoordeel),
+    'nakijk': (vraag_nakijk, keur_nakijk),
+}
+
+
+def vraag(soort, invoer):
+    if soort not in WERKJES: raise ValueError('onbekend werkje')
+    return WERKJES[soort][0](invoer or {})
+
+
+def keur(soort, antwoord, invoer):
+    if soort not in WERKJES: return {'ok': False, 'reden': 'onbekend werkje'}
+    a = js_str(antwoord) if antwoord is not None else 'null'
+    if VERBODEN.search(a): return {'ok': False, 'reden': 'het antwoord gaat over iets wat niet mag'}
+    r = WERKJES[soort][1]('' if leeg(antwoord) else js_str(antwoord), invoer or {})
+    return {'ok': True, 'uitslag': r, 'bevestigd': None} if r else {'ok': False, 'reden': 'het antwoord past niet in het lijstje'}
+
+
+def bewaar_regel(soort, uitslag, dag):
+    if soort not in WERKJES or leeg(uitslag) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', js_str(dag)): return None
+    return dump({'v': 1, 'dag': dag, 'soort': soort, 'uitslag': uitslag, 'bevestigd': None})
+
+
+def nacht_plan(stand):
+    s = stand or {}
+    rek, cloud = [], []
+    if s.get('brein') is True:
+        rek += ['idee', 'beoordeel']
+        if s.get('script') is True: rek += ['script', 'nakijk']
+        else: cloud.append('script')
+    else:
+        cloud += ['idee', 'script']
+    if s.get('brein') is True and s.get('script') is not True: rek.append('nakijk')
+    cloud.append('spel')
+    return {'rek': rek, 'cloud': cloud, 'lokaal': len(rek) > 0}
+
+
+def volgend_werkje(plan, nacht):
+    n = nacht or {}
+    gedaan = n.get('gedaan') or []
+    pog = n.get('pogingen') or {}
+    ideeen, oordelen = gedaan.count('idee'), gedaan.count('beoordeel')
+    mis = lambda s: (pog.get(s) or 0) - gedaan.count(s) >= MAX_POGINGEN
+    i = n.get('idee')
+    idee = i if isinstance(i, dict) and i.get('genre') in GENRES and i.get('thema') in THEMAS else None
+    wacht_op_oordeel = idee is not None and oordelen < ideeen and not mis('beoordeel')
+    rek = (plan or {}).get('rek') or []
+    # een tekst die een mens klaarlegde gaat voor een nieuw idee
+    if 'nakijk' in rek and not leeg(n.get('tekst')) and not mis('nakijk'):
+        return {'soort': 'nakijk', 'invoer': {'tekst': js_str(n.get('tekst'))}}
+    for soort in rek:
+        if soort not in WERKJES or mis(soort): continue
+        if soort == 'idee' and ideeen < MAX_IDEEEN and not wacht_op_oordeel:
+            return {'soort': soort, 'invoer': {'al': (n.get('al') or [])[-10:]}}
+        if soort == 'beoordeel' and wacht_op_oordeel:
+            return {'soort': soort, 'invoer': {'idee': 'een klein browserspel, genre ' + idee['genre'] + ', thema ' + idee['thema']}}
+        if soort == 'nakijk' and not leeg(n.get('tekst')):
+            return {'soort': soort, 'invoer': {'tekst': js_str(n.get('tekst'))}}
+    return None
+WINGMANPY
+  cat >"$rek/wingman_geheugen.py" <<'WGEHEUGENPY'
+# 678/462: DEZELFDE rekenregels als tools/wingman/geheugen.js, in python. Waarom: op de Chromebook staat geen node (de nodejs-installatie
+# paste niet), en zonder node rekende de wingman niets -- "het geheugen is nog niet geschreven". python3 staat er altijd (de console draait
+# erop). De js-versie blijft de beschrijving; check_wingman_python.js eist dat beide op dezelfde invoer precies hetzelfde teruggeven.
+# Puur: geen netwerk, geen opslag, geen klok (de tijd komt binnen als getal). inbed.js zet dit letterlijk in installeer.sh.
+import json, math, re
+
+NAAM = 'Wingman'
+PERSOONLIJKHEID = '\n'.join([
+    'Je bent ' + NAAM + ', de rustige helper van de eigenaar op zijn eigen rektelefoons.',
+    'Je werkt door als hij er niet is, maar je doet alleen veilige klussen uit je vaste lijst.',
+    'Je bent eerlijk: weet je iets niet, dan zeg je dat. Je verzint geen feiten en geen getallen.',
+    'Je publiceert niets zelf behalve wat de eigenaar al vrijgaf, je logt nergens in en je betaalt nooit.',
+    'Je antwoordt kort en precies in de vorm die gevraagd wordt.',
+    'Je leert van je vorige keren: wat werkte doe je weer, wat niet werkte vermijd je.',
+])
+KLUSSEN = {
+    'youtube': 'elke dag een vrijgegeven video op het eigen kanaal zetten (om 18:00, Engels eerst)',
+    'voorman': 'als voorman een klus van de werklijst doen die hij zelf kan, en de uitslag terugmelden',
+    'idee': 'een spelidee kiezen (genre en thema uit een lijstje)',
+    'beoordeel': 'een spelidee beoordelen (vier cijfers)',
+    'nakijk': 'een uitlegtekst nakijken',
+}
+MAX_LESSEN = 400
+IN_VRAAG = 5
+DAG_S = 24 * 3600
+
+
+def js_str(x):
+    if x is None: return ''
+    if x is True: return 'true'
+    if x is False: return 'false'
+    if isinstance(x, float) and x.is_integer(): return str(int(x))
+    return str(x)
+
+
+def dump(x):   # zoals JSON.stringify
+    return json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+
+
+def schoon(t, mx=None):
+    s = js_str(t)
+    s = re.sub(r'(?i)https?://\S+', '[adres]', s)
+    s = re.sub(r'\b[0-9]{1,3}(\.[0-9]{1,3}){3}(:[0-9]+)?\b', '[adres]', s, flags=re.ASCII)
+    s = re.sub(r'\S+@\S+', '[adres]', s)
+    s = re.sub(r'\b[A-Za-z0-9]{12,}\b', '[code]', s, flags=re.ASCII)
+    return re.sub(r'\s+', ' ', s).strip()[:(mx or 160)]
+
+
+def is_vinger(v):
+    return isinstance(v, str) and re.fullmatch(r'[0-9a-f]{8}', v) is not None
+
+
+def getal(x):   # Number(x) van js; None = NaN
+    if isinstance(x, bool): return 1.0 if x else 0.0
+    if isinstance(x, (int, float)): return float(x)
+    if x is None: return 0.0
+    try:
+        s = str(x).strip()
+        return float(s) if s else 0.0
+    except Exception:
+        return None
+
+
+def maak_les(o):
+    x = o or {}
+    klus = x.get('klus')
+    if not isinstance(klus, str) or klus not in KLUSSEN: return None
+    g = getal(x.get('t'))
+    if g is None or not math.isfinite(g): return None
+    t = math.floor(g)
+    if t <= 0: return None
+    gelukt = True if x.get('gelukt') is True else False if x.get('gelukt') is False else None
+    reden = schoon(x.get('reden')) or ('gelukt' if gelukt else 'onbekend')
+    tel = x.get('tel') if is_vinger(x.get('tel')) else None
+    les = ('werkte' if gelukt is True else 'werkte niet' if gelukt is False else 'onzeker') + ': ' + reden
+    return {'v': 1, 'id': klus + '-' + str(t) + '-' + (tel or 'x'), 't': t, 'klus': klus, 'gelukt': gelukt, 'reden': reden, 'tel': tel, 'les': les}
+
+
+def geldig(l):
+    return (isinstance(l, dict) and l.get('v') == 1 and not isinstance(l.get('v'), bool) and isinstance(l.get('klus'), str) and l['klus'] in KLUSSEN
+            and isinstance(l.get('t'), (int, float)) and not isinstance(l.get('t'), bool) and math.isfinite(l['t']) and isinstance(l.get('id'), str))
+
+
+def voeg_samen(*lijsten):
+    per = {}
+    for lijst in lijsten:
+        for l in lijst or []:
+            if geldig(l) and l['id'] not in per: per[l['id']] = l
+    return sorted(per.values(), key=lambda a: (a['t'], a['id']))[-MAX_LESSEN:]
+
+
+def lees_regels(tekst):
+    uit = []
+    for r in js_str(tekst).split('\n'):
+        try: l = json.loads(r)
+        except Exception: continue
+        if geldig(l): uit.append(l)
+    return uit
+
+
+def herhaling(lessen, les):
+    if not les: return True
+    return any(l.get('klus') == les['klus'] and l.get('gelukt') == les['gelukt'] and l.get('reden') == les['reden'] and l.get('tel') == les['tel']
+               and les['t'] - l['t'] < 6 * 3600 and les['t'] >= l['t'] for l in lessen or [])
+
+
+def lessen_voor(lessen, klus, n=None):
+    e = [l for l in lessen or [] if l.get('klus') == klus]
+    e.sort(key=lambda a: -a['t'])   # stabiel, zoals de sort van js
+    return e[:(n or IN_VRAAG)]
+
+
+def met_geheugen(vraag, klus, lessen):
+    eigen = lessen_voor(lessen, klus)
+    kop = PERSOONLIJKHEID + '\nJe klus nu: ' + (KLUSSEN.get(klus) if isinstance(klus, str) and klus in KLUSSEN else 'null' if klus is None else js_str(klus)) + '.'
+    mem = ('\nWat je de vorige keren bij deze klus leerde (nieuwste eerst):\n' + '\n'.join('- ' + l['les'] for l in eigen)) if eigen else '\nDit is de eerste keer dat je deze klus doet.'
+    return kop + mem + '\n\n' + js_str(vraag)
+
+
+def advies(lessen, klus, nu):
+    n = getal(nu) or 0
+    eigen = lessen_voor(lessen, klus, MAX_LESSEN)
+    gelukt = next((l for l in eigen if l.get('gelukt') is True and l.get('tel') and n - l['t'] < 7 * DAG_S), None)
+    fout, sinds_goed = {}, {}
+    for l in eigen:
+        if not l.get('tel') or n - l['t'] >= DAG_S: continue
+        if l.get('gelukt') is True: sinds_goed[l['tel']] = True
+        elif l.get('gelukt') is False and not sinds_goed.get(l['tel']): fout[l['tel']] = fout.get(l['tel'], 0) + 1
+    mijden = sorted(v for v in fout if fout[v] >= 2 and v != (gelukt['tel'] if gelukt else None))
+    laatste3 = eigen[:3]
+    wacht = len(laatste3) == 3 and all(l.get('gelukt') is False for l in laatste3) and n - laatste3[0]['t'] < 2 * 3600
+    return {'voorkeur': gelukt['tel'] if gelukt else None, 'mijden': mijden, 'wacht': wacht}
+
+
+def stand(lessen, nu):
+    n = getal(nu) or 0
+    uit = {'naam': NAAM, 'lessen': len(lessen or []), 'klussen': {}}
+    for k in KLUSSEN:
+        eigen = lessen_voor(lessen, k, MAX_LESSEN)
+        week = [l for l in eigen if n - l['t'] < 7 * DAG_S]
+        uit['klussen'][k] = {'week': len(week), 'werkte': len([l for l in week if l.get('gelukt') is True]), 'laatste': eigen[0]['les'] if eigen else None}
+    return uit
+
+
+def boekje(lessen, nu):
+    s = stand(lessen, nu)
+    r = ['# ' + NAAM, '', PERSOONLIJKHEID, '', '## Klussen']
+    for k in KLUSSEN:
+        x = s['klussen'][k]
+        r.append('- ' + k + ': ' + KLUSSEN[k] + '. Afgelopen week ' + str(x['week']) + ' keer, ' + str(x['werkte']) + ' keer gelukt.' + (' Laatste les: ' + x['laatste'] + '.' if x['laatste'] else ''))
+    return '\n'.join(r) + '\n'
+WGEHEUGENPY
   cat >"$bin/artemis-rek.nieuw" <<'REK'
 #!/usr/bin/env bash
 # artemis-rek -- ARTEMIS starten en stoppen met de waakhond ernaast. Geschreven door installeer.sh.
@@ -869,7 +1185,7 @@ TOEGESTAAN.update({'video-cat', 'video-status', 'kaartje-kijk', 'kaartje-opruim'
 TOEGESTAAN.update({'kaartje-voorbereid', 'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'}); LOPEND.update({'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'})   # 678/455: een nieuw kaartje (voorbereiden, testen, modellen erop)   # 678/444: video's naar de Cat (lang: achtergrond), het kaartje van de Chromebook (kijken, opruimen met twee drukken)
 TOEGESTAAN.update({'stem-waarom'})   # 678/361: "Waarom zwijgt JARVIS?" -- lezen, kort, per telefoon tegelijk
 TOEGESTAAN.update({'proef3d', 'spelmeet', 'speltest-uitslag'}); LOPEND.update({'proef3d', 'spelmeet'})   # 678/439: spelmeet = Linieslag en Havenoorlog meten
-TOEGESTAAN.update({'wingman-status', 'wingman-deel', 'youtube-drive', 'wingman-voorman'}); LOPEND.update({'wingman-deel', 'youtube-drive', 'wingman-voorman'})   # 678/448: de wingman met geheugen
+TOEGESTAAN.update({'wingman-ochtend', 'wingman-status', 'wingman-deel', 'youtube-drive', 'wingman-voorman'}); LOPEND.update({'wingman-deel', 'youtube-drive', 'wingman-voorman'})   # 678/448: de wingman met geheugen
 TOEGESTAAN.update({'youtube-status', 'youtube-ja', 'youtube-tik', 'youtube-uit', 'youtube-aan', 'youtube-vanzelf-aan', 'youtube-vanzelf-uit', 'youtube-nu'}); LOPEND.update({'youtube-tik', 'youtube-nu'})   # YouTube op het rek: status, week vrijgeven (twee keer drukken), nu een upload proberen (achtergrond), uit/aan
 TOEGESTAAN.update({'proef3d'}); LOPEND.update({'proef3d'})   # 678/273: de 3D-proef op de rektelefoons (een paar minuten: op de achtergrond)
 TOEGESTAAN.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'}); LOPEND.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'})   # 678 (20 nov): de rij-code van Veronica op de telefoons (duurt tot twee minuten: op de achtergrond)
@@ -2502,7 +2818,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -12490,8 +12806,10 @@ def scherm_dump(waarom):   # 678/458 (Cowork, 19:35): wat staat er ECHT op het s
             t, dd, pk = at("text"), at("content-desc"), at("package")
             if not (t or dd): continue
             kn = (E.get("KANAAL") or "").strip().lower()   # de kanaalnaam staat alleen in youtube/kanaal: in de korte lijst heet hij "het gekozen kanaal"
-            if kn and kn in t.lower(): t = "[het gekozen kanaal]"
-            if kn and kn in dd.lower(): dd = "[het gekozen kanaal]"
+            if kn:   # 678/462: alleen in wat er GETOOND wordt, en alleen het stukje (naam of handle) -- de controle leest de ruwe tekst
+                hk = "@" + re.sub(r"[^a-z0-9]", "", kn)
+                for pat in (re.escape(kn), re.escape(hk) + r"\d*"):
+                    t = re.sub(pat, "[het gekozen kanaal]", t, flags=re.I); dd = re.sub(pat, "[het gekozen kanaal]", dd, flags=re.I)
             b = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", nd)
             y = (int(b.group(2)) + int(b.group(4))) // 2 if b else 0
             plek = "boven" if y < h * 0.15 else ("onder" if y > h * 0.85 else "midden")
@@ -12668,27 +12986,34 @@ def is_doel(m, n):   # 678/460 (Cowork, 21:05): het kanaal herken je aan de naam
 def rij_van(ns, m):   # de kleinste TIKBARE ouder rond dit onderdeel (op het scherm Accounts is de naam zelf niet tikbaar, de rij wel)
     o = [x for x in ns if x["k"] and x["b"][0] <= m["x"] <= x["b"][2] and x["b"][1] <= m["y"] <= x["b"][3]]
     return min(o, key=lambda x: (x["b"][2] - x["b"][0]) * (x["b"][3] - x["b"][1])) if o else m
-def actief_naam(ns):   # "Geselecteerd account: <naam>, ..." -- welk kanaal staat er NU aan (None = staat niet in beeld)
+GESEL = r"^(geselecteerd account|selected account|huidig account|current account)\b\s*[:,]?\s*(.*)$"
+def gesel_rij(ns):   # 678/462 (Cowork, 22:55): de rij waarvan de RUWE omschrijving met "Geselecteerd account" begint, met alle tekst die erin staat
     for x in ns:
-        g = re.match(r"^(geselecteerd account|selected account|huidig account|current account)\s*[:,]?\s*(.+)$", x["d"].strip(), re.I)
-        if g: return g.group(2).split(",")[0].strip().lower()
-    return None
-def bevestigd(ns, n):   # 678/461 (Cowork, 21:40): "kanaal klopt al" ALLEEN als het geselecteerde account op het scherm het gekozen kanaal is (naam of handle)
-    h = "@" + re.sub(r"[^a-z0-9]", "", n)
-    for x in ns:
-        g = re.match(r"^(geselecteerd account|selected account|huidig account|current account)\s*[:,]?\s*(.+)$", x["d"].strip(), re.I)
+        g = re.match(GESEL, x["d"].strip(), re.I | re.S)
         if g:
-            r = g.group(2).strip().lower(); nm = r.split(",")[0].strip()
-            return bool(n) and (nm == n or nm.startswith(n) or (len(h) > 2 and re.search(re.escape(h) + r"\d*\b", r) is not None))
-    return False
+            bin_ = [m for m in ns if m is not x and x["b"][0] <= m["x"] <= x["b"][2] and x["b"][1] <= m["y"] <= x["b"][3]]
+            return x, (g.group(2) + " " + " ".join(m["t"] + " " + m["d"] for m in bin_)).lower()
+    return None, ""
+def handles(t): return re.findall(r"(?<![\w.@])@[a-z0-9][a-z0-9._-]*", t)   # @naam als los woord, nooit het @ van een e-mailadres
+def actief_naam(ns):   # "Geselecteerd account: <naam>, ..." -- welk kanaal staat er NU aan (None = staat niet in beeld)
+    x, r = gesel_rij(ns)
+    return r.split(",")[0].strip() if x is not None else None
+def bevestigd(ns, n):   # 678/461/462: "kanaal klopt al" ALLEEN als de rij die met "Geselecteerd account" begint het HANDLE van het gekozen kanaal draagt
+    # Op de RUWE tekst (de vervanging door "[het gekozen kanaal]" is alleen voor wat er getoond wordt). Een naam telt niet meer: de naam van
+    # het kanaal stond op 22:45 ook in de omschrijving van de ANDERE rij. Het eerste handle in die rij moet het onze zijn; geen handle = niet bevestigd.
+    h = "@" + re.sub(r"[^a-z0-9]", "", n)
+    if not n or len(h) < 3: return False
+    x, r = gesel_rij(ns)
+    if x is None: return False
+    hs = handles(r)
+    return bool(hs) and re.fullmatch(re.escape(h) + r"\d*", hs[0].rstrip("._-")) is not None
 def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanalen; de upload gaat op het kanaal uit youtube/kanaal (de naam staat alleen lokaal)
     naam = (E.get("KANAAL") or "").strip(); n = naam.lower()
     if not naam: return
     def wachtwoord(ns):
         if any(m["p"] == "com.google.android.gms" for m in ns): stop("inloggen", "YouTube vraagt om in te loggen: de eigenaar logt zelf in op de telefoon")
     def kanaal_in_beeld(ns):   # 678/460: staat er een "geselecteerd account", dan telt ALLEEN dat; op het scherm met de kanalenlijst telt een naam nooit
-        a = actief_naam(ns)
-        if a is not None: return a == n or a.startswith(n)
+        if gesel_rij(ns)[0] is not None: return bevestigd(ns, n)   # 678/462: dan telt alleen het handle in die rij
         if any(m["t"].strip().lower() in ("andere accounts", "other accounts", "account toevoegen", "add account") for m in ns): return False
         return any(is_doel(m, n) for m in ns)
     ns = knopen(False); wachtwoord(ns)
@@ -12752,8 +13077,8 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         scherm_dump("de lijst met kanalen"); sh("input keyevent 4"); faal("het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
     tik(rij_van(ns, k), "kanaal (de rij)")
     ns = knopen(False); scherm_dump("na het kiezen van het kanaal")
-    a = actief_naam(ns)
-    if a is not None and not (a == n or a.startswith(n)): faal("na het tikken stond nog een ander kanaal geselecteerd (er is niets geupload)")
+    gx, gr = gesel_rij(ns)
+    if gx is not None and handles(gr) and not bevestigd(ns, n): faal("na het tikken stond nog een ander kanaal geselecteerd (een ander handle; er is niets geupload)")
     if not bevestigd(ns, n):   # 678/461: NAKIJKEN -- het scherm Accounts nog een keer openen en het geselecteerde account lezen
         jij, soort = jij_knop(ns)
         if jij: tik(jij, soort); ns = knopen(False); wachtwoord(ns)
@@ -12764,6 +13089,40 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
             if not bevestigd(ns, n): faal("na het wisselen stond het gekozen kanaal niet als geselecteerd account in beeld (er is niets geupload)")
             sh("input keyevent 4"); time.sleep(1)
     stap("kanaal gekozen (nagekeken: het geselecteerde account is het gekozen kanaal)")
+CRASH = ("is gestopt", "blijft stoppen", "has stopped", "keeps stopping", "isn\u2019t responding", "reageert niet")
+def crash_in_beeld(ns):   # 678/462 (Cowork, 22:55): het systeemvenster "YouTube is gestopt" (knoppen App-info / App sluiten)
+    return any(any(w in (m["t"] + " " + m["d"]).lower() for w in CRASH) for m in ns) or bool(vind(ns, ("app sluiten", "close app"), exact=True) and vind(ns, ("app-info", "app info"), exact=True))
+def crash_oorzaak(uri):   # wat Android zelf over de crash opschreef, plus wat er gedeeld werd -- LOKAAL in youtube/crash.txt, nooit het meldkanaal
+    r = []
+    try:
+        lg = sh("logcat -b crash -d -t 300")
+        blok = [x.strip() for x in lg.splitlines() if YT in lg and re.search(r"FATAL EXCEPTION|Process: |Exception|Error|Caused by", x)]
+        for x in blok[-12:]:
+            x = re.sub(r"/(sdcard|storage|data)/\S+", "<pad>", x); x = re.sub(r"content://\S+", "<uri>", x)
+            r.append("crash: " + re.sub(r"^.*?(FATAL|Process:|Caused by|[A-Za-z.]*(Exception|Error))", r"\1", x)[:220])
+    except Exception as e: r.append("crashlogboek niet te lezen: " + type(e).__name__)
+    vn = re.search(r"versionName=(\S+)", sh("dumpsys package " + YT + " | grep -m1 versionName")); sdk = sh("getprop ro.build.version.sdk").strip()
+    r.append("YouTube-versie op deze telefoon: %s; Android-API: %s" % (vn.group(1) if vn else "onbekend", sdk or "onbekend"))
+    soort = "content-uri (mediabibliotheek)" if uri.startswith("content://") else "file-uri (geen mediabibliotheek: nieuwe apps lezen dat niet)" if uri.startswith("file://") else "onbekend"
+    r.append("gedeeld als: " + soort)
+    if uri.startswith("content://"):
+        q = sh("content query --uri " + Q + uri + Q + " --projection mime_type:_size")
+        mm = re.search(r"mime_type=([^,\s]+)", q); gg = re.search(r"_size=(\d+)", q)
+        r.append("in de mediabibliotheek: mime %s, %s MB" % (mm.group(1) if mm else "onbekend", (int(gg.group(1)) >> 20) if gg else "?"))
+    try:
+        d = E.get("SCHERM") or ""
+        if d: open(os.path.join(os.path.dirname(d), "crash.txt"), "w").write(time.strftime("%H:%M:%S") + "\n" + "\n".join(r) + "\n")
+    except Exception: pass
+    for x in r: stap(x)
+    return r
+def crash_dicht(ns):   # het venster weg (App sluiten = YouTube dicht, verder niets); nooit App-info
+    c = vind(ns, ("app sluiten", "close app", "sluiten", "close", "ok"), exact=True)
+    if c: tik(c, "App sluiten (venster: YouTube is gestopt)")
+    else: sh("input keyevent 4")
+    time.sleep(2)
+def deel(uri, mime, met_comp):   # de tweede keer (na een crash) zonder vaste activity en met de vlaggen expliciet: lezen mag + een nieuwe taak
+    sc = comp("send") if met_comp else ""
+    return am("am start -a android.intent.action.SEND -t " + mime + " --eu android.intent.extra.STREAM " + Q + uri + Q + " --grant-read-uri-permission " + (("-n " + Q + sc + Q) if sc else ("-f 0x10000001 -p " + YT))), sc
 def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BEGINSCHERM (JARVIS en Veronica naar de achtergrond), YouTube vooraan, dan pas de video
     v = ""; hc = comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")
     for p in range(3):
@@ -12776,9 +13135,22 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
         if ok: break
     else: stop("mislukt", "de YouTube-app kwam niet vooraan (drie manieren geprobeerd; vooraan stond: %s)" % toon(v))
     kanaal_kies()
-    sc = comp("send"); fout = am("am start -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM " + Q + E["URI"] + Q + " --grant-read-uri-permission " + (("-n " + Q + sc + Q) if sc else ("-p " + YT)))
+    uri = E["URI"]; fout, sc = deel(uri, "video/mp4", True)
     stap("video gedeeld met " + (sc.split("/")[-1][-40:] if sc else YT))
     ok, v = wacht_yt()
+    # 678/462 (Cowork, 22:55): crasht YouTube na het delen ("YouTube is gestopt"), dan de oorzaak opschrijven, het venster weg, en
+    # een andere manier van delen: de content-uri met de mime uit de mediabibliotheek, zonder vaste activity. Crasht hij weer: naar Chrome.
+    time.sleep(2); nc = knopen(False)
+    if crash_in_beeld(nc):
+        scherm_dump("na het delen: YouTube is gestopt"); crash_oorzaak(uri); crash_dicht(nc)
+        q = sh("content query --uri " + Q + uri + Q + " --projection mime_type") if uri.startswith("content://") else ""
+        mm = re.search(r"mime_type=([\w./+-]+)", q); mime = mm.group(1) if mm and mm.group(1).startswith("video/") else "video/*"
+        am("am start -n " + Q + (comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")) + Q); time.sleep(3)
+        fout, sc = deel(uri, mime, False); stap("nog een keer gedeeld (mime " + mime + ", zonder vaste activity)")
+        ok, v = wacht_yt(); time.sleep(2); nc = knopen(False)
+        if crash_in_beeld(nc):
+            scherm_dump("tweede keer delen: weer gestopt"); crash_dicht(nc)
+            stop("mislukt", "de YouTube-app crashte na het delen, ook de tweede keer (oorzaak in youtube/crash.txt; er is niets geupload)")
     if not ok:   # 678/460 (Cowork, 21:05: "de launcher kwam vooraan"): de app terug naar voren en nog een keer delen, zonder vaste activity
         scherm_dump("na het delen, geen uploadscherm"); stap("uploadscherm kwam niet (" + toon(v) + "): de app terug en nog een keer")
         am("am start -n " + Q + (comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")) + Q); time.sleep(2)
@@ -12931,7 +13303,7 @@ try:
     try: open_app()
     except Stop as e0:
         j0 = json.loads(str(e0))
-        if j0["uitslag"] == "mislukt" and E.get("WEB", "1") == "1" and (j0["reden"].startswith("de YouTube-app kwam niet vooraan") or "uploadscherm opende niet" in j0["reden"] or j0["reden"].startswith("de tab Jij") or j0["reden"].startswith("kanaal kiezen in de app") or "om van kanaal te wisselen" in j0["reden"]):
+        if j0["uitslag"] == "mislukt" and E.get("WEB", "1") == "1" and (j0["reden"].startswith("de YouTube-app kwam niet vooraan") or "uploadscherm opende niet" in j0["reden"] or "crashte na het delen" in j0["reden"] or j0["reden"].startswith("de tab Jij") or j0["reden"].startswith("kanaal kiezen in de app") or "om van kanaal te wisselen" in j0["reden"]):
             stap("de app lukte niet (" + j0["reden"][:80] + "): via YouTube Studio in Chrome")
             try: web_upload()
             except Stop as e1:   # 678/458: allebei de redenen in de melding, zodat te zien is dat de Chrome-weg ook geprobeerd is
@@ -13064,7 +13436,7 @@ yt_slot_oud() {   # 678/461: 0 = het slot is van een poging die niet meer loopt 
   [ -n "$(find "$l" -maxdepth 0 -mmin +10 2>/dev/null)" ]
 }
 youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen lijst, geen telefoon, of alles af)
-  rm -f "$YT_MAP/niets" 2>/dev/null
+  rm -f "$YT_MAP/niets" "$YT_MAP/crash.txt" 2>/dev/null
   [ -f "$YT_MAP/uit" ] && { yt_niets "YouTube op het rek staat uit"; return 1; }
   mkdir -p "$YT_MAP/lijsten" "$YT_MAP/werk" 2>/dev/null
   if ! mkdir "$YT_MAP/tik.lock" 2>/dev/null; then
@@ -13153,6 +13525,7 @@ youtube_status() {   # voor de console (deze computer): de lijsten met titels, w
   yt_lijst overzicht
   [ -s "$YT_MAP/uitslag" ] && zeg "Laatste uitslag: $(cut -f2 "$YT_MAP/uitslag")"
   if [ -s "$YT_MAP/stappen.log" ]; then zeg "Laatste stappen op de telefoon:"; tail -20 "$YT_MAP/stappen.log" | while IFS= read -r r; do zeg "    $r"; done; fi   # 678/458
+  [ -s "$YT_MAP/crash.txt" ] && { zeg "De YouTube-app crashte na het delen; wat Android erover zei (678/462):"; while IFS= read -r r; do zeg "    $r"; done <"$YT_MAP/crash.txt"; }
   if [ -s "$YT_MAP/scherm/laatste.txt" ]; then zeg "Gelezen schermen van de laatste druk op de knop (letterlijk; de kanaalnaam heet hier [het gekozen kanaal]):"; head -1500 "$YT_MAP/scherm/laatste.txt" | while IFS= read -r r; do zeg "    $r"; done; fi   # 678/459: alle schermen, niet afgekapt
   return 0
 }
@@ -13506,16 +13879,26 @@ Antwoord met het zwaarste dat achter een feit staat: probleem als er ergens (pro
 # een regel per uitkomst in wingman-uit/<dag>.jsonl, en daarna naar het kennisboek op de Cat (map wingman). Geen GitHub, geen sleutel,
 # niets naar het openbare meldkanaal, nooit de F8. Een uitlegtekst om na te kijken leg je zelf in wingman-in/ (een .txt); hij gaat nergens heen.
 # Uit-knop: het bestand wingman-uit.
-WINGMAN_JS="$REK_MAP/wingman-rekwerk.js"; WINGMAN_UIT_MAP="$REK_MAP/wingman-uit"; WINGMAN_IN="$REK_MAP/wingman-in"; WINGMAN_F="$REK_MAP/wingman-nacht.json"
-wingman_nacht() {   # 0 = binnen het nachtvenster (00:30 tot 02:00)
+WINGMAN_JS="$REK_MAP/wingman-rekwerk.js"; WINGMAN_PY="$REK_MAP/wingman_rekwerk.py"; WINGMAN_UIT_MAP="$REK_MAP/wingman-uit"; WINGMAN_IN="$REK_MAP/wingman-in"; WINGMAN_F="$REK_MAP/wingman-nacht.json"
+wingman_nacht() {   # 0 = binnen het nachtvenster; 678/462: de hele nacht, 23:00 tot 06:30 (was 00:30-02:00: daarna lag hij stil)
   local hm; hm="$(printf '%s' "${WINGMAN_HM:-$(date +%H%M)}" | tr -cd '0-9')"; hm=$((10#${hm:-9999}))
-  [ "$hm" -ge 30 ] && [ "$hm" -lt 200 ]
+  [ "$hm" -ge 2300 ] || [ "$hm" -lt 630 ]
 }
-wingman_js() {   # $1 plan|volgende|vraag|keur|regel, stdin JSON -> stdout (de rekenregels zelf, met node)
-  WJ="$WINGMAN_JS" OP="$1" node -e 'const W = require(process.env.WJ); let s = ""; process.stdin.on("data", (d) => { s += d; }).on("end", () => {
-    const i = JSON.parse(s || "{}"), op = process.env.OP, uit = (x) => process.stdout.write(x == null ? "" : typeof x === "string" ? x : JSON.stringify(x));
-    if (op === "plan") uit(W.nachtPlan(i)); else if (op === "volgende") uit(W.volgendWerkje(i.plan, i.nacht)); else if (op === "vraag") uit(W.vraag(i.soort, i.invoer));
-    else if (op === "keur") uit(W.keur(i.soort, i.antwoord, i.invoer)); else if (op === "regel") uit(W.bewaarRegel(i.soort, i.uitslag, i.dag)); });' 2>/dev/null
+wingman_nachtdag() {   # de dag waarop de nacht BEGON (23:00 op de 18e en 03:00 op de 19e zijn allebei de nacht van de 18e)
+  [ -n "${WINGMAN_DAG:-}" ] && { printf '%s' "$WINGMAN_DAG"; return 0; }
+  date -d "@$(( $(date +%s) - 7 * 3600 ))" +%Y-%m-%d 2>/dev/null || date +%Y-%m-%d
+}
+wingman_js() {   # $1 plan|volgende|vraag|keur|regel, stdin JSON -> stdout (de rekenregels zelf; 678/462: in python, want op de Chromebook staat geen node)
+  [ -s "$WINGMAN_PY" ] || return 1
+  WJ="$WINGMAN_PY" OP="$1" python3 -I -c 'import os, sys, json, importlib.util
+sp = importlib.util.spec_from_file_location("wingman_rekwerk", os.environ["WJ"]); W = importlib.util.module_from_spec(sp); sp.loader.exec_module(W)
+s = sys.stdin.read(); i = json.loads(s or "{}"); op = os.environ["OP"]
+def uit(x): sys.stdout.write("" if x is None else x if isinstance(x, str) else W.dump(x))
+if op == "plan": uit(W.nacht_plan(i))
+elif op == "volgende": uit(W.volgend_werkje(i.get("plan"), i.get("nacht")))
+elif op == "vraag": uit(W.vraag(i.get("soort"), i.get("invoer")))
+elif op == "keur": uit(W.keur(i.get("soort"), i.get("antwoord"), i.get("invoer")))
+elif op == "regel": uit(W.bewaar_regel(i.get("soort"), i.get("uitslag"), i.get("dag")))' 2>/dev/null
 }
 wingman_brein() {   # stdin de vraag, $1 de url van het brein -> stdout het antwoord (leeg = geen antwoord); met het vaste begin (678/194)
   BREIN="$1" ANTW="${WINGMAN_ANTWOORD:-}" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" TIJD="${WINGMAN_TIJD:-150}" python3 -I -c '
@@ -13552,15 +13935,15 @@ wingman_uitslag() {   # een vaste zin voor de Status van de console (alleen aant
   wingman_naar_tel || tel=nee
   printf '%s\t%s\n' "$(date +%s)" "nacht $1: $n uitkomsten van het rek; op de telefoon (kennisboek): $tel" >"$REK_MAP/wingman-uitslag.t" 2>/dev/null && mv -f "$REK_MAP/wingman-uitslag.t" "$REK_MAP/wingman-uitslag"
 }
-wingman_tik() {   # EEN werkje per keer; 1 = niets gedaan (uit, overdag, een les, geen node, geen brein, of alles af)
+wingman_tik() {   # EEN werkje per keer; 1 = niets gedaan (uit, overdag, een les, geen rekenregels, geen brein, of alles af)
   [ -f "$REK_MAP/wingman-uit" ] && return 1
   wingman_naar_tel >/dev/null 2>&1 || true   # wat nog niet op de telefoon stond, gaat er nu heen (ook overdag)
   wingman_nacht || return 1
   les_loopt && return 1
-  command -v node >/dev/null 2>&1 && [ -s "$WINGMAN_JS" ] || return 1
+  [ -s "$WINGMAN_PY" ] || return 1   # 678/462: python3, niet node (dat staat niet op de Chromebook)
   local burl dag plan nacht w soort vr ant k regel tekstf=""
   burl="${WINGMAN_BREIN-$(beheer_model_url)}"; [ -n "$burl" ] || return 1
-  dag="${WINGMAN_DAG:-$(date +%Y-%m-%d)}"
+  dag="$(wingman_nachtdag)"
   mkdir -p "$WINGMAN_UIT_MAP" "$WINGMAN_IN" 2>/dev/null
   for tekstf in "$WINGMAN_IN"/*.txt; do [ -f "$tekstf" ] && break; tekstf=""; done
   plan="$(printf '{"brein":true}' | wingman_js plan)"
@@ -13623,20 +14006,27 @@ except Exception: print("het antwoord paste niet")')"; fi
 # computer EN op elke bereikbare rektelefoon (map veronica-wingman, nooit de F8); bij elke ronde worden alle kopieen samengevoegd, dus valt
 # er een of twee telefoons weg, dan staat alles nog op de rest, en komt de eigen kopie terug van de telefoons. Geen GitHub, geen dienst
 # die geld kost, niets naar het openbare meldkanaal. Het boekje (wie hij is, zijn klussen, zijn laatste lessen) gaat naar het kennisboek.
-WG_JS="$REK_MAP/wingman-geheugen.js"; WG_F="$REK_MAP/wingman-geheugen.jsonl"; WG_TEL="${WG_TEL:-/sdcard/veronica-wingman}"
-wingman_g() {   # $1 les|samen|vraag|advies|stand|boekje; omgeving en stdin -> stdout (de rekenregels zelf, met node)
-  command -v node >/dev/null 2>&1 && [ -s "$WG_JS" ] || return 1
-  WG="$WG_JS" OP="$1" F="$WG_F" node -e 'const G = require(process.env.WG), fs = require("fs"), E = process.env;
-    let s = ""; process.stdin.on("data", (d) => { s += d; }).on("end", () => {
-    const lees = (f) => { try { return G.leesRegels(fs.readFileSync(f, "utf8")); } catch (e) { return []; } };
-    const nu = Number(E.NU) || Math.floor(Date.now() / 1000), op = E.OP, eigen = lees(E.F), w = (x) => process.stdout.write(x == null ? "" : typeof x === "string" ? x : JSON.stringify(x));
-    if (op === "les") { const l = G.maakLes({ klus: E.KLUS, gelukt: E.GELUKT === "ja" ? true : E.GELUKT === "nee" ? false : null, reden: E.REDEN, tel: E.TEL, t: nu });
-      if (l && !G.herhaling(eigen, l)) w(JSON.stringify(l)); }
-    else if (op === "samen") w(G.voegSamen(eigen, ...String(E.KOPIEEN || "").split("\n").filter(Boolean).map(lees)).map((l) => JSON.stringify(l)).join("\n"));
-    else if (op === "vraag") w(G.metGeheugen(s, E.KLUS, eigen));
-    else if (op === "advies") w(G.advies(eigen, E.KLUS, nu));
-    else if (op === "stand") w(G.stand(eigen, nu));
-    else if (op === "boekje") w(G.boekje(eigen, nu)); });' 2>/dev/null
+WG_JS="$REK_MAP/wingman-geheugen.js"; WG_PY="$REK_MAP/wingman_geheugen.py"; WG_F="$REK_MAP/wingman-geheugen.jsonl"; WG_TEL="${WG_TEL:-/sdcard/veronica-wingman}"
+wingman_g() {   # $1 les|samen|vraag|advies|stand|boekje; omgeving en stdin -> stdout (de rekenregels zelf; 678/462: in python, want op de Chromebook staat geen node)
+  [ -s "$WG_PY" ] || return 1
+  WG="$WG_PY" OP="$1" F="$WG_F" python3 -I -c 'import os, sys, json, time, importlib.util
+sp = importlib.util.spec_from_file_location("wingman_geheugen", os.environ["WG"]); G = importlib.util.module_from_spec(sp); sp.loader.exec_module(G)
+E = os.environ; s = sys.stdin.read()
+def lees(f):
+    try: return G.lees_regels(open(f, encoding="utf-8").read())
+    except Exception: return []
+try: nu = int(E.get("NU") or 0) or int(time.time())
+except Exception: nu = int(time.time())
+op = E["OP"]; eigen = lees(E["F"])
+def w(x): sys.stdout.write("" if x is None else x if isinstance(x, str) else G.dump(x))
+if op == "les":
+    g = E.get("GELUKT"); l = G.maak_les({"klus": E.get("KLUS"), "gelukt": True if g == "ja" else False if g == "nee" else None, "reden": E.get("REDEN"), "tel": E.get("TEL"), "t": nu})
+    if l and not G.herhaling(eigen, l): w(G.dump(l))
+elif op == "samen": w("\n".join(G.dump(l) for l in G.voeg_samen(eigen, *[lees(f) for f in (E.get("KOPIEEN") or "").split("\n") if f])))
+elif op == "vraag": w(G.met_geheugen(s, E.get("KLUS"), eigen))
+elif op == "advies": w(G.advies(eigen, E.get("KLUS"), nu))
+elif op == "stand": w(G.stand(eigen, nu))
+elif op == "boekje": w(G.boekje(eigen, nu))' 2>/dev/null
 }
 wingman_vinger() { [ -n "$1" ] && printf '%s' "$1" | sha256sum | cut -c1-8; }   # toestel-id -> 8 tekens; zo staat er nooit een serienummer in een les
 wingman_les() {   # $1 klus, $2 ja|nee|onzeker, $3 de vaste reden, $4 serie van de telefoon (mag leeg) -- een regel erbij (dezelfde les binnen zes uur: niet nog eens)
@@ -13652,7 +14042,7 @@ wingman_advies() { KLUS="$1" NU="${WG_NU:-${YT_NU:-$(date +%s)}}" wingman_g advi
 wingman_wacht() { wingman_advies "$1" | grep -q '"wacht":true'; }
 wingman_geheugen_deel() {   # alle kopieen samenvoegen (deze computer + elke bereikbare rektelefoon), en het geheel weer op elke telefoon zetten
   command -v "$ADB" >/dev/null 2>&1 || return 1
-  [ -s "$WG_JS" ] || return 1
+  [ -s "$WG_PY" ] || return 1
   # niet vaker dan elk half uur, behalve als er een nieuwe les is of de eigen kopie weg is
   [ -f "$WG_F.deel-nodig" ] || [ ! -s "$WG_F" ] || [ -z "$(find "$WG_F.deel-stand" -maxdepth 0 -mmin -30 2>/dev/null)" ] || return 0
   local s id tmp n=0 kopie="" lijst=""; tmp="$(mktemp -d)"
@@ -13681,7 +14071,9 @@ wingman_geheugen_deel() {   # alle kopieen samenvoegen (deze computer + elke ber
 }
 wingman_status() {   # voor de console: wie hij is, zijn klussen, wat hij leerde, en op hoeveel telefoons zijn geheugen staat
   local b op
-  b="$(wingman_g boekje </dev/null)" || { zeg "Wingman: het geheugen is nog niet geschreven (druk eerst op Bijwerken)."; return 1; }
+  if [ ! -s "$WG_PY" ]; then zeg "Wingman: zijn rekenregels staan nog niet op deze computer (druk eerst op Bijwerken)."; return 1; fi
+  command -v python3 >/dev/null 2>&1 || { zeg "Wingman: python3 ontbreekt op deze computer."; return 1; }
+  b="$(wingman_g boekje </dev/null)" || { zeg "Wingman: zijn geheugen kon niet gelezen worden (het bestand wingman-geheugen.jsonl is kapot?)."; return 1; }
   printf '%s\n' "$b" | while IFS= read -r r; do [ -n "$r" ] && zeg "$r"; done
   op="$(cut -f2 "$WG_F.deel-stand" 2>/dev/null)"
   zeg "Zijn geheugen staat op deze computer en op ${op:-0} rektelefoon(s) (nooit de F8); valt er een weg, dan staat het nog op de rest."
@@ -13751,8 +14143,83 @@ open(E["K"], "a").write(json.dumps({"t": int(E["NU"]), "klus": E["T"][:200], "so
   declare -F kanaal_tekst_terug >/dev/null && kanaal_tekst_terug "$kid" "$f" >/dev/null 2>&1
   rm -f "$f"; return 0
 }
+# 678/462 (eigenaar, 18 dec 22:40: "waarom is de wingman niet door blijven draaien" -- een ochtendbericht erbij). HET OCHTENDBERICHT: na
+# de nacht (vanaf 06:30, een keer per nacht) zet de CODE op een rij wat de wingman deed: zijn werkjes, wat niet lukte en waarom, de klussen
+# van de werklijst die hij als voorman deed, en zijn geheugen. Het blijft PRIVE: in wingman-ochtend.md op deze computer en in het kennisboek
+# op de Cat (map wingman, nooit de F8), in de console (knop "Wingman: ochtendbericht") en als bijlage bij het antwoord op de volgende
+# "<nr> werklijst" over het versleutelde kanaal. Nooit het openbare meldkanaal, nooit GitHub. Geen adres, geen code, geen serienummer.
+WINGMAN_OCHTEND_F="$REK_MAP/wingman-ochtend.md"
+wingman_ochtend_maak() {   # $1 de nachtdag -> het bericht op stdout (alleen lezen)
+  local stand op; stand="$(NU="${WG_NU:-$(date +%s)}" wingman_g stand </dev/null)"; op="$(cut -f2 "$WG_F.deel-stand" 2>/dev/null)"
+  DAG="$1" UITM="$WINGMAN_UIT_MAP" NF="$WINGMAN_F" KF="$WM_KLUSSEN_F" LF="$WM_LIJST_F" STAND="$stand" OP="${op:-0}" NU="${WG_NU:-$(date +%s)}" \
+    UITSTAAT="$([ -f "$REK_MAP/wingman-uit" ] && echo 1)" python3 -I -c '
+import os, json, re
+E = os.environ; dag = E["DAG"]; r = ["# Ochtendbericht van de wingman (nacht van %s)" % dag, ""]
+def schoon(t): return re.sub(r"\b[A-Za-z0-9]{14,}\b", "<code>", re.sub(r"\b([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?\b", "<adres>", str(t)))[:200]
+if E.get("UITSTAAT"): r.append("Het nachtwerk stond UIT (bestand wingman-uit); er is vannacht niets gedaan."); r.append("")
+uit = []
+try:
+    for x in open(os.path.join(E["UITM"], dag + ".jsonl"), encoding="utf-8"):
+        try: uit.append(json.loads(x))
+        except Exception: pass
+except Exception: pass
+r.append("## Nachtwerk op het rek (%d uitkomsten, allemaal advies)" % len(uit))
+for j in uit:
+    u = j.get("uitslag") or {}
+    if j.get("soort") == "idee": r.append("- spelidee: %s, thema %s" % (u.get("genre"), u.get("thema")))
+    elif j.get("soort") == "beoordeel": r.append("- beoordeeld: %s (leuk %s, simpel %s, kort %s, eigen %s)" % (u.get("oordeel"), u.get("leuk"), u.get("simpel"), u.get("kort"), u.get("eigen")))
+    elif j.get("soort") == "nakijk": r.append("- nagekeken: %s -- %s, %s lange zin(nen)" % (schoon(u.get("naam") or "een tekst"), u.get("oordeel"), u.get("langeZinnen")))
+if not uit: r.append("- niets gelukt of niets te doen")
+try: n = json.load(open(E["NF"]))
+except Exception: n = {}
+if n.get("dag") == dag:
+    g = n.get("gedaan") or []; mis = ["%s %d keer" % (s, k - g.count(s)) for s, k in sorted((n.get("pogingen") or {}).items()) if k - g.count(s) > 0]
+    if mis: r.append("- niet gelukt (het brein antwoordde niet op tijd of niet uit het lijstje): " + ", ".join(mis))
+r.append("")
+nu = int(E.get("NU") or 0); kl = []
+try:
+    for x in open(E["KF"], encoding="utf-8"):
+        try: j = json.loads(x)
+        except Exception: continue
+        if nu - int(j.get("t") or 0) < 14 * 3600: kl.append(j)
+except Exception: pass
+r.append("## Als voorman (werklijst)")
+for j in kl: r.append("- %s: %s" % (j.get("uitslag"), schoon(j.get("klus"))))
+try:
+    L = json.load(open(E["LF"])); k = L.get("klussen") or []
+    r.append("- nog open voor Claude (niet voor hem): %d; nog open voor hem: %d" % (sum(1 for x in k if x.get("niet") and not x.get("af")), sum(1 for x in k if not x.get("niet") and not x.get("af"))))
+except Exception:
+    r.append("- er is nog geen werklijst binnengekomen (Claude stuurt hem als \"<nr> werklijst\" over het kanaal)")
+r.append("")
+try: s = json.loads(E.get("STAND") or "")
+except Exception: s = None
+r.append("## Geheugen")
+if s: r.append("- %d lessen; staat op deze computer en op %s rektelefoon(s), nooit de F8" % (s.get("lessen", 0), E.get("OP")))
+else: r.append("- het geheugen kon niet gelezen worden (python of het bestand ontbreekt: druk op Bijwerken)")
+print("\n".join(r))' 2>/dev/null
+}
+wingman_ochtend_tik() {   # een keer per nacht, vanaf 06:30 tot 12:00; 1 = niets gedaan
+  local hm dag f; hm="$(printf '%s' "${WINGMAN_HM:-$(date +%H%M)}" | tr -cd '0-9')"; hm=$((10#${hm:-9999}))
+  [ "$hm" -ge 630 ] && [ "$hm" -lt 1200 ] || return 1
+  dag="$(wingman_nachtdag)"
+  [ "$(cat "$WINGMAN_OCHTEND_F.dag" 2>/dev/null)" = "$dag" ] && return 1
+  f="$(mktemp)" || return 1
+  wingman_ochtend_maak "$dag" >"$f" && [ -s "$f" ] || { rm -f "$f"; return 1; }
+  mv -f "$f" "$WINGMAN_OCHTEND_F"; printf '%s\n' "$dag" >"$WINGMAN_OCHTEND_F.dag"
+  local s; s="$(cat_serial 2>/dev/null)"
+  if [ -n "$s" ] && ! is_f8 "$s" && command -v "$ADB" >/dev/null 2>&1; then
+    timeout 20 "$ADB" -s "$s" shell "mkdir -p $KENNIS_DIR_CAT/wingman" >/dev/null 2>&1 && timeout 30 "$ADB" -s "$s" push "$WINGMAN_OCHTEND_F" "$KENNIS_DIR_CAT/wingman/ochtend.md" >/dev/null 2>&1 || true
+  fi
+  logregel "Wingman: het ochtendbericht over de nacht van $dag staat klaar (console: Wingman: ochtendbericht)."
+  return 0
+}
+wingman_ochtend() {   # voor de console
+  [ -s "$WINGMAN_OCHTEND_F" ] || { zeg "Wingman: er is nog geen ochtendbericht (het eerste komt na de eerste nacht, vanaf 06:30)."; return 0; }
+  while IFS= read -r r; do zeg "$r"; done <"$WINGMAN_OCHTEND_F"
+}
 lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, dan de stand (elk half uur), dan de klus (elk uur)
   [ "${LT_UIT:-}" = 1 ] && return 0
+  wingman_ochtend_tik >/dev/null 2>&1 || true   # 678/462: het ochtendbericht (geen brein nodig, telt niet als taak)
   # 678/189: een vraag aan het brein duurt tot 150 s; past die niet meer in de ronde, dan deze ronde geen taak (de volgende wel)
   [ -n "${BEHEER_BEGIN:-}" ] && [ $(( ${BEHEER_MAX_S:-540} - ($(date +%s) - BEHEER_BEGIN) )) -lt 170 ] && return 0
   lt_porbesluit && return 0
@@ -19903,7 +20370,9 @@ if vraag.get('soort') == 'werklijst':   # 678/453: de werklijst voor de wingman 
     _k = [{'tekst': re.sub(r'^\[[ xX]\]\s*', '', x)} for x in _k if x]
     with open(_f + '.t', 'w') as fh: fh.write(json.dumps({'kanaal': vraag.get('id'), 'klussen': _k}))
     os.replace(_f + '.t', _f)
-    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) en meldt de uitslag hier; de rest blijft voor Claude.' % len(_k))
+    try: _och = open(os.path.join(_rek, 'wingman-ochtend.md'), encoding='utf-8').read()[:3500]   # 678/462: het laatste ochtendbericht van de wingman gaat mee terug
+    except Exception: _och = ''
+    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) en meldt de uitslag hier; de rest blijft voor Claude.' % len(_k) + ('\n\n' + _och if _och else '\n\n(Nog geen ochtendbericht van de wingman.)'))
     raise SystemExit(0)
 if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -- een video met een kijklink van de eigenaar; ARTEMIS haalt hem op en zet hem in de videobibliotheek
     _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0; _kn = 0
@@ -21555,6 +22024,7 @@ case "${1:-status}" in
   spelmeet-los) spelmeet_ronde "${2:-vanzelf}" ;;
   speltest-uitslag) speltest_uitslag ;;   # 678/440: lezen, kort
   youtube-drive) youtube_drive ;;   # 678/448: video's die via het kanaal kwamen ophalen, in de videobibliotheek zetten en meteen uploaden
+  wingman-ochtend) wingman_ochtend ;;   # 678/462: wat de wingman vannacht deed (privé)
   wingman-status) wingman_status ;;   # 678/448: de wingman (persoonlijkheid, klussen, lessen, op hoeveel telefoons)
   wingman-voorman) wingman_voorman ;;   # 678/453: een klus van de werklijst (via het kanaal) doen en de uitslag terugmelden
   wingman-deel) wingman_geheugen_deel && zeg "Wingman: geheugen samengevoegd en op $(cut -f2 "$WG_F.deel-stand" 2>/dev/null) rektelefoon(s) gezet." || zeg "Wingman: geen telefoon of geen node." ;;
