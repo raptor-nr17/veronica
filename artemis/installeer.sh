@@ -12459,7 +12459,7 @@ youtube_opruim() {   # de eigen kopieen na YT_OPRUIM_NA_S weg (de app uploadt op
   printf '%s' "$rest" >"$f.t" && mv -f "$f.t" "$f"
 }
 yt_bestuur() {   # de tikken in de YouTube-app. Env: SERIE ITEM URI MINI_URI MINI_NAAM; stdout EEN regel JSON {uitslag, reden}
-  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" python3 -I -c '
+  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" python3 -I -c '
 import os, re, json, time, html, subprocess
 E = os.environ; S = E["SERIE"]; IT = json.loads(E["ITEM"]); YT = E["YT"]; Q = chr(39)
 class Stop(Exception): pass
@@ -12470,6 +12470,36 @@ def sh(c): return adb("shell", c)
 def stap(w):
     with open(E["STAPPEN"], "a") as f: f.write(time.strftime("%H:%M:%S") + " " + w + "\n")
 def stop(soort, reden): raise Stop(json.dumps({"uitslag": soort, "reden": reden}))
+def scherm_dump(waarom):   # 678/458 (Cowork, 19:35): wat staat er ECHT op het scherm -- de hele boom LOKAAL (youtube/scherm/, nooit het meldkanaal), een korte lijst in laatste.txt
+    try:
+        x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
+        d = E.get("SCHERM") or ""
+        if not d: return
+        os.makedirs(d, exist_ok=True); tijd = time.strftime("%H%M%S")
+        open(os.path.join(d, "scherm-" + tijd + ".xml"), "w").write(x)
+        oud = sorted(f for f in os.listdir(d) if f.startswith("scherm-") and f.endswith(".xml"))
+        for f in oud[:-6]: os.remove(os.path.join(d, f))
+        nodes = re.findall(r"<node\b[^>]*?/?>", x); h = 1; regels = []
+        for nd in nodes:
+            b = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", nd)
+            if b: h = max(h, int(b.group(4)))
+        for nd in nodes:
+            def at(k):
+                m = re.search(r"\b" + k + r"=\"(.*?)\"", nd, re.S)
+                return html.unescape(m.group(1)).strip() if m else ""
+            t, dd, pk = at("text"), at("content-desc"), at("package")
+            if not (t or dd): continue
+            kn = (E.get("KANAAL") or "").strip().lower()   # de kanaalnaam staat alleen in youtube/kanaal: in de korte lijst heet hij "het gekozen kanaal"
+            if kn and kn in t.lower(): t = "[het gekozen kanaal]"
+            if kn and kn in dd.lower(): dd = "[het gekozen kanaal]"
+            b = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", nd)
+            y = (int(b.group(2)) + int(b.group(4))) // 2 if b else 0
+            plek = "boven" if y < h * 0.15 else ("onder" if y > h * 0.85 else "midden")
+            r = "%s: %s%s%s%s" % (plek, t[:40], (" | " + dd[:40]) if dd else "", " [tik]" if at("clickable") == "true" else "", "" if pk == YT else (" (" + pk.split(".")[-1] + ")"))
+            if r not in regels: regels.append(r)
+        open(os.path.join(d, "laatste.txt"), "a").write("Scherm " + time.strftime("%H:%M:%S") + " (" + waarom + "), " + str(len(nodes)) + " onderdelen:\n" + "\n".join(regels[:60]) + "\n")
+        stap("scherm gelezen (" + waarom + "): " + str(len(regels)) + " teksten, in youtube/scherm/laatste.txt")
+    except Exception as e: stap("scherm niet te lezen: " + type(e).__name__)
 LOGIN = ("inloggen", "log in", "sign in", "aanmelden", "wachtwoord", "password", "account kiezen", "kies een account", "choose an account", "account toevoegen", "add account", "kanaal maken", "create a channel", "create channel")
 FOUT = ("er is iets misgegaan", "something went wrong", "kan niet uploaden", "can\u2019t upload", "cannot upload", "upload mislukt", "upload failed", "geen verbinding", "no connection")
 KIEZERS = ("com.google.android.documentsui", "com.android.documentsui", "com.google.android.providers.media.module", "com.android.providers.media.module", "com.android.providers.media")
@@ -12637,6 +12667,10 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         if any(m["p"] == "com.google.android.gms" for m in ns): stop("inloggen", "YouTube vraagt om in te loggen: de eigenaar logt zelf in op de telefoon")
     def kanaal_in_beeld(ns): return any(m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n) for m in ns)
     ns = knopen(False); wachtwoord(ns)
+    scherm_dump("YouTube-app open, voor het kanaal kiezen")
+    def faal(r):   # 678/458: elk mislukken bij het kanaal kiezen gaat naar de Chrome-weg (die kijkt het kanaal zelf na); eerst het scherm bewaren
+        scherm_dump("kanaal kiezen lukte niet"); stop("mislukt", "kanaal kiezen in de app lukte niet: " + r)
+    if any(m["t"].strip().lower() == n and m["y"] < max([x["b"][3] for x in ns] or [1]) * 0.25 for m in ns): stap("het kanaal staat al bovenin: niet wisselen"); return   # 678/458: al actief (alleen de naam bovenin telt, geen video van dat kanaal)
     def jij_knop(ns):   # 678/457 (Cowork, 19:03: "de tab Jij was niet te vinden"): de tab heet per versie en taal anders, of is een profielfoto
         n = vind(ns, ("jij", "you", "ik"), exact=True)
         if n: return n, "jij"
@@ -12657,11 +12691,11 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         sh("input keyevent 4"); time.sleep(1); ns = knopen(False); wachtwoord(ns); jij, soort = jij_knop(ns)
     if not jij:
         lb = knoplabels(ns); stap("geen tab Jij; knoppen in beeld: " + ", ".join(lb))
-        stop("mislukt", "de tab Jij (of You, of de profielfoto) was niet te vinden om het kanaal te kiezen; knoppen in beeld: %s (er is niets geupload)" % (", ".join(lb) or "geen"))
+        faal("de tab Jij (of You, of de profielfoto) was niet te vinden; knoppen in beeld: %s (er is niets geupload)" % (", ".join(lb) or "geen"))
     tik(jij, soort); ns = knopen(False); wachtwoord(ns)
     if kanaal_in_beeld(ns): stap("kanaal klopt al"); return
     w = vind(ns, ("van account wisselen", "account wisselen", "wissel van account", "switch account"))
-    if not w: stop("mislukt", "de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
+    if not w: faal("de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
     tik(w, "account wisselen")
     k = None
     for i in range(3):
@@ -12670,11 +12704,11 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         if k or i == 2: break
         veeg(ns, True)
     if not k:
-        sh("input keyevent 4"); stop("mislukt", "het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
+        sh("input keyevent 4"); faal("het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
     tik(k, "kanaal")
     ns = knopen(False); jij, soort = jij_knop(ns)
     if jij: tik(jij, soort); ns = knopen(False)
-    if not kanaal_in_beeld(ns): stop("mislukt", "na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
+    if not kanaal_in_beeld(ns): faal("na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
     stap("kanaal gekozen")
 def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BEGINSCHERM (JARVIS en Veronica naar de achtergrond), YouTube vooraan, dan pas de video
     v = ""; hc = comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")
@@ -12816,8 +12850,13 @@ try:
     try: open_app()
     except Stop as e0:
         j0 = json.loads(str(e0))
-        if j0["uitslag"] == "mislukt" and E.get("WEB", "1") == "1" and (j0["reden"].startswith("de YouTube-app kwam niet vooraan") or "uploadscherm opende niet" in j0["reden"] or j0["reden"].startswith("de tab Jij") or "om van kanaal te wisselen" in j0["reden"]):
-            stap("de app lukte niet (" + j0["reden"][:80] + "): via YouTube Studio in Chrome"); web_upload()
+        if j0["uitslag"] == "mislukt" and E.get("WEB", "1") == "1" and (j0["reden"].startswith("de YouTube-app kwam niet vooraan") or "uploadscherm opende niet" in j0["reden"] or j0["reden"].startswith("de tab Jij") or j0["reden"].startswith("kanaal kiezen in de app") or "om van kanaal te wisselen" in j0["reden"]):
+            stap("de app lukte niet (" + j0["reden"][:80] + "): via YouTube Studio in Chrome")
+            try: web_upload()
+            except Stop as e1:   # 678/458: allebei de redenen in de melding, zodat te zien is dat de Chrome-weg ook geprobeerd is
+                j1 = json.loads(str(e1)); scherm_dump("Chrome-weg lukte niet")
+                j1["reden"] = "de app: " + j0["reden"] + " -- daarna " + (j1["reden"] if j1["reden"].startswith("via Chrome") else "via Chrome: " + j1["reden"])
+                raise Stop(json.dumps(j1))
         raise
     for i in range(5):
         ns = knopen()
@@ -13016,6 +13055,8 @@ youtube_status() {   # voor de console (deze computer): de lijsten met titels, w
   [ -f "$YT_MAP/uit" ] && zeg "YouTube op het rek staat UIT (knop YouTube: aan)."
   yt_lijst overzicht
   [ -s "$YT_MAP/uitslag" ] && zeg "Laatste uitslag: $(cut -f2 "$YT_MAP/uitslag")"
+  if [ -s "$YT_MAP/stappen.log" ]; then zeg "Laatste stappen op de telefoon:"; tail -20 "$YT_MAP/stappen.log" | while IFS= read -r r; do zeg "    $r"; done; fi   # 678/458
+  if [ -s "$YT_MAP/scherm/laatste.txt" ]; then zeg "Laatst gelezen scherm:"; head -200 "$YT_MAP/scherm/laatste.txt" | while IFS= read -r r; do zeg "    $r"; done; fi
   return 0
 }
 yt_waarom() {   # 678/448: per rektelefoon in adb waarom hij de upload niet kon doen; geen enkele in adb = dat zeggen, met de weg terug
@@ -13053,7 +13094,7 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
   # naar hun vaste 100.x nakijken (alleen wat stuk is wordt herbouwd), dan de vaste brein-telefoon, dan de Cat, dan een andere rektelefoon met de app.
   declare -F rek_via_tailscale >/dev/null 2>&1 && { rek_via_tailscale >/dev/null 2>&1 || true; }
   for stap in cat eerst ander; do   # 678/450 (eigenaar, 18 dec): eerst de Cat (daar staat YouTube open en ingelogd), dan de brein-telefoon
-    n0="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"; rm -f "$YT_MAP/laatste-telefoon"
+    wie=""; n0="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"; rm -f "$YT_MAP/laatste-telefoon" "$YT_MAP/uitslag" "$YT_MAP/scherm/laatste.txt" "$YT_MAP/pogingen.json"   # 678/458: geen oude uitslag van een vorige poging herhalen
     if [ "$stap" = ander ]; then YT_VANZELF_TIJD="$t" YT_MARGE_S=600 youtube_tik >/dev/null 2>&1 || true
     else YT_VANZELF_TIJD="$t" YT_MARGE_S=600 YT_KIES="$stap" youtube_tik >/dev/null 2>&1 || true; fi
     [ -s "$YT_MAP/laatste-telefoon" ] && { tel="$(cut -f1 "$YT_MAP/laatste-telefoon")"; wie="$(cut -f2 "$YT_MAP/laatste-telefoon")"; }
@@ -13069,7 +13110,9 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
       [ -s "$YT_MAP/uitslag" ] && zeg "Laatste uitslag: $(cut -f2 "$YT_MAP/uitslag")"
       return 0
     fi
-    [ -s "$YT_MAP/uitslag" ] && zeg "Poging via ${wie:-$stap}: $(cut -f2 "$YT_MAP/uitslag")"
+    if [ -s "$YT_MAP/uitslag" ]; then zeg "Poging via ${wie:-$stap}: $(cut -f2 "$YT_MAP/uitslag")"
+    else zeg "Poging via $stap: niets geprobeerd (geen telefoon voor deze stap, of een upload liep al)."; fi
+    if [ -s "$YT_MAP/scherm/laatste.txt" ]; then zeg "Wat de telefoon ${wie:-} liet zien:"; sed 's/^/    /' "$YT_MAP/scherm/laatste.txt" | head -200 | while IFS= read -r r; do zeg "$r"; done; fi   # 678/458: de uiautomator-dump in het log (alleen deze computer)
   done
   zeg "YouTube: nu niet gelukt, niet via de vaste brein-telefoon en niet via de Cat (via Tailscale). Staat de videomap in Linux-bestanden of op de Cat, is de YouTube-app ingelogd, en staat de telefoon open?"
   yt_waarom   # 678/448: per telefoon in adb WAAROM niet (zo is te zien of het aan adb, de lijst, de app of het inloggen ligt)
