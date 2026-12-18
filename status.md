@@ -1,12 +1,12 @@
 # Stand van het rek
 
-Gemaakt 18-12-2026 23:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 18-12-2026 23:39 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - controle: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - verdeler: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
-- bibliothecaris: ja -- adb: de bibliothecaris draait bewust via adb (embeddings)
+- bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
@@ -39,8 +39,8 @@ Gemaakt 18-12-2026 23:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 18-12 22:58 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 18-12 23:13 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 21.3 tok/s (33 tokens) | schrijven 5.57 tok/s (middelste van 3, spreiding 0.16) | eerste woord 1.5 s, met cache 0.2 s | nieuwe vraag 1.2 s (29 tokens gelezen) | belasting 17.13; klok grote kern 0.7
-- opwarmen: 18-12 23:19 | 1 tokens gelezen in 0.4 s
-- opwarmen: 18-12 23:25 | 10 tokens gelezen in 0.6 s
+- opwarmen: 18-12 23:31 | 1 tokens gelezen in 0.6 s
+- opwarmen: 18-12 23:36 | 10 tokens gelezen in 0.5 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -49,18 +49,18 @@ Gemaakt 18-12-2026 23:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 23:02:39 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
 
 ## Laatste regels over de rollen
-- 23:11:51 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- 23:19:31 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 23:23:03 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 23:23:52 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 23:23:56 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 23:31:40 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 23:31:59 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 23:34:19 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 18-12 22:28, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
-- laatste stap bij het zoeken van de telefoon: 22:45:25   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- laatste stap bij het zoeken van de telefoon: 23:34:03   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 18-12 22:02):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
-- herstart controle (log van 18-12 23:10):   23:10:50   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   23:10:51 adb ziet nu: <adres>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
-- herstart verdeler (log van 18-12 22:59):   22:58:59   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   22:59:01 adb ziet nu: <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
+- herstart controle (log van 18-12 23:32):   overname: het model dat hier al klaar staat (geen download, niets over te zetten). |   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod
+- herstart verdeler (log van 18-12 23:31):   23:31:58   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   23:31:59 adb ziet nu: <adres>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
 - herstart bibliothecaris (log van 18-12 22:22):   drempel: model + 1024 MB vrij (context 4096), anders model + 640 MB (context 2048), een klein model (onder 1 GB) model + 300 MB (context 1 |   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   de telefoon antwoordt nu niet op adb.
 - herstart reserve-bibliothecaris (log van 18-12 22:05):   22:05:43   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   22:05:44 adb ziet nu: <adres>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
 
@@ -96,11 +96,11 @@ Gemaakt 18-12-2026 23:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 18-12 23:28: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- 18-12 23:39: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
 - kaartje van de Chromebook (5 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 18-12 23:19
+- stand gemeten: 18-12 23:31
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 16% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -142,19 +142,20 @@ Gemaakt 18-12-2026 23:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 10-12 19:16: 1 rektelefoons, nog geen uitslag; opnieuw na zes uur
 
 ## Spellen op de rektelefoons (Linieslag, Havenoorlog)
-- geprobeerd 18-12 17:31: geen rektelefoon aan adb (de meting opent de browser via adb)
+- geprobeerd 18-12 23:32: geen rektelefoon aan adb (de meting opent de browser via adb)
 
 ## YouTube
 - vandaag (2026-12-18): 0 video ingepland voor het tijdstip uit de lijst, 22 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 23:25
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 23:36
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
-- controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3903 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
+- controle wordt waargenomen door een opvolger, sinds 18-12 23:31
+  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3903 MB vrij bij het starten).
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 18-12 23:07:31 | verdeler is 362 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
-- 18-12 23:10:32 | controle kan niet naast een rol op <toestel>: te weinig vrij geheugen (<code> kB, nodig 2621440 kB).
-- 18-12 23:10:32 | controle was 541 s weg; de opvolger Overname: controle kan niet naast een rol op <toestel>: te weinig vrij geheugen (<code> kB, nodig 2621440 kB). neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
+- 18-12 23:31:43 | controle was 546 s weg; de opvolger S75 neemt het over (met het model dat daar klaar staat).
+- 18-12 23:31:45 | verdeler kan niet naast een rol op <toestel>: te weinig vrij geheugen (<code> kB, nodig 1572864 kB).
+- 18-12 23:31:45 | verdeler was 1815 s weg; de opvolger Overname: verdeler kan niet naast een rol op <toestel>: te weinig vrij geheugen (<code> kB, nodig 1572864 kB). neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -164,4 +165,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 23:28:36 Koppelen via de kabel: S75 kreeg het onderwerp van Veronica.
+- laatste regel in het logboek: 23:34:19 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
