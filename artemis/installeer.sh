@@ -12594,6 +12594,8 @@ def kies_tijd():
 getikt = False
 def vooraan():   # welk pakket/activity staat er nu vooraan ("" = onbekend)
     m = re.search(r"(?:mResumedActivity|topResumedActivity|mFocusedApp)[^\n]*?\s([a-zA-Z][\w.]+/[\w.$]+)", sh("dumpsys activity activities | grep -E \"mResumedActivity|topResumedActivity\"; dumpsys window | grep mFocusedApp"))
+    if m: return m.group(1)
+    m = re.search(r"mCurrentFocus[^\n]*?\s([a-zA-Z][\w.]+/[\w.$]+)", sh("dumpsys window | grep mCurrentFocus"))   # 678/457: nog een bron
     return m.group(1) if m else ""
 def is_yt(v): return (not v) or v.split("/")[0] == YT
 def toon(v):   # alleen het startscherm of YouTube bij naam; elke andere app blijft "een andere app" (geen app-namen van de eigenaar in een verslag)
@@ -12615,6 +12617,9 @@ def wacht_yt():
     for i in range(8):
         time.sleep(1); v = vooraan()
         if is_yt(v): return True, v
+        if i >= 3:   # 678/457: dumpsys kan achterlopen; staat YouTube in het scherm zelf en het beginscherm niet, dan staat YouTube vooraan
+            pk = vooraan_boom()
+            if YT in pk and not any("launcher" in p for p in pk): stap("vooraan volgens het scherm: YouTube"); return True, YT
     return False, v
 def tik_icoon():   # 678/450: het YouTube-icoon op het beginscherm zelf aantikken (zoals een mens)
     ns = []
@@ -12632,9 +12637,28 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         if any(m["p"] == "com.google.android.gms" for m in ns): stop("inloggen", "YouTube vraagt om in te loggen: de eigenaar logt zelf in op de telefoon")
     def kanaal_in_beeld(ns): return any(m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n) for m in ns)
     ns = knopen(False); wachtwoord(ns)
-    jij = vind(ns, ("jij", "you"), exact=True)
-    if not jij: stop("mislukt", "de tab Jij was niet te vinden om het kanaal te kiezen (er is niets geupload)")
-    tik(jij, "jij"); ns = knopen(False); wachtwoord(ns)
+    def jij_knop(ns):   # 678/457 (Cowork, 19:03: "de tab Jij was niet te vinden"): de tab heet per versie en taal anders, of is een profielfoto
+        n = vind(ns, ("jij", "you", "ik"), exact=True)
+        if n: return n, "jij"
+        for m in ns:
+            l = (m["t"] + " " + m["d"]).strip().lower()
+            if re.match(r"^(jij|you|bibliotheek|library|mijn youtube|my youtube)\b", l): return m, "jij"
+        for m in ns:
+            if re.search(r"\b(account|profielfoto|profile picture|avatar)\b", m["d"].lower()): return m, "account"
+        return None, ""
+    def knoplabels(ns):   # alleen korte knopnamen onderin of rechtsboven (geen titels, geen namen): voor het stappenlog en de melding
+        h = max([n["b"][3] for n in ns] or [1]); w = max([n["b"][2] for n in ns] or [1]); uit = []
+        for m in ns:
+            l = (m["d"] or m["t"]).strip()
+            if l and len(l) <= 24 and (m["y"] > h * 0.85 or (m["y"] < h * 0.12 and m["x"] > w * 0.6)) and l.lower() != n and l not in uit: uit.append(l)
+        return uit[:10]
+    jij, soort = jij_knop(ns)
+    if not jij:
+        sh("input keyevent 4"); time.sleep(1); ns = knopen(False); wachtwoord(ns); jij, soort = jij_knop(ns)
+    if not jij:
+        lb = knoplabels(ns); stap("geen tab Jij; knoppen in beeld: " + ", ".join(lb))
+        stop("mislukt", "de tab Jij (of You, of de profielfoto) was niet te vinden om het kanaal te kiezen; knoppen in beeld: %s (er is niets geupload)" % (", ".join(lb) or "geen"))
+    tik(jij, soort); ns = knopen(False); wachtwoord(ns)
     if kanaal_in_beeld(ns): stap("kanaal klopt al"); return
     w = vind(ns, ("van account wisselen", "account wisselen", "wissel van account", "switch account"))
     if not w: stop("mislukt", "de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
@@ -12648,8 +12672,8 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
     if not k:
         sh("input keyevent 4"); stop("mislukt", "het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
     tik(k, "kanaal")
-    ns = knopen(False); jij = vind(ns, ("jij", "you"), exact=True)
-    if jij: tik(jij, "jij"); ns = knopen(False)
+    ns = knopen(False); jij, soort = jij_knop(ns)
+    if jij: tik(jij, soort); ns = knopen(False)
     if not kanaal_in_beeld(ns): stop("mislukt", "na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
     stap("kanaal gekozen")
 def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BEGINSCHERM (JARVIS en Veronica naar de achtergrond), YouTube vooraan, dan pas de video
@@ -12668,8 +12692,133 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
     stap("video gedeeld met " + (sc.split("/")[-1][-40:] if sc else YT))
     ok, v = wacht_yt()
     if not ok: stop("mislukt", "YouTube stond vooraan, maar het uploadscherm opende niet (%s%s)" % (toon(v), ("; " + fout[:120]) if fout else ""))
+CHROME = "com.android.chrome"
+def vooraan_boom():   # 678/457: welke apps staan er in het scherm zelf (uiautomator) -- een tweede bron naast dumpsys
+    x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
+    return set(re.findall(r"\bpackage=\"([\w.]+)\"", x))
+def web_vooraan(v): return v.split("/")[0] == CHROME
+def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube Studio in Chrome op dezelfde telefoon. Zelfde regels: nooit inloggen,
+    # eerst het juiste kanaal (staat het er niet, dan niets uploaden), niet voor kinderen, de computerstem vermeld. Hier direct openbaar.
+    global getikt
+    naam = (E.get("KANAAL") or "").strip().lower(); vn = (E.get("VID_NAAM") or "").lower()
+    if not vn: stop("mislukt", "via Chrome: de naam van het videobestand ontbrak")
+    def wk(ctl=True):
+        ns = knopen(False); pk = set(n["p"] for n in ns if n["p"])
+        if ctl:
+            if any(w in n["lab"] for n in ns for w in LOGIN) or any("accounts.google" in n["lab"] for n in ns): stop("inloggen", "Chrome vraagt om in te loggen bij Google: de eigenaar logt zelf in op de telefoon")
+            if any(w in n["lab"] for n in ns if not eigen(n) for w in FOUT): stop("mislukt", "YouTube Studio meldde een fout")
+        return ns
+    def zoekw(woorden, exact=False, keer=6):
+        ns = wk()
+        for i in range(keer):
+            n = vind(ns, woorden, exact)
+            if n: return ns, n
+            if i == keer - 1: break
+            veeg(ns, i < keer // 2); ns = wk()
+        return ns, None
+    sh("input keyevent KEYCODE_WAKEUP"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
+    am("am start -a android.intent.action.VIEW -d " + Q + "https://studio.youtube.com" + Q + " -p " + CHROME); stap("Chrome: studio geopend")
+    ok = False
+    for i in range(10):
+        time.sleep(1); v = vooraan()
+        if web_vooraan(v) or (not v and CHROME in vooraan_boom()): ok = True; break
+    if not ok: stop("mislukt", "via Chrome: Chrome kwam niet vooraan (vooraan stond: %s)" % toon(v))
+    ns = wk()
+    UPL = ("video" + chr(39) + "s uploaden", "videos uploaden", "upload videos", "video uploaden", "upload video")
+    if not (vind(ns, ("maken", "create"), exact=True) or vind(ns, UPL)):   # de mobiele pagina: de computerversie aanzetten
+        m = vind(ns, ("meer opties", "more options"))
+        if m:
+            tik(m, "Chrome-menu"); ns = wk(); dz = vind(ns, ("desktopsite", "desktop site", "computerversie", "versie voor computer"))
+            if dz and not gekozen(ns, dz): tik(dz, "desktopsite")
+            elif dz: sh("input keyevent 4")
+            else: sh("input keyevent 4")
+            time.sleep(3); ns = wk()
+    if naam:   # eerst het kanaal: staat het niet in beeld, dan wisselen; lukt dat niet, dan NIETS uploaden
+        def in_beeld(ns): return any(m["t"].strip().lower() == naam or m["d"].strip().lower().startswith(naam) for m in ns)
+        if not in_beeld(ns):
+            a = next((m for m in ns if re.search(r"account|avatar|profielfoto|profile", m["d"].lower())), None)
+            if not a: stop("mislukt", "via Chrome: de accountknop om het kanaal te kiezen was niet te vinden (er is niets geupload)")
+            tik(a, "account"); ns = wk()
+            if not in_beeld(ns):
+                w = vind(ns, ("van account wisselen", "account wisselen", "switch account"))
+                if not w: stop("mislukt", "via Chrome: de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
+                tik(w, "account wisselen"); ns = wk()
+            k = next((m for m in ns if m["t"].strip().lower() == naam or m["d"].strip().lower().startswith(naam)), None)
+            if not k: stop("mislukt", "via Chrome: het gekozen kanaal stond niet in de lijst (er is niets geupload)")
+            tik(k, "kanaal"); time.sleep(3); ns = wk()
+            if not in_beeld(ns): stop("mislukt", "via Chrome: na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
+        stap("Chrome: kanaal klopt")
+    c = vind(ns, ("maken", "create"), exact=True)
+    if c: tik(c, "maken"); ns = wk()
+    u = vind(ns, UPL)
+    if not u: stop("mislukt", "via Chrome: de knop om een video te uploaden was niet te vinden")
+    tik(u, "video uploaden"); ns = wk()
+    b = vind(ns, ("bestanden selecteren", "select files", "bestand selecteren", "select file"))
+    if not b: stop("mislukt", "via Chrome: de knop om een bestand te kiezen was niet te vinden")
+    tik(b, "bestanden selecteren")
+    f = None
+    for i in range(4):
+        ns = knopen(False)
+        f = next((m for m in ns if vn in (m["t"] + " " + m["d"]).lower()), None)
+        if f: break
+        g = vind(ns, ("bestanden", "files", "bladeren", "browse", "documenten", "documents"), exact=True)
+        if g: tik(g, "bestanden"); continue
+        if i < 3: veeg(ns, True)
+    if not f: stop("mislukt", "via Chrome: het videobestand stond niet in de bestandskiezer")
+    tik(f, "videobestand")
+    ns, t = zoekw(("titel", "title"))
+    t = vind(ns, ("titel", "title"), klasse="EditText") or t
+    if not t: stop("mislukt", "via Chrome: geen titelveld")
+    tik(t, "titel"); ns = wk(); e = vind(ns, ("titel", "title"), klasse="EditText") or t; leeg(e); typ(IT["titel"]); toetsenbord_weg()
+    ns = wk()
+    if not any(IT["titel"] in m["t"] for m in ns): stop("mislukt", "via Chrome: de titel stond er niet goed in")
+    if IT.get("beschrijving"):
+        ns, d = zoekw(("beschrijving", "description"))
+        if d:
+            tik(d, "beschrijving"); ns = wk(); e = vind(ns, ("beschrijving", "description"), klasse="EditText") or d; typ(IT["beschrijving"]); toetsenbord_weg()
+    ns, nee = zoekw(("nee, het is niet gemaakt voor kinderen", "no, it" + chr(39) + "s not made for kids", "niet gemaakt voor kinderen", "not made for kids"))
+    if not nee: stop("mislukt", "via Chrome: de keuze niet gemaakt voor kinderen was er niet")
+    tik(nee, "niet voor kinderen"); ns = wk(); nee = vind(ns, ("niet gemaakt voor kinderen", "not made for kids"))
+    if not nee or not gekozen(ns, nee): stop("mislukt", "via Chrome: niet gemaakt voor kinderen stond niet aan")
+    SYN = ("gewijzigde content", "altered content", "synthetisch", "synthetic", "aangepaste content")
+    ns, s = zoekw(SYN)
+    if not s:
+        ns, meer = zoekw(("meer weergeven", "show more", "toon meer"))
+        if meer: tik(meer, "meer weergeven"); ns, s = zoekw(SYN)
+    if not s: stop("mislukt", "via Chrome: de vraag over gewijzigde content (de computerstem) was niet te vinden")
+    def ja_bij(ns, s):
+        kand = [m for m in ns if (m["t"].lower() in ("ja", "yes") or re.match(r"(ja|yes)[,.]", m["t"].lower())) and m["y"] >= s["y1"] and not re.search(r"kinderen|kids", m["lab"])]
+        return min(kand, key=lambda m: m["y"]) if kand else None
+    ja = ja_bij(ns, s)
+    if not ja: stop("mislukt", "via Chrome: geen ja bij de vraag over gewijzigde content")
+    tik(ja, "gewijzigde content ja"); ns = wk(); s = vind(ns, SYN); ja = ja_bij(ns, s) if s else None
+    if not ja or not gekozen(ns, ja): stop("mislukt", "via Chrome: de vermelding van de computerstem stond niet aan")
+    for i in range(4):
+        ns = wk(); pub = vind(ns, ("openbaar", "public"), exact=True)
+        if pub and vind(ns, ("zichtbaarheid", "visibility")): break
+        v = vind(ns, ("volgende", "next"), exact=True)
+        if not v: stop("mislukt", "via Chrome: de knop volgende was niet te vinden")
+        tik(v, "volgende")
+    else: stop("mislukt", "via Chrome: het scherm zichtbaarheid kwam niet")
+    tik(pub, "openbaar"); ns = wk(); pub = vind(ns, ("openbaar", "public"), exact=True)
+    if not pub or not gekozen(ns, pub): stop("mislukt", "via Chrome: openbaar stond niet aan")
+    p = vind(ns, ("publiceren", "publish"), exact=True)
+    if not p: stop("mislukt", "via Chrome: de knop publiceren was niet te vinden")
+    open(E["GETIKT"], "w").write("1"); getikt = True
+    tik(p, "publiceren")
+    for i in range(4):
+        try: ns = knopen(False)
+        except Stop as e: stop("onzeker", "via Chrome, na publiceren: " + json.loads(str(e))["reden"])
+        if vind(ns, ("video gepubliceerd", "video published", "gepubliceerd", "published")):
+            print(json.dumps({"uitslag": "ingepland", "reden": "via YouTube Studio in Chrome direct openbaar gezet"})); raise SystemExit(0)
+    stop("onzeker", "via Chrome: na publiceren stond er niet dat de video gepubliceerd is")
 try:
-    open_app()
+    try: open_app()
+    except Stop as e0:
+        j0 = json.loads(str(e0))
+        if j0["uitslag"] == "mislukt" and E.get("WEB", "1") == "1" and (j0["reden"].startswith("de YouTube-app kwam niet vooraan") or "uploadscherm opende niet" in j0["reden"] or j0["reden"].startswith("de tab Jij") or "om van kanaal te wisselen" in j0["reden"]):
+            stap("de app lukte niet (" + j0["reden"][:80] + "): via YouTube Studio in Chrome"); web_upload()
+        raise
     for i in range(5):
         ns = knopen()
         if is_details(ns): break
@@ -12842,7 +12991,7 @@ youtube_tik_een() {
     muri="$(yt_zet "$s" "$lm" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}")" || { yt_verslag mislukt "de miniatuur kwam niet heel op de telefoon" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }
   fi
   rm -f "$YT_MAP/getikt"
-  uit="$(SERIE="$s" ITEM="$it" URI="$uri" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
+  uit="$(SERIE="$s" ITEM="$it" URI="$uri" VID_NAAM="${mp##*/}" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
   [ -n "$uit" ] || uit="$( [ -f "$YT_MAP/getikt" ] && echo '{"uitslag":"onzeker","reden":"de besturing stopte na de uploadknop"}' || echo '{"uitslag":"mislukt","reden":"de besturing stopte onverwacht"}')"
   u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uitslag"])' 2>/dev/null)"; reden="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["reden"])' 2>/dev/null)"
   case "$u" in
@@ -12911,7 +13060,9 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
     n1="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"
     if [ "$n1" -gt "$n0" ]; then
       if tail -1 "$YT_MAP/gedaan.jsonl" | grep -q '"uitslag": "ingepland"'; then
-        zeg "YouTube: GELUKT op de telefoon ${wie:-?} -- de eerste video staat ingepland voor vandaag $t (Nederlandse tijd) en gaat dan vanzelf online."
+        if grep -q 'via YouTube Studio in Chrome' "$YT_MAP/uitslag" 2>/dev/null; then
+          zeg "YouTube: GELUKT op de telefoon ${wie:-?} -- via YouTube Studio in Chrome; de video staat nu openbaar."
+        else zeg "YouTube: GELUKT op de telefoon ${wie:-?} -- de eerste video staat ingepland voor vandaag $t (Nederlandse tijd) en gaat dan vanzelf online."; fi
       else
         zeg "YouTube: de uploadknop is ingedrukt op de telefoon ${wie:-?}, maar niet zeker of het lukte; kijk in YouTube Studio (hij wordt niet nog eens geprobeerd)."
       fi
