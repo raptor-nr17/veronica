@@ -12158,7 +12158,7 @@ youtube_opruim() {   # de eigen kopieen na YT_OPRUIM_NA_S weg (de app uploadt op
   printf '%s' "$rest" >"$f.t" && mv -f "$f.t" "$f"
 }
 yt_bestuur() {   # de tikken in de YouTube-app. Env: SERIE ITEM URI MINI_URI MINI_NAAM; stdout EEN regel JSON {uitslag, reden}
-  ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" python3 -I -c '
+  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" python3 -I -c '
 import os, re, json, time, html, subprocess
 E = os.environ; S = E["SERIE"]; IT = json.loads(E["ITEM"]); YT = E["YT"]; Q = chr(39)
 class Stop(Exception): pass
@@ -12172,7 +12172,7 @@ def stop(soort, reden): raise Stop(json.dumps({"uitslag": soort, "reden": reden}
 LOGIN = ("inloggen", "log in", "sign in", "aanmelden", "wachtwoord", "password", "account kiezen", "kies een account", "choose an account", "account toevoegen", "add account", "kanaal maken", "create a channel", "create channel")
 FOUT = ("er is iets misgegaan", "something went wrong", "kan niet uploaden", "can\u2019t upload", "cannot upload", "upload mislukt", "upload failed", "geen verbinding", "no connection")
 KIEZERS = ("com.google.android.documentsui", "com.android.documentsui", "com.google.android.providers.media.module", "com.android.providers.media.module", "com.android.providers.media")
-def knopen():
+def knopen(controle=True):
     time.sleep(float(E["WACHT"]))
     x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
     ns = []
@@ -12186,7 +12186,7 @@ def knopen():
         t, d, r = at("text").strip(), at("content-desc").strip(), at("resource-id")
         ns.append({"t": t, "d": d, "r": r, "c": at("class"), "p": at("package"), "k": at("clickable") == "true", "chk": at("checked") == "true" or at("selected") == "true",
                    "x": (x1 + x2) // 2, "y": (y1 + y2) // 2, "y1": y1, "y2": y2, "b": (x1, y1, x2, y2), "lab": (t + " | " + d + " | " + r).lower()})
-    kijk(ns)
+    if controle: kijk(ns)
     return ns
 def kijk(ns):
     if not ns: stop("mislukt", "het scherm was niet te lezen")
@@ -12196,7 +12196,10 @@ def kijk(ns):
     if any("permissioncontroller" in p or "packageinstaller" in p for p in pk): stop("mislukt", "Android vraagt een toestemming voor YouTube: tik die een keer zelf aan")
     if any(w in n["lab"] for n in ns for w in FOUT): stop("mislukt", "YouTube meldde een fout")
     vreemd = [p for p in pk if p != YT and p not in KIEZERS and not re.search(r"inputmethod|keyboard|honeyboard|systemui", p)]
-    if vreemd: stop("mislukt", "een andere app stond op de voorgrond")
+    if vreemd:   # 678/450: een zwevend venster (JARVIS boven andere apps) staat ook in de boom; wat telt is de app die ECHT vooraan staat
+        v = vooraan(); vp = v.split("/")[0]
+        if v and vp != YT and vp not in KIEZERS:
+            stap("vooraan bij de controle: " + toon(v)); stop("mislukt", "een andere app stond vooraan (%s)" % toon(v))
 def tik(n, w):
     if os.path.exists(E["NOOD"]): stop("mislukt", "de noodstop van de schermenwand staat aan")
     sh("input tap %d %d" % (n["x"], n["y"])); stap("tik " + w)
@@ -12288,19 +12291,82 @@ def kies_tijd():
     toetsenbord_weg(); ns = knopen(); ok = vind(ns, OKW, exact=True)
     if ok: tik(ok, "ok")
 getikt = False
-def vooraan():   # welk pakket staat er nu vooraan ("" = onbekend)
-    m = re.search(r"(?:mResumedActivity|topResumedActivity|mFocusedApp)[^\n]*?\s([a-zA-Z][\w.]+)/", sh("dumpsys activity activities | grep -E \"mResumedActivity|topResumedActivity\"; dumpsys window | grep mFocusedApp"))
+def vooraan():   # welk pakket/activity staat er nu vooraan ("" = onbekend)
+    m = re.search(r"(?:mResumedActivity|topResumedActivity|mFocusedApp)[^\n]*?\s([a-zA-Z][\w.]+/[\w.$]+)", sh("dumpsys activity activities | grep -E \"mResumedActivity|topResumedActivity\"; dumpsys window | grep mFocusedApp"))
     return m.group(1) if m else ""
-def open_app():   # 678/450 (eigenaar, 18 dec): eerst wakker, slot zonder code weg, het BEGINSCHERM (JARVIS en Veronica naar de achtergrond), dan pas YouTube
+def is_yt(v): return (not v) or v.split("/")[0] == YT
+def toon(v):   # alleen het startscherm of YouTube bij naam; elke andere app blijft "een andere app" (geen app-namen van de eigenaar in een verslag)
+    pk = v.split("/")[0]
+    return v if (pk == YT or "launcher" in pk or pk in ("com.google.android.gms",)) else ("een andere app" if v else "onbekend")
+def comp(soort):   # de echte activity uit Android zelf (nooit geraden)
+    if soort == "send": o = sh("cmd package query-activities --brief -a android.intent.action.SEND -t video/mp4 -p " + YT)
+    else: o = sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p " + YT)
+    for r in o.splitlines():
+        r = r.strip()
+        if r.startswith(YT + "/"): return r
+    return ""
+def am(c):
+    o = sh(c); f = next((r.strip() for r in o.splitlines() if re.search(r"Error|Warning|Exception", r)), "")
+    if f: stap("am: " + f[:160])
+    return f
+def wacht_yt():
     v = ""
+    for i in range(8):
+        time.sleep(1); v = vooraan()
+        if is_yt(v): return True, v
+    return False, v
+def tik_icoon():   # 678/450: het YouTube-icoon op het beginscherm zelf aantikken (zoals een mens)
+    ns = []
+    x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
+    for nd in re.findall(r"<node\b[^>]*?/?>", x):
+        t = re.search(r"\btext=\"(.*?)\"", nd); d = re.search(r"\bcontent-desc=\"(.*?)\"", nd); bb = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", nd)
+        lab = ((t.group(1) if t else "") + "|" + (d.group(1) if d else "")).strip().lower()
+        if bb and re.fullmatch(r"youtube\|?|\|?youtube|youtube\|youtube", lab):
+            x1, y1, x2, y2 = map(int, bb.groups()); sh("input tap %d %d" % ((x1 + x2) // 2, (y1 + y2) // 2)); stap("tik YouTube-icoon"); return True
+    stap("geen YouTube-icoon in beeld"); return False
+def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanalen; de upload gaat op het kanaal uit youtube/kanaal (de naam staat alleen lokaal)
+    naam = (E.get("KANAAL") or "").strip(); n = naam.lower()
+    if not naam: return
+    def wachtwoord(ns):
+        if any(m["p"] == "com.google.android.gms" for m in ns): stop("inloggen", "YouTube vraagt om in te loggen: de eigenaar logt zelf in op de telefoon")
+    def kanaal_in_beeld(ns): return any(m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n) for m in ns)
+    ns = knopen(False); wachtwoord(ns)
+    jij = vind(ns, ("jij", "you"), exact=True)
+    if not jij: stop("mislukt", "de tab Jij was niet te vinden om het kanaal te kiezen (er is niets geupload)")
+    tik(jij, "jij"); ns = knopen(False); wachtwoord(ns)
+    if kanaal_in_beeld(ns): stap("kanaal klopt al"); return
+    w = vind(ns, ("van account wisselen", "account wisselen", "wissel van account", "switch account"))
+    if not w: stop("mislukt", "de knop om van kanaal te wisselen was niet te vinden (er is niets geupload)")
+    tik(w, "account wisselen")
+    k = None
+    for i in range(3):
+        ns = knopen(False); wachtwoord(ns)
+        k = next((m for m in ns if m["t"].strip().lower() == n or m["d"].strip().lower().startswith(n)), None)
+        if k or i == 2: break
+        veeg(ns, True)
+    if not k:
+        sh("input keyevent 4"); stop("mislukt", "het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
+    tik(k, "kanaal")
+    ns = knopen(False); jij = vind(ns, ("jij", "you"), exact=True)
+    if jij: tik(jij, "jij"); ns = knopen(False)
+    if not kanaal_in_beeld(ns): stop("mislukt", "na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
+    stap("kanaal gekozen")
+def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BEGINSCHERM (JARVIS en Veronica naar de achtergrond), YouTube vooraan, dan pas de video
+    v = ""; hc = comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")
     for p in range(3):
         sh("input keyevent KEYCODE_WAKEUP"); sh("wm dismiss-keyguard"); sh("input keyevent KEYCODE_HOME"); stap("beginscherm"); time.sleep(1)
-        sh("am start -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM " + Q + E["URI"] + Q + " --grant-read-uri-permission -p " + YT); stap("app open")
-        for i in range(8):
-            time.sleep(1); v = vooraan()
-            if v == YT or not v: return
-        stap("vooraan: " + v)
-    stop("mislukt", "de YouTube-app kwam niet vooraan (drie keer beginscherm en opnieuw geopend)")
+        if p == 0: am("am start -n " + Q + hc + Q); stap("app open (" + hc.split("/")[-1][-40:] + ")")
+        elif p == 1:
+            if not tik_icoon(): am("monkey -p " + YT + " -c android.intent.category.LAUNCHER 1")
+        else: am("monkey -p " + YT + " -c android.intent.category.LAUNCHER 1"); stap("app open (monkey)")
+        ok, v = wacht_yt(); stap("vooraan: " + toon(v))
+        if ok: break
+    else: stop("mislukt", "de YouTube-app kwam niet vooraan (drie manieren geprobeerd; vooraan stond: %s)" % toon(v))
+    kanaal_kies()
+    sc = comp("send"); fout = am("am start -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM " + Q + E["URI"] + Q + " --grant-read-uri-permission " + (("-n " + Q + sc + Q) if sc else ("-p " + YT)))
+    stap("video gedeeld met " + (sc.split("/")[-1][-40:] if sc else YT))
+    ok, v = wacht_yt()
+    if not ok: stop("mislukt", "YouTube stond vooraan, maar het uploadscherm opende niet (%s%s)" % (toon(v), ("; " + fout[:120]) if fout else ""))
 try:
     open_app()
     for i in range(5):
@@ -12536,7 +12602,7 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
   # eigenaar (18 dec): maar EEN kabel naar de Chromebook; de rektelefoons hangen via Tailscale (adb over het netwerk). Dus eerst de bruggen
   # naar hun vaste 100.x nakijken (alleen wat stuk is wordt herbouwd), dan de vaste brein-telefoon, dan de Cat, dan een andere rektelefoon met de app.
   declare -F rek_via_tailscale >/dev/null 2>&1 && { rek_via_tailscale >/dev/null 2>&1 || true; }
-  for stap in eerst cat ander; do
+  for stap in cat eerst ander; do   # 678/450 (eigenaar, 18 dec): eerst de Cat (daar staat YouTube open en ingelogd), dan de brein-telefoon
     n0="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"; rm -f "$YT_MAP/laatste-telefoon"
     if [ "$stap" = ander ]; then YT_VANZELF_TIJD="$t" YT_MARGE_S=600 youtube_tik >/dev/null 2>&1 || true
     else YT_VANZELF_TIJD="$t" YT_MARGE_S=600 YT_KIES="$stap" youtube_tik >/dev/null 2>&1 || true; fi
@@ -19168,10 +19234,13 @@ if vraag.get('soort') == 'veronica':   # 678 (18 nov): een vraag langs PRECIES h
         _kanaal_antwoord('', 'het pad van Veronica gaf geen antwoord (%s)' % type(_e).__name__)
     raise SystemExit(0)
 if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -- een video met een kijklink van de eigenaar; ARTEMIS haalt hem op en zet hem in de videobibliotheek
-    _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0
+    _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0; _kn = 0
     os.makedirs(os.path.dirname(_f), exist_ok=True)
     with open(_f, 'a') as fh:
         for _x in str(vraag.get('vraag') or '').splitlines():
+            _k = re.fullmatch(r'\s*kanaal:\s*([A-Za-z0-9][A-Za-z0-9 ._-]{0,60})\s*', _x)   # 678/450: het YouTube-kanaal waarop geupload wordt (alleen lokaal bewaard)
+            if _k:
+                open(os.path.join(_rek, 'youtube', 'kanaal'), 'w').write(_k.group(1).strip() + '\n'); _kn = 1; continue
             _m = re.fullmatch(r'\s*([A-Za-z0-9_-]{20,80})\s+([A-Za-z0-9][A-Za-z0-9 .,()&+_-]{0,118}\.(?:mp4|mov|webm|mkv))\s*', _x)
             if _m and '..' not in _m.group(2):
                 fh.write(json.dumps({'id': _m.group(1), 'naam': _m.group(2), 'kanaal': vraag.get('id')}) + '\n'); _n += 1
@@ -19179,6 +19248,8 @@ if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -
         import subprocess
         try: subprocess.Popen([os.environ['AREK'], 'youtube-drive'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         except Exception: pass
+    if _kn and not _n:
+        _kanaal_antwoord('YouTube: het kanaal voor de upload is bewaard (alleen op deze computer). De volgende upload kiest eerst dat kanaal in de app.'); raise SystemExit(0)
     _kanaal_antwoord('Video: %d bestand(en) klaargezet. ARTEMIS haalt ze nu op, zet ze in de videobibliotheek en probeert meteen de upload; de uitslag komt hier terug.' % _n if _n else '', '' if _n else 'geen geldige regel: stuur per regel "<bestand-id> <bestandsnaam>.mp4"')
     raise SystemExit(0)
 if vraag.get('soort') == 'onderwerp':   # 678/147: onderwerpen voor de bibliotheek -- alleen regels "- ...", als tekst bewaard, nooit uitgevoerd
