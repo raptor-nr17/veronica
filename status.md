@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 18-12-2026 20:54 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 18-12-2026 21:03 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -37,23 +37,23 @@ Gemaakt 18-12-2026 20:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 77.3 s, bron brein, kennis op ?, 4.72 tok/s: De controle-telefoon controleert de antwoorden van het brein met het model gemma-3-4b-it-Q4_K_M en bevalt of ze kloppen.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 18-12 19:39 | Qwen3-4B-Q4_K_M.gguf, kernen c0 2, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 5.8 tok/s (33 tokens) | schrijven 4.13 tok/s (middelste van 3, spreiding 0.14) | eerste woord 5.6 s, met cache 0.2 s | nieuwe vraag 1.8 s (24 tokens gelezen) | belasting 18
 - 18-12 20:31 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (33 tokens) | schrijven 5.57 tok/s (middelste van 3, spreiding 0.12) | eerste woord 1.9 s, met cache 0.2 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 17.50; klok grote kern 2.1
-- opwarmen: 18-12 20:44 | 10 tokens gelezen in 0.5 s
+- 18-12 20:58 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - opwarmen: 18-12 20:54 | 1 tokens gelezen in 0.2 s
+- opwarmen: 18-12 21:00 | 63 tokens gelezen in 2.3 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 20:18:05 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
+- 21:01:49 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
 
 ## Laatste regels over de rollen
-- 20:42:58 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- 20:48:37 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 20:49:05 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 20:49:06 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 20:54:35 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 20:57:55 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 20:58:52 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
+- 20:59:02 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
 - 18-12 19:43, klaar: Het brein draait op een telefoon (context 4096; 4341 MB vrij bij het starten).
@@ -96,7 +96,7 @@ Gemaakt 18-12-2026 20:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 18-12 20:54: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- 18-12 21:03: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
 - kaartje van de Chromebook (3 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -145,10 +145,10 @@ Gemaakt 18-12-2026 20:54 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geprobeerd 18-12 17:31: geen rektelefoon aan adb (de meting opent de browser via adb)
 
 ## YouTube
-- vandaag (2026-12-18): 0 video ingepland voor het tijdstip uit de lijst, 12 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
+- vandaag (2026-12-18): 0 video ingepland voor het tijdstip uit de lijst, 16 mislukt, 0 onzeker; nog 1 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 20:47
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 18-12 21:00
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3903 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 18-12 20:09:48 | controle was 542 s weg; de opvolger Overname: controle kan niet naast een rol op <toestel>: te weinig vrij geheugen (1257504 kB, nodig 2621440 kB). neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
@@ -163,4 +163,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 20:54:35 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- laatste regel in het logboek: 21:01:49 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
