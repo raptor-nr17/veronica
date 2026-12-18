@@ -10770,7 +10770,7 @@ brein_vrijmaken() {   # $1 serienummer -> zegt wat er gebeurde; het vrije geheug
 #      draait in een WebView -- en de pakket-/rechtenbeheerders), de standaard-launcher en het actieve toetsenbord (die leest ARTEMIS bij Android uit);
 #  (3) de caches leeg (pm trim-caches). Bestanden op de opslag (foto's, downloads) blijven: die kosten geen werkgeheugen.
 # Nooit de F8, nooit een andere telefoon dan de vaste brein-telefoon. De volledige lijst staat in de Log en in brein-schoonveeg.log (met terugzet-regels).
-BREIN_HOUDEN="nl.eigen.jarvis com.tailscale.ipn com.danielealbano.androidremotecontrolmcp"
+BREIN_HOUDEN="nl.eigen.jarvis com.tailscale.ipn com.danielealbano.androidremotecontrolmcp com.google.android.youtube"   # 678/448: YouTube blijft (het rek zet elke dag een video op het kanaal)
 BREIN_NOOIT="android com.google.android.gms com.google.android.gsf com.android.vending com.google.android.webview com.android.chrome com.google.android.trichromelibrary com.google.android.packageinstaller com.google.android.permissioncontroller com.google.android.ext.services com.google.android.modulemetadata"
 BREIN_WEG_ACHTERGROND="com.facebook.appmanager com.facebook.services com.facebook.system com.microsoft.appmanager com.netflix.partner.activation com.google.android.apps.restore com.google.android.feedback com.google.ar.core com.google.android.projection.gearhead"
 brein_houd() {   # $1 pakket, $2 extra te houden pakketten -> 0 = blijven
@@ -12083,7 +12083,13 @@ yt_telefoon() {   # -> de rektelefoon met de YouTube-app: youtube/telefoon (toes
       cat) [ -n "$cat" ] && [ "$s" = "$cat" ] || continue ;;
     esac
     [ -n "$(find "$YT_MAP/niet-ingelogd-$id" -maxdepth 0 -mmin -1440 2>/dev/null)" ] && continue   # vroeg gisteren om in te loggen: een dag niet
-    timeout 15 "$ADB" -s "$s" shell pm path "$YT_PKG" 2>/dev/null | grep -q '^package:' || continue
+    if ! timeout 15 "$ADB" -s "$s" shell pm path "$YT_PKG" 2>/dev/null | grep -q '^package:'; then
+      # 678/448: het schoonvegen van de brein-telefoon zette YouTube uit voor deze gebruiker (alleen voor gebruiker 0). Dat zetten we zelf terug:
+      # install-existing haalt alleen de app terug die al op de systeempartitie staat (niets nieuws installeren), met de gegevens die bleven staan.
+      timeout 30 "$ADB" -s "$s" shell cmd package install-existing "$YT_PKG" 2>/dev/null | grep -qi 'installed' \
+        && logregel "YouTube: de app stond uit op een rektelefoon (door het schoonvegen) en is teruggezet."
+      timeout 15 "$ADB" -s "$s" shell pm path "$YT_PKG" 2>/dev/null | grep -q '^package:' || continue
+    fi
     [ -n "${YT_KIES:-}" ] && { printf '%s' "$s"; return 0; }
     vi="$(wingman_vinger "$id")"
     if [ -z "$voor" ] && [ -n "$vi" ]; then
