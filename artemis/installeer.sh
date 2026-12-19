@@ -12894,6 +12894,16 @@ yt_bestuur() {   # de tikken in de YouTube-app. Env: SERIE ITEM URI MINI_URI MIN
   KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" WEG_MAX="${YT_WEG_MAX_S:-600}" HERBOUW="${YT_HERBOUW:-$0}" python3 -I -c '
 import os, re, json, time, html, subprocess
 E = os.environ; S = E["SERIE"]; IT = json.loads(E["ITEM"]); YT = E["YT"]; Q = chr(39)
+# 678/476 (eigenaar, 19 dec 22:00: "vul dat maar in gewoon eerlijk ja"): ELKE upload krijgt een beschrijving, en daarin staat altijd eerlijk
+# dat de stem een computerstem is en dat AI hielp. Geen beschrijving in de lijst = de titel met die zin. De vraag over AI-gebruik
+# (gewijzigde of synthetische content) gaat altijd op Ja; toont de app hem niet, dan staat hij in de uitslag voor YouTube Studio.
+AI_ZIN = "The voice in this video is a computer voice (AI text-to-speech). The video was made with help from AI."
+def met_ai_zin(it):
+    b = str(it.get("beschrijving") or "").strip(); t = re.sub(r"\s*#shorts\s*$", "", str(it.get("titel") or "")).strip()
+    if not b: b = t + "."
+    if "computer voice" not in b.lower(): b = b[:2000 - len(AI_ZIN) - 2].rstrip() + "\n\n" + AI_ZIN
+    return b
+IT["beschrijving"] = met_ai_zin(IT)
 class Stop(Exception): pass
 def adb(*a, t=60):   # 678/470: hoogstens een minuut per telefoonvraag (was twee); een hangende vraag blokkeert zo nooit de rest
     try: return subprocess.run([E["ADB"], "-s", S] + list(a), capture_output=True, text=True, timeout=t).stdout.replace("\r", "")
@@ -13659,7 +13669,7 @@ def doelgroep_en_stem():
         stap("geen knop voor de doelgroep op dit scherm"); MIST.append("niet gemaakt voor kinderen")
         ns, s = zoek(SYN, keer=2)
         if s: stem_ja(ns, s)
-        else: stap("geen vraag over de computerstem op dit scherm"); MIST.append("de vermelding van de computerstem")
+        else: stap("geen vraag over de computerstem op dit scherm"); MIST.append("AI-gebruik op Ja (de vermelding van de computerstem)")
         return
     tik(n, "doelgroep"); ns = knopen(); nee = vind(ns, ("niet gemaakt voor kinderen", "not made for kids"))
     if not nee: stop("mislukt", "de keuze niet gemaakt voor kinderen was er niet")
@@ -13705,7 +13715,7 @@ def upload_af():
             continue
         if not is_details(ns):
             if MIST:
-                print(json.dumps({"uitslag": "ingepland", "reden": "geupload; de app liet dit niet op zijn scherm zien: " + ", ".join(MIST) + " -- zet dat in YouTube Studio"})); raise SystemExit(0)
+                print(json.dumps({"uitslag": "ingepland", "reden": "geupload; de app liet dit niet op zijn scherm zien: " + ", ".join(MIST) + " -- zet dat in YouTube Studio", "studio": {"beschrijving": IT["beschrijving"] if "de beschrijving" in MIST else "", "ai": any("computerstem" in m for m in MIST), "kinderen": "niet gemaakt voor kinderen" in MIST}})); raise SystemExit(0)
             print(json.dumps({"uitslag": "ingepland", "reden": "de app nam de video aan om op het tijdstip online te gaan"})); raise SystemExit(0)
     stop("onzeker", "na de uploadknop bleef het detailscherm staan")
 try:
@@ -13786,6 +13796,36 @@ except Stop as e:
     print(json.dumps(j))
 ' 2>/dev/null
 }
+yt_studio_noteer() {   # 678/476: $1 uitslag-json van yt_bestuur, $2 item-json -> youtube/voor-studio.jsonl (lokaal; Cowork zet het in YouTube Studio)
+  U="$1" IT="$2" F="$YT_MAP/voor-studio.jsonl" NU="${YT_NU:-$(date +%s)}" python3 -I -c '
+import os, json
+E = os.environ
+try: u = json.loads(E["U"]); i = json.loads(E["IT"])
+except Exception: raise SystemExit(0)
+st = u.get("studio") or {}
+if not (st.get("beschrijving") or st.get("ai") or st.get("kinderen")): raise SystemExit(0)
+open(E["F"], "a").write(json.dumps({"t": int(E["NU"]), "titel": i.get("titel"), "bestand": i.get("bestand"), "beschrijving": st.get("beschrijving") or "", "ai": bool(st.get("ai")), "kinderen": bool(st.get("kinderen"))}) + "\n")' 2>/dev/null
+  return 0
+}
+yt_studio_zeg() {   # 678/476: de laatste zeven dagen: wat er per video nog in YouTube Studio moet (letterlijk, om te plakken)
+  [ -s "$YT_MAP/voor-studio.jsonl" ] || return 0
+  F="$YT_MAP/voor-studio.jsonl" NU="$(date +%s)" python3 -I -c '
+import os, json, time
+E = os.environ; r = []
+for l in open(E["F"], encoding="utf-8"):
+    try: j = json.loads(l)
+    except Exception: continue
+    if int(E["NU"]) - int(j.get("t") or 0) <= 7 * 86400: r.append(j)
+if r: print("Nog te doen in YouTube Studio (de app liet dit niet zien):")
+for j in r[-7:]:
+    print("  %s  %s (%s):" % (time.strftime("%d-%m %H:%M", time.localtime(int(j["t"]))), j.get("titel"), j.get("bestand")))
+    if j.get("ai"): print("    - AI-gebruik (gewijzigde of synthetische content): Ja")
+    if j.get("kinderen"): print("    - Doelgroep: niet gemaakt voor kinderen")
+    if j.get("beschrijving"):
+        print("    - Beschrijving:")
+        for b in j["beschrijving"].split("\n"): print("        " + b)' 2>/dev/null | while IFS= read -r L; do zeg "$L"; done
+  return 0
+}
 yt_verslag() {   # $1 uitslag, $2 reden, $3 item-json: een regel in youtube/verslag.jsonl (lokaal, met titel) en de vaste zin
   U="$1" R="$2" IT="$3" F="$YT_MAP/verslag.jsonl" NU="${YT_NU:-$(date +%s)}" python3 -I -c '
 import os, json
@@ -13850,6 +13890,7 @@ youtube_uitslag() {   # 678/467 (Cowork, 08:33): of de laatste upload gelukt is,
   u="$(cat "$YT_MAP/uitslag" 2>/dev/null)"
   if [ -n "$u" ]; then zeg "Laatste uitslag ($(date -d "@$(printf '%s' "$u" | cut -f1 | tr -cd 0-9)" +%H:%M 2>/dev/null)): $(printf '%s' "$u" | cut -f2)"; else zeg "Nog geen uitslag van een upload."; fi
   [ -s "$YT_MAP/niets" ] && zeg "Waarom er de laatste keer niets geprobeerd is: $(head -1 "$YT_MAP/niets")"
+  yt_studio_zeg   # 678/476
   [ -s "$YT_MAP/verslag.jsonl" ] && { zeg "De laatste vijf pogingen:"; tail -n 5 "$YT_MAP/verslag.jsonl" | python3 -I -c '
 import json, sys, time
 for r in sys.stdin:
@@ -13941,6 +13982,7 @@ youtube_tik_een() {
       W="$w" B="$b" SHA="$sha" U="$u" IT="$it" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": json.loads(E["IT"]).get("dag"), "onderwerp": json.loads(E["IT"]).get("onderwerp") or "", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
       printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "$mp" >>"$YT_MAP/opruim.txt"
       [ -n "$muri" ] && printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}" >>"$YT_MAP/opruim.txt"
+      yt_studio_noteer "$uit" "$it"   # 678/476: wat de app niet liet zien, met de tekst erbij, voor YouTube Studio
       if [ "$u" = gedeeld ]; then logregel "YouTube: de video ging naar de app, maar het afmaken lukte niet; hij wordt niet vanzelf opnieuw geprobeerd (kijk in YouTube Studio)."
       elif [ "$u" = ingepland ] && case "$reden" in *"YouTube Studio"*) true ;; *) false ;; esac; then logregel "YouTube: een goedgekeurde video is geupload; de app liet niet alles zien -- zet de rest in YouTube Studio (staat in de uitslag)."
       elif [ "$u" = ingepland ]; then logregel "YouTube: een goedgekeurde video is ingepland in de app (niet voor kinderen, computerstem vermeld)."
@@ -13960,6 +14002,7 @@ youtube_status() {   # voor de console (deze computer): de lijsten met titels, w
   [ -f "$YT_MAP/uit" ] && zeg "YouTube op het rek staat UIT (knop YouTube: aan)."
   yt_lijst overzicht
   [ -s "$YT_MAP/uitslag" ] && zeg "Laatste uitslag: $(cut -f2 "$YT_MAP/uitslag")"
+  yt_studio_zeg
   if [ -s "$YT_MAP/stappen.log" ]; then zeg "Laatste stappen op de telefoon:"; tail -20 "$YT_MAP/stappen.log" | while IFS= read -r r; do zeg "    $r"; done; fi   # 678/458
   [ -s "$YT_MAP/crash.txt" ] && { zeg "De YouTube-app crashte na het delen; wat Android erover zei (678/462):"; while IFS= read -r r; do zeg "    $r"; done <"$YT_MAP/crash.txt"; }
   if [ -s "$YT_MAP/scherm/laatste.txt" ]; then zeg "Gelezen schermen van de laatste druk op de knop (letterlijk; de kanaalnaam heet hier [het gekozen kanaal]):"; head -1500 "$YT_MAP/scherm/laatste.txt" | while IFS= read -r r; do zeg "    $r"; done; fi   # 678/459: alle schermen, niet afgekapt
@@ -14022,6 +14065,7 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
         zeg "YouTube: de uploadknop is ingedrukt op de telefoon ${wie:-?}, maar niet zeker of het lukte; kijk in YouTube Studio (hij wordt niet nog eens geprobeerd)."
       fi
       [ -s "$YT_MAP/uitslag" ] && zeg "Laatste uitslag: $(cut -f2 "$YT_MAP/uitslag")"
+      yt_studio_zeg   # 678/476
       return 0
     fi
     if [ -s "$YT_MAP/uitslag" ]; then zeg "Poging via ${wie:-$stap}: $(cut -f2 "$YT_MAP/uitslag")"
