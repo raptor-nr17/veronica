@@ -12542,7 +12542,7 @@ yt_bieb_haal() {   # 678/447: de NAMEN van de video's in de videobibliotheek (de
   { LC_ALL=C sort -u "$t" | grep -Ei '\.(mp4|mov|webm|mkv)$' || true; } >"$YT_MAP/bieb.txt"; rm -f "$t"
 }
 yt_lijst() {   # $1 volgende|overzicht|vrijgeef|meld: de weeklijsten, de vrijgave, het grootboek en de pogingen (python, alleen deze map)
-  OP="$1" YM="$YT_MAP" YB="$(yt_bron 2>/dev/null)" NU="${YT_NU:-$(date +%s)}" TZN="$YT_TZ" MAXP="$YT_MAX_POGING" VZT="$YT_VANZELF_TIJD" VZV="$YT_VANZELF_VOORUIT" MARGE="${YT_MARGE_S:-3600}" JA_S="${YT_JA_S:-900}" python3 -I -c '
+  OP="$1" HAND="${YT_HAND:-0}" YM="$YT_MAP" YB="$(yt_bron 2>/dev/null)" NU="${YT_NU:-$(date +%s)}" TZN="$YT_TZ" MAXP="$YT_MAX_POGING" VZT="$YT_VANZELF_TIJD" VZV="$YT_VANZELF_VOORUIT" MARGE="${YT_MARGE_S:-3600}" JA_S="${YT_JA_S:-900}" python3 -I -c '
 import os, re, json, glob, hashlib, datetime
 from zoneinfo import ZoneInfo
 E = os.environ; YM = E["YM"]; NU = int(E["NU"]); TZ = ZoneInfo(E["TZN"]); OP = E["OP"]
@@ -12555,6 +12555,9 @@ def regels(p):
     try: return [json.loads(r) for r in open(p, encoding="utf-8") if r.strip()]
     except Exception: return []
 GEDAAN = regels(os.path.join(YM, "gedaan.jsonl"))
+# 678/471: "gedeeld" = de video ging naar de app, maar het afmaken lukte niet. Vanzelf nooit nog eens (de app kan al aan het uploaden zijn);
+# alleen een druk op YouTube: eerste video nu (HAND=1, Cowork of de eigenaar keek in YouTube Studio) geeft hem nog een kans.
+if E.get("HAND") == "1": GEDAAN = [g for g in GEDAAN if g.get("uitslag") != "gedeeld"]
 POG = leesj(os.path.join(YM, "pogingen.json"), {}).get(VANDAAG, {})
 def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
 def keur(v):
@@ -12818,8 +12821,13 @@ yt_zet() {   # $1 serie, $2 lokaal pad, $3 doelpad op de telefoon (/sdcard/Movie
   timeout 15 "$ADB" -s "$s" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$3" >/dev/null 2>&1
   sleep "${YT_SCAN_S:-3}"
   naam="${3##*/}"
-  id="$(timeout 15 "$ADB" -s "$s" shell "content query --uri content://media/external/$soort/media --projection _id --where \"_display_name='$naam'\"" 2>/dev/null | tr -d '\r' | sed -n 's/.*_id=\([0-9][0-9]*\).*/\1/p' | head -1)"
-  if [ -n "$id" ]; then printf 'content://media/external/%s/media/%s' "$soort" "$id"; else printf 'file://%s' "$3"; fi
+  # 678/471: alleen een content-uri van PRECIES deze kopie; geen file://-terugval meer (die kan de app niet lezen, en dan kiest hij misschien zelf iets)
+  local p; for p in 1 2 3; do
+    id="$(timeout 15 "$ADB" -s "$s" shell "content query --uri content://media/external/$soort/media --projection _id --where \"_display_name='$naam'\"" 2>/dev/null | tr -d '\r' | sed -n 's/.*_id=\([0-9][0-9]*\).*/\1/p' | head -1)"
+    [ -n "$id" ] && break; sleep "${YT_SCAN_S:-3}"
+  done
+  [ -n "$id" ] || return 1
+  printf 'content://media/external/%s/media/%s' "$soort" "$id"
 }
 yt_weg() {   # $1 serie, $2 pad: haalt ALLEEN een eigen kopie weg (artemis-yt-<12 hex>), nooit iets anders
   printf '%s' "$2" | grep -Eq '^/sdcard/(Movies|Pictures)/artemis-yt-[0-9a-f]{12}\.(mp4|mov|webm|mkv|jpg|jpeg|png)$' || return 1
@@ -13259,6 +13267,15 @@ def crash_dicht(ns):   # het venster weg (App sluiten = YouTube dicht, verder ni
 def deel(uri, mime, met_comp):   # de tweede keer (na een crash) zonder vaste activity en met de vlaggen expliciet: lezen mag + een nieuwe taak
     sc = comp("send") if met_comp else ""
     return am("am start -a android.intent.action.SEND -t " + mime + " --eu android.intent.extra.STREAM " + Q + uri + Q + " --grant-read-uri-permission " + (("-n " + Q + sc + Q) if sc else ("-f 0x10000001 -p " + YT))), sc
+GEDEELD = [False]
+def uri_klopt(uri):   # 678/471 (Cowork, 16:50: online stond een ANDERE video dan de bedoelde): VOOR het delen nakijken dat de uri ECHT onze kopie is
+    if not uri.startswith("content://"): stop("mislukt", "de video stond niet in de mediabibliotheek van de telefoon (geen content-uri); er is niets gedeeld")
+    q = sh("content query --uri " + Q + uri + Q + " --projection _display_name:_size")
+    nm = re.search(r"_display_name=([^,\n]+)", q); gr = re.search(r"_size=(\d+)", q)
+    vn = (E.get("VID_NAAM") or "").strip(); vg = (E.get("VID_GROOTTE") or "").strip()
+    if not vn or not nm or nm.group(1).strip() != vn: stop("mislukt", "de uri wijst niet naar de eigen kopie van de video (%s); er is niets gedeeld" % ((nm.group(1).strip()[:60]) if nm else "onbekend"))
+    if vg and gr and gr.group(1) != vg: stop("mislukt", "de video in de mediabibliotheek heeft een andere grootte dan de kopie; er is niets gedeeld")
+    stap("uri nagekeken: de eigen kopie (" + vn + ")")
 def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BEGINSCHERM (JARVIS en Veronica naar de achtergrond), YouTube vooraan, dan pas de video
     v = ""; hc = comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")
     for p in range(3):
@@ -13271,7 +13288,8 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
         if ok: break
     else: stop("mislukt", "de YouTube-app kwam niet vooraan (drie manieren geprobeerd; vooraan stond: %s)" % toon(v))
     kanaal_kies()
-    uri = E["URI"]; fout, sc = deel(uri, "video/mp4", True)
+    uri = E["URI"]; uri_klopt(uri)
+    GEDEELD[0] = True; fout, sc = deel(uri, "video/mp4", True)
     stap("video gedeeld met " + (sc.split("/")[-1][-40:] if sc else YT))
     ok, v = wacht_yt()
     # 678/462 (Cowork, 22:55): crasht YouTube na het delen ("YouTube is gestopt"), dan de oorzaak opschrijven, het venster weg, en
@@ -13296,8 +13314,8 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
         ok, v = wacht_yt()
     if not ok:   # en wat de knop Maken (+) laat zien, voor de volgende ronde (er wordt hier nog niets gekozen)
         am("am start -n " + Q + (comp("home") or (YT + "/com.google.android.youtube.app.honeycomb.Shell$HomeActivity")) + Q); time.sleep(2)
-        ns = knopen(False); mk = vind(ns, ("maken", "create", "aanmaken", "uploaden", "upload"), exact=True)
-        if mk: tik(mk, "Maken (+)"); time.sleep(2); scherm_dump("na de knop Maken")
+        # 678/471: de knop Maken (+) wordt NIET meer aangetikt: die opent de galerij van de telefoon, en daar kan een andere video gekozen worden
+        scherm_dump("na de knop Maken: niet aangetikt (de galerij kan een andere video kiezen)")
         stop("mislukt", "YouTube stond vooraan, maar het uploadscherm opende niet, ook niet na een tweede keer delen (%s%s)" % (toon(v), ("; " + fout[:120]) if fout else ""))
 CHROME = "com.android.chrome"
 def vooraan_boom():   # 678/457: welke apps staan er in het scherm zelf (uiautomator) -- een tweede bron naast dumpsys
@@ -13459,6 +13477,7 @@ try:
     # de titel
     n = vind(ns, ("titel", "title"), klasse="EditText")
     if not n: stop("mislukt", "geen titelveld")
+    stap("de app vulde als titel in: " + (n["t"] or "(leeg)")[:90])   # 678/471: wat de app zelf voorstelt (de bestandsnaam of de titel in het videobestand)
     tik(n, "titel"); ns = knopen(); n = vind(ns, ("titel", "title"), klasse="EditText") or n; leeg(n); typ(IT["titel"]); toetsenbord_weg()
     ns = knopen()
     if not any(m["c"].endswith("EditText") and m["t"] == IT["titel"] for m in ns): stop("mislukt", "de titel stond er niet goed in")
@@ -13543,6 +13562,10 @@ try:
 except Stop as e:
     j = json.loads(str(e))
     if getikt and j["uitslag"] != "onzeker": j = {"uitslag": "onzeker", "reden": "na de uploadknop: " + j["reden"]}
+    # 678/471: na het delen kan de app al uploaden (Cowork zag om 16:50 een video online terwijl de uitslag "niets geupload" zei).
+    # Dan is het nooit "mislukt" maar "gedeeld": niet vanzelf opnieuw, en de eigenaar kijkt in YouTube Studio.
+    if not getikt and GEDEELD[0] and j["uitslag"] == "mislukt":
+        j = {"uitslag": "gedeeld", "reden": "na het delen: " + j["reden"] + " -- de app kan al begonnen zijn met uploaden; ARTEMIS probeert deze video niet vanzelf opnieuw. Kijk in YouTube Studio; staat er niets, druk dan op YouTube: eerste video nu"}
     if not getikt: sh("input keyevent 3"); sh("am force-stop " + YT); stap("gestopt: HOME")
     print(json.dumps(j))
 ' 2>/dev/null
@@ -13645,7 +13668,7 @@ youtube_tik_een() {
   yt_poging "$w" "$b"
   lv="$(yt_haal "$b")" || { yt_verslag mislukt "het videobestand was niet te krijgen (niet op de Cat of op deze computer)" "$it"; return 0; }
   sha="$(sha256sum "$lv" | cut -d' ' -f1)"
-  if [ -s "$YT_MAP/gedaan.jsonl" ] && grep -qF "\"sha\": \"$sha\"" "$YT_MAP/gedaan.jsonl"; then
+  if [ -s "$YT_MAP/gedaan.jsonl" ] && grep -F "\"sha\": \"$sha\"" "$YT_MAP/gedaan.jsonl" | { [ "${YT_HAND:-0}" = 1 ] && grep -vF '"uitslag": "gedeeld"' || cat; } | grep -q .; then   # 678/471: een druk op de knop geeft een gedeelde video nog een kans
     W="$w" B="$b" SHA="$sha" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": "dubbel", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
     yt_verslag dubbel "deze video stond al online of ingepland (zelfde bestand): niet nog eens" "$it"; rm -f "$YT_MAP/werk/$b"; return 0
   fi
@@ -13658,15 +13681,16 @@ youtube_tik_een() {
     muri="$(yt_zet "$s" "$lm" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}")" || { yt_verslag mislukt "de miniatuur kwam niet heel op de telefoon" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }
   fi
   rm -f "$YT_MAP/getikt"
-  uit="$(SERIE="$s" ITEM="$it" URI="$uri" VID_NAAM="${mp##*/}" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
+  uit="$(SERIE="$s" ITEM="$it" URI="$uri" VID_NAAM="${mp##*/}" VID_GROOTTE="$(wc -c <"$lv" | tr -d ' ')" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
   [ -n "$uit" ] || uit="$( [ -f "$YT_MAP/getikt" ] && echo '{"uitslag":"onzeker","reden":"de besturing stopte na de uploadknop"}' || echo '{"uitslag":"mislukt","reden":"de besturing stopte onverwacht"}')"
   u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uitslag"])' 2>/dev/null)"; reden="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["reden"])' 2>/dev/null)"
   case "$u" in
-    ingepland|onzeker)
+    ingepland|onzeker|gedeeld)
       W="$w" B="$b" SHA="$sha" U="$u" IT="$it" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": json.loads(E["IT"]).get("dag"), "onderwerp": json.loads(E["IT"]).get("onderwerp") or "", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
       printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "$mp" >>"$YT_MAP/opruim.txt"
       [ -n "$muri" ] && printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}" >>"$YT_MAP/opruim.txt"
-      if [ "$u" = ingepland ]; then logregel "YouTube: een goedgekeurde video is ingepland in de app (niet voor kinderen, computerstem vermeld)."
+      if [ "$u" = gedeeld ]; then logregel "YouTube: de video ging naar de app, maar het afmaken lukte niet; hij wordt niet vanzelf opnieuw geprobeerd (kijk in YouTube Studio)."
+      elif [ "$u" = ingepland ]; then logregel "YouTube: een goedgekeurde video is ingepland in de app (niet voor kinderen, computerstem vermeld)."
       else logregel "YouTube: na de uploadknop was niet zeker of het lukte; deze video wordt niet nog eens geprobeerd (kijk zelf in YouTube Studio)."; fi ;;
     *)
       u="${u:-mislukt}"; [ "$u" = inloggen ] && : >"$YT_MAP/niet-ingelogd-$id"
@@ -13727,13 +13751,15 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
   for stap in cat; do   # 678/466 (eigenaar, 19 dec 08:10): alleen de Cat; de andere rektelefoons hebben een ander Google-account   # 678/450 (eigenaar, 18 dec): eerst de Cat (daar staat YouTube open en ingelogd), dan de brein-telefoon
     wie=""; n0="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"; rm -f "$YT_MAP/laatste-telefoon" "$YT_MAP/uitslag" "$YT_MAP/pogingen.json" "$YT_MAP/niets" "$YT_MAP/slot-weg"   # 678/458: geen oude uitslag van een vorige poging herhalen
     printf '=== Poging via %s, %s ===\n' "$stap" "$(date +%H:%M:%S)" >> "$YT_MAP/scherm/laatste.txt"; s0="$(wc -l < "$YT_MAP/scherm/laatste.txt")"
-    if [ "$stap" = ander ]; then YT_VANZELF_TIJD="$t" YT_MARGE_S=600 youtube_tik >/dev/null 2>&1 || true
-    else YT_VANZELF_TIJD="$t" YT_MARGE_S=600 YT_KIES="$stap" youtube_tik >/dev/null 2>&1 || true; fi
+    if [ "$stap" = ander ]; then YT_HAND=1 YT_VANZELF_TIJD="$t" YT_MARGE_S=600 youtube_tik >/dev/null 2>&1 || true
+    else YT_HAND=1 YT_VANZELF_TIJD="$t" YT_MARGE_S=600 YT_KIES="$stap" youtube_tik >/dev/null 2>&1 || true; fi
     [ -s "$YT_MAP/laatste-telefoon" ] && { tel="$(cut -f1 "$YT_MAP/laatste-telefoon")"; wie="$(cut -f2 "$YT_MAP/laatste-telefoon")"; }
     n1="$(cat "$YT_MAP/gedaan.jsonl" 2>/dev/null | wc -l)"
     [ -s "$YT_MAP/slot-weg" ] && zeg "Poging via $stap: $(head -1 "$YT_MAP/slot-weg")."   # 678/461: een oud slot ruimt de knop zelf op, en zegt het
     if [ "$n1" -gt "$n0" ]; then
-      if tail -1 "$YT_MAP/gedaan.jsonl" | grep -q '"uitslag": "ingepland"'; then
+      if tail -1 "$YT_MAP/gedaan.jsonl" | grep -q '"uitslag": "gedeeld"'; then   # 678/471
+        zeg "YouTube: de video ging naar de app op de telefoon ${wie:-?}, maar het afmaken lukte niet. Kijk in YouTube Studio of er iets staat; staat er niets, druk dan nog een keer op deze knop."
+      elif tail -1 "$YT_MAP/gedaan.jsonl" | grep -q '"uitslag": "ingepland"'; then
         if grep -q 'via YouTube Studio in Chrome' "$YT_MAP/uitslag" 2>/dev/null; then
           zeg "YouTube: GELUKT op de telefoon ${wie:-?} -- via YouTube Studio in Chrome; de video staat nu openbaar."
         else zeg "YouTube: GELUKT op de telefoon ${wie:-?} -- de eerste video staat ingepland voor vandaag $t (Nederlandse tijd) en gaat dan vanzelf online."; fi
