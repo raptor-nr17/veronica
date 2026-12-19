@@ -12578,7 +12578,7 @@ yt_bieb_haal() {   # 678/447: de NAMEN van de video's in de videobibliotheek (de
   { LC_ALL=C sort -u "$t" | grep -Ei '\.(mp4|mov|webm|mkv)$' || true; } >"$YT_MAP/bieb.txt"; rm -f "$t"
 }
 yt_lijst() {   # $1 volgende|overzicht|vrijgeef|meld: de weeklijsten, de vrijgave, het grootboek en de pogingen (python, alleen deze map)
-  OP="$1" HAND="${YT_HAND:-0}" YM="$YT_MAP" YB="$(yt_bron 2>/dev/null)" NU="${YT_NU:-$(date +%s)}" TZN="$YT_TZ" MAXP="$YT_MAX_POGING" VZT="$YT_VANZELF_TIJD" VZV="$YT_VANZELF_VOORUIT" MARGE="${YT_MARGE_S:-3600}" JA_S="${YT_JA_S:-900}" python3 -I -c '
+  OP="$1" HAND="${YT_HAND:-0}" YM="$YT_MAP" YB="$(yt_bron 2>/dev/null)" NU="${YT_NU:-$(date +%s)}" TZN="$YT_TZ" MAXP="$YT_MAX_POGING" VZT="$YT_VANZELF_TIJD" VZV="$YT_VANZELF_VOORUIT" MARGE="${YT_MARGE_S:-3600}" VZW="${YT_VANZELF_VENSTER_S:-3600}" JA_S="${YT_JA_S:-900}" python3 -I -c '
 import os, re, json, glob, hashlib, datetime
 from zoneinfo import ZoneInfo
 E = os.environ; YM = E["YM"]; NU = int(E["NU"]); TZ = ZoneInfo(E["TZN"]); OP = E["OP"]
@@ -12721,7 +12721,13 @@ if OP == "volgende":
         if not l["vrij"] or not l["videos"]: continue
         for v in l["videos"]:
             if stand(l["week"], v) == "wacht": kies.append((moment(v), l["week"], v))
+    # 678/475 (Cowork, 19 dec 21:25): om 21:20 begon meteen de video van MORGEN. In de korte vorm van de app is er geen inplanknop, dus die
+    # gaat dan meteen online: een tweede video op een dag. Vanzelf nu alleen de video van VANDAAG, pas in het uur voor zijn tijdstip (VZW),
+    # en nooit als er vandaag al een video naar YouTube ging. Een druk op de knop (HAND) gaat altijd door.
+    VZ_VENSTER = int(E.get("VZW") or 3600)
+    vandaag_al = any(g.get("uitslag") in ("ingepland", "onzeker", "gedeeld") and datetime.datetime.fromtimestamp(int(g.get("t") or 0), TZ).strftime("%Y-%m-%d") == VANDAAG for g in GEDAAN)
     for v in VZ:
+        if E.get("HAND") != "1" and (vandaag_al or v.get("dag") != VANDAAG or moment(v) - NU > int(E["MARGE"]) + VZ_VENSTER): continue
         if stand("vanzelf", v) == "wacht": kies.append((moment(v), "vanzelf", v))
     if kies:
         kies.sort(key=lambda x: (x[0], x[1], x[2]["bestand"])); t, w, v = kies[0]
@@ -13179,6 +13185,12 @@ def veeg(ns, omhoog):
     h = max(n["b"][3] for n in ns); w = max(n["b"][2] for n in ns)
     tb = toetsenbord_knopen(ns)   # 678/473: staat het toetsenbord in beeld, dan alleen erboven vegen (anders veegt hij letters in een veld)
     if tb: h = min(n["y1"] for n in tb)
+    # 678/475 (Cowork, 19 dec 21:25): de titel kwam online als "... de de de". Het toetsenbord staat NIET in de schermboom van uiautomator
+    # (een eigen venster), maar Android zegt wel dat het open is: dan veegde hij over het toetsenbord, en vegend typen maakte van elke veeg
+    # het woord "de". Zegt Android dat het open is, dan alleen in de bovenste helft vegen (daar zit nooit een toetsenbord).
+    elif "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"):
+        a, b = (int(h * 0.45), int(h * 0.15)) if omhoog else (int(h * 0.15), int(h * 0.45))
+        sh("input swipe %d %d %d %d 300" % (w // 2, a, w // 2, b)); stap("veeg (alleen boven: het toetsenbord kan open zijn)"); return
     a, b = (int(h * 0.75), int(h * 0.35)) if omhoog else (int(h * 0.35), int(h * 0.75))
     sh("input swipe %d %d %d %d 300" % (w // 2, a, w // 2, b)); stap("veeg")
 def zoek(woorden, exact=False, keer=8):
@@ -13661,8 +13673,20 @@ def doelgroep_en_stem():
             if meer: tik(meer, "meer opties"); ns, s = zoek(SYN)
         if not s: stop("mislukt", "de vraag over de computerstem (gewijzigde of synthetische content) was niet te vinden")   # het gewone detailscherm: zonder die vraag NIET uploaden
     stem_ja(ns, s)
+def titel_nakijken():   # 678/475: vlak voor de uploadknop nog EEN keer de titel lezen; kwam er iets achter (" de de de"), dan opnieuw typen
+    ns = knopen()
+    for poging in range(2):
+        f = next((m for m in ns if m["c"].endswith("EditText") and m["t"] != IT["titel"] and m["t"].startswith(IT["titel"])), None)
+        if not f: return ns
+        stap("de titel was veranderd na het typen (" + f["t"][len(IT["titel"]):][:30].strip() + " erachter): opnieuw getypt")
+        tik(f, "titel"); ns = knopen(); f = next((m for m in ns if m["c"].endswith("EditText") and m["t"].startswith(IT["titel"])), f); leeg(f); typ(IT["titel"])
+        ns = knopen()
+        if not any(m["c"].endswith("EditText") and m["t"] == IT["titel"] for m in ns): stop("mislukt", "de titel stond er na opnieuw typen niet goed in")
+        ns = toetsenbord_weg()
+    stop("mislukt", "de titel bleef veranderen na het typen (iets typt mee); niets geupload")
 def upload_af():
     global getikt
+    titel_nakijken()
     # uploaden (inplannen); de knop van de nieuwe app heeft een vaste id (upload_bottom_button)
     ns = knopen(); n = upload_knop(ns)
     if not n: ns, n = zoek(("video uploaden", "upload video", "uploaden", "upload", "video inplannen", "schedule video", "inplannen", "schedule", "short uploaden", "upload short"), exact=True)
@@ -13769,7 +13793,13 @@ E = os.environ
 try: i = json.loads(E["IT"] or "{}")
 except Exception: i = {}
 if E["U"] != "wacht": open(E["F"], "a").write(json.dumps({"t": int(E["NU"]), "week": i.get("week"), "bestand": i.get("bestand"), "titel": i.get("titel"), "dag": i.get("dag"), "tijd": i.get("tijd"), "uitslag": E["U"], "reden": E["R"]}) + "\n")' 2>/dev/null
-  printf '%s\t%s\n' "${YT_NU:-$(date +%s)}" "$1: $2" >"$YT_MAP/uitslag.t" && mv -f "$YT_MAP/uitslag.t" "$YT_MAP/uitslag"
+  local vid; vid="$(IT="$3" python3 -I -c 'import json,os
+try: i = json.loads(os.environ["IT"] or "{}")
+except Exception: i = {}
+t = str(i.get("titel") or ""); b = str(i.get("bestand") or "")
+print(("video: " + t + (" (" + b + ")" if b else "")) if t or b else "")' 2>/dev/null)"   # 678/475 (Cowork): in de uitslag ook WELKE video
+  printf '%s	%s
+' "${YT_NU:-$(date +%s)}" "$1: $2${vid:+ -- $vid}" >"$YT_MAP/uitslag.t" && mv -f "$YT_MAP/uitslag.t" "$YT_MAP/uitslag"
   case "$1" in   # 678/448: de wingman schrijft op wat werkte en wat niet (zijn eigen wachten is geen nieuwe les)
     ingepland) wingman_les youtube ja "de video kwam ingepland in de app" "${YT_HUIDIG:-}" ;;
     onzeker) wingman_les youtube onzeker "$2" "${YT_HUIDIG:-}" ;;
@@ -13850,7 +13880,7 @@ youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen li
   yt_jarvis_terug
   u="$(cat "$YT_MAP/uitslag" 2>/dev/null)"   # alleen een "mislukt" van DEZE poging telt; niets te doen of wachten is geen mislukte klus
   if [ "$r" != 0 ] && [ "$(printf '%s' "$u" | cut -f1 | tr -cd 0-9)" -ge "$t0" ] 2>/dev/null && printf '%s' "$u" | cut -f2 | grep -q '^mislukt:'; then
-    klus_zet youtube mislukt "$(printf '%s' "$u" | cut -f2 | sed 's/^mislukt: //')"
+    klus_zet youtube mislukt "$(printf '%s' "$u" | cut -f2 | sed 's/^mislukt: //; s/ -- video: .*$//')"   # 678/475: de klussenlijst gaat naar de rektelefoons: zonder titel
   else klus_zet youtube klaar; fi
   yt_lijst meld
   rm -rf "${YT_MAP:?}/tik.lock"
@@ -13985,6 +14015,8 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
       elif tail -1 "$YT_MAP/gedaan.jsonl" | grep -q '"uitslag": "ingepland"'; then
         if grep -q 'via YouTube Studio in Chrome' "$YT_MAP/uitslag" 2>/dev/null; then
           zeg "YouTube: GELUKT op de telefoon ${wie:-?} -- via YouTube Studio in Chrome; de video staat nu openbaar."
+        elif grep -q 'de zichtbaarheid (niet ingepland)' "$YT_MAP/uitslag" 2>/dev/null; then   # 678/475: de korte vorm van de app heeft geen inplanknop
+          zeg "YouTube: GELUKT op de telefoon ${wie:-?} -- de app had geen knop om in te plannen, dus de video staat nu meteen openbaar."
         else zeg "YouTube: GELUKT op de telefoon ${wie:-?} -- de eerste video staat ingepland voor vandaag $t (Nederlandse tijd) en gaat dan vanzelf online."; fi
       else
         zeg "YouTube: de uploadknop is ingedrukt op de telefoon ${wie:-?}, maar niet zeker of het lukte; kijk in YouTube Studio (hij wordt niet nog eens geprobeerd)."
