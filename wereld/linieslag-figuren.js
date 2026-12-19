@@ -73,6 +73,10 @@ function hoeden(b, dy, detail) {
 // ---- een soldaat te voet (ook de tamboer, het vaandel en de kanonniers): vooruit is -z, rechts is +x, de voeten op y = 0 ----
 function voetGeometrie(THREE, detail) {
   const b = bouwer(THREE); b.THREE = THREE; const { voeg, B, CY } = b;
+  if (detail === 'korrel') {   // 678/478: in de menigte van heel ver (een stipje van een paar pixels): EEN blokje in de kleur van de jas
+    voeg(B(0.2, 0.74, 0.12), ROMP, JAS, null, { y: 0.37 });
+    return b.klaar();
+  }
   if (detail === 'ver') {   // heel ver weg (een paar pixels): vijf blokjes, de benen in een stuk; bewegen zie je hier toch niet
     voeg(B(0.19, 0.3, 0.09), ROMP, VAST, '#b9b29d', { y: 0.15 });
     voeg(B(0.22, 0.27, 0.13), ROMP, JAS, null, { y: 0.43 });
@@ -130,6 +134,11 @@ function voetGeometrie(THREE, detail) {
 // ---- een ruiter op een paard (ook de officier te paard) ----
 function ruiterGeometrie(THREE, detail) {
   const b = bouwer(THREE); b.THREE = THREE; const { voeg, B } = b;
+  if (detail === 'korrel') {   // 678/478: in de menigte van heel ver: het paard en de ruiter, elk een blokje
+    voeg(B(0.18, 0.62, 0.56), PAARD, PAARDK, null, { y: 0.31 });
+    voeg(B(0.2, 0.36, 0.14), ROMP, JAS, null, { y: 0.8 });
+    return b.klaar();
+  }
   if (detail === 'ver') {   // heel ver weg: paard, poten, ruiter, hoofd, hoed
     voeg(B(0.2, 0.22, 0.6), PAARD, PAARDK, null, { y: 0.5 });
     voeg(B(0.16, 0.42, 0.52), PAARD, PAARDK, null, { y: 0.21 });
@@ -258,7 +267,8 @@ function maakMateriaal(THREE, ruiter) {
   return { m, uTijd };
 }
 
-// een laag poppetjes: een InstancedMesh met per poppetje plek, animatie en kleuren. detail: true (dichtbij), false (verder), 'ver' (heel ver)
+// een laag poppetjes: een InstancedMesh met per poppetje plek, animatie en kleuren. detail: true (dichtbij), false (verder), 'ver' (heel ver),
+// 'korrel' (678/478: een stipje in een menigte waarin elke soldaat een poppetje is)
 export function maakFiguurLaag(THREE, soort, detail, max) {
   const ruiter = soort === 'ruiter';
   const geo = ruiter ? ruiterGeometrie(THREE, detail) : voetGeometrie(THREE, detail);
@@ -274,14 +284,15 @@ export function maakFiguurLaag(THREE, soort, detail, max) {
 
 // een poppetje in de laag zetten. o = { x, y, z, ry, schaal, clip, t0, fase, tempo, jas, opslag, hoed, hoedType, pluim, paard, vlaggen }
 // (de kleuren zijn getallen 0xRRGGBB in sRGB, zoals in CSS; de shader rekent ze om)
-const O = { m: null };
 export function zetFiguur(THREE, mesh, i, o) {
-  if (!O.m) { O.m = new THREE.Matrix4(); O.q = new THREE.Quaternion(); O.p = new THREE.Vector3(); O.s = new THREE.Vector3(); O.as = new THREE.Vector3(0, 1, 0); }
-  O.p.set(o.x, o.y, o.z); O.q.setFromAxisAngle(O.as, o.ry); O.s.setScalar(o.schaal); O.m.compose(O.p, O.q, O.s); mesh.setMatrixAt(i, O.m);
-  const a = mesh.userData.attr;
-  a.aAnim.setXYZW(i, o.clip, o.t0 || 0, o.fase || 0, o.tempo == null ? 1 : o.tempo);
-  a.aKleur.setXYZW(i, o.jas, o.opslag, o.hoed, o.pluim || 0xffffff);
-  a.aExtra.setXYZ(i, o.paard || 0x5b4330, o.vlaggen || 0, o.hoedType || 0);
+  // 678/478: rechtstreeks in de buffers (een draaiing om de hoogte-as en een schaal): bij duizenden poppetjes per beeld telt elke aanroep
+  const e = mesh.instanceMatrix.array, k = i * 16, c = Math.cos(o.ry) * o.schaal, sn = Math.sin(o.ry) * o.schaal;
+  e[k] = c; e[k + 1] = 0; e[k + 2] = -sn; e[k + 3] = 0; e[k + 4] = 0; e[k + 5] = o.schaal; e[k + 6] = 0; e[k + 7] = 0;
+  e[k + 8] = sn; e[k + 9] = 0; e[k + 10] = c; e[k + 11] = 0; e[k + 12] = o.x; e[k + 13] = o.y; e[k + 14] = o.z; e[k + 15] = 1;
+  const a = mesh.userData.attr, an = a.aAnim.array, kl = a.aKleur.array, ex = a.aExtra.array, k4 = i * 4, k3 = i * 3;
+  an[k4] = o.clip; an[k4 + 1] = o.t0 || 0; an[k4 + 2] = o.fase || 0; an[k4 + 3] = o.tempo == null ? 1 : o.tempo;
+  kl[k4] = o.jas; kl[k4 + 1] = o.opslag; kl[k4 + 2] = o.hoed; kl[k4 + 3] = o.pluim || 0xffffff;
+  ex[k3] = o.paard || 0x5b4330; ex[k3 + 1] = o.vlaggen || 0; ex[k3 + 2] = o.hoedType || 0;
 }
 export function klaarLaag(mesh, n, tijd) {
   mesh.count = n; mesh.instanceMatrix.needsUpdate = true;

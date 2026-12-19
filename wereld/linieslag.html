@@ -281,7 +281,7 @@ function kiesKant(g) {
   const terug = maakEl('button', 'knop', '← Andere slag'); terug.onclick = () => toonScherm('menu'); terug.style.marginTop = '70px';
   v.append(terug, maakEl('h1', '', g.naam), maakEl('p', 'ondertitel', g.datum + ' — ' + g.plaats));
   const p = maakEl('div', 'papier'); for (const zin of g.briefing) p.appendChild(maakEl('p', '', zin));
-  const sch = maakEl('p', '', g.schaal.uitleg); sch.style.fontWeight = '700'; p.appendChild(sch);
+  const sch = maakEl('p', '', schaalZin(g)); sch.style.fontWeight = '700'; sch.dataset.schaal = '1'; p.appendChild(sch);
   v.appendChild(p);
   const f = maakEl('div', 'papier'); f.appendChild(maakEl('h3', '', 'Hoe groot waren de legers?'));
   const ul = maakEl('ul'); for (const z of g.feiten.sterkte) ul.appendChild(maakEl('li', '', z)); f.appendChild(ul);
@@ -479,12 +479,15 @@ function maakLagen() {
   // het lijf, de hoofddeksels en de paarden krijgen per poppetje een eigen kleur (uniform, regiment)
   // 678/438: vier lagen poppetjes: te voet en te paard, elk in een gedetailleerde en een eenvoudige vorm (veraf)
   const kanons = [0, 1].reduce((s, k) => s + g.kanten[k].eenheden.filter((t) => t.soort === 'kan').reduce((a, t) => a + t.figuren * t.max, 0), 0);
-  const maxF = alle + kanons * 3 + 420;
+  // 678/478: elke soldaat een poppetje. De kern rekent met groepjes (manPerFiguur); het BEELD tekent er per groepje `per` (een deler van
+  // manPerFiguur, zodat een poppetje altijd een heel aantal man is), zoveel als dit toestel aankan (SOLDAAT_BUDGET).
+  kwal.perMax = kwal.per = perVoor(g);
+  const maxF = alle * kwal.perMax + kanons * 3 + 420 + VALLEND_TEKEN;
   if (figuren) for (const l of Object.values(figuren)) { scene.remove(l); l.geometry.dispose(); l.material.dispose(); }
   figuren = {};
-  for (const [naam, soort, detail] of [['voetD', 'voet', true], ['voetE', 'voet', false], ['voetV', 'voet', 'ver'], ['ruiterD', 'ruiter', true], ['ruiterE', 'ruiter', false], ['ruiterV', 'ruiter', 'ver']]) { figuren[naam] = maakFiguurLaag(THREE, soort, detail, maxF); scene.add(figuren[naam]); }
+  for (const [naam, soort, detail] of [['voetD', 'voet', true], ['voetE', 'voet', false], ['voetV', 'voet', 'ver'], ['voetK', 'voet', 'korrel'], ['ruiterD', 'ruiter', true], ['ruiterE', 'ruiter', false], ['ruiterV', 'ruiter', 'ver'], ['ruiterK', 'ruiter', 'korrel']]) { figuren[naam] = maakFiguurLaag(THREE, soort, detail, maxF); scene.add(figuren[naam]); }
   // de gevallenen: liggende poppetjes in hun eigen uniform (de lichtste vorm: elke gevallene is een levende minder), een vaste laag die alleen groeit
-  figuren.gevallen = maakFiguurLaag(THREE, 'voet', 'ver', GEVALLEN_MAX); scene.add(figuren.gevallen);
+  figuren.gevallen = maakFiguurLaag(THREE, 'voet', 'ver', GEVALLEN_TEKEN); scene.add(figuren.gevallen);
   lagen.wagen = mk(POP.wagen, '#6b5136', stuks); lagen.huif = mk(POP.huif, '#d8cfb4', stuks);
   lagen.loop = mk(new THREE.CylinderGeometry(0.09, 0.12, 1.2, 8).rotateX(Math.PI / 2), '#2d2c28', stuks);
   lagen.wiel = mk(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12).rotateZ(Math.PI / 2), '#5a452f', stuks * 4);
@@ -497,6 +500,9 @@ const O = new THREE.Object3D(), KL = new THREE.Color();
 const FIG = 1.5;   // de poppetjes zijn groter dan op schaal, anders zijn ze op een telefoon niet te zien
 // VAL_DUUR: s (speltijd), zo lang duurt het vallen van een poppetje. GEVALLEN_MAX: de kern houdt er ook hoogstens 4000 bij.
 const VAL_DUUR = 0.8, GEVALLEN_MAX = 4000;
+// 678/478: een gevallen groepje wordt evenveel liggende poppetjes als het er stonden (hoogstens VAL_PER_MAX), even groot als de levenden,
+// en er liggen er hoogstens GEVALLEN_TEKEN in beeld (daarna alleen nog in de kern)
+const VAL_PER_MAX = 20, GEVALLEN_TEKEN = 6000, VALLEND_TEKEN = 400;
 function zet(laag, i, x, y, z, ry, sx, sy, sz, rx) { O.position.set(x, y, z); O.rotation.set(rx || 0, ry, 0); O.scale.set((sx || 1) * FIG, (sy || 1) * FIG, (sz || 1) * FIG); O.updateMatrix(); laag.setMatrixAt(i, O.matrix); }
 function zetK(tel, naam, kleur, x, y, z, ry, sx, sy, sz, rx) { const l = lagen[naam], i = tel[naam]++; zet(l, i, x, y, z, ry, sx, sy, sz, rx); if (kleur) l.setColorAt(i, KL.set(kleur)); }
 // ---- 678/438: de poppetjes, elk apart ----
@@ -515,9 +521,32 @@ function gevalUiterlijk(p) {
 function opslagVan(kleur) { let o = OPSLAG_CACHE.get(kleur); if (!o) { o = kleurMix(kleur, '#f2ead2', 0.62).getStyle(); OPSLAG_CACHE.set(kleur, o); } return o; }
 // LOD: hoeveel pixels een poppetje op het scherm hoog is. Boven de drempel de gedetailleerde figuur, eronder de eenvoudige, en onder
 // de verre drempel (een derde daarvan) vijf blokjes.
-const kwal = { drempel: 32, dpr: 1, max: 1, lang: 0, kort: 0, ema: 16.7, stappen: 0 };
+const kwal = { drempel: 32, dpr: 1, max: 1, lang: 0, kort: 0, ema: 16.7, stappen: 0, per: 1, perMax: 1 };
 const telefoon = matchMedia('(pointer: coarse)').matches;
 kwal.max = Math.min(window.devicePixelRatio || 1, telefoon ? 1.5 : 2); kwal.dpr = kwal.max;
+// 678/478 (eigenaar: "voor iedere echte soldaat een poppetje"): hoeveel poppetjes dit toestel vloeiend tekent. Kleine slagen (Bunker Hill,
+// Cowpens, Yorktown, Quebec) zijn dan een op een; bij de grote is een poppetje een paar man, en de zin bij het gevecht zegt hoeveel.
+const SOLDAAT_BUDGET = telefoon ? 6000 : 9000;
+function soldatenElk() { try { return localStorage.getItem('linieslag_soldaten') !== 'groep'; } catch (e) { return true; } }
+function delers(n) { const d = []; for (let i = 1; i <= n; i++) if (n % i === 0) d.push(i); return d; }
+function figurenMax(g) {
+  const extra = (k) => (g.kanten[k].versterking || []).reduce((s, golf) => s + golf.eenheden.reduce((a, h) => a + ((g.kanten[k].eenheden.find((t) => t.id === h.type) || {}).figuren || 0), 0), 0);
+  return [0, 1].reduce((s, k) => s + g.kanten[k].eenheden.filter((t) => t.soort !== 'kan').reduce((a, t) => a + t.figuren * t.max, 0) + extra(k), 0);
+}
+function perVoor(g) {
+  if (!soldatenElk()) return 1;
+  const kan = Math.max(1, Math.floor(SOLDAAT_BUDGET / Math.max(1, figurenMax(g))));
+  return delers(g.schaal.manPerFiguur).filter((d) => d <= kan).pop();
+}
+// een stap lager of hoger langs de delers (de regelaar)
+function perStap(g, op) { const d = delers(g.schaal.manPerFiguur), i = d.indexOf(kwal.per); return op ? Math.min(kwal.perMax, d[Math.min(d.length - 1, i + 1)]) : d[Math.max(0, i - 1)]; }
+// de eerlijke zin: hoeveel man een poppetje NU is (de rest van de zin uit het gevecht: de kanonnen en het slagveld)
+function schaalZin(g) {
+  const per = perVoor(g), man = g.schaal.manPerFiguur / per, rest = g.schaal.uitleg.replace(/^Eén poppetje is \d+ man\.\s*/, '');
+  const eerste = man === 1 ? 'Elk poppetje is een echte soldaat.' : 'Eén poppetje is ' + man + ' man.';
+  const kort = soldatenElk() && man > 1 ? ' Meer poppetjes kan dit toestel niet vloeiend tekenen.' : '';
+  return eerste + kort + (rest ? ' ' + rest : '');
+}
 function pixelsHoog(x, z) {
   const dx = cam.position.x - x, dz = cam.position.z + z, dy = cam.position.y, d = Math.max(1, Math.hypot(dx, dy, dz));
   return FIG * HOOGTE * R.domElement.height / (2 * d * Math.tan(cam.fov * Math.PI / 360));
@@ -532,17 +561,19 @@ function regelKwaliteit(dtMs) {
     kwal.lang = 0; kwal.stappen++;
     if (kwal.drempel < 90) kwal.drempel = Math.min(90, kwal.drempel * 1.6);
     else if (kwal.dpr > 1) { kwal.dpr = Math.max(1, kwal.dpr - 0.25); R.setPixelRatio(kwal.dpr); zetCamera(); }
+    else if (kwal.per > 1 && st.g) kwal.per = perStap(st.g, false);   // 678/478: pas als laatste minder poppetjes
   } else if (kwal.kort > 6000) {
     kwal.kort = 0;
-    if (kwal.dpr < kwal.max) { kwal.dpr = Math.min(kwal.max, kwal.dpr + 0.25); R.setPixelRatio(kwal.dpr); zetCamera(); }
+    if (kwal.per < kwal.perMax && st.g) kwal.per = perStap(st.g, true);
+    else if (kwal.dpr < kwal.max) { kwal.dpr = Math.min(kwal.max, kwal.dpr + 0.25); R.setPixelRatio(kwal.dpr); zetCamera(); }
     else if (kwal.drempel > 32) kwal.drempel = Math.max(32, kwal.drempel / 1.6);
   }
 }
-const fTel = { voetD: 0, voetE: 0, voetV: 0, ruiterD: 0, ruiterE: 0, ruiterV: 0 };
+const fTel = { voetD: 0, voetE: 0, voetV: 0, voetK: 0, ruiterD: 0, ruiterE: 0, ruiterV: 0, ruiterK: 0 };
 const FO = { x: 0, y: 0, z: 0, ry: 0, schaal: FIG, clip: 0, t0: 0, fase: 0, tempo: 1, jas: null, opslag: null, hoed: null, hoedType: 0, pluim: null, paard: null, vlaggen: 0 };
-function figuur(naam, x, y, z, ry, clip, t0, fase, tempo, uit, vlaggen) {
+function figuur(naam, x, y, z, ry, clip, t0, fase, tempo, uit, vlaggen, sf) {
   const l = figuren[naam], i = fTel[naam]; if (i >= l.userData.max) return; fTel[naam]++;
-  FO.x = x; FO.y = y; FO.z = z; FO.ry = ry; FO.clip = clip; FO.t0 = t0; FO.fase = fase; FO.tempo = tempo;
+  FO.x = x; FO.y = y; FO.z = z; FO.ry = ry; FO.schaal = FIG * (sf || 1); FO.clip = clip; FO.t0 = t0; FO.fase = fase; FO.tempo = tempo;
   FO.jas = figKleur(uit.kleur); FO.opslag = figKleur(uit.opslag || opslagVan(uit.kleur)); FO.hoed = figKleur(uit.tooiKleur); FO.hoedType = HOED_NR[uit.tooi] || 0;
   FO.pluim = uit.pluim ? figKleur(uit.pluim) : figKleur('#ffffff'); FO.paard = figKleur(uit.paard || '#5b4330');
   FO.vlaggen = (vlaggen || 0) | (uit.pluim ? VLAG.PLUIM : 0);
@@ -572,21 +603,40 @@ function clipVan(u, paard) {
   if (na < 25 || (st.slag && u.onderVuur > 0)) return CLIP.RICHT;
   return CLIP.STAAN;
 }
+// 678/478: het rooster binnen EEN plek uit de kern: c kolommen langs het front, r rijen naar voren, en zo klein dat ze niet door elkaar staan.
+// De maat van een plek staat in de kern (plekken/maat): veld.tussen breed, 1,3 x zo diep (te paard 1,6 en 2,2).
+function rooster(u, paard) {
+  const per = u.soort === 'kan' || u.bagage ? 1 : kwal.per;
+  if (per === 1) return ROOSTER1;
+  const s = st.g.veld.tussen, dx = s * (paard ? 1.6 : u.vorm === 'verspreid' ? 1.8 : 1), dd = s * (paard ? 2.2 : 1.3);
+  const c = Math.max(1, Math.min(per, Math.round(Math.sqrt(per * dx / dd)))), r = Math.ceil(per / c);
+  // een poppetje is FIG x 0,42 breed en x 0,3 diep (te paard x 0,3 en x 0,9)
+  const sf = Math.min(1, (dx / c) / (FIG * (paard ? 0.3 : 0.42)), (dd / r) / (FIG * (paard ? 0.9 : 0.3))) * 0.95;
+  return { per, c, r, bx: dx / c, bd: dd / r, sf };
+}
+const ROOSTER1 = { per: 1, c: 1, r: 1, bx: 0, bd: 0, sf: 1 }, ROOSTER_INF = { soort: 'inf', vorm: 'linie3' };
 function tekenEenheden(lijst, nu) {
   const tel = {}; for (const k in lagen) tel[k] = 0; for (const k in fTel) fTel[k] = 0;
   const gp = st.slag ? st.slag.gevallen : [], tNu = st.slag ? st.slag.t : 0;
   // de gevallenen: alleen wie al gevallen IS gaat in de vaste laag (ze bewegen niet meer); wie nog valt tekenen we elk beeld opnieuw
-  const gl = figuren.gevallen;
+  const gl = figuren.gevallen, kanSf = kwal.per > 1 ? Math.max(0.35, rooster(ROOSTER_INF, false).sf) : 1;
   if (!st.slag || st.gevGetekend == null || st.gevGetekend > gp.length) { st.gevGetekend = 0; gl.count = 0; }
-  for (; st.gevGetekend < gp.length; st.gevGetekend++) { const p = gp[st.gevGetekend]; if (p.t != null && tNu - p.t < VAL_DUUR) break; if (gl.count >= GEVALLEN_MAX) continue;
+  const vp = Math.min(kwal.per, VAL_PER_MAX), vsf = kwal.per > 1 ? rooster(ROOSTER_INF, false).sf : 1, vr = Math.sqrt(vp) * 0.3;
+  for (; st.gevGetekend < gp.length; st.gevGetekend++) { const p = gp[st.gevGetekend]; if (p.t != null && tNu - p.t < VAL_DUUR) break;
     // liggend in een vaste, eigen richting (de hash), met het geweer ernaast
-    FO.x = p.x; FO.y = hoogte(p.x, p.z); FO.z = -p.z; FO.ry = hash(st.gevGetekend, 3) * 6.28; FO.clip = CLIP.VALT; FO.t0 = 0; FO.fase = 0.8; FO.tempo = 0;
-    const u = gevalUiterlijk(p); FO.jas = figKleur(u.kleur); FO.opslag = figKleur(opslagVan(u.kleur)); FO.hoed = figKleur(u.tooiKleur); FO.hoedType = HOED_NR[u.tooi] || 0; FO.pluim = 0xffffff; FO.paard = 0x5b4330; FO.vlaggen = VLAG.GEEN_WAPEN;
-    zetFiguur(THREE, gl, gl.count, FO); gl.count++; gl.instanceMatrix.needsUpdate = true; for (const k in gl.userData.attr) gl.userData.attr[k].needsUpdate = true; }
+    const u = gevalUiterlijk(p);
+    for (let j = 0; j < vp && gl.count < GEVALLEN_TEKEN; j++) {
+      const ox = j ? (hash(st.gevGetekend * 7 + j, 31) - 0.5) * vr : 0, oz = j ? (hash(st.gevGetekend * 7 + j, 37) - 0.5) * vr : 0;
+      FO.x = p.x + ox; FO.y = hoogte(p.x + ox, p.z + oz); FO.z = -(p.z + oz); FO.ry = hash(st.gevGetekend * 7 + j, 3) * 6.28; FO.clip = CLIP.VALT; FO.t0 = 0; FO.fase = 0.8; FO.tempo = 0; FO.schaal = FIG * vsf;
+      FO.jas = figKleur(u.kleur); FO.opslag = figKleur(opslagVan(u.kleur)); FO.hoed = figKleur(u.tooiKleur); FO.hoedType = HOED_NR[u.tooi] || 0; FO.pluim = 0xffffff; FO.paard = 0x5b4330; FO.vlaggen = VLAG.GEEN_WAPEN;
+      zetFiguur(THREE, gl, gl.count, FO); gl.count++;
+    }
+    gl.instanceMatrix.needsUpdate = true; for (const k in gl.userData.attr) gl.userData.attr[k].needsUpdate = true; }
   // wie nu valt: een echt poppetje dat omvalt (de beweging VALT, stilgezet op het moment uit de spelkern)
   let vallend = 0;
-  for (let i = st.gevGetekend; i < gp.length && vallend < 400; i++, vallend++) { const p = gp[i], f = Math.min(1, Math.max(0, (tNu - p.t) / VAL_DUUR)), k = p.kant;
-    figuur('voetE', p.x, hoogte(p.x, p.z), -p.z, -(p.a || 0), CLIP.VALT, 0, 0.8 * f, 0, gevalUiterlijk(p), VLAG.GEEN_WAPEN); }
+  for (let i = st.gevGetekend; i < gp.length && vallend < VALLEND_TEKEN / vp; i++, vallend++) { const p = gp[i], f = Math.min(1, Math.max(0, (tNu - p.t) / VAL_DUUR)), gu = gevalUiterlijk(p);
+    for (let j = 0; j < vp; j++) { const ox = j ? (hash(i * 7 + j, 31) - 0.5) * vr : 0, oz = j ? (hash(i * 7 + j, 37) - 0.5) * vr : 0;
+      figuur('voetE', p.x + ox, hoogte(p.x + ox, p.z + oz), -(p.z + oz), -(p.a || 0), CLIP.VALT, 0, 0.8 * f, 0, gu, VLAG.GEEN_WAPEN, vsf); } }
   for (const u of lijst) {
     if (u.n <= 0 || u.staat === 'weg' || u.staat === 'wacht') continue;
     const pl = K.plekken(u, st.g), ry = -u.a, k = u.kant, loopt = u.loopt, uit = uiterlijk(u);
@@ -601,8 +651,11 @@ function tekenEenheden(lijst, nu) {
     // een officier rijdt te paard; bij het vaandel lopen tamboers (elk tweede poppetje)
     const paard = u.soort === 'cav' || (u.soort === 'staf' && !u.vaandel);
     // met 15% speling, zodat een eenheid op de grens niet elk beeld heen en weer springt
-    const px = pixelsHoog(u.x, u.z), fijn = u._fijn = u._fijn ? px >= kwal.drempel * 0.85 : px >= kwal.drempel * 1.15;
-    const ver = u._ver = !fijn && (u._ver ? px < kwal.drempel * 0.4 : px < kwal.drempel * 0.3), naam = (paard ? 'ruiter' : 'voet') + (fijn ? 'D' : ver ? 'V' : 'E');
+    // 678/478: elk groepje uit de kern wordt een klein rooster van `per` poppetjes (kanonnen en wagens niet: een kanon is al een echt kanon)
+    const rs = rooster(u, paard), px = pixelsHoog(u.x, u.z) * (u.soort === 'kan' ? kanSf : rs.sf), fijn = u._fijn = u._fijn ? px >= kwal.drempel * 0.85 : px >= kwal.drempel * 1.15;
+    const ver = u._ver = !fijn && (u._ver ? px < kwal.drempel * 0.4 : px < kwal.drempel * 0.3);
+    const korrel = u._korrel = ver && rs.per > 1 && (u._korrel ? px < kwal.drempel * 0.24 : px < kwal.drempel * 0.2);
+    const naam = (paard ? 'ruiter' : 'voet') + (fijn ? 'D' : korrel ? 'K' : ver ? 'V' : 'E');
     const clip = clipVan(u, paard), salvo = clip === CLIP.VUUR && !paard;
     const t0 = salvo ? u._vuurT : 0, geenWapen = (u.soort === 'staf' || u.vaandel) && !paard ? VLAG.GEEN_WAPEN : 0;
     pl.forEach(([x, z], i) => {
@@ -611,13 +664,23 @@ function tekenEenheden(lijst, nu) {
       const h = hoogte(px, pz), r = hash(i, u.n0 + 11);
       // een salvo gaat (bijna) tegelijk af: per rij een paar honderdsten later; marcheren en laden lopen juist NIET in de pas
       const fase = salvo ? -(i % 3) * 0.04 - r * 0.03 : r * 4, tempo = salvo ? 1 : 0.9 + r * 0.2;
-      if (u.soort === 'kan') {
-        zet(lagen.loop, tel.loop++, px, h + FIG * 0.38, -pz, ry);
-        for (const s of [-1, 1]) zet(lagen.wiel, tel.wiel++, px + Math.cos(u.a) * 0.38 * s - fx * 0.2, h + FIG * 0.32, -(pz - Math.sin(u.a) * 0.38 * s - fz * 0.2), ry);
-        for (let b = 0; b < 3; b++) { const bx = px - fx * (0.9 + 0.1 * b) + Math.cos(u.a) * (b - 1) * 0.45, bz = pz - fz * (0.9 + 0.1 * b) - Math.sin(u.a) * (b - 1) * 0.45; figuur(naam, bx, hoogte(bx, bz), -bz, ry, CLIP.BEDIEN, 0, r * 4 + b, 0.9 + 0.1 * b, uit, VLAG.GEEN_WAPEN); }
+      if (u.soort === 'kan') {   // 678/478: in een menigte van echte soldaten krimpen het kanon en zijn bediening mee (ks), anders zijn het reuzen
+        const ks = kanSf;
+        zet(lagen.loop, tel.loop++, px, h + FIG * 0.38 * ks, -pz, ry, ks, ks, ks);
+        for (const s of [-1, 1]) zet(lagen.wiel, tel.wiel++, px + Math.cos(u.a) * 0.38 * s * ks - fx * 0.2 * ks, h + FIG * 0.32 * ks, -(pz - Math.sin(u.a) * 0.38 * s * ks - fz * 0.2 * ks), ry, ks, ks, ks);
+        for (let b = 0; b < 3; b++) { const bx = px - fx * (0.9 + 0.1 * b) * ks + Math.cos(u.a) * (b - 1) * 0.45 * ks, bz = pz - fz * (0.9 + 0.1 * b) * ks - Math.sin(u.a) * (b - 1) * 0.45 * ks; figuur(naam, bx, hoogte(bx, bz), -bz, ry, CLIP.BEDIEN, 0, r * 4 + b, 0.9 + 0.1 * b, uit, VLAG.GEEN_WAPEN, ks); }
         return;
       }
-      figuur(naam, px, h, -pz, ry, clip, t0, fase, tempo, uit, geenWapen | (u.vaandel && i % 2 === 1 ? VLAG.TROM | VLAG.GEEN_WAPEN : 0));
+      if (rs.per === 1) { figuur(naam, px, h, -pz, ry, clip, t0, fase, tempo, uit, geenWapen | (u.vaandel && i % 2 === 1 ? VLAG.TROM | VLAG.GEEN_WAPEN : 0)); return; }
+      // het rooster: langs het front (sx) en naar voren (fx), met een kleine eigen afwijking; de vaandeldrager en de trom alleen vooraan
+      for (let j = 0; j < rs.per; j++) {
+        const c = j % rs.c, rij = Math.floor(j / rs.c), q = hash(i * 131 + j, u.n0 + 17);
+        let lx = (c - (rs.c - 1) / 2) * rs.bx + (q - 0.5) * rs.bx * 0.25, lf = ((rs.r - 1) / 2 - rij) * rs.bd;
+        if (vlucht) { lx += (hash(i * 131 + j, u.n0 + 5) - 0.5) * rs.bx * 3; lf += (q - 0.5) * rs.bd * 3; }
+        const qx = px + Math.cos(u.a) * lx + fx * lf, qz = pz - Math.sin(u.a) * lx + fz * lf;
+        figuur(naam, qx, hoogte(qx, qz), -qz, ry, clip, t0, salvo ? fase - q * 0.03 : fase + q * 4, salvo ? 1 : tempo + (q - 0.5) * 0.1, uit,
+          j === 0 ? geenWapen | (u.vaandel && i % 2 === 1 ? VLAG.TROM | VLAG.GEEN_WAPEN : 0) : (u.vaandel || u.soort === 'staf') && !paard ? 0 : geenWapen, rs.sf);
+      }
     });
     if (u.soort !== 'kan') {   // een vaandel achter het midden, in de kleur van de kant; bij het vaandel van het leger groter
       const m = K.maat(u, st.g), groot = u.vaandel ? 1.5 : 1, vx = u.x - fx * (m.diep / 2 + 0.6), vz = u.z - fz * (m.diep / 2 + 0.6), h = hoogte(vx, vz);
@@ -971,7 +1034,7 @@ function toonUitslag() {
   const f = maakEl('div', 'papier'); f.appendChild(maakEl('h3', '', 'Zo ging het in het echt'));
   f.appendChild(maakEl('p', '', g.feiten.uitkomst));
   const ul3 = maakEl('ul'); for (const z of g.feiten.verliezen) ul3.appendChild(maakEl('li', '', z)); f.appendChild(ul3);
-  f.appendChild(maakEl('p', 'klein', 'Het spel rekent met spelregels, niet met de echte gebeurtenissen. ' + g.schaal.uitleg + ' Bronnen: ' + g.feiten.bronnen.join(', ') + '.'));
+  f.appendChild(maakEl('p', 'klein', 'Het spel rekent met spelregels, niet met de echte gebeurtenissen. ' + schaalZin(g) + ' Bronnen: ' + g.feiten.bronnen.join(', ') + '.'));
   v.appendChild(f);
   const rij = maakEl('div', 'rij');
   const opn = maakEl('button', 'knop groot hoofd', 'Opnieuw opstellen'); opn.id = 'opnieuw'; opn.onclick = () => { const vorige = st.vorige; begin(g, st.speler); if (vorige && !(AS && AS.aan())) { st.eigen = []; for (const p2 of vorige) { const e = K.maakEenheid(g, st.speler, p2.type, p2, st.speler + '-' + p2.type + '-' + (++teller)); if (!K.plekReden(g, st.speler, e, st.eigen) && !K.magErbij(g, st.speler, st.eigen, p2.type)) st.eigen.push(e); } } tekenPaneel(); };
@@ -1172,13 +1235,22 @@ if (window.Geluid) Geluid.maak('linieslag');
 AS = window.AutoSchakelaar ? AutoSchakelaar.maak('linieslag', { bijWissel: autoWissel, begin: false }) : null;
 if (window.AutoSchakelaar) AutoSchakelaar.menu($('menuAuto'), 'linieslag', 'Auto aan: je leger wordt slim opgesteld en begint zelf. Je kunt altijd zelf ingrijpen.');
 if (window.Grootte) Grootte.knop($('menuAuto'));   // 678/431: groot staat standaard aan; hier kies je normaal of extra groot
+// 678/478: elke soldaat een eigen poppetje (standaard), of groepjes (lichter voor een oude telefoon). Vorm en tekst, nooit alleen kleur.
+function soldatenKnop() {
+  let b = $('soldatenKnop'); if (!b) { b = maakEl('button', 'knop'); b.id = 'soldatenKnop'; $('menuAuto').appendChild(b); }
+  const elk = soldatenElk(); b.textContent = elk ? '👥 Soldaten: elk een eigen poppetje' : '👤 Soldaten: in groepjes (lichter)';
+  b.setAttribute('aria-pressed', elk ? 'true' : 'false');
+  b.onclick = () => { try { localStorage.setItem('linieslag_soldaten', elk ? 'groep' : 'elk'); } catch (e) { /* geen opslag */ } klink('klik'); soldatenKnop(); };
+}
+soldatenKnop();
 bouwMenu();
 // voor de test: dezelfde wegen als de vinger, zonder te raden waar iets op het scherm staat
 window.__linie = {
   K, GV, st, kijk, zetCamera, uiterlijk, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling, scene: () => scene,
   stand: () => ({ fase: st.fase, gevecht: st.g && st.g.id, speler: st.speler, eigen: st.eigen.length, punten: st.g ? K.kostenVan(st.g, st.speler, st.eigen) : 0, uitslag: st.slag && st.slag.uitslag, klok: st.slag ? K.klok(st.slag) : null }),
   kwal, regelKwaliteit, meetTeken: (n) => { const t0 = performance.now(); for (let i = 0; i < n; i++) tekenEenheden(eenhedenNu(), i * 0.016); return (performance.now() - t0) / n; },
-  figuren: () => ({ lagen: Object.fromEntries(Object.entries(figuren || {}).map(([k, l]) => [k, { n: l.count, driehoeken: l.userData.driehoeken }])), drempel: kwal.drempel, dpr: kwal.dpr, ema: kwal.ema, stappen: kwal.stappen }),
+  figuren: () => ({ lagen: Object.fromEntries(Object.entries(figuren || {}).map(([k, l]) => [k, { n: l.count, driehoeken: l.userData.driehoeken }])), drempel: kwal.drempel, dpr: kwal.dpr, ema: kwal.ema, stappen: kwal.stappen, per: kwal.per, perMax: kwal.perMax }),
+  schaalZin, perVoor, soldatenKnop,
   clipVan,
   versnel: (n) => { if (st.slag) for (let i = 0; i < n && !st.slag.uitslag; i++) K.stap(st.slag, 1); },
 };
@@ -1193,11 +1265,12 @@ if (window.SpelMeting && SpelMeting.AAN) {
   const tel = () => Object.values(figuren || {}).reduce((s, l) => s + l.count, 0);
   SpelMeting.start({
     spel: 'linie-' + g.id, gl: () => R.getContext(),
-    stand: () => 'detail ' + Math.round(kwal.drempel) + ' px, scherpte ' + kwal.dpr,
-    extra: () => ({ tri: R.info.render.triangles, figuren: tel(), drempel: Math.round(kwal.drempel), scherpte: kwal.dpr }),
+    stand: () => 'detail ' + Math.round(kwal.drempel) + ' px, scherpte ' + kwal.dpr + ', ' + kwal.per + ' poppetjes per groepje',
+    extra: () => ({ tri: R.info.render.triangles, figuren: tel(), drempel: Math.round(kwal.drempel), scherpte: kwal.dpr, per: kwal.per }),
     verlaag: () => {
       if (kwal.drempel < 90) { kwal.drempel = Math.min(90, kwal.drempel * 1.6); kwal.stappen++; return true; }
       if (kwal.dpr > 1) { kwal.dpr = Math.max(1, kwal.dpr - 0.25); R.setPixelRatio(kwal.dpr); zetCamera(); kwal.stappen++; return true; }
+      if (kwal.per > 1) { kwal.per = perStap(st.g, false); kwal.stappen++; return true; }   // 678/478: als laatste minder poppetjes
       return false;
     },
     // na de meting blijft het detail waar de telefoon vloeiend was, en mag de regelaar weer verder kijken
