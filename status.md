@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 19-12-2026 16:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 19-12-2026 16:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -8,6 +8,9 @@ Gemaakt 19-12-2026 16:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - verdeler: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
+
+## Weg volgens de beheerder
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
@@ -31,10 +34,10 @@ Gemaakt 19-12-2026 16:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 226.7 s, bron brein, kennis op ?, 4.34 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 19-12 15:12 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 35.7 tok/s (33 tokens) | schrijven 6.07 tok/s (middelste van 3, spreiding 0.26) | eerste woord 0.9 s, met cache 0.2 s | nieuwe vraag 0.8 s (24 tokens gelezen) | belasting 18.00; klok grote kern 2.2
-- 19-12 15:49 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | meting mislukt (TimeoutError)
-- opwarmen: 19-12 15:00 | 63 tokens gelezen in 1.9 s
-- opwarmen: 19-12 15:07 | 1 tokens gelezen in 0.2 s
+- 19-12 16:07 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 24.5 tok/s (33 tokens) | schrijven 5.81 tok/s (middelste van 3, spreiding 0.36) | eerste woord 1.3 s, met cache 0.2 s | nieuwe vraag 1.2 s (29 tokens gelezen) | belasting 1
+- 19-12 16:09 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 27.0 tok/s (33 tokens) | schrijven 5.80 tok/s (middelste van 3, spreiding 0.14) | eerste woord 1.2 s, met cache 0.2 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 16.31; klok grote kern 1.6
+- opwarmen: 19-12 16:08 | 66 tokens gelezen in 2.4 s
+- opwarmen: 19-12 16:15 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -43,11 +46,11 @@ Gemaakt 19-12-2026 16:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 15:31:03 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
 
 ## Laatste regels over de rollen
-- 15:29:59 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- 15:33:09 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 15:36:00 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
 - 16:01:06 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 16:06:23 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 16:12:08 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 16:15:43 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
 
 ## Laatste start van het brein
 - 19-12 15:35, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -90,11 +93,11 @@ Gemaakt 19-12-2026 16:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 19-12 16:06: 54 van 54 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 19-12 16:15: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (22 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 19-12 16:01
+- stand gemeten: 19-12 16:12
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 12,7% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -142,14 +145,14 @@ Gemaakt 19-12-2026 16:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 10 mislukt, 0 onzeker; nog 4 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 16:06
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 16:15
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 19-12 10:38
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (vanzelf herstart).
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (context 4096; 2292 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 19-12 15:11:05 | verdeler kan niet naast een rol op S75: te weinig vrij geheugen (<code> kB, nodig 1572864 kB).
 - 19-12 15:11:05 | verdeler was 611 s weg; de opvolger Overname: verdeler kan niet naast een rol op S75: te weinig vrij geheugen (<code> kB, nodig 1572864 kB). neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
 - 19-12 15:15:22 | de overname-ronde duurde 143 s (een telefoon antwoordt traag op adb).
+- 19-12 16:12:21 | het model voor verdeler staat klaar op opvolger 1 (Qwen3.5-0.8B-Q4_0.<toestel>).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -159,4 +162,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een proef of modelwissel, de snelheidsmeting
-- laatste regel in het logboek: 16:06:33 Video's naar de bibliotheek-telefoon: 1 nieuw gezet (54 van 54 staan er).
+- laatste regel in het logboek: 16:16:18 Bijgewerkt vanaf de site (http 200).
