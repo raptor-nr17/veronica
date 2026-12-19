@@ -12862,6 +12862,62 @@ def sh(c, t=60): return adb("shell", c, t=t)
 # de verbinding er nog is (met de tijd in stappen.log -- zo wordt het vermoeden gemeten), het voorbeeld op pauze, en zo nodig opnieuw
 # verbinden. Lukt het niet, dan zegt de uitslag WAAROM: de verbinding viel weg, of het scherm kwam niet tot rust.
 DUMP_N = [0]; VERB = {"weg": False}; RUST = float(E.get("DUMP_RUST") or 1)   # RUST alleen voor de test (0 = niet wachten)
+# 678/472 (Cowork, 19 dec 18:02-18:05): na het delen staat de Cat op het eerste uploadscherm, de video 01 speelt groot in beeld MET
+# ondertitels, en uiautomator leest vier keer niets terwijl de verbinding in 0,1 s antwoordt. Een scherm dat steeds verandert (de
+# ondertitel, de tijdbalk) wordt nooit "rustig", en dat wacht uiautomator af. De mediatoets kwam niet aan bij deze speler. Daarom, alleen
+# na het delen en zolang het detailscherm er nog niet is: EEN tik midden op de video (dat zet hem op pauze; de knoppen komen dan ook in
+# beeld), en lukt het lezen dan nog niet, een schermafbeelding waarin een blauwe knop rechts boven of rechts onder wordt gezocht.
+NA_DEEL = [False]; FOTO_TIK = [0]
+def maat():   # de schermgrootte uit Android zelf (Override wint)
+    o = sh("wm size", t=20); m = re.findall(r"(\d+)x(\d+)", o)
+    return (int(m[-1][0]), int(m[-1][1])) if m else (0, 0)
+def yt_vooraan():
+    o = sh("dumpsys activity activities | grep -E \"mResumedActivity|topResumedActivity\"; dumpsys window | grep -E \"mCurrentFocus|mFocusedApp\"", t=20)
+    return (YT + "/") in o
+def tik_video():
+    if not NA_DEEL[0] or os.path.exists(E["NOOD"]): return False
+    if not yt_vooraan(): stap("niet op de video getikt: YouTube stond niet vooraan"); return False
+    w, h = maat()
+    if not w: stap("niet op de video getikt: de schermgrootte was niet te lezen"); return False
+    sh("input tap %d %d" % (w // 2, int(h * 0.45)), t=20); stap("tik midden op de video (pauze; het scherm wordt dan rustig)")
+    return True
+def blauwe_knop():   # -> (x, y) van een blauwe knop rechts in de bovenste of onderste strook, of None. Alleen lezen, niets bewaren.
+    import base64, gzip, struct
+    try:
+        r = sh("screencap | gzip -1 | base64", t=90)
+        raw = gzip.decompress(base64.b64decode("".join(r.split())))
+        w, h = struct.unpack("<II", raw[:8]); kop = len(raw) - w * h * 4
+        if w < 100 or h < 100 or kop not in (12, 16): return None
+    except Exception: return None
+    px = memoryview(raw)[kop:]; g = 6; cel = {}
+    for y in range(0, h, g):
+        if h * 0.15 < y < h * 0.82: continue   # de video zelf (midden) telt niet mee
+        b0 = y * w * 4
+        for x in range(w // 2, w, g):   # alleen de rechterhelft: daar staat Volgende
+            i = b0 + x * 4; R, G, B = px[i], px[i + 1], px[i + 2]
+            if B > 170 and B - R > 70 and 80 < G < B: cel[(x // g, y // g)] = 1
+    best = None; gezien = set()
+    for c in cel:   # samenhangende stukken; een knop is compact (niet de hele breedte, niet piepklein)
+        if c in gezien: continue
+        st = [c]; gezien.add(c); stuk = []
+        while st:
+            a = st.pop(); stuk.append(a)
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                b = (a[0] + dx, a[1] + dy)
+                if b in cel and b not in gezien: gezien.add(b); st.append(b)
+        xs = [a[0] for a in stuk]; ys = [a[1] for a in stuk]
+        bw = (max(xs) - min(xs) + 1) * g; bh = (max(ys) - min(ys) + 1) * g
+        vol = len(stuk) * g * g / float(bw * bh)
+        if w * 0.06 <= bw <= w * 0.45 and h * 0.015 <= bh <= h * 0.09 and vol >= 0.4 and (best is None or len(stuk) > best[0]):
+            best = (len(stuk), (min(xs) + max(xs)) * g // 2, (min(ys) + max(ys)) * g // 2)
+    return best[1:] if best else None
+def foto_volgende():   # de terugval: alleen na het delen, voor het detailscherm, hoogstens twee keer per upload
+    if not NA_DEEL[0] or FOTO_TIK[0] >= 2 or VERB["weg"] or os.path.exists(E["NOOD"]): return False
+    if not yt_vooraan(): return False
+    k = blauwe_knop()
+    if not k: stap("in de schermafbeelding stond geen blauwe knop Volgende"); return False
+    FOTO_TIK[0] += 1; sh("input tap %d %d" % k, t=20); stap("tik op de blauwe knop rechts (uit de schermafbeelding, het scherm was niet te lezen)")
+    return True
 def verbinding():   # -> seconden tot "ok", of None
     t0 = time.time(); r = adb("shell", "echo ok", t=20)
     return round(time.time() - t0, 1) if "ok" in r else None
@@ -12893,7 +12949,8 @@ def dump():
             VERB["weg"] = True; opnieuw_verbinden(); time.sleep((10 + 10 * poging) * RUST)
         else:
             VERB["weg"] = False
-            if poging == 0: sh("input keyevent 127", t=20); stap("het voorbeeld van de video op pauze (mediatoets)")
+            if poging == 0: sh("input keyevent 127; cmd media_session dispatch pause >/dev/null 2>&1", t=20); stap("het voorbeeld van de video op pauze (mediatoets)")
+            elif poging == 1: tik_video()   # 678/472: de mediatoets komt niet aan bij de speler van het uploadscherm
             time.sleep((5 + 5 * poging) * RUST)
     return ""
 def scherm_foto(waarom):   # 678/470: als het scherm niet te lezen is, een foto ervan, alleen op deze computer (youtube/scherm/), nooit ergens anders
@@ -13018,7 +13075,7 @@ def leeg(n):
 def toetsenbord_weg():
     if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 4"); stap("toetsenbord weg")
 def is_details(ns):
-    return bool(vind(ns, ("titel", "title"), klasse="EditText")) or bool(vind(ns, ("zichtbaarheid", "visibility")) and vind(ns, ("doelgroep", "audience", "kinderen", "kids")))
+    return bool(vind(ns, ("titel", "title", "bijschrift", "caption"), klasse="EditText")) or bool(vind(ns, ("zichtbaarheid", "visibility")) and vind(ns, ("doelgroep", "audience", "kinderen", "kids")))
 def veeg(ns, omhoog):
     h = max(n["b"][3] for n in ns); w = max(n["b"][2] for n in ns)
     a, b = (int(h * 0.75), int(h * 0.35)) if omhoog else (int(h * 0.35), int(h * 0.75))
@@ -13289,7 +13346,7 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
     else: stop("mislukt", "de YouTube-app kwam niet vooraan (drie manieren geprobeerd; vooraan stond: %s)" % toon(v))
     kanaal_kies()
     uri = E["URI"]; uri_klopt(uri)
-    GEDEELD[0] = True; fout, sc = deel(uri, "video/mp4", True)
+    GEDEELD[0] = True; NA_DEEL[0] = True; fout, sc = deel(uri, "video/mp4", True)
     stap("video gedeeld met " + (sc.split("/")[-1][-40:] if sc else YT))
     ok, v = wacht_yt()
     # 678/462 (Cowork, 22:55): crasht YouTube na het delen ("YouTube is gestopt"), dan de oorzaak opschrijven, het venster weg, en
@@ -13467,18 +13524,21 @@ try:
                 j1["reden"] = "de app: " + j0["reden"] + " -- daarna " + (j1["reden"] if j1["reden"].startswith("via Chrome") else "via Chrome: " + j1["reden"])
                 raise Stop(json.dumps(j1))
         raise
-    for i in range(5):
-        ns = knopen()
-        if is_details(ns): break
+    for i in range(6):
+        try: ns = knopen()
+        except Stop as e:   # 678/472: het scherm bleef onleesbaar (de video speelt): de blauwe knop uit een schermafbeelding, hoogstens twee keer
+            if "niet tot rust" in json.loads(str(e))["reden"] and foto_volgende(): time.sleep(3 * RUST); continue
+            raise
+        if is_details(ns): NA_DEEL[0] = False; break   # vanaf hier nooit meer blind tikken (op het detailscherm staan de velden)
         n = vind(ns, ("volgende", "next"), exact=True)
-        if not n: stop("mislukt", "het uploadscherm van YouTube kwam niet")
+        if not n: scherm_dump("het eerste uploadscherm, geen knop Volgende"); stop("mislukt", "het uploadscherm van YouTube kwam niet (geen knop Volgende)")
         tik(n, "volgende")
     else: stop("mislukt", "het detailscherm kwam niet")
-    # de titel
-    n = vind(ns, ("titel", "title"), klasse="EditText")
+    # de titel (bij een Short heet het veld Bijschrift)
+    n = vind(ns, ("titel", "title"), klasse="EditText") or vind(ns, ("bijschrift", "caption"), klasse="EditText")
     if not n: stop("mislukt", "geen titelveld")
     stap("de app vulde als titel in: " + (n["t"] or "(leeg)")[:90])   # 678/471: wat de app zelf voorstelt (de bestandsnaam of de titel in het videobestand)
-    tik(n, "titel"); ns = knopen(); n = vind(ns, ("titel", "title"), klasse="EditText") or n; leeg(n); typ(IT["titel"]); toetsenbord_weg()
+    tik(n, "titel"); ns = knopen(); n = vind(ns, ("titel", "title"), klasse="EditText") or vind(ns, ("bijschrift", "caption"), klasse="EditText") or n; leeg(n); typ(IT["titel"]); toetsenbord_weg()
     ns = knopen()
     if not any(m["c"].endswith("EditText") and m["t"] == IT["titel"] for m in ns): stop("mislukt", "de titel stond er niet goed in")
     # de beschrijving
