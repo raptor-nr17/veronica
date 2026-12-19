@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 19-12-2026 13:47 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 19-12-2026 13:56 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -34,10 +34,10 @@ Gemaakt 19-12-2026 13:47 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 27.9 s, bron brein, kennis op ?, 2.9 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 19-12 13:31 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 21.5 tok/s (33 tokens) | schrijven 5.41 tok/s (middelste van 3, spreiding 0.23) | eerste woord 1.5 s, met cache 0.2 s | nieuwe vraag 1.3 s (24 tokens gelezen) | belasting 1
-- 19-12 13:39 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 27.8 tok/s (33 tokens) | schrijven 5.39 tok/s (middelste van 3, spreiding 0.19) | eerste woord 1.2 s, met cache 0.2 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 16.50; klok grote kern 1.9
-- opwarmen: 19-12 13:37 | 10 tokens gelezen in 0.5 s
+- 19-12 13:48 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 12.7 tok/s (33 tokens) | schrijven 5.36 tok/s (middelste van 3, spreiding 0.30) | eerste woord 2.6 s, met cache 0.3 s | nieuwe vraag 1.2 s (24 tokens gelezen) | belasting 20.81; klok grote kern 1.63 
+- 19-12 13:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 22.0 tok/s (33 tokens) | schrijven 5.32 tok/s (middelste van 3, spreiding 0.20) | eerste woord 1.5 s, met cache 0.2 s | nieuwe vraag 1.5 s (29 tokens gelezen) | belasting 2
 - opwarmen: 19-12 13:42 | 63 tokens gelezen in 2.3 s
+- opwarmen: 19-12 13:51 | 66 tokens gelezen in 2.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,14 +46,14 @@ Gemaakt 19-12-2026 13:47 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:04:26 Wingman: het werkje beoordeel lukte niet (het brein antwoordde niet uit het lijstje).
 
 ## Laatste regels over de rollen
-- 12:55:57 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 13:06:58 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 13:17:57 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 13:29:04 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 13:40:08 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 13:50:52 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
-- 19-12 13:30, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
+- 19-12 13:49, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - laatste stap bij het zoeken van de telefoon: 10:35:34 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 19-12 09:48):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   de telefoon antwoordt nu niet op adb.
 - herstart controle (log van 19-12 10:39):   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
@@ -93,11 +93,11 @@ Gemaakt 19-12-2026 13:47 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 19-12 13:47: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- 19-12 13:56: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
 - kaartje van de Chromebook (20 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 19-12 13:41
+- stand gemeten: 19-12 13:56
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 12,7% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -145,7 +145,7 @@ Gemaakt 19-12-2026 13:47 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 7 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 13:46
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 13:55
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 19-12 10:38
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3897 MB vrij bij het starten).
@@ -161,5 +161,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de snelheidsmeting
-- laatste regel in het logboek: 13:47:23 Wingman: het rek deed het werkje idee (advies, bevestigd: null; controle: ja).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 13:56:08 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
