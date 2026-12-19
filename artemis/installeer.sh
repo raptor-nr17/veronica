@@ -4561,6 +4561,7 @@ scan_5555() {
 # en pas als dat niet lukt monkey. Nooit de F8 (de aanroepers slaan hem over), alleen het pakket van JARVIS.
 jarvis_open() {   # $1 serienummer -> 0 = JARVIS gestart
   local s="$1" comp
+  yt_voorrang "$s" && return 1   # 678/473c: tijdens een YouTube-upload op deze telefoon nooit JARVIS naar voren
   timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true
   comp="$("$ADB" -s "$s" shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | grep '/' | tail -1)"
   if [ -n "$comp" ] && "$ADB" -s "$s" shell am start -n "$comp" 2>/dev/null | tr -d '\r' | grep -qv -e 'Error' -e 'Exception'; then return 0; fi
@@ -5571,7 +5572,7 @@ spraak_kanaal() {   # 678 (18 nov, eigenaar: "de stem op de S10 testen: praat hi
   if [ -n "${s:-}" ] && grep -q 'geen verbinding met poort 8082' "$SPRAAK_TEST_F" 2>/dev/null; then
     if [ "$(toestel_id "$s")" != "$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')" ]; then
       timeout 10 "$ADB" -s "$s" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
-      timeout 10 "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+      yt_voorrang "$s" || timeout 10 "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
       sleep "${SPRAAK_PAGINA_WACHT_S:-25}"; open="ja"
       jarvis_spraak_test >/dev/null 2>&1 || true
     fi
@@ -6094,6 +6095,9 @@ jarvis_waak_kern() {
     toegestaan "$id" || continue
     if is_f8 "$s"; then zeg "JARVIS-waakhond slaat de F8 over (de dagelijkse telefoon)."; continue; fi
     any=1; naam="$(toestel_naam "$s")"
+    # 678/473c (Cowork, 19 dec 19:58): JARVIS kwam midden in een YouTube-upload naar voren. Zolang die loopt: deze telefoon niet aanraken
+    if yt_voorrang "$s"; then zeg "$naam: er loopt een YouTube-upload; de JARVIS-waakhond laat deze telefoon nu met rust."; continue; fi
+    [ "$(head -1 "$YT_MAP/jarvis-boven" 2>/dev/null | tr -d '\r\n ')" = "$s" ] && yt_jarvis_terug   # een afgebroken upload: het recht terug
     # (1) draait JARVIS? pidof is het betrouwbaarst; leeg = gestart via de LAUNCHER-intent (nooit een ander pakket aanraken).
     draait="$("$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r\n ')"
     if [ -z "$draait" ]; then
@@ -8483,7 +8487,7 @@ SH
     { echo "[meting] $([ "$klaar" = 1 ] && echo 'klaar' || echo "deeluitslag na ${wacht}s -- de rest loopt mogelijk nog op de telefoon"):"; printf '%s\n' "$laatste" | grep -v '^KLAAR$'; echo; } >>"$bestand"
     if printf '%s\n' "$laatste" | grep -qiE 'pp512|tg128'; then toonUit "$laatste"
     else zeg "    Nog geen meetregels (zelftest --help: ${hrc:-?}). De meting loopt los op de telefoon; druk later Meetuitslag."; fi
-    [ "$klaar" = 1 ] && "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    [ "$klaar" = 1 ] && ! yt_voorrang "$s" && "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
     [ "$klaar" = 1 ] && zeg "  $naam: klaar -- volledige meting in $bestand (en in de Log)." \
       || zeg "  $naam: deeluitslag bewaard; de rest loopt los door op de telefoon (een weggevallen brug kost niets). Druk later Meetuitslag voor de volledige uitslag."
     gedaan=$((gedaan+1))
@@ -10071,7 +10075,7 @@ tailscale_telefoon() {
     zeg "  - always-on VPN gezet (zonder lockdown: JARVIS en de relay moeten ook buiten de VPN om kunnen)."
     # 4. de app starten en de inloglink uit logcat vissen (de eigenaar keurt hem in de browser goed; geen tik op de telefoon)
     "$ADB" -s "$s" logcat -c >/dev/null 2>&1 || true
-    "$ADB" -s "$s" shell am start -n com.tailscale.ipn/.MainActivity >/dev/null 2>&1 || true
+    yt_voorrang "$s" || "$ADB" -s "$s" shell am start -n com.tailscale.ipn/.MainActivity >/dev/null 2>&1 || true   # 678/473c: niet midden in een upload
     local link="" i
     for i in 1 2 3 4 5 6 7 8 9 10; do
       sleep 2
@@ -10180,6 +10184,7 @@ wifi_hotspot_test() {
 ts_authkey_een() {
   local s="$1" naam="$2" key apk apkInst uit2 ip
   is_f8 "$s" && return 1
+  yt_voorrang "$s" && { zeg "  - er loopt een YouTube-upload op $naam; Tailscale straks (druk zo nog eens)."; return 1; }
   key="$(ts_authkey_lees)" || { zeg "  - geen (geldige) Tailscale-sleutel ingesteld; Tailscale overgeslagen op $naam."; return 1; }
   apk="$(ts_authkey_apk)" || { zeg "  - kon de Tailscale-apk niet vinden; zet hem via de Play Store of de index."; return 1; }
   if "$ADB" -s "$s" shell pm path com.tailscale.ipn >/dev/null 2>&1; then zeg "  - Tailscale stond er al."; else
@@ -10633,6 +10638,7 @@ meld_van() {   # $1 JARVIS-toestel-id -> "ja <seconden>" | "nee" | "onbekend"
 #   kabel_koppel_een <serienummer>  -> echoot OK | OUD (JARVIS kent de ontvanger nog niet) | FOUT <reden> | GEEN (geen onderwerp)
 kabel_koppel_een() {
   local s="$1" o r uit
+  yt_voorrang "$s" && { printf 'GEEN'; return 0; }   # 678/473c: het koppelbericht opent de JARVIS-pagina
   [ -s "$REK_ONDERWERP_F" ] || { printf 'GEEN'; return 0; }
   o="$(head -1 "$REK_ONDERWERP_F" 2>/dev/null | tr -d '\r\n ')"
   case "$o" in jv*) : ;; *) printf 'GEEN'; return 0 ;; esac
@@ -10748,6 +10754,7 @@ jarvis_aan_kabel() {
     naam="$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-')"; naam="${naam:-een telefoon}"
     jarvis_8080_luistert "$s" && { zeg "  $naam: JARVIS staat al aan."; continue; }
     tel_ontgrendel "$s" || { zeg "  $naam: het scherm staat op slot met een code; dat moet een mens een keer doen."; continue; }
+    yt_voorrang "$s" && { zeg "  $naam: er loopt een YouTube-upload; druk zo nog eens."; continue; }
     timeout 10 "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
     sleep 3
     if ! jarvis_slaapt "$s"; then zeg "  $naam: JARVIS staat niet op Uit (geen pauzescherm), maar zijn webserver luistert niet. Zie de diagnose in het verslag."; continue; fi
@@ -10797,6 +10804,7 @@ jarvis_diag() {   # $1 serienummer -> een regel
 jarvis_web_herstel() {   # $1 serienummer, $2 naam -> een zin (leeg = niets te doen)
   local s="$1" naam="${2:-telefoon}" sl rem nu laatst leefde
   is_f8 "$s" && return 0
+  yt_voorrang "$s" && return 0   # 678/473c: de pagina openen haalt JARVIS naar voren, midden in een YouTube-upload
   # 678 (16 nov, gemeten): op de VASTE brein-telefoon nooit de JARVIS-pagina openen -- die pagina kost het brein ~1 GB en daarmee de snelheid
   # (0,66 in plaats van ~5 tok/s). Het brein heeft de webserver van JARVIS niet nodig.
   [ -n "$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')" ] && [ "$(toestel_id "$s")" = "$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')" ] && return 0
@@ -10845,7 +10853,7 @@ jarvis_waarom() {   # $1 serienummer -> een zin
   ver="$(timeout 10 "$ADB" -s "$s" shell dumpsys package "$JARVIS_PKG" 2>/dev/null | tr -d '\r' | sed -n 's/.*versionName=\([0-9.]*\).*/\1/p' | head -1)"
   pid="$(timeout 10 "$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r\n ')"
   if [ -z "$pid" ]; then
-    timeout 10 "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+    yt_voorrang "$s" || timeout 10 "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
     printf 'JARVIS %s staat erop maar draaide niet; ik heb hem gestart. Kijk over een minuut opnieuw (lukt het dan nog niet: het scherm aan en ontgrendeld, en "boven andere apps" toestaan).' "${ver:-?}"; return 0
   fi
   if ! jarvis_8080_luistert "$s"; then
@@ -12870,7 +12878,7 @@ DUMP_N = [0]; VERB = {"weg": False}; RUST = float(E.get("DUMP_RUST") or 1)   # R
 # ondertitel, de tijdbalk) wordt nooit "rustig", en dat wacht uiautomator af. De mediatoets kwam niet aan bij deze speler. Daarom, alleen
 # na het delen en zolang het detailscherm er nog niet is: EEN tik midden op de video (dat zet hem op pauze; de knoppen komen dan ook in
 # beeld), en lukt het lezen dan nog niet, een schermafbeelding waarin een blauwe knop rechts boven of rechts onder wordt gezocht.
-NA_DEEL = [False]; FOTO_TIK = [0]
+NA_DEEL = [False]; FOTO_TIK = [0]; HAAL = [0]
 def maat():   # de schermgrootte uit Android zelf (Override wint)
     o = sh("wm size", t=20); m = re.findall(r"(\d+)x(\d+)", o)
     return (int(m[-1][0]), int(m[-1][1])) if m else (0, 0)
@@ -13038,7 +13046,7 @@ def knopen(controle=True):
         ns.append({"t": t, "d": d, "r": r, "c": at("class"), "p": at("package"), "k": at("clickable") == "true", "chk": at("checked") == "true" or at("selected") == "true",
                    "x": (x1 + x2) // 2, "y": (y1 + y2) // 2, "y1": y1, "y2": y2, "b": (x1, y1, x2, y2), "lab": (t + " | " + d + " | " + r).lower()})
     if controle and toestemming(ns): return knopen(controle)   # 678/466: Niet toestaan getikt, het scherm opnieuw lezen
-    if controle: kijk(ns)
+    if controle and kijk(ns): return knopen(controle)   # 678/473c: YouTube teruggehaald, opnieuw lezen
     return ns
 def kijk(ns):
     if not ns:   # 678/470: zeggen WAAROM, en een foto als terugval
@@ -13053,7 +13061,14 @@ def kijk(ns):
     if vreemd:   # 678/450: een zwevend venster (JARVIS boven andere apps) staat ook in de boom; wat telt is de app die ECHT vooraan staat
         v = vooraan(); vp = v.split("/")[0]
         if v and vp != YT and vp not in KIEZERS:
-            stap("vooraan bij de controle: " + toon(v)); scherm_dump("een andere app vooraan"); stop("mislukt", "een andere app stond vooraan (%s)" % toon(v))
+            stap("vooraan bij de controle: " + toon(v))
+            # 678/473c (Cowork, 19 dec 19:58): JARVIS kwam 13 s na het delen naar voren. Niet meteen opgeven: YouTube terughalen (zijn taak
+            # met het uploadscherm erin komt weer vooraan, de andere app gaat erachter). Hoogstens twee keer per upload, en nooit met de noodstop.
+            if HAAL[0] < 2 and not os.path.exists(E["NOOD"]):
+                HAAL[0] += 1
+                sh("monkey -p " + YT + " -c android.intent.category.LAUNCHER 1"); stap("YouTube teruggehaald (" + toon(v) + " stond vooraan midden in de upload)")
+                time.sleep(3); return True
+            scherm_dump("een andere app vooraan"); stop("mislukt", "een andere app stond vooraan (%s)" % toon(v))
 def tik(n, w):
     if os.path.exists(E["NOOD"]): stop("mislukt", "de noodstop van de schermenwand staat aan")
     sh("input tap %d %d" % (n["x"], n["y"])); stap("tik " + w)
@@ -13713,6 +13728,32 @@ if E["U"] != "wacht": open(E["F"], "a").write(json.dumps({"t": int(E["NU"]), "we
   return 0
 }
 yt_niets() { printf '%s\n' "$1" > "$YT_MAP/niets" 2>/dev/null; }   # 678/461 (Cowork, 21:40): WAAROM er niets geprobeerd is (YouTube: nu zegt het)
+# 678/473c (Cowork, 19 dec 19:58): midden in de upload kwam JARVIS naar voren op de Cat (een andere app vooraan, 13 s na het delen; ook
+# 18:41 past daarbij). yt_voorrang is de ENE vraag: loopt er NU een YouTube-upload op deze telefoon? Dan haalt niets in ARTEMIS een app
+# naar voren (de JARVIS-waak, de pagina-herstel, het koppelbericht, Tailscale). Het slot noemt de telefoon zodra die gekozen is.
+yt_voorrang() {   # $1 serienummer -> 0 = ja, hier loopt een upload: niets naar voren halen
+  local l="$YT_MAP/tik.lock" t i
+  [ -n "${YT_MAP:-}" ] && [ -d "$l" ] || return 1
+  yt_slot_oud && return 1
+  t="$(head -1 "$l/tel" 2>/dev/null | tr -d '\r\n ')"; i="$(head -1 "$l/id" 2>/dev/null | tr -d '\r\n ')"
+  [ -n "$t" ] || return 1   # nog geen telefoon gekozen: dan raakt de upload nog geen scherm aan
+  [ "$1" = "$t" ] && return 0
+  [ -n "$i" ] && [ "$(toestel_id "$1" 2>/dev/null)" = "$i" ] && return 0
+  return 1
+}
+# JARVIS opent zichzelf ook (de pagina-waak in JarvisDienst, na een koppelbericht). Dat kan op Android 10+ alleen met "boven andere apps".
+# Tijdens de upload staat dat recht van JARVIS (alleen dat pakket) tijdelijk op ignore, en daarna terug op allow. Wat er teruggezet moet
+# worden staat in een bestand BUITEN het slot, zodat een afgebroken poging het de volgende keer alsnog terugzet.
+yt_jarvis_stil() {   # $1 serienummer
+  local m; m="$(timeout 10 "$ADB" -s "$1" shell appops get "${JARVIS_PKG:-nl.eigen.jarvis}" SYSTEM_ALERT_WINDOW 2>/dev/null | tr -d '\r')"
+  case "$m" in *allow*) timeout 10 "$ADB" -s "$1" shell appops set "${JARVIS_PKG:-nl.eigen.jarvis}" SYSTEM_ALERT_WINDOW ignore >/dev/null 2>&1 && printf '%s\n' "$1" >"$YT_MAP/jarvis-boven" ;; esac
+  return 0
+}
+yt_jarvis_terug() {   # zet "boven andere apps" van JARVIS terug als ARTEMIS het tijdens een upload uit zette
+  local s; s="$(head -1 "$YT_MAP/jarvis-boven" 2>/dev/null | tr -d '\r\n ')"; [ -n "$s" ] || return 0
+  timeout 10 "$ADB" -s "$s" shell appops set "${JARVIS_PKG:-nl.eigen.jarvis}" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 && rm -f "$YT_MAP/jarvis-boven"
+  return 0
+}
 yt_slot_oud() {   # 678/461: 0 = het slot is van een poging die niet meer loopt (het proces is weg, geen eigenaar en ouder dan tien minuten, of ouder dan veertig)
   local l="$YT_MAP/tik.lock" lp
   [ -d "$l" ] || return 1
@@ -13752,7 +13793,9 @@ youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen li
   fi
   printf '%s\n' "$$" > "$YT_MAP/tik.lock/pid"
   klus_opruim >/dev/null 2>&1; klus_zet youtube bezig   # 678/464: de klussenlijst
+  yt_jarvis_terug   # 678/473c: stond "boven andere apps" van JARVIS nog uit van een afgebroken poging, dan eerst terug
   local r=1 t0 u; t0="${YT_NU:-$(date +%s)}"; youtube_tik_een && r=0
+  yt_jarvis_terug
   u="$(cat "$YT_MAP/uitslag" 2>/dev/null)"   # alleen een "mislukt" van DEZE poging telt; niets te doen of wachten is geen mislukte klus
   if [ "$r" != 0 ] && [ "$(printf '%s' "$u" | cut -f1 | tr -cd 0-9)" -ge "$t0" ] 2>/dev/null && printf '%s' "$u" | cut -f2 | grep -q '^mislukt:'; then
     klus_zet youtube mislukt "$(printf '%s' "$u" | cut -f2 | sed 's/^mislukt: //')"
@@ -13775,9 +13818,9 @@ youtube_tik_een() {
   fi
   s="$(yt_telefoon)" || { yt_verslag wacht "de Cat (de YouTube-telefoon) is niet bereikbaar of heeft de YouTube-app niet; een andere rektelefoon nooit (ander Google-account), de F8 nooit" "$it"; return 1; }
   is_f8 "$s" && { yt_niets "geen telefoon: alleen de F8, en die nooit"; return 1; }
-  YT_HUIDIG="$s"
+  YT_HUIDIG="$s"; printf '%s\n' "$s" >"$YT_MAP/tik.lock/tel" 2>/dev/null   # 678/473c: welke telefoon (yt_voorrang)
   printf '%s\t%s\n' "$s" "$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-' | cut -c1-40)" >"$YT_MAP/laatste-telefoon"   # alleen voor de console (YouTube: nu)
-  id="$(toestel_id "$s")"
+  id="$(toestel_id "$s")"; [ -n "$id" ] && printf '%s\n' "$id" >"$YT_MAP/tik.lock/id" 2>/dev/null
   tz="$(timeout 10 "$ADB" -s "$s" shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r\n ')"
   # 678/450: een andere naam met dezelfde klok (Europe/Brussels, of leeg bij automatische tijdzone) is goed: vergelijk ook de afwijking van UTC nu
   [ "$tz" = "$YT_TZ" ] || [ "$(timeout 10 "$ADB" -s "$s" shell date +%z 2>/dev/null | tr -d '\r\n ')" = "$(TZ="$YT_TZ" date +%z)" ] || { yt_verslag wacht "de telefoon staat niet in de Nederlandse tijdzone: het tijdstip zou niet kloppen" "$it"; return 1; }
@@ -13806,7 +13849,9 @@ youtube_tik_een() {
     muri="$(yt_zet "$s" "$lm" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}")" || { yt_verslag mislukt "de miniatuur kwam niet heel op de telefoon" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }
   fi
   rm -f "$YT_MAP/getikt"
+  yt_jarvis_terug; yt_jarvis_stil "$s"   # 678/473c: JARVIS kan zichzelf tijdens de upload niet naar voren halen
   uit="$(SERIE="$s" ITEM="$it" URI="$uri" VID_NAAM="${mp##*/}" VID_GROOTTE="$(wc -c <"$lv" | tr -d ' ')" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
+  yt_jarvis_terug
   [ -n "$uit" ] || uit="$( [ -f "$YT_MAP/getikt" ] && echo '{"uitslag":"onzeker","reden":"de besturing stopte na de uploadknop"}' || echo '{"uitslag":"mislukt","reden":"de besturing stopte onverwacht"}')"
   u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uitslag"])' 2>/dev/null)"; reden="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["reden"])' 2>/dev/null)"
   case "$u" in
@@ -18175,7 +18220,7 @@ jarvis_rol_wek() {
         t0="$(head -1 "$REK_MAP/jarvis-wek-$rol.t" 2>/dev/null | tr -cd '0-9')"; t0="${t0:-0}"
         if [ $((nu - t0)) -ge 1800 ]; then
           printf '%s\n' "$nu" >"$REK_MAP/jarvis-wek-$rol.t"
-          if "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; then
+          if ! yt_voorrang "$s" && "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; then
             logregel "JARVIS op de $rol-telefoon ($(toestel_naam "$s")) meldde zich niet bij de relay; ik heb JARVIS opnieuw geopend."
             regel="$regel$rol ($(toestel_naam "$s")): JARVIS meldde zich niet -- opnieuw geopend om $(date +%H:%M); "
           else regel="$regel$rol ($(toestel_naam "$s")): JARVIS meldde zich niet en openen lukte niet; "; fi
@@ -21244,6 +21289,7 @@ ts_onbeperkt() {
 ts_telefoon_aan() {
   local s="$1" ip sl t nu
   is_f8 "$s" && { printf 'NIET'; return 0; }
+  yt_voorrang "$s" && { printf 'NIET'; return 0; }   # 678/473c: de Tailscale-app openen haalt hem naar voren, midden in een YouTube-upload
   ip="$(tel_ts_ip "$s")"; [ -n "$ip" ] && { printf 'AL %s' "$ip"; return 0; }
   timeout 15 "$ADB" -s "$s" shell pm path com.tailscale.ipn >/dev/null 2>&1 || { printf 'GEEN-APP'; return 0; }
   sl="$(toestel_id "$s" | sha256sum | cut -c1-8)"; nu="$(date +%s 2>/dev/null || echo 0)"
