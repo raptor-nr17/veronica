@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 19-12-2026 03:21 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 19-12-2026 03:30 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
+- brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - controle: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - verdeler: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
@@ -26,34 +26,34 @@ Gemaakt 19-12-2026 03:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - nog niet gedaan
 
 ## Zelfstandigheidsproef
-- Zelfstandigheidsproef 19-12 01:54: 8 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
+- Zelfstandigheidsproef 19-12 03:22: 8 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
   - ✓ **offline**: de console weigert nu elke verbinding naar buiten deze computer
-  - ✓ **rollen**: antwoorden op hun poort: brein ja, controle ja, verdeler NEE, bibliothecaris NEE
+  - ✓ **rollen**: antwoorden op hun poort: brein ja, controle ja, verdeler ja, bibliothecaris NEE
   - ✗ **stem**: geen stem over het eigen wifi (geen verbinding, geen verbinding; 401 = andere rij-code)
   - ✓ **veronica**: Veronica opent van een rektelefoon over het eigen wifi (HTTP 401, achter de koppelcode)
-  - ✓ **gewone vraag**: HTTP 200 in 17.4 s, bron brein, kennis op ?, 5.5 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
+  - ✓ **gewone vraag**: HTTP 200 in 24.0 s, bron brein, kennis op ?, 3.81 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
 
 ## Eerste woord (vaste meting, nieuwste)
 - 19-12 02:15 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 24.6 tok/s (33 tokens) | schrijven 5.73 tok/s (middelste van 3, spreiding 0.18) | eerste woord 1.3 s, met cache 0.2 s | nieuwe vraag 1.2 s (24 tokens gelezen) | belasting 1
 - 19-12 02:37 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (TimeoutError)
-- opwarmen: 19-12 03:12 | 10 tokens gelezen in 1.0 s
-- opwarmen: 19-12 03:19 | 10 tokens gelezen in 0.6 s
+- opwarmen: 19-12 03:24 | 10 tokens gelezen in 0.5 s
+- opwarmen: 19-12 03:30 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 01:55:43 Fout-dagboek: 2 nieuwe vraag/vragen; de dagboekles vanzelf.
+- 03:22:15 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 10738 min; adb op de telefoon gestart 2 min geleden; 5031 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 02:42:35 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
-- 02:46:01 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 02:49:31 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 02:58:06 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 03:09:07 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 03:22:15 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 10738 min; adb op de telefoon gestart 2 min geleden; 5031 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
+- 03:22:58 Beheerder (het brein): rek-herstel -- telefoon <toestel> is al 61 rondes weg en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
 
 ## Laatste start van het brein
-- 19-12 02:14, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
+- 19-12 03:22, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 23:34:03   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 18-12 22:02):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 - herstart controle (log van 18-12 23:32):   overname: het model dat hier al klaar staat (geen download, niets over te zetten). |   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod
@@ -93,11 +93,11 @@ Gemaakt 19-12-2026 03:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 19-12 03:21: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- 19-12 03:30: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
 - kaartje van de Chromebook (9 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 19-12 03:09
+- stand gemeten: 19-12 03:21
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 15,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -144,7 +144,7 @@ Gemaakt 19-12-2026 03:21 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 2 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 03:18
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 03:27
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 18-12 23:31
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3547 MB vrij bij het starten).
@@ -161,5 +161,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de zelfstandigheidsproef
-- laatste regel in het logboek: 03:12:09 Zelfeen telefoonigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 03:22:58 Beheerder (het brein): rek-herstel -- telefoon <toestel> is al 61 rondes weg en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
