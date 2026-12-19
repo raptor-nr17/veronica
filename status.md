@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 19-12-2026 07:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 19-12-2026 07:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -10,7 +10,7 @@ Gemaakt 19-12-2026 07:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord; <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
@@ -36,8 +36,8 @@ Gemaakt 19-12-2026 07:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 19-12 06:53 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 25.7 tok/s (33 tokens) | schrijven 5.66 tok/s (middelste van 3, spreiding 0.19) | eerste woord 1.3 s, met cache 0.2 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 1
 - 19-12 07:04 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 13.8 tok/s (33 tokens) | schrijven 4.65 tok/s (middelste van 3, spreiding 0.61) | eerste woord 2.4 s, met cache 0.6 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 15.50; klok grote kern 0.7
-- opwarmen: 19-12 06:55 | 66 tokens gelezen in 2.5 s
-- opwarmen: 19-12 07:01 | 10 tokens gelezen in 3.2 s
+- opwarmen: 19-12 07:07 | 63 tokens gelezen in 3.8 s
+- opwarmen: 19-12 07:13 | 10 tokens gelezen in 3.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 19-12-2026 07:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 06:35:40 Brein: de server was weg op de telefoon. Laatste teken van de server 32 min geleden; telefoon aan sinds 10931 min; adb op de telefoon gestart 33 min geleden; 3627 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 06:49:58 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 06:57:53 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
-- 06:58:43 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 06:59:49 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 07:00:05 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 07:10:50 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 07:12:10 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
+- 07:12:12 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 07:12:14 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 19-12 06:52, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -93,11 +93,11 @@ Gemaakt 19-12-2026 07:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 19-12 07:07: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- 19-12 07:16: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
 - kaartje van de Chromebook (13 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 19-12 06:58
+- stand gemeten: 19-12 07:12
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 13,6% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -144,7 +144,7 @@ Gemaakt 19-12-2026 07:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 2 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 07:04
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 07:13
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3547 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler wordt waargenomen door een opvolger, sinds 19-12 02:10
@@ -161,4 +161,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 07:01:49 Overname: de opvolger van controle laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor controle slaan we hem 6 uur over.
+- laatste regel in het logboek: 07:12:14 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
