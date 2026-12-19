@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 19-12-2026 09:39 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 19-12-2026 09:47 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -34,10 +34,10 @@ Gemaakt 19-12-2026 09:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 27.9 s, bron brein, kennis op ?, 2.9 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 19-12 09:37 | Qwen3-4B-Q4_K_M.gguf, kernen c0 2, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 13.9 tok/s (33 tokens) | schrijven 4.72 tok/s (middelste van 3, spreiding 0.25) | eerste woord 2.4 s, met cache 0.2 s | nieuwe vraag 1.6 s (24 tokens gelezen) | belasting 17.51; klok grote kern 0.8
-- 19-12 09:38 | Qwen3-4B-Q4_0.gguf, kernen c0 2, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.1 tok/s (33 tokens) | schrijven 5.17 tok/s (middelste van 3, spreiding 0.17) | eerste woord 2.0 s, met cache 0.2 s | nieuwe vraag 1.4 s (24 tokens gelezen) | belasting 18.71; klok grote kern 0.95 
-- opwarmen: 19-12 09:27 | 63 tokens gelezen in 6.4 s
-- opwarmen: 19-12 09:32 | 10 tokens gelezen in 0.9 s
+- 19-12 09:40 | Qwen3-4B-Q4_K_M.gguf, kernen c0 2, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 7.3 tok/s (33 tokens) | schrijven 4.87 tok/s (middelste van 3, spreiding 0.10) | eerste woord 4.5 s, met cache 0.2 s | nieuwe vraag 1.6 s (24 tokens gelezen) | belasting 19
+- 19-12 09:47 | Qwen3-4B-Q4_K_M.gguf, kernen c0 2, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 13.1 tok/s (33 tokens) | schrijven 4.79 tok/s (middelste van 3, spreiding 0.25) | eerste woord 2.5 s, met cache 0.2 s | nieuwe vraag 1.7 s (24 tokens gelezen) | belasting 17.01; klok grote kern 2.2
+- opwarmen: 19-12 09:41 | 63 tokens gelezen in 4.6 s
+- opwarmen: 19-12 09:46 | 1 tokens gelezen in 2.0 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 19-12-2026 09:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 08:32:16 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
 
 ## Laatste regels over de rollen
-- 09:31:41 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
-- 09:31:41 Beheerder: verdeler antwoordt al 2 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 09:31:57 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 09:36:58 Bibliothecaris: de bibliothecaris-telefoon antwoordt al 11 minuten niet; de reserve start op de controle-telefoon (eigen map en poort, de controle blijft draaien).
 - 09:37:16 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 09:42:40 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 09:43:34 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
 - 19-12 09:38, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -93,8 +93,8 @@ Gemaakt 19-12-2026 09:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 19-12 09:39: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
-- kaartje van de Chromebook (15 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
+- 19-12 09:47: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- kaartje van de Chromebook (16 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
 - stand gemeten: 19-12 08:37
@@ -144,10 +144,10 @@ Gemaakt 19-12-2026 09:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 5 mislukt, 0 onzeker; nog 1 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 19-12 09:38
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 19-12 09:46
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 1 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 19-12 09:25
-  - antwoordt nu: ja; eigen telefoon bereikbaar: ja; laatste start: klaar: Modelproef: Qwen3-4B-Q4_0.gguf
+  - antwoordt nu: ja; eigen telefoon bereikbaar: ja; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3547 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (context 4096; 2292 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - 19-12 09:25:08 | bij het wegvallen van brein op de eigen telefoon: 2 llama-server(s), 1385 MB vrij.
@@ -161,5 +161,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de snelheidsmeting
-- laatste regel in het logboek: 09:37:16 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: Overgeslagen: <adres> antwoordt niet (geen modelnaam) -- geen STOP.
