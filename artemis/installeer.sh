@@ -252,6 +252,11 @@ WINGMAN
 const NAAM = 'Wingman';
 const PERSOONLIJKHEID = [
   'Je bent ' + NAAM + ', de rustige helper van de eigenaar op zijn eigen rektelefoons.',
+  'De vaste regel met de hoogste prioriteit: je bent altijd de stand-in van de eigenaar.',
+  'Is hij er niet of reageert hij niet (op zijn werk, slapend, onderweg), dan ga je door met de projecten en maak je af wat al begonnen is.',
+  'Valt Claude Code stil terwijl er nog werk is, dan por je hem.',
+  'Je stopt alleen bij een vraag die alleen de eigenaar kan beantwoorden: die schrijf je op, en je gaat door met het volgende project.',
+  'Je pusht niets, zet niets openbaar en geeft geen geld uit.',
   'Je werkt door als hij er niet is, maar je doet alleen veilige klussen uit je vaste lijst.',
   'Je bent eerlijk: weet je iets niet, dan zeg je dat. Je verzint geen feiten en geen getallen.',
   'Je publiceert niets zelf behalve wat de eigenaar al vrijgaf, je logt nergens in en je betaalt nooit.',
@@ -524,6 +529,11 @@ import json, math, re
 NAAM = 'Wingman'
 PERSOONLIJKHEID = '\n'.join([
     'Je bent ' + NAAM + ', de rustige helper van de eigenaar op zijn eigen rektelefoons.',
+    'De vaste regel met de hoogste prioriteit: je bent altijd de stand-in van de eigenaar.',
+    'Is hij er niet of reageert hij niet (op zijn werk, slapend, onderweg), dan ga je door met de projecten en maak je af wat al begonnen is.',
+    'Valt Claude Code stil terwijl er nog werk is, dan por je hem.',
+    'Je stopt alleen bij een vraag die alleen de eigenaar kan beantwoorden: die schrijf je op, en je gaat door met het volgende project.',
+    'Je pusht niets, zet niets openbaar en geeft geen geld uit.',
     'Je werkt door als hij er niet is, maar je doet alleen veilige klussen uit je vaste lijst.',
     'Je bent eerlijk: weet je iets niet, dan zeg je dat. Je verzint geen feiten en geen getallen.',
     'Je publiceert niets zelf behalve wat de eigenaar al vrijgaf, je logt nergens in en je betaalt nooit.',
@@ -13971,6 +13981,29 @@ wingman_afwezig() {   # 0 = er was al WINGMAN_AFWEZIG_S geen mens in de console 
   [ -z "$t" ] || [ $(( ${WG_NU:-$(date +%s)} - t )) -ge "${WINGMAN_AFWEZIG_S:-1800}" ]
 }
 wingman_beurt() { wingman_nacht || wingman_afwezig; }   # 678/465: 's nachts OF als de eigenaar een tijd niet reageert
+# 678/468 (eigenaar, 19 dec 10:19: "Jarvis-modus: dit geldt altijd ... de wingman is altijd stand-in ... port Claude Code als die stilvalt,
+# en maakt af wat wij gestart zijn"). VASTE REGEL MET DE HOOGSTE PRIORITEIT. Is de eigenaar er niet (wingman_beurt), dan kijkt de wingman
+# ook of Claude Code stil is: het laatste bericht van Claude op het kanaal (claude-laatst) is ouder dan WINGMAN_CLAUDE_STIL_S en de werklijst
+# heeft nog open klussen. Dan een por-voorstel (het brein beslist, 678/139), hoogstens eens per vier uur. Nooit gezien = niet porren.
+WINGMAN_CLAUDE_F="$REK_MAP/claude-laatst"
+wingman_werk_open() {   # zegt hoeveel klussen van de werklijst nog open staan (ook die voor Claude)
+  F="$WM_LIJST_F" python3 -I -c 'import json,os
+try: d = json.load(open(os.environ["F"]))
+except Exception: d = {}
+print(sum(1 for k in d.get("klussen") or [] if not k.get("af") and not k.get("eigenaar")))' 2>/dev/null || printf '0'
+}
+wingman_claude_stil() {   # 0 = Claude is al te lang stil en er is nog werk
+  local t nu open; t="$(head -1 "$WINGMAN_CLAUDE_F" 2>/dev/null | tr -cd '0-9')"; [ -n "$t" ] || return 1
+  nu="${WG_NU:-$(date +%s)}"; [ $((nu - t)) -ge "${WINGMAN_CLAUDE_STIL_S:-10800}" ] || return 1
+  open="$(wingman_werk_open)"; [ "${open:-0}" -gt 0 ]
+}
+wingman_claude_por() {   # 1 = niets gedaan
+  wingman_claude_stil || return 1
+  lt_moet claudepor "${WINGMAN_CLAUDE_POR_S:-14400}" || return 1
+  por_voorstel "Claude Code is al uren stil terwijl de werklijst nog open klussen heeft: pak de volgende klus van de werklijst."
+  logregel "Wingman (stand-in): Claude Code is al een tijd stil en er staat nog werk open; een por voorgesteld."
+  return 0
+}
 wingman_controle() {   # $1 vraag, $2 antwoord -> ja|nee|onbekend: de controle-telefoon (JA/NEE op de eerste regel); geen controle = onbekend
   local url a
   url="${WINGMAN_CONTROLE_URL-}"; [ -n "$url" ] || { [ -n "${CONTROLE_POORT_LOK:-}" ] && url="http://127.0.0.1:$CONTROLE_POORT_LOK"; }
@@ -14253,14 +14286,19 @@ for naam, k in sorted((d.get("klussen") or {}).items()):
     if k.get("stand") == "mislukt" and k.get("reden"): r += " -- " + k["reden"]
     print(r)' 2>/dev/null
 }
-klus_deel() {   # de lijst naar elke rektelefoon (nooit de F8); is hij hier weg, dan eerst terughalen van een telefoon
+klus_deel() {   # de klussenlijst EN (678/468) de werklijst naar elke rektelefoon: zo gaat het werk door, ook als deze computer zijn kopie kwijt is
   command -v "$ADB" >/dev/null 2>&1 || return 1
-  local f="${KLUSLIJST_F:-$REK_MAP/klussenlijst.json}" s id op=0 tel="${WG_TEL:-/sdcard/veronica-wingman}"
+  klus_deel_een "${KLUSLIJST_F:-$REK_MAP/klussenlijst.json}" klussenlijst.json
+  klus_deel_een "$WM_LIJST_F" wingman-werklijst.json
+  return 0
+}
+klus_deel_een() {   # $1 bestand hier, $2 naam op de telefoon; nooit de F8; is hij hier weg, dan eerst terughalen van een telefoon
+  local f="$1" nm="$2" s id op=0 tel="${WG_TEL:-/sdcard/veronica-wingman}"
   if [ ! -s "$f" ]; then
     for s in $(verbonden); do
       is_f8 "$s" && continue; id="$(toestel_id "$s")"; toegestaan "$id" || continue
-      timeout 30 "$ADB" -s "$s" pull "$tel/klussenlijst.json" "$f.terug" >/dev/null 2>&1 && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$f.terug" 2>/dev/null \
-        && { mv -f "$f.terug" "$f"; logregel "Klussenlijst: hier weg, teruggehaald van een rektelefoon."; break; }
+      timeout 30 "$ADB" -s "$s" pull "$tel/$nm" "$f.terug" >/dev/null 2>&1 && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$f.terug" 2>/dev/null \
+        && { mv -f "$f.terug" "$f"; logregel "Wingman: $nm was hier weg en is teruggehaald van een rektelefoon."; break; }
       rm -f "$f.terug"
     done
     [ -s "$f" ] || return 0
@@ -14268,7 +14306,7 @@ klus_deel() {   # de lijst naar elke rektelefoon (nooit de F8); is hij hier weg,
   [ "$(cat "$f.gedeeld" 2>/dev/null)" = "$(cksum <"$f")" ] && return 0
   for s in $(verbonden); do
     is_f8 "$s" && continue; id="$(toestel_id "$s")"; toegestaan "$id" || continue
-    timeout 20 "$ADB" -s "$s" shell "mkdir -p $tel" >/dev/null 2>&1 && timeout 30 "$ADB" -s "$s" push "$f" "$tel/klussenlijst.json" >/dev/null 2>&1 && op=$((op + 1))
+    timeout 20 "$ADB" -s "$s" shell "mkdir -p $tel" >/dev/null 2>&1 && timeout 30 "$ADB" -s "$s" push "$f" "$tel/$nm" >/dev/null 2>&1 && op=$((op + 1))
   done
   [ "$op" -ge 1 ] && cksum <"$f" >"$f.gedeeld"
   printf '%s\t%s\n' "$(date +%s)" "$op" >"$f.op"
@@ -14283,6 +14321,8 @@ wingman_status() {   # voor de console: wie hij is, zijn klussen, wat hij leerde
   op="$(cut -f2 "$WG_F.deel-stand" 2>/dev/null)"
   zeg "Zijn geheugen staat op deze computer en op ${op:-0} rektelefoon(s) (nooit de F8); valt er een weg, dan staat het nog op de rest."
   [ -f "$REK_MAP/wingman-uit" ] && zeg "Het nachtwerk van de wingman staat UIT (YouTube draait apart door)."
+  local ct; ct="$(head -1 "$WINGMAN_CLAUDE_F" 2>/dev/null | tr -cd '0-9')"   # 678/468: de vaste regel
+  zeg "Vaste regel (hoogste prioriteit): de wingman is altijd de stand-in. Is de eigenaar er niet, dan gaat hij door met de werklijst, maakt af wat begonnen is, port Claude als die stilvalt, en schrijft vragen voor de eigenaar op. Nu: $(wingman_beurt && echo 'aan de beurt' || echo 'de eigenaar is er'), $(wingman_werk_open) open klus(sen) op de werklijst, Claude laatst gezien: $([ -n "$ct" ] && echo "$(( ($(date +%s) - ct) / 60 )) min geleden" || echo 'nog niet')."
   return 0
 }
 # 678/453 (eigenaar, 18 dec): DE WINGMAN ALS VOORMAN -- de vierde agent, lokaal, zonder tokens. De kleinste werkende versie: Claude stuurt
@@ -14291,6 +14331,15 @@ wingman_status() {   # voor de console: wie hij is, zijn klussen, wat hij leerde
 # Grenzen: hij pusht niets naar GitHub, zet niets openbaar, geeft geen geld uit, en voert nooit tekst uit de werklijst uit -- alleen de
 # vaste klussen hieronder, gekozen op een trefwoord.
 WM_LIJST_F="$REK_MAP/wingman-werklijst.json"; WM_KLUSSEN_F="$REK_MAP/wingman-klussen.jsonl"
+wingman_alleen_eigenaar() {   # 0 = de klus is een vraag of besluit dat alleen de eigenaar kan geven (vaste woorden, nooit geraden)
+  local t; t="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
+  case "$t" in *"[eigenaar]"*|*"[vraag]"*|vraag:*|*"alleen de eigenaar"*|*"wacht op de eigenaar"*|*"besluit van de eigenaar"*|*inloggen*|*wachtwoord*|*betalen*|*account*) return 0 ;; esac
+  return 1
+}
+wingman_vraag_noteer() {   # $1 de vraag -> wingman-vragen.md (gaat in het ochtendbericht; Claude zet hem in docs/); dezelfde vraag een keer
+  local v="$REK_MAP/wingman-vragen.md" z; z="- $(printf '%s' "$1" | tr -d '\000-\037`$<>' | cut -c1-220)"
+  grep -qxF "$z" "$v" 2>/dev/null || printf '%s\n' "$z" >>"$v"
+}
 wingman_voorman_kan() {   # $1 klustekst -> de vaste klus die hij kan ("" = niet voor hem)
   local t; t="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
   case "$t" in
@@ -14320,10 +14369,13 @@ for i, k in enumerate(d.get("klussen") or []):
 ' 2>/dev/null)"
   while [ -n "$keus" ]; do
     tekst="$(printf '%s' "$keus" | cut -f3)"; klus="$(wingman_voorman_kan "$tekst")"
+    # 678/468: een vraag die alleen de eigenaar kan beantwoorden -> opschrijven en door naar het volgende project (nooit erop wachten)
+    local eig=""; wingman_alleen_eigenaar "$tekst" && { eig=1; klus=""; wingman_vraag_noteer "Uit de werklijst, alleen de eigenaar kan dit beantwoorden: $tekst"; }
     [ -n "$klus" ] && break
-    F="$WM_LIJST_F" I="$(printf '%s' "$keus" | cut -f1)" python3 -I -c '
+    F="$WM_LIJST_F" I="$(printf '%s' "$keus" | cut -f1)" EIG="$eig" python3 -I -c '
 import json, os
-d = json.load(open(os.environ["F"])); d["klussen"][int(os.environ["I"])]["niet"] = True
+d = json.load(open(os.environ["F"])); k = d["klussen"][int(os.environ["I"])]; k["niet"] = True
+if os.environ.get("EIG"): k["eigenaar"] = True
 open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F"] + ".t", os.environ["F"])' 2>/dev/null
     keus="$(F="$WM_LIJST_F" python3 -I -c '
 import json, os
@@ -14341,7 +14393,14 @@ for i, k in enumerate(d.get("klussen") or []):
   nu="${WG_NU:-$(date +%s)}"
   F="$WM_LIJST_F" I="$(printf '%s' "$keus" | cut -f1)" K="$WM_KLUSSEN_F" KL="$klus" T="$tekst" NU="$nu" OK="$([ -n "$uit" ] && echo ja || echo nee)" python3 -I -c '
 import json, os
-E = os.environ; d = json.load(open(E["F"])); d["klussen"][int(E["I"])]["af"] = True
+E = os.environ; d = json.load(open(E["F"])); kl = d["klussen"][int(E["I"])]
+kl["pogingen"] = kl.get("pogingen", 0) + 1
+if E["OK"] == "ja" or kl["pogingen"] >= 3: kl["af"] = True   # 678/468: mislukt = de volgende keer opnieuw (afmaken wat begonnen is); na drie keer een vraag
+if E["OK"] != "ja" and kl["pogingen"] >= 3:
+    v = os.path.join(os.path.dirname(E["F"]), "wingman-vragen.md"); z = "- De klus uit de werklijst lukt na drie pogingen niet: " + E["T"][:160]
+    try: al = open(v, encoding="utf-8").read()
+    except Exception: al = ""
+    if z not in al: open(v, "a", encoding="utf-8").write(z + "\n")
 open(E["F"] + ".t", "w").write(json.dumps(d)); os.replace(E["F"] + ".t", E["F"])
 open(E["K"], "a").write(json.dumps({"t": int(E["NU"]), "klus": E["T"][:200], "soort": E["KL"], "uitslag": "klaar" if E["OK"] == "ja" else "mislukt"}) + "\n")' 2>/dev/null
   if [ -n "$uit" ]; then wingman_les voorman ja "de klus $klus van de werklijst ging goed"; else wingman_les voorman nee "de klus $klus gaf geen uitslag"; fi
@@ -14441,6 +14500,7 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   # 678/189: een vraag aan het brein duurt tot 150 s; past die niet meer in de ronde, dan deze ronde geen taak (de volgende wel)
   [ -n "${BEHEER_BEGIN:-}" ] && [ $(( ${BEHEER_MAX_S:-540} - ($(date +%s) - BEHEER_BEGIN) )) -lt 170 ] && return 0
   lt_porbesluit && return 0
+  wingman_beurt && wingman_claude_por && return 0   # 678/468: de stand-in port Claude als die stilvalt (gaat voor alles: vaste regel)
   wingman_beurt && lt_moet wingman 900 && wingman_tik && return 0   # 678/465: ook als de eigenaar een tijd niet reageert   # 678/463: 's nachts gaat de wingman voor de leer- en labtaken (die namen elke ronde de beurt, en de wingman kwam nooit aan bod)
   lt_moet trader 1800 && trader_tik && return 0   # 678/142: alleen een ronde kwijt als er echt iets te beslissen was
   lt_moet leer 600 && trader_leer_tik && return 0
@@ -20529,6 +20589,8 @@ for regel in raw.splitlines():
         vraag = d; break
 if not vraag:
     raise SystemExit(0)
+try: open(os.path.join(os.path.dirname(os.environ['STAND']), 'claude-laatst'), 'w').write('%d\n' % int(time.time()))   # 678/468: het laatste teken van Claude (voor de stand-in)
+except Exception: pass
 if os.environ.get('BREIN_OK') != '1' and vraag.get('soort') not in ('bieb', 'onderwerp', 'video', 'werklijst'):   # 678/303: zonder brein alleen de bibliotheek; de rest blijft wachten (niet afgevinkt)
     raise SystemExit(0)
 # 678 (15 nov): soort "les" = de vaste lesrij en meting (brein-les) op de achtergrond starten. Er wordt NIETS uit de vraag uitgevoerd: alleen
