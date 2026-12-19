@@ -13046,11 +13046,11 @@ def kijk(ns):
     ns = [n for n in ns if not eigen(n)]
     if "com.google.android.gms" in pk or any(w in n["lab"] for n in ns for w in LOGIN): stop("inloggen", "YouTube vraagt om in te loggen of een account te kiezen: de eigenaar logt zelf in op de telefoon")
     if any(w in n["lab"] for n in ns for w in FOUT): stop("mislukt", "YouTube meldde een fout")
-    vreemd = [p for p in pk if p != YT and p not in KIEZERS and not re.search(r"inputmethod|keyboard|honeyboard|systemui", p)]
+    vreemd = [p for p in pk if p != YT and p not in KIEZERS and not is_toetsenbord(p)]
     if vreemd:   # 678/450: een zwevend venster (JARVIS boven andere apps) staat ook in de boom; wat telt is de app die ECHT vooraan staat
         v = vooraan(); vp = v.split("/")[0]
         if v and vp != YT and vp not in KIEZERS:
-            stap("vooraan bij de controle: " + toon(v)); stop("mislukt", "een andere app stond vooraan (%s)" % toon(v))
+            stap("vooraan bij de controle: " + toon(v)); scherm_dump("een andere app vooraan"); stop("mislukt", "een andere app stond vooraan (%s)" % toon(v))
 def tik(n, w):
     if os.path.exists(E["NOOD"]): stop("mislukt", "de noodstop van de schermenwand staat aan")
     sh("input tap %d %d" % (n["x"], n["y"])); stap("tik " + w)
@@ -13072,12 +13072,37 @@ def typ(t):
             sh("input text " + Q + s.replace(Q, Q + "\\" + Q + Q) + Q)
 def leeg(n):
     sh("input keyevent 123"); sh("input keyevent" + " 67" * min(len(n["t"]) + 3, 140))
+# 678/473 (Cowork, 19 dec 18:41): na het typen van de titel "toetsenbord weg" met de terug-toets, en daarna stond er een andere app
+# vooraan: Android zei dat het toetsenbord open stond (mInputShown), maar het stond niet in beeld, en dan sluit de terug-toets het
+# uploadscherm zelf. Nu telt alleen het toetsenbord dat ECHT in de schermboom staat (het pakket van de gekozen invoermethode, uit Android
+# zelf); staat het er niet, dan GEEN terug-toets. Opent de terug-toets toch een vraag om weg te gooien, dan "Annuleren" (blijven).
+IME = [None]
+def ime_pakket():   # het pakket van het toetsenbord dat Android nu gebruikt ("" = onbekend)
+    if IME[0] is None:
+        o = sh("settings get secure default_input_method", t=20).strip()
+        IME[0] = o.split("/")[0] if "/" in o else ""
+    return IME[0]
+def is_toetsenbord(p): return bool(re.search(r"inputmethod|keyboard|honeyboard|systemui|swiftkey|touchtype", p)) or (bool(ime_pakket()) and p == ime_pakket())
+def toetsenbord_knopen(ns): return [n for n in ns if n["p"] and n["p"] != YT and "systemui" not in n["p"] and is_toetsenbord(n["p"])]
+BLIJVEN = ("annuleren", "cancel", "doorgaan met bewerken", "keep editing", "bewerken voortzetten", "terug naar bewerken", "nee")
 def toetsenbord_weg():
-    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): sh("input keyevent 4"); stap("toetsenbord weg")
+    ns = knopen(False)
+    if not toetsenbord_knopen(ns):
+        if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): stap("toetsenbord: Android zegt open, maar het staat niet in beeld; geen terug-toets")
+        return ns
+    sh("input keyevent 4"); stap("toetsenbord weg (terug-toets; het toetsenbord stond in beeld)")
+    ns = knopen(False)
+    if vind(ns, ("weggooien", "discard", "verwijderen?", "wijzigingen weggooien")) and not is_details(ns):
+        k = vind(ns, BLIJVEN, exact=True)
+        if not k: scherm_dump("vraag om weg te gooien"); stop("mislukt", "de terug-toets opende een vraag om weg te gooien, en er was geen knop om te blijven")
+        tik(k, "Annuleren (blijven, niets weggooien)"); ns = knopen(False)
+    return ns
 def is_details(ns):
     return bool(vind(ns, ("titel", "title", "bijschrift", "caption"), klasse="EditText")) or bool(vind(ns, ("zichtbaarheid", "visibility")) and vind(ns, ("doelgroep", "audience", "kinderen", "kids")))
 def veeg(ns, omhoog):
     h = max(n["b"][3] for n in ns); w = max(n["b"][2] for n in ns)
+    tb = toetsenbord_knopen(ns)   # 678/473: staat het toetsenbord in beeld, dan alleen erboven vegen (anders veegt hij letters in een veld)
+    if tb: h = min(n["y1"] for n in tb)
     a, b = (int(h * 0.75), int(h * 0.35)) if omhoog else (int(h * 0.35), int(h * 0.75))
     sh("input swipe %d %d %d %d 300" % (w // 2, a, w // 2, b)); stap("veeg")
 def zoek(woorden, exact=False):
@@ -13538,9 +13563,12 @@ try:
     n = vind(ns, ("titel", "title"), klasse="EditText") or vind(ns, ("bijschrift", "caption"), klasse="EditText")
     if not n: stop("mislukt", "geen titelveld")
     stap("de app vulde als titel in: " + (n["t"] or "(leeg)")[:90])   # 678/471: wat de app zelf voorstelt (de bestandsnaam of de titel in het videobestand)
-    tik(n, "titel"); ns = knopen(); n = vind(ns, ("titel", "title"), klasse="EditText") or vind(ns, ("bijschrift", "caption"), klasse="EditText") or n; leeg(n); typ(IT["titel"]); toetsenbord_weg()
-    ns = knopen()
+    tik(n, "titel"); ns = knopen(); n = vind(ns, ("titel", "title"), klasse="EditText") or vind(ns, ("bijschrift", "caption"), klasse="EditText") or n; leeg(n); typ(IT["titel"])
+    ns = knopen()   # 678/473: EERST lezen of de titel erin staat, dan pas het toetsenbord weg
     if not any(m["c"].endswith("EditText") and m["t"] == IT["titel"] for m in ns): stop("mislukt", "de titel stond er niet goed in")
+    stap("titel getypt en op het scherm gelezen")
+    toetsenbord_weg(); ns = knopen()
+    if not is_details(ns): scherm_dump("na de titel, geen detailscherm"); stop("mislukt", "na de titel stond het detailscherm er niet meer")
     # de beschrijving
     if IT.get("beschrijving"):
         ns, n = zoek(("beschrijving", "description"))
@@ -13548,9 +13576,10 @@ try:
         tik(n, "beschrijving"); ns = knopen(); e = vind(ns, ("beschrijving", "description"), klasse="EditText") or next((m for m in ns if m["c"].endswith("EditText")), None)
         if not e: stop("mislukt", "geen beschrijvingsveld")
         if e is not n: tik(e, "beschrijving")
-        leeg(e); typ(IT["beschrijving"]); toetsenbord_weg()
+        leeg(e); typ(IT["beschrijving"])
         ns = knopen(); eerste = IT["beschrijving"].split("\n")[0][:40]
         if not any(eerste in m["t"] for m in ns): stop("mislukt", "de beschrijving stond er niet goed in")
+        stap("beschrijving getypt en op het scherm gelezen"); toetsenbord_weg()
         naar_details("beschrijving")
     # de miniatuur
     if E.get("MINI_URI"):
