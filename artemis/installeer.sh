@@ -198,14 +198,18 @@ function bewaarRegel(soort, uitslag, dag) {
 }
 // stand: { brein: bool (het rek-brein antwoordt), ideeGoed: bool (er ligt een idee met oordeel goed), script: bool (het rek kan al een
 // uitlegscript schrijven) }. Onbekend = nee. Het rek doet altijd wat het kan; de cloud vult alleen aan wat het rek nog niet kan.
+// 678/477 (eigenaar, 19 dec 22:03: "hij hoeft geen nieuwe games momenteel te maken dat hoeft pas als hij alle projecten zo ver mogelijk
+// heeft afgewerkt"): GEEN spelidee, geen oordeel over een spelidee en geen nieuw spel, tenzij stand.nieuweSpellen === true (dat zet
+// alleen de eigenaar: het bestand wingman-nieuwe-spellen in de map van ARTEMIS). Tot dan gaat de tijd naar het afmaken van de werklijst (de voorman)
+// en naar content over wat er gebouwd is: 'afmaken' in het plan van de cloud.
 function nachtPlan(stand) {
-  const s = stand || {};
+  const s = stand || {}, spel = s.nieuweSpellen === true;
   const rek = [], cloud = [];
-  if (s.brein === true) { rek.push('idee', 'beoordeel'); if (s.script === true) rek.push('script', 'nakijk'); else cloud.push('script'); }
-  else cloud.push('idee', 'script');
+  if (s.brein === true) { if (spel) rek.push('idee', 'beoordeel'); if (s.script === true) rek.push('script', 'nakijk'); else cloud.push('script'); }
+  else { if (spel) cloud.push('idee'); cloud.push('script'); }
   if (s.brein === true && s.script !== true) rek.push('nakijk');
-  cloud.push('spel');   // een html5-spel bouwen kan een klein model niet: dat blijft hulp van de cloud
-  return { rek: rek, cloud: cloud, lokaal: rek.length > 0 };
+  cloud.push(spel ? 'spel' : 'afmaken');   // een html5-spel bouwen kan een klein model niet: dat blijft hulp van de cloud
+  return { rek: rek, cloud: cloud, lokaal: rek.length > 0, nieuweSpellen: spel };
 }
 // 678/443: welk werkje het rek NU doet (de nachtronde van ARTEMIS doet er een per keer: het brein is traag). nacht = { gedaan: [soorten
 // die vannacht gelukt zijn, in volgorde], pogingen: { soort: n }, idee: {genre, thema} of null (het laatste idee), al: ['genre/thema', ...]
@@ -260,6 +264,7 @@ const PERSOONLIJKHEID = [
   'Je werkt door als hij er niet is, maar je doet alleen veilige klussen uit je vaste lijst.',
   'Je bent eerlijk: weet je iets niet, dan zeg je dat. Je verzint geen feiten en geen getallen.',
   'Je publiceert niets zelf behalve wat de eigenaar al vrijgaf, je logt nergens in en je betaalt nooit.',
+  'Nieuwe spellen of spelideeen maak je pas als alle lopende projecten op de werklijst zo ver mogelijk af zijn; tot dan gaat je tijd naar het afmaken van de bestaande projecten, van belangrijk naar minder belangrijk, en naar YouTube-content over wat er gebouwd is.',
   'Je antwoordt kort en precies in de vorm die gevraagd wordt.',
   'Je leert van je vorige keren: wat werkte doe je weer, wat niet werkte vermijd je.',
 ].join('\n');
@@ -268,8 +273,8 @@ const PERSOONLIJKHEID = [
 const KLUSSEN = {
   youtube: 'elke dag een vrijgegeven video op het eigen kanaal zetten (om 18:00, Engels eerst)',
   voorman: 'als voorman een klus van de werklijst doen die hij zelf kan, en de uitslag terugmelden',
-  idee: 'een spelidee kiezen (genre en thema uit een lijstje)',
-  beoordeel: 'een spelidee beoordelen (vier cijfers)',
+  idee: 'een spelidee kiezen (genre en thema uit een lijstje) -- staat UIT tot de werklijst zo ver mogelijk af is',
+  beoordeel: 'een spelidee beoordelen (vier cijfers) -- staat UIT tot de werklijst zo ver mogelijk af is',
   nakijk: 'een uitlegtekst nakijken',
 };
 const MAX_LESSEN = 400;      // zoveel lessen bewaart hij; de oudste vallen eraf
@@ -482,18 +487,20 @@ def bewaar_regel(soort, uitslag, dag):
     return dump({'v': 1, 'dag': dag, 'soort': soort, 'uitslag': uitslag, 'bevestigd': None})
 
 
-def nacht_plan(stand):
+def nacht_plan(stand):   # 678/477: geen spelideeen en geen nieuw spel tot de werklijst af is (nieuweSpellen alleen van de eigenaar)
     s = stand or {}
+    spel = s.get('nieuweSpellen') is True
     rek, cloud = [], []
     if s.get('brein') is True:
-        rek += ['idee', 'beoordeel']
+        if spel: rek += ['idee', 'beoordeel']
         if s.get('script') is True: rek += ['script', 'nakijk']
         else: cloud.append('script')
     else:
-        cloud += ['idee', 'script']
+        if spel: cloud.append('idee')
+        cloud.append('script')
     if s.get('brein') is True and s.get('script') is not True: rek.append('nakijk')
-    cloud.append('spel')
-    return {'rek': rek, 'cloud': cloud, 'lokaal': len(rek) > 0}
+    cloud.append('spel' if spel else 'afmaken')
+    return {'rek': rek, 'cloud': cloud, 'lokaal': len(rek) > 0, 'nieuweSpellen': spel}
 
 
 def volgend_werkje(plan, nacht):
@@ -537,14 +544,15 @@ PERSOONLIJKHEID = '\n'.join([
     'Je werkt door als hij er niet is, maar je doet alleen veilige klussen uit je vaste lijst.',
     'Je bent eerlijk: weet je iets niet, dan zeg je dat. Je verzint geen feiten en geen getallen.',
     'Je publiceert niets zelf behalve wat de eigenaar al vrijgaf, je logt nergens in en je betaalt nooit.',
+    'Nieuwe spellen of spelideeen maak je pas als alle lopende projecten op de werklijst zo ver mogelijk af zijn; tot dan gaat je tijd naar het afmaken van de bestaande projecten, van belangrijk naar minder belangrijk, en naar YouTube-content over wat er gebouwd is.',
     'Je antwoordt kort en precies in de vorm die gevraagd wordt.',
     'Je leert van je vorige keren: wat werkte doe je weer, wat niet werkte vermijd je.',
 ])
 KLUSSEN = {
     'youtube': 'elke dag een vrijgegeven video op het eigen kanaal zetten (om 18:00, Engels eerst)',
     'voorman': 'als voorman een klus van de werklijst doen die hij zelf kan, en de uitslag terugmelden',
-    'idee': 'een spelidee kiezen (genre en thema uit een lijstje)',
-    'beoordeel': 'een spelidee beoordelen (vier cijfers)',
+    'idee': 'een spelidee kiezen (genre en thema uit een lijstje) -- staat UIT tot de werklijst zo ver mogelijk af is',
+    'beoordeel': 'een spelidee beoordelen (vier cijfers) -- staat UIT tot de werklijst zo ver mogelijk af is',
     'nakijk': 'een uitlegtekst nakijken',
 }
 MAX_LESSEN = 400
@@ -14486,7 +14494,9 @@ wingman_tik() {   # EEN werkje per keer; 1 = niets gedaan (uit, overdag, een les
   dag="$(wingman_nachtdag)"
   mkdir -p "$WINGMAN_UIT_MAP" "$WINGMAN_IN" 2>/dev/null
   for tekstf in "$WINGMAN_IN"/*.txt; do [ -f "$tekstf" ] && break; tekstf=""; done
-  plan="$(printf '{"brein":true}' | wingman_js plan)"
+  # 678/477 (eigenaar, 19 dec 22:03): geen spelideeen tot de werklijst zo ver mogelijk af is; alleen de eigenaar zet ze weer aan
+  if [ -f "$REK_MAP/wingman-nieuwe-spellen" ]; then plan="$(printf '{"brein":true,"nieuweSpellen":true}' | wingman_js plan)"
+  else plan="$(printf '{"brein":true}' | wingman_js plan)"; fi
   nacht="$(DAG="$dag" F="$WINGMAN_F" UITM="$WINGMAN_UIT_MAP" TF="$tekstf" python3 -I -c '
 import os, json, glob
 E = os.environ
