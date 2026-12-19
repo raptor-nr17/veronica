@@ -1,5 +1,5 @@
 # Por van de waakhond
 
-Gemaakt 19-12-2026 08:56. Kijk in status.md voor de hele stand.
+Gemaakt 19-12-2026 09:26. Kijk in status.md voor de hele stand.
 
-- 19-12 08:55 een rektelefoon moet fysiek bekeken worden
+- 19-12 09:06 controle is weg en geen opvolger is bereikbaar
