@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 19-12-2026 15:49 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 19-12-2026 15:58 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -93,11 +93,11 @@ Gemaakt 19-12-2026 15:49 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 19-12 15:36: 39 van 39 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 19-12 15:57: 46 van 46 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (22 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 19-12 15:27
+- stand gemeten: 19-12 15:40
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 12,7% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -145,7 +145,7 @@ Gemaakt 19-12-2026 15:49 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 10 mislukt, 0 onzeker; nog 4 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 15:36
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 15:58
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 19-12 10:38
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (vanzelf herstart).
@@ -162,4 +162,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een proef of modelwissel
-- laatste regel in het logboek: 15:49:41 Wakker: de computer sliep ongeveer 12 minuten. Ik loop het rek na en ga vanzelf verder.
+- laatste regel in het logboek: 15:57:44 Video's naar de bibliotheek-telefoon: 1 nieuw gezet (46 van 46 staan er).
