@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 19-12-2026 17:08 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 19-12-2026 17:17 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -34,23 +34,23 @@ Gemaakt 19-12-2026 17:08 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 22.6 s, bron brein, kennis op ?, 4.61 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 19-12 17:04 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 35.0 tok/s (33 tokens) | schrijven 6.31 tok/s (middelste van 3, spreiding 0.15) | eerste woord 0.9 s, met cache 0.2 s | nieuwe vraag 0.8 s (24 tokens gelezen) | belasting 17.44; klok grote kern 1.82 
 - 19-12 17:06 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 26.6 tok/s (33 tokens) | schrijven 5.76 tok/s (middelste van 3, spreiding 0.26) | eerste woord 1.2 s, met cache 0.2 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 1
-- opwarmen: 19-12 16:52 | 66 tokens gelezen in 2.5 s
-- opwarmen: 19-12 16:59 | 10 tokens gelezen in 0.5 s
+- 19-12 17:14 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 26.7 tok/s (33 tokens) | schrijven 5.73 tok/s (middelste van 3, spreiding 0.26) | eerste woord 1.2 s, met cache 0.2 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 14.56; klok grote kern 0.6
+- opwarmen: 19-12 17:09 | 10 tokens gelezen in 0.6 s
+- opwarmen: 19-12 17:15 | 63 tokens gelezen in 2.3 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
 ## Laatste fout
-- 17:05:16 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
+- 17:11:13 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
 
 ## Laatste regels over de rollen
-- 16:55:41 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
-- 16:55:41 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 16:59:04 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 16:59:10 Beheerder (vaste regel, het brein antwoordde niet op tijd): zoek-telefoons.
 - 17:06:20 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 17:09:52 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 17:10:41 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- 17:17:02 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 19-12 17:05, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -93,7 +93,7 @@ Gemaakt 19-12-2026 17:08 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 19-12 17:07: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 19-12 17:15: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (23 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -142,10 +142,10 @@ Gemaakt 19-12-2026 17:08 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - controle-1 oorlog-friesland: chip ANGLE (Imagination Technologies, PowerVR B-Series BXM-8-256,; detail auto, stijl echt: 60 beelden/s (traagste 10% 16.7 ms); vloeiend op detail auto, stijl echt
 
 ## YouTube
-- vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 12 mislukt, 0 onzeker; nog 4 vrijgegeven en wachtend
+- vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 13 mislukt, 0 onzeker; nog 3 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 17:07
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 17:15
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 19-12 10:38
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (vanzelf herstart).
@@ -162,4 +162,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 17:06:20 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- laatste regel in het logboek: 17:17:02 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
