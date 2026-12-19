@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 19-12-2026 12:01 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 19-12-2026 12:10 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -34,10 +34,10 @@ Gemaakt 19-12-2026 12:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 27.9 s, bron brein, kennis op ?, 2.9 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 19-12 11:52 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 19.2 tok/s (33 tokens) | schrijven 5.34 tok/s (middelste van 3, spreiding 0.08) | eerste woord 1.7 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 1
-- 19-12 12:00 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.6 tok/s (33 tokens) | schrijven 5.25 tok/s (middelste van 3, spreiding 0.20) | eerste woord 1.8 s, met cache 0.2 s | nieuwe vraag 1.3 s (24 tokens gelezen) | belasting 19.56; klok grote kern 1.7
-- opwarmen: 19-12 11:53 | 66 tokens gelezen in 2.6 s
-- opwarmen: 19-12 11:59 | 10 tokens gelezen in 0.6 s
+- 19-12 12:06 | Qwen3-4B-Q4_0.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 30.4 tok/s (33 tokens) | schrijven 5.86 tok/s (middelste van 3, spreiding 0.37) | eerste woord 1.1 s, met cache 0.2 s | nieuwe vraag 0.9 s (24 tokens gelezen) | belasting 18.08; klok grote kern 1.82 
+- 19-12 12:08 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 22.0 tok/s (33 tokens) | schrijven 5.29 tok/s (middelste van 3, spreiding 0.30) | eerste woord 1.5 s, met cache 0.2 s | nieuwe vraag 1.4 s (24 tokens gelezen) | belasting 1
+- opwarmen: 19-12 12:04 | 63 tokens gelezen in 2.4 s
+- opwarmen: 19-12 12:08 | 66 tokens gelezen in 2.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -53,7 +53,7 @@ Gemaakt 19-12-2026 12:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 12:00:23 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 2 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 
 ## Laatste start van het brein
-- 19-12 11:51, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
+- 19-12 12:07, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - laatste stap bij het zoeken van de telefoon: 10:35:34 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 19-12 09:48):   gekozen: Qwen/Qwen3-4B-GGUF (Qwen3-4B-Q4_K_M.gguf, 2497 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   de telefoon antwoordt nu niet op adb.
 - herstart controle (log van 19-12 10:39):   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
@@ -72,7 +72,7 @@ Gemaakt 19-12-2026 12:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - sinds de vraag aangepast werd (08-12 01:16): 6 keer, 100% beantwoord, 100% eens
 - de papierhandel bijstellen: laatste 20 keer 20% beantwoord, 20% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 17-12 22:15 brein geen-antwoord, regel niets; 18-12 13:15 brein geen-antwoord, regel niets; 18-12 22:58 brein geen-antwoord, regel niets
-- de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 47.2, een range vraagt onder 20)
+- de range-grid kiezen: nog niet gemeten
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 45% beantwoord, 40% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - het leerlab: wisselt de trading bot van instelling: laatste 20 keer 10% beantwoord, 10% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 17-12 20:38 brein geen-antwoord, regel nee; 17-12 21:39 brein geen-antwoord, regel nee; 17-12 22:39 brein geen-antwoord, regel nee
@@ -93,11 +93,11 @@ Gemaakt 19-12-2026 12:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 9 keer gevraagd, 4 keer eens
 
 ## Videobibliotheek
-- 19-12 12:01: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
+- 19-12 12:10: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen videomap gevonden
 - kaartje van de Chromebook (18 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 19-12 09:47
+- stand gemeten: 19-12 12:05
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 12,8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -105,12 +105,9 @@ Gemaakt 19-12-2026 12:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 36% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
-  - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 47.2, een range vraagt onder 20)
 - wisselbot (strategie per trend): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de markt daalt: in kas (spot, geen hefboom, niet short)
   - markt: omlaag; strategie: kas; score 0 (drempel 60)
-- let op: deze stand is 2 uur oud; de telefoon met de bots meldt niets (op slot na een herstart, of JARVIS uit). Na twee uur zet ARTEMIS de bots op een andere rektelefoon.
-- neerzetten (19-12 11:54): de bots stonden op een rektelefoon die 2 uur niets van de bots meldde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere
 - stand volgens het brein: probleem -- de vier rollen: antwoordt niet: controle (probleem) (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 
@@ -148,7 +145,7 @@ Gemaakt 19-12-2026 12:01 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-19): 0 video ingepland voor het tijdstip uit de lijst, 6 mislukt, 0 onzeker; nog 1 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 12:00
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 19-12 12:09
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 19-12 10:38
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3897 MB vrij bij het starten).
@@ -164,5 +161,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 12:00:31 Wingman: het werkje beoordeel lukte niet (het brein antwoordde niet uit het lijstje).
+- de snelheidsmeting
+- laatste regel in het logboek: 12:08:11 Modelproef: LFM2.5-8B-A1B-Q4_K_M.gguf is nog niet binnen; de volgende keer verder.
