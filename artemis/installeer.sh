@@ -12589,7 +12589,9 @@ def stand(w, v):
     r = keur(v)
     if r: return "ongeldig: " + r
     for g in GEDAAN:
-        if g.get("week") == w and g.get("bestand") == v["bestand"]: return g.get("uitslag") or "gedaan"
+        if g.get("week") == w and g.get("bestand") == v["bestand"]:
+            if g.get("uitslag") == "gedeeld": return "gedeeld, maar nog niet zeker online: de knop YouTube: eerste video nu probeert hem opnieuw (vanzelf niet)"
+            return g.get("uitslag") or "gedaan"
     if moment(v) - NU < int(E["MARGE"]): return "te laat (het tijdstip is voorbij of te dichtbij; nooit meteen openbaar)"
     if POG.get(w + "|" + v["bestand"], 0) >= int(E["MAXP"]): return "pogingen van vandaag op"
     return "wacht"
@@ -12660,7 +12662,7 @@ def vanzelf():
     if not VZ_AAN: return []
     try: namen = [r.strip() for r in open(os.path.join(YM, "bieb.txt"), encoding="utf-8") if r.strip()]
     except Exception: namen = []
-    al = set(g.get("bestand") for g in GEDAAN)
+    al = set(g.get("bestand") for g in GEDAAN if g.get("uitslag") != "gedeeld")   # 678/473b: een gedeelde video blijft in de lijst (met die stand); vanzelf pakt alleen "wacht"
     kand = sorted(set(b for b in namen if vz_klaar(b) and b not in al), key=vz_volgorde)
     if not kand: return []
     vd = datetime.date.fromisoformat(VANDAAG)
@@ -12668,9 +12670,10 @@ def vanzelf():
     d0 = vd if mom(vd) - NU >= int(E["MARGE"]) else vd + datetime.timedelta(days=1)
     dagen = [g.get("dag") for g in GEDAAN if g.get("week") == "vanzelf" and g.get("uitslag") in ("ingepland", "onzeker") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(g.get("dag") or ""))]
     if dagen: d0 = max(d0, max(datetime.date.fromisoformat(x) for x in dagen) + datetime.timedelta(days=1))
-    uit = []
-    for i, b in enumerate(kand):
-        d = d0 + datetime.timedelta(days=i)
+    uit = []; gd = set(g.get("bestand") for g in GEDAAN if g.get("uitslag") == "gedeeld"); i = 0
+    for b in kand:
+        d = d0 + datetime.timedelta(days=0 if b in gd else i)   # een gedeelde video bezet geen dag: vanzelf pakt hem niet
+        if b not in gd: i += 1
         if (d - vd).days > VZ_VOORUIT: break
         kz = keur_zijbestand(b) or {}
         uit.append({"bestand": b, "titel": vz_titel(b), "beschrijving": str(kz.get("beschrijving") or "")[:4000], "onderwerp": str(kz.get("onderwerp") or "")[:120], "dag": d.isoformat(), "tijd": VZ_TIJD})
@@ -13097,22 +13100,29 @@ def toetsenbord_weg():
         if not k: scherm_dump("vraag om weg te gooien"); stop("mislukt", "de terug-toets opende een vraag om weg te gooien, en er was geen knop om te blijven")
         tik(k, "Annuleren (blijven, niets weggooien)"); ns = knopen(False)
     return ns
+# 678/473b (Cowork, 19 dec 19:10): de nieuwe YouTube-app heeft EEN scherm "Details toevoegen" met de titel en meteen de knop Uploaden
+# (id upload_bottom_button), zonder zichtbaarheid of beschrijving in beeld. Na het typen draagt het titelveld onze titel, en dan staat
+# het woord titel er niet meer in: ook dat scherm is het detailscherm.
+def upload_knop(ns): return next((m for m in ns if m["r"].endswith(":id/upload_bottom_button")), None)
 def is_details(ns):
-    return bool(vind(ns, ("titel", "title", "bijschrift", "caption"), klasse="EditText")) or bool(vind(ns, ("zichtbaarheid", "visibility")) and vind(ns, ("doelgroep", "audience", "kinderen", "kids")))
+    return bool(vind(ns, ("titel", "title", "bijschrift", "caption"), klasse="EditText")) or bool(upload_knop(ns)) \
+        or any(m["c"].endswith("EditText") and m["t"] == IT["titel"] for m in ns) \
+        or (bool(vind(ns, ("details toevoegen", "add details"), exact=True)) and any(m["c"].endswith("EditText") for m in ns)) or bool(vind(ns, ("zichtbaarheid", "visibility")) and vind(ns, ("doelgroep", "audience", "kinderen", "kids")))
 def veeg(ns, omhoog):
     h = max(n["b"][3] for n in ns); w = max(n["b"][2] for n in ns)
     tb = toetsenbord_knopen(ns)   # 678/473: staat het toetsenbord in beeld, dan alleen erboven vegen (anders veegt hij letters in een veld)
     if tb: h = min(n["y1"] for n in tb)
     a, b = (int(h * 0.75), int(h * 0.35)) if omhoog else (int(h * 0.35), int(h * 0.75))
     sh("input swipe %d %d %d %d 300" % (w // 2, a, w // 2, b)); stap("veeg")
-def zoek(woorden, exact=False):
+def zoek(woorden, exact=False, keer=8):
     ns = knopen()
-    for i in range(8):
+    for i in range(keer):
         n = vind(ns, woorden, exact)
         if n: return ns, n
-        if i == 7: break
-        veeg(ns, i < 3); ns = knopen()
+        if i == keer - 1: break
+        veeg(ns, i < max(1, keer * 3 // 8)); ns = knopen()
     return ns, None
+MIST = []   # 678/473b: wat de app NIET op het scherm liet zien (de korte vorm); dat staat in de uitslag, voor YouTube Studio
 def naar_details(w):
     for i in range(3):
         ns = knopen()
@@ -13537,6 +13547,76 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
         if vind(ns, ("video gepubliceerd", "video published", "gepubliceerd", "published")):
             print(json.dumps({"uitslag": "ingepland", "reden": "via YouTube Studio in Chrome direct openbaar gezet"})); raise SystemExit(0)
     stop("onzeker", "via Chrome: na publiceren stond er niet dat de video gepubliceerd is")
+def inplannen(ns, n):
+    tik(n, "zichtbaarheid"); ns = knopen(); n = vind(ns, ("inplannen", "schedule", "plannen"))
+    if not n: stop("mislukt", "inplannen was niet te vinden")
+    tik(n, "inplannen"); ns = knopen()
+    d = next((m for m in ns if is_datum(m["t"].lower())), None)
+    if not d: stop("mislukt", "geen datumveld bij inplannen")
+    if not datum_ok(ns): tik(d, "datumveld"); kies_datum(); ns = knopen()
+    if not datum_ok(ns): stop("mislukt", "de dag stond er na het kiezen niet goed")
+    t = next((m for m in ns if is_tijd(m["t"])), None)
+    if not t: stop("mislukt", "geen tijdveld bij inplannen")
+    if not tijd_ok(ns): tik(t, "tijdveld"); kies_tijd(); ns = knopen()
+    if not tijd_ok(ns): stop("mislukt", "het tijdstip stond er na het kiezen niet goed")
+    ns = naar_details("inplannen")
+    if not (vind(ns, ("ingepland", "scheduled")) or datum_ok(ns)): stop("mislukt", "het detailscherm zegt niet dat de video is ingepland")
+SYN = ("synthetisch", "synthetic", "gewijzigde content", "aangepaste content", "altered content", "gewijzigd of synthetisch", "aangepast of synthetisch")
+def ja_bij(ns, s):
+    kand = [m for m in ns if (m["t"].lower() in ("ja", "yes") or re.match(r"(ja|yes)[,.]", m["t"].lower())) and m["y"] >= s["y1"] and not re.search(r"kinderen|kids", m["lab"])]
+    return min(kand, key=lambda m: m["y"]) if kand else None
+def stem_ja(ns, s):
+    if not ja_bij(ns, s): tik(s, "computerstem"); ns = knopen(); s = vind(ns, SYN) or s
+    ja = ja_bij(ns, s)
+    if not ja: stop("mislukt", "geen ja bij de vraag over de computerstem")
+    tik(ja, "computerstem ja"); ns = knopen(); s = vind(ns, SYN); ja = ja_bij(ns, s) if s else None
+    if not ja or not gekozen(ns, ja): stop("mislukt", "de vermelding van de computerstem stond niet aan")
+    return naar_details("computerstem")
+def doelgroep_en_stem():
+    # doelgroep: niet gemaakt voor kinderen, en de computerstem (staan ze er niet, dan in YouTube Studio)
+    ns, n = zoek(("doelgroep", "audience", "gemaakt voor kinderen", "made for kids"), keer=3)
+    if not n:   # alleen de KORTE vorm van de app (geen zichtbaarheid en geen doelgroep in beeld) mag zonder; dan in de uitslag, voor YouTube Studio
+        if "de zichtbaarheid (niet ingepland)" not in MIST: stop("mislukt", "geen knop voor de doelgroep")
+        stap("geen knop voor de doelgroep op dit scherm"); MIST.append("niet gemaakt voor kinderen")
+        ns, s = zoek(SYN, keer=2)
+        if s: stem_ja(ns, s)
+        else: stap("geen vraag over de computerstem op dit scherm"); MIST.append("de vermelding van de computerstem")
+        return
+    tik(n, "doelgroep"); ns = knopen(); nee = vind(ns, ("niet gemaakt voor kinderen", "not made for kids"))
+    if not nee: stop("mislukt", "de keuze niet gemaakt voor kinderen was er niet")
+    tik(nee, "niet voor kinderen"); ns = knopen(); nee = vind(ns, ("niet gemaakt voor kinderen", "not made for kids"))
+    if not nee or not gekozen(ns, nee): stop("mislukt", "niet gemaakt voor kinderen stond niet aan")
+    s = vind(ns, SYN)
+    if not s:
+        ns = naar_details("doelgroep"); ns, s = zoek(SYN)
+        if not s:
+            ns, meer = zoek(("meer opties", "show more", "meer weergeven", "meer instellingen"))
+            if meer: tik(meer, "meer opties"); ns, s = zoek(SYN)
+        if not s: stop("mislukt", "de vraag over de computerstem (gewijzigde of synthetische content) was niet te vinden")   # het gewone detailscherm: zonder die vraag NIET uploaden
+    stem_ja(ns, s)
+def upload_af():
+    global getikt
+    # uploaden (inplannen); de knop van de nieuwe app heeft een vaste id (upload_bottom_button)
+    ns = knopen(); n = upload_knop(ns)
+    if not n: ns, n = zoek(("video uploaden", "upload video", "uploaden", "upload", "video inplannen", "schedule video", "inplannen", "schedule", "short uploaden", "upload short"), exact=True)
+    if not n: stop("mislukt", "de knop om te uploaden was niet te vinden")
+    open(E["GETIKT"], "w").write("1"); getikt = True
+    tik(n, "uploaden")
+    for i in range(4):
+        try: ns = knopen()
+        except Stop as e:
+            j = json.loads(str(e)); stop("onzeker", "na de uploadknop: " + j["reden"])
+        k = vind(ns, ("niet gemaakt voor kinderen", "not made for kids", "nee, niet gemaakt voor kinderen", "no, it" + chr(39) + "s not made for kids"))
+        if k and "niet gemaakt voor kinderen" in MIST:   # de app vraagt het pas NA de knop: dan hier
+            tik(k, "niet voor kinderen (na de uploadknop gevraagd)"); MIST.remove("niet gemaakt voor kinderen"); ns = knopen()
+            v = upload_knop(ns) or vind(ns, ("uploaden", "upload", "volgende", "next", "gereed", "done", "opslaan", "save", "bevestigen", "confirm"), exact=True)
+            if v: tik(v, "verder na de doelgroep")
+            continue
+        if not is_details(ns):
+            if MIST:
+                print(json.dumps({"uitslag": "ingepland", "reden": "geupload; de app liet dit niet op zijn scherm zien: " + ", ".join(MIST) + " -- zet dat in YouTube Studio"})); raise SystemExit(0)
+            print(json.dumps({"uitslag": "ingepland", "reden": "de app nam de video aan om op het tijdstip online te gaan"})); raise SystemExit(0)
+    stop("onzeker", "na de uploadknop bleef het detailscherm staan")
 try:
     try: open_app()
     except Stop as e0:
@@ -13569,10 +13649,11 @@ try:
     stap("titel getypt en op het scherm gelezen")
     toetsenbord_weg(); ns = knopen()
     if not is_details(ns): scherm_dump("na de titel, geen detailscherm"); stop("mislukt", "na de titel stond het detailscherm er niet meer")
-    # de beschrijving
+    # de beschrijving (in de korte vorm van de app staat hij er niet: dan later in YouTube Studio)
     if IT.get("beschrijving"):
-        ns, n = zoek(("beschrijving", "description"))
-        if not n: stop("mislukt", "geen beschrijvingsveld")
+        ns, n = zoek(("beschrijving", "description"), keer=3)
+    if IT.get("beschrijving") and not n: stap("geen beschrijvingsveld op dit scherm; de beschrijving kan in YouTube Studio"); MIST.append("de beschrijving")
+    elif IT.get("beschrijving"):
         tik(n, "beschrijving"); ns = knopen(); e = vind(ns, ("beschrijving", "description"), klasse="EditText") or next((m for m in ns if m["c"].endswith("EditText")), None)
         if not e: stop("mislukt", "geen beschrijvingsveld")
         if e is not n: tik(e, "beschrijving")
@@ -13597,57 +13678,12 @@ try:
             if not g: stop("mislukt", "de miniatuur was niet te kiezen")
             tik(g, "miniatuur kiezen")
         naar_details("miniatuur")
-    # zichtbaarheid: inplannen op de dag en het tijdstip
-    ns, n = zoek(("zichtbaarheid", "visibility"))
-    if not n: stop("mislukt", "geen knop voor de zichtbaarheid")
-    tik(n, "zichtbaarheid"); ns = knopen(); n = vind(ns, ("inplannen", "schedule", "plannen"))
-    if not n: stop("mislukt", "inplannen was niet te vinden")
-    tik(n, "inplannen"); ns = knopen()
-    d = next((m for m in ns if is_datum(m["t"].lower())), None)
-    if not d: stop("mislukt", "geen datumveld bij inplannen")
-    if not datum_ok(ns): tik(d, "datumveld"); kies_datum(); ns = knopen()
-    if not datum_ok(ns): stop("mislukt", "de dag stond er na het kiezen niet goed")
-    t = next((m for m in ns if is_tijd(m["t"])), None)
-    if not t: stop("mislukt", "geen tijdveld bij inplannen")
-    if not tijd_ok(ns): tik(t, "tijdveld"); kies_tijd(); ns = knopen()
-    if not tijd_ok(ns): stop("mislukt", "het tijdstip stond er na het kiezen niet goed")
-    ns = naar_details("inplannen")
-    if not (vind(ns, ("ingepland", "scheduled")) or datum_ok(ns)): stop("mislukt", "het detailscherm zegt niet dat de video is ingepland")
-    # doelgroep: niet gemaakt voor kinderen, en de computerstem
-    ns, n = zoek(("doelgroep", "audience", "gemaakt voor kinderen", "made for kids"))
-    if not n: stop("mislukt", "geen knop voor de doelgroep")
-    tik(n, "doelgroep"); ns = knopen(); nee = vind(ns, ("niet gemaakt voor kinderen", "not made for kids"))
-    if not nee: stop("mislukt", "de keuze niet gemaakt voor kinderen was er niet")
-    tik(nee, "niet voor kinderen"); ns = knopen(); nee = vind(ns, ("niet gemaakt voor kinderen", "not made for kids"))
-    if not nee or not gekozen(ns, nee): stop("mislukt", "niet gemaakt voor kinderen stond niet aan")
-    SYN = ("synthetisch", "synthetic", "gewijzigde content", "aangepaste content", "altered content", "gewijzigd of synthetisch", "aangepast of synthetisch")
-    def ja_bij(ns, s):
-        kand = [m for m in ns if (m["t"].lower() in ("ja", "yes") or re.match(r"(ja|yes)[,.]", m["t"].lower())) and m["y"] >= s["y1"] and not re.search(r"kinderen|kids", m["lab"])]
-        return min(kand, key=lambda m: m["y"]) if kand else None
-    s = vind(ns, SYN)
-    if not s:
-        ns = naar_details("doelgroep"); ns, s = zoek(SYN)
-        if not s:
-            ns, meer = zoek(("meer opties", "show more", "meer weergeven", "meer instellingen"))
-            if meer: tik(meer, "meer opties"); ns, s = zoek(SYN)
-        if not s: stop("mislukt", "de vraag over de computerstem (gewijzigde of synthetische content) was niet te vinden")
-        if not ja_bij(ns, s): tik(s, "computerstem"); ns = knopen(); s = vind(ns, SYN) or s
-    ja = ja_bij(ns, s)
-    if not ja: stop("mislukt", "geen ja bij de vraag over de computerstem")
-    tik(ja, "computerstem ja"); ns = knopen(); s = vind(ns, SYN); ja = ja_bij(ns, s) if s else None
-    if not ja or not gekozen(ns, ja): stop("mislukt", "de vermelding van de computerstem stond niet aan")
-    ns = naar_details("computerstem")
-    # uploaden (inplannen)
-    ns, n = zoek(("video uploaden", "upload video", "uploaden", "upload", "video inplannen", "schedule video", "inplannen", "schedule", "short uploaden", "upload short"), exact=True)
-    if not n: stop("mislukt", "de knop om te uploaden was niet te vinden")
-    open(E["GETIKT"], "w").write("1"); getikt = True
-    tik(n, "uploaden")
-    for i in range(3):
-        try: ns = knopen()
-        except Stop as e:
-            j = json.loads(str(e)); stop("onzeker", "na de uploadknop: " + j["reden"])
-        if not is_details(ns): print(json.dumps({"uitslag": "ingepland", "reden": "de app nam de video aan om op het tijdstip online te gaan"})); raise SystemExit(0)
-    stop("onzeker", "na de uploadknop bleef het detailscherm staan")
+    # zichtbaarheid: inplannen op de dag en het tijdstip (staat hij er niet, dan de standaard van de app)
+    ns, n = zoek(("zichtbaarheid", "visibility"), keer=3)
+    if not n: stap("geen knop voor de zichtbaarheid op dit scherm; de app gebruikt zijn eigen standaard"); MIST.append("de zichtbaarheid (niet ingepland)")
+    else: inplannen(ns, n)
+    doelgroep_en_stem()
+    upload_af()
 except Stop as e:
     j = json.loads(str(e))
     if getikt and j["uitslag"] != "onzeker": j = {"uitslag": "onzeker", "reden": "na de uploadknop: " + j["reden"]}
@@ -13779,6 +13815,7 @@ youtube_tik_een() {
       printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "$mp" >>"$YT_MAP/opruim.txt"
       [ -n "$muri" ] && printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}" >>"$YT_MAP/opruim.txt"
       if [ "$u" = gedeeld ]; then logregel "YouTube: de video ging naar de app, maar het afmaken lukte niet; hij wordt niet vanzelf opnieuw geprobeerd (kijk in YouTube Studio)."
+      elif [ "$u" = ingepland ] && case "$reden" in *"YouTube Studio"*) true ;; *) false ;; esac; then logregel "YouTube: een goedgekeurde video is geupload; de app liet niet alles zien -- zet de rest in YouTube Studio (staat in de uitslag)."
       elif [ "$u" = ingepland ]; then logregel "YouTube: een goedgekeurde video is ingepland in de app (niet voor kinderen, computerstem vermeld)."
       else logregel "YouTube: na de uploadknop was niet zeker of het lukte; deze video wordt niet nog eens geprobeerd (kijk zelf in YouTube Studio)."; fi ;;
     *)
