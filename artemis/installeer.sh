@@ -9895,6 +9895,34 @@ rek_via_tailscale_rem() {
   printf '%s\n' "$nu" >"$TS_BRUG_T" 2>/dev/null || true
   rek_via_tailscale >/dev/null 2>&1 || true
 }
+# 678/474: EEN Tailscale-brug opnieuw opbouwen, voor de uploader als de verbinding midden in een upload wegvalt (een dode socat of een vastgelopen
+# "tailscale nc"). Alleen die ene poort, alleen een adres dat al eens een rektelefoon was (ts_rek_zet; de F8 komt daar nooit in), en na het verbinden
+# nog een keer de F8-proef. -> HERBOUWD | GEEN (geen brug of geen rektelefoon) | NIET (de telefoon antwoordt nog niet)
+ts_brug_herbouw() {
+  local lp="${1:-}" ip pd q
+  case "$lp" in 56[0-2][0-9]) : ;; *) printf 'GEEN\n'; return 0 ;; esac
+  { command -v socat >/dev/null 2>&1 && command -v tailscale >/dev/null 2>&1; } || { printf 'GEEN\n'; return 0; }
+  ip="$(awk -v l="$lp" '$1==l {print $2; exit}' "$TS_BRUG_F" 2>/dev/null)"
+  case "$ip" in 100.*) : ;; *) printf 'GEEN\n'; return 0 ;; esac
+  awk -F'\t' -v i="$ip" '$1==i {f=1} END {exit !f}' "$TS_REK_F" 2>/dev/null || { printf 'GEEN\n'; return 0; }
+  timeout "${ADB_KORT_S:-10}" "$ADB" disconnect "127.0.0.1:$lp" >/dev/null 2>&1 || true
+  pd="$(awk -v l="$lp" '$1==l {print $3; exit}' "$TS_BRUG_F" 2>/dev/null)"; [ -n "$pd" ] && kill "$pd" 2>/dev/null
+  for q in $(pids_op_poort "$lp" 2>/dev/null); do kill "$q" 2>/dev/null || true; done
+  sleep 1
+  setsid socat "TCP-LISTEN:$lp,reuseaddr,fork,bind=127.0.0.1" "EXEC:tailscale nc $ip 5555" </dev/null >/dev/null 2>&1 &
+  pd=$!
+  { awk -v l="$lp" '$1!=l' "$TS_BRUG_F" 2>/dev/null; printf '%s %s %s\n' "$lp" "$ip" "$pd"; } >"$TS_BRUG_F.t" 2>/dev/null && mv -f "$TS_BRUG_F.t" "$TS_BRUG_F"
+  sleep 1
+  if timeout "${ADB_KORT_S:-10}" "$ADB" connect "127.0.0.1:$lp" </dev/null 2>/dev/null | grep -qiE 'connected|already'; then
+    if is_f8 "127.0.0.1:$lp"; then
+      timeout "${ADB_KORT_S:-10}" "$ADB" disconnect "127.0.0.1:$lp" >/dev/null 2>&1 || true; kill "$pd" 2>/dev/null || true
+      printf 'GEEN\n'; return 0
+    fi
+    logregel "Rek via Tailscale: de brug op poort $lp viel weg en is opnieuw opgebouwd." >/dev/null 2>&1 || true
+    printf 'HERBOUWD\n'; return 0
+  fi
+  printf 'NIET\n'
+}
 # 678/444 (17 dec, eigenaar: "het rek moet zichzelf herstellen na een herstart, zodra de telefoons een keer aan de kabel zijn geweest").
 # Wat NOOIT kan en ook nooit geprobeerd wordt: een telefoon met een pincode ontgrendelen. Na een herstart start Android GEEN app voordat
 # iemand ontgrendelt (direct boot), dus JARVIS kan zijn 5555 (678/112) dan niet zelf terugzetten en stuurt geen hartslag. Tailscale kan wel al
@@ -12857,7 +12885,7 @@ youtube_opruim() {   # de eigen kopieen na YT_OPRUIM_NA_S weg (de app uploadt op
   printf '%s' "$rest" >"$f.t" && mv -f "$f.t" "$f"
 }
 yt_bestuur() {   # de tikken in de YouTube-app. Env: SERIE ITEM URI MINI_URI MINI_NAAM; stdout EEN regel JSON {uitslag, reden}
-  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" python3 -I -c '
+  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" WEG_MAX="${YT_WEG_MAX_S:-600}" HERBOUW="${YT_HERBOUW:-$0}" python3 -I -c '
 import os, re, json, time, html, subprocess
 E = os.environ; S = E["SERIE"]; IT = json.loads(E["ITEM"]); YT = E["YT"]; Q = chr(39)
 class Stop(Exception): pass
@@ -12932,10 +12960,21 @@ def foto_volgende():   # de terugval: alleen na het delen, voor het detailscherm
 def verbinding():   # -> seconden tot "ok", of None
     t0 = time.time(); r = adb("shell", "echo ok", t=20)
     return round(time.time() - t0, 1) if "ok" in r else None
+# 678/474 (Cowork, 19 dec 20:40): 6 s na het delen viel de verbinding met de Cat weg en antwoordde adb acht keer meteen NIET (0 s); vier
+# minuten later was de Cat er vanzelf weer. "adb connect" alleen doet dan niets ("already connected" op een dode verbinding), en de oude
+# lus gaf na vier pogingen op. Nu: eerst LOSKOPPELEN en opnieuw verbinden, en antwoordt hij dan nog niet en loopt hij over een
+# Tailscale-brug (127.0.0.1:56xx), dan die EEN brug opnieuw opbouwen (ts-brug-herbouw: alleen een bekende rektelefoon, nooit de F8).
 def opnieuw_verbinden():
     if ":" not in S: return
-    try: subprocess.run([E["ADB"], "connect", S], capture_output=True, text=True, timeout=20)
-    except Exception: pass
+    for c in (["disconnect", S], ["connect", S]):
+        try: subprocess.run([E["ADB"]] + c, capture_output=True, text=True, timeout=20)
+        except Exception: pass
+    if verbinding() is not None: stap("opnieuw verbonden (losgekoppeld en weer aangesloten)"); return
+    h = E.get("HERBOUW") or ""; pt = S.split(":")[-1]
+    if S.startswith("127.0.0.1:56") and h and os.path.isfile(h):
+        try: r = subprocess.run([h, "ts-brug-herbouw", pt], capture_output=True, text=True, timeout=90).stdout.strip().split()[-1:]
+        except Exception: r = []
+        stap("de brug naar de telefoon opnieuw opgebouwd: %s" % ((r or ["geen antwoord"])[0]))
 def dump_een(t):
     p = "/sdcard/artemis-yt.xml"
     r = sh("timeout 25 uiautomator dump " + p + " >/dev/null 2>&1; if gzip -c " + p + " 2>/dev/null | base64 2>/dev/null; then :; fi; rm -f " + p, t=t)
@@ -12946,23 +12985,36 @@ def dump_een(t):
     except Exception: pass
     if "<node" in r: return r
     return sh("timeout 25 uiautomator dump " + p + " >/dev/null 2>&1; cat " + p + "; rm -f " + p, t=t)
+WEG_MAX = float(E.get("WEG_MAX") or 600)   # 678/474: zo lang (s, tien minuten: de Cat was na ruim vier minuten terug) wachten op een verbinding die wegviel; daarna pas stoppen
 def dump():
     DUMP_N[0] += 1
-    for poging in range(4):
-        t0 = time.time(); x = dump_een(45 + 30 * poging)
+    poging = 0; keer = 0; weg0 = None; weg_virt = 0; ronde = 0
+    while True:
+        keer += 1; t0 = time.time(); x = dump_een(45 + 30 * min(poging, 3))
         if "<node" in x:
+            if weg0 is not None: stap("de verbinding is terug na %.0f s; ik ga verder waar ik was" % max(time.time() - weg0, weg_virt))
             VERB["weg"] = False
-            if poging: stap("scherm gelezen bij poging %d (%.0f s)" % (poging + 1, time.time() - t0))
+            if keer > 1: stap("scherm gelezen bij poging %d (%.0f s)" % (keer, time.time() - t0))
             return x
         v = verbinding()
-        stap("scherm niet gelezen (poging %d, %.0f s); de verbinding met de telefoon: %s" % (poging + 1, time.time() - t0, ("antwoordt in %s s" % v) if v is not None else "antwoordt NIET"))
+        stap("scherm niet gelezen (poging %d, %.0f s); de verbinding met de telefoon: %s" % (keer, time.time() - t0, ("antwoordt in %s s" % v) if v is not None else "antwoordt NIET"))
         if v is None:
-            VERB["weg"] = True; opnieuw_verbinden(); time.sleep((10 + 10 * poging) * RUST)
-        else:
-            VERB["weg"] = False
-            if poging == 0: sh("input keyevent 127; cmd media_session dispatch pause >/dev/null 2>&1", t=20); stap("het voorbeeld van de video op pauze (mediatoets)")
-            elif poging == 1: tik_video()   # 678/472: de mediatoets komt niet aan bij de speler van het uploadscherm
-            time.sleep((5 + 5 * poging) * RUST)
+            # 678/474: een weggevallen verbinding telt NIET als schermpoging: opnieuw verbinden (en zo nodig de brug opnieuw opbouwen) en
+            # wachten, steeds wat langer (15, 30, 45, dan elke 60 s), tot WEG_MAX. De noodstop gaat altijd voor.
+            VERB["weg"] = True
+            if weg0 is None: weg0 = time.time()
+            if os.path.exists(E["NOOD"]): return ""
+            if max(time.time() - weg0, weg_virt) >= WEG_MAX:
+                stap("de verbinding bleef %.0f s weg; ik stop deze poging" % max(time.time() - weg0, weg_virt)); return ""
+            opnieuw_verbinden(); ronde += 1; w = min(15 * ronde, 60); weg_virt += w
+            time.sleep(w * RUST); continue
+        if weg0 is not None: stap("de verbinding is terug na %.0f s" % max(time.time() - weg0, weg_virt)); weg0 = None; weg_virt = 0; ronde = 0
+        VERB["weg"] = False
+        if poging == 0: sh("input keyevent 127; cmd media_session dispatch pause >/dev/null 2>&1", t=20); stap("het voorbeeld van de video op pauze (mediatoets)")
+        elif poging == 1: tik_video()   # 678/472: de mediatoets komt niet aan bij de speler van het uploadscherm
+        poging += 1
+        if poging >= 4: return ""
+        time.sleep((5 + 5 * (poging - 1)) * RUST)
     return ""
 def scherm_foto(waarom):   # 678/470: als het scherm niet te lezen is, een foto ervan, alleen op deze computer (youtube/scherm/), nooit ergens anders
     try:
@@ -13051,7 +13103,7 @@ def knopen(controle=True):
 def kijk(ns):
     if not ns:   # 678/470: zeggen WAAROM, en een foto als terugval
         scherm_foto("scherm niet te lezen")
-        if VERB["weg"]: stop("mislukt", "de verbinding met de telefoon viel weg (adb antwoordde niet, ook niet na opnieuw verbinden); waarschijnlijk vult de upload de lijn. Zie youtube/stappen.log")
+        if VERB["weg"]: stop("mislukt", "de verbinding met de telefoon viel weg en kwam niet terug (adb antwoordde niet, ook niet na loskoppelen, opnieuw verbinden en de brug opnieuw opbouwen); waarschijnlijk vult de upload de lijn. Zie youtube/stappen.log")
         stop("mislukt", "het scherm kwam niet tot rust (vier keer geprobeerd, ook met het voorbeeld op pauze); foto in youtube/scherm/")
     pk = set(n["p"] for n in ns if n["p"])
     ns = [n for n in ns if not eigen(n)]
@@ -22787,6 +22839,7 @@ case "${1:-status}" in
   searxng) searxng ;;
   tailscale) tailscale_op ;;
   tailscale-telefoon) tailscale_telefoon ;;   # 676: Tailscale op elke rektelefoon via de kabel (nooit de F8); inloglink naar Veronica
+  ts-brug-herbouw) ts_brug_herbouw "${2:-}" ;;   # 678/474: EEN Tailscale-brug opnieuw opbouwen (de uploader roept dit aan als de verbinding wegviel)
   rek-tailscale) rek_via_tailscale ;;   # 678: adb de rektelefoons op hun vaste 100.x via Tailscale (socat/tailscale nc) -- werkt op elk netwerk
   tailscale-authkey) tailscale_authkey ;;     # 678 stap 1: Tailscale met een auth-key, volledig zonder tik (toestellen die USB-install toestaan; anders via de Play Store), nooit de F8
   wifi-hotspot-test) wifi_hotspot_test ;;      # 678: kan een telefoon tegelijk wifi + hotspot (STA+AP)? alleen lezen, uitkomst in het log, nooit de F8
