@@ -820,20 +820,33 @@ verboden() {
   return 1
 }
 
+# 678/470 (Cowork, 19 dec 16:18: na het delen van een video verdwenen ALLE telefoons van de schermenwand en hing een scan tien minuten):
+# een telefoonvraag kon eeuwig wachten. Nu heeft elke korte vraag een tijdslimiet (ADB_KORT_S), en onthoudt ARTEMIS het serienummer en
+# de modelnaam per adres (die veranderen niet), zodat een trage telefoon even uit dat geheugen komt in plaats van te verdwijnen.
+# Veilig: weet ARTEMIS de naam niet (te traag EN niets onthouden), dan telt de telefoon als de F8 -- liever overslaan dan besturen.
+adb_geheugen_f() { printf '%s/adb-geheugen/%s.%s' "${REK_MAP:-/dev/null}" "$1" "$(printf '%s' "$2" | tr -c 'A-Za-z0-9._-' _)"; }
+adb_prop() {   # $1 soort (id|naam), $2 serie, $3 prop -> de waarde; 124 = te traag en niets onthouden
+  local v rc f; f="$(adb_geheugen_f "$1" "$2")"
+  v="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$2" shell getprop "$3" 2>/dev/null)"; rc=$?
+  v="$(printf '%s' "$v" | tr -d '\r\n')"
+  if [ -n "$v" ]; then mkdir -p "${f%/*}" 2>/dev/null; [ "$(head -1 "$f" 2>/dev/null)" = "$v" ] || printf '%s\n' "$v" >"$f" 2>/dev/null; printf '%s' "$v"; return 0; fi
+  if [ "$rc" = 124 ]; then [ -s "$f" ] && { head -1 "$f"; return 0; }; return 124; fi
+  return 0
+}
 toestel_id() {   # het vaste serienummer van de telefoon (een draadloos adres verandert elke keer)
-  local i; i="$("$ADB" -s "$1" shell getprop ro.serialno 2>/dev/null | tr -d '\r\n ')"
+  local i; i="$(adb_prop id "$1" ro.serialno | tr -d ' ')"
   [ -n "$i" ] && printf '%s' "$i" || printf 'adb:%s' "$1"
 }
-toestel_naam() { "$ADB" -s "$1" shell getprop ro.product.model 2>/dev/null | tr -d '\r'; }
+toestel_naam() { adb_prop naam "$1" ro.product.model; printf '\n'; }
 is_f8() {   # de F8 (de dagelijkse telefoon) blijft ALTIJD uitgesloten -- op naam en op modelcode
-  local n; n="$(toestel_naam "$1")"
+  local n; n="$(adb_prop naam "$1" ro.product.model)" || return 0   # 678/470: naam onbekend door traagheid = als de F8 behandelen
   case "$n" in *F8*|*25102PCBEG*) return 0 ;; esac
   return 1
 }
 toegestaan() { [ -n "$1" ] && [ -s "$TOEG" ] && grep -qxF "$1" "$TOEG"; }
-verbonden() { "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1}'; }
+verbonden() { timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1}'; }
 voorgrond() {
-  "$ADB" -s "$1" shell dumpsys window 2>/dev/null | tr -d '\r' \
+  timeout "${ADB_KORT_S:-10}" "$ADB" -s "$1" shell dumpsys window 2>/dev/null | tr -d '\r' \
     | sed -n 's/.*mCurrentFocus=Window{[^ ]* [^ ]* \([A-Za-z0-9_.]*\)\/.*/\1/p' | head -1
 }
 
@@ -1177,7 +1190,7 @@ console() {
     local q; for q in $(pids_op_poort "$ARTEMIS_POORT" 2>/dev/null); do kill "$q" 2>/dev/null || true; done
   fi
   AREK="$BIN_SELF/artemis-rek" POORT="$CONSOLE_POORT" ARTEMIS_POORT="$ARTEMIS_POORT" REK_MAP="$REK_MAP" MIN_MB="$ARTEMIS_MIN_MB" KB_HOST="$KBHOST" python3 - <<'PY'
-import os, subprocess, threading, time, html, urllib.parse, hashlib, hmac, re, json, urllib.request
+import os, subprocess, threading, time, html, urllib.parse, hashlib, hmac, re, json, urllib.request, signal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 AREK = os.environ.get('AREK', 'artemis-rek'); POORT = int(os.environ.get('POORT', '8765')); REK = os.environ.get('REK_MAP', '')
 KB = os.environ.get('KB_HOST', 'penguin.linux.test')   # 665: de host waarmee je de console IN CHROME opent (618: NIET localhost)
@@ -2543,10 +2556,13 @@ def doe(cmd):
         KNOP_LOPEND[cmd] = p0; KNOP_SINDS[cmd] = time.time()
     def af():   # als hij klaar is: de uitslag bewaren als de vorige volledige uitslag
         try:
-            p0.wait(timeout=600)
+            p0.wait(timeout=int(os.environ.get('KNOP_MAX_S') or 600))
         except Exception:
-            try: p0.kill()
-            except Exception: pass
+            # 678/470 (Cowork, 16:21: "scan loopt nog (sinds 597 s)"): de HELE groep stoppen (ook de adb-vragen eronder), niet alleen de knop
+            try: os.killpg(p0.pid, signal.SIGKILL)
+            except Exception:
+                try: p0.kill()
+                except Exception: pass
         try: os.replace(uit_f, klaar_f)
         except Exception: pass
     try:
@@ -4419,7 +4435,7 @@ draadloos() {
   IFS= read -r -p "De code van zes cijfers: " code </dev/tty || return 1
   "$ADB" pair "$paar" "$code" || { zeg "Koppelen lukte niet. Zit je op hetzelfde wifi? Een gastnetwerk laat dit niet toe."; return 1; }
   IFS= read -r -p "Adres bovenaan bij 'Draadloze foutopsporing' (ander poortnummer): " verbind </dev/tty || return 1
-  "$ADB" connect "$verbind" || { zeg "Verbinden lukte niet."; return 1; }
+  timeout "${ADB_KORT_S:-10}" "$ADB" connect "$verbind" || { zeg "Verbinden lukte niet."; return 1; }
   zeg "Verbonden. Nu nog op de lijst zetten:"; toestellen
 }
 
@@ -4435,7 +4451,7 @@ verbind_draadloos() {   # verbind de draadloze telefoons opnieuw (stil); de minu
     while read -r a; do
       [ -n "$a" ] || continue
       printf '%s\n' "$verbonden_nu" | grep -qxF "$a" && continue   # al verbonden
-      "$ADB" connect "$a" >/dev/null 2>&1 || true
+      timeout "${ADB_KORT_S:-10}" "$ADB" connect "$a" >/dev/null 2>&1 || true
     done <"$DRAADLOOS_F"
   fi
   # 597: paired Wireless-debugging-telefoons (Android 11+) TERUGVINDEN via mDNS. Hun CONNECT-poort verandert na elke herstart of
@@ -4443,7 +4459,7 @@ verbind_draadloos() {   # verbind de draadloze telefoons opnieuw (stil); de minu
   # ZONDER kabel en ZONDER koppelcode. Zo komt een telefoon na een herstart vanzelf weer onder ARTEMIS. Best-effort: kan mdns niet,
   # dan blijven alleen de opgeslagen adressen over. (Niet op echte toestellen geprobeerd vanuit de bouwomgeving.)
   "$ADB" mdns services 2>/dev/null | awk '/_adb-tls-connect/ {print $NF}' | while read -r m; do
-    case "$m" in *:*) printf '%s\n' "$verbonden_nu" | grep -qxF "$m" || "$ADB" connect "$m" >/dev/null 2>&1 || true ;; esac
+    case "$m" in *:*) printf '%s\n' "$verbonden_nu" | grep -qxF "$m" || timeout "${ADB_KORT_S:-10}" "$ADB" connect "$m" >/dev/null 2>&1 || true ;; esac
   done
   scan_5555   # 606: het /24 op poort 5555 afzoeken (geen mDNS nodig; rem eens per ~180 s), zodat een telefoon ook op een gastnetwerk terugkomt
 }
@@ -4479,7 +4495,7 @@ draadloos_auto() {
     [ -n "$ip" ] || { zeg "$naam: geen wifi-adres gevonden. Zit hij op het gewone wifi (geen gastnet)?"; continue; }
     "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 || { zeg "$naam: kon de draadloze modus niet aanzetten."; continue; }
     sleep 2
-    if "$ADB" connect "$ip:5555" 2>/dev/null | grep -qiE 'connected|already'; then
+    if timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" 2>/dev/null | grep -qiE 'connected|already'; then
       grep -qxF "$ip:5555" "$DRAADLOOS_F" 2>/dev/null || printf '%s\n' "$ip:5555" >>"$DRAADLOOS_F"
       n=$((n+1)); zeg "$naam: nu draadloos op $ip:5555 -- de kabel mag eruit."
     else
@@ -4532,7 +4548,7 @@ scan_5555() {
   for ip in $open; do
     [ -n "$ip" ] || continue
     printf '%s\n' "$verbonden_nu" | grep -qxF "$ip:5555" && continue
-    if "$ADB" connect "$ip:5555" 2>/dev/null | grep -qiE 'connected|already'; then
+    if timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" 2>/dev/null | grep -qiE 'connected|already'; then
       if is_f8 "$ip:5555"; then "$ADB" disconnect "$ip:5555" >/dev/null 2>&1 || true; else onthoud_lan_subnet "$ip"; fi   # de F8 blijft ALTIJD uitgesloten; een echte rektelefoon = dit /24 onthouden
     fi
   done
@@ -4597,7 +4613,7 @@ kabel_vast() {   # 678/390: was een tweede kabel_koppel (bash nam stil de andere
     touch "$DRAADLOOS_F" 2>/dev/null; chmod 600 "$DRAADLOOS_F" 2>/dev/null || true
     if [ -n "$ip" ] && "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1; then
       sleep 2
-      if "$ADB" connect "$ip:5555" 2>/dev/null | grep -qiE 'connected|already'; then
+      if timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" 2>/dev/null | grep -qiE 'connected|already'; then
         grep -qxF "$ip:5555" "$DRAADLOOS_F" 2>/dev/null || printf '%s\n' "$ip:5555" >>"$DRAADLOOS_F"
         zeg "$naam: draadloze foutopsporing aan + vast op $ip:5555. De kabel mag eruit; ik vind hem terug -- ook op een gastnetwerk, en ook na een herstart van de Chromebook."
       else
@@ -4645,7 +4661,7 @@ klaar_controle() {   # $1 serienummer, $2 naam, $3 wifi-ip -> een regel (ook in 
   if "$ADB" -s "$s" shell dumpsys package "$JARVIS_PKG" 2>/dev/null | grep -q 'WRITE_SECURE_SETTINGS: granted=true'; then r=ja; else r=NEE; fi
   v5=NEE
   if [ -n "$ip" ]; then
-    "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true
+    timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true
     [ "$(timeout 10 "$ADB" -s "$ip:5555" get-state 2>/dev/null | tr -d '\r\n ')" = device ] && v5="ja ($ip:5555)"
   fi
   case "$(tel_wifi_stand "$s" 2>/dev/null)" in ok) w="ja, met internet${ip:+ ($ip)}" ;; geen-internet) w="ZONDER internet" ;; onbekend) w="verbonden (internet niet te meten)" ;; *) w=NEE ;; esac
@@ -4720,7 +4736,7 @@ telefoon_klaarzetten() {
     ip="$("$ADB" -s "$s" shell ip -f inet addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)"
     touch "$DRAADLOOS_F" 2>/dev/null; chmod 600 "$DRAADLOOS_F" 2>/dev/null || true
     if [ -n "$ip" ] && "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1; then
-      sleep 2; "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true
+      sleep 2; timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true
       grep -qxF "$ip:5555" "$DRAADLOOS_F" 2>/dev/null || printf '%s\n' "$ip:5555" >>"$DRAADLOOS_F"
       zeg "  - draadloze foutopsporing vast op $ip:5555 (de kabel mag straks eruit)."
     else
@@ -4749,7 +4765,7 @@ telefoon_klaarzetten() {
       "$ADB" -s "$s" shell settings put global adb_wifi_enabled 1 >/dev/null 2>&1 || true
       [ -n "$ip" ] || ip="$("$ADB" -s "$s" shell ip -f inet addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)"
       if [ -n "$ip" ] && printf '%s' "$kr" | grep -q '5555 NEE'; then
-        "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true; "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true; }
+        "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true; timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true; }
         grep -qxF "$ip:5555" "$DRAADLOOS_F" 2>/dev/null || printf '%s\n' "$ip:5555" >>"$DRAADLOOS_F"
       fi
       printf '%s' "$kr" | grep -q 'JARVIS NEE' && { jarvis_open "$s" || true; }
@@ -7988,7 +8004,7 @@ bh_vastzet() {
       127.0.0.1:*) : ;;
       *:5555) : ;;
       *:*) ip="${s%%:*}"
-           "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { sleep 3; "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true; zeg "Beheerder: $id: poort 5555 gezet (zonder kabel, via draadloze foutopsporing)."; } ;;
+           "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { sleep 3; timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true; zeg "Beheerder: $id: poort 5555 gezet (zonder kabel, via draadloze foutopsporing)."; } ;;
       *)   "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true; zeg "Beheerder: $id: poort 5555 gezet (via de kabel)."; } ;;
     esac
   done
@@ -8143,7 +8159,7 @@ bh_migreer_adres_ids() {
     case "$regel" in adb:*) ;; *) continue ;; esac
     adres="${regel#adb:}"
     case "$adres" in *[!0-9.:]*|'') continue ;; esac
-    "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1}' | grep -qxF "$adres" || "$ADB" connect "$adres" >/dev/null 2>&1 || true
+    "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1}' | grep -qxF "$adres" || timeout "${ADB_KORT_S:-10}" "$ADB" connect "$adres" >/dev/null 2>&1 || true
     "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1}' | grep -qxF "$adres" || continue
     is_f8 "$adres" && continue
     echt="$("$ADB" -s "$adres" shell getprop ro.serialno 2>/dev/null | tr -d '\r\n ')"
@@ -9109,7 +9125,7 @@ rek_verbind_lijst() {   # adb-connect de telefoons uit de relay-lijst (Tailscale
     for ip in ${ipcsv//,/ }; do
       [ -n "$ip" ] || continue
       serial="$ip:5555"
-      "$ADB" connect "$serial" >/dev/null 2>&1 || continue
+      timeout "${ADB_KORT_S:-10}" "$ADB" connect "$serial" >/dev/null 2>&1 || continue
       if is_f8 "$serial"; then "$ADB" disconnect "$serial" >/dev/null 2>&1 || true; continue; fi
       onthoud_lan_subnet "$ip" 2>/dev/null || true   # 623g: onthoud het /24 van een via-de-relay gevonden telefoon, zodat de periodieke 5555-sweep DIT net (bv. een gastnet) voortaan meeneemt -- een rektelefoon zonder hartslag maar met open 5555 komt zo vanzelf binnen
       n=$((n+1))
@@ -9821,7 +9837,7 @@ rek_via_tailscale() {
     pid=$!
     printf '%s %s %s\n' "$lport" "$ip" "$pid" >>"$nieuw_brug"
     sleep 1
-    if "$ADB" connect "127.0.0.1:$lport" </dev/null 2>/dev/null | grep -qiE 'connected|already'; then
+    if timeout "${ADB_KORT_S:-10}" "$ADB" connect "127.0.0.1:$lport" </dev/null 2>/dev/null | grep -qiE 'connected|already'; then
       if is_f8 "127.0.0.1:$lport"; then
         "$ADB" disconnect "127.0.0.1:$lport" >/dev/null 2>&1 || true; brug_weg "$lport"
         zeg "  - $host ($ip) is de F8 -- losgekoppeld (nooit besturen)."
@@ -9961,7 +9977,7 @@ kabel_herstel() {   # $1 = de regels van "adb devices" (serie staat). De minuut-
     if "$ADB" -s "$s" tcpip 5555 </dev/null >/dev/null 2>&1; then
       timeout 20 "$ADB" -s "$s" wait-for-device </dev/null >/dev/null 2>&1 || true
       if [ -n "$ip" ]; then
-        "$ADB" connect "$ip:5555" </dev/null >/dev/null 2>&1 || true
+        timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" </dev/null >/dev/null 2>&1 || true
         touch "$DRAADLOOS_F" 2>/dev/null; chmod 600 "$DRAADLOOS_F" 2>/dev/null || true
         grep -qxF "$ip:5555" "$DRAADLOOS_F" 2>/dev/null || printf '%s\n' "$ip:5555" >>"$DRAADLOOS_F"
       fi
@@ -11855,7 +11871,7 @@ brein_eigen_brug() {
   pid=$!
   printf '%s %s %s\n' "$lp" "$ip" "$pid" >"$BREIN_BRUG_F" 2>/dev/null || true; chmod 600 "$BREIN_BRUG_F" 2>/dev/null || true
   sleep 1
-  uit="$("$ADB" connect "127.0.0.1:$lp" </dev/null 2>&1 | tr -d '\r' | head -2 | tr '\n' ' ')"
+  uit="$(timeout "${ADB_KORT_S:-10}" "$ADB" connect "127.0.0.1:$lp" </dev/null 2>&1 | tr -d '\r' | head -2 | tr '\n' ' ')"
   bdiag "adb connect 127.0.0.1:$lp (eigen brug naar $ip:5555) zegt: ${uit:-niets}"
   st=""
   for i in 1 2 3 4 5 6 7 8 9 10; do
@@ -12822,20 +12838,74 @@ youtube_opruim() {   # de eigen kopieen na YT_OPRUIM_NA_S weg (de app uploadt op
   printf '%s' "$rest" >"$f.t" && mv -f "$f.t" "$f"
 }
 yt_bestuur() {   # de tikken in de YouTube-app. Env: SERIE ITEM URI MINI_URI MINI_NAAM; stdout EEN regel JSON {uitslag, reden}
-  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" python3 -I -c '
+  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" python3 -I -c '
 import os, re, json, time, html, subprocess
 E = os.environ; S = E["SERIE"]; IT = json.loads(E["ITEM"]); YT = E["YT"]; Q = chr(39)
 class Stop(Exception): pass
-def adb(*a):
-    try: return subprocess.run([E["ADB"], "-s", S] + list(a), capture_output=True, text=True, timeout=120).stdout.replace("\r", "")
+def adb(*a, t=60):   # 678/470: hoogstens een minuut per telefoonvraag (was twee); een hangende vraag blokkeert zo nooit de rest
+    try: return subprocess.run([E["ADB"], "-s", S] + list(a), capture_output=True, text=True, timeout=t).stdout.replace("\r", "")
     except Exception: return ""
-def sh(c): return adb("shell", c)
+def sh(c, t=60): return adb("shell", c, t=t)
+# 678/470 (Cowork, 19 dec 16:18, 15:01 en 15:31): 30 s na het delen "het scherm was niet te lezen", en op hetzelfde moment verdwenen
+# alle telefoons van de wand. Het vermoeden: de YouTube-app begint meteen na het delen met uploaden, dat vult de lijn van het huis, en
+# dan komt een groot schermbestand over adb (Tailscale) niet meer door; of het voorbeeld van de video speelt en uiautomator wacht
+# vergeefs tot het scherm stil is. Daarom: het scherm INGEPAKT ophalen (gzip, een tiende van de grootte), met een grens op de telefoon
+# zelf (timeout 25, anders blijft uiautomator daar hangen), en tot VIER keer met steeds meer geduld. Tussendoor: een korte proef of
+# de verbinding er nog is (met de tijd in stappen.log -- zo wordt het vermoeden gemeten), het voorbeeld op pauze, en zo nodig opnieuw
+# verbinden. Lukt het niet, dan zegt de uitslag WAAROM: de verbinding viel weg, of het scherm kwam niet tot rust.
+DUMP_N = [0]; VERB = {"weg": False}; RUST = float(E.get("DUMP_RUST") or 1)   # RUST alleen voor de test (0 = niet wachten)
+def verbinding():   # -> seconden tot "ok", of None
+    t0 = time.time(); r = adb("shell", "echo ok", t=20)
+    return round(time.time() - t0, 1) if "ok" in r else None
+def opnieuw_verbinden():
+    if ":" not in S: return
+    try: subprocess.run([E["ADB"], "connect", S], capture_output=True, text=True, timeout=20)
+    except Exception: pass
+def dump_een(t):
+    p = "/sdcard/artemis-yt.xml"
+    r = sh("timeout 25 uiautomator dump " + p + " >/dev/null 2>&1; if gzip -c " + p + " 2>/dev/null | base64 2>/dev/null; then :; fi; rm -f " + p, t=t)
+    try:
+        import base64, gzip
+        x = gzip.decompress(base64.b64decode("".join(r.split()))).decode("utf-8", "replace")
+        if "<node" in x: return x
+    except Exception: pass
+    if "<node" in r: return r
+    return sh("timeout 25 uiautomator dump " + p + " >/dev/null 2>&1; cat " + p + "; rm -f " + p, t=t)
+def dump():
+    DUMP_N[0] += 1
+    for poging in range(4):
+        t0 = time.time(); x = dump_een(45 + 30 * poging)
+        if "<node" in x:
+            VERB["weg"] = False
+            if poging: stap("scherm gelezen bij poging %d (%.0f s)" % (poging + 1, time.time() - t0))
+            return x
+        v = verbinding()
+        stap("scherm niet gelezen (poging %d, %.0f s); de verbinding met de telefoon: %s" % (poging + 1, time.time() - t0, ("antwoordt in %s s" % v) if v is not None else "antwoordt NIET"))
+        if v is None:
+            VERB["weg"] = True; opnieuw_verbinden(); time.sleep((10 + 10 * poging) * RUST)
+        else:
+            VERB["weg"] = False
+            if poging == 0: sh("input keyevent 127", t=20); stap("het voorbeeld van de video op pauze (mediatoets)")
+            time.sleep((5 + 5 * poging) * RUST)
+    return ""
+def scherm_foto(waarom):   # 678/470: als het scherm niet te lezen is, een foto ervan, alleen op deze computer (youtube/scherm/), nooit ergens anders
+    try:
+        d = E.get("SCHERM") or ""
+        if not d or VERB["weg"]: return
+        os.makedirs(d, exist_ok=True)
+        r = subprocess.run([E["ADB"], "-s", S, "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+        if r[:4] == b"\x89PNG":
+            f = os.path.join(d, "foto-" + time.strftime("%H%M%S") + ".png"); open(f, "wb").write(r)
+            oud = sorted(x for x in os.listdir(d) if x.startswith("foto-"))
+            for x in oud[:-4]: os.remove(os.path.join(d, x))
+            stap("schermfoto bewaard (" + waarom + "): youtube/scherm/" + os.path.basename(f))
+    except Exception as e: stap("schermfoto lukte niet: " + type(e).__name__)
 def stap(w):
     with open(E["STAPPEN"], "a") as f: f.write(time.strftime("%H:%M:%S") + " " + w + "\n")
 def stop(soort, reden): raise Stop(json.dumps({"uitslag": soort, "reden": reden}))
 def scherm_dump(waarom):   # 678/458 (Cowork, 19:35): wat staat er ECHT op het scherm -- de hele boom LOKAAL (youtube/scherm/, nooit het meldkanaal), een korte lijst in laatste.txt
     try:
-        x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
+        x = dump()
         d = E.get("SCHERM") or ""
         if not d: return
         os.makedirs(d, exist_ok=True); tijd = time.strftime("%H%M%S")
@@ -12887,7 +12957,7 @@ def toestemming(ns):   # 678/466 (Cowork, 08:10): een toestemmingsvraag van Andr
     stop("mislukt", "Android vraagt een toestemming voor YouTube: tik die een keer zelf aan")
 def knopen(controle=True):
     time.sleep(float(E["WACHT"]))
-    x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
+    x = dump()
     ns = []
     for nd in re.findall(r"<node\b[^>]*?/?>", x):
         def at(k):
@@ -12903,7 +12973,10 @@ def knopen(controle=True):
     if controle: kijk(ns)
     return ns
 def kijk(ns):
-    if not ns: stop("mislukt", "het scherm was niet te lezen")
+    if not ns:   # 678/470: zeggen WAAROM, en een foto als terugval
+        scherm_foto("scherm niet te lezen")
+        if VERB["weg"]: stop("mislukt", "de verbinding met de telefoon viel weg (adb antwoordde niet, ook niet na opnieuw verbinden); waarschijnlijk vult de upload de lijn. Zie youtube/stappen.log")
+        stop("mislukt", "het scherm kwam niet tot rust (vier keer geprobeerd, ook met het voorbeeld op pauze); foto in youtube/scherm/")
     pk = set(n["p"] for n in ns if n["p"])
     ns = [n for n in ns if not eigen(n)]
     if "com.google.android.gms" in pk or any(w in n["lab"] for n in ns for w in LOGIN): stop("inloggen", "YouTube vraagt om in te loggen of een account te kiezen: de eigenaar logt zelf in op de telefoon")
@@ -13036,7 +13109,7 @@ def wacht_yt():
     return False, v
 def tik_icoon():   # 678/450: het YouTube-icoon op het beginscherm zelf aantikken (zoals een mens)
     ns = []
-    x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
+    x = dump()
     for nd in re.findall(r"<node\b[^>]*?/?>", x):
         t = re.search(r"\btext=\"(.*?)\"", nd); d = re.search(r"\bcontent-desc=\"(.*?)\"", nd); bb = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", nd)
         lab = ((t.group(1) if t else "") + "|" + (d.group(1) if d else "")).strip().lower()
@@ -13228,7 +13301,7 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
         stop("mislukt", "YouTube stond vooraan, maar het uploadscherm opende niet, ook niet na een tweede keer delen (%s%s)" % (toon(v), ("; " + fout[:120]) if fout else ""))
 CHROME = "com.android.chrome"
 def vooraan_boom():   # 678/457: welke apps staan er in het scherm zelf (uiautomator) -- een tweede bron naast dumpsys
-    x = sh("uiautomator dump /sdcard/artemis-yt.xml >/dev/null 2>&1; cat /sdcard/artemis-yt.xml; rm -f /sdcard/artemis-yt.xml")
+    x = dump()
     return set(re.findall(r"\bpackage=\"([\w.]+)\"", x))
 def web_vooraan(v): return v.split("/")[0] == CHROME
 def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube Studio in Chrome op dezelfde telefoon. Zelfde regels: nooit inloggen,
@@ -18030,14 +18103,31 @@ ov_ram() {   # $1 toestel-id -> MemTotal in kB (gemeten op de telefoon, bewaard)
 ov_volgorde() {   # $1 rol -> de opvolgers (toestel-ids), in volgorde; de eigen telefoon NIET erbij
   local rol="$1" eigen r id lijst=""
   eigen="$(ov_eigen "$rol")"
+  ov_regels_vervanger "$rol" && return 0   # 678/469: de vaste regels zijn de vervanger
   if [ -s "$OVERNAME_MAP/$rol.volgorde" ]; then grep -E '^[A-Za-z0-9_.:-]{1,64}$' "$OVERNAME_MAP/$rol.volgorde" | grep -vx "${eigen:-.}" | awk '!z[$0]++'; return 0; fi
   for r in brein controle verdeler bibliothecaris; do
     [ "$(ov_rang "$r")" -gt "$(ov_rang "$rol")" ] || continue
     id="$(ov_eigen "$r")"; [ -n "$id" ] && [ "$id" != "$eigen" ] || continue
     lijst="$lijst$(ov_ram "$id" | tr -cd '0-9' | sed 's/^$/0/') $(ov_rang "$r") $id"$'\n'
   done
-  printf '%s' "$lijst" | awk 'NF==3' | sort -k1,1nr -k2,2n | awk '!z[$3]++ {print $3}'
+  lijst="$(printf '%s' "$lijst" | awk 'NF==3' | sort -k1,1nr -k2,2n | awk '!z[$3]++ {print $3}')"
+  # 678/469 (SLAN A1, docs/slan-plan.md): elke rol heeft een GEPLANDE vervanger, de telefoon van de rol die er in het plan onder staat
+  # (brein -> de telefoon van de controle, controle -> de telefoon van de bibliothecaris). Die staat vooraan; daarna de rest op geheugen.
+  id="$(ov_plan_vervanger "$rol")"
+  if [ -n "$id" ] && printf '%s\n' "$lijst" | grep -qx "$id"; then printf '%s\n' "$id"; printf '%s\n' "$lijst" | grep -vx "$id"; else printf '%s\n' "$lijst"; fi | grep -v '^$' || true
 }
+# 678/469: de geplande vervanger per rol (een toestel-id, of leeg). De verdeler heeft GEEN telefoon als vervanger: zijn vervanger zijn de vaste
+# regels van ARTEMIS, zonder AI (zo staat het in het plan; de telefoon van de bibliothecaris houdt dan zijn eigen werk). Wat blijft: 678/344,
+# de verdeler NAAST een rol die al draait, alleen als het gemeten vrije geheugen past (dat kost geen andere rol). OVERNAME_VERDELER_TEL=1
+# zet de oude weg (een lagere telefoon legt zijn eigen rol stil en neemt hem waar) terug.
+ov_plan_vervanger() {   # $1 rol
+  case "$1" in
+    brein) ov_eigen controle ;;
+    controle) ov_eigen bibliothecaris ;;
+    *) printf '' ;;
+  esac
+}
+ov_regels_vervanger() { [ "$1" = verdeler ] && [ "${OVERNAME_VERDELER_TEL:-0}" != 1 ]; }
 ov_waarom() {   # $1 rol -> de reden dat de laatste start niet opkwam (uit de stand van die rol, anders de laatste stap van het zoeken)
   local m z; m="$(ov_map "$1")"
   z="$(STAND="$m/brein-stand.json" python3 -I -c 'import json,os
@@ -18281,6 +18371,10 @@ ov_tik_rol() {   # $1 rol
   if [ -z "$kand" ] && { [ ! -s "$a" ] || ! ov_naast_ok "$rol" "$waar"; }; then kand="$(ov_naast_kies "$rol" "$eigen" "$waar")"; [ -n "$kand" ] && naast=naast; fi   # 678/344
   if [ -z "$kand" ] && [ -s "$a" ] && [ -n "$waar" ] && [ "$waar" != "$eigen" ]; then   # 678/142d
     ov_mislukt_zet "$rol" "$waar"; ov_laat_los "$rol" "hij antwoordt niet, en er is geen andere opvolger"; return 0
+  fi
+  if [ -z "$kand" ] && ov_regels_vervanger "$rol"; then   # 678/469: zo gepland, dus geen alarm; een keer per uur in het logboek
+    t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg; zijn vervanger zijn de vaste regels van ARTEMIS (zonder AI), zoals gepland."; }
+    return 0
   fi
   if [ -z "$kand" ]; then
     t="$(ov_lees "$OVERNAME_MAP/$rol.geen")"; [ $((nu - ${t:-0})) -ge 3600 ] && { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.geen"; ov_log "$rol is $((nu - w)) s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op."; por_voorstel "$rol is weg en geen opvolger is bereikbaar"; }
@@ -21967,18 +22061,46 @@ na_update() {
 # <<< ZELFRONDE
 
 schermenwand() {
-  local eerste=1 s id naam reden sl
+  # 678/470: per telefoon TEGELIJK, elk met een eigen grens (WAND_TEL_S): een telefoon die traag is (bijvoorbeeld tijdens een upload)
+  # laat de andere nooit meer van de wand verdwijnen. Is hij te traag, dan staat hij erop met de reden, in plaats van weg.
+  local eerste=1 s d i=0 f lijst
+  lijst="$(verbonden)"; d="$(mktemp -d 2>/dev/null || echo "/tmp/wand.$$")"; mkdir -p "$d"
+  for s in $lijst; do
+    i=$((i + 1))
+    ( wand_een "$s" >"$d/$i.j" 2>/dev/null ) &
+  done
+  local t0; t0="$(date +%s)"
+  while [ -n "$(jobs -rp)" ] && [ $(( $(date +%s) - t0 )) -lt "${WAND_TEL_S:-14}" ]; do sleep 0.3; done
+  for f in $(jobs -rp); do kill "$f" 2>/dev/null; done
   printf '['
-  for s in $(verbonden); do
-    is_f8 "$s" && continue
-    id="$(toestel_id "$s")"; toegestaan "$id" || continue
-    naam="$(toestel_naam "$s")"; naam="${naam:-onbekend}"
-    reden="$(wand_gate "$s")" && reden=""
-    sl="$(wand_slot "$s")"   # 678/155: op slot of niet, en of het scherm aan staat (ook bij een telefoon zonder beeld)
-    [ "$eerste" = 1 ] || printf ','; eerste=0
-    printf '{"serial":%s,"naam":%s,"id":%s,"reden":%s,"slot":%s,"scherm":%s}' "$(json_s "$s")" "$(json_s "$naam")" "$(json_s "$id")" "$(json_s "$reden")" "$(json_s "${sl%% *}")" "$(json_s "${sl##* }")"
+  i=0
+  for s in $lijst; do
+    i=$((i + 1)); f="$d/$i.j"
+    if [ -s "$f" ]; then [ "$(cat "$f")" = - ] && continue
+    else
+      is_f8_onthouden "$s" && continue
+      printf '{"serial":%s,"naam":%s,"id":%s,"reden":%s,"slot":"onbekend","scherm":"onbekend"}' "$(json_s "$s")" "$(json_s "$(head -1 "$(adb_geheugen_f naam "$s")" 2>/dev/null || true)")" "$(json_s "$(head -1 "$(adb_geheugen_f id "$s")" 2>/dev/null || true)")" "$(json_s "de telefoon antwoordt nu traag (bijvoorbeeld tijdens een upload); even geduld")" >"$f"
+    fi
+    [ "$eerste" = 1 ] || printf ','; eerste=0; cat "$f"
   done
   printf ']\n'
+  rm -rf "${d:?}"
+}
+is_f8_onthouden() {   # 678/470: zonder antwoord van de telefoon: is het volgens het geheugen de F8, of weet ARTEMIS de naam niet? dan overslaan
+  local n; n="$(head -1 "$(adb_geheugen_f naam "$1")" 2>/dev/null)"
+  [ -n "$n" ] || return 0
+  case "$n" in *F8*|*25102PCBEG*) return 0 ;; esac
+  toegestaan "$(head -1 "$(adb_geheugen_f id "$1")" 2>/dev/null)" || return 0
+  return 1
+}
+wand_een() {   # $1 serie -> een JSON-object voor de wand, of "-" (hoort er niet op)
+  local s="$1" id naam reden sl
+  is_f8 "$s" && { printf -- '-'; return 0; }
+  id="$(toestel_id "$s")"; toegestaan "$id" || { printf -- '-'; return 0; }
+  naam="$(toestel_naam "$s")"; naam="${naam:-onbekend}"
+  reden="$(wand_gate "$s")" && reden=""
+  sl="$(wand_slot "$s")"   # 678/155: op slot of niet, en of het scherm aan staat (ook bij een telefoon zonder beeld)
+  printf '{"serial":%s,"naam":%s,"id":%s,"reden":%s,"slot":%s,"scherm":%s}' "$(json_s "$s")" "$(json_s "$naam")" "$(json_s "$id")" "$(json_s "$reden")" "$(json_s "${sl%% *}")" "$(json_s "${sl##* }")"
 }
 wand_maat() { "$ADB" -s "$1" shell wm size 2>/dev/null | tr -d '\r' | sed -n 's/.*Physical size: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1; }
 _frac_ok() { case "${1:-}" in ''|*[!0-9.]*) return 1 ;; esac; awk "BEGIN{exit !($1>=0 && $1<=1)}"; }
