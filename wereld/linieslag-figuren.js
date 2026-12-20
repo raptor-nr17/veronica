@@ -71,6 +71,14 @@ function hoeden(b, dy, detail) {
 }
 
 // ---- een soldaat te voet (ook de tamboer, het vaandel en de kanonniers): vooruit is -z, rechts is +x, de voeten op y = 0 ----
+// 678/491 (eigenaar: "inzoomen op een poppetje = een echte soldaat, met een gezicht"): ogen, wenkbrauwen, neus en mond, als platte vlakjes
+// van twee driehoeken net voor het gezicht (met dozen werd het poppetje te zwaar voor de telefoon). dy = hoeveel hoger het hoofd staat dan te voet.
+function gezicht(THREE, voeg, dy) {
+  const PL = (w, h) => new THREE.PlaneGeometry(w, h);
+  for (const x of [-0.022, 0.022]) { voeg(PL(0.016, 0.014), HOOFD, VAST, ZWART, { ry: Math.PI, x, y: 0.624 + dy, z: -0.0515 }); voeg(PL(0.022, 0.006), HOOFD, VAST, HAAR, { ry: Math.PI, x, y: 0.641 + dy, z: -0.0515 }); }
+  voeg(PL(0.014, 0.022), HOOFD, VAST, '#c99f7e', { ry: Math.PI, y: 0.605 + dy, z: -0.0515 });
+  voeg(PL(0.03, 0.007), HOOFD, VAST, '#7a3b2e', { ry: Math.PI, y: 0.584 + dy, z: -0.0515 });
+}
 function voetGeometrie(THREE, detail) {
   const b = bouwer(THREE); b.THREE = THREE; const { voeg, B, CY } = b;
   if (detail === 'korrel') {   // 678/478: in de menigte van heel ver (een stipje van een paar pixels): EEN blokje in de kleur van de jas
@@ -104,9 +112,15 @@ function voetGeometrie(THREE, detail) {
     for (const x of [-0.12, 0.12]) voeg(B(0.07, 0.02, 0.08), ROMP, OPSLAG, null, { x, y: 0.545 });   // de schouderstukken
     voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.61 });
     voeg(B(0.025, 0.07, 0.02), HOOFD, VAST, HAAR, { y: 0.6, z: 0.058 });                // de staart in het haar
+    gezicht(b.THREE, voeg, 0);
   } else {
     voeg(B(0.22, 0.27, 0.13), ROMP, JAS, null, { y: 0.43 });
     voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.61 });
+    // 678/491: ook op middelgrote afstand geen kaal blokje: revers, witte kruisbanden (vlakjes) en de ransel
+    const PL = (w, h) => new b.THREE.PlaneGeometry(w, h);
+    voeg(PL(0.11, 0.17), ROMP, OPSLAG, null, { ry: Math.PI, y: 0.455, z: -0.066 });
+    for (const r of [0.62, -0.62]) voeg(PL(0.032, 0.3), ROMP, VAST, WIT, { ry: Math.PI, rz: r, y: 0.43, z: -0.068 });
+    voeg(B(0.16, 0.16, 0.06), ROMP, VAST, LEER, { y: 0.45, z: 0.095 });
   }
   hoeden(b, 0, detail);
   for (const [deel, x] of [[LARM, -0.13], [RARM, 0.13]]) {
@@ -171,6 +185,7 @@ function ruiterGeometrie(THREE, detail) {
     voeg(B(0.08, 0.04, 0.08), ROMP, OPSLAG, null, { y: 0.895 });
   }
   voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.94 });
+  if (detail === true) gezicht(b.THREE, voeg, 0.33);   // 678/491: de ruiter krijgt hetzelfde gezicht, 0,33 hoger
   hoeden(b, 0.33, detail);
   for (const [deel, x] of [[LARM, -0.12], [RARM, 0.12]]) { voeg(B(0.06, 0.22, 0.07), deel, JAS, null, { x, y: 0.75 }); if (detail) voeg(B(0.05, 0.05, 0.05), deel, VAST, HUID, { x, y: 0.63 }); }
   // de sabel: de oorsprong is de rechterhand, de kling wijst naar +y
@@ -181,12 +196,20 @@ function ruiterGeometrie(THREE, detail) {
 }
 
 // ---- de shader: delen draaien om hun gewricht, per poppetje een clip, starttijd, fase en tempo ----
+// 678/491: DE ZACHTE OVERGANG tussen twee niveaus (eigenaar, 20 dec: "meerdere detailniveaus met zachte overgang"). Wisselt een eenheid van
+// niveau, dan tekent de pagina hem een derde seconde in BEIDE lagen. Achter de komma van de vlaggen staat hoeveel er weg moet (0 = niets); het
+// oude niveau laat de stippen met een raster-waarde onder dat getal weg, het nieuwe (vlag 8, gespiegeld raster) juist de andere. Samen vult dat
+// elke pixel precies een keer, zonder doorzichtigheid (dan zou je duizenden poppetjes moeten sorteren). Een 4x4-raster (Bayer): zestien stappen.
+const DITHER = `float bayer(vec2 q) { q = mod(floor(q), 4.0); float i = q.x + q.y * 4.0;
+  return (i == 0.0 ? 0.0 : i == 1.0 ? 8.0 : i == 2.0 ? 2.0 : i == 3.0 ? 10.0 : i == 4.0 ? 12.0 : i == 5.0 ? 4.0 : i == 6.0 ? 14.0 : i == 7.0 ? 6.0 : i == 8.0 ? 3.0 : i == 9.0 ? 11.0 : i == 10.0 ? 1.0 : i == 11.0 ? 9.0 : i == 12.0 ? 15.0 : i == 13.0 ? 7.0 : i == 14.0 ? 13.0 : 5.0) / 16.0 + 1.0 / 32.0; }`;
+export const SPIEGEL = 8;
 const KOP = `
 attribute vec3 aDsv;      // deel, kleurvak, hoedsoort (-1 = geen hoed)
 attribute vec4 aAnim;     // clip, starttijd, fase, tempo
 attribute vec4 aKleur;    // uniform, opslag, hoed, pluim: elk een sRGB-kleur als een getal (r*65536 + g*256 + b)
-attribute vec3 aExtra;    // paard (zelfde vorm), vlaggen, hoedsoort
+attribute vec3 aExtra;    // paard (zelfde vorm), vlaggen (+8 = gespiegeld raster), hoedsoort; achter de komma: de overgang (zie DITHER)
 uniform float uTijd;
+varying float vFade, vSpiegel;
 vec3 pak(float c) { vec3 k = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; return pow(k, vec3(2.2)); }
 vec3 aP; mat3 aR;
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
@@ -261,7 +284,12 @@ function maakMateriaal(THREE, ruiter) {
       .replace('#include <color_vertex>', `vColor = vec4(1.0);
   { int sl = int(aDsv.y + 0.5); vec3 k = color;
     if (sl == 1) k = pak(aKleur.x); else if (sl == 2) k = pak(aKleur.y); else if (sl == 3) k = pak(aKleur.z); else if (sl == 4) k = pak(aKleur.w); else if (sl == 5) k = pak(aExtra.x);
-    vColor = vec4(k, 1.0); }`);
+    vColor = vec4(k, 1.0); }
+  vFade = fract(aExtra.y); vSpiegel = mod(floor(aExtra.y / 8.0), 2.0);`);
+    // 678/491: de zachte overgang tussen twee niveaus (hetzelfde stippenraster als het beeld hieronder; zie DITHER)
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vFade, vSpiegel;\n' + DITHER)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vFade > 0.0) { float d = bayer(gl_FragCoord.xy); if (vSpiegel > 0.5) d = 1.0 - d; if (d < vFade) discard; }');
   };
   m.customProgramCacheKey = () => 'linieslag-figuur-' + (ruiter ? 'r' : 'v');
   return { m, uTijd };
@@ -298,4 +326,143 @@ export function klaarLaag(mesh, n, tijd) {
   mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
   for (const k in mesh.userData.attr) mesh.userData.attr[k].needsUpdate = true;
   mesh.userData.uTijd.value = tijd;
+}
+
+// ---- 678/491: het BEELD, een getekend poppetje op twee driehoeken (eigenaar, 20 dec: "ook als je uitzoomt wil ik echt detail zien, niet
+// ineens simpele blokjes: uniform met kleur, hoed of sjako, musket, witte banden, benen die lopen"). Ver weg kost elke vorm met dozen veel
+// driehoeken voor een paar pixels; een plat vlak dat naar de camera draait en waarop de shader het poppetje TEKENT, kost er twee, en laat
+// meer zien. De shader rekent met dezelfde maten als de dozen hierboven (in figuur-eenheden, de voeten op y = 0), met dezelfde kleuren per
+// poppetje en dezelfde animatie (clip, starttijd, fase, tempo). Van voren: revers en kruisbanden; van achteren: de ransel en de deken; van
+// opzij smaller, en de benen en het geweer bewegen zichtbaar. Randen zachtjes uitgefilterd (fwidth), dan flikkert een poppetje van zes
+// pixels niet. Alles zelf getekend, geen plaatje (check_linieslag_figuren eist dat er geen beeldbestand wordt geladen).
+export const BEELD = { B: 0.46, H: 0.92 };   // breedte en hoogte van het vlak, in figuur-eenheden
+const BEELD_VERT = `
+attribute vec4 aAnim; attribute vec4 aKleur; attribute vec3 aExtra;
+uniform float uTijd;
+varying vec2 vP; varying float vVoor, vOpzij, vClip, vTau, vHoed, vVlag, vFade, vSpiegel;
+varying vec3 vJas, vOpslag, vHoedK, vPluim;
+vec3 pak(float c) { vec3 k = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; return pow(k, vec3(2.2)); }
+#include <fog_pars_vertex>
+void main() {
+  vec4 o = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  vec3 ax = (modelMatrix * instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz, az = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
+  float s = length(ax);
+  vec3 naar = cameraPosition - o.xyz; vec2 h = normalize(naar.xz + vec2(1e-5));
+  vec2 voor = -normalize(az.xz);                                  // het poppetje kijkt naar zijn eigen -z
+  vVoor = dot(voor, h);                                           // 1 = we zien zijn voorkant, -1 = zijn rug
+  vec2 rechtsP = normalize(ax.xz);
+  vOpzij = dot(rechtsP, h);                                       // van opzij: welke kant op het scherm zijn voorkant wijst
+  float breed = mix(0.62, 1.0, abs(vVoor));                       // van opzij is een mens smaller
+  vec3 r = normalize(vec3(h.y, 0.0, -h.x));                       // rechts op het scherm, horizontaal
+  vP = vec2(position.x * ${BEELD.B.toFixed(3)}, position.y * ${BEELD.H.toFixed(3)});
+  vec3 w = o.xyz + r * (vP.x * breed) * s + vec3(0.0, vP.y * s, 0.0);
+  vP.x /= breed;
+  float tau = (uTijd - aAnim.y) * aAnim.w + aAnim.z;
+  vClip = aAnim.x; vTau = tau; vHoed = aExtra.z; vVlag = floor(aExtra.y); float f = fract(aExtra.y); vFade = f; vSpiegel = mod(floor(aExtra.y / 8.0), 2.0);
+  vJas = pak(aKleur.x); vOpslag = pak(aKleur.y); vHoedK = pak(aKleur.z); vPluim = pak(aKleur.w);
+  vec4 mvPosition = viewMatrix * vec4(w, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+const BEELD_FRAG = `
+uniform float uLicht;
+varying vec2 vP; varying float vVoor, vOpzij, vClip, vTau, vHoed, vVlag, vFade, vSpiegel;
+varying vec3 vJas, vOpslag, vHoedK, vPluim;
+#include <fog_pars_fragment>
+vec2 fw;
+// dekking van een rechthoek [a, b], met een zachte rand van een pixel (fwidth): een dunne band wordt vanzelf doorzichtiger in plaats van te flikkeren
+float vak(vec2 p, vec2 a, vec2 b) { vec2 d = min(p - a, b - p) / fw; return clamp(min(d.x, d.y) + 0.5, 0.0, 1.0); }
+// een schuin vak: een lijnstuk van a naar b met halve dikte t
+float lijn(vec2 p, vec2 a, vec2 b, float t) { vec2 ab = b - a; float k = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); float d = length(p - a - ab * k) - t; return clamp(0.5 - d / max(fw.x, fw.y), 0.0, 1.0); }
+float bol(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float d = (length(q) - 1.0) * min(r.x, r.y); return clamp(0.5 - d / max(fw.x, fw.y), 0.0, 1.0); }
+vec3 kl; float al;
+void verf(vec3 k, float c) { kl = mix(kl, k, c); al = max(al, c); }
+float bit(float v, float b) { return mod(floor(v / b), 2.0); }
+${DITHER}
+void main() {
+  // zachte overgang naar een ander niveau: een vast raster van stippen (geen doorzichtigheid, dus geen sorteren)
+  if (vFade > 0.0) { float d = bayer(gl_FragCoord.xy); if (vSpiegel > 0.5) d = 1.0 - d; if (d < vFade) discard; }
+  fw = max(fwidth(vP), vec2(1e-4));
+  vec2 p = vP; int clip = int(vClip + 0.5); float W = 6.2831853, zij = vOpzij, opzij = 1.0 - abs(vVoor), rug = step(vVoor, -0.15);
+  // de benen: lopen, rennen of vluchten (zichtbaar vooral van opzij), stilstaan anders
+  float sw = 0.0, op = 0.0;
+  if (clip == 1) { sw = sin(vTau * W * 1.5) * 0.45; op = abs(sw) * 0.03; }
+  else if (clip == 5 || clip == 7) { sw = sin(vTau * W * (clip == 7 ? 2.4 : 2.2)) * 0.75; op = abs(sw) * 0.06; }
+  p.y -= op;
+  kl = vec3(0.0); al = 0.0;
+  vec3 broek = vec3(0.82, 0.78, 0.69), slob = vec3(0.025, 0.024, 0.02), schoen = vec3(0.015), huid = vec3(0.69, 0.48, 0.36), wit = vec3(0.83, 0.79, 0.68);
+  vec3 hout = vec3(0.15, 0.07, 0.03), staal = vec3(0.22, 0.23, 0.25), leer = vec3(0.1, 0.055, 0.03), deken = vec3(0.25, 0.23, 0.17);
+  for (int i = 0; i < 2; i++) {
+    float sx = i == 0 ? -1.0 : 1.0, a = (i == 0 ? sw : -sw);
+    vec2 heup = vec2(sx * 0.052, 0.3), voet = heup + vec2(sin(a) * 0.29 * zij * opzij, -cos(a) * 0.29);
+    verf(broek, lijn(p, heup, mix(heup, voet, 0.55), 0.04));
+    verf(slob, lijn(p, mix(heup, voet, 0.55), voet + vec2(0.0, 0.03), 0.042));
+    verf(schoen, lijn(p, voet + vec2(0.0, 0.012), voet + vec2(-0.05 * zij * opzij, 0.012), 0.016));
+  }
+  // de jas met panden, de romp
+  verf(vJas, vak(p, vec2(-0.105, 0.21), vec2(0.105, 0.33)) * (1.0 - 0.35 * (1.0 - rug)));
+  verf(vJas, vak(p, vec2(-0.11, 0.3), vec2(0.11, 0.56)));
+  if (rug < 0.5) {
+    verf(vOpslag, vak(p, vec2(-0.055, 0.37), vec2(0.055, 0.54)) * abs(vVoor));            // de revers
+    verf(wit, lijn(p, vec2(-0.09, 0.54), vec2(0.09, 0.32), 0.014) * 0.95);                   // de kruisbanden
+    verf(wit, lijn(p, vec2(0.09, 0.54), vec2(-0.09, 0.32), 0.014) * 0.95);
+  } else {
+    verf(wit, lijn(p, vec2(-0.09, 0.54), vec2(0.09, 0.32), 0.014) * 0.95);
+    verf(leer, vak(p, vec2(-0.08, 0.37), vec2(0.08, 0.51)));                                // de ransel
+    verf(deken, vak(p, vec2(-0.085, 0.505), vec2(0.085, 0.555)));                            // de opgerolde deken
+  }
+  verf(vOpslag, vak(p, vec2(-0.045, 0.54), vec2(0.045, 0.585)));                             // de kraag
+  // de armen (en bij richten, vuren en stormen naar voren)
+  bool richt = clip == 2 || clip == 3 || clip == 5 || clip == 6 || clip == 8;
+  float as = clip == 1 ? sw * 0.6 : clip == 7 ? sin(vTau * W * 2.4) * 0.8 : 0.0;
+  for (int i = 0; i < 2; i++) {
+    float sx = i == 0 ? -1.0 : 1.0; vec2 sch = vec2(sx * 0.125, 0.53);
+    vec2 hand = richt ? sch + vec2((0.08 * zij * opzij) - sx * 0.05 * abs(vVoor), -0.06) : sch + vec2(sin(as * sx) * 0.2 * zij * opzij, -0.25);
+    verf(vJas, lijn(p, sch, hand, 0.032));
+    verf(huid, bol(p, hand, vec2(0.026)));
+  }
+  // het hoofd en het hoofddeksel (vier soorten, net als de dozen)
+  verf(huid, vak(p, vec2(-0.048, 0.56), vec2(0.048, 0.665)));
+  int ht = int(vHoed + 0.5);
+  if (ht == 0) { verf(vHoedK, vak(p, vec2(-0.1, 0.655), vec2(0.1, 0.695))); verf(vHoedK, bol(p, vec2(0.0, 0.695), vec2(0.06, 0.035))); }
+  else if (ht == 1) { verf(vHoedK, vak(p, vec2(-0.055, 0.655), vec2(0.055, 0.83)) * step(abs(p.x), 0.055 - (p.y - 0.655) * 0.12)); if (rug < 0.5) verf(vOpslag, vak(p, vec2(-0.04, 0.69), vec2(0.04, 0.8)) * abs(vVoor)); }
+  else if (ht == 2) { verf(vHoedK, vak(p, vec2(-0.06, 0.655), vec2(0.06, 0.775))); verf(slob, vak(p, vec2(-0.065, 0.652), vec2(0.065 + 0.03 * zij * opzij, 0.665))); }
+  else { verf(vHoedK, bol(p, vec2(0.0, 0.66), vec2(0.07, 0.07)) * step(0.655, p.y)); }
+  if (bit(vVlag, 4.0) > 0.5) verf(vPluim, ht == 2 ? vak(p, vec2(-0.014, 0.775), vec2(0.014, 0.85)) : bol(p, vec2(-0.05, 0.715), vec2(0.02, 0.035)));
+  // de trom (tamboer) en het geweer (niet bij het vaandel, de staf en de kanonniers)
+  if (bit(vVlag, 2.0) > 0.5) verf(wit, vak(p, vec2(-0.16, 0.26), vec2(-0.02, 0.36)));
+  if (bit(vVlag, 1.0) < 0.5 && clip != 7 && clip != 8 && clip != 9) {
+    vec2 a, b;
+    if (clip == 2 || clip == 3) { a = vec2(0.0, 0.49); b = a + vec2(0.62 * zij * opzij + 0.0001, 0.0); }          // in de aanslag
+    else if (clip == 5 || clip == 6) { a = vec2(0.05, 0.36); b = a + vec2(0.55 * zij * opzij + 0.0001, 0.05); }   // geveld, met de bajonet vooruit
+    else if (clip == 4) { a = vec2(0.03, 0.06); b = vec2(0.06, 0.74); }                                         // laden: het geweer rechtop voor zich
+    else { a = vec2(-0.14, 0.2); b = vec2(-0.12, 0.92); }                                                       // op de schouder
+    float l = length(b - a);
+    if (l > 0.02) { verf(hout, lijn(p, a, mix(a, b, 0.78), 0.016)); verf(staal, lijn(p, mix(a, b, 0.55), b, 0.009)); }
+  }
+  // de vuurmond bij het salvo: een kort geel-wit flitsje voor de loop
+  if (clip == 3 && vTau < 0.12) verf(vec3(1.0, 0.85, 0.45), bol(p, vec2(0.66 * zij * opzij, 0.49), vec2(0.06, 0.04)));
+  if (al < 0.5) discard;
+  // licht: van boven iets lichter, de onderkant iets donkerder (een plat vlak heeft geen echte schaduw)
+  float licht = uLicht * (0.78 + 0.32 * clamp(p.y / 0.8, 0.0, 1.0));
+  gl_FragColor = vec4(kl * licht, 1.0);
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+export function maakBeeldLaag(THREE, max) {
+  const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
+  const per = (n) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n).setUsage(THREE.DynamicDrawUsage);
+  const attr = { aAnim: per(4), aKleur: per(4), aExtra: per(3) };
+  for (const k in attr) geo.setAttribute(k, attr[k]);
+  const uTijd = { value: 0 }, uLicht = { value: 1 };
+  const m = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uLicht: { value: 1 } }]),
+    vertexShader: BEELD_VERT,
+    fragmentShader: BEELD_FRAG, fog: true, side: THREE.DoubleSide,
+  });
+  m.uniforms.uTijd = uTijd; m.uniforms.uLicht = uLicht;
+  const mesh = new THREE.InstancedMesh(geo, m, max);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0;
+  mesh.userData = { attr, uTijd, uLicht, max, driehoeken: 2, beeld: true };
+  return mesh;
 }
