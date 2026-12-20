@@ -722,11 +722,25 @@ beschermd_pad() {   # waar: de map (of een ouder ervan) hoort bij de eigen progr
 # start. ChromeOS mount een met Linux gedeeld kaartje onder /mnt/chromeos/removable/<label>; het label is niet altijd UNTITLED, dus
 # we VINDEN de kaart zelf. Het kaartje is exFAT/FAT: GEEN symlinks of rechten erop -- daarom blijven de venv en node_modules ALTIJD in
 # het hokje (symlinks/+x); alleen gewone grote bestanden gaan naar de kaart. SLEUTELS/TOKENS gaan NOOIT naar de kaart (je kunt hem eruit halen).
+# 678/488 (20 dec, eigenaar: de kaartjes zijn verwisseld en ARTEMIS gaf daarna niets meer door). Een kaartje is pas "het kaartje" als er ECHT
+# geschreven en teruggelezen kan worden (met een tijdslimiet: een weggehaald 9p-kaartje mag niets laten hangen). Zijn er meer, dan wint het
+# kaartje dat al een artemis-opslag heeft, anders het grootste. Welke naam het heeft maakt niet uit (UNTITLED of iets anders).
+kaart_probeer() {   # $1 map -> waar als er binnen vijf seconden een proefbestand geschreven, teruggelezen en weggehaald kan worden
+  timeout 5 sh -c 'p="$1/.artemis-proef.$$"; printf ok >"$p" 2>/dev/null && [ "$(cat "$p" 2>/dev/null)" = ok ]; r=$?; rm -f "$p" 2>/dev/null; exit $r' _ "${1%/}" 2>/dev/null
+}
 kaart_vinden() {   # het pad van een met Linux gedeelde, schrijfbare verwijderbare kaart (ARTEMIS_KAART wint); leeg als er geen is.
-  if [ -n "${ARTEMIS_KAART:-}" ] && [ -d "$ARTEMIS_KAART" ] && [ -w "$ARTEMIS_KAART" ]; then printf '%s' "${ARTEMIS_KAART%/}"; return 0; fi
-  local d; for d in /mnt/chromeos/removable/*/ /media/removable/*/; do
-    [ -d "$d" ] && [ -w "$d" ] || continue; printf '%s' "${d%/}"; return 0
-  done; return 1
+  if [ -n "${ARTEMIS_KAART:-}" ] && [ -d "$ARTEMIS_KAART" ] && kaart_probeer "$ARTEMIS_KAART"; then printf '%s' "${ARTEMIS_KAART%/}"; return 0; fi
+  local w d beste="" bestg=-1 g
+  for w in ${KAARTJE_WORTELS:-/mnt/chromeos/removable /media/removable}; do
+    for d in "$w"/*/; do
+      [ -d "$d" ] || continue; kaart_probeer "$d" || continue
+      g="$(timeout 5 df -Pm "$d" 2>/dev/null | awk 'NR==2{print $2}')"; case "$g" in ''|*[!0-9]*) g=0 ;; esac
+      [ -d "${d}artemis-opslag" ] && g=$((g + 100000000))   # een kaartje dat ARTEMIS al kent gaat voor
+      [ "$g" -gt "$bestg" ] && { beste="${d%/}"; bestg="$g"; }
+    done
+  done
+  [ -n "$beste" ] || return 1
+  printf '%s' "$beste"
 }
 ARTEMIS_KAART="$(kaart_vinden 2>/dev/null || true)"
 op_kaart() { [ -n "$ARTEMIS_KAART" ] && [ -d "$ARTEMIS_KAART" ] && [ -w "$ARTEMIS_KAART" ]; }
@@ -1227,6 +1241,7 @@ TOEGESTAAN |= {'kabel-vast'}; LOPEND |= {'kabel-vast'}   # 678/390: herstart-vas
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
 TOEGESTAAN.update({'moe-meet', 'warmte'}); LOPEND.update({'moe-meet'})   # 678/330: de MoE-knop stond niet in de lijst (een tik deed niets); warmte = lezen, kort
 TOEGESTAAN.update({'video-cat', 'video-status', 'kaartje-kijk', 'kaartje-opruim'}); LOPEND.update({'video-cat'})
+TOEGESTAAN.update({'kaart-wacht'})   # 678/488: een ander of ontbrekend kaartje nakijken (en de modellen terughalen)
 TOEGESTAAN.update({'kaartje-voorbereid', 'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'}); LOPEND.update({'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'})   # 678/455: een nieuw kaartje (voorbereiden, testen, modellen erop)   # 678/444: video's naar de Cat (lang: achtergrond), het kaartje van de Chromebook (kijken, opruimen met twee drukken)
 TOEGESTAAN.update({'stem-waarom'})   # 678/361: "Waarom zwijgt JARVIS?" -- lezen, kort, per telefoon tegelijk
 TOEGESTAAN.update({'proef3d', 'spelmeet', 'speltest-uitslag'}); LOPEND.update({'proef3d', 'spelmeet'})   # 678/439: spelmeet = Linieslag en Havenoorlog meten
@@ -2898,7 +2913,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -7784,7 +7799,7 @@ KAARTNIEUW_OK_F="$REK_MAP/kaartje-test.ok"
 KAARTNIEUW_PLAN_F="$REK_MAP/kaartje-test.plan"
 kaartje_nieuw_py() {   # $1 voorbereid|snel|vol -> python, op het kaartje dat kaartje_pad vindt
   local k=""; k="$(kaartje_pad)" || { [ "$1" = voorbereid ] || { kaartje_geen_zin; return 1; }; }
-  KAART="$k" MODUS="$1" LIJST="$KAARTNIEUW_LIJST_F" OK="$KAARTNIEUW_OK_F" PLAN="$KAARTNIEUW_PLAN_F" PLAN_S="${KAARTJE_PLAN_S:-300}" \
+  KAART="$k" MODUS="$1" HFHOKJE="$REK_MAP/hf-lijsten" LIJST="$KAARTNIEUW_LIJST_F" OK="$KAARTNIEUW_OK_F" PLAN="$KAARTNIEUW_PLAN_F" PLAN_S="${KAARTJE_PLAN_S:-300}" \
   IN_GEBRUIK="$(kaartje_in_gebruik | sort -u)" BEHOUD="${KAARTJE_BEHOUD_STD:-}" OPSLAG="${JAPK_PLEK:-}" \
   SNEL_MB="${KAARTJE_TEST_SNEL_MB:-1024}" STUK_MB="${KAARTJE_TEST_STUK_MB:-256}" MARGE_MB="${KAARTJE_TEST_MARGE_MB:-1024}" \
   python3 -I - <<'PY'
@@ -7795,7 +7810,7 @@ GEBRUIK = sorted(set(x.strip() for x in (E.get('IN_GEBRUIK', '') + '\n' + E.get(
 if M == 'voorbereid':
     # de lijsten van Hugging Face die ARTEMIS al bewaarde (naam, sha256, grootte per bestand) -> per model in gebruik waar het vandaan komt
     bronnen = []
-    for d in [os.path.join(E.get('OPSLAG', ''), 'brein')] + ([os.path.join(E['KAART'], 'artemis-opslag', 'brein')] if E.get('KAART') else []):
+    for d in [os.path.join(E.get('OPSLAG', ''), 'brein'), E.get('HFHOKJE', '')] + ([os.path.join(E['KAART'], 'artemis-opslag', 'brein')] if E.get('KAART') else []):
         for f in glob.glob(os.path.join(d, 'lijst-*.json')):
             try: bronnen.append((os.path.basename(f)[6:-5].replace('_', '/', 1), json.load(open(f))))
             except Exception: pass
@@ -7934,6 +7949,153 @@ EOF_KM
 # dan VEILIG op (rek_ruim_veilig). Alleen een stabiel verbonden, toegestane, niet-F8 telefoon; getemperd per telefoon; logt het, en
 # zet een nette LET OP-regel als het na opruimen nog krap blijft (die toont Status/Log, zodat de eigenaar het ziet). NOOIT de F8.
 BEHEERDER_VRIJ_MB_GRENS="${BEHEERDER_VRIJ_MB_GRENS:-1500}"   # onder zoveel MB vrij op /data ruimt de beheerder op
+# 678/488 (20 dec, eigenaar: "we hebben de SD-kaartjes verwisseld"): DE KAARTJE-WACHT. Draait bij ELKE aanroep van artemis-rek (goedkoop) en
+# maakt ARTEMIS bestand tegen een ander of ontbrekend kaartje:
+#  (1) koppelingen in het hokje die naar een weggehaald kaartje wezen (kennisboek, traces: 678c-f) worden weer een echte map in het hokje --
+#      anders schrijft alles wat daar iets neerzet in het niets;
+#  (2) een ANDER kaartje (naam of grootte anders) wordt gezien, gemeld (in het logboek; in het openbare verslag alleen getallen), en de
+#      mappen van ARTEMIS worden er opnieuw op gemaakt;
+#  (3) de modellen die een rol nu gebruikt en die op het kaartje ontbreken haalt ARTEMIS op de achtergrond opnieuw bij Hugging Face, met
+#      controlesom en alleen als er ruimte is -- en NOOIT in het hokje (te klein: dan zou ARTEMIS juist vastlopen);
+#  (4) geen kaartje = alles in het hokje, met een eerlijke zin wat er dan wacht.
+# Nooit iets weghalen van een kaartje, nooit de eigen (crypto)programma's (beschermd_pad), nooit iets op de telefoons.
+KAART_ID_F="$REK_MAP/kaart-id"; KAART_STAND_F="$REK_MAP/kaart-stand"; KAART_MOD_F="$REK_MAP/kaart-modellen.uitslag"
+KAART_MOD_SLOT="$REK_MAP/kaart-modellen.slot"; KAART_MOD_STAMP="$REK_MAP/kaart-modellen.poging"
+HF_LIJST_HOKJE="$REK_MAP/hf-lijsten"   # de lijsten van Hugging Face (klein) ook in het hokje: die overleven een kaartjeswissel
+KAART_MOD_ELKE="${KAART_MOD_ELKE:-1800}"   # hoogstens elk half uur een nieuwe poging om ontbrekende modellen te halen
+kaart_onder_wortel() {   # $1 pad -> waar als het op een (met Linux gedeeld) kaartje ligt
+  local w; for w in /mnt/chromeos/removable /media/removable ${KAARTJE_WORTELS:-}; do case "$1" in "${w%/}"/*) return 0 ;; esac; done; return 1
+}
+kaart_stand_zeg() {   # de stand van het kaartje in een of twee zinnen (voor Status en de knop)
+  local soort vrij tot t herst m
+  IFS="$(printf '\t')" read -r soort vrij tot t herst <"$KAART_STAND_F" 2>/dev/null || { zeg "Kaartje: nog niet nagekeken."; return 0; }
+  case "$soort" in
+    kaartje) zeg "Kaartje: gedeeld met Linux, $(( ${tot:-0} / 1024 )) GB, waarvan $(( ${vrij:-0} / 1024 )) GB vrij. Grote bestanden (modellen, apk's, traces) gaan erop." ;;
+    *) zeg "Kaartje: geen kaartje te zien vanuit Linux. ARTEMIS werkt in het Linux-hokje (${vrij:-?} MB vrij); grote modellen wachten. Zit er een kaartje in: Bestanden, rechtermuisknop op het kaartje, Delen met Linux." ;;
+  esac
+  [ "${herst:-0}" -gt 0 ] 2>/dev/null && zeg "  $herst koppeling(en) naar een weggehaald kaartje hersteld."
+  m="$(cut -f2- "$KAART_MOD_F" 2>/dev/null)"; [ -n "$m" ] && zeg "  Laatste poging: $m."
+  kaart_mod_bezig && zeg "  De modellen worden nu op de achtergrond opgehaald."
+  return 0
+}
+kaart_koppelingen_herstel() {   # (1) -> het aantal herstelde koppelingen op stdout
+  local l doel n=0 ad=""
+  command -v artemis_app_dir >/dev/null 2>&1 && ad="$(artemis_app_dir 2>/dev/null)"
+  while IFS= read -r l; do
+    [ -n "$l" ] && [ -L "$l" ] || continue
+    doel="$(readlink "$l" 2>/dev/null)"
+    kaart_onder_wortel "$doel" || continue                # alleen koppelingen die naar een kaartje wezen
+    timeout 5 test -e "$l" 2>/dev/null && continue   # het doel bestaat nog: niets te doen
+    beschermd_pad "$l" && continue
+    rm -f "$l" 2>/dev/null || continue
+    case "${l##*/}" in *.*) : ;; *) mkdir -p "$l" 2>/dev/null || true ;; esac
+    n=$((n + 1)); logregel "Kaartje: $l wees naar een kaartje dat er niet meer is; weer een gewone map in het hokje." >/dev/null
+  done <<EOF_KK
+$(timeout 10 find "$REK_MAP" -maxdepth 2 -type l 2>/dev/null; [ -n "$ad" ] && [ -d "$ad" ] && timeout 10 find "$ad" -maxdepth 2 -type l 2>/dev/null)
+EOF_KK
+  printf '%s' "$n"
+}
+kaart_mod_bezig() { local p; p="$(head -1 "$KAART_MOD_SLOT" 2>/dev/null | tr -dc 0-9)"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+kaart_modellen_bronnen() {   # -> "naam repo sha grootte" per model in gebruik dat op het kaartje ontbreekt (grootte 0 = onbekend); "? naam" als de bron onbekend is
+  local f
+  NAMEN="$(for f in "$REK_MAP/brein-model" "$REK_MAP"/*/brein-model "$REK_MAP/brein-model-extra" "$REK_MAP"/*/brein-model-extra "$REK_MAP"/overname/klaar.*; do [ -s "$f" ] && head -1 "$f" | tr -d '\r' | awk '{print $1}'; done | sort -u)" \
+  LIJST="$KAARTNIEUW_LIJST_F" KAND="${BREIN_MODELPROEF_KANDIDATEN:-}
+${BREIN_VOORUITRADER:-}" MAPPEN="$HF_LIJST_HOKJE:$JAPK_PLEK/brein" OPSLAG="$JAPK_PLEK/brein" python3 -I - <<'PY' 2>/dev/null
+import os, re, json, glob
+E = os.environ
+namen = [n for n in E.get('NAMEN', '').split() if re.fullmatch(r'[A-Za-z0-9._-]+\.gguf', n) and n != 'meet-model.gguf']
+bron = {}
+try:
+    for x in json.load(open(E['LIJST'])).get('modellen') or []: bron.setdefault(x['naam'], (x['repo'], x['sha'], int(x['grootte'])))
+except Exception: pass
+for r in E.get('KAND', '').splitlines():
+    d = r.split()
+    if len(d) >= 3 and '/' in d[0] and re.fullmatch(r'[0-9a-f]{64}', d[2]):
+        bron.setdefault(d[1], (d[0], d[2], 0))
+        if len(d) >= 4 and d[3].endswith('.gguf'): bron.setdefault(d[3], (d[0], d[2], 0))
+for m in E.get('MAPPEN', '').split(':'):
+    for f in glob.glob(os.path.join(m, 'lijst-*.json')):
+        repo = os.path.basename(f)[6:-5].replace('_', '/', 1)
+        try: d = json.load(open(f))
+        except Exception: continue
+        for x in d.get('siblings') or []:
+            l = x.get('lfs') or {}; sha = str(l.get('sha256') or l.get('oid') or '')
+            if re.fullmatch(r'[0-9a-f]{64}', sha) and isinstance(l.get('size'), int): bron.setdefault(x.get('rfilename'), (repo, sha, l['size']))
+for n in namen:
+    if os.path.isfile(os.path.join(E['OPSLAG'], n)) and os.path.getsize(os.path.join(E['OPSLAG'], n)) > 0: continue
+    b = bron.get(n)
+    print(('%s %s %s %d' % (n, b[0], b[1], b[2])) if b else ('? ' + n))
+PY
+}
+kaart_hf_lijsten() {   # de lijsten van Hugging Face voor de vaste modelrepo's naar de spiegel in het hokje (alleen als er nog geen is)
+  local paar repo lb IFS_OUD="$IFS"; IFS=';'; set -- ${BREIN_MODELLEN:-}; IFS="$IFS_OUD"
+  mkdir -p "$HF_LIJST_HOKJE" 2>/dev/null || return 0
+  for paar in "$@"; do
+    repo="${paar%% *}"; printf '%s' "$repo" | grep -Eq '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$' || continue
+    lb="$HF_LIJST_HOKJE/lijst-$(printf '%s' "$repo" | tr '/' '_').json"; [ -s "$lb" ] && continue
+    curl -fsSL -m 60 "https://huggingface.co/api/models/$repo?blobs=true" -o "$lb.nieuw" 2>/dev/null && [ -s "$lb.nieuw" ] && mv -f "$lb.nieuw" "$lb"
+    rm -f "$lb.nieuw" 2>/dev/null || true
+  done
+}
+kaart_modellen_terug() {   # (3) op de achtergrond: de ontbrekende modellen in gebruik opnieuw op het kaartje. Schrijft een vaste zin in $KAART_MOD_F.
+  kaart_mod_bezig && { zeg "Kaartje: de modellen worden al opgehaald."; return 0; }
+  printf '%s\n' "$$" >"$KAART_MOD_SLOT"; date +%s >"$KAART_MOD_STAMP"
+  local r naam repo sha groot vrij n=0 mis=0 geen=0 ruimte=0
+  if ! op_kaart; then
+    printf '%s\tgeen kaartje: grote modellen wachten tot er weer een kaartje met Linux gedeeld is (niet in het hokje: te klein)\n' "$(date +%s)" >"$KAART_MOD_F"
+    zeg "Kaartje: er is geen kaartje te zien; grote modellen haal ik niet in het hokje (te klein). Deel het kaartje met Linux: Bestanden, rechtermuisknop op het kaartje, Delen met Linux."
+    rm -f "$KAART_MOD_SLOT"; return 0
+  fi
+  [ -n "$(kaart_modellen_bronnen | grep '^? ')" ] && kaart_hf_lijsten
+  while IFS=' ' read -r naam repo sha groot; do
+    [ -n "$naam" ] || continue
+    [ "$naam" = '?' ] && { geen=$((geen + 1)); continue; }
+    case "$naam$repo$sha$groot" in *[!A-Za-z0-9._/-]*) mis=$((mis + 1)); continue ;; esac
+    vrij="$(timeout 10 df -Pm "$ARTEMIS_KAART" 2>/dev/null | awk 'NR==2{print $4}')"; case "$vrij" in ''|*[!0-9]*) vrij=0 ;; esac
+    if [ "$vrij" -lt $(( (groot > 0 ? groot / 1048576 : 4096) + 1024 )) ]; then ruimte=$((ruimte + 1)); continue; fi
+    if brein_model_haal "$repo" "$naam" "$sha" "$groot" >/dev/null 2>&1; then n=$((n + 1)); logregel "Kaartje: model $naam staat weer op het kaartje."; else mis=$((mis + 1)); fi
+  done <<EOF_KM2
+$(kaart_modellen_bronnen)
+EOF_KM2
+  command -v model_zorg >/dev/null 2>&1 && { model_zorg >/dev/null 2>&1 || true; }
+  printf '%s\tmodellen terug op het kaartje: %d opgehaald, %d nog niet (volgende poging over een half uur), %d zonder bekende bron, %d wachten op ruimte\n' "$(date +%s)" "$n" "$mis" "$geen" "$ruimte" >"$KAART_MOD_F"
+  zeg "Kaartje: $n model(len) opgehaald, $mis nog niet, $geen zonder bekende bron, $ruimte wachten op ruimte."
+  rm -f "$KAART_MOD_SLOT"
+}
+kaart_waak() {   # bij elke aanroep: (1) koppelingen, (2) ander kaartje, (4) de stand; start (3) op de achtergrond als er iets ontbreekt
+  local nu herst id oud vrij tot soort
+  nu="$(date +%s)"
+  herst="$(kaart_koppelingen_herstel)"
+  if op_kaart; then
+    tot="$(timeout 5 df -Pm "$ARTEMIS_KAART" 2>/dev/null | awk 'NR==2{print $2}')"; vrij="$(timeout 5 df -Pm "$ARTEMIS_KAART" 2>/dev/null | awk 'NR==2{print $4}')"
+    soort=kaartje; id="$(printf '%s\t%s' "${ARTEMIS_KAART##*/}" "${tot:-0}")"
+    mkdir -p "$ARTEMIS_KAART/artemis-opslag/brein" "$ARTEMIS_KAART/artemis-opslag/stem" "$ARTEMIS_KAART/artemis-opslag/traces" 2>/dev/null || true
+    # de lijsten van Hugging Face van het kaartje ook in het hokje (klein): een volgende wissel neemt ze dan niet mee
+    mkdir -p "$HF_LIJST_HOKJE" 2>/dev/null && for oud in "$ARTEMIS_KAART"/artemis-opslag/brein/lijst-*.json; do [ -s "$oud" ] && [ ! "$HF_LIJST_HOKJE/${oud##*/}" -nt "$oud" ] && cp -f "$oud" "$HF_LIJST_HOKJE/" 2>/dev/null; done
+  else
+    tot=0; vrij="$(df -Pm "$REK_MAP" 2>/dev/null | awk 'NR==2{print $4}')"; soort=hokje; id=hokje
+  fi
+  oud="$(cat "$KAART_ID_F" 2>/dev/null)"
+  if [ "$id" != "$oud" ]; then
+    printf '%s' "$id" >"$KAART_ID_F"
+    if [ "$soort" = kaartje ]; then
+      logregel "Kaartje: $([ -n "$oud" ] && echo "een ANDER kaartje" || echo "een kaartje") gezien (${ARTEMIS_KAART##*/}, $(( ${tot:-0} / 1024 )) GB, $(( ${vrij:-0} / 1024 )) GB vrij); de mappen van ARTEMIS staan er weer op."
+      rm -f "$KAART_MOD_STAMP" 2>/dev/null   # meteen kijken welke modellen terug moeten
+    else
+      logregel "Kaartje: er is geen kaartje te zien vanuit Linux; ARTEMIS werkt nu in het Linux-hokje (${vrij:-?} MB vrij). Zit er een kaartje in, deel het dan met Linux: Bestanden, rechtermuisknop op het kaartje, Delen met Linux."
+    fi
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\n' "$soort" "${vrij:-0}" "${tot:-0}" "$nu" "${herst:-0}" >"$KAART_STAND_F.t" 2>/dev/null && mv -f "$KAART_STAND_F.t" "$KAART_STAND_F"
+  # (3) ontbreekt er een model in gebruik op het kaartje? Dan op de achtergrond ophalen (hoogstens elk half uur een poging)
+  [ "$soort" = kaartje ] || return 0
+  [ -z "${KAART_GEEN_ACHTERGROND:-}" ] || return 0
+  kaart_mod_bezig && return 0
+  [ $(( nu - $(cat "$KAART_MOD_STAMP" 2>/dev/null || echo 0) )) -ge "$KAART_MOD_ELKE" ] || return 0
+  [ -n "$(kaart_modellen_bronnen)" ] || return 0
+  date +%s >"$KAART_MOD_STAMP"
+  setsid "$0" kaart-modellen-terug >>"$REK_MAP/kaart-modellen.log" 2>&1 </dev/null &
+  return 0
+}
 beheerder_opslag() {
   command -v "$ADB" >/dev/null 2>&1 || return 0
   "$ADB" start-server >/dev/null 2>&1 || true
@@ -9590,6 +9752,7 @@ status() {
   else
     zeg "SD-kaart: NIET gedeeld met Linux. Deel hem eenmalig (Bestanden > SD-kaart > rechtsklik > Delen met Linux) -- dan gebruik ik hem vanzelf voor grote GEWONE bestanden (geen caches: die kunnen niet op de kaart) en blijft het hokje vrijer."
   fi
+  kaart_stand_zeg   # 678/488: wat de kaartje-wacht zag (ander kaartje, geen kaartje, modellen terug)
   # 678f: wat vult het hokje echt? Toon de grootste mappen onder HOME, zodat een mens ziet waar de ruimte heen gaat (du telt alleen deze schijf: -x).
   # 678g: de beschermde (crypto)mappen van de eigenaar HOREN NIET in de "grootste mappen"-lijst -- ARTEMIS mag ze nooit opruimen.
   local alle; alle="$(du -xm --max-depth=2 "$HOME" 2>/dev/null | sort -rn)"
@@ -11414,8 +11577,10 @@ brein_model_kies() {
     # 678 (17 nov): ZONDER INTERNET. De lijst (naam, sha256, grootte) wordt bewaard; is Hugging Face niet te bereiken, dan de bewaarde lijst --
     # anders kon een rol zonder internet niet opnieuw opgezet worden, terwijl het model gewoon op de telefoon en op deze computer staat.
     local lb; lb="$JAPK_PLEK/brein/lijst-$(printf '%s' "$repo" | tr '/' '_').json"
-    if [ -n "$lijst" ]; then mkdir -p "${lb%/*}" 2>/dev/null; printf '%s' "$lijst" >"$lb.nieuw" 2>/dev/null && mv -f "$lb.nieuw" "$lb"
-    elif [ -s "$lb" ]; then lijst="$(cat "$lb")"; zeg "  $repo: Hugging Face is niet te bereiken; ik gebruik de bewaarde lijst." >&2; fi
+    local lh="${HF_LIJST_HOKJE:-$REK_MAP/hf-lijsten}/${lb##*/}"   # 678/488: ook in het hokje, zodat een kaartjeswissel de lijst niet meeneemt
+    if [ -n "$lijst" ]; then mkdir -p "${lb%/*}" "${lh%/*}" 2>/dev/null; printf '%s' "$lijst" >"$lb.nieuw" 2>/dev/null && mv -f "$lb.nieuw" "$lb"; printf '%s' "$lijst" >"$lh" 2>/dev/null || true
+    elif [ -s "$lb" ]; then lijst="$(cat "$lb")"; zeg "  $repo: Hugging Face is niet te bereiken; ik gebruik de bewaarde lijst." >&2
+    elif [ -s "$lh" ]; then lijst="$(cat "$lh")"; zeg "  $repo: Hugging Face is niet te bereiken; ik gebruik de bewaarde lijst (uit het hokje)." >&2; fi
     [ -n "$lijst" ] || { zeg "  $repo: de lijst van Hugging Face is niet te lezen; volgende." >&2; continue; }
     keus="$(LIJST="$lijst" KW="$kw" python3 -I - <<'PY' 2>/dev/null
 import json, os, re
@@ -19233,6 +19398,16 @@ if w:
     uit += ['', '## Weg volgens de beheerder'] + ['- telefoon %d: %s' % (i + 1, schoon(v)) for i, v in enumerate(w[:6])]
 if lees(E['OPSLOT']).strip():
     uit += ['- een telefoon stond op slot met een code na een herstart: een keer ontgrendelen']
+# 678/488: het kaartje van deze computer -- alleen getallen en vaste woorden, nooit de naam van het kaartje
+uit += ['', '## Opslag van deze computer']
+_ks = (lees(os.path.join(REK, 'kaart-stand')).strip().split('\t') + ['', '', '', '', ''])[:5]
+_kn = lambda v: int(v) if str(v).isdigit() else 0
+if _ks[0] == 'kaartje': uit.append('- kaartje gedeeld met Linux: %d GB, %d GB vrij (nagekeken %s)' % (_kn(_ks[2]) // 1024, _kn(_ks[1]) // 1024, time.strftime('%d-%m %H:%M', time.localtime(_kn(_ks[3])))))
+elif _ks[0] == 'hokje': uit.append('- geen kaartje te zien: ARTEMIS werkt in het Linux-hokje (%d MB vrij); grote modellen wachten op een kaartje (nagekeken %s)' % (_kn(_ks[1]), time.strftime('%d-%m %H:%M', time.localtime(_kn(_ks[3])))))
+else: uit.append('- nog niet nagekeken')
+if _kn(_ks[4]): uit.append('- %d koppeling(en) naar een weggehaald kaartje hersteld' % _kn(_ks[4]))
+_km = lees(os.path.join(REK, 'kaart-modellen.uitslag')).strip().split('\t')
+if len(_km) >= 2 and _km[0].isdigit(): uit.append('- %s: %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_km[0]))), schoon(_km[1])[:200]))
 # 678/149: welke JARVIS de rektelefoons draaien -- alleen codes en aantallen (het toestel-id blijft op deze computer)
 tel = {}
 for r in lees(E.get('CODES', '')).splitlines():
@@ -22980,6 +23155,8 @@ if { [ "${1:-}" = start ] || [ "${1:-}" = console ]; } && [ -z "${ARTEMIS_HERSTA
   BIJWERK_POGINGEN=1 BIJWERK_TIMEOUT=25 BIJWERK_RETRY=0 zelf_bijwerken >/dev/null 2>&1 || true
   ARTEMIS_HERSTART=1 exec "$0" "$@"
 fi
+# 678/488: de kaartje-wacht bij elke aanroep (een ander of ontbrekend kaartje vangt ARTEMIS zelf op)
+case "${1:-status}" in kaart-modellen-terug|console) : ;; *) kaart_waak >/dev/null 2>&1 || true ;; esac
 case "${1:-status}" in
   start) start ;;
   start-stil) start_stil ;;   # 583: door de console-lus; respecteert de pogingenteller (geen eindeloze herstart + tabs)
@@ -23010,6 +23187,8 @@ case "${1:-status}" in
   video-tik) video_tik ;;                    # 678/444: hetzelfde vanuit de console-lus, een paar bestanden per minuut
   video-status) video_status_regel ;;        # 678/444: hoe ver de videobibliotheek is
   video-map-tel) video_map_tel; echo ;;      # 678/444: de map op de telefoon (voor de YouTube-uploader)
+  kaart-modellen-terug) kaart_modellen_terug ;;   # 678/488: de ontbrekende modellen in gebruik opnieuw op het kaartje (op de achtergrond)
+  kaart-wacht) kaart_waak; kaart_stand_zeg ;;     # 678/488: het kaartje nu nakijken
   kaartje-kijk) kaartje_kijk ;;              # 678/444: de 30 grootste dingen op het kaartje van de Chromebook (alleen kijken)
   kaartje-opruim) kaartje_opruim ;;          # 678/444: eerste druk = tonen, tweede druk binnen vijf minuten = alleen dingen van ARTEMIS weg      # 165: een versleutelde nachtkopie (idempotent per dag)
   kaartje-voorbereid) kaartje_voorbereid ;;   # 678/455: lijst van de modellen in gebruik naar deze Chromebook (voor het wisselen)
