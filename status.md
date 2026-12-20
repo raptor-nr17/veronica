@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 20-12-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 20-12-2026 05:59 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -24,7 +24,7 @@ Gemaakt 20-12-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:25:12 Verdeler: krap geheugen (868 MB vrij); gestart met een kleinere context (2048).
 
 ## Leesproef
-- nog niet gedaan
+- 05:57:52 Leesproef: alle kernen wint (lezen 23.3 in plaats van 9.4 tok/s, schrijven 5.56 tok/s).
 
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 20-12 04:43: 8 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
@@ -35,10 +35,10 @@ Gemaakt 20-12-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **gewone vraag**: HTTP 200 in 37.5 s, bron brein, kennis op ?, 1.1 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 20-12 04:58 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 7.6 tok/s (33 tokens) | schrijven 4.78 tok/s (middelste van 3, spreiding 3.34) | eerste woord 4.3 s, met cache 0.2 s | nieuwe vraag 1.3 s (24 tokens gelezen) | belasting 14
-- 20-12 05:08 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 27.6 tok/s (33 tokens) | schrijven 5.82 tok/s (middelste van 3, spreiding 0.08) | eerste woord 1.2 s, met cache 0.2 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 16.59; klok grote kern 0.8
-- opwarmen: 20-12 05:41 | 1 tokens gelezen in 2.6 s
-- opwarmen: 20-12 05:47 | 10 tokens gelezen in 2.5 s
+- 20-12 05:56 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 9.4 tok/s (33 tokens) | schrijven 5.22 tok/s (middelste van 3, spreiding 0.96) | eerste woord 3.5 s, met cache 0.2 s | nieuwe vraag 1.2 s (24 tokens gelezen) | belasting 14.94; klok grote kern 2.02
+- 20-12 05:57 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --lees-alle | lezen 23.3 tok/s (33 tokens) | schrijven 5.56 tok/s (middelste van 3, spreiding 0.46) | eerste woord 1.4 s, met cache 0.2 s | nieuwe vraag 0.9 s (24 tokens gelezen) | belasting 20.07; klok gr
+- opwarmen: 20-12 05:52 | 10 tokens gelezen in 2.0 s
+- opwarmen: 20-12 05:58 | 51 tokens gelezen in 14.4 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -47,11 +47,11 @@ Gemaakt 20-12-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 05:25:02 Verdeler: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 12300 min; adb op de telefoon gestart 1 min geleden; 1156 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap)
 
 ## Laatste regels over de rollen
-- 05:40:56 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
-- 05:40:56 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 - 05:43:25 Brein: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
 - 05:44:24 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 05:47:04 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 05:51:02 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 05:57:10 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 20-12 04:57, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -94,11 +94,11 @@ Gemaakt 20-12-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 20-12 05:49: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 20-12 05:58: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (36 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 20-12 05:46
+- stand gemeten: 20-12 05:57
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 13,5% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -147,7 +147,7 @@ Gemaakt 20-12-2026 05:50 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-20): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 1 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 05:49
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 05:58
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 20-12 01:56
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3464 MB vrij bij het starten).
@@ -165,4 +165,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 05:47:04 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- laatste regel in het logboek: 05:58:09 Leesproef klaar: gekozen -fa on -ctk q8_0 -ctv q8_0 --lees-alle.
