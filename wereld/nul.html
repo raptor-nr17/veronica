@@ -1799,12 +1799,17 @@
     }
 
     // ---- de stand van 3D: de chip zegt waar we beginnen, de regelaar gaat omlaag als het hapert (ook ONDER laag: licht) ----
-    var regel = S3.regelaar({ plafond: standKeuze || S3.chipStand(info.chip), bodem: 'licht' });
+    // 678/487: zonder grafische chip (de processor rekent het beeld) zakt hij toch altijd naar licht; dan daar beginnen, niet eerst 2-4 s haperen op laag
+    info.zachtBeeld = /swiftshader|llvmpipe|softpipe|software|microsoft basic/i.test(info.chip || '');
+    var regel = S3.regelaar({ plafond: standKeuze || S3.chipStand(info.chip), bodem: 'licht', start: !standKeuze && info.zachtBeeld ? 'licht' : undefined });
     function pasStand(st) {
       var I = S3.INSTEL[st]; info.stand = st; LICHT = st === 'licht'; VLIEG_MAX = LICHT ? 8 : 20;
       r.setPixelRatio(Math.min(window.devicePixelRatio || 1, I.scherpte)); maat();
+      var wasAan = r.shadowMap.enabled;
       zon.castShadow = I.schaduw > 0; r.shadowMap.enabled = I.schaduw > 0; if (I.schaduw) { zon.shadow.mapSize.set(I.schaduw, I.schaduw); if (zon.shadow.map) { zon.shadow.map.dispose(); zon.shadow.map = null; } }
-      scene.traverse(function (o) { if (o.material && o.material.isMaterial) o.material.needsUpdate = true; });
+      // 678/487 (nacht 3, trage start): de shaders alleen opnieuw bouwen als de schaduw AAN of UIT gaat. Deed hij dat bij elke wissel, dan
+      // maakte het opnieuw bouwen de volgende beelden traag, zakte de regelaar nog een stand, en zo verder tot de onderste.
+      if (wasAan !== r.shadowMap.enabled) { scene.traverse(function (o) { if (o.material && o.material.isMaterial) o.material.needsUpdate = true; }); info.herbouw = (info.herbouw || 0) + 1; }
       scene.fog.near = 26 * I.zicht + CAM.afst; scene.fog.far = 70 * I.zicht + CAM.afst;
     }
     function maat() { var w = window.innerWidth, h = window.innerHeight; r.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -1871,7 +1876,12 @@
     D = { THREE: THREE, scene: scene, camera: camera, teken: teken, plaatsKaart: plaatsKaart, naarScherm: naarScherm, naarWereld: naarWereld, itemBeeld: itemBeeld, schermGrijs: schermGrijs, seizoen: function () { var c = new THREE.Color(), ok = 0; if (kroonBoom) for (var b = 0; b < kroonSoort.length; b++) { kroonBoom.getColorAt(b, c); var dd = new THREE.Color(M.fleur(SEIZOENEN[seiz.naar].kroon[kroonSoort[b]])); if (Math.abs(c.r - dd.r) + Math.abs(c.g - dd.g) + Math.abs(c.b - dd.b) < 0.01) ok++; } return { naam: info.seizoen, sneeuw: +sneeuwMat.opacity.toFixed(2), vlokken: vlokken.visible, bomen: kroonSoort.length, bomenGoed: ok }; },
       huisPlekken: function () { return HUIS_PLEK.map(function (h) { return { x: h.x, y: h.y, zone: h.zone }; }); },
       lading: function () { var z = stZicht.schip; if (!z || !z.lading) return null; var t = {}; z.lading.children.forEach(function (m) { t[m.userData.item] = (t[m.userData.item] || 0) + 1; }); return t; } };
-    info.klaar = true; teken(0.016); requestAnimationFrame(beeld);
+    // 678/487: de shaders VOOR het eerste beeld bouwen (zonder wachten als de browser ze tegelijk kan bouwen), zodat de eerste beelden
+    // niet traag zijn en de regelaar niet meteen een stand omlaag gaat. Hoogstens vier seconden wachten; daarna gewoon beginnen.
+    var begon = false;
+    function begin() { if (begon) return; begon = true; info.voorbouwMs = Math.round(performance.now() - t0bouw); info.klaar = true; teken(0.016); requestAnimationFrame(beeld); }
+    var t0bouw = performance.now();
+    try { if (r.compileAsync) { r.compileAsync(scene, camera).then(begin, begin); setTimeout(begin, 4000); } else { r.compile(scene, camera); begin(); } } catch (e) { begin(); }
   }
   var tik = function () {};
 

@@ -8721,7 +8721,7 @@
     let r = null, deel = '';
     try {
       r = await window.Gesprek.vraag({ fetch: (u, o) => fetch(u, o), url, signal: ab.signal, extra: K.lnaOpties(url),
-        lijf: { code: S.code || '', sleutel: breinSleutel(), messages: window.Gesprek.berichten(BreinV.ROL, gesch, String(vraag).slice(0, 4000)), max_tokens: 400 },
+        lijf: { code: S.code || '', sleutel: breinSleutel(), messages: window.Gesprek.berichten(BreinV.ROL, gesch, String(vraag).slice(0, 4000)), max_tokens: 400, mens: true },   // 678/487: de eigenaar praat (de aanwezig-teller van de wingman)
         opStuk: (tot) => { begon = true; deel = tot; } });
     } catch (e) { r = null; } finally { clearTimeout(wachter); clearTimeout(klok); }
     if (geenBegin) return { geenBegin: true };
@@ -8823,7 +8823,7 @@
     let r = null, gestopt = false;
     try {
       r = await window.Gesprek.vraag({ fetch: (u, o) => fetch(u, o), url, signal: GesprekV.ab.signal, extra: K.lnaOpties(url),
-        lijf: { code: S.code || '', sleutel: breinSleutel(), messages: window.Gesprek.berichten(BreinV.ROL, GesprekV.geschiedenis, vraag), max_tokens: 600 },
+        lijf: { code: S.code || '', sleutel: breinSleutel(), messages: window.Gesprek.berichten(BreinV.ROL, GesprekV.geschiedenis, vraag), max_tokens: 600, mens: true },   // 678/487
         opStuk: (tot) => { a.t.textContent = tot; a.v.textContent = 'het brein schrijft…'; $('gesprekLijst').scrollTop = $('gesprekLijst').scrollHeight; } });
     } catch (e) { gestopt = e && e.name === 'AbortError'; r = null; }
     finally { clearTimeout(klok); GesprekV.bezig = false; GesprekV.ab = null; $('gesprekStop').hidden = true; $('gesprekStuur').disabled = false; a.b.classList.remove('gBezig'); }
