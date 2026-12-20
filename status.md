@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 20-12-2026 09:55 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 20-12-2026 10:03 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -94,11 +94,11 @@ Gemaakt 20-12-2026 09:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 20-12 09:53: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 20-12 10:03: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (40 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 20-12 09:46
+- stand gemeten: 20-12 09:57
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 13,3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -147,13 +147,14 @@ Gemaakt 20-12-2026 09:55 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-20): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 1 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 09:53
-- rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 20-12 10:02
+- rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (vanzelf herstart).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - controle wordt waargenomen door een opvolger, sinds 20-12 01:56
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3464 MB vrij bij het starten).
-- 20-12 07:03:29 | de opvolger van verdeler laat de rol los: hij antwoordt niet, en er is geen andere opvolger. Zijn eigen rol mag weer; voor verdeler slaan we hem 6 uur over.
 - 20-12 07:32:39 | de overname-ronde duurde 268 s (een telefoon antwoordt traag op adb).
 - 20-12 08:33:43 | de overname-ronde duurde 139 s (een telefoon antwoordt traag op adb).
+- 20-12 09:57:33 | de overname-ronde duurde 141 s (een telefoon antwoordt traag op adb).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -163,4 +164,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een proef of modelwissel
-- laatste regel in het logboek: 09:54:45 Modelproef: Qwen3-4B-Q4_K_M.gguf is vandaag al getoetst (35/40); die score telt, de toets niet nog eens.
+- laatste regel in het logboek: 10:01:41 Bijgewerkt vanaf de site (http 200).
