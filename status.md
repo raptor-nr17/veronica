@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 20-12-2026 12:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 20-12-2026 12:37 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -47,11 +47,11 @@ Gemaakt 20-12-2026 12:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 10:37:57 Fout-dagboek: 2 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 11:53:32 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 11:58:53 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 11:58:53 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 12:07:38 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt rek-herstel; niets gedaan.
 - 12:17:03 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt rek-herstel; niets gedaan.
+- 12:29:28 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 12:35:25 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 20-12 12:12, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -94,11 +94,11 @@ Gemaakt 20-12-2026 12:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 20-12 12:28: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 20-12 12:37: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (42 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 20-12 12:24
+- stand gemeten: 20-12 12:35
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 13,3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -147,7 +147,7 @@ Gemaakt 20-12-2026 12:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-20): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 12:27
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 12:36
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 20-12 01:56
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3464 MB vrij bij het starten).
@@ -163,4 +163,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een proef of modelwissel
-- laatste regel in het logboek: 12:28:09 Modelproef: begint (nu Qwen3-4B-Q4_K_M.gguf); elke kandidaat wordt gemeten op snelheid en met beide lesrijen.
+- laatste regel in het logboek: 12:36:29 Bijgewerkt vanaf de site (http 200).
