@@ -566,7 +566,7 @@
     kn.setAttribute('aria-label', wt ? 'Het volgende filmpje kan over ' + wt.replace('⏳ ', '') : 'Kijk een filmpje en krijg ' + (w2 ? w2.naam + ' de ' + w2.beroep.toLowerCase() : 'deze medewerker'));
   }
   function tekenAuto() {
-    var aan = s.auto.aan; AutoSchakelaar.toonStand('vrouwezand', aan); $('autoPil').hidden = !aan;   // 678/337: de gedeelde schakelaar
+    var aan = s.auto.aan; AutoSchakelaar.toonStand('vrouwezand', aan); $('autoPil').hidden = true;   // 678/484: EEN Auto-schakelaar (regel 11 dec); de pil AUTO ✓ was een tweede knop voor hetzelfde   // 678/337: de gedeelde schakelaar
     if (!$('kas').hidden) tekenKas();
   }
   function zetAutoSpel(aan) { K.zetAuto(s, !!aan); if (s.auto.aan) { sluitKaart(); wegDoel = null; $('hand').hidden = true; vol(); } else tikje(); tekenAuto(); bewaar(); }
@@ -1568,6 +1568,8 @@
       var m = new THREE.Mesh(new THREE.PlaneGeometry(breed, hoog), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.set(n.x, 0.03, n.y); m.renderOrder = 2; scene.add(m); return m;
     }
+    // 678/484: staat het grote gele bordje op een plek, dan niet ook nog dezelfde naam op de grond eronder (twee keer "Steiger" over elkaar)
+    function naamDubbel(dn) { var tel = 0; for (var nk in naamZicht) { var weg = !!dn && nk.slice(nk.lastIndexOf(':') + 1) === dn; naamZicht[nk].visible = !weg; if (weg) tel++; } info.naamVerborgen = tel; }
     function tekenNamen(dt) {
       naamT += dt; if (naamT < 0.4) return; naamT = 0;
       var l = K.namen(s), sl = l.map(function (n) { return n.soort + ':' + n.id + ':' + n.naam; }).join('|'); if (sl === naamSleutel) return; naamSleutel = sl;
@@ -1619,14 +1621,23 @@
     var doelNu = null;
     function tekenDoel() {
       if (wegDoel && Math.hypot(wegDoel.x - s.speler.x, wegDoel.y - s.speler.y) < 1.4) wegDoel = null;
-      var d = wegDoel || K.doel(s, s.auto.aan ? { bewaar: s.auto.grens } : null); doelNu = d; pijl.visible = kring.visible = !!d; if (!d) { stippen.count = stipRand.count = 0; info.pijlen = 0; info.doelNaam = null; doelBord.visible = false; $('randPijl').style.display = 'none'; $('randNaam').style.display = 'none'; return; }
+      var d = wegDoel || K.doel(s, s.auto.aan ? { bewaar: s.auto.grens } : null); doelNu = d; pijl.visible = kring.visible = !!d; if (!d) { stippen.count = stipRand.count = 0; info.pijlen = 0; info.doelNaam = null; doelBord.visible = false; naamDubbel(null); $('randPijl').style.display = 'none'; $('randNaam').style.display = 'none'; return; }
       var hoog = d.wat === 'betaal' ? 3.6 : d.wat === 'munten' ? 1.5 : 2.0; pijl.position.set(d.x, hoog + Math.sin(klok * 4) * 0.18, d.y); kring.position.x = d.x; kring.position.z = d.y;
       var pu = (klok * 1.2) % 1; kring.scale.setScalar(1 + pu * 1.2); kring.material.opacity = 1 - pu;
       if (klok - weg.t > 0.35) { weg.t = klok; weg.pad = zoekWeg(d); }
       var sp = naarScherm(d.x, d.y, 1), rp = $('randPijl'), W2 = window.innerWidth, H2 = window.innerHeight, buiten = sp.z > 1 || sp.x < 20 || sp.x > W2 - 20 || sp.y < 60 || sp.y > H2 - 20;
-      var rx = 0, ry = 0; if (buiten) { var hx = sp.z > 1 ? -(sp.x - W2 / 2) : sp.x - W2 / 2, hy = sp.z > 1 ? Math.abs(sp.y - H2 / 2) + H2 : sp.y - H2 / 2, hk = Math.atan2(hy, hx); rx = Math.max(40, Math.min(W2 - 40, W2 / 2 + Math.cos(hk) * W2)); ry = Math.max(130, Math.min(H2 - 60, H2 / 2 + Math.sin(hk) * H2)); rp.style.display = 'flex'; rp.style.transform = 'translate(' + rx + 'px,' + ry + 'px) rotate(' + hk + 'rad)'; } else rp.style.display = 'none';
-      var dn = K.doelNaam(s, d), rn = $('randNaam'); info.doelNaam = dn; doelBord.visible = !!dn && !buiten; if (dn) { doelBord.userData.zet(dn); doelBord.position.set(d.x, hoog + 1.2, d.y); }
-      if (buiten && dn) { if (rn.textContent !== dn) rn.textContent = dn; rn.style.display = 'block'; var nb = rn.offsetWidth; rn.style.transform = 'translate(' + Math.max(6, Math.min(W2 - nb - 6, rx - nb / 2)) + 'px,' + Math.min(H2 - 40, ry + 32) + 'px)'; } else rn.style.display = 'none';
+      var rx = 0, ry = 0; if (buiten) { var hx = sp.z > 1 ? -(sp.x - W2 / 2) : sp.x - W2 / 2, hy = sp.z > 1 ? Math.abs(sp.y - H2 / 2) + H2 : sp.y - H2 / 2, hk = Math.atan2(hy, hx); rx = Math.max(40, Math.min(W2 - 40, W2 / 2 + Math.cos(hk) * W2)); ry = Math.max(130, Math.min(H2 - 60, H2 / 2 + Math.sin(hk) * H2)); var wn = $('watNu').getBoundingClientRect(); if (wn.width && rx > wn.left - 34 && rx < wn.right + 34 && ry > wn.top - 34 && ry < wn.bottom + 34) ry = ry < (wn.top + wn.bottom) / 2 && wn.top - 40 > 130 ? wn.top - 40 : Math.min(H2 - 60, wn.bottom + 40);   /* 678/484: de randpijl niet over de knop Wat nu? */ rp.style.display = 'flex'; rp.style.transform = 'translate(' + rx + 'px,' + ry + 'px) rotate(' + hk + 'rad)'; } else rp.style.display = 'none';
+      var dn = K.doelNaam(s, d), rn = $('randNaam'); info.doelNaam = dn;
+      // 678/484: het grote bordje zweeft BOVEN het doel en is breder dan het doel zelf. Staat het doel net aan de rand, dan viel het bordje
+      // half van het scherm of achter de knoppen rechts (+ en -). Dan staat de naam als platte strook binnen beeld, boven het doel.
+      if (dn && rn.textContent !== dn) rn.textContent = dn;
+      var nb = dn ? (rn.style.display === 'block' ? rn.offsetWidth : (rn.style.display = 'block', rn.offsetWidth)) : 0, rand = buiten ? 0 : (sp.x - nb * 0.85 < 6 || sp.x + nb * 0.85 > W2 - 66);
+      doelBord.visible = !!dn && !buiten && !rand; if (dn) { doelBord.userData.zet(dn); doelBord.position.set(d.x, hoog + 1.2, d.y); }
+      if (buiten && dn) { rn.style.display = 'block'; rn.style.transform = 'translate(' + Math.max(6, Math.min(W2 - nb - 6, rx - nb / 2)) + 'px,' + Math.min(H2 - 40, ry + 32) + 'px)'; }
+      else if (rand && dn) { rn.style.display = 'block'; rn.style.transform = 'translate(' + Math.max(6, Math.min(W2 - nb - 66, sp.x - nb / 2)) + 'px,' + Math.max(130, Math.min(H2 - 60, sp.y - 90)) + 'px)'; }
+      else rn.style.display = 'none';
+      info.naamRand = !!(dn && rand);
+      naamDubbel(doelBord.visible ? dn : null);
       var np = 0, vorig = { x: s.speler.x, y: s.speler.y };
       weg.pad.forEach(function (p) {
         var ri = Math.atan2(p.y - vorig.y, p.x - vorig.x), lang = Math.hypot(p.x - vorig.x, p.y - vorig.y);

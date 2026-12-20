@@ -66,6 +66,10 @@
   #melding { position: fixed; left: 12px; right: 12px; top: 64px; background: rgba(10,32,46,.97); border: 1px solid #2c5a78; border-radius: 14px; padding: 14px; z-index: 5; box-shadow: 0 6px 24px #0008; }
   #melding[hidden] { display: none; }
   #melding button { margin-top: 8px; min-height: 46px; width: 100%; border: 0; border-radius: 10px; background: var(--knop); color: var(--knoptekst); font-weight: 700; }
+  /* 678/484: een tik die niets kan doen (geen vis, te weinig munten) laat de knop kort schudden: je ziet dat de tik aankwam */
+  button.nee { animation: nee .32s ease-in-out; }
+  @keyframes nee { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @media (prefers-reduced-motion: reduce) { button.nee { animation: none; outline: 3px solid #ff9a6b; } }
 </style>
 </head>
 <body>
@@ -125,7 +129,10 @@
   // 678/178: een level (?level=<nummer> uit haven-levels.json, of de dagelijkse uitdaging met &dag=1). Zonder: de vrije haven, eindeloos.
   var Q = new URLSearchParams(location.search), LEVEL_NR = Q.has('level') ? Number(Q.get('level')) : null, level = null, sta = null, levelKlaar = false;
   var eco, v, t, st, rs, rz, speeltijd = 0, pauzeGezegd = false, spatten = [];
-  function geluid(n) { try { if (G) G.speel(n); } catch (e) { /* stil */ } }
+  var laatsteKnop = null, laatsteKnopT = 0;   // 678/484: welke knop net getikt is, voor het schudden bij 'fout'
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button'); if (b) { laatsteKnop = b; laatsteKnopT = Date.now(); } }, true);
+  function schud() { var b = laatsteKnop; if (!b || Date.now() - laatsteKnopT > 400) return; b.classList.remove('nee'); void b.offsetWidth; b.classList.add('nee'); setTimeout(function () { b.classList.remove('nee'); }, 400); }
+  function geluid(n) { if (n === 'fout') schud(); try { if (G) G.speel(n); } catch (e) { /* stil */ } }
   function bewaar() {
     if (level) return;   // een level wordt niet bewaard, en raakt de vrije haven nooit
     try { localStorage.setItem(SLEUTEL, JSON.stringify({ eco: eco, v: v, t: t, st: st, rs: rs, rz: rz, speeltijd: speeltijd, wanneer: Date.now() })); } catch (e) { /* alleen voor nu */ }
@@ -387,7 +394,7 @@
   document.getElementById('afslagKnop').onclick = function () {
     if (level && !RC.mag(level, 'afslag')) return;
     var tot = 0; Object.keys(E.GOEDEREN).forEach(function (g) { if (E.GOEDEREN[g].soort === 'vis') tot += K.afslag(eco, g).munten; });
-    if (tot) geluid('munt'); werkKnoppenBij();
+    geluid(tot ? 'munt' : 'fout'); werkKnoppenBij();
   };
   document.getElementById('prijsStand').onchange = function (e) { if (level && !RC.mag(level, 'prijs')) { e.target.value = t.stand; return; } T.zetStand(t, e.target.value); };
   // 678/178: het level is gehaald. Alleen HIER, tussen twee levels, mag reclame komen; nooit tijdens het spelen.

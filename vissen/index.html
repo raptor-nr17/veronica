@@ -73,7 +73,7 @@
   .kaartLevel:disabled { background: #556; color: #bbb; border-color: #889; }
   .kaartLevel.volgende { animation: puls 1.4s ease-in-out infinite; }
   @keyframes puls { 50% { box-shadow: 0 0 0 8px rgba(242,182,50,.35); } }
-  .gebiedNaam { position: absolute; font-weight: 800; font-size: 15px; text-shadow: 0 2px 6px #000; pointer-events: none; }
+  .gebiedNaam { position: absolute; transform: translateY(-50%); font-weight: 800; font-size: 15px; line-height: 1.15; text-shadow: 0 2px 6px #000; pointer-events: none; }   /* 678/484: naast zijn eigen rondje, nooit erover */
   #sterTotaal { font-weight: 700; }
   /* intro */
   #introVijanden { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
@@ -228,7 +228,7 @@
       if (l.gebied && !gezienGebied[l.gebied]) {
         gezienGebied[l.gebied] = 1;
         var gb = (gebieden.filter(function (x) { return x.id === l.gebied; })[0] || {}).naam;
-        if (gb) { var n = document.createElement('div'); n.className = 'gebiedNaam'; n.textContent = gb; n.style.left = Math.min(62, Math.max(3, p[0] - 30)) + '%'; n.style.top = Math.max(0.5, p[1] - 3.6) + '%'; w.appendChild(n); }
+        if (gb) { var n = document.createElement('div'); n.className = 'gebiedNaam'; n.textContent = gb; n.style.top = p[1] + '%'; if (p[0] >= 50) { n.style.right = 'calc(' + (100 - p[0]) + '% + 36px)'; n.style.maxWidth = 'calc(' + p[0] + '% - 44px)'; n.style.textAlign = 'right'; } else { n.style.left = 'calc(' + p[0] + '% + 36px)'; n.style.maxWidth = 'calc(' + (100 - p[0]) + '% - 44px)'; } w.appendChild(n); }
       }
       if (!l.gebied && l.bron === 'rek' && !gezienGebied.rek) { gezienGebied.rek = 1; }
       var b = document.createElement('button'); b.className = 'kaartLevel'; b.dataset.level = l.id;

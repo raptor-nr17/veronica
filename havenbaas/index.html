@@ -47,6 +47,10 @@
   #autoMeld { position: fixed; left: 50%; transform: translateX(-50%); top: 120px; z-index: 4; background: #1d4ed8; color: #fff;
     border: 2px solid #fde047; border-radius: 20px; padding: 6px 14px; font-weight: 700; font-size: 18px; pointer-events: none; white-space: nowrap; }
   #autoMeld[hidden] { display: none; }
+  /* 678/484: een tik die niets kan doen (geen vis, te weinig munten) laat de knop kort schudden: je ziet dat de tik aankwam */
+  button.nee { animation: nee .32s ease-in-out; }
+  @keyframes nee { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @media (prefers-reduced-motion: reduce) { button.nee { animation: none; outline: 3px solid #ff9a6b; } }
 </style>
 </head>
 <body>
@@ -93,7 +97,10 @@
   var SLEUTEL = 'havenbaas_stand', PAUZE_NA_S = 60 * 60;
   var $ = function (id) { return document.getElementById(id); };
   var s, speeltijd = 0, pauzeGezegd = false, spatten = [], klok = 0;
-  function geluid(n) { try { if (G) G.speel(n); } catch (e) { /* stil */ } }
+  var laatsteKnop = null, laatsteKnopT = 0;   // 678/484: welke knop net getikt is, voor het schudden bij 'fout'
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button'); if (b) { laatsteKnop = b; laatsteKnopT = Date.now(); } }, true);
+  function schud() { var b = laatsteKnop; if (!b || Date.now() - laatsteKnopT > 400) return; b.classList.remove('nee'); void b.offsetWidth; b.classList.add('nee'); setTimeout(function () { b.classList.remove('nee'); }, 400); }
+  function geluid(n) { if (n === 'fout') schud(); try { if (G) G.speel(n); } catch (e) { /* stil */ } }
   function bewaar() { try { localStorage.setItem(SLEUTEL, JSON.stringify({ s: H.bewaarbaar(s), speeltijd: speeltijd, wanneer: Date.now() })); } catch (e) { /* alleen voor nu */ } }
   function meld(tekst) { $('meldTekst').textContent = tekst; $('melding').hidden = false; }
   $('meldOk').onclick = function () { $('melding').hidden = true; };
@@ -163,7 +170,7 @@
   }
   $('visKnop').onclick = function () { vis(); };
   cv.addEventListener('pointerdown', function (e) { var b = cv.getBoundingClientRect(); vis(e.clientX - b.left, e.clientY - b.top); });
-  $('verkoopKnop').onclick = function () { var m = H.verkoop(s); if (m) { geluid('munt'); spatten.push({ x: B - 40, y: Ht * 0.7, t: 0, tekst: '+' + m }); } werkBij(); };
+  $('verkoopKnop').onclick = function () { var m = H.verkoop(s); if (m) { geluid('munt'); spatten.push({ x: B - 40, y: Ht * 0.7, t: 0, tekst: '+' + m }); } else geluid('fout'); werkBij(); };
   var winkel = $('winkel');
   H.VOLGORDE.forEach(function (k) {
     var d = H.DINGEN[k], b = document.createElement('button'); b.className = 'ding'; b.id = 'koop-' + k;
