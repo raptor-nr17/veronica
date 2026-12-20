@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 20-12-2026 04:03 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 20-12-2026 04:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -36,8 +36,8 @@ Gemaakt 20-12-2026 04:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 20-12 03:44 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 22.9 tok/s (33 tokens) | schrijven 5.78 tok/s (middelste van 3, spreiding 0.15) | eerste woord 1.4 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 19.21; klok grote kern 2.1
 - 20-12 03:45 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 27.3 tok/s (33 tokens) | schrijven 5.68 tok/s (middelste van 3, spreiding 0.32) | eerste woord 1.2 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 1
-- opwarmen: 20-12 03:35 | 63 tokens gelezen in 2.3 s
-- opwarmen: 20-12 03:42 | 10 tokens gelezen in 0.6 s
+- opwarmen: 20-12 04:04 | 10 tokens gelezen in 0.7 s
+- opwarmen: 20-12 04:10 | 1 tokens gelezen in 1.3 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -46,11 +46,11 @@ Gemaakt 20-12-2026 04:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 03:21:47 Brein: de server was weg op de telefoon. Laatste teken van de server 2 min geleden; telefoon aan sinds 12177 min; adb op de telefoon gestart 4 min geleden; 4491 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 03:54:26 Verdeler: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
-- 04:00:52 Verdeler: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 - 04:00:58 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 04:01:25 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 04:01:27 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
+- 04:04:43 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 04:11:47 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 20-12 03:44, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -93,7 +93,7 @@ Gemaakt 20-12-2026 04:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 20-12 04:02: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 20-12 04:11: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (34 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -146,7 +146,7 @@ Gemaakt 20-12-2026 04:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-20): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 1 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 04:02
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 04:10
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 20-12 01:56
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3464 MB vrij bij het starten).
@@ -164,4 +164,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 04:02:00 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 04:11:47 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
