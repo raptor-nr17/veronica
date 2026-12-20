@@ -69,8 +69,10 @@
   #kaart button.tweede { background: #e6ecf1; box-shadow: 0 3px 0 #9fb0bd; flex: none; width: 64px; }
   #hand { position: fixed; left: 50%; bottom: 22%; font-size: 64px; pointer-events: none; animation: sleep 1.6s ease-in-out infinite; }
   @keyframes sleep { 0% { transform: translate(-80px, 30px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translate(40px, -50px); opacity: 1; } 100% { transform: translate(40px, -50px); opacity: 0; } }
-  .scherm { position: fixed; inset: 0; background: rgba(8, 20, 32, .6); display: flex; align-items: center; justify-content: center; z-index: 20; }
-  .scherm .kaartje { width: min(400px, calc(100vw - 28px)); background: #fffdf4; border: 3px solid #10263a; border-radius: 20px; padding: 18px; box-sizing: border-box; text-align: center; max-height: calc(100vh - 20px); overflow-y: auto; }
+  /* 678/483: de gedeelde Auto-schakelaar ligt rechtsboven boven alles (9000); een scherm laat daar ruimte voor, anders lag hij over de kop */
+  .scherm { position: fixed; inset: 0; background: rgba(8, 20, 32, .6); display: flex; align-items: center; justify-content: center; z-index: 20; box-sizing: border-box; }
+  @media (max-width: 879px) { .scherm { padding: calc(max(8px, env(safe-area-inset-top)) + var(--autoZak, 0px) + 52px) 0 10px; } }   /* alleen waar het kaartje tot onder de schakelaar reikt */
+  .scherm .kaartje { width: min(400px, calc(100vw - 28px)); background: #fffdf4; border: 3px solid #10263a; border-radius: 20px; padding: 18px; box-sizing: border-box; text-align: center; max-height: 100%; overflow-y: auto; }
   .scherm h2 { margin: 0 0 12px; font-size: 26px; }
   .scherm button, .scherm a.knop { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; margin-top: 10px; border-radius: 14px; border: 0; background: #ffd23f; color: #10263a; font-size: 21px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 #b9791a; box-sizing: border-box; }
   .scherm button.tweede, .scherm a.tweede { background: #e6ecf1; box-shadow: 0 3px 0 #9fb0bd; }
@@ -115,6 +117,7 @@
   #boekKnop small { position: absolute; right: -5px; bottom: -5px; background: #ffd23f; color: #10263a; border: 2px solid #10263a; border-radius: 11px; font-size: 13px; line-height: 1; padding: 2px 5px; font-weight: 800; }
   #verhaal { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); pointer-events: none; background: #fffdf4; border: 3px solid #10263a; border-radius: 18px; padding: 8px 10px; box-sizing: border-box; box-shadow: 0 5px 0 rgba(0,0,0,.25); display: flex; align-items: center; gap: 10px; z-index: 6; }
   #verhaal[hidden], #keus[hidden] { display: none; }
+  body.kaartOver #watNu, body.kaartOver #randPijl, body.kaartOver #randNaam { visibility: hidden !important; }   /* 678/483 */
   #verhaal.hoog { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 262px); }
   #verhaal .wie { font-size: 40px; flex: none; }
   #verhaal .tekst { flex: 1; font-size: 18px; line-height: 1.25; display: flex; flex-direction: column; gap: 2px; }
@@ -138,7 +141,7 @@
   #samenLijst .knoop { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 2px solid #10263a; border-radius: 10px; font-weight: 700; background: #fff4bf; }
   #samenLijst .knoop.mist { background: #fff; border-style: dashed; color: #3d4f5f; }
   #samenLijst .pijl { font-size: 18px; font-weight: 800; }
-  #kaartGaat .knoop { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 2px solid #10263a; border-radius: 10px; font-weight: 700; margin-right: 6px; }
+  #kaartGaat .knoop { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 2px solid #10263a; border-radius: 10px; font-weight: 700; margin: 0 6px 4px 0; font-size: 22px; white-space: nowrap; max-width: 100%; box-sizing: border-box; }   /* 678/483: het vinkje bleef niet op zijn regel */
   #kaartGaat .knoop.mist { border-style: dashed; }
   .boekBlad { min-height: 118px; margin-top: 10px; padding: 10px; border: 2px dashed #d9d2bb; border-radius: 14px; font-size: 18px; line-height: 1.3; text-align: left; }
   .boekBlad b { display: block; font-size: 20px; } .boekBlad .soort { display: inline-block; margin: 4px 0; padding: 2px 10px; border: 2px solid #10263a; border-radius: 999px; font-size: 15px; font-weight: 800; }
@@ -418,7 +421,7 @@
     $('kaart').hidden = false; $('kaart').dataset.id = id; $('verhaal').classList.add('hoog');
     if (D && D.plaatsKaart) D.plaatsKaart(true);
   }
-  function sluitKaart() { if (kaartId) kaartDicht = voorWelk(); $('kaart').hidden = true; $('verhaal').classList.remove('hoog'); kaartId = null; kaartVast = false; try { window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } }
+  function sluitKaart() { if (kaartId) kaartDicht = voorWelk(); $('kaart').hidden = true; $('verhaal').classList.remove('hoog'); $('verhaal').style.bottom = ''; document.body.classList.remove('kaartOver'); kaartId = null; kaartVast = false; try { window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ } }
   $('kaartWeg').onclick = function () { sluitKaart(); geenTikTot = performance.now() + 450; };
   $('kaartLees').onclick = function () {   // alleen na een tik: het kaartje voorgelezen
     var k = kaartId && K.kaart(s, kaartId); if (!k) return;
@@ -1776,6 +1779,12 @@
       }
       kaartPlek = kies; k.style.left = Math.round(kies[0]) + 'px'; k.style.top = Math.round(kies[1]) + 'px'; k.style.bottom = 'auto'; k.style.transform = 'none';
       $('verhaal').classList.toggle('hoog', kies[1] === onder && Math.abs(kies[0] - (W - b) / 2) < 2);
+      // 678/483 (gespeeld op de telefoon): het kaartje is hoger dan de vaste 262 px, dus lag het uitlegvak over de naam en regel 1.
+      // Ligt het kaartje onderaan, dan staat het verhaal er nu precies BOVEN.
+      var vb = Math.min(430, W - 20), vl = (W - vb) / 2;   // waar het verhaal staat: in het midden, zo breed als in de css
+      $('verhaal').style.bottom = kies[1] === onder && kies[0] < vl + vb && kies[0] + b > vl ? Math.round(H - kies[1] + 8) + 'px' : '';
+      // en de knop Wat nu? en de wijzer aan de rand liggen dan niet OVER het kaartje (na het sluiten staan ze er weer)
+      var wr = $('watNu').getBoundingClientRect(); document.body.classList.toggle('kaartOver', kies[0] + b > wr.left - 4 && kies[1] < H - 8);
     }
 
     // ---- de stand van 3D: de chip zegt waar we beginnen, de regelaar gaat omlaag als het hapert (ook ONDER laag: licht) ----
@@ -1805,7 +1814,7 @@
       var nieuw = regel.meet(ms); if (nieuw) pasStand(nieuw);
     }
     function teken(dt) {
-      tikDt = dt; info.doet = {}; verwerkNieuws(); tekenZwevers(dt); if (seinT > 0) { seinT -= dt; if (seinT <= 0) $('melding').hidden = true; else { var vh = $('verhaal'), mb = 96; if (!vh.hidden) mb = Math.max(96, window.innerHeight - vh.getBoundingClientRect().top + 10); $('melding').style.bottom = mb + 'px'; } }   // nooit over het verhaal heen
+      tikDt = dt; info.doet = {}; verwerkNieuws(); tekenZwevers(dt); if (seinT > 0) { seinT -= dt; if (seinT <= 0) $('melding').hidden = true; else { var vh = $('verhaal'), mb = 96, mr = $('melding').getBoundingClientRect(), vr = vh.getBoundingClientRect(); if (!vh.hidden && vr.left < mr.right) mb = Math.max(96, window.innerHeight - vr.top + 10); var kr = $('kaart').hidden ? null : $('kaart').getBoundingClientRect(); if (kr && kr.left < mr.right) mb = Math.max(mb, window.innerHeight - kr.top + 10); $('melding').style.bottom = mb + 'px'; } }   // nooit over het verhaal heen, en (678/483) nooit over het kaartje
       var p = s.speler; if (p.loopt) fase += dt;
       speler.g.position.x = p.x; speler.g.position.z = p.y; speler.g.rotation.y = Math.PI / 2 - p.richting; speler.beweeg(p.loopt, fase);
       tekenRug(dt); tekenPads(dt); tekenStations(dt); tekenDorp(dt); tekenSeizoen(dt); tekenBronnen(dt); tekenHekken(); tekenWerkers(); tekenOogsters(dt); tekenVanzelf(dt); tekenManagers(); tekenToeristen(); tekenBoten(dt); tekenVoorwerpen(dt); tekenStad(dt); tekenFeest(dt); tekenNamen(dt); tekenLijnen(); tekenDoel(); autoKaart(dt); tekenHud(); tekenFilmKnop();

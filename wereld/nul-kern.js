@@ -892,6 +892,14 @@
       var it = s.rug[i];
       VOLGORDE.forEach(function (id, rang) { if (neemtAan(s, id, it) >= 1 && (!beste || rang < beste.rang)) beste = { id: id, rang: rang, item: it }; });
     }
+    // 678/483: GEMAAKTE waar op je rug (gerookte vis, meel, brood) gaat eerst weg zodra het een halve rug is. Anders brengt de wijzer
+    // steeds het hout naar de rokerij, haalt nieuw hout, en rijdt de gerookte vis eeuwig mee (gespeeld: drie minuten op nul munten)
+    var waar = {}; s.rug.forEach(function (it) { if (maakt(it)) waar[it] = (waar[it] || 0) + 1; });
+    for (var wi in waar) {
+      if (waar[wi] < Math.ceil(s.draag / 2)) continue;
+      var wn = null; VOLGORDE.forEach(function (id) { if (!wn && id !== maakt(wi) && neemtAan(s, id, wi) >= 1) wn = id; });
+      if (wn) { var vw = voorVan(wn); return { x: vw.x, y: vw.y, wat: 'breng', naar: wn, item: wi, ik: ITEMS[wi].ik }; }
+    }
     if (beste && (s.rug.length >= s.draag || !kanMeer(s))) { var v = voorVan(beste.id); return { x: v.x, y: v.y, wat: 'breng', naar: beste.id, item: beste.item, ik: ITEMS[beste.item].ik }; }
     var w = wens(s); if (w) return w;
     if (beste) { var v3 = voorVan(beste.id); return { x: v3.x, y: v3.y, wat: 'breng', naar: beste.id, item: beste.item, ik: ITEMS[beste.item].ik }; }
@@ -906,6 +914,9 @@
   function wens(s, alleenHalen) {
     for (var i = 0; i < VOLGORDE.length; i++) {
       var id = VOLGORDE[i]; if (!staat(s, id) || id === 'beeld') continue;
+      // 678/483: ligt er bij een maker al een volle rug klaar (of is zijn stapel vol), dan eerst AFHALEN: hem nog meer voeren is
+      // rondlopen zonder munten (gespeeld: de rokerij met tien gerookte vis klaar, en de wijzer bleef 'Pak vis' zeggen)
+      if (STATIONS[id].soort === 'maker' && s.st[id].uit >= Math.min(bakVan(s, id), Math.max(2, s.draag))) continue;
       var d = STATIONS[id], lijst = Object.keys(d.in || d.koopt).concat(id === 'kraam' && s.extra.broodjes ? ['brood'] : []);
       // het ding waar de bak het leegst van is eerst (dan blijft een recept met twee dingen in evenwicht)
       lijst.sort(function (a, b) { return ((s.st[id].bak[a] || 0) + opRug(s, a)) - ((s.st[id].bak[b] || 0) + opRug(s, b)); });

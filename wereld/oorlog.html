@@ -3377,8 +3377,8 @@ function rijLeeg() {
 }
 function rijKnop(rij, id, k, cls) {
   const b = knop(rij, id, () => {}, cls + ' rijk'); b.onclick = (e) => { if (e.detail === 0) rijErbij(k); };   // toetsenbord (Enter/spatie) heeft geen pointer
-  b.onpointerdown = (e) => { if (e.button === 2) { b._lp = null; rijMin(k); return; } if (e.target.closest && e.target.closest('.annuleer')) { b._lp = null; b._x = true; return; } b._x = false; b._lp = setTimeout(() => { b._lp = null; rijMin(k); }, 600); };
-  b.onpointerup = (e) => { if (b._x) { b._x = false; if (e.target.closest && e.target.closest('.annuleer')) rijMin(k); return; } if (b._lp) { clearTimeout(b._lp); b._lp = null; rijErbij(k); } };   // 678/372: het kruisje = een minder
+  b.onpointerdown = (e) => { if (e.button === 2) { b._lp = null; rijMin(k); return; } if (e.target.closest && e.target.closest('.annuleer')) { b._lp = null; b._x = true; return; } b._x = false; b._t0 = performance.now(); b._lp = setTimeout(() => { b._lp = null; rijMin(k); }, 600); };
+  b.onpointerup = (e) => { if (b._x) { b._x = false; if (e.target.closest && e.target.closest('.annuleer')) rijMin(k); return; } if (b._lp) { clearTimeout(b._lp); b._lp = null; if (performance.now() - b._t0 >= 600) rijMin(k); else rijErbij(k); } };   // 678/372: het kruisje = een minder. 678/483: lang = de TIJD dat je vinger lag; op een drukke telefoon komt de timer anders na het loslaten en werd lang tikken een extra koop
   b.onpointerleave = () => { if (b._lp) { clearTimeout(b._lp); b._lp = null; } };
   b.oncontextmenu = (e) => e.preventDefault();
 }
