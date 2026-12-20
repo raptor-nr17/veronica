@@ -12615,6 +12615,15 @@ def keur(v):
     if not isinstance(o, str) or len(o) > 2000 or not all(TEKEN.fullmatch(r) for r in o.split("\n")): return "beschrijving niet te typen (te lang, of een letter met accent of een bijzonder teken)"
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v.get("dag") or "")): return "geen dag (JJJJ-MM-DD)"
     if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(v.get("tijd") or "18:00")): return "tijd niet bruikbaar (UU:MM)"
+    # 678/486 (eigenaar, 20 dec 10:43: "blur de info dat gevoelig is zoals telefoonnummers", een vaste regel voor ALLE videos en plaatjes):
+    # niets gaat online zonder PRIVACYKEURING van precies dit bestand. Een mens (of Claude, en Cowork keurt) keek elk beeld na op
+    # telefoonnummers, namen van contacten, adressen, e-mailadressen, meldingen, berichten, kentekens, wachtwoorden en codes, IP-adressen,
+    # netwerknamen en BSSID, en gezichten van andere mensen, en maakte ze onherkenbaar. Dat oordeel hangt aan de sha256 van het bestand:
+    # een ander (bijvoorbeeld het oude, niet geblurde) bestand met dezelfde naam gaat er dus nooit door. Zelfde voor de miniatuur.
+    pv = v.get("privacy")
+    if not isinstance(pv, dict) or pv.get("nagekeken") is not True: return "privacy niet nagekeken (nummers, namen, adressen, meldingen, netwerknamen en gezichten van anderen onherkenbaar?)"
+    if not re.fullmatch(r"[0-9a-f]{64}", str(v.get("sha256") or "")): return "privacy: geen sha256 van het nagekeken videobestand"
+    if m and not re.fullmatch(r"[0-9a-f]{64}", str(pv.get("miniatuur_sha256") or "")): return "privacy: de miniatuur is niet nagekeken (geen sha256)"
     return ""
 def moment(v):
     d = datetime.datetime.strptime("%s %s" % (v["dag"], v.get("tijd") or "18:00"), "%Y-%m-%d %H:%M").replace(tzinfo=TZ)
@@ -12675,9 +12684,13 @@ def keurlijst(b):   # -> lijst met redenen waarom NIET (leeg = geslaagd). De cod
     if not isinstance(k, dict): return ["geen keurbestand (" + b.rsplit(".", 1)[0] + ".keur.json) naast de video"]
     r = []; zinnen = k.get("zinnen") if isinstance(k.get("zinnen"), list) else []
     echt = [z for z in zinnen if isinstance(z, dict) and z.get("beeld") == "echt"]
-    if len(zinnen) < 5: r.append("te weinig zinnen beschreven in het keurbestand (minstens vijf)")
+    # 678/486: een Short die uit een lange video met echt rekmateriaal (01, 02, 03, 10) geknipt is ("bron") erft dat materiaal: dan geen
+    # zinnentelling, wel het onderwerp, de overdrijving, de goedkeuring en de privacykeuring van precies het Short-bestand
+    kort_uit_echt = b.lower().startswith("short - ") and vz_klaar_echt(str(k.get("bron") or ""))
+    if kort_uit_echt: pass
+    elif len(zinnen) < 5: r.append("te weinig zinnen beschreven in het keurbestand (minstens vijf)")
     elif len(echt) * 10 < len(zinnen) * 4: r.append("echt materiaal bij %d van %d zinnen (minstens 4 van 10)" % (len(echt), len(zinnen)))
-    if zinnen and (not isinstance(zinnen[0], dict) or zinnen[0].get("beeld") != "echt" or not isinstance(zinnen[-1], dict) or zinnen[-1].get("beeld") != "echt"):
+    if not kort_uit_echt and zinnen and (not isinstance(zinnen[0], dict) or zinnen[0].get("beeld") != "echt" or not isinstance(zinnen[-1], dict) or zinnen[-1].get("beeld") != "echt"):
         r.append("begint of eindigt niet met echte rekbeelden")
     o = norm_onderwerp(k.get("onderwerp"))
     if not o: r.append("geen onderwerp in het keurbestand")
@@ -12722,7 +12735,13 @@ def vanzelf():
         if b not in gd: i += 1
         if (d - vd).days > VZ_VOORUIT: break
         kz = keur_zijbestand(b) or {}
-        uit.append({"bestand": b, "titel": vz_titel(b), "beschrijving": str(kz.get("beschrijving") or "")[:4000], "onderwerp": str(kz.get("onderwerp") or "")[:120], "dag": d.isoformat(), "tijd": VZ_TIJD})
+        # 678/486: het keurbestand mag ook een eigen titel en een miniatuur geven (de omslag, naast de video), en draagt de privacykeuring
+        t = kz.get("titel") if isinstance(kz.get("titel"), str) and 1 <= len(kz.get("titel")) <= 100 and TEKEN.fullmatch(kz.get("titel")) else vz_titel(b)
+        pv = kz.get("privacy") if isinstance(kz.get("privacy"), dict) else {}
+        o = {"bestand": b, "titel": t, "beschrijving": str(kz.get("beschrijving") or "")[:4000], "onderwerp": str(kz.get("onderwerp") or "")[:120], "dag": d.isoformat(), "tijd": VZ_TIJD, "privacy": pv, "sha256": str(pv.get("sha256") or "")}
+        if b.lower().startswith("short - ") and "#shorts" not in t.lower() and len(t) <= 92: o["titel"] = t + " #shorts"
+        if kz.get("miniatuur"): o["miniatuur"] = str(kz.get("miniatuur"))
+        uit.append(o)
     return uit
 VZ = vanzelf()
 if OP == "volgende":
@@ -13973,12 +13992,14 @@ youtube_tik_een() {
     W="$w" B="$b" SHA="$sha" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": "dubbel", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
     yt_verslag dubbel "deze video stond al online of ingepland (zelfde bestand): niet nog eens" "$it"; rm -f "$YT_MAP/werk/$b"; return 0
   fi
-  W="$it" SHA="$sha" GR="$(wc -c <"$lv" | tr -d ' ')" python3 -I -c 'import json,os,sys; i=json.loads(os.environ["W"]); sys.exit(0 if (not i.get("sha256") or i["sha256"]==os.environ["SHA"]) and (not i.get("grootte") or int(i["grootte"])==int(os.environ["GR"])) else 1)' \
-    || { yt_verslag mislukt "het videobestand is niet het bestand van de goedgekeurde lijst (sha256 of grootte anders)" "$it"; rm -f "$YT_MAP/werk/$b"; return 0; }
+  W="$it" SHA="$sha" GR="$(wc -c <"$lv" | tr -d ' ')" python3 -I -c 'import json,os,sys; i=json.loads(os.environ["W"]); sys.exit(0 if i.get("sha256")==os.environ["SHA"] and (not i.get("grootte") or int(i["grootte"])==int(os.environ["GR"])) else 1)' \
+    || { yt_verslag mislukt "het videobestand is niet het nagekeken en goedgekeurde bestand (privacy/sha256 of grootte anders; 678/486)" "$it"; rm -f "$YT_MAP/werk/$b"; return 0; }
   ext="${b##*.}"; mp="/sdcard/Movies/artemis-yt-${sha:0:12}.$ext"
   uri="$(yt_zet "$s" "$lv" "$mp")" || { yt_verslag mislukt "de video kwam niet heel op de telefoon" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b"; return 0; }
   if [ -n "$mini" ]; then
     lm="$(yt_haal "$mini")" || { yt_verslag mislukt "de miniatuur was niet te krijgen" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b"; return 0; }
+    W="$it" SHA="$(sha256sum "$lm" | cut -d' ' -f1)" python3 -I -c 'import json,os,sys; i=json.loads(os.environ["W"]); sys.exit(0 if (i.get("privacy") or {}).get("miniatuur_sha256")==os.environ["SHA"] else 1)' \
+      || { yt_verslag mislukt "de miniatuur is niet het nagekeken plaatje (privacy: sha256 anders)" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }   # 678/486
     muri="$(yt_zet "$s" "$lm" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}")" || { yt_verslag mislukt "de miniatuur kwam niet heel op de telefoon" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }
   fi
   rm -f "$YT_MAP/getikt"
