@@ -1,0 +1,416 @@
+{
+ "_leesmij": "Gegevens per leger voor de tekenaar van de spelmotor (hoofdsessie). Maten (lengte_m, breedte_m) zijn ongeveer en uit eigen kennis, niet online nagekeken; kleuren zijn spelkleuren (geen claim over echte uniformen). Echte typenamen alleen in `echt` (documentatie), NOOIT als naam in het spel. Het schema staat in docs/europa-eenheden.md.",
+ "volken": {
+  "nl": {
+   "naam": "Nederland",
+   "palet": {
+    "hoofd": "#4b5320",
+    "accent": "#e07b00",
+    "donker": "#2b2f1a"
+   },
+   "echt": "Leopard 2A6/2A7, CV90, Boxer, Fennek, PzH 2000",
+   "tank": {
+    "chassis": "rups",
+    "koepel": "kantig",
+    "lengte_m": 7.7,
+    "breedte_m": 3.7,
+    "loop": "lang, glad, snuitrem",
+    "kenmerken": [
+     "zijschorten",
+     "wigvormig koepelfront",
+     "commandantskoepel links"
+    ]
+   },
+   "zwaar": {
+    "chassis": "rups",
+    "koepel": "kantig",
+    "kenmerken": [
+     "extra pantser voor en op de koepel",
+     "zijschorten"
+    ]
+   },
+   "jeep": {
+    "chassis": "wiel4",
+    "kenmerken": [
+     "laag en breed",
+     "sensormast op het dak",
+     "geen open bak"
+    ]
+   },
+   "mortier": {
+    "chassis": "rups",
+    "kenmerken": [
+     "lange loop met snuitrem",
+     "grote koepel achterop"
+    ]
+   },
+   "busje": {
+    "chassis": "wiel8",
+    "kenmerken": [
+     "vier assen",
+     "schuine neus",
+     "koepel met kanon"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm met net",
+    "vest": "plaatdrager",
+    "rugzak": "middelgroot",
+    "wapen": "geweer met rode-punt-vizier",
+    "camo": "donkergroen/bruin vlekken"
+   }
+  },
+  "be": {
+   "naam": "Belgie",
+   "palet": {
+    "hoofd": "#6b6a4a",
+    "accent": "#facc15",
+    "donker": "#33321f"
+   },
+   "echt": "Piranha IIIC, Dingo 2, Jaguar/Griffon (6x6), geen eigen tanks",
+   "tank": {
+    "chassis": "wiel6",
+    "koepel": "rond",
+    "lengte_m": 7.0,
+    "breedte_m": 2.7,
+    "loop": "middellang",
+    "kenmerken": [
+     "zes wielen",
+     "hoge romp",
+     "ronde koepel"
+    ]
+   },
+   "zwaar": {
+    "chassis": "wiel8",
+    "koepel": "rond",
+    "kenmerken": [
+     "acht wielen",
+     "groter kanon"
+    ]
+   },
+   "jeep": {
+    "chassis": "wiel4",
+    "kenmerken": [
+     "V-vormige bodem (mijnbestendig)",
+     "hoge zit",
+     "raam met kogelwerend glas"
+    ]
+   },
+   "mortier": {
+    "chassis": "wiel6",
+    "kenmerken": [
+     "houwitser op een vrachtwagenchassis",
+     "open achterdek"
+    ]
+   },
+   "busje": {
+    "chassis": "wiel6",
+    "kenmerken": [
+     "achterdeuren",
+     "schutterskoepel"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "draagvest",
+    "rugzak": "middelgroot",
+    "wapen": "geweer",
+    "camo": "zandgroen-bruin vlekken"
+   }
+  },
+  "lu": {
+   "naam": "Luxemburg",
+   "palet": {
+    "hoofd": "#5b6b3c",
+    "accent": "#38bdf8",
+    "donker": "#2a3319"
+   },
+   "echt": "Dingo 2 en lichte pantservoertuigen",
+   "tank": {
+    "chassis": "wiel6",
+    "koepel": "rond",
+    "kenmerken": [
+     "licht",
+     "kleine koepel"
+    ]
+   },
+   "jeep": {
+    "chassis": "wiel4",
+    "kenmerken": [
+     "hoge zit",
+     "V-bodem"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "draagvest",
+    "rugzak": "klein",
+    "wapen": "geweer",
+    "camo": "groen/bruin"
+   }
+  },
+  "de": {
+   "naam": "Duitsland",
+   "palet": {
+    "hoofd": "#4a4f3a",
+    "accent": "#d4d4d8",
+    "donker": "#26291d"
+   },
+   "echt": "Leopard 2A7, Puma, Boxer, Fuchs, Wiesel, PzH 2000",
+   "tank": {
+    "chassis": "rups",
+    "koepel": "kantig",
+    "lengte_m": 7.9,
+    "breedte_m": 3.8,
+    "loop": "lang, 120 mm glad",
+    "kenmerken": [
+     "vlakke wigkoepel",
+     "zijschorten",
+     "reactiepantser aan de koepel"
+    ]
+   },
+   "zwaar": {
+    "chassis": "rups",
+    "kenmerken": [
+     "extra module-pantser",
+     "luchtafweermitrailleur op de koepel"
+    ]
+   },
+   "jeep": {
+    "chassis": "wiel4",
+    "kenmerken": [
+     "Wiesel: klein rupsvoertuig met kanon (lichte verkenner)"
+    ]
+   },
+   "mortier": {
+    "chassis": "rups",
+    "kenmerken": [
+     "zeer lange loop",
+     "grote gesloten koepel"
+    ]
+   },
+   "busje": {
+    "chassis": "wiel8",
+    "kenmerken": [
+     "Boxer-achtig: modulaire opbouw, vier assen"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "plaatdrager",
+    "rugzak": "middelgroot",
+    "wapen": "geweer met optiek",
+    "camo": "vlekken in groen, bruin, zwart"
+   }
+  },
+  "dk": {
+   "naam": "Denemarken",
+   "palet": {
+    "hoofd": "#556b2f",
+    "accent": "#dc2626",
+    "donker": "#2d3a18"
+   },
+   "echt": "Leopard 2A7DK, CV90, Piranha V, nieuwe wielhouwitsers",
+   "tank": {
+    "chassis": "rups",
+    "koepel": "kantig",
+    "kenmerken": [
+     "zijschorten",
+     "extra pantser"
+    ]
+   },
+   "mortier": {
+    "chassis": "wiel8",
+    "kenmerken": [
+     "houwitser op acht wielen"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "draagvest",
+    "rugzak": "middelgroot",
+    "wapen": "geweer",
+    "camo": "groen/bruin"
+   }
+  },
+  "fr": {
+   "naam": "Frankrijk",
+   "palet": {
+    "hoofd": "#6b6f45",
+    "accent": "#2563eb",
+    "donker": "#32351f"
+   },
+   "echt": "Leclerc, VBCI, VAB, Griffon/Jaguar/Serval, CAESAR",
+   "tank": {
+    "chassis": "rups",
+    "koepel": "rond",
+    "lengte_m": 6.9,
+    "breedte_m": 3.7,
+    "loop": "lang, 120 mm glad",
+    "kenmerken": [
+     "gladde ronde koepel",
+     "laag profiel",
+     "automatische lader (geen vierde bemanningslid)"
+    ]
+   },
+   "zwaar": {
+    "chassis": "rups",
+    "kenmerken": [
+     "extra pantser",
+     "beide zijden schorten"
+    ]
+   },
+   "jeep": {
+    "chassis": "wiel4",
+    "kenmerken": [
+     "Serval: hoog, open achterbank, mijnbescherming"
+    ]
+   },
+   "mortier": {
+    "chassis": "wiel6",
+    "kenmerken": [
+     "kanon op vrachtwagenchassis, lange loop achterover geklapt"
+    ]
+   },
+   "busje": {
+    "chassis": "wiel6",
+    "kenmerken": [
+     "Griffon: zes wielen, hoge neus, koepel met mitrailleur"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "draagvest",
+    "rugzak": "middelgroot",
+    "wapen": "geweer met korte loop",
+    "camo": "donker/licht vlekken"
+   }
+  },
+  "es": {
+   "naam": "Spanje",
+   "palet": {
+    "hoofd": "#7a6a3e",
+    "accent": "#fbbf24",
+    "donker": "#3b3220"
+   },
+   "echt": "Leopard 2E, Pizarro, VCR-8x8, VAMTAC",
+   "tank": {
+    "chassis": "rups",
+    "koepel": "kantig",
+    "kenmerken": [
+     "zandkleurig/groen",
+     "zijschorten"
+    ]
+   },
+   "busje": {
+    "chassis": "wiel8",
+    "kenmerken": [
+     "Dragon-achtig: acht wielen"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "draagvest",
+    "rugzak": "middelgroot",
+    "wapen": "geweer",
+    "camo": "woestijn-groen"
+   }
+  },
+  "it": {
+   "naam": "Italie",
+   "palet": {
+    "hoofd": "#5f6b3a",
+    "accent": "#16a34a",
+    "donker": "#2a3319"
+   },
+   "echt": "Ariete, Centauro, Dardo, Freccia 8x8, Lince",
+   "tank": {
+    "chassis": "wiel8",
+    "koepel": "kantig",
+    "kenmerken": [
+     "Centauro: acht wielen, groot kanon, laag"
+    ]
+   },
+   "zwaar": {
+    "chassis": "rups",
+    "kenmerken": [
+     "Ariete: lange romp"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "draagvest",
+    "rugzak": "middelgroot",
+    "wapen": "geweer",
+    "camo": "groen/bruin vlekken"
+   }
+  },
+  "pl": {
+   "naam": "Polen",
+   "palet": {
+    "hoofd": "#4d5a2c",
+    "accent": "#e5e7eb",
+    "donker": "#262f15"
+   },
+   "echt": "K2, Abrams, K9, Krab, Rosomak 8x8, HIMARS/Homar",
+   "tank": {
+    "chassis": "rups",
+    "koepel": "kantig",
+    "kenmerken": [
+     "laag silhouet",
+     "extra pantser",
+     "schorten"
+    ]
+   },
+   "mortier": {
+    "chassis": "rups",
+    "kenmerken": [
+     "lange loop"
+    ]
+   },
+   "busje": {
+    "chassis": "wiel8",
+    "kenmerken": [
+     "Rosomak: acht wielen, koepel"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "draagvest",
+    "rugzak": "middelgroot",
+    "wapen": "geweer",
+    "camo": "pixel-patroon groen/bruin"
+   }
+  },
+  "se": {
+   "naam": "Zweden",
+   "palet": {
+    "hoofd": "#3e4a2a",
+    "accent": "#facc15",
+    "donker": "#1f2713"
+   },
+   "echt": "Strv 122, CV90, Archer, Gripen, NASAMS",
+   "tank": {
+    "chassis": "rups",
+    "koepel": "kantig",
+    "kenmerken": [
+     "Leopard 2-achtig",
+     "wintercamouflage in vlekken"
+    ]
+   },
+   "mortier": {
+    "chassis": "wiel6",
+    "kenmerken": [
+     "Archer: houwitser op wielen, achterdeel open"
+    ]
+   },
+   "infanterie": {
+    "helm": "gevechtshelm",
+    "vest": "draagvest",
+    "rugzak": "groot (koude)",
+    "wapen": "geweer",
+    "camo": "bos/winter vlekken"
+   }
+  }
+ }
+}
