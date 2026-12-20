@@ -21394,10 +21394,21 @@ youtube_drive() {   # 678/448 (18 dec, eigenaar: "laat ARTEMIS dit bestand nu do
   mv -f "$f" "$f.bezig"; uit="$YT_MAP/drive-uitslag.txt"; : >"$uit"
   while IFS= read -r r; do
     id="$(printf '%s' "$r" | python3 -I -c 'import json,re,sys; j=json.load(sys.stdin); print(j["id"] if re.fullmatch(r"[A-Za-z0-9_-]{20,80}", j.get("id") or "") else "")' 2>/dev/null)"
-    naam="$(printf '%s' "$r" | python3 -I -c 'import json,re,sys; j=json.load(sys.stdin); n=j.get("naam") or ""; print(n if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .,()&+_-]{0,118}[.](mp4|mov|webm|mkv)", n) and ".." not in n else "")' 2>/dev/null)"
+    naam="$(printf '%s' "$r" | python3 -I -c 'import json,re,sys; j=json.load(sys.stdin); n=j.get("naam") or ""; print(n if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .,()&+_-]{0,118}[.](mp4|mov|webm|mkv|keur[.]json)", n) and ".." not in n else "")' 2>/dev/null)"
     kid="$(printf '%s' "$r" | python3 -I -c 'import json,re,sys; j=json.load(sys.stdin); k=str(j.get("kanaal") or ""); print(k if re.fullmatch(r"v[0-9]{1,9}", k) else "")' 2>/dev/null)"
     { [ -n "$id" ] && [ -n "$naam" ]; } || continue
     n=$((n + 1))
+    case "$naam" in *.keur.json)   # 678/489: een keurbestand -- klein, echte JSON, privacy nagekeken met een sha256; anders niet in de bibliotheek
+      tmp="$YT_MAP/bieb/.$naam.deel"; rm -f "$tmp"
+      curl -fsSL -m 120 --max-filesize 65536 -o "$tmp" "https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t" 2>/dev/null \
+        || curl -fsSL -m 120 --max-filesize 65536 -o "$tmp" "https://drive.google.com/uc?export=download&id=$id" 2>/dev/null || true
+      if [ -s "$tmp" ] && [ "$(wc -c <"$tmp")" -le 65536 ] && python3 -I -c 'import json,re,sys; k=json.load(open(sys.argv[1],encoding="utf-8")); p=k.get("privacy") if isinstance(k,dict) else None; sys.exit(0 if isinstance(p,dict) and p.get("nagekeken") is True and re.fullmatch(r"[0-9a-f]{64}", str(p.get("sha256") or "")) else 1)' "$tmp" 2>/dev/null; then
+        mv -f "$tmp" "$YT_MAP/bieb/$naam"; ok=$((ok + 1)); printf '%s\n' "Keurbestand $naam in de videobibliotheek gezet." >>"$uit"
+      else
+        rm -f "$tmp"; fout="ja"; printf '%s\n' "Keurbestand $naam: niet gebruikt (geen geldig keurbestand met privacy nagekeken en een sha256)." >>"$uit"
+      fi
+      continue ;;
+    esac
     if [ -s "$YT_MAP/bieb/$naam" ]; then printf '%s\n' "Video $naam stond al in de videobibliotheek." >>"$uit"; ok=$((ok + 1)); continue; fi
     tmp="$YT_MAP/bieb/.$naam.deel"; rm -f "$tmp"
     curl -fsSL -m 900 --max-filesize 2000000000 -o "$tmp" "https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t" 2>/dev/null \
@@ -21530,14 +21541,25 @@ if vraag.get('soort') == 'werklijst':   # 678/453: de werklijst voor de wingman 
     _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) en meldt de uitslag hier; de rest blijft voor Claude.' % len(_k) + ('\n\n' + _och if _och else '\n\n(Nog geen ochtendbericht van de wingman.)'))
     raise SystemExit(0)
 if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -- een video met een kijklink van de eigenaar; ARTEMIS haalt hem op en zet hem in de videobibliotheek
-    _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0; _kn = 0
+    _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0; _kn = 0; _gn = 0
     os.makedirs(os.path.dirname(_f), exist_ok=True)
     with open(_f, 'a') as fh:
         for _x in str(vraag.get('vraag') or '').splitlines():
             _k = re.fullmatch(r'\s*kanaal:\s*([A-Za-z0-9][A-Za-z0-9 ._-]{0,60})\s*', _x)   # 678/450: het YouTube-kanaal waarop geupload wordt (alleen lokaal bewaard)
             if _k:
                 open(os.path.join(_rek, 'youtube', 'kanaal'), 'w').write(_k.group(1).strip() + '\n'); _kn = 1; continue
-            _m = re.fullmatch(r'\s*([A-Za-z0-9_-]{20,80})\s+([A-Za-z0-9][A-Za-z0-9 .,()&+_-]{0,118}\.(?:mp4|mov|webm|mkv))\s*', _x)
+            # 678/489 (eigenaar, 20 dec: "zet de nieuwe goedgekeurde video's in de YouTube-uploader"): "goed <naam>.mp4" = Cowork keurde hem; de naam
+            # komt in youtube/goedgekeurd.txt. Het keurbestand (sha256 van precies dat bestand) blijft de echte poort: zonder keurbestand gaat er niets.
+            _g = re.fullmatch(r'\s*goed\s+([A-Za-z0-9][A-Za-z0-9 .,()&+_-]{0,118}\.(?:mp4|mov|webm|mkv))\s*', _x)
+            if _g and '..' not in _g.group(1):
+                _gf = os.path.join(_rek, 'youtube', 'goedgekeurd.txt')
+                try: _gal = [r.strip() for r in open(_gf, encoding='utf-8') if r.strip()]
+                except Exception: _gal = []
+                if _g.group(1) not in _gal and len(_gal) < 500:
+                    with open(_gf, 'a', encoding='utf-8') as gh: gh.write(_g.group(1) + '\n')
+                _gn += 1; continue
+            # 678/489: ook het keurbestand <naam>.keur.json kan met een kijklink komen (ARTEMIS keurt de vorm, nooit de inhoud)
+            _m = re.fullmatch(r'\s*([A-Za-z0-9_-]{20,80})\s+([A-Za-z0-9][A-Za-z0-9 .,()&+_-]{0,118}\.(?:mp4|mov|webm|mkv|keur\.json))\s*', _x)
             if _m and '..' not in _m.group(2):
                 fh.write(json.dumps({'id': _m.group(1), 'naam': _m.group(2), 'kanaal': vraag.get('id')}) + '\n'); _n += 1
     if _n:
@@ -21546,6 +21568,8 @@ if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -
         except Exception: pass
     if _kn and not _n:
         _kanaal_antwoord('YouTube: het kanaal voor de upload is bewaard (alleen op deze computer). De volgende upload kiest eerst dat kanaal in de app.'); raise SystemExit(0)
+    if _gn and not _n:
+        _kanaal_antwoord('YouTube: %d video(s) op de goedkeurlijst gezet. Ze gaan pas online met een keurbestand dat precies bij het bestand past.' % _gn); raise SystemExit(0)
     _kanaal_antwoord('Video: %d bestand(en) klaargezet. ARTEMIS haalt ze nu op, zet ze in de videobibliotheek en probeert meteen de upload; de uitslag komt hier terug.' % _n if _n else '', '' if _n else 'geen geldige regel: stuur per regel "<bestand-id> <bestandsnaam>.mp4"')
     raise SystemExit(0)
 if vraag.get('soort') == 'onderwerp':   # 678/147: onderwerpen voor de bibliotheek -- alleen regels "- ...", als tekst bewaard, nooit uitgevoerd
