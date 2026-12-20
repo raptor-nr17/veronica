@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 20-12-2026 13:23 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 20-12-2026 13:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -10,13 +10,13 @@ Gemaakt 20-12-2026 13:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
+- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 123; klaar op deze computer: code 123
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (20-12 11:53): de server heeft niets nieuwers (304)
+- laatste poging van de serverlink (20-12 13:27): nieuwe apk opgehaald: code 123
 - gezien (laatste dag): code 123: 2 telefoons
 
 ## Verdeler: geheugen
@@ -37,8 +37,8 @@ Gemaakt 20-12-2026 13:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 20-12 13:21 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 23.3 tok/s (47 tokens) | schrijven 5.81 tok/s (middelste van 3, spreiding 0.02) | eerste woord 2.0 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 18.75; klok grote kern 2.1
 - 20-12 13:22 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 25.7 tok/s (47 tokens) | schrijven 5.73 tok/s (middelste van 3, spreiding 0.09) | eerste woord 1.8 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 1
-- opwarmen: 20-12 13:16 | 1 tokens gelezen in 0.2 s
 - opwarmen: 20-12 13:23 | 66 tokens gelezen in 2.5 s
+- opwarmen: 20-12 13:29 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -47,11 +47,11 @@ Gemaakt 20-12-2026 13:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 12:43:10 Brein: de server was weg op de telefoon. Laatste teken van de server 1 min geleden; telefoon aan sinds 12739 min; adb op de telefoon gestart 1 min geleden; 5207 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 12:43:10 Brein: de server was weg op de telefoon. Laatste teken van de server 1 min geleden; telefoon aan sinds 12739 min; adb op de telefoon gestart 1 min geleden; 5207 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 - 12:43:20 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
 - 12:59:33 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 13:09:43 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 13:19:38 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt rek-herstel; niets gedaan.
+- 13:30:05 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 20-12 13:21, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -94,14 +94,14 @@ Gemaakt 20-12-2026 13:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 20-12 13:22: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 20-12 13:30: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon
 - kaartje van de Chromebook (0 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 20-12 13:19
+- stand gemeten: 20-12 13:26
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
-  - BTC staat 13,3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 13,2% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 33,8% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
@@ -147,13 +147,13 @@ Gemaakt 20-12-2026 13:23 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-20): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 13:22
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 13:30
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 20-12 01:56
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3464 MB vrij bij het starten).
-- 20-12 11:10:53 | de overname-ronde duurde 147 s (een telefoon antwoordt traag op adb).
 - 20-12 11:51:22 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 - 20-12 11:51:27 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
+- 20-12 13:30:07 | de overname-ronde duurde 106 s (een telefoon antwoordt traag op adb).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -162,5 +162,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 13:22:38 Modelproef: LFM2.5-8B-A1B-Q4_K_M.gguf is nog niet binnen; de volgende keer verder.
+- de snelheidsmeting
+- laatste regel in het logboek: 13:31:56 Bijgewerkt vanaf de site (http 200).
