@@ -1,11 +1,11 @@
 # Stand van het rek
 
-Gemaakt 20-12-2026 06:26 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 20-12-2026 06:35 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
+- brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - controle: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
-- verdeler: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
+- verdeler: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
@@ -37,8 +37,8 @@ Gemaakt 20-12-2026 06:26 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 20-12 06:24 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --lees-alle --swa-full | lezen 17.7 tok/s (33 tokens) | schrijven 5.75 tok/s (middelste van 3, spreiding 0.50) | eerste woord 1.9 s, met cache 0.2 s | nieuwe vraag 1.0 s (24 tokens gelezen) | belasting 18.10
 - 20-12 06:25 | Qwen3-4B-Q4_K_M.gguf, kernen  4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --lees-alle --ctx-checkpoints 3 | lezen 26.1 tok/s (33 tokens) | schrijven 5.78 tok/s (middelste van 3, spreiding 0.92) | eerste woord 1.3 s, met cache 0.2 s | nieuwe vraag 1.2 s (24 tokens gelezen) | belast
-- opwarmen: 20-12 05:58 | 51 tokens gelezen in 14.4 s
 - opwarmen: 20-12 06:18 | 10 tokens gelezen in 0.8 s
+- opwarmen: 20-12 06:35 | 10 tokens gelezen in 1.1 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -47,11 +47,11 @@ Gemaakt 20-12-2026 06:26 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 06:17:01 Cacheproef: de meting van de huidige opstelling kwam niet rond; NIET afgevinkt, de volgende keer opnieuw.
 
 ## Laatste regels over de rollen
-- 05:43:25 Brein: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
-- 05:44:24 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
-- 05:47:04 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 05:51:02 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 05:57:10 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 06:28:36 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 06:31:35 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 06:31:36 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
+- 06:35:36 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
 - 20-12 04:57, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -94,11 +94,11 @@ Gemaakt 20-12-2026 06:26 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 20-12 06:25: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 20-12 06:34: 58 van 58 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (36 uur geleden gemeten): 0 MB vrij; 18 bestanden van ARTEMIS op te ruimen (21425 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 20-12 06:18
+- stand gemeten: 20-12 06:25
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 13,5% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -147,15 +147,15 @@ Gemaakt 20-12-2026 06:26 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-20): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 1 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 06:25
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 20-12 06:34
 - rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 20-12 01:56
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3464 MB vrij bij het starten).
 - verdeler wordt waargenomen door een opvolger, sinds 20-12 03:03
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).
-- 20-12 03:24:22 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 20-12 03:50:41 | de overname-ronde duurde 235 s (een telefoon antwoordt traag op adb).
 - 20-12 04:56:25 | de overname-ronde duurde 143 s (een telefoon antwoordt traag op adb).
+- 20-12 06:30:17 | de overname-ronde duurde 243 s (een telefoon antwoordt traag op adb).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -164,5 +164,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel
-- laatste regel in het logboek: 06:25:46 Cacheproef: '--ctx-checkpoints 3' scheelt te weinig (nieuwe vraag 1.2 s, schrijven 5.78 tok/s); niet gekozen.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 06:35:36 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
