@@ -1604,7 +1604,53 @@ def fout_dagboek(vraag, reden):
         os.chmod(pad + '.nieuw', 0o600); os.replace(pad + '.nieuw', pad)
     except Exception:
         pass
-def controle_start(vraag, antwoord, kennis='', dagboek=True):   # dagboek=False: een privé-vraag komt nooit in het fout-dagboek
+# A3-ANTWOORDLA-BEGIN (21 dec, SLAN-plan A3): DE ANTWOORDEN-LA. Een antwoord van het brein dat de CONTROLE goedkeurde (oordeel 'klopt') komt in
+# een la (antwoorden-la.jsonl in de map van ARTEMIS, hoogstens ANTWLA_MAX regels, ANTWLA_DAGEN dagen houdbaar). Nooit: een privé-vraag, een
+# les, een vervolgvraag midden in een gesprek, een vraag over de stand van NU (het rek, het weer, de tijd, vandaag, prijzen) en een antwoord
+# dat verbeterd moest worden. Twee keer gebruikt: (1) precies dezelfde losse vraag krijgt meteen het goedgekeurde antwoord (bron
+# 'antwoorden-la', zonder model); (2) antwoordt GEEN model, dan gaat het beste antwoord uit de la mee in het veld 'geheugen' van de 503 --
+# nooit als 200, zodat Veronica eerst nog de rektelefoons zelf probeert. Gelijkenis op WOORDEN (nog niet op betekenis via de bibliothecaris).
+ANTWLA_MAX = 500; ANTWLA_DAGEN = 30; ANTWLA_GELIJK = 0.9; ANTWLA_BIJNA = 0.6
+NU_VRAAG_RE = re.compile(r'(?i)\b(nu|vandaag|morgen|gisteren|vanavond|vannacht|straks|zojuist|deze week|dit weekend|op dit moment|actueel|laatste|nieuws|weer|regen|temperatuur|graden|hoe laat|tijd|datum|welke dag|prijs|koers|kost|kosten|bitcoin|btc)\b')
+def antwla_sleutel(v):
+    return re.sub(r'\W+', ' ', str(v or '').lower()).strip()
+def antwla_mag(vraag, antwoord):
+    k = antwla_sleutel(vraag)
+    if len(k) < 8 or not str(antwoord or '').strip(): return False
+    if REK_VRAAG_RE.search(vraag or '') or NU_VRAAG_RE.search(vraag or ''): return False
+    return True
+def antwla_lees(nu=None):
+    nu = time.time() if nu is None else nu
+    try: la = [json.loads(x) for x in open(os.path.join(REK, 'antwoorden-la.jsonl')) if x.strip()]
+    except Exception: return []
+    return [x for x in la if isinstance(x, dict) and nu - (x.get('t') or 0) < ANTWLA_DAGEN * 86400]
+def antwla_leg(vraag, antwoord, nu=None):
+    if not antwla_mag(vraag, antwoord): return False
+    nu = time.time() if nu is None else nu; k = antwla_sleutel(vraag)
+    la = [x for x in antwla_lees(nu) if antwla_sleutel(x.get('vraag')) != k]
+    la.append({'t': int(nu), 'vraag': re.sub(r'\s+', ' ', str(vraag)).strip()[:500], 'antwoord': str(antwoord).strip()[:3000]})
+    pad = os.path.join(REK, 'antwoorden-la.jsonl')
+    try:
+        with open(pad + '.nieuw', 'w') as fh: fh.write(''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in la[-ANTWLA_MAX:]))
+        os.chmod(pad + '.nieuw', 0o600); os.replace(pad + '.nieuw', pad)
+        return True
+    except Exception:
+        return False
+def antwla_zoek(vraag, grens=ANTWLA_GELIJK, la=None):   # -> (antwoord, gelijkenis) of ('', 0)
+    if not antwla_mag(vraag, 'x'): return '', 0.0
+    k = antwla_sleutel(vraag); vw = set(k.split()); beste, score = '', 0.0
+    for x in (antwla_lees() if la is None else la):
+        kx = antwla_sleutel(x.get('vraag'))
+        j = 1.0 if kx == k else len(vw & set(kx.split())) / max(1, len(vw | set(kx.split())))
+        if j > score: beste, score = str(x.get('antwoord') or ''), j
+    return (beste, score) if score >= grens and beste else ('', 0.0)
+def geheugen_of_la(vraag):
+    a, _ = antwla_zoek(vraag, ANTWLA_BIJNA)
+    if a: return ('Er antwoordt nu geen enkel model; ARTEMIS start ze vanzelf opnieuw. Een eerder antwoord op een vraag als deze, '
+                  'goedgekeurd door de controle: ' + a[:1200])
+    return geheugen_antwoord(vraag)
+# A3-ANTWOORDLA-EIND
+def controle_start(vraag, antwoord, kennis='', dagboek=True, la=False):   # dagboek=False: een privé-vraag komt nooit in het fout-dagboek
     if not antwoord or not controle_bereikbaar(): return None
     nu = time.time()
     for k in [k for k, v in list(CONTROLE_UIT.items()) if nu - v.get('t', 0) > 900]: CONTROLE_UIT.pop(k, None)
@@ -1623,6 +1669,9 @@ def controle_start(vraag, antwoord, kennis='', dagboek=True):   # dagboek=False:
             except Exception: v = None
             if v and v.strip() != str(antwoord).strip(): o = dict(o, verbeterd=v[:3000])
         CONTROLE_UIT[cid] = {'klaar': True, 'controle': o, 't': time.time()}
+        if la and dagboek and o and o.get('oordeel') == 'klopt':   # A3: alleen een goedgekeurd, niet verbeterd antwoord op een losse vraag
+            try: antwla_leg(vraag, antwoord)
+            except Exception: pass
     threading.Thread(target=werk, daemon=True).start()
     return cid
 # 678 (15 nov, 19:45): VERONICA ZONDER CODE AAN HET BREIN. Een eigen brein-sleutel (32 hex, 600, alleen hier) gaat met EEN klik op de knop in deze
@@ -4098,6 +4147,11 @@ class H(BaseHTTPRequestHandler):
             _wn = weet_niet_code(laatste0, wissel, gesprek=sum(1 for m in msgs if m.get('role') in ('user', 'assistant')) > 1)
             if _wn and not prive:
                 self._cors_json(200, json.dumps({'tekst': _wn, 'tps': None, 'ms': 0, 'bron': 'code (weet ik niet)', 'controle_id': None})); return
+            los_vraag = sum(1 for m in msgs if m.get('role') in ('user', 'assistant')) == 1   # A3: alleen een losse vraag, geen vervolg in een gesprek
+            if los_vraag and not prive and not les:
+                _la, _lg = antwla_zoek(laatste0)
+                if _la:   # A3: deze vraag keurde de controle al eerder goed: meteen dat antwoord, zonder model
+                    self._cors_json(200, json.dumps({'tekst': _la, 'tps': None, 'ms': 0, 'bron': 'antwoorden-la', 'gelijk': round(_lg, 2), 'controle_id': None})); return
             doeltaal = vertaal_doel(laatste)
             if doeltaal:
                 for m in reversed(msgs):
@@ -4133,7 +4187,7 @@ class H(BaseHTTPRequestHandler):
                     self._cors_json(200, json.dumps({'tekst': t, 'tps': round(tps_i, 2) if isinstance(tps_i, (int, float)) else None, 'ms': int((time.time() - t0) * 1000),
                                                      'bron': bron_i, 'model': model_i, 'invaller': waarom, 'controle_id': None})); return
                 if waarom == 'weg':
-                    self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': geheugen_antwoord(laatste)})); return
+                    self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': geheugen_antwoord(laatste) if prive else geheugen_of_la(laatste)})); return
             with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] += 1
             try:
               if denk:   # 678 (17 nov): eerst nadenken, met een tijdslimiet; leeg of te laat = alsnog direct
@@ -4162,7 +4216,7 @@ class H(BaseHTTPRequestHandler):
                     self._cors_json(200, json.dumps({'tekst': t, 'tps': round(tps_i, 2) if isinstance(tps_i, (int, float)) else None, 'ms': int((time.time() - t0) * 1000),
                                                      'bron': bron_i, 'model': model_i, 'invaller': 'weg', 'controle_id': None})); return
             if r is None:
-                self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': '' if les else geheugen_antwoord(laatste)})); return
+                self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': '' if les else (geheugen_antwoord(laatste) if prive else geheugen_of_la(laatste))})); return
             try:
                 tekst = brein_tekst(r['choices'][0]['message'])
                 tps = (r.get('timings') or {}).get('predicted_per_second')
@@ -4238,7 +4292,7 @@ class H(BaseHTTPRequestHandler):
                 try:
                     with open(os.path.join(REK, 'laatste-vraag.t'), 'w') as fh: fh.write(str(int(time.time())))
                 except Exception: pass
-            cid = (controle_start(vraag_tekst, tekst, brein_kennis_voor(vraag_tekst, prive=prive), dagboek=not prive)
+            cid = (controle_start(vraag_tekst, tekst, brein_kennis_voor(vraag_tekst, prive=prive), dagboek=not prive, la=los_vraag and not prive and not herkans)
                    if tekst and not les and (not prive or rol_lokaal('controle')) else None)
             kc = None
             if tekst and les and d.get('keur') is True and controle_bereikbaar():   # 678: de lesmeting kan de keurmeester meenemen (en wacht er dan op)
