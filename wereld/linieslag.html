@@ -208,6 +208,26 @@
   /* de knop bovenaan het paneel: Verberg (pijl naar rechts) of, ingeklapt, Menu (pijl naar links). Vorm EN woord, niet alleen kleur. */
   .paneelKlap { position: sticky; top: 0; z-index: 3; width: 100%; min-height: 52px; margin: 0 0 6px; border-radius: 10px; border: 2px solid var(--geel); background: #3a3a2c; color: #fff; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .paneelKlap .pijl { font-size: 22px; line-height: 1; }
+  /* 678/494: het eenvoudige opstelscherm */
+  .snelKop { font-weight: 700; font-size: 18px; color: #fff; margin: 2px 0 8px; line-height: 1.2; }
+  .snelKop small { display: block; font-weight: 400; font-size: 16px; color: #d9cfae; }
+  #paneel #aanvallen { width: 100%; margin: 4px 0 8px; }
+  .snelRij { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .snelRij button { min-height: 52px; border-radius: 10px; border: 2px solid #6d6a4f; background: #3a3a2c; color: #fff; font: 700 16px system-ui, sans-serif; padding: 4px 6px; }
+  .snelRij button.aan { border-color: var(--geel); background: #4a4630; }
+  #paneel button[data-doe="eenvoudig"] { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 10px; border: 2px solid #6d6a4f; background: #3a3a2c; color: #fff; font: 700 16px system-ui, sans-serif; }
+  @media (max-width: 760px) {   /* op een telefoon past alles in de strook van 270 px onder de kaart, zonder scrollen */
+    html:not([data-groter]) .snelKop { font-size: 16px; margin: 0 0 4px; }
+    html:not([data-groter]) .snelKop small { display: inline; font-size: 15px; margin-left: 6px; }
+    html:not([data-groter]) #paneel #aanvallen { min-height: 54px; margin: 0 0 6px; padding-top: 6px; padding-bottom: 6px; }
+    html:not([data-groter]) .snelRij button { min-height: 48px; }
+    html:not([data-groter]) body.opstelSnel .paneelKlap { min-height: 44px; margin-bottom: 4px; }
+    /* groot en extra groot: de smalle kolom rechts (438), alles onder elkaar en met de eigen lettermaat van die kolom */
+    html[data-groter] .snelKop { font-size: 22px; }
+    html[data-grootte="extra"] .snelKop { font-size: 25px; }
+    html[data-groter] .snelRij { grid-template-columns: minmax(0, 1fr); }
+    html[data-groter] .snelRij button, html[data-groter] #paneel button[data-doe="eenvoudig"] { font-size: 19px; min-height: 52px; }
+  }
   body.paneelDicht { --paneel: 84px; }
   body.paneelDicht #paneel > :not(.paneelKlap) { display: none !important; }
   body.paneelDicht .paneelKlap { flex-direction: column; gap: 0; min-height: 64px; font-size: 16px; }
@@ -830,17 +850,24 @@ function nieuweSchoten() {
 function begin(g, kant) {
   verlaatGevecht();
   st.g = g; st.speler = kant; st.slag = null; st.kies = null; st.gekozen = null; st.snel = 1; st.pauze = false; st.vorige = null;
-  st.eigen = []; st.vijand = K.historisch(g, 1 - kant); st.fase = 'opstel';
+  st.eigen = []; st.vijand = K.historisch(g, 1 - kant); st.fase = 'opstel'; st.zelfOpstel = false;
   gezien.clear(); for (const w of wolken) { w.aan = false; w.sp.visible = false; } rook.length = 0;
   toonScherm('spel'); st.fase = 'opstel';
   bouwWereld(); maakLagen(); pasCameraAan();
   tekst($('kopNaam'), g.naam + ' ' + g.jaar);
-  if (AS && AS.aan()) zetAutoOpstelling(true);
+  // 678/494 (eigenaar: "het opstellen te ingewikkeld"): je leger staat meteen klaar, zoals het in het echt stond. Een tik op Aanvallen
+  // en je speelt. Zelf kiezen met punten en lijnen trekken kan nog steeds, achter "Zelf opstellen".
+  if (AS && AS.aan()) { zetAutoOpstelling(true); st.opstelBron = 'slim'; } else { echtOpstellen(); st.opstelBron = 'echt'; }
+  st.opstelSnap = { bron: st.opstelBron, v: opstelVinger() };
   tekenPaneel(); zetPaneelTop(); requestAnimationFrame(() => { zetPaneelTop(); pasNamenIn(); });
-  hint(st.eigen.length ? '' : 'Kies een eenheid en trek een lijn in het gele vlak. De lengte is de breedte.');
+  hint(st.opstelBron === 'echt' ? 'Je leger staat zoals het in het echt stond. Druk op Aanvallen, of sleep een eenheid om hem te verplaatsen.' : '');
   for (const z of zones) z.visible = true;
 }
 function eenhedenNu() { return st.slag ? st.slag.eenheden : [...st.eigen, ...st.vijand]; }
+// hoe het leger er NU bij staat, om te zien of de speler iets veranderde na Echt of Slim (dan zegt de kop "zoals jij het neerzette")
+const opstelVinger = () => JSON.stringify(st.eigen.map((u) => [u.type, +u.x.toFixed(2), +u.z.toFixed(2), +u.a.toFixed(3), u.files, u.vorm, !!u.reserve]));
+function bronNu() { return st.opstelSnap && st.opstelSnap.v === opstelVinger() ? st.opstelSnap.bron : 'zelf'; }
+function echtOpstellen() { st.eigen = K.historisch(st.g, st.speler).map((u) => Object.assign(u, { id: st.speler + '-' + u.type + '-' + (++teller) })); st.gekozen = null; }
 function zetAutoOpstelling(stil) {
   st.eigen = K.autoOpstelling(st.g, st.speler); st.gekozen = null;
   if (!stil) hint('Auto heeft je leger opgesteld. Verander wat je wilt, of druk op Aanvallen.');
@@ -865,7 +892,7 @@ function ankerVan(el) { for (const k of ANKER_SLEUTELS) if (el && el.dataset && 
 let laatsteTik = null;
 document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('#paneel button, #planVel button'); laatsteTik = b ? { sel: ankerVan(b), t: performance.now() } : null; }, true);
 function tekenPaneel() {
-  document.body.classList.toggle('gevecht', st.fase === 'gevecht');
+  document.body.classList.toggle('gevecht', st.fase === 'gevecht'); if (st.fase !== 'opstel') document.body.classList.remove('opstelSnel');
   if (st.fase === 'gevecht') { tekenVel(); werkBalkBij(); return; }
   const p = $('paneel'), scroll = p.scrollTop;
   let anker = null;
@@ -911,7 +938,54 @@ function zetPaneelTop() {
 }
 addEventListener('resize', () => { zetPaneelTop(); pasNamenIn(); });
 if (SMAL_MQ && SMAL_MQ.addEventListener) SMAL_MQ.addEventListener('change', () => { zetPaneelTop(); tekenPaneel(); });
+// 678/494: het eenvoudige opstelscherm: een kop die zegt hoe je leger staat, een grote knop Aanvallen, twee keuzes (zoals het echt was,
+// of slim opgesteld) en "Zelf opstellen" voor wie het met punten en lijnen wil doen (het oude scherm, ongewijzigd). Een eenheid die je op
+// de kaart aantikt kun je hier ook draaien, smaller maken of weghalen; slepen op de kaart verplaatst hem.
+function paneelSnel(p) {
+  const g = st.g, kt = g.kanten[st.speler]; document.body.classList.add('opstelSnel'); st.opstelBron = bronNu();
+  tekst($('kopStand'), 'Opstellen');
+  const kop = maakEl('div', 'snelKop', st.eigen.length ? (st.opstelBron === 'slim' ? 'Je leger staat slim opgesteld' : st.opstelBron === 'zelf' ? 'Je leger staat zoals jij het neerzette' : 'Je leger staat zoals het echt was') : 'Je leger staat er nog niet');
+  kop.appendChild(maakEl('small', '', manVan(st.eigen) + ' man'));
+  p.appendChild(kop);
+  const start = maakEl('button', 'knop groot hoofd', 'Aanvallen!'); start.id = 'aanvallen'; start.disabled = !st.eigen.length; start.onclick = () => startGevecht(); p.appendChild(start);
+  if (st.gekozen) p.appendChild(eenheidKnoppen(st.gekozen));
+  const rij = maakEl('div', 'snelRij');
+  const echt = maakEl('button', st.opstelBron === 'echt' ? 'aan' : '', 'Zoals het echt was'); echt.dataset.doe = 'echt'; echt.setAttribute('aria-pressed', st.opstelBron === 'echt' ? 'true' : 'false');
+  echt.onclick = () => { stopAutoTel(); echtOpstellen(); st.opstelSnap = { bron: 'echt', v: opstelVinger() }; hint('Zo stond het leger in het echt opgesteld. Druk op Aanvallen, of sleep een eenheid.'); klink('klaar'); tekenPaneel(); };
+  const slim = maakEl('button', st.opstelBron === 'slim' ? 'aan' : '', 'Slim opgesteld'); slim.dataset.doe = 'auto'; slim.setAttribute('aria-pressed', st.opstelBron === 'slim' ? 'true' : 'false');
+  slim.onclick = () => { stopAutoTel(); zetAutoOpstelling(); st.opstelSnap = { bron: 'slim', v: opstelVinger() }; tekenPaneel(); };
+  rij.append(echt, slim); p.appendChild(rij);
+  const zelf = maakEl('button', '', 'Zelf opstellen'); zelf.dataset.doe = 'zelf'; zelf.setAttribute('aria-label', 'Zelf opstellen, met punten en lijnen trekken');
+  zelf.onclick = () => { klink('klik'); st.zelfOpstel = true; hint('Kies een eenheid en trek een lijn in het gele vlak. De lengte is de breedte. Je hebt ' + kt.budget + ' punten.'); tekenPaneel(); };
+  const rij2 = maakEl('div', 'snelRij'); rij2.append(zelf, planEerstKnop(true)); p.appendChild(rij2);
+}
+function planEerstKnop(kort) {
+  const planEerst = localStorage.getItem('linieslag_planeerst') === '1';
+  const pe = maakEl('button', (kort ? '' : 'breed ') + 'planEerst' + (planEerst ? ' aan' : ''), (planEerst ? '✓ ' : '') + (kort ? 'Plan eerst' : 'Plan eerst: het gevecht begint stil'));
+  if (kort) pe.setAttribute('aria-label', 'Plan eerst: het gevecht begint stil'); pe.dataset.doe = 'planeerst'; pe.setAttribute('aria-pressed', planEerst ? 'true' : 'false');
+  pe.onclick = () => { localStorage.setItem('linieslag_planeerst', planEerst ? '0' : '1'); klink('klik'); tekenPaneel(); };
+  return pe;
+}
+// vorm, breedte, draaien en weghalen voor de eenheid die je koos (in beide opstelschermen dezelfde knoppen)
+function eenheidKnoppen(u) {
+  const g = st.g, wrap = maakEl('div', '');
+  wrap.appendChild(maakEl('div', 'gekozen', u.naam + ' — ' + u.n * g.schaal.manPerFiguur + ' man' + (u.reserve ? ' (reserve)' : '')));
+  const bd = maakEl('div', 'bediening'); wrap.appendChild(bd);
+  const vormKnop = (v, naam) => { const x = maakEl('button', u.vorm === v ? 'aan' : '', naam); x.dataset.vorm = v; x.onclick = () => verander(u, () => { K.zetVorm(u, v); u.vasteVorm = u.vorm; u.vasteFiles = u.files; }); return x; };
+  if (u.soort !== 'kan' && u.soort !== 'staf') bd.append(vormKnop('linie2', 'Linie 2'), vormKnop('linie3', 'Linie 3'), vormKnop('colonne', 'Colonne'));
+  if (u.soort === 'inf') bd.append(vormKnop('carre', 'Carré'));
+  if (u.soort === 'licht') bd.append(vormKnop('verspreid', 'Verspreid'));
+  // 678/433: een reserve blijft achter de linie staan tot er bij de eigen kant een eenheid breekt
+  if (u.soort !== 'staf') { const res = maakEl('button', u.reserve ? 'aan' : '', u.reserve ? '✓ Reserve' : 'Reserve'); res.dataset.doe = 'reserve'; res.setAttribute('aria-pressed', u.reserve ? 'true' : 'false'); res.onclick = () => { u.reserve = !u.reserve; u.bevel = u.reserve ? 'houd' : 'auto'; hint(u.reserve ? u.naam + ' blijft achter de linie tot er bij jou een eenheid breekt.' : ''); klink('klik'); tekenPaneel(); }; bd.appendChild(res); }
+  const kn = (naam, id, f) => { const x = maakEl('button', '', naam); x.dataset.doe = id; x.onclick = f; return x; };
+  if (u.soort !== 'kan' && u.soort !== 'staf' && u.vorm !== 'carre' && u.vorm !== 'verspreid') bd.append(kn('Breder', 'breder', () => verander(u, () => { K.zetBreedte(u, u.files + 1); u.vasteVorm = u.vorm; u.vasteFiles = u.files; })), kn('Smaller', 'smaller', () => verander(u, () => { K.zetBreedte(u, u.files - 1); u.vasteVorm = u.vorm; u.vasteFiles = u.files; })));
+  bd.append(kn('↺ Draai', 'links', () => verander(u, () => { u.a -= Math.PI / 12; })), kn('Draai ↻', 'rechts', () => verander(u, () => { u.a += Math.PI / 12; })));
+  const weg = kn('Weghalen', 'weg', () => { st.eigen = st.eigen.filter((x) => x !== u); st.gekozen = null; klink('klik'); tekenPaneel(); }); weg.className = 'breed'; bd.appendChild(weg);
+  return wrap;
+}
 function paneelOpstel(p) {
+  if (!st.zelfOpstel) return paneelSnel(p);
+  document.body.classList.remove('opstelSnel');
   const g = st.g, kt = g.kanten[st.speler], kost = K.kostenVan(g, st.speler, st.eigen);
   const kop = maakEl('div', '', 'Punten: ' + kost + ' van ' + kt.budget); kop.style.fontWeight = '700'; kop.id = 'puntenStand';
   const b = maakEl('div', 'budget'); const i = maakEl('i'); i.style.width = Math.min(100, kost / kt.budget * 100) + '%'; b.appendChild(i);
@@ -931,33 +1005,22 @@ function paneelOpstel(p) {
   }
   p.appendChild(kaarten);
   const u = st.gekozen;
+  if (u) p.appendChild(eenheidKnoppen(u));
   const bd = maakEl('div', 'bediening');
-  if (u) {
-    p.appendChild(maakEl('div', 'gekozen', u.naam + ' — ' + u.n * g.schaal.manPerFiguur + ' man' + (u.reserve ? ' (reserve)' : '')));
-    const vormKnop = (v, naam) => { const x = maakEl('button', u.vorm === v ? 'aan' : '', naam); x.dataset.vorm = v; x.onclick = () => verander(u, () => { K.zetVorm(u, v); u.vasteVorm = u.vorm; u.vasteFiles = u.files; }); return x; };
-    if (u.soort !== 'kan' && u.soort !== 'staf') bd.append(vormKnop('linie2', 'Linie 2'), vormKnop('linie3', 'Linie 3'), vormKnop('colonne', 'Colonne'));
-    if (u.soort === 'inf') bd.append(vormKnop('carre', 'Carré'));
-    if (u.soort === 'licht') bd.append(vormKnop('verspreid', 'Verspreid'));
-    // 678/433: een reserve blijft achter de linie staan tot er bij de eigen kant een eenheid breekt
-    if (u.soort !== 'staf') { const res = maakEl('button', u.reserve ? 'aan' : '', u.reserve ? '✓ Reserve' : 'Reserve'); res.dataset.doe = 'reserve'; res.setAttribute('aria-pressed', u.reserve ? 'true' : 'false'); res.onclick = () => { u.reserve = !u.reserve; u.bevel = u.reserve ? 'houd' : 'auto'; hint(u.reserve ? u.naam + ' blijft achter de linie tot er bij jou een eenheid breekt.' : ''); klink('klik'); tekenPaneel(); }; bd.appendChild(res); }
-    const kn = (naam, id, f) => { const x = maakEl('button', '', naam); x.dataset.doe = id; x.onclick = f; return x; };
-    if (u.soort !== 'kan' && u.soort !== 'staf' && u.vorm !== 'carre' && u.vorm !== 'verspreid') bd.append(kn('Breder', 'breder', () => verander(u, () => { K.zetBreedte(u, u.files + 1); u.vasteVorm = u.vorm; u.vasteFiles = u.files; })), kn('Smaller', 'smaller', () => verander(u, () => { K.zetBreedte(u, u.files - 1); u.vasteVorm = u.vorm; u.vasteFiles = u.files; })));
-    bd.append(kn('↺ Draai', 'links', () => verander(u, () => { u.a -= Math.PI / 12; })), kn('Draai ↻', 'rechts', () => verander(u, () => { u.a += Math.PI / 12; })));
-    const weg = kn('Weghalen', 'weg', () => { st.eigen = st.eigen.filter((x) => x !== u); st.gekozen = null; klink('klik'); tekenPaneel(); }); weg.className = 'breed'; bd.appendChild(weg);
-  }
   const auto = maakEl('button', 'breed', 'Slimme opstelling'); auto.dataset.doe = 'auto'; auto.onclick = () => { stopAutoTel(); zetAutoOpstelling(); tekenPaneel(); };
   // 678/433: de opstelling zoals hij in het echt stond (uit de bronnen, met de spelkeuzes van de gegevens); daarna mag je alles veranderen
   const echt = maakEl('button', 'breed', 'Zoals het echt was'); echt.dataset.doe = 'echt'; echt.onclick = () => { stopAutoTel(); st.eigen = K.historisch(g, st.speler).map((u) => Object.assign(u, { id: st.speler + '-' + u.type + '-' + (++teller) })); st.gekozen = null; hint('Zo stond het leger in het echt opgesteld. Verander wat je wilt, of druk op Aanvallen.'); klink('klaar'); tekenPaneel(); };
   const leeg = maakEl('button', 'breed', 'Alles weghalen'); leeg.dataset.doe = 'leeg'; leeg.onclick = () => { stopAutoTel(); st.eigen = []; st.gekozen = null; tekenPaneel(); };
   bd.append(auto, echt, leeg);
   p.appendChild(bd);
-  const planEerst = localStorage.getItem('linieslag_planeerst') === '1';
-  const pe = maakEl('button', 'breed planEerst' + (planEerst ? ' aan' : ''), (planEerst ? '✓ ' : '') + 'Plan eerst: het gevecht begint stil'); pe.dataset.doe = 'planeerst'; pe.setAttribute('aria-pressed', planEerst ? 'true' : 'false');
-  pe.onclick = () => { localStorage.setItem('linieslag_planeerst', planEerst ? '0' : '1'); klink('klik'); tekenPaneel(); };
+  const pe = planEerstKnop();
+  // terug naar het eenvoudige scherm (je opstelling blijft staan)
+  const terug = maakEl('button', 'breed', '← Eenvoudig'); terug.dataset.doe = 'eenvoudig'; terug.onclick = () => { klink('klik'); st.zelfOpstel = false; hint(''); tekenPaneel(); };
   const start = maakEl('button', 'knop groot hoofd', 'Aanvallen!'); start.id = 'aanvallen'; start.disabled = !st.eigen.length; start.style.width = '100%'; start.style.marginTop = '10px';
   start.onclick = () => startGevecht();
   p.appendChild(start);
   p.appendChild(pe);
+  p.appendChild(terug);
 }
 function verander(u, f) {
   const oud = { a: u.a, files: u.files, vorm: u.vorm, vasteVorm: u.vasteVorm, vasteFiles: u.vasteFiles, x: u.x, z: u.z }; f();
