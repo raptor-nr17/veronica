@@ -118,6 +118,10 @@
   html[data-groter] body.zij #hint { -webkit-line-clamp:3; padding-bottom:0; border-bottom:6px solid transparent; }   /* een afgeknipte regel lekt anders in de onderrand */
   html[data-groter] #pauzeScherm { top:50%; max-height:94vh; max-width:96vw; overflow-y:auto; box-sizing:border-box; }
   html[data-groter] #pauzeScherm > .grootteKeus { zoom:1; width:min(520px, 86vw); }
+  /* 678/497: op een smal scherm (onder 700) staan Auto, geluid en muziek ONDER elkaar rechtsboven; het pauzescherm begint daaronder,
+     anders lag de rechterkant van Verder spelen onder de geluidknop (een tik zette het geluid om) */
+  @media (max-width:699px) { html body #pauzeScherm, html[data-groter] body #pauzeScherm { top:calc(max(8px, env(safe-area-inset-top)) + var(--autoZak, 0px) + 68px + var(--geluidHoog, 0px)); transform:translate(-50%, 0); max-height:calc(100vh - max(8px, env(safe-area-inset-top)) - var(--autoZak, 0px) - 76px - var(--geluidHoog, 0px)); max-width:96vw; overflow-y:auto; box-sizing:border-box; }
+    html body #pauzeScherm > .grootteKeus { width:min(340px, 84vw); } html body #pauzeScherm .grootteKeus button { word-break:keep-all; overflow-wrap:normal; } }
   #pauzeScherm .grootteKeus button { background:#1e293b; color:#fff; border:3px solid #94a3b8; font:700 18px/1.15 system-ui, sans-serif; min-height:88px; padding:8px 4px; }
   #pauzeScherm .grootteKeus button[aria-pressed="true"] { background:#1d4ed8; border:4px solid #fde047; }
   html[data-groter] #mini { width:calc(150px * var(--gzA)); height:calc(100px * var(--gzA)); top:calc(var(--autoTop, 6px) + var(--bovenH, 56px) + 4px); }
