@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 21-12-2026 06:14 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 21-12-2026 06:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -12,14 +12,14 @@ Gemaakt 21-12-2026 06:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Weg volgens de beheerder
 - telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
 - telefoon 2: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
-- telefoon 3: poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel
+- telefoon 3: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
 - telefoon 4: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
-- telefoon 5: de telefoon zwijgt helemaal (geen hartslag op zijn laatste adres, geen antwoord): accu leeg, uit, of geen wifi
-- telefoon 6: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> online, 5555 geweigerd (adb draadloos uit); <adres> offline
+- telefoon 5: poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel
+- telefoon 6: de telefoon zwijgt helemaal (geen hartslag op zijn laatste adres, geen antwoord): accu leeg, uit, of geen wifi
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 449 GB vrij (nagekeken 21-12 06:14)
+- kaartje gedeeld met Linux: 477 GB, 449 GB vrij (nagekeken 21-12 06:23)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -56,15 +56,15 @@ Gemaakt 21-12-2026 06:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 06:06:54 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 
 ## Laatste regels over de rollen
-- 06:02:33 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - 06:02:35 Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - 06:06:54 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 - 06:07:08 Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
 - 06:13:02 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 06:23:58 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 20-12 13:21, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
-- laatste stap bij het zoeken van de telefoon: 06:14:08 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
+- laatste stap bij het zoeken van de telefoon: 06:24:00 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan?
 - herstart brein (log van 21-12 06:02):   06:02:35 De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daar aan? |   06:02:35 adb ziet nu: geen enkel toestel. | Brein: brein-telefoon niet bereikbaar -- De relay heeft geen verse hartslag van de telefoon met de rol brein (<toestel>) -- staat JARVIS daa
 - herstart controle (log van 21-12 06:02):   06:02:23   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   06:02:24 adb ziet nu: <adres>=offline . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
 - herstart verdeler (log van 21-12 06:02):   06:02:23   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?). |   06:02:23 adb ziet nu: <adres>=offline . | Brein: brein-telefoon niet bereikbaar --   Geen telefoon via Tailscale verbonden (is Tailscale op de telefoons aan en adb 5555?).
@@ -103,11 +103,11 @@ Gemaakt 21-12-2026 06:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 21-12 06:12: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: de bibliotheek-telefoon is niet bereikbaar
-- kaartje van de Chromebook (16 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
+- 21-12 06:24: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: de bibliotheek-telefoon is niet bereikbaar
+- kaartje van de Chromebook (17 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 21-12 06:12
+- stand gemeten: 21-12 06:23
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 12,2% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -122,6 +122,7 @@ Gemaakt 21-12-2026 06:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - let op: geen uurkoersen
 - stand volgens het brein: probleem -- Meerdere telefoons reageren niet en rollen antwoorden niet, wat aangeeft dat er problemen zijn. (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
+- wacht op het besluit van het brein (porren): brein is weg en geen opvolger is bereikbaar
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/20/5; laatste twee jaar -17.8% per jaar, val -36.9% tegen -2.2% per jaar, val -14.0%
@@ -157,14 +158,14 @@ Gemaakt 21-12-2026 06:14 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-21): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 21-12 06:13
+- niveau: regels (Alleen vaste regels en het geheugen: geen model antwoordt nu.) -- gemeten 21-12 06:23
 - rektelefoons bereikbaar: 0 van 4; rollen die antwoorden: 0 van 3 (brein, controle, verdeler)
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De controle draait op S75 (context 4096; 3464 MB vrij bij het starten).; poort: geen doorsturing op deze computer (verbinding geweigerd)
 - verdeler antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (vanzelf herstart).; poort: geen doorsturing op deze computer (verbinding geweigerd)
-- 21-12 05:16:35 | brein is 1815 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
-- 21-12 05:17:48 | verdeler is 1886 s weg; zijn vervanger zijn de vaste regels van ARTEMIS (zonder AI), zoals gepland.
 - 21-12 05:27:36 | controle is 2474 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 21-12 06:16:48 | brein is 5428 s weg en geen opvolger is bereikbaar; de invallers en de vaste regels vangen het op.
+- 21-12 06:18:14 | verdeler is 5512 s weg; zijn vervanger zijn de vaste regels van ARTEMIS (zonder AI), zoals gepland.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -174,4 +175,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 06:14:04 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 06:23:58 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
