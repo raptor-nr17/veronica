@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 21-12-2026 12:56 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 21-12-2026 13:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -17,7 +17,7 @@ Gemaakt 21-12-2026 12:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 12:56)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 13:04)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -49,8 +49,8 @@ Gemaakt 21-12-2026 12:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 21-12 11:31 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 20.0 tok/s (47 tokens) | schrijven 6.28 tok/s (middelste van 3, spreiding 0.34) | eerste woord 2.4 s, met cache 0.4 s | nieuwe vraag 1.4 s (24 tokens gelezen) | belasting 13.04; klok grote kern 0.5
 - 21-12 12:23 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 22.7 tok/s (47 tokens) | schrijven 5.80 tok/s (middelste van 3, spreiding 0.28) | eerste woord 2.1 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 18.92; klok grote kern 2.1
-- opwarmen: 21-12 12:48 | 10 tokens gelezen in 1.9 s
 - opwarmen: 21-12 12:53 | 10 tokens gelezen in 0.9 s
+- opwarmen: 21-12 12:59 | 10 tokens gelezen in 3.8 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -106,11 +106,11 @@ Gemaakt 21-12-2026 12:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 21-12 12:54: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon
+- 21-12 13:04: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon
 - kaartje van de Chromebook (23 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 21-12 12:54
+- stand gemeten: 21-12 12:59
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 13,4% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -159,7 +159,7 @@ Gemaakt 21-12-2026 12:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-21): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 21-12 12:54
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 21-12 13:03
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - verdeler wordt waargenomen door een opvolger, sinds 21-12 11:04
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op S75 (context 4096; 3403 MB vrij bij het starten).
@@ -174,5 +174,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 12:56:00 Bijgewerkt vanaf de site (http 200).
+- een proef of modelwissel
+- laatste regel in het logboek: 13:00:08 Modelproef: begint (nu Qwen3-4B-Q4_K_M.gguf); elke kandidaat wordt gemeten op snelheid en met beide lesrijen.
