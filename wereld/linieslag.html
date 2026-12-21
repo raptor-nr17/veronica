@@ -218,6 +218,8 @@
      iemand, dan verschijnt er net boven de balk een rij met Vuur, Bajonet, Terug en Los. Alle andere bevelen, de plannen, de uitleg en het
      logboek staan achter Meer (een vel dat je opent en weer dichtdoet) -- er is niets weggehaald. Vorm en tekst, nooit alleen kleur. */
   #onderbalk, #keuzeRij, #planVel, #kopSterk { display: none; }
+  /* 678/492: door zijn ogen zoom je niet (de camera hangt aan de soldaat): het blokje +/- en draaien gaat weg */
+  html body.ogen #plusmin { display: none; }
   html body.gevecht { --paneel: 0px; --onder: 0px; --balk: 74px; }
   html body.gevecht #paneel { display: none !important; }
   html body.gevecht #veld { right: 0 !important; bottom: calc(var(--balk) + env(safe-area-inset-bottom)) !important; }
@@ -259,6 +261,10 @@
     html body.gevecht #kopStand { font-size: 14px; }
     #onderbalk > button:not(.autoSch), #keuzeRij button { min-width: 54px; padding: 2px 5px; font-size: 15px; }
     #keuzeRij .wie { max-width: 92px; font-size: 15px; }
+    /* 678/492: met Ogen erbij past de rij niet meer op een regel: wie erboven, de knoppen eronder (alleen dan; anders bedekt hij meer kaart) */
+    html body.gevecht #keuzeRij.aan.vijf { flex-wrap: wrap; justify-content: center; width: max-content; }
+    #keuzeRij.vijf .wie { flex-basis: 100%; max-width: none; text-align: center; }
+    #keuzeRij.vijf .wie small { display: inline; margin-left: 6px; }
     html body.gevecht #planVel.aan, html[data-grootte] body.gevecht #planVel.aan { width: 100%; border-left: 0; }
   }
 </style>
@@ -504,7 +510,7 @@ function bord(f) {
   const sch = st.g.veld.W / 100; sp.scale.set(12 * sch, 2.25 * sch, 1); sp.position.copy(w3(px, pz + (f.soort === 'dorp' ? f.r + 1 : 0), 3)); wereld.add(sp); borden.push(sp); bordenZicht();
 }
 // 678/491: dichtbij de soldaten verdwijnen de namen op de kaart (anders staat er een reusachtige naam voor je neus)
-function bordenZicht() { const o = Math.min(1, Math.max(0, (kijk.afst - 16) / 20)); for (const b of borden) { b.material.opacity = o; b.visible = o > 0.02; } }
+function bordenZicht() { const o = st.ogen ? 0 : Math.min(1, Math.max(0, (kijk.afst - 16) / 20)); for (const b of borden) { b.material.opacity = o; b.visible = o > 0.02; } }
 
 // ---------------- de poppetjes ----------------
 // 678/438: elk poppetje is een eigen figuur met uniform, uitrusting en wapen, en beweegt zelf (linieslag-figuren.js).
@@ -974,7 +980,7 @@ veld.addEventListener('pointerdown', (e) => {
   // 678/490: in het gevecht beslist pas het LOSLATEN wat een tik was: een tik, lang drukken, of een streep (zie gevechtLos)
   if (st.fase === 'gevecht' && st.slag) {
     const u = eenheidOp(p.x, p.z), eigen = u && u.kant === st.speler ? u : null;
-    sleep = { soort: 'gtik', sx: e.clientX, sy: e.clientY, kx: kijk.x, kz: kijk.z, p0: p, u, beweeg: false, lang: false, lijn: !eigen && gekozenNu().length > 0 && !st.wacht };
+    sleep = { soort: 'gtik', sx: e.clientX, sy: e.clientY, kx: kijk.x, kz: kijk.z, p0: p, u, beweeg: false, lang: false, lijn: !st.ogen && !eigen && gekozenNu().length > 0 && !st.wacht, yaw0: st.ogen ? st.ogen.yaw : 0, pitch0: st.ogen ? st.ogen.pitch : 0 };
     if (eigen) sleep.timer = setTimeout(() => { if (sleep && sleep.soort === 'gtik' && !sleep.beweeg) { sleep.lang = true; langDruk(eigen); } }, LANG_MS);
     return;
   }
@@ -997,6 +1003,7 @@ veld.addEventListener('pointermove', (e) => {
     const dx = e.clientX - sleep.sx, dy = e.clientY - sleep.sy;
     if (!sleep.beweeg && Math.hypot(dx, dy) > SLEEP_PX) { sleep.beweeg = true; if (sleep.timer) clearTimeout(sleep.timer); }
     if (!sleep.beweeg || sleep.lang) return;
+    if (st.ogen) { st.ogen.yaw = Math.max(-1.4, Math.min(1.4, sleep.yaw0 - dx / 260)); st.ogen.pitch = Math.max(-0.5, Math.min(0.35, sleep.pitch0 + dy / 400)); return; }
     if (sleep.lijn) { sleep.bx = p.x; sleep.bz = p.z; } else schuifKaart(sleep.kx, sleep.kz, dx, dy);
   }
 });
@@ -1155,6 +1162,8 @@ function autoWissel(aan) {
 // ---------------- 678/434: kiezen, bevelen en pictogrammen ----------------
 // Eigen tekeningen (lijnen en vlakken), een per bevel en per strategie. De tekst staat er altijd naast: niets hangt aan kleur alleen.
 const ICOON = {
+  oog: '<path d="M3 16c4-6 8-9 13-9s9 3 13 9c-4 6-8 9-13 9S7 22 3 16z" fill="none"/><circle cx="16" cy="16" r="4"/>',
+  boven: '<path d="M16 27V6M16 6l-7 7M16 6l7 7" fill="none"/><path d="M5 27h22" fill="none"/>',
   alle: '<rect x="3" y="8" width="7" height="5"/><rect x="12" y="8" width="7" height="5"/><rect x="21" y="8" width="7" height="5"/><rect x="3" y="17" width="7" height="5"/><rect x="12" y="17" width="7" height="5"/><rect x="21" y="17" width="7" height="5"/>',
   voet: '<circle cx="16" cy="7" r="3"/><path d="M16 10v10M11 14h10M16 20l-4 8M16 20l4 8M24 4v24" fill="none"/>',
   ruiters: '<path d="M5 22l3-8h10l4-5 5 2-3 4v7M9 22v6M20 22v6M12 14l2-6 3 1" fill="none"/>',
@@ -1305,7 +1314,56 @@ function langDruk(u) {
   try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* geen trilling */ }
   klink('klik'); werkBalkBij();
 }
-function laatLos() { zetKeuze([], null); st.tikTel = null; werkBalkBij(); }
+// ---------------- 678/492: KIJK DOOR ZIJN OGEN (eigenaar, 20 dec: "bij een gekozen soldaat een knop Kijk door zijn ogen: camera op
+// ooghoogte achter/in de soldaat") ----------------
+// De camera zit op ooghoogte in de middelste soldaat van de voorste rij, en kijkt in de richting van de eenheid.
+// (In zijn hoofd, niet achter hem: daar zag je alleen achterhoofden.) Het gevecht gaat gewoon door; de camera loopt mee (zacht, anders schokt hij bij elke stap van de kern). Slepen = rondkijken (opzij tot
+// ~80 graden, een beetje op en neer), tikken werkt als altijd. Terug naar boven: de knop Boven, Esc, Los, of vanzelf als hij sneuvelt of
+// vlucht. Alleen beeld: de spelkern merkt er niets van.
+function startOgen(u) {
+  if (!u || !st.slag || st.fase !== 'gevecht') return;
+  st.ogen = { id: u.id, yaw: 0, pitch: 0, pos: null, kijk: { ...kijk } };
+  document.body.classList.add('ogen'); cam.near = 0.03; cam.updateProjectionMatrix(); bordenZicht();   // de namen op de kaart horen bij het bovenaanzicht
+  hint('Je kijkt door de ogen van ' + u.naam + '. Sleep om rond te kijken. Boven brengt je terug.');
+  werkBalkBij();
+}
+function stopOgen(stil) {
+  if (!st.ogen) return;
+  const k = st.ogen.kijk; st.ogen = null;
+  document.body.classList.remove('ogen'); cam.near = 0.2; cam.updateProjectionMatrix();
+  kijk.afst = k.afst; kijk.draai = k.draai; kijk.hoek = k.hoek;
+  const u = st.gekozen; if (u && K.levend(u)) { kijk.x = u.x; kijk.z = u.z; } else { kijk.x = k.x; kijk.z = k.z; }
+  zetCamera(); if (!stil) werkBalkBij();
+}
+function ogenPlek(u) {
+  // de soldaat midden in de VOORSTE rij: de plek uit de kern die het verst naar voren en het dichtst bij het midden ligt, en daarin de
+  // voorste rij van het rooster van 478 (dezelfde som als in tekenEenheden, zonder de kleine eigen afwijking)
+  const paard = u.soort === 'cav' || (u.soort === 'staf' && !u.vaandel), rs = rooster(u, paard), s = FIG * (rs.per > 1 ? rs.sf : 1);
+  const fx = Math.sin(u.a), fz = Math.cos(u.a);
+  let best = null, bs = -1e9;
+  for (const [x, z] of K.plekken(u, st.g)) { const voor = (x - u.x) * fx + (z - u.z) * fz, zij = Math.abs((x - u.x) * fz - (z - u.z) * fx), sc = voor * 4 - zij; if (sc > bs) { bs = sc; best = [x, z]; } }
+  let [x, z] = best || [u.x, u.z];
+  if (rs.per > 1) { const lf = ((rs.r - 1) / 2) * rs.bd, lx = (((rs.c - 1) / 2) % 1) * rs.bx; x += fx * lf + Math.cos(u.a) * lx; z += fz * lf - Math.sin(u.a) * lx; }
+  return { x, z, fx, fz, s, oog: (paard ? 0.97 : 0.63) * s };
+}
+function ogenCamera(dt) {
+  const u = st.slag && st.slag.eenheden.find((v) => v.id === st.ogen.id);
+  if (!u || !K.levend(u) || u.staat === 'vlucht' || u.staat === 'weg') { hint(u && u.staat === 'vlucht' ? 'Ze vluchten: terug naar boven.' : 'Hij is gevallen: terug naar boven.'); stopOgen(); return; }
+  const p = ogenPlek(u), g = HG ? hoogte(p.x, p.z) : 0;
+  // de kijkrichting: die van de eenheid, plus wat de speler opzij heeft gesleept
+  const yw = st.ogen.yaw, dx = p.fx * Math.cos(yw) + p.fz * Math.sin(yw), dz = p.fz * Math.cos(yw) - p.fx * Math.sin(yw);
+  // IN zijn hoofd, net voor het gezicht (zo staat er niets van de eigen rijen tussen jou en de vijand; achter hem was het een muur van
+  // achterhoofden). Opzij kijken laat de buren in de linie zien.
+  const doel = { x: p.x + dx * p.s * 0.09, y: g + p.oog, z: p.z + dz * p.s * 0.09 };
+  const o = st.ogen;
+  if (!o.pos) o.pos = { ...doel }; else { const a = 1 - Math.exp(-dt * 6); o.pos.x += (doel.x - o.pos.x) * a; o.pos.y += (doel.y - o.pos.y) * a; o.pos.z += (doel.z - o.pos.z) * a; }
+  cam.position.set(o.pos.x, o.pos.y, -o.pos.z);
+  const ver = 40;
+  cam.lookAt(o.pos.x + dx * ver, o.pos.y + Math.tan(o.pitch - 0.04) * ver, -(o.pos.z + dz * ver));
+  scene.fog.near = 45; scene.fog.far = 220;
+  kijk.x = p.x; kijk.z = p.z;   // de rest van de pagina (geluid, tikken) weet zo waar je bent
+}
+function laatLos() { zetKeuze([], null); st.tikTel = null; if (st.ogen) stopOgen(); werkBalkBij(); }
 // waar elke gekozen eenheid op de streep komt: naast elkaar in de volgorde waarin ze nu staan (dan lopen ze niet door elkaar), elk zo
 // breed als hij is, en met de voorkant naar de kant van de streep waar de vijand staat
 function linieSlots(lijst, ax, az, bx, bz) {
@@ -1340,7 +1398,7 @@ function gevechtLos(s, e) {
 }
 // de rij die verschijnt als je iets gekozen hebt: wie, en Vuur / Bajonet / Terug / Los
 function werkKeuzeRij() {
-  const r = $('keuzeRij'), k = st.fase === 'gevecht' ? gekozenNu() : [], sl = k.map((u) => u.id).join(',') + '|' + (st.wacht || '');
+  const r = $('keuzeRij'), k = st.fase === 'gevecht' ? gekozenNu() : [], sl = k.map((u) => u.id).join(',') + '|' + (st.wacht || '') + '|' + (st.ogen ? 'o' : '');
   if (r.dataset.sleutel === sl) return; r.dataset.sleutel = sl; r.textContent = '';
   r.classList.toggle('aan', k.length > 0); if (!k.length) return;
   const wie = maakEl('div', 'wie', k.length === 1 ? k[0].naam : k.length + ' eenheden'); wie.appendChild(maakEl('small', '', manVan(k) + ' man')); r.appendChild(wie);
@@ -1349,6 +1407,12 @@ function werkKeuzeRij() {
   knop('vuur', 'Vuur', 'vuur', () => { doeBevel('vuur', {}); werkBalkBij(); });
   knop('bajonet', voet ? 'Bajonet' : 'Aanval', voet ? 'bajonet' : 'aanval', () => { doeBevel('bajonet', {}); werkBalkBij(); });
   knop('terug', 'Terug', 'terug', () => { doeBevel('terug', {}); werkBalkBij(); });
+  // 678/492: met EEN eenheid gekozen (geen kanon of wagen): door de ogen van een soldaat vooraan kijken, en weer terug naar boven
+  r.classList.toggle('vijf', k.length === 1 && k[0].soort !== 'kan' && !k[0].bagage);
+  if (k.length === 1 && k[0].soort !== 'kan' && !k[0].bagage) {
+    if (st.ogen) knop('boven', 'Boven', 'boven', () => { klink('klik'); stopOgen(); });
+    else knop('ogen', 'Ogen', 'oog', () => { klink('klik'); startOgen(k[0]); });
+  }
   const los = knop('los', 'Los', 'annuleer', () => { klink('klik'); st.wacht = null; laatLos(); hint(''); }); los.className = 'los'; los.setAttribute('aria-label', 'Loslaten: niemand meer gekozen');
 }
 function balkKnop(id, ic, naam) { const b = maakEl('button', ''); b.dataset.balk = id; b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICOON[ic] + '</svg>'; b.appendChild(maakEl('span', '', naam)); return b; }
@@ -1401,6 +1465,7 @@ function tekenVel() {
 function zetVel(aan) { st.velOpen = !!aan && st.fase === 'gevecht'; $('planVel').classList.toggle('aan', st.velOpen); if (st.velOpen) tekenVel(); werkBalkBij(); }
 function geluidKnop() { return document.querySelector('.geluidSch.vast'); }
 function verlaatGevecht() {
+  if (st.ogen) stopOgen(true);
   document.body.classList.remove('gevecht'); st.uitlegGehad = false;
   const gs = geluidKnop(); if (gs && $('planVel').contains(gs)) document.body.appendChild(gs);
   if (AS && AS.knop && AS.knop.parentNode === $('onderbalk')) document.body.appendChild(AS.knop);
@@ -1434,7 +1499,7 @@ function tekenLinieStreep() {
 addEventListener('keydown', (e) => {
   if (st.fase !== 'gevecht' || e.target.closest && e.target.closest('input, textarea')) return;
   if (e.key === ' ') { e.preventDefault(); st.pauze = !st.pauze; werkBalkBij(); }
-  else if (e.key === 'Escape') { if (st.velOpen) zetVel(false); else { st.wacht = null; laatLos(); hint(''); } }
+  else if (e.key === 'Escape') { if (st.velOpen) zetVel(false); else if (st.ogen) stopOgen(); else { st.wacht = null; laatLos(); hint(''); } }
 });
 // de bevelen op de kaart: een pijl naar een plek, een boog om de vijand heen, een lijn naar een doel, een balk voor stand houden
 const bevelMat = new THREE.LineBasicMaterial({ color: '#ffe98a', depthTest: false }), bevelMatZacht = new THREE.LineBasicMaterial({ color: '#f5f0dc', depthTest: false, transparent: true, opacity: 0.55 });
@@ -1488,12 +1553,12 @@ function lus(t) {
     if (sleep && sleep.soort === 'lijn' && st.kies) { const plek = K.vanLijn(st.g, st.speler, st.kies, sleep.ax, sleep.az, sleep.bx, sleep.bz), sp = K.maakEenheid(st.g, st.speler, st.kies, plek, 'spook'); kader(sp, K.plekReden(st.g, st.speler, sp, st.eigen) ? kaderM.nee : kaderM.ja); sp.kant = st.speler; tekenEenheden([...eenhedenNu(), sp], nu); }
     else tekenEenheden(eenhedenNu(), nu);
   } else {
-    for (const k of gekozenNu()) ring(k);
-    tekenBevelen(); tekenLinieStreep();
+    if (!st.ogen) { for (const k of gekozenNu()) ring(k); tekenBevelen(); tekenLinieStreep(); }   // 678/492: door zijn ogen geen ringen en strepen over het beeld
     if (st.gekozen && K.levend(st.gekozen)) { const d = st.gekozen.doel && st.slag.eenheden.find((v) => v.id === st.gekozen.doel); if (d && K.levend(d)) kader(d, kaderM.doel); }
     tekenEenheden(eenhedenNu(), nu);
   }
   ringenKlaar();
+  if (st.ogen) ogenCamera(dt);
   R.render(scene, cam);
 }
 requestAnimationFrame(lus);
@@ -1515,7 +1580,7 @@ soldatenKnop();
 bouwMenu();
 // voor de test: dezelfde wegen als de vinger, zonder te raden waar iets op het scherm staat
 window.__linie = {
-  K, GV, st, kijk, zetCamera, cam: () => cam, ZOOM_MIN, OVERGANG, uiterlijk, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling, scene: () => scene, linieSlots, ringen: () => ringen.filter((m) => m.visible).length,
+  K, GV, st, kijk, zetCamera, cam: () => cam, ZOOM_MIN, OVERGANG, ogenPlek, startOgen, stopOgen, uiterlijk, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling, scene: () => scene, linieSlots, ringen: () => ringen.filter((m) => m.visible).length,
   stand: () => ({ fase: st.fase, gevecht: st.g && st.g.id, speler: st.speler, eigen: st.eigen.length, punten: st.g ? K.kostenVan(st.g, st.speler, st.eigen) : 0, uitslag: st.slag && st.slag.uitslag, klok: st.slag ? K.klok(st.slag) : null }),
   kwal, regelKwaliteit, meetTeken: (n) => { const t0 = performance.now(); for (let i = 0; i < n; i++) tekenEenheden(eenhedenNu(), i * 0.016); return (performance.now() - t0) / n; },
   figuren: () => ({ lagen: Object.fromEntries(Object.entries(figuren || {}).map(([k, l]) => [k, { n: l.count, driehoeken: l.userData.driehoeken }])), drempel: kwal.drempel, dpr: kwal.dpr, ema: kwal.ema, stappen: kwal.stappen, per: kwal.per, perMax: kwal.perMax }),
