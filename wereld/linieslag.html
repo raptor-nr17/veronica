@@ -220,6 +220,15 @@
   #onderbalk, #keuzeRij, #planVel, #kopSterk { display: none; }
   /* 678/492: door zijn ogen zoom je niet (de camera hangt aan de soldaat): het blokje +/- en draaien gaat weg */
   html body.ogen #plusmin { display: none; }
+  /* 678/493: zelf de soldaat spelen: een stuurknuppel links, Schiet rechts, een vizier in het midden (alleen in de stand Zelf) */
+  #zelfVak, #vizier { display: none; }
+  html body.zelf #zelfVak { display: block; position: absolute; left: 0; right: 0; bottom: calc(var(--balk) + 150px + env(safe-area-inset-bottom)); height: 0; z-index: 18; pointer-events: none; }
+  #stuur { position: absolute; left: 14px; bottom: 0; width: 132px; height: 132px; border-radius: 50%; background: rgba(28,29,22,.55); border: 3px solid var(--geel); pointer-events: auto; touch-action: none; }
+  #stuurKnop { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #e8dcae; border: 3px solid #3a3a2c; pointer-events: none; }
+  #schiet { position: absolute; right: 14px; bottom: 0; width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--geel); background: #5b2d22; color: #fff; font: 800 19px system-ui, sans-serif; pointer-events: auto; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.05; }
+  #schiet svg { width: 34px; height: 34px; }
+  #schiet:disabled { background: #3a3a2c; border-style: dashed; }
+  html body.zelf #vizier { display: block; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; z-index: 5; }
   html body.gevecht { --paneel: 0px; --onder: 0px; --balk: 74px; }
   html body.gevecht #paneel { display: none !important; }
   html body.gevecht #veld { right: 0 !important; bottom: calc(var(--balk) + env(safe-area-inset-bottom)) !important; }
@@ -299,6 +308,7 @@
   <div id="paneel"></div>
   <div id="bevelUitleg" role="dialog" aria-label="Wat doet elke knop?"></div>
   <div id="keuzeRij" aria-label="Wie je koos"></div>
+  <div id="zelfVak"><div id="stuur" role="application" aria-label="Lopen: schuif de knop"><div id="stuurKnop"></div></div><button id="schiet" aria-label="Schiet"></button></div>
   <div id="onderbalk" aria-label="Bediening"></div>
   <div id="planVel" role="dialog" aria-label="Meer: bevelen en plannen"></div>
 </div>
@@ -1330,7 +1340,7 @@ function startOgen(u) {
 function stopOgen(stil) {
   if (!st.ogen) return;
   const k = st.ogen.kijk; st.ogen = null;
-  document.body.classList.remove('ogen'); cam.near = 0.2; cam.updateProjectionMatrix();
+  document.body.classList.remove('ogen', 'zelf'); zelfGeweer.visible = false; zelfStuur.x = zelfStuur.y = 0; zetStuurKnop(); cam.near = 0.2; cam.updateProjectionMatrix();
   kijk.afst = k.afst; kijk.draai = k.draai; kijk.hoek = k.hoek;
   const u = st.gekozen; if (u && K.levend(u)) { kijk.x = u.x; kijk.z = u.z; } else { kijk.x = k.x; kijk.z = k.z; }
   zetCamera(); if (!stil) werkBalkBij();
@@ -1349,20 +1359,132 @@ function ogenPlek(u) {
 function ogenCamera(dt) {
   const u = st.slag && st.slag.eenheden.find((v) => v.id === st.ogen.id);
   if (!u || !K.levend(u) || u.staat === 'vlucht' || u.staat === 'weg') { hint(u && u.staat === 'vlucht' ? 'Ze vluchten: terug naar boven.' : 'Hij is gevallen: terug naar boven.'); stopOgen(); return; }
-  const p = ogenPlek(u), g = HG ? hoogte(p.x, p.z) : 0;
+  const p = ogenPlek(u);
+  if (st.ogen.zelf) zelfStap(u, p, dt);
+  const g = HG ? hoogte(st.ogen.zelf ? st.ogen.zelf.x : p.x, st.ogen.zelf ? st.ogen.zelf.z : p.z) : 0;
   // de kijkrichting: die van de eenheid, plus wat de speler opzij heeft gesleept
   const yw = st.ogen.yaw, dx = p.fx * Math.cos(yw) + p.fz * Math.sin(yw), dz = p.fz * Math.cos(yw) - p.fx * Math.sin(yw);
   // IN zijn hoofd, net voor het gezicht (zo staat er niets van de eigen rijen tussen jou en de vijand; achter hem was het een muur van
   // achterhoofden). Opzij kijken laat de buren in de linie zien.
-  const doel = { x: p.x + dx * p.s * 0.09, y: g + p.oog, z: p.z + dz * p.s * 0.09 };
+  const z0 = st.ogen.zelf, bx = z0 ? z0.x : p.x, bz = z0 ? z0.z : p.z;   // zelf: waar JIJ staat, niet de plek in de rij
+  const doel = { x: bx + dx * p.s * 0.09, y: g + p.oog, z: bz + dz * p.s * 0.09 };
   const o = st.ogen;
   if (!o.pos) o.pos = { ...doel }; else { const a = 1 - Math.exp(-dt * 6); o.pos.x += (doel.x - o.pos.x) * a; o.pos.y += (doel.y - o.pos.y) * a; o.pos.z += (doel.z - o.pos.z) * a; }
   cam.position.set(o.pos.x, o.pos.y, -o.pos.z);
   const ver = 40;
   cam.lookAt(o.pos.x + dx * ver, o.pos.y + Math.tan(o.pitch - 0.04) * ver, -(o.pos.z + dz * ver));
   scene.fog.near = 45; scene.fog.far = 220;
-  kijk.x = p.x; kijk.z = p.z;   // de rest van de pagina (geluid, tikken) weet zo waar je bent
+  kijk.x = bx; kijk.z = bz;   // de rest van de pagina (geluid, tikken) weet zo waar je bent
+  st.ogen.dx = dx; st.ogen.dz = dz;
+  if (z0) werkSchietBij();
 }
+// ---------------- 678/493: ZELF DE SOLDAAT SPELEN (eigenaar, 20 dec: "liefst ook zelf die soldaat spelen (lopen, richten, schieten)
+// terwijl de slag doorgaat") ----------------
+// Je bent EEN man uit de voorste rij. Lopen met de stuurknuppel (of W A S D / de pijltjes), rondkijken met slepen (of Q en E), schieten
+// met Schiet (of F / Enter). Je kogel gaat naar waar je kijkt: de eerste vijand op die lijn, binnen de dracht van je geweer. Raak = EEN man
+// minder bij hem, via dezelfde verlies() van de kern (K.spelerSchot: geen toeval, geen klok). Je eenheid vecht ondertussen gewoon door; jij
+// bent een van de vele mannen erin, dus je verandert de slag een beetje, niet helemaal. Je loopt hoogstens een eindje bij je eenheid vandaan
+// (zelfMax(): 60 m) en nooit door een vijand heen. Je loopt MEE met je eenheid: je plek is je plek in de voorste rij plus wat je zelf gelopen hebt (ox, oz); anders liep je
+// eenheid bij de eerste stap van de kern bij je weg. Als je eenheid sneuvelt of vlucht ben je terug boven. In pauze sta je stil en schiet je niet.
+// Laden: 20 seconden speltijd zoals in het echt (15 tot 20 s voor een geoefende soldaat), maar nooit korter dan ZELF_LAAD_MIN echte
+// seconden: bij een snel lopende slagtijd zou je anders zonder wachten blijven schieten. Lopen gaat op 1,4 m per seconde speltijd (wandelpas),
+// dus net zo snel als je eenheid om je heen.
+// je eigen geweer onderaan in beeld (zelf gebouwd uit drie blokjes: kolf, loop, bajonet), alleen in de stand Zelf. Het hangt aan de
+// camera en wordt altijd bovenop getekend, anders steekt het in de man voor je. Bij een schot slaat het even terug.
+const zelfGeweer = (() => {
+  const gr = new THREE.Group(), mat = (k) => new THREE.MeshLambertMaterial({ color: k, depthTest: false, fog: false });
+  const kolf = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 0.34), mat('#5a3a20')); kolf.position.set(0, 0, 0.02);
+  const loop = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.46), mat('#3d3f44')); loop.position.set(0, 0.026, -0.3);
+  const bajonet = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.16), mat('#b9bcc2')); bajonet.position.set(0.012, 0.02, -0.6);
+  for (const m of [kolf, loop, bajonet]) { m.renderOrder = 50; gr.add(m); }
+  gr.position.set(0.075, -0.1, -0.2); gr.rotation.set(0.04, 0.05, 0); gr.scale.setScalar(0.6); gr.visible = false; cam.add(gr); scene.add(cam);
+  return gr;
+})();
+let zelfTerugslag = 0;
+const ZELF_LAAD_SPEL = 20, ZELF_LAAD_MIN = 2.5, ZELF_MAX_M = 60, ZELF_PAS = 1.4;
+// hoe ver je van je plek in de rij mag: 60 meter, maar op een klein veld nooit meer dan 10 en nooit minder dan 3 eenheden
+const zelfMax = () => Math.max(3, Math.min(10, ZELF_MAX_M / st.g.veld.meterPerEenheid));
+const zelfStuur = { x: 0, y: 0, toets: new Set(), id: null };
+function startZelf() {
+  const u = st.ogen && st.slag.eenheden.find((v) => v.id === st.ogen.id); if (!u) return;
+  const p = ogenPlek(u);
+  st.ogen.zelf = { x: p.x, z: p.z, ox: 0, oz: 0, laad: 0, schoten: 0, raak: 0 };
+  document.body.classList.add('zelf'); zelfGeweer.visible = true;
+  hint('Jij bent nu een soldaat. Loop met de knop links, kijk rond door te slepen, schiet met Schiet.');
+  werkSchietBij(true); werkBalkBij();
+}
+function stopZelf() {
+  if (!st.ogen || !st.ogen.zelf) return;
+  st.ogen.zelf = null; document.body.classList.remove('zelf'); zelfGeweer.visible = false; zelfStuur.x = zelfStuur.y = 0; zetStuurKnop();
+  hint('Je staat weer in de rij.'); werkBalkBij();
+}
+function zelfStap(u, p, dt) {
+  const z = st.ogen.zelf, sps = st.g.tijdschaal * st.snel;   // speltijd per echte seconde
+  if (z.laad > 0) z.laad = Math.max(0, z.laad - (st.pauze ? 0 : dt));
+  zelfTerugslag = Math.max(0, zelfTerugslag - dt * 4); zelfGeweer.position.z = -0.2 + zelfTerugslag * 0.06; zelfGeweer.position.x = 0.02 + 0.035 * Math.min(2.2, cam.aspect);   // op een smal scherm meer naar het midden, anders valt het achter Schiet zelfGeweer.rotation.x = 0.04 + zelfTerugslag * 0.12;
+  const plaats = () => { const v = st.g.veld; z.x = Math.max(1, Math.min(v.W - 1, p.x + z.ox)); z.z = Math.max(1, Math.min(v.H - 1, p.z + z.oz)); };
+  if (st.pauze) { plaats(); return; }
+  let vx = zelfStuur.x, vy = zelfStuur.y;
+  const t = zelfStuur.toets;
+  if (t.has('w') || t.has('arrowup')) vy += 1; if (t.has('s') || t.has('arrowdown')) vy -= 1;
+  if (t.has('d') || t.has('arrowright')) vx += 1; if (t.has('a') || t.has('arrowleft')) vx -= 1;
+  if (t.has('q')) st.ogen.yaw = Math.max(-1.4, st.ogen.yaw - dt * 1.2); if (t.has('e')) st.ogen.yaw = Math.min(1.4, st.ogen.yaw + dt * 1.2);
+  const l = Math.hypot(vx, vy); if (l > 1) { vx /= l; vy /= l; }
+  const dx = st.ogen.dx || p.fx, dz = st.ogen.dz || p.fz, snel = Math.min(6, ZELF_PAS / st.g.veld.meterPerEenheid * sps);
+  // vooruit = waar je kijkt; opzij = haaks daarop (rechts zoals jij het ziet)
+  const ox0 = z.ox, oz0 = z.oz, max = zelfMax();
+  z.ox += (dx * vy + dz * vx) * snel * dt; z.oz += (dz * vy - dx * vx) * snel * dt;   // (dz, -dx) is rechts op het scherm (de camera kijkt naar -z)
+  const ver = Math.hypot(z.ox, z.oz); if (ver > max) { z.ox *= max / ver; z.oz *= max / ver; }
+  // nooit IN een vijandelijke eenheid: dan blijf je staan waar je was (je loopt tegen hun linie aan)
+  const nx = p.x + z.ox, nz = p.z + z.oz;
+  if ((vx || vy) && st.slag.eenheden.some((v) => v.kant !== st.speler && K.levend(v) && v.staat !== 'wacht' && K.totRand(v, nx, nz, st.g) < 0.8)) { z.ox = ox0; z.oz = oz0; }
+  plaats();
+}
+// wie je raakt als je NU schiet: de eerste vijand op de lijn waar je naar kijkt (zijn rechthoek, met een halve eenheid speling)
+function zelfDoel() {
+  const z = st.ogen.zelf, dx = st.ogen.dx, dz = st.ogen.dz; let best = null, bt = 1e9;
+  for (const v of st.slag.eenheden) {
+    if (v.kant === st.speler || !K.levend(v) || v.staat === 'wacht') continue;
+    const rx = v.x - z.x, rz = v.z - z.z, t = rx * dx + rz * dz; if (t <= 0) continue;
+    const m = K.maat(v, st.g), zij = Math.abs(rx * dz - rz * dx);
+    if (zij < Math.max(m.breed, m.diep) / 2 + 0.5 && t < bt) { bt = t; best = v; }
+  }
+  return best;
+}
+function zelfSchiet() {
+  const o = st.ogen, z = o && o.zelf; if (!z || st.pauze) return;
+  if (z.laad > 0) { hint('Nog aan het laden...'); return; }
+  const u = st.slag.eenheden.find((v) => v.id === o.id), d = zelfDoel();
+  z.laad = Math.max(ZELF_LAAD_MIN, ZELF_LAAD_SPEL / (st.g.tijdschaal * st.snel));
+  wolk(z.x + o.dx * 0.9, z.z + o.dz * 0.9, 0.7, '#eeeae0', 2.4); klink('schot'); zelfTerugslag = 1;
+  try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* geen trilling */ }
+  if (!d) { z.schoten++; hint('Mis: daar staat geen vijand. Sleep om rond te kijken.'); werkSchietBij(true); return; }
+  const r = K.spelerSchot(st.slag, u.id, d.id, { x: z.x, z: z.z });
+  if (r.reden === 'te ver') { z.schoten++; hint('Te ver: ' + d.naam + ' staat ' + Math.round(r.m) + ' meter weg. Een geweer haalt ' + K.SOORT[u.soort].vuur + ' meter.'); werkSchietBij(true); return; }
+  z.schoten++; if (r.raak) { z.raak++; wolk(d.x, d.z, 0.5, '#9c8a66', 0.9); }
+  hint((r.raak ? 'Raak! Een man van ' + d.naam + ' valt.' : 'Mis.') + ' (' + z.raak + ' van ' + z.schoten + ' raak)');
+  werkSchietBij(true);
+}
+function werkSchietBij(nu) {
+  const b = $('schiet'), z = st.ogen && st.ogen.zelf; if (!b || !z) return;
+  const sl = z.laad > 0 ? 'l' + Math.ceil(z.laad) : 'k'; if (!nu && b.dataset.stand === sl) return; b.dataset.stand = sl;
+  b.disabled = z.laad > 0;
+  b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICOON.vuur + '</svg>';
+  b.appendChild(maakEl('span', '', z.laad > 0 ? 'Laden ' + Math.ceil(z.laad) : 'Schiet'));
+  b.setAttribute('aria-label', z.laad > 0 ? 'Aan het laden, nog ' + Math.ceil(z.laad) + ' seconden' : 'Schiet');
+}
+function zetStuurKnop() { const k = $('stuurKnop'); if (k) k.style.transform = 'translate(' + (zelfStuur.x * 38) + 'px,' + (-zelfStuur.y * 38) + 'px)'; }
+(function stuurBedienen() {
+  const s = $('stuur'), b = $('schiet');
+  const zet = (e) => { const r = s.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let x = (e.clientX - cx) / (r.width * 0.4), y = -(e.clientY - cy) / (r.height * 0.4); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } zelfStuur.x = Math.abs(x) < 0.12 ? 0 : x; zelfStuur.y = Math.abs(y) < 0.12 ? 0 : y; zetStuurKnop(); };
+  s.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); zelfStuur.id = e.pointerId; try { s.setPointerCapture(e.pointerId); } catch (x) { /* oud */ } zet(e); });
+  s.addEventListener('pointermove', (e) => { if (zelfStuur.id === e.pointerId) zet(e); });
+  const los = (e) => { if (zelfStuur.id !== e.pointerId) return; zelfStuur.id = null; zelfStuur.x = zelfStuur.y = 0; zetStuurKnop(); };
+  s.addEventListener('pointerup', los); s.addEventListener('pointercancel', los);
+  b.addEventListener('pointerdown', (e) => e.stopPropagation());
+  b.addEventListener('click', (e) => { e.stopPropagation(); zelfSchiet(); });
+})();
+const vizier = maakEl('div', ''); vizier.id = 'vizier'; vizier.innerHTML = '<svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="17" cy="17" r="9" stroke="#1c1d16" stroke-width="5"/><circle cx="17" cy="17" r="9"/><path d="M17 2v7M17 25v7M2 17h7M25 17h7"/></svg>'; veld.appendChild(vizier);
 function laatLos() { zetKeuze([], null); st.tikTel = null; if (st.ogen) stopOgen(); werkBalkBij(); }
 // waar elke gekozen eenheid op de streep komt: naast elkaar in de volgorde waarin ze nu staan (dan lopen ze niet door elkaar), elk zo
 // breed als hij is, en met de voorkant naar de kant van de streep waar de vijand staat
@@ -1398,7 +1520,7 @@ function gevechtLos(s, e) {
 }
 // de rij die verschijnt als je iets gekozen hebt: wie, en Vuur / Bajonet / Terug / Los
 function werkKeuzeRij() {
-  const r = $('keuzeRij'), k = st.fase === 'gevecht' ? gekozenNu() : [], sl = k.map((u) => u.id).join(',') + '|' + (st.wacht || '') + '|' + (st.ogen ? 'o' : '');
+  const r = $('keuzeRij'), k = st.fase === 'gevecht' ? gekozenNu() : [], sl = k.map((u) => u.id).join(',') + '|' + (st.wacht || '') + '|' + (st.ogen ? (st.ogen.zelf ? 'z' : 'o') : '');
   if (r.dataset.sleutel === sl) return; r.dataset.sleutel = sl; r.textContent = '';
   r.classList.toggle('aan', k.length > 0); if (!k.length) return;
   const wie = maakEl('div', 'wie', k.length === 1 ? k[0].naam : k.length + ' eenheden'); wie.appendChild(maakEl('small', '', manVan(k) + ' man')); r.appendChild(wie);
@@ -1410,8 +1532,14 @@ function werkKeuzeRij() {
   // 678/492: met EEN eenheid gekozen (geen kanon of wagen): door de ogen van een soldaat vooraan kijken, en weer terug naar boven
   r.classList.toggle('vijf', k.length === 1 && k[0].soort !== 'kan' && !k[0].bagage);
   if (k.length === 1 && k[0].soort !== 'kan' && !k[0].bagage) {
-    if (st.ogen) knop('boven', 'Boven', 'boven', () => { klink('klik'); stopOgen(); });
-    else knop('ogen', 'Ogen', 'oog', () => { klink('klik'); startOgen(k[0]); });
+    if (st.ogen) {
+      knop('boven', 'Boven', 'boven', () => { klink('klik'); stopOgen(); });
+      // 678/493: zelf de soldaat spelen kan alleen met een geweer (te voet); een ruiter of officier kijkt alleen mee
+      if (K.SOORT[k[0].soort] && K.SOORT[k[0].soort].vuur > 0) {
+        if (st.ogen.zelf) knop('linie', 'Linie', 'houd', () => { klink('klik'); stopZelf(); });
+        else knop('zelf', 'Zelf', 'voet', () => { klink('klik'); startZelf(); });
+      }
+    } else knop('ogen', 'Ogen', 'oog', () => { klink('klik'); startOgen(k[0]); });
   }
   const los = knop('los', 'Los', 'annuleer', () => { klink('klik'); st.wacht = null; laatLos(); hint(''); }); los.className = 'los'; los.setAttribute('aria-label', 'Loslaten: niemand meer gekozen');
 }
@@ -1498,9 +1626,14 @@ function tekenLinieStreep() {
 }
 addEventListener('keydown', (e) => {
   if (st.fase !== 'gevecht' || e.target.closest && e.target.closest('input, textarea')) return;
+  const toets = e.key.toLowerCase();
+  if (st.ogen && st.ogen.zelf && /^(w|a|s|d|q|e|arrowup|arrowdown|arrowleft|arrowright)$/.test(toets)) { e.preventDefault(); zelfStuur.toets.add(toets); return; }
+  if (st.ogen && st.ogen.zelf && (toets === 'f' || toets === 'enter')) { e.preventDefault(); zelfSchiet(); return; }
   if (e.key === ' ') { e.preventDefault(); st.pauze = !st.pauze; werkBalkBij(); }
   else if (e.key === 'Escape') { if (st.velOpen) zetVel(false); else if (st.ogen) stopOgen(); else { st.wacht = null; laatLos(); hint(''); } }
 });
+addEventListener('keyup', (e) => zelfStuur.toets.delete(e.key.toLowerCase()));
+addEventListener('blur', () => zelfStuur.toets.clear());
 // de bevelen op de kaart: een pijl naar een plek, een boog om de vijand heen, een lijn naar een doel, een balk voor stand houden
 const bevelMat = new THREE.LineBasicMaterial({ color: '#ffe98a', depthTest: false }), bevelMatZacht = new THREE.LineBasicMaterial({ color: '#f5f0dc', depthTest: false, transparent: true, opacity: 0.55 });
 function lijnOpKaart(punten, mat) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(punten.map(([x, z]) => w3(x, z, 0.5))), mat); l.renderOrder = 10; scene.add(l); kaders.push(l); }
@@ -1580,7 +1713,7 @@ soldatenKnop();
 bouwMenu();
 // voor de test: dezelfde wegen als de vinger, zonder te raden waar iets op het scherm staat
 window.__linie = {
-  K, GV, st, kijk, zetCamera, cam: () => cam, ZOOM_MIN, OVERGANG, ogenPlek, startOgen, stopOgen, uiterlijk, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling, scene: () => scene, linieSlots, ringen: () => ringen.filter((m) => m.visible).length,
+  K, GV, st, kijk, zetCamera, cam: () => cam, ZOOM_MIN, OVERGANG, ogenPlek, startOgen, stopOgen, startZelf, stopZelf, zelfDoel, zelfSchiet, zelfStuur, zelfStap, uiterlijk, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling, scene: () => scene, linieSlots, ringen: () => ringen.filter((m) => m.visible).length,
   stand: () => ({ fase: st.fase, gevecht: st.g && st.g.id, speler: st.speler, eigen: st.eigen.length, punten: st.g ? K.kostenVan(st.g, st.speler, st.eigen) : 0, uitslag: st.slag && st.slag.uitslag, klok: st.slag ? K.klok(st.slag) : null }),
   kwal, regelKwaliteit, meetTeken: (n) => { const t0 = performance.now(); for (let i = 0; i < n; i++) tekenEenheden(eenhedenNu(), i * 0.016); return (performance.now() - t0) / n; },
   figuren: () => ({ lagen: Object.fromEntries(Object.entries(figuren || {}).map(([k, l]) => [k, { n: l.count, driehoeken: l.userData.driehoeken }])), drempel: kwal.drempel, dpr: kwal.dpr, ema: kwal.ema, stappen: kwal.stappen, per: kwal.per, perMax: kwal.perMax }),

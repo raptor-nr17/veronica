@@ -356,6 +356,25 @@
     u.moraal -= (door === 'melee' ? 0.3 : door === 'kogel' ? 0 : 0.4) * rust;
     u.onderVuur = 30;
   }
+  // 678/493: EEN gericht schot van de speler zelf (eigenaar: "zelf die soldaat spelen: lopen, richten, schieten terwijl de slag doorgaat").
+  // Een man, een kogel: raak = EEN man minder bij het doel (1/manPerFiguur van een poppetje, via dezelfde verlies() als een salvo). De kans
+  // is een SPELKEUZE: een gericht schot op een staande linie, 50% van dichtbij en minder met de afstand zoals bij een salvo, tot de dracht
+  // van de soort (175 m); achter dekking en met een lichte eenheid minder. Geen toeval en geen klok: een vaste som over het schotnummer
+  // en de speltijd, dus herhaalbaar. Het laden telt de pagina (de kern weet niets van een losse man).
+  function kansGetal(a, b) { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+  function spelerSchot(slag, vanId, doelId, plek) {   // plek = waar de speler staat (hij mag een eindje van zijn eenheid af lopen)
+    const g = slag.g, van = slag.eenheden.find((u) => u.id === vanId), doel = slag.eenheden.find((u) => u.id === doelId);
+    if (!van || !doel || !levend(van) || !levend(doel) || doel.kant === van.kant) return { raak: false, reden: 'geen doel' };
+    const sdu = sd(van), px = plek ? plek.x : van.x, pz = plek ? plek.z : van.z, m = totRand(doel, px, pz, g) * g.veld.meterPerEenheid;
+    if (!sdu.vuur) return { raak: false, reden: 'geen geweer' };
+    if (m > sdu.vuur) return { raak: false, reden: 'te ver', m };
+    slag.spelerSchoten = (slag.spelerSchoten || 0) + 1;
+    const kans = 0.5 * Math.pow(1 - m / sdu.vuur, 1.5) * terrein(g, doel.x, doel.z).dekking * sd(doel).kwets;
+    const raak = kansGetal(slag.spelerSchoten, Math.round(slag.t * 10)) < kans;
+    if (raak) verlies(slag, doel, 1 / g.schaal.manPerFiguur, 'kogel');   // 'kogel': een man, geen extra paniek zoals bij een salvo
+    slag.spelerRaak = (slag.spelerRaak || 0) + (raak ? 1 : 0);
+    return { raak, kans, m };
+  }
   function breek(slag, u, waarom) {
     if (u.staat === 'vlucht' || u.staat === 'weg') return;
     u.staat = 'vlucht'; u.vecht = null; u.gevlucht = true;
@@ -946,7 +965,7 @@
     SOORT, VORMEN, terrein, maat, plekken, hoeken, totRand, maakEenheid, plekReden, kostenVan, aantalVan, magErbij, vanLijn, zetVorm,
     zetBreedte, filesGrens, doetNogMee, doelLijst, wachtNog, wie, kanVerzamelen, autoOpstelling, historisch, maakSlag, stap, klok, levend, rijen, vormVanFiles, achterTop, lokaal, totLijn,
     CARRE_ALARM, STORM_AFSTAND, SCHROOT, DOEL_TIJD,
-    BEVELEN, STRATEGIEEN, geefBevel, strategie, ligging, flankPunt, LINKS_TEKEN,
+    BEVELEN, STRATEGIEEN, geefBevel, strategie, ligging, flankPunt, LINKS_TEKEN, spelerSchot,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = LinieKern;
   else wortel.LinieKern = LinieKern;
