@@ -2151,9 +2151,34 @@ def brein_kennis():
     # 678 (18 nov, punt 7): de kennisbank groeit (stand van het rek, extra kennis via het kanaal); er gaat nooit alles mee in een vraag:
     # brein_kennis_voor kiest per vraag de kern en de best passende regels.
     try:
-        with open(os.path.join(REK, 'kennisboek', 'brein-kennis.md')) as fh: return fh.read()[:60000].strip()
+        with open(os.path.join(REK, 'kennisboek', 'brein-kennis.md')) as fh: k = fh.read()[:60000].strip()
     except Exception:
-        return ''
+        k = ''
+    if not k: kennis_herstel()
+    return k
+# 678/506 (21 dec, SLAN B1: de zelfstandigheidsproef zei "kennis gekozen op ?" en het brein noemde bij "wat doet de controle-telefoon" het model
+# in plaats van de vaste kennisregel). Dat gebeurt als de SPIEGEL van de kennisbank op deze computer weg of leeg is: dan gaat er geen enkele
+# kennisregel mee en valt dat nergens op. Nu zet de console hem zelf opnieuw (artemis-rek kennis-zet: uit de vaste kennis, de extra kennis en
+# de goedgekeurde bibliotheekzinnen; naar de kaart van de Cat als die er is, anders alleen hier), hoogstens eens per KENNIS_HERSTEL_S, op de
+# achtergrond. Niet tijdens een les of proef: die meten het brein juist zonder of met de kennisbank.
+KENNIS_HERSTEL_S = 1800
+KENNIS_HERSTEL = [0.0]
+def kennis_herstel():
+    nu = time.time()
+    if nu - KENNIS_HERSTEL[0] < KENNIS_HERSTEL_S: return False
+    KENNIS_HERSTEL[0] = nu
+    try:
+        if _slot_leeft('brein-les.lock'): return False
+    except Exception: pass
+    try:
+        with open(os.path.join(REK, 'kennis-herstel.log'), 'ab') as fo:
+            subprocess.Popen([AREK, 'kennis-zet'], stdin=subprocess.DEVNULL, stdout=fo, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            with open(os.path.join(REK, 'kennis-herstel.t'), 'w') as fh: fh.write(str(int(nu)))
+        except Exception: pass
+        return True
+    except Exception:
+        return False
 # 678 (17 nov, eigenaar: "kennisbank slimmer: per vraag alleen de best passende stukken"). De kennisbank is een lijst regels ("- ..."). Een vaste
 # KERN gaat altijd mee (wie het brein is, de taal, nooit verzinnen, niets uitvoeren) en staat VOORAAN, zodat de cache van llama-server dat begin
 # hergebruikt; daarachter alleen de regels die het meest op de vraag lijken (gedeelde woorden van 4+ letters, zonder stopwoorden). Minder tekst
@@ -2355,7 +2380,10 @@ def opwarm_brein():
 KENNIS_BET_MIN = 0.30; KENNIS_BET_MARGE = 0.10
 def brein_kennis_voor(vraag, hoeveel=3, prive=False):   # prive: de vraag gaat alleen naar de bibliothecaris als die aan de kabel of op het eigen wifi zit
     k = brein_kennis()
-    if not k: return ''
+    if not k:
+        try: KENNIS_OP[0] = 'geen'   # 678/506: geen kennisbank op deze computer (de console zet hem vanzelf opnieuw); nooit stil leeg
+        except Exception: pass
+        return ''
     regels = [r for r in k.splitlines() if r.strip()]
     kop = [r for r in regels if r.startswith('#')]
     kern = [r for r in regels if r.startswith('-') and any(x in r for x in KENNIS_KERN)]
@@ -17804,7 +17832,8 @@ else:
                 elif k.get('klaar'): oordeel = 'geen'
             except Exception: pass
     punt('controle', oordeel in ('klopt', 'twijfel', 'onduidelijk'), 'oordeel van de controle-telefoon: %s%s' % (oordeel or 'kwam niet', ' (het brein verbetert zijn antwoord nog)' if verbetert else ''))
-    punt('bibliothecaris', j.get('kennis_op') == 'betekenis', 'de kennis gekozen op %s' % (j.get('kennis_op') or '?'))
+    punt('bibliothecaris', j.get('kennis_op') == 'betekenis', ('geen kennisbank op deze computer (de console zet hem vanzelf opnieuw; kijk bij de volgende proef)' if j.get('kennis_op') == 'geen' else
+         'de kennis gekozen op %s' % ({'woorden': 'woorden (de bibliothecaris antwoordde niet op tijd)'}.get(j.get('kennis_op')) or j.get('kennis_op') or '?')))
     # 2. het brein is bezig
     lang = {}
     def lange(): lang['r'] = chat('Leg stap voor stap uit waarom een rek van vier telefoons beter werkt dan een telefoon alleen, en vergelijk de rollen.', 300)
@@ -19739,7 +19768,7 @@ k = laatste(r'Verdeler: (te weinig|krap) geheugen')
 if k: uit.append('- ' + k)
 uit += ['', '## Leesproef', '- ' + (laatste(r'Leesproef: ') or 'nog niet gedaan')]
 uit += ['', '## Zelfstandigheidsproef', '- ' + (schoon((lees(E['ZELF']).splitlines() or [''])[0]) or 'nog niet gedaan')]
-for r in lees(E['ZELF']).splitlines()[1:6]:
+for r in lees(E['ZELF']).splitlines()[1:12]:   # 678/506: alle tien punten (was vijf: dan stonden juist de punten die mis gingen er niet bij)
     if r.startswith('- '): uit.append('  ' + schoon(r)[:200])
 uit += ['', '## Eerste woord (vaste meting, nieuwste)']
 m = [schoon(r) for r in lees(E['MEET'], 2) if r.strip()]
