@@ -1,6 +1,5 @@
 # Por van de waakhond
 
-Gemaakt 21-12-2026 06:35. Kijk in status.md voor de hele stand.
+Gemaakt 21-12-2026 07:05. Kijk in status.md voor de hele stand.
 
-- 21-12 06:34 brein is weg en geen opvolger is bereikbaar
-- 21-12 06:34 controle is weg en geen opvolger is bereikbaar
+- 21-12 06:56 Claude Code is al uren stil terwijl de werklijst nog open klussen heeft: pak de volgende klus van de werklijst.
