@@ -19695,10 +19695,11 @@ try:   # 678/439: Linieslag en Havenoorlog op de rektelefoons; per rol en spel a
     for k in sorted(sm):
         x = sm[k]
         if not re.fullmatch(r'[a-z0-9-]{1,20} (linie|oorlog)-[a-z]{2,20}', k) or not isinstance(x, dict): continue
-        if x.get('fout') and not x.get('stappen'): rs.append('- %s: %s' % (k, schoon(str(x['fout']))[:80])); continue
+        wanneer = (' (gemeten %s)' % time.strftime('%d-%m %H:%M', time.localtime(int(x['t'])))) if isinstance(x.get('t'), int) and x['t'] > 0 else ''   # 678/495
+        if x.get('fout') and not x.get('stappen'): rs.append('- %s: %s%s' % (k, schoon(str(x['fout']))[:80], wanneer)); continue
         st = '; '.join('%s: %s beelden/s (traagste 10%% %s ms)' % (schoon(str(a.get('stand') or '?'))[:40], a.get('fps'), a.get('p90')) for a in (x.get('stappen') or [])[:6] if isinstance(a, dict))
         eind = ('vloeiend op %s' % schoon(str(x['kanAan']))[:40]) if x.get('kanAan') else ('ook op het laagste detail onder 30 beelden/s' if x.get('klaar') else 'niet afgerond')
-        rs.append('- %s: chip %s; %s; %s' % (k, schoon(str(x.get('chip') or '?'))[:60], st or 'geen meting', eind))
+        rs.append('- %s: chip %s; %s; %s%s' % (k, schoon(str(x.get('chip') or '?'))[:60], st or 'geen meting', eind, wanneer))
     if rs: uit += ['', '## Spellen op de rektelefoons (Linieslag, Havenoorlog)'] + rs[:16]
     else: raise ValueError
 except Exception:
@@ -20091,11 +20092,33 @@ except Exception: d = {}
 d[os.environ["SLEUTEL"]] = {"fout": os.environ["ZIN"][:120], "klaar": False, "t": int(time.time())}
 open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F"] + ".t", os.environ["F"])' 2>/dev/null || true
 }
+# 678/495: de VINGERAFDRUK van de gemeten spellen: sha256 over precies de bestanden die de console aan de telefoon geeft (dezelfde dagkopie
+# als de meting zelf). Verandert een spel op de site, dan verandert de afdruk en meet ARTEMIS opnieuw. Lukt een bestand niet: geen afdruk.
+SPELMEET_VINGER_PADEN="wereld/linieslag.html wereld/linieslag-kern.js wereld/linieslag-gevechten.js wereld/linieslag-eenheden.js wereld/linieslag-figuren.js wereld/oorlog.html wereld/grotewereld.js spel/spelmeting.js"
+spelmeet_vinger() {
+  command -v curl >/dev/null 2>&1 || return 0
+  local p t; t="$(mktemp)"
+  for p in $SPELMEET_VINGER_PADEN; do
+    curl -fsS -m 30 "http://127.0.0.1:$CONSOLE_POORT/meet3d/$p" >>"$t" 2>/dev/null || { rm -f "$t"; return 0; }
+  done
+  sha256sum "$t" | cut -c1-16; rm -f "$t"
+}
+spelmeet_af() {   # 678/495: elke gemeten telefoon heeft elk spel afgerond (de brein-telefoon telt als overgeslagen), of al drie pogingen met deze afdruk
+  local v="$1" n
+  n="$(awk -v v="$v" '$1 == v {print $2}' "$REK_MAP/spelmeet-pogingen" 2>/dev/null | tr -cd '0-9')"
+  [ "${n:-0}" -ge "${SPELMEET_POGINGEN:-3}" ] && return 0
+  F="$SPELMEET_F" python3 -I -c '
+import os, json, sys
+try: d = json.load(open(os.environ["F"]))
+except Exception: sys.exit(1)
+sys.exit(0 if d and all(isinstance(x, dict) and (x.get("klaar") or "brein blijft draaien" in str(x.get("fout") or "")) for x in d.values()) else 1)' 2>/dev/null
+}
 spelmeet_ronde() {   # $1 waarom
   mkdir "$REK_MAP/spelmeet.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/spelmeet.lock" -maxdepth 0 -mmin +40 2>/dev/null)" ] && rm -rf "${REK_MAP:?}/spelmeet.lock"; zeg "De spelmeting loopt al."; return 0; }
   printf '%s\n' "$(date +%s)" >"$REK_MAP/spelmeet.t"
   mkdir -p "$REK_MAP/spelmeet"; rm -f "${REK_MAP:?}/spelmeet/namen.json"
-  local s rol lab slot sch n=0 i url regel spel pad
+  local s rol lab slot sch n=0 i url regel spel pad begin vinger
+  begin="$(date +%s)"; vinger="$(spelmeet_vinger)"
   for s in $(verbonden | sort); do
     is_f8 "$s" && continue
     toegestaan "$s" || continue
@@ -20144,6 +20167,20 @@ except Exception: pass' 2>/dev/null || true
     zeg "Spelmeting $lab: klaar (schermbeelden in de console: /spelmeet-foto)."
   done
   [ "$n" -gt 0 ] || zeg "Spelmeting: geen rektelefoon aan adb (de meting opent de browser via adb)."
+  if [ "$n" -gt 0 ]; then
+    # 678/495: een uitslag van een vorige ronde (een ander label, een telefoon die nu weg is) hoort niet meer bij deze versie van de spellen
+    B="$begin" F="$SPELMEET_F" python3 -I -c '
+import os, json
+try: d = json.load(open(os.environ["F"]))
+except Exception: d = {}
+d = {k: x for k, x in d.items() if isinstance(x, dict) and int(x.get("t") or 0) >= int(os.environ["B"])}
+open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F"] + ".t", os.environ["F"])' 2>/dev/null || true
+    if [ -n "$vinger" ]; then
+      local oud; oud="$(awk -v v="$vinger" '$1 == v {print $2}' "$REK_MAP/spelmeet-pogingen" 2>/dev/null | tr -cd '0-9')"
+      printf '%s %s\n' "$vinger" "$(( ${oud:-0} + 1 ))" >"$REK_MAP/spelmeet-pogingen"
+      printf '%s\n' "$vinger" >"$REK_MAP/spelmeet-vinger"
+    fi
+  fi
   printf '%s %s\n' "$(date +%s)" "$n" >"$REK_MAP/spelmeet-laatst"
   logregel "Spelmeting ($1): $n rektelefoons; uitslag in het standverslag."
   rm -rf "${REK_MAP:?}/spelmeet.lock"
@@ -20166,12 +20203,17 @@ for k in sorted(d):
 print("Schermbeelden naast elkaar: /speltest")
 '
 }
-spelmeet_tik() {   # beheerronde: vanzelf EEN keer (nog geen afgeronde meting), elke zes uur een nieuwe poging, nooit tijdens een les of de 3D-proef
-  [ -s "$SPELMEET_F" ] && grep -q '"klaar": true' "$SPELMEET_F" 2>/dev/null && return 0
-  local t; t="$(head -1 "$REK_MAP/spelmeet.t" 2>/dev/null | tr -cd '0-9')"
+spelmeet_tik() {   # beheerronde: vanzelf, elke zes uur een nieuwe poging, nooit tijdens een les of de 3D-proef
+  # 678/495: niet meer "een keer en dan nooit": opnieuw zodra de spellen op de site veranderd zijn (andere vingerafdruk) of een telefoon
+  # een spel niet afrondde -- hoogstens drie pogingen per versie. Zonder afdruk (site of console niet te lezen) blijft een oude uitslag staan.
+  local t v; t="$(head -1 "$REK_MAP/spelmeet.t" 2>/dev/null | tr -cd '0-9')"
   [ $(( $(date +%s) - ${t:-0} )) -ge "${SPELMEET_OPNIEUW_S:-21600}" ] || return 0
   les_loopt && return 0
   [ -d "$REK_MAP/proef3d.lock" ] && return 0
+  if [ -s "$SPELMEET_F" ] && grep -q '"klaar": true' "$SPELMEET_F" 2>/dev/null; then
+    v="$(spelmeet_vinger)"; [ -n "$v" ] || return 0
+    [ "$v" = "$(head -1 "$REK_MAP/spelmeet-vinger" 2>/dev/null)" ] && spelmeet_af "$v" && return 0
+  fi
   ( setsid timeout 1800 "$0" spelmeet-los vanzelf </dev/null >>"$REK_MAP/console-spelmeet.log" 2>&1 & ) 2>/dev/null
   return 0
 }
