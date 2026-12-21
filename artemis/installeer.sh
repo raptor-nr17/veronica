@@ -14316,6 +14316,7 @@ youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen li
   if [ "$r" != 0 ] && [ "$(printf '%s' "$u" | cut -f1 | tr -cd 0-9)" -ge "$t0" ] 2>/dev/null && printf '%s' "$u" | cut -f2 | grep -q '^mislukt:'; then
     klus_zet youtube mislukt "$(printf '%s' "$u" | cut -f2 | sed 's/^mislukt: //; s/ -- video: .*$//')"   # 678/475: de klussenlijst gaat naar de rektelefoons: zonder titel
   else klus_zet youtube klaar; fi
+  declare -F vaardig_noteer >/dev/null && vaardig_noteer youtube-upload "$(vaardig_yt_oordeel "$t0")" "$(printf '%s' "$u" | cut -f2 | sed 's/^[a-z]*: //; s/ -- video: .*$//')"   # 678/503: de vaardigheden-la
   yt_lijst meld
   rm -rf "${YT_MAP:?}/tik.lock"
   return "$r"
@@ -15255,6 +15256,7 @@ wingman_status() {   # voor de console: wie hij is, zijn klussen, wat hij leerde
   [ -s "$tf" ] && zeg "Terug na de Jarvis-modus: $(head -c 600 "$tf")"   # 678/487
   [ -s "$REK_MAP/geldronde.txt" ] && zeg "Geldronde (elk uur, alleen kijken): $(head -c 400 "$REK_MAP/geldronde.txt")"
   [ -s "$REK_MAP/wingman-besluiten.md" ] && zeg "De besluiten van de eigenaar staan hier$([ -f "$REK_MAP/wingman-besluiten.op-tel" ] && echo ' en in het kennisboek op de Cat'); de wingman zoekt er eerst in voordat hij iets vraagt."
+  vaardig_zeg   # 678/503: de vaardigheden-la
   return 0
 }
 # 678/453 (eigenaar, 18 dec): DE WINGMAN ALS VOORMAN -- de vierde agent, lokaal, zonder tokens. De kleinste werkende versie: Claude stuurt
@@ -15326,6 +15328,92 @@ wingman_besluiten_tik() {   # 0 = er staat een (nieuwe) versie op de Cat
   fi
   logregel "Wingman: de besluiten van de eigenaar staan hier; de Cat was niet bereikbaar, de volgende ronde opnieuw."; return 1
 }
+# A4-VAARDIGHEDEN-BEGIN
+# 678/503 (SLAN A4, de vaardigheden-la zoals in Voyager): geteste oplossingen worden vaste stukjes code met een NAAM. De la is een vaste
+# lijst (naam|functie|soort|oordeel|check|uitleg); niets daarbuiten wordt ooit uitgevoerd, en tekst wordt nooit code. Per vaardigheid houdt
+# ARTEMIS bij hoe vaak hij lukte (vaardigheden.json, alleen op deze computer, alleen getallen en een vaste zin). Drie keer achter elkaar goed
+# = betrouwbaar. Soort "leest" mag de wingman als voorman aanroepen; een vaardigheid die iets openbaar zet (de YouTube-upload) NOOIT: die
+# gaat alleen via het schema of een knop van een mens. Een nieuwe vaardigheid = een regel in vaardig_lijst, de functie, en een check.
+VAARDIG_F="$REK_MAP/vaardigheden.json"
+VAARDIG_BETROUWBAAR="${VAARDIG_BETROUWBAAR:-3}"
+vaardig_lijst() {   # de la: naam|functie|soort (leest|publiceert)|oordeel (uitvoer|zelf)|check|uitleg
+  cat <<'VAARDIG'
+youtube-upload|youtube_tik|publiceert|zelf|check_youtube_rek|een goedgekeurde, nagekeken video uit de vrijgegeven lijst naar YouTube op de Cat (nooit de F8)
+youtube-status|youtube_status|leest|uitvoer|check_youtube_rek|de lijsten, wat er met elke video gebeurde en de laatste uitslag
+keurlijst|vaardig_keurlijst|leest|uitvoer|check_wingman_voorman|alleen het stuk Keurlijst uit de YouTube-status, voor Cowork
+wingman-status|wingman_status|leest|uitvoer|check_wingman_geheugen|wie de wingman is, zijn klussen en wat hij leerde
+rek-status|brein_status|leest|uitvoer|check_brein|welke rollen antwoorden
+VAARDIG
+}
+vaardig_keurlijst() { youtube_status 2>/dev/null | sed -n '/^Keurlijst/,/^[^ ]/p'; }
+vaardig_regel() {   # $1 naam -> de regel uit de la; 1 = geen vaardigheid met die naam
+  local r; r="$(vaardig_lijst | awk -F'|' -v n="$1" '$1 == n { print; exit }')"
+  [ -n "$r" ] && printf '%s\n' "$r"
+}
+vaardig_noteer() {   # $1 naam, $2 ja|nee (iets anders telt niet), $3 een korte reden
+  case "$2" in ja|nee) ;; *) return 0 ;; esac
+  vaardig_regel "$1" >/dev/null || return 0
+  N="$1" U="$2" R="${3:-}" F="$VAARDIG_F" NU="${VAARDIG_NU:-$(date +%s)}" python3 -I -c '
+import json, os, re
+E = os.environ
+try: d = json.load(open(E["F"]))
+except Exception: d = {}
+v = d.get(E["N"]) or {}
+v["ok"] = int(v.get("ok", 0)) + (1 if E["U"] == "ja" else 0); v["mis"] = int(v.get("mis", 0)) + (1 if E["U"] == "nee" else 0)
+v["reeks"] = (str(v.get("reeks", "")) + ("j" if E["U"] == "ja" else "n"))[-10:]; v["laatst"] = int(E["NU"])
+r = re.sub(r"\b[A-Za-z0-9]{14,}\b", "<code>", re.sub(r"\b([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?\b", "<adres>", E["R"]))[:160]
+if E["U"] == "nee": v["reden"] = r
+d[E["N"]] = v
+open(E["F"] + ".t", "w").write(json.dumps(d, sort_keys=True)); os.chmod(E["F"] + ".t", 0o600); os.replace(E["F"] + ".t", E["F"])' 2>/dev/null
+  return 0
+}
+vaardig_betrouwbaar() {   # $1 naam -> 0 = de laatste VAARDIG_BETROUWBAAR keer allemaal goed
+  N="$1" F="$VAARDIG_F" B="$VAARDIG_BETROUWBAAR" python3 -I -c '
+import json, os, sys
+try: v = json.load(open(os.environ["F"])).get(os.environ["N"]) or {}
+except Exception: v = {}
+b = int(os.environ["B"]); r = str(v.get("reeks", ""))
+sys.exit(0 if len(r) >= b and r[-b:] == "j" * b else 1)' 2>/dev/null
+}
+vaardig_doe() {   # $1 naam, $2 door (voorman|schema|knop) -> de uitvoer; 2 = onbekend of geen code, 3 = geweigerd
+  local r fn soort oord uit rc
+  case "${2:-}" in voorman|schema|knop) ;; *) return 3 ;; esac
+  r="$(vaardig_regel "$1")" || { declare -F logregel >/dev/null && logregel "Vaardigheden-la: een onbekende vaardigheid is gevraagd; niets gedaan."; return 2; }
+  fn="$(printf '%s' "$r" | cut -d'|' -f2)"; soort="$(printf '%s' "$r" | cut -d'|' -f3)"; oord="$(printf '%s' "$r" | cut -d'|' -f4)"
+  if [ "$soort" != leest ] && [ "$2" = voorman ]; then
+    declare -F logregel >/dev/null && logregel "Vaardigheden-la: de wingman voert nooit een vaardigheid uit die iets openbaar zet; geweigerd."
+    return 3
+  fi
+  declare -F "$fn" >/dev/null || { vaardig_noteer "$1" nee "de code van deze vaardigheid ontbreekt"; return 2; }
+  if [ "$oord" = uitvoer ]; then
+    uit="$("$fn" 2>/dev/null </dev/null)"; rc=$?
+    if [ -n "$uit" ]; then vaardig_noteer "$1" ja; else vaardig_noteer "$1" nee "de vaardigheid gaf geen uitslag"; fi
+    [ -n "$uit" ] && printf '%s\n' "$uit"
+    return "$rc"
+  fi
+  "$fn"
+}
+vaardig_yt_oordeel() {   # $1 begintijd van de poging -> ja|nee|niets uit de uitslag van DEZE poging (youtube_tik schrijft zelf)
+  local u t; u="$(cat "$YT_MAP/uitslag" 2>/dev/null)"; t="$(printf '%s' "$u" | cut -f1 | tr -cd 0-9)"
+  [ -n "$t" ] && [ "$t" -ge "$1" ] 2>/dev/null || { echo niets; return 0; }
+  case "$(printf '%s' "$u" | cut -f2)" in ingepland*) echo ja ;; mislukt*|inloggen*) echo nee ;; *) echo niets ;; esac
+}
+vaardig_zeg() {   # voor de console: elke vaardigheid met hoe vaak hij lukte (alleen lezen)
+  local r naam soort chk uitl st
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    naam="$(printf '%s' "$r" | cut -d'|' -f1)"; soort="$(printf '%s' "$r" | cut -d'|' -f3)"; chk="$(printf '%s' "$r" | cut -d'|' -f5)"; uitl="$(printf '%s' "$r" | cut -d'|' -f6)"
+    st="$(N="$naam" F="$VAARDIG_F" python3 -I -c '
+import json, os
+try: v = json.load(open(os.environ["F"])).get(os.environ["N"]) or {}
+except Exception: v = {}
+if v: print("%d keer goed, %d keer mis%s" % (int(v.get("ok", 0)), int(v.get("mis", 0)), ("; laatst mis: " + v["reden"]) if v.get("reden") and str(v.get("reeks", ""))[-1:] == "n" else ""))' 2>/dev/null)"
+    zeg "Vaardigheid $naam ($([ "$soort" = leest ] && echo 'alleen lezen' || echo 'zet iets openbaar: nooit door de wingman')): ${st:-nog nooit gedaan}; $(vaardig_betrouwbaar "$naam" && echo betrouwbaar || echo "nog niet betrouwbaar ($VAARDIG_BETROUWBAAR keer achter elkaar goed nodig)"); getest door $chk. $uitl."
+  done <<VAARDIGZEG
+$(vaardig_lijst)
+VAARDIGZEG
+}
+# A4-VAARDIGHEDEN-EIND
 wingman_voorman_kan() {   # $1 klustekst -> de vaste klus die hij kan ("" = niet voor hem)
   local t; t="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
   case "$t" in
@@ -15338,10 +15426,10 @@ wingman_voorman_kan() {   # $1 klustekst -> de vaste klus die hij kan ("" = niet
 }
 wingman_voorman_doe() {   # $1 vaste klus -> de uitslag op stdout (alleen lezen; nooit iets veranderen)
   case "$1" in
-    keurlijst) youtube_status 2>/dev/null | sed -n '/^Keurlijst/,/^[^ ]/p' | head -40 ;;
-    youtube) youtube_status 2>/dev/null | head -30 ;;
-    wingman) wingman_status 2>/dev/null | head -30 ;;
-    rek) brein_status 2>/dev/null | head -30 ;;
+    keurlijst) vaardig_doe keurlijst voorman 2>/dev/null | head -40 ;;   # 678/503: alleen via de vaardigheden-la, alleen soort "leest"
+    youtube) vaardig_doe youtube-status voorman 2>/dev/null | head -30 ;;
+    wingman) vaardig_doe wingman-status voorman 2>/dev/null | head -30 ;;
+    rek) vaardig_doe rek-status voorman 2>/dev/null | head -30 ;;
   esac
 }
 wingman_voorman() {
@@ -23437,7 +23525,7 @@ case "${1:-status}" in
   youtube-uitslag) youtube_uitslag ;;   # 678/467: alleen bestanden op deze computer, nooit een telefoon -- werkt ook tijdens een lopende upload
   youtube-status) youtube_status ;;   # YouTube op het rek: de lijsten met titels en wat er gebeurde (alleen deze computer)
   youtube-ja) youtube_ja ;;   # eerst tonen, binnen een kwartier nog een keer = de week vrijgeven
-  youtube-tik) youtube_tik && zeg "YouTube: een poging gedaan (zie YouTube: status)." || zeg "YouTube: nu niets te doen (geen vrijgegeven video die wacht, geen telefoon, een les, of uit)." ;;
+  youtube-tik) vaardig_doe youtube-upload schema && zeg "YouTube: een poging gedaan (zie YouTube: status)." || zeg "YouTube: nu niets te doen (geen vrijgegeven video die wacht, geen telefoon, een les, of uit)." ;;
   youtube-uit) mkdir -p "$YT_MAP"; : >"$YT_MAP/uit"; zeg "YouTube op het rek: UIT." ;;
   youtube-aan) rm -f "$YT_MAP/uit"; zeg "YouTube op het rek: AAN (vrijgegeven weeklijsten en elke dag vanzelf, tenzij die uit staat)." ;;
   youtube-nu) youtube_nu ;;   # 678/447: de eerstvolgende klare video over ~20 minuten: eerst de brein-telefoon, dan de Cat, via Tailscale
