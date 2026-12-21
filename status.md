@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 21-12-2026 10:12 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 21-12-2026 10:21 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
+- brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - verdeler: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
@@ -13,11 +13,11 @@ Gemaakt 21-12-2026 10:12 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> offline
 - telefoon 2: de telefoon zwijgt helemaal (geen hartslag op zijn laatste adres, geen antwoord): accu leeg, uit, of geen wifi
 - telefoon 3: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> offline
-- telefoon 4: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline
+- telefoon 4: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord; <adres> offline; <adres> offline
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 10:12)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 10:21)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -34,18 +34,18 @@ Gemaakt 21-12-2026 10:12 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 08:23:37 Leesproef: alle kernen scheelt te weinig of schrijft trager (lezen 16.3 tegen 24.9, schrijven 5.81 tegen 5.64 tok/s); niet gekozen.
 
 ## Zelfstandigheidsproef
-- Zelfstandigheidsproef 21-12 09:12: 3 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
+- Zelfstandigheidsproef 21-12 10:13: 6 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
   - ✓ **offline**: de console weigert nu elke verbinding naar buiten deze computer
-  - ✗ **rollen**: antwoorden op hun poort: brein ja, controle NEE, verdeler NEE, bibliothecaris NEE
+  - ✗ **rollen**: antwoorden op hun poort: brein ja, controle NEE, verdeler ja, bibliothecaris NEE
   - ✗ **stem**: geen stem over het eigen wifi (geen verbinding, geen verbinding, geen verbinding; 401 = andere rij-code)
   - ✓ **veronica**: Veronica opent van een rektelefoon over het eigen wifi (HTTP 401, achter de koppelcode)
-  - ✓ **gewone vraag**: HTTP 200 in 258.5 s, bron brein, kennis op ?, 4.21 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
+  - ✓ **gewone vraag**: HTTP 200 in 30.1 s, bron brein, kennis op ?, 4.27 tok/s: De controle-telefoon draait het model Gemma-3-4B-IT-Q4_K_M.
 
 ## Eerste woord (vaste meting, nieuwste)
-- 21-12 09:55 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 26.3 tok/s (47 tokens) | schrijven 5.78 tok/s (middelste van 3, spreiding 0.13) | eerste woord 1.8 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 16.77; klok grote kern 1.0
 - 21-12 09:56 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 24.3 tok/s (47 tokens) | schrijven 5.47 tok/s (middelste van 3, spreiding 0.55) | eerste woord 1.9 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 1
-- opwarmen: 21-12 09:57 | 66 tokens gelezen in 3.5 s
-- opwarmen: 21-12 10:09 | 0 tokens gelezen in 0.0 s
+- 21-12 10:19 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 15.5 tok/s (47 tokens) | schrijven 4.48 tok/s (middelste van 3, spreiding 1.30) | eerste woord 3.0 s, met cache 0.2 s | nieuwe vraag 1.1 s (24 tokens gelezen) | belasting 15.42; klok grote kern 1.6
+- opwarmen: 21-12 10:13 | 66 tokens gelezen in 2.4 s
+- opwarmen: 21-12 10:20 | 63 tokens gelezen in 2.4 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -61,7 +61,7 @@ Gemaakt 21-12-2026 10:12 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 10:12:38 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 14028 min; adb op de telefoon gestart 3 min geleden; 4170 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste start van het brein
-- 21-12 09:55, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
+- 21-12 10:13, klaar: Het brein draait op een telefoon (vanzelf herstart).
 - laatste stap bij het zoeken van de telefoon: 09:27:10 Bereikt: een telefoon (serie <toestel>) via <toestel>, route kabel. Nu het brein starten.
 - herstart brein (log van 21-12 09:28):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 - herstart controle (log van 21-12 09:58):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (wifi)). Typ nu in Veronica.
@@ -101,11 +101,11 @@ Gemaakt 21-12-2026 10:12 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 21-12 10:11: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: de bibliotheek-telefoon is niet bereikbaar
+- 21-12 10:20: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: de bibliotheek-telefoon is niet bereikbaar
 - kaartje van de Chromebook (20 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 21-12 10:00
+- stand gemeten: 21-12 10:19
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 13,4% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -154,9 +154,8 @@ Gemaakt 21-12-2026 10:12 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-21): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 21-12 10:11
-- rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 21-12 10:20
+- rektelefoons bereikbaar: 2 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - verdeler wordt waargenomen door een opvolger, sinds 21-12 09:48
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: De verdeler draait op <toestel> (context 4096; 2364 MB vrij bij het starten).
 - 21-12 09:48:28 | controle was 298 s weg; de opvolger  neemt het over (met het model dat daar klaar staat), naast zijn eigen rol.
@@ -170,5 +169,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de zelfstandigheidsproef
-- laatste regel in het logboek: 10:12:38 Brein: de server was weg op de telefoon. Laatste teken van de server 3 min geleden; telefoon aan sinds 14028 min; adb op de telefoon gestart 3 min geleden; 4170 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfeen telefoonigheidsproef (stap 3: kijken of de herstart werkt), g
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: Overgeslagen: <adres> antwoordt niet (geen modelnaam) -- geen STOP.
