@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Proefversie: nooit in een zoekmachine, geen advertenties, en geen canonical naar de live gids. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Luisterroute (proefversie)</title>
+<link rel="stylesheet" href="stijl.css">
+</head>
+<body>
+<header>
+  <h1>Luisterroute</h1>
+  <p class="proef">Proefversie. De gewone gids blijft gewoon werken.</p>
+</header>
+<main id="start">
+  <button class="groot" data-knop="routes">Kies een route</button>
+  <button class="groot" data-knop="hier">Wat is hier?</button>
+  <button class="groot" data-knop="plaatsen">Plaatsen</button>
+  <button class="download" data-knop="download">Download voor onderweg</button>
+  <p id="melding" role="status" aria-live="polite"></p>
+</main>
+<section id="vel" hidden>
+  <button class="terug" data-knop="terug">Terug</button>
+  <h2 id="velKop"></h2>
+  <div id="velInhoud"></div>
+</section>
+<footer><p>Kaart: © OpenStreetMap-bijdragers. <a href="https://www.luisterroute.com/app" rel="nofollow">Naar de gewone gids</a></p></footer>
+<script src="kern.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

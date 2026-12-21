@@ -1,0 +1,18 @@
+:root { --blauw: #0B3D5C; --licht: #F4F1EA; --rand: #8A7F6A; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 20px/1.45 system-ui, sans-serif; background: var(--licht); color: #1A1A1A; }
+header { padding: 20px 20px 8px; }
+h1 { margin: 0; font-size: 32px; color: var(--blauw); }
+.proef { margin: 4px 0 0; font-size: 18px; }
+main, section { padding: 12px 20px; display: flex; flex-direction: column; gap: 16px; }
+button { font: inherit; cursor: pointer; border-radius: 14px; }
+.groot { min-height: 96px; font-size: 26px; font-weight: 600; background: var(--blauw); color: #fff; border: 0; }
+.download { min-height: 64px; background: #fff; color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; }
+.terug { align-self: flex-start; min-height: 56px; min-width: 120px; background: #fff; border: 2px solid var(--rand); }
+.lijst { list-style: none; margin: 0; padding: 0; }
+.lijst li { padding: 12px 0; border-bottom: 1px solid #D9D2C3; }
+.lijst a { color: var(--blauw); font-weight: 600; }
+.klein { font-size: 18px; }
+#melding { min-height: 1.5em; font-size: 20px; }
+footer { padding: 20px; font-size: 18px; }
+footer a { color: var(--blauw); }

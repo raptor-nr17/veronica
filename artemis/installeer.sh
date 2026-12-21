@@ -1236,7 +1236,90 @@ UNIT
   if ! grep -q 'artemis-rek console' "$prof" 2>/dev/null; then
     printf '\n# ARTEMIS-rek console vanzelf starten (terugval als systemd --user er niet is)\npgrep -f "artemis-rek console" >/dev/null 2>&1 || setsid %s/artemis-rek console </dev/null >>%s/console.log 2>&1 &\n' "$BIN_SELF" "$REK_MAP" >>"$prof"
   fi
+  desktop_installeren >/dev/null 2>&1 || true   # 678/515: het ARTEMIS-icoontje in de launcher van ChromeOS
   zeg "Autostart aangezet: de console draait voortaan vanzelf (http://$KBHOST:$CONSOLE_POORT)."
+}
+
+# 678/515 (21 dec, eigenaar 22:51: "fix eerst artemis"; gevonden door Cowork): er was GEEN ARTEMIS-icoontje in de launcher van ChromeOS --
+# dit script maakte nergens een .desktop-bestand aan, dus "typ artemis" in de launcher vond niets. ChromeOS toont elke Linux-app met een
+# .desktop in ~/.local/share/applications. Een tik daarop draait `artemis-rek open`: de dienst aan (en de wachter), wachten tot de console
+# antwoordt, en de console openen in Chrome. Geen terminal. Het icoon is zelf getekend (een schild met een A), geen plaatje van buiten.
+# Dit draait vanuit autostart_installeren, en dus ook na elke vanzelf geladen nieuwe versie (na_update): een oude installatie krijgt het
+# icoontje zodra Linux opstaat en de console de nieuwe versie heeft opgehaald.
+desktop_installeren() {
+  local app="$HOME/.local/share/applications" ik="$HOME/.local/share/icons/hicolor"
+  mkdir -p "$app" "$ik/scalable/apps" "$ik/256x256/apps" || return 1
+  cat >"$ik/scalable/apps/artemis-rek.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><circle cx="128" cy="128" r="120" fill="#0B3D5C"/><path d="M128 40 L200 76 V132 C200 176 168 204 128 220 C88 204 56 176 56 132 V76 Z" fill="#F4F1EA"/><path d="M128 78 L170 180 H148 L139 156 H117 L108 180 H86 Z M128 112 L121 136 H135 Z" fill="#0B3D5C"/></svg>
+SVG
+  # Ook een PNG (256x256): niet elke versie van ChromeOS leest een SVG voor een Linux-app. Zelf getekend met python3 (zlib), geen plaatje van buiten.
+  command -v python3 >/dev/null 2>&1 && python3 - "$ik/256x256/apps/artemis-rek.png" <<'PY' 2>/dev/null || true
+import struct, sys, zlib
+N = 256
+def binnen_schild(x, y):
+    if y < 40 or y > 220 or x < 56 or x > 200: return False
+    if y < 76: return abs(x - 128) <= (y - 40) * 2
+    if y <= 132: return True
+    return abs(x - 128) <= 72 * (1 - ((y - 132) / 88.0) ** 2) ** 0.5
+def in_a(x, y):
+    if y < 78 or y > 180: return False
+    t = (y - 78) / 102.0; half = 42 * t
+    rand = abs(x - 128) <= half and abs(x - 128) >= half - 20
+    balk = 136 <= y <= 156 and abs(x - 128) <= half
+    return rand or balk
+rijen = bytearray()
+for y in range(N):
+    rijen.append(0)
+    for x in range(N):
+        d = ((x - 128) ** 2 + (y - 128) ** 2) ** 0.5
+        if d > 120: px = (0, 0, 0, 0)
+        elif binnen_schild(x, y) and not in_a(x, y): px = (0xF4, 0xF1, 0xEA, 255)
+        else: px = (0x0B, 0x3D, 0x5C, 255)
+        rijen += bytes(px)
+def brok(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+open(sys.argv[1], 'wb').write(b'\x89PNG\r\n\x1a\n' + brok(b'IHDR', struct.pack('>IIBBBBB', N, N, 8, 6, 0, 0, 0)) + brok(b'IDAT', zlib.compress(bytes(rijen), 9)) + brok(b'IEND', b''))
+PY
+  cat >"$app/artemis-rek.desktop.nieuw" <<DESK
+[Desktop Entry]
+Type=Application
+Name=ARTEMIS
+Comment=Start ARTEMIS en open de console in Chrome
+Exec=$BIN_SELF/artemis-rek open
+Icon=artemis-rek
+Terminal=false
+Categories=Utility;
+Keywords=artemis;rek;console;
+DESK
+  mv "$app/artemis-rek.desktop.nieuw" "$app/artemis-rek.desktop"
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$app" >/dev/null 2>&1
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "$ik" >/dev/null 2>&1
+  logregel "ARTEMIS-icoontje in de launcher gezet (artemis-rek.desktop)."
+  return 0
+}
+
+# 678/515: de tik op het icoontje. De dienst aan (alleen als de console niet antwoordt), de wachter aan, hoogstens dertig seconden wachten,
+# dan de console openen. Antwoordt hij niet, dan opent hij de pagina toch (Chrome laat dan zien dat hij nog opstart) en staat het in het logboek.
+console_open() {
+  local url="http://$KBHOST:$CONSOLE_POORT/" i=0
+  if ! curl -fsS -m 3 -o /dev/null "http://127.0.0.1:$CONSOLE_POORT/status.json" 2>/dev/null; then
+    if command -v systemctl >/dev/null 2>&1 && systemctl --user is-enabled --quiet artemis-rek.service 2>/dev/null; then
+      systemctl --user reset-failed artemis-rek.service >/dev/null 2>&1 || true
+      systemctl --user start artemis-rek.service >/dev/null 2>&1 || true
+    else
+      setsid "$BIN_SELF/artemis-rek" console </dev/null >>"$REK_MAP/console.log" 2>&1 &
+    fi
+    while [ "$i" -lt "${OPEN_WACHT_S:-30}" ]; do
+      curl -fsS -m 3 -o /dev/null "http://127.0.0.1:$CONSOLE_POORT/status.json" 2>/dev/null && break
+      sleep 1; i=$((i + 1))
+    done
+    [ "$i" -lt "${OPEN_WACHT_S:-30}" ] && logregel "Icoontje: de console stond uit; gestart." || logregel "Icoontje: de console antwoordde na ${OPEN_WACHT_S:-30} s nog niet; ik open de pagina toch."
+  fi
+  command -v systemctl >/dev/null 2>&1 && systemctl --user enable --now artemis-rek-wacht.timer >/dev/null 2>&1
+  if command -v garcon-url-handler >/dev/null 2>&1; then garcon-url-handler "$url" >/dev/null 2>&1
+  elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$url" >/dev/null 2>&1
+  elif command -v sensible-browser >/dev/null 2>&1; then sensible-browser "$url" >/dev/null 2>&1
+  else zeg "Open in Chrome: $url"; fi
+  return 0
 }
 
 # 678/509: WAAROM WAS HET STIL? Elke beurt van de wachter (elke twee minuten zolang Linux draait) schrijft een hartslag: de klok, de klok die
@@ -1287,6 +1370,8 @@ PY
 # 678/509: de beurt van de wachter. Nooit de F8, geen telefoon: alleen de console, het meldkanaal en de hartslag hierboven.
 dienst_wacht() {
   local z nu t
+  # 678/515: is het icoontje weg (of nooit gezet: een installatie van voor 678/515), dan zet de wachter het terug.
+  [ -s "$HOME/.local/share/applications/artemis-rek.desktop" ] || desktop_installeren >/dev/null 2>&1 || true
   z="$(stilte_tik)"
   if [ -n "$z" ]; then
     logregel "Wachter: het was stil: $z. Ik ga verder."
@@ -23774,6 +23859,7 @@ case "${1:-status}" in
   stop) stop ;;
   console) console ;;
   autostart) autostart_installeren ;;
+  open) console_open ;;   # 678/515: de tik op het ARTEMIS-icoontje in de launcher
   dienst-wacht) dienst_wacht ;;   # 678/509: de beurt van de systemd-timer (artemis-rek-wacht.timer)
   stilte) stilte_tik ;;
   scan) scan ;;

@@ -22,7 +22,8 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;   // telefoons: niet aankomen
   // 678/183: de speelhal (proefversies van de spellen) gaat NOOIT door deze cache: die ververst pas bij een nieuwe Veronica, en dan
   // speelt de eigenaar een oude versie van een spel. Gewoon het netwerk, zoals elke andere site.
-  if (/\/(spel|vissen|drie|havenbaas|grotehaven|wereld)\/|\/speelhal\.html$/.test(url.pathname)) return;
+  // 678/514: lr-nieuw (de proefversie van de nieuwe gids) heeft een eigen service worker; Veronica bemoeit zich er niet mee.
+  if (/\/(spel|vissen|drie|havenbaas|grotehaven|wereld|lr-nieuw)\/|\/speelhal\.html$/.test(url.pathname)) return;
   // 678/400: versie.json zegt welke Veronica er NU op de site staat; die mag nooit uit de cache komen.
   if (/\/versie\.json$/.test(url.pathname)) return;
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((r) => {
