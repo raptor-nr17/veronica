@@ -296,6 +296,52 @@
     #keuzeRij.vijf .wie small { display: inline; margin-left: 6px; }
     html body.gevecht #planVel.aan, html[data-grootte] body.gevecht #planVel.aan { width: 100%; border-left: 0; }
   }
+
+  /* 678/508 (Cowork speelde Bunker Hill, 21 dec): (1) het eenvoudige opstelscherm is geen zijpaneel meer maar een SMALLE BALK ONDERIN,
+     net als de onderbalk in het gevecht: Aanvallen, Echt, Slim, Zelf en Plan eerst. Kies je een eenheid, dan staan zijn knoppen net
+     boven de balk (zoals de keuzerij in het gevecht). (2) De knoppen + - en draaien liggen niet meer OVER de kaart maar in een smalle
+     rail rechts ernaast; de kaart vult de rest. In het gevecht vult de camera het veld (vulCamera), dus geen lege lucht boven en onder. */
+  :root { --balk: 74px; --rail: 64px; }
+  html[data-groter] { --balk: 84px; }
+  @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) { :root { --rail: 60px; } html[data-groter] { --balk: 80px; } html[data-groter] body.opstelSnel #plusmin > *, html[data-groter] body.gevecht #plusmin > * { zoom: 1; } }
+  html body.opstelSnel { --paneel: 0px; --onder: 0px; }
+  html body.opstelSnel #veld, html body.gevecht #veld { right: var(--rail) !important; bottom: calc(var(--balk) + env(safe-area-inset-bottom)) !important; }
+  html body.gevecht.ogen #veld { right: 0 !important; }
+  html body.gevecht.ogen #plusmin { display: none !important; }   /* 678/492: door zijn ogen zoom je niet */
+  html body.opstelSnel #plusmin, html body.gevecht #plusmin { left: auto; right: 0; top: calc(var(--kop) + env(safe-area-inset-top)); bottom: calc(var(--balk) + env(safe-area-inset-bottom)) !important; width: var(--rail); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 0; background: #26261d; border-left: 2px solid #4d4b38; box-sizing: border-box; }
+  html[data-groter] body.opstelSnel, html[data-groter] body.gevecht { --rail: calc(48px * var(--gzA) + 14px); }
+  html body.opstelSnel #paneel { top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; height: calc(var(--balk) + env(safe-area-inset-bottom)) !important; overflow: visible !important; display: flex; align-items: center; gap: 6px; padding: 6px 8px env(safe-area-inset-bottom) !important; border-left: 0 !important; border-top: 2px solid #4d4b38; background: rgba(28,29,22,.97); z-index: 20; font-size: 16px; }
+  html body.opstelSnel #paneel > * { zoom: 1 !important; }
+  html body.opstelSnel #paneel > .paneelKlap { display: none !important; }
+  html body.opstelSnel #paneel #aanvallen { position: static; box-shadow: none; flex: 1 1 auto; min-width: 0; width: auto; height: calc(var(--balk) - 14px); min-height: 50px; margin: 0; padding: 2px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  #aanvallen .tk { font: 800 20px system-ui, sans-serif; white-space: nowrap; }
+  #aanvallen .snelKop { display: block; margin: 0; font: 400 15px system-ui, sans-serif; color: #f3e3c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  html body.opstelSnel #paneel .sb { flex: 0 0 auto; min-width: 56px; height: calc(var(--balk) - 14px); min-height: 50px; margin: 0; padding: 2px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 10px; border: 2px solid #6d6a4f; background: #3a3a2c; color: #fff; font: 700 16px system-ui, sans-serif; line-height: 1.05; width: auto; padding: 2px 4px; }
+  html body.opstelSnel #paneel .sb svg { width: 26px; height: 26px; flex: none; }
+  html body.opstelSnel #paneel .sb.aan { border-color: var(--geel); border-width: 3px; background: #5a4f22; }
+  html body.opstelSnel #paneel .sb { position: relative; }
+  html body.opstelSnel #paneel .sb.aan::after { content: '\2714'; position: absolute; top: -9px; right: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--geel); color: #1c1d16; font: 800 14px/22px system-ui, sans-serif; text-align: center; }   /* vinkje als vorm, niet alleen kleur */
+  html body.opstelSnel #paneel .snelEenheid { position: absolute; left: 8px; right: calc(var(--rail) + 8px); bottom: calc(100% + 8px); max-height: 46vh; overflow-y: auto; padding: 6px 8px; border-radius: 14px; background: rgba(28,29,22,.95); border: 2px solid var(--geel); }
+  html body.opstelSnel #paneel .snelEenheid .gekozen { margin: 0 0 6px; font-size: 17px; }
+  html body.opstelSnel #paneel .snelEenheid .bediening { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  html body.opstelSnel #paneel .snelEenheid .bediening button { flex: 1 0 auto; min-width: 84px; min-height: 48px; font-size: 17px; grid-column: auto; }
+  html[data-groter] body.opstelSnel #paneel .snelEenheid .gekozen { font-size: 20px; }
+  html[data-groter] body.opstelSnel #paneel .snelEenheid .bediening button { font-size: 19px; min-height: 52px; }
+  /* groot en extra groot: grotere letters in de balk (op een groot scherm ook iets ingezoomd, zoals de rest van Grootte) */
+  html[data-groter] body.opstelSnel #paneel .sb { font-size: 18px; min-width: 58px; }
+  html[data-groter] #aanvallen .tk { font-size: 20px; line-height: 1.2; }
+  html[data-groter] #aanvallen .snelKop { font-size: 16px; }
+  html[data-grootte="extra"] #aanvallen .tk { font-size: 22px; line-height: 1.2; }
+  html body.opstelSnel #paneel #aanvallen { padding: 2px 4px; }
+  @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) { html[data-groter] body.opstelSnel, html[data-groter] body.gevecht { --rail: 60px; } }
+  @media (min-width: 761px) and (min-height: 521px), (min-width: 761px) and (pointer: fine) {   /* een groot scherm: ruimte genoeg, dus groter en breder */
+    html body.opstelSnel #paneel #aanvallen { flex: 0 1 380px; }
+    html body.opstelSnel #paneel .sb { min-width: 110px; }
+    html[data-groter] #aanvallen .tk { font-size: 30px; line-height: 1.15; }
+    html[data-grootte="extra"] #aanvallen .tk { font-size: 37px; }
+    html[data-groter] body.opstelSnel #paneel .sb { font-size: 22px; min-width: 130px; }
+    html[data-groter] #aanvallen .snelKop { font-size: 18px; }
+  }
 </style>
 </head>
 <body>
@@ -437,6 +483,35 @@ function pasCameraAan() {
   const asp = r.width / Math.max(1, r.height), tv = Math.tan(21 * Math.PI / 180), th = tv * asp, deel = asp < 0.75 ? 0.55 : 1;
   kijk.afst = Math.min(260, Math.max(g.veld.W * 0.5 * deel / th, g.veld.H * 0.5 / tv));
   zetCamera();
+}
+// 678/508 (Cowork, 21 dec: "in het gevecht is de kaart klein in het midden met veel lege ruimte boven en onder"): bij het begin van het
+// gevecht zo dichtbij dat het slagveld het HELE beeld vult -- de vier hoeken en de randen van het beeld raken allemaal het veld, dus geen
+// lucht erboven en geen lege grond eronder. De grootste afstand waarbij dat nog zo is (zoeken door halveren). Lukt het niet eens van
+// dichtbij (een heel klein veld), dan de oude manier: het hele veld in beeld.
+const VUL_PLAT = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), VUL_RAND = 3;
+function vulCamera() {
+  const g = st.g; if (!g) return; const W = g.veld.W, H = g.veld.H;
+  kijk.draai = 0;
+  // het midden tussen de twee legers (daar gebeurt het), niet het midden van het veld
+  const midden = (k) => { const l = eenhedenNu().filter((u) => u.kant === k && !u.wacht); if (!l.length) return null; let x = 0, z = 0; for (const u of l) { x += u.x; z += u.z; } return { x: x / l.length, z: z / l.length }; };
+  const a = midden(0), b = midden(1), doel = a && b ? { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 } : { x: W / 2, z: H / 2 };
+  const v = new THREE.Vector2(), p = new THREE.Vector3();
+  const dekt = (a) => {
+    kijk.afst = a; zetCamera(); cam.updateMatrixWorld();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [0, -1], [-1, 0], [1, 0]]) {
+      v.set(sx * 0.99, sy * 0.99); ray.setFromCamera(v, cam);
+      if (!ray.ray.intersectPlane(VUL_PLAT, p)) return false;
+      const x = p.x, z = -p.z; if (x < -VUL_RAND || x > W + VUL_RAND || z < -VUL_RAND || z > H + VUL_RAND) return false;
+    }
+    return true;
+  };
+  // lukt vullen bij het doel niet eens van dichtbij (het doel ligt te dicht bij een rand), dan schuift het doel stap voor stap naar het midden
+  let gevonden = false;
+  for (let t = 1; t >= 0; t -= 0.125) { kijk.x = W / 2 + (doel.x - W / 2) * t; kijk.z = H / 2 + (doel.z - H / 2) * t; if (dekt(ZOOM_KANTEL)) { gevonden = true; break; } }
+  if (!gevonden) { pasCameraAan(); return; }
+  let lo = ZOOM_KANTEL, hi = 260;
+  for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (dekt(m)) lo = m; else hi = m; }
+  kijk.afst = lo; zetCamera();
 }
 // een plek op het scherm naar het veld (raak het terrein)
 const ray = new THREE.Raycaster(); let grondMesh = null;
@@ -583,7 +658,7 @@ function maakLagen() {
   const maxF = alle * kwal.perMax + kanons * 3 + 420 + VALLEND_TEKEN;
   if (figuren) for (const l of Object.values(figuren)) { scene.remove(l); l.geometry.dispose(); l.material.dispose(); }
   figuren = {};
-  for (const [naam, soort, detail] of [['voetD', 'voet', true], ['voetE', 'voet', false], ['voetV', 'voet', 'ver'], ['voetK', 'voet', 'korrel'], ['ruiterD', 'ruiter', true], ['ruiterE', 'ruiter', false], ['ruiterV', 'ruiter', 'ver'], ['ruiterK', 'ruiter', 'korrel']]) { figuren[naam] = maakFiguurLaag(THREE, soort, detail, maxF); scene.add(figuren[naam]); }
+  for (const [naam, soort, detail] of [['voetZ', 'voet', 'zeer'], ['ruiterZ', 'ruiter', 'zeer'], ['voetD', 'voet', true], ['voetE', 'voet', false], ['voetV', 'voet', 'ver'], ['voetK', 'voet', 'korrel'], ['ruiterD', 'ruiter', true], ['ruiterE', 'ruiter', false], ['ruiterV', 'ruiter', 'ver'], ['ruiterK', 'ruiter', 'korrel']]) { figuren[naam] = maakFiguurLaag(THREE, soort, detail, detail === 'zeer' ? Math.min(maxF, ZEER_MAX) : maxF); scene.add(figuren[naam]); }
   // 678/491: het getekende poppetje voor ver weg (twee driehoeken), 's avonds en 's nachts net zo donker als de rest
   figuren.voetB = maakBeeldLaag(THREE, maxF); figuren.voetB.userData.uLicht.value = g.nacht ? 0.62 : 1; scene.add(figuren.voetB);
   // de gevallenen: liggende poppetjes in hun eigen uniform (de lichtste vorm: elke gevallene is een levende minder), een vaste laag die alleen groeit
@@ -624,6 +699,7 @@ function opslagVan(kleur) { let o = OPSLAG_CACHE.get(kleur); if (!o) { o = kleur
 // 678/491: onder deze fractie van de drempel (32 px) wordt een voetsoldaat het getekende poppetje: ~19 px, zodat de dozen alleen
 // gebruikt worden waar ze er ook echt beter uitzien
 const BEELD_VAN = 0.6;
+const ZEER_X = 3, ZEER_MAX = 3000;   // 3000: zoveel poppetjes staan er nooit tegelijk zo dicht bij de camera   // 678/508: vanaf drie keer de drempel (standaard ~96 px hoog) de vorm met het meeste detail
 const kwal = { drempel: 32, dpr: 1, max: 1, lang: 0, kort: 0, ema: 16.7, stappen: 0, per: 1, perMax: 1 };
 const telefoon = matchMedia('(pointer: coarse)').matches;
 kwal.max = Math.min(window.devicePixelRatio || 1, telefoon ? 1.5 : 2); kwal.dpr = kwal.max;
@@ -672,7 +748,7 @@ function regelKwaliteit(dtMs) {
     else if (kwal.drempel > 32) kwal.drempel = Math.max(32, kwal.drempel / 1.6);
   }
 }
-const fTel = { voetD: 0, voetE: 0, voetV: 0, voetK: 0, voetB: 0, ruiterD: 0, ruiterE: 0, ruiterV: 0, ruiterK: 0 };
+const fTel = { voetZ: 0, ruiterZ: 0, voetD: 0, voetE: 0, voetV: 0, voetK: 0, voetB: 0, ruiterD: 0, ruiterE: 0, ruiterV: 0, ruiterK: 0 };
 const FO = { x: 0, y: 0, z: 0, ry: 0, schaal: FIG, clip: 0, t0: 0, fase: 0, tempo: 1, jas: null, opslag: null, hoed: null, hoedType: 0, pluim: null, paard: null, vlaggen: 0 };
 // 678/491: de zachte overgang (zie DITHER in linieslag-figuren.js). Wisselt een eenheid van niveau, dan staat hij OVERGANG seconden in beide
 // lagen: het oude niveau verdwijnt stip voor stip, het nieuwe komt in precies de andere stippen. Op de echte klok, niet op de spelklok: anders
@@ -687,6 +763,8 @@ function figuur(naam, x, y, z, ry, clip, t0, fase, tempo, uit, vlaggen, sf) {
   zetFig(naam, x, y, z, ry, clip, t0, fase, tempo, uit, vlaggen, sf);
 }
 function zetFig(naam, x, y, z, ry, clip, t0, fase, tempo, uit, vlaggen, sf) {
+  // 678/508: de laag voor heel dichtbij is kleiner (er staan er maar een paar zo dicht bij); is hij vol, dan de gewone vorm voor dichtbij
+  if (naam.endsWith('Z') && fTel[naam] >= figuren[naam].userData.max) naam = naam.slice(0, -1) + 'D';
   const l = figuren[naam], i = fTel[naam]; if (i >= l.userData.max) return; fTel[naam]++;
   FO.x = x; FO.y = y; FO.z = z; FO.ry = ry; FO.schaal = FIG * (sf || 1); FO.clip = clip; FO.t0 = t0; FO.fase = fase; FO.tempo = tempo;
   FO.jas = figKleur(uit.kleur); FO.opslag = figKleur(uit.opslag || opslagVan(uit.kleur)); FO.hoed = figKleur(uit.tooiKleur); FO.hoedType = HOED_NR[uit.tooi] || 0;
@@ -773,7 +851,10 @@ function tekenEenheden(lijst, nu) {
     const verG = paard ? [0.4, 0.3] : [BEELD_VAN * 1.15, BEELD_VAN * 0.85];
     const ver = u._ver = !fijn && (u._ver ? px < kwal.drempel * verG[0] : px < kwal.drempel * verG[1]);
     const korrel = u._korrel = paard && ver && rs.per > 1 && (u._korrel ? px < kwal.drempel * 0.24 : px < kwal.drempel * 0.2);
-    const naam = (paard ? 'ruiter' : 'voet') + (fijn ? 'D' : korrel ? 'K' : ver ? (paard ? 'V' : 'B') : 'E');
+    // 678/508 (Cowork: "van dichtbij nog erg eenvoudig"): heel dichtbij (een poppetje drie keer zo hoog als de drempel van D) de vorm met
+    // knopen, gezicht, slot op het geweer en opsmuk op de hoed (Z). Hoe verder weg, hoe minder: Z, D, E, en dan het getekende beeld.
+    const zeer = u._zeer = fijn && (u._zeer ? px >= kwal.drempel * ZEER_X * 0.85 : px >= kwal.drempel * ZEER_X * 1.15);
+    const naam = (paard ? 'ruiter' : 'voet') + (zeer ? 'Z' : fijn ? 'D' : korrel ? 'K' : ver ? (paard ? 'V' : 'B') : 'E');
     if (u._lod !== naam) { u._lodVan = u._lod || null; u._lodT = rt; u._lod = naam; }
     OV.van = u._lodVan && rt - u._lodT < OVERGANG ? u._lodVan : null; OV.f = OV.van ? (rt - u._lodT) / OVERGANG : 1;
     const clip = clipVan(u, paard), salvo = clip === CLIP.VUUR && !paard;
@@ -859,7 +940,7 @@ function begin(g, kant) {
   // en je speelt. Zelf kiezen met punten en lijnen trekken kan nog steeds, achter "Zelf opstellen".
   if (AS && AS.aan()) { zetAutoOpstelling(true); st.opstelBron = 'slim'; } else { echtOpstellen(); st.opstelBron = 'echt'; }
   st.opstelSnap = { bron: st.opstelBron, v: opstelVinger() };
-  tekenPaneel(); zetPaneelTop(); requestAnimationFrame(() => { zetPaneelTop(); pasNamenIn(); });
+  tekenPaneel(); zetPaneelTop(); pasCameraAan(); requestAnimationFrame(() => { zetPaneelTop(); pasNamenIn(); });
   hint(st.opstelBron === 'echt' ? 'Je leger staat zoals het in het echt stond. Druk op Aanvallen, of sleep een eenheid om hem te verplaatsen.' : '');
   for (const z of zones) z.visible = true;
 }
@@ -898,7 +979,8 @@ function tekenPaneel() {
   let anker = null;
   if (laatsteTik && laatsteTik.sel && performance.now() - laatsteTik.t < 1500) { const oud = p.querySelector(laatsteTik.sel); if (oud) anker = { sel: laatsteTik.sel, y: oud.getBoundingClientRect().top }; }
   p.textContent = ''; st.pr = null;
-  p.appendChild(paneelKlapKnop());
+  // 678/508: de smalle balk van het eenvoudige opstelscherm is zo laag dat hij geen Verberg-knop nodig heeft
+  if (st.fase === 'opstel' && !st.zelfOpstel) document.body.classList.remove('paneelDicht'); else p.appendChild(paneelKlapKnop());
   if (st.fase === 'opstel') paneelOpstel(p);
   else if (st.fase === 'gevecht') paneelGevecht(p);
   p.scrollTop = scroll;
@@ -944,20 +1026,27 @@ if (SMAL_MQ && SMAL_MQ.addEventListener) SMAL_MQ.addEventListener('change', () =
 function paneelSnel(p) {
   const g = st.g, kt = g.kanten[st.speler]; document.body.classList.add('opstelSnel'); st.opstelBron = bronNu();
   tekst($('kopStand'), 'Opstellen');
-  const kop = maakEl('div', 'snelKop', st.eigen.length ? (st.opstelBron === 'slim' ? 'Je leger staat slim opgesteld' : st.opstelBron === 'zelf' ? 'Je leger staat zoals jij het neerzette' : 'Je leger staat zoals het echt was') : 'Je leger staat er nog niet');
-  kop.appendChild(maakEl('small', '', manVan(st.eigen) + ' man'));
-  p.appendChild(kop);
-  const start = maakEl('button', 'knop groot hoofd', 'Aanvallen!'); start.id = 'aanvallen'; start.disabled = !st.eigen.length; start.onclick = () => startGevecht(); p.appendChild(start);
-  if (st.gekozen) p.appendChild(eenheidKnoppen(st.gekozen));
-  const rij = maakEl('div', 'snelRij');
-  const echt = maakEl('button', st.opstelBron === 'echt' ? 'aan' : '', 'Zoals het echt was'); echt.dataset.doe = 'echt'; echt.setAttribute('aria-pressed', st.opstelBron === 'echt' ? 'true' : 'false');
+  // 678/508: een smalle balk onderin (Cowork/eigenaar: "geen zijpaneel maar een smalle balk onderin"). Hoe je leger staat zegt de knop
+  // die AAN staat (gele rand en vinkje); het aantal man staat onder Aanvallen. Teken EN woord op elke knop, nooit alleen kleur.
+  const stand = st.eigen.length ? (st.opstelBron === 'slim' ? 'Je leger staat slim opgesteld' : st.opstelBron === 'zelf' ? 'Je leger staat zoals jij het neerzette' : 'Je leger staat zoals het echt was') : 'Je leger staat er nog niet';
+  if (st.gekozen) { const ek = eenheidKnoppen(st.gekozen); ek.className = 'snelEenheid'; p.appendChild(ek); }
+  const start = maakEl('button', 'knop groot hoofd'); start.id = 'aanvallen'; start.disabled = !st.eigen.length; start.onclick = () => startGevecht();
+  start.append(maakEl('span', 'tk', 'Aanvallen!'), maakEl('span', 'snelKop', manVan(st.eigen) + ' man')); start.setAttribute('aria-label', 'Aanvallen! ' + stand + ', ' + manVan(st.eigen) + ' man'); start.title = stand;
+  p.appendChild(start);
+  const sb = (doe, icoon, woord, label, aan) => {
+    const b = maakEl('button', 'sb' + (aan ? ' aan' : '')); b.dataset.doe = doe; b.setAttribute('aria-label', label); b.title = label; if (aan != null) b.setAttribute('aria-pressed', aan ? 'true' : 'false');
+    b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + icoon + '</svg>'; b.appendChild(maakEl('span', '', woord)); return b;
+  };
+  const echt = sb('echt', '<path d="M6 26h20M9 26V10l7-4 7 4v16M13 26v-6h6v6"/>', 'Echt', 'Zoals het echt was', st.opstelBron === 'echt');
   echt.onclick = () => { stopAutoTel(); echtOpstellen(); st.opstelSnap = { bron: 'echt', v: opstelVinger() }; hint('Zo stond het leger in het echt opgesteld. Druk op Aanvallen, of sleep een eenheid.'); klink('klaar'); tekenPaneel(); };
-  const slim = maakEl('button', st.opstelBron === 'slim' ? 'aan' : '', 'Slim opgesteld'); slim.dataset.doe = 'auto'; slim.setAttribute('aria-pressed', st.opstelBron === 'slim' ? 'true' : 'false');
+  const slim = sb('auto', '<circle cx="16" cy="16" r="9"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/>', 'Slim', 'Slim opgesteld', st.opstelBron === 'slim');
   slim.onclick = () => { stopAutoTel(); zetAutoOpstelling(); st.opstelSnap = { bron: 'slim', v: opstelVinger() }; tekenPaneel(); };
-  rij.append(echt, slim); p.appendChild(rij);
-  const zelf = maakEl('button', '', 'Zelf opstellen'); zelf.dataset.doe = 'zelf'; zelf.setAttribute('aria-label', 'Zelf opstellen, met punten en lijnen trekken');
+  const zelf = sb('zelf', '<path d="M7 25l3-1 13-13-2-2L8 22zM19 9l2-2 4 4-2 2"/>', 'Zelf', 'Zelf opstellen, met punten en lijnen trekken', null);
   zelf.onclick = () => { klink('klik'); st.zelfOpstel = true; hint('Kies een eenheid en trek een lijn in het gele vlak. De lengte is de breedte. Je hebt ' + kt.budget + ' punten.'); tekenPaneel(); };
-  const rij2 = maakEl('div', 'snelRij'); rij2.append(zelf, planEerstKnop(true)); p.appendChild(rij2);
+  const planEerst = localStorage.getItem('linieslag_planeerst') === '1';
+  const pe = sb('planeerst', '<rect x="7" y="6" width="18" height="21" rx="2"/><path d="M11 12h10M11 17h10M11 22h6"/>', 'Plan', 'Plan eerst: het gevecht begint stil', planEerst);
+  pe.onclick = () => { localStorage.setItem('linieslag_planeerst', planEerst ? '0' : '1'); klink('klik'); tekenPaneel(); };
+  p.append(echt, slim, zelf, pe);
 }
 function planEerstKnop(kort) {
   const planEerst = localStorage.getItem('linieslag_planeerst') === '1';
@@ -1116,6 +1205,7 @@ function startGevecht() {
   for (const z of zones) z.visible = false;
   bouwKopSterk(); bouwBalk(); zetVel(false);
   if (AS && AS.aan()) autoGevecht(true);
+  tekenPaneel(); vulCamera();   // 678/508: eerst de balk (de maat van het veld), dan de camera die het veld vult
   hint(st.pauze ? 'Het gevecht staat stil. Tik op je eenheden, geef bevelen, en druk dan op Verder.' : 'Het gevecht begint. Tik op een eigen eenheid en dan op de plek of de vijand.'); klink('klaar');
   setTimeout(() => { if (st.fase === 'gevecht' && $('hint').textContent.startsWith('Het gevecht')) hint(''); }, 5000);
   tekenPaneel();
@@ -1393,11 +1483,22 @@ function langDruk(u) {
 // (In zijn hoofd, niet achter hem: daar zag je alleen achterhoofden.) Het gevecht gaat gewoon door; de camera loopt mee (zacht, anders schokt hij bij elke stap van de kern). Slepen = rondkijken (opzij tot
 // ~80 graden, een beetje op en neer), tikken werkt als altijd. Terug naar boven: de knop Boven, Esc, Los, of vanzelf als hij sneuvelt of
 // vlucht. Alleen beeld: de spelkern merkt er niets van.
+// 678/508 (Cowork: "noem de soldaat, niet 'de ogen van Bataljon'"): je kijkt door de ogen van EEN man uit de eenheid. Heet de eenheid
+// alleen naar haar soort ("Bataljon", "Militie"), dan krijgt ze haar volgnummer erbij, zoals in een echt leger: "een soldaat van
+// het 3e Bataljon". Een eigen naam ("Militie in de schans") blijft. Geen verzonnen persoon: wie hij was weten we niet.
+const OGEN_ROL = { inf: 'een soldaat', licht: 'een schutter', cav: 'een ruiter', staf: 'een officier' };
+const OGEN_HET = /^(bataljon|regiment|korps|eskadron|detachement|legioen|vaandel)/i;   // het-woorden; de rest krijgt "de"
+function ogenWie(u) {
+  const kt = st.g && st.g.kanten[u.kant], t = kt && kt.eenheden.find((x) => x.id === u.type), rol = OGEN_ROL[u.soort] || 'een soldaat';
+  if (!t || u.naam !== t.naam) return rol + ' van de eenheid ' + u.naam;   // een eigen naam ("Militie in de schans") blijft zoals hij is
+  const lw = OGEN_HET.test(u.naam) ? 'het ' : 'de ', zelfde = (st.slag ? st.slag.eenheden : eenhedenNu()).filter((x) => x.kant === u.kant && x.type === u.type);
+  return rol + ' van ' + lw + (zelfde.length > 1 ? (zelfde.indexOf(u) + 1) + 'e ' : '') + u.naam;   // "het 3e Bataljon", "de Grenadiers"
+}
 function startOgen(u) {
   if (!u || !st.slag || st.fase !== 'gevecht') return;
   st.ogen = { id: u.id, yaw: 0, pitch: 0, pos: null, kijk: { ...kijk } };
   document.body.classList.add('ogen'); cam.near = 0.03; cam.updateProjectionMatrix(); bordenZicht();   // de namen op de kaart horen bij het bovenaanzicht
-  hint('Je kijkt door de ogen van ' + u.naam + '. Sleep om rond te kijken. Boven brengt je terug.');
+  hint('Je kijkt door de ogen van ' + ogenWie(u) + '. Sleep om rond te kijken. Boven brengt je terug.');
   werkBalkBij();
 }
 function stopOgen(stil) {
@@ -1776,7 +1877,7 @@ soldatenKnop();
 bouwMenu();
 // voor de test: dezelfde wegen als de vinger, zonder te raden waar iets op het scherm staat
 window.__linie = {
-  K, GV, st, kijk, zetCamera, cam: () => cam, ZOOM_MIN, OVERGANG, ogenPlek, startOgen, stopOgen, startZelf, stopZelf, zelfDoel, zelfSchiet, zelfStuur, zelfStap, uiterlijk, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling, scene: () => scene, linieSlots, ringen: () => ringen.filter((m) => m.visible).length,
+  K, GV, st, kijk, zetCamera, vulCamera, pasCameraAan, ogenWie, ZEER_X, cam: () => cam, ZOOM_MIN, OVERGANG, ogenPlek, startOgen, stopOgen, startZelf, stopZelf, zelfDoel, zelfSchiet, zelfStuur, zelfStap, uiterlijk, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling, scene: () => scene, linieSlots, ringen: () => ringen.filter((m) => m.visible).length,
   stand: () => ({ fase: st.fase, gevecht: st.g && st.g.id, speler: st.speler, eigen: st.eigen.length, punten: st.g ? K.kostenVan(st.g, st.speler, st.eigen) : 0, uitslag: st.slag && st.slag.uitslag, klok: st.slag ? K.klok(st.slag) : null }),
   kwal, regelKwaliteit, meetTeken: (n) => { const t0 = performance.now(); for (let i = 0; i < n; i++) tekenEenheden(eenhedenNu(), i * 0.016); return (performance.now() - t0) / n; },
   figuren: () => ({ lagen: Object.fromEntries(Object.entries(figuren || {}).map(([k, l]) => [k, { n: l.count, driehoeken: l.userData.driehoeken }])), drempel: kwal.drempel, dpr: kwal.dpr, ema: kwal.ema, stappen: kwal.stappen, per: kwal.per, perMax: kwal.perMax }),

@@ -18,6 +18,7 @@ export const HOED = { STEEK: 0, HOOG: 1, SJAKO: 2, HELM: 3 };
 export const VLAG = { GEEN_WAPEN: 1, TROM: 2, PLUIM: 4 };
 export const HOOGTE = 0.78;   // de hoogte van een staand poppetje (tot boven op het hoofd), in figuur-eenheden
 
+const MESSING = '#b8933f', TIN = '#8b8d8f';   // 678/508: knopen en beslag (heel dichtbij)
 const HUID = '#d9b896', WIT = '#ebe4cf', ZWART = '#211f1b', DONKER = '#2c2a25', LEER = '#5a4330', HOUT = '#6b4a2b', STAAL = '#7f8388', BLANK = '#d4d7da', HAAR = '#3a2a1c', DEKEN = '#8a8473', MANEN = '#2a2018';
 // delen (dezelfde nummers in de shader)
 const ROMP = 0, HOOFD = 1, HOEDD = 2, LARM = 3, RARM = 4, LBEEN = 5, RBEEN = 6, WAPEN = 7, TROM = 8, PAARD = 9, PLV = 10, PRV = 11, PLA = 12, PRA = 13;
@@ -62,6 +63,17 @@ function hoeden(b, dy, detail) {
     voeg(B(0.025, 0.07, 0.025), HOEDD, PLUIMK, null, { y: 0.8 + dy, z: -0.045, v: HOED.SJAKO });
     voeg(new (b.THREE.SphereGeometry)(0.066, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), HOEDD, HOEDK, null, { y: 0.652 + dy, v: HOED.HELM });
     voeg(B(0.025, 0.06, 0.13), HOEDD, PLUIMK, null, { y: 0.72 + dy, v: HOED.HELM });
+    if (detail === 'zeer') {   // 678/508: heel dichtbij de opsmuk: galon langs de steek, kokarde, het schild op de hoge muts, koord en plaat op de sjako
+      for (const t of [0, 2.094, -2.094]) voeg(B(0.16, 0.008, 0.012), HOEDD, VAST, WIT, { ry: t, x: Math.sin(t) * 0.066, y: 0.706 + dy, z: Math.cos(t) * 0.066, v: HOED.STEEK });
+      voeg(CY(0.017, 0.017, 0.006, 8), HOEDD, VAST, ZWART, { rx: Math.PI / 2, x: -0.05, y: 0.69 + dy, z: -0.058, v: HOED.STEEK });
+      voeg(B(0.008, 0.008, 0.006), HOEDD, VAST, MESSING, { x: -0.05, y: 0.69 + dy, z: -0.062, v: HOED.STEEK });
+      voeg(B(0.062, 0.078, 0.006), HOEDD, VAST, MESSING, { y: 0.735 + dy, z: -0.069, v: HOED.HOOG });
+      voeg(B(0.03, 0.03, 0.03), HOEDD, VAST, WIT, { y: 0.865 + dy, v: HOED.HOOG });
+      voeg(B(0.04, 0.05, 0.006), HOEDD, VAST, MESSING, { y: 0.725 + dy, z: -0.064, v: HOED.SJAKO });
+      voeg(B(0.12, 0.008, 0.006), HOEDD, VAST, WIT, { y: 0.69 + dy, z: -0.065, v: HOED.SJAKO });
+      for (const x of [-0.055, 0.055]) voeg(B(0.006, 0.07, 0.008), HOEDD, VAST, MESSING, { x, y: 0.63 + dy, v: HOED.SJAKO });
+      voeg(B(0.03, 0.022, 0.14), HOEDD, VAST, MESSING, { y: 0.703 + dy, v: HOED.HELM });
+    }
   } else {
     voeg(B(0.18, 0.05, 0.16), HOEDD, HOEDK, null, { y: 0.68 + dy, v: HOED.STEEK });
     voeg(B(0.11, 0.2, 0.11), HOEDD, HOEDK, null, { y: 0.75 + dy, v: HOED.HOOG });
@@ -78,6 +90,42 @@ function gezicht(THREE, voeg, dy) {
   for (const x of [-0.022, 0.022]) { voeg(PL(0.016, 0.014), HOOFD, VAST, ZWART, { ry: Math.PI, x, y: 0.624 + dy, z: -0.0515 }); voeg(PL(0.022, 0.006), HOOFD, VAST, HAAR, { ry: Math.PI, x, y: 0.641 + dy, z: -0.0515 }); }
   voeg(PL(0.014, 0.022), HOOFD, VAST, '#c99f7e', { ry: Math.PI, y: 0.605 + dy, z: -0.0515 });
   voeg(PL(0.03, 0.007), HOOFD, VAST, '#7a3b2e', { ry: Math.PI, y: 0.584 + dy, z: -0.0515 });
+}
+// 678/508: heel dichtbij het uniform zoals het was: twee rijen knopen op de revers, de plaat waar de kruisbanden kruisen, zakkleppen,
+// omgeslagen panden achter, een witte kwast op de schouder, knopen op de manchetten, veldfles en bajonetschede, knopen op de slobkousen
+// en gespen op de schoenen. Alleen in de vorm voor heel dichtbij: verder weg zie je het niet, dan kost het alleen.
+function voetFijn(b) {
+  const { voeg, B } = b;
+  for (const x of [-0.043, 0.043]) for (let i = 0; i < 5; i++) voeg(B(0.014, 0.014, 0.01), ROMP, VAST, MESSING, { x, y: 0.385 + i * 0.033, z: -0.079 });
+  voeg(B(0.036, 0.026, 0.006), ROMP, VAST, MESSING, { y: 0.43, z: -0.089 });
+  for (const x of [-0.07, 0.07]) {
+    voeg(B(0.06, 0.022, 0.006), ROMP, OPSLAG, null, { x, y: 0.33, z: -0.068 });
+    voeg(B(0.032, 0.12, 0.006), ROMP, OPSLAG, null, { x, y: 0.265, z: 0.077 });
+  }
+  voeg(B(0.078, 0.022, 0.088), ROMP, VAST, WIT, { x: 0.12, y: 0.561 });
+  voeg(new (b.THREE.CylinderGeometry)(0.036, 0.036, 0.022, 8), ROMP, VAST, '#6d7b86', { rz: Math.PI / 2, x: -0.112, y: 0.32, z: 0.03 });
+  voeg(B(0.016, 0.13, 0.022), ROMP, VAST, ZWART, { rz: 0.18, x: -0.095, y: 0.27, z: 0.05 });
+  for (const [deel, x] of [[LARM, -0.13], [RARM, 0.13]]) for (const y of [0.282, 0.302]) voeg(B(0.012, 0.012, 0.01), deel, VAST, MESSING, { x: x + (x > 0 ? 0.02 : -0.02), y, z: -0.04 });
+  for (const [deel, x] of [[LBEEN, -0.055], [RBEEN, 0.055]]) {
+    for (const y of [0.05, 0.085, 0.12]) voeg(B(0.008, 0.01, 0.01), deel, VAST, TIN, { x: x + (x > 0 ? 0.041 : -0.041), y });
+    voeg(B(0.03, 0.012, 0.01), deel, VAST, MESSING, { x, y: 0.034, z: -0.05 });
+  }
+}
+// 678/508 (Cowork, 21 dec: "van dichtbij nog erg eenvoudig"): heel dichtbij een echt gezicht: oogwit met een pupil, een neus die naar voren
+// steekt, oren, krullen boven de oren (zo droeg je het haar in die tijd) en wenkbrauwen.
+function gezichtFijn(THREE, voeg, B, dy) {
+  const PL = (w, h) => new THREE.PlaneGeometry(w, h);
+  for (const x of [-0.022, 0.022]) {
+    voeg(PL(0.022, 0.013), HOOFD, VAST, WIT, { ry: Math.PI, x, y: 0.624 + dy, z: -0.0512 });
+    voeg(PL(0.009, 0.011), HOOFD, VAST, '#2a2622', { ry: Math.PI, x: x * 0.95, y: 0.624 + dy, z: -0.0518 });
+    voeg(PL(0.024, 0.006), HOOFD, VAST, HAAR, { ry: Math.PI, rz: x > 0 ? -0.12 : 0.12, x, y: 0.642 + dy, z: -0.0515 });
+    voeg(PL(0.014, 0.01), HOOFD, VAST, '#d9a088', { ry: Math.PI, x: x * 1.45, y: 0.596 + dy, z: -0.0512 });   // de wangen
+    voeg(B(0.014, 0.028, 0.022), HOOFD, VAST, HUID, { x: x > 0 ? 0.056 : -0.056, y: 0.606 + dy, z: -0.004 });   // de oren
+    voeg(B(0.02, 0.024, 0.05), HOOFD, VAST, HAAR, { x: x > 0 ? 0.056 : -0.056, y: 0.641 + dy, z: 0.012 });      // de krullen
+  }
+  voeg(B(0.016, 0.026, 0.016), HOOFD, VAST, '#cfa588', { y: 0.606 + dy, z: -0.056 });   // de neus
+  voeg(PL(0.03, 0.007), HOOFD, VAST, '#7a3b2e', { ry: Math.PI, y: 0.584 + dy, z: -0.0515 });
+  voeg(B(0.1, 0.02, 0.1), HOOFD, VAST, HAAR, { y: 0.655 + dy, z: 0.004 });             // het haar onder de hoed
 }
 function voetGeometrie(THREE, detail) {
   const b = bouwer(THREE); b.THREE = THREE; const { voeg, B, CY } = b;
@@ -112,7 +160,7 @@ function voetGeometrie(THREE, detail) {
     for (const x of [-0.12, 0.12]) voeg(B(0.07, 0.02, 0.08), ROMP, OPSLAG, null, { x, y: 0.545 });   // de schouderstukken
     voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.61 });
     voeg(B(0.025, 0.07, 0.02), HOOFD, VAST, HAAR, { y: 0.6, z: 0.058 });                // de staart in het haar
-    gezicht(b.THREE, voeg, 0);
+    if (detail === 'zeer') { gezichtFijn(b.THREE, voeg, B, 0); voetFijn(b); } else gezicht(b.THREE, voeg, 0);
   } else {
     voeg(B(0.22, 0.27, 0.13), ROMP, JAS, null, { y: 0.43 });
     voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.61 });
@@ -136,6 +184,16 @@ function voetGeometrie(THREE, detail) {
     voeg(B(0.03, 0.32, 0.035), WAPEN, VAST, HOUT, { y: 0.16 });
     voeg(B(0.018, 0.5, 0.018), WAPEN, VAST, STAAL, { y: 0.24, z: -0.018 });
     voeg(B(0.01, 0.15, 0.01), WAPEN, VAST, BLANK, { y: 0.56, z: -0.018 });
+    if (detail === 'zeer') {   // 678/508: slot, haan, trekkerbeugel, laadstok, banden, kolfplaat, riem en de bajonetkoker
+      voeg(B(0.012, 0.055, 0.03), WAPEN, VAST, STAAL, { x: 0.021, y: 0.02, z: -0.008 });
+      voeg(B(0.008, 0.026, 0.012), WAPEN, VAST, ZWART, { x: 0.023, y: 0.055, z: -0.022 });
+      voeg(B(0.008, 0.05, 0.012), WAPEN, VAST, MESSING, { y: -0.005, z: 0.024 });
+      voeg(B(0.006, 0.4, 0.006), WAPEN, VAST, STAAL, { y: 0.22, z: 0.003 });
+      for (const y of [0.2, 0.33, 0.45]) voeg(B(0.028, 0.012, 0.046), WAPEN, VAST, MESSING, { y, z: -0.008 });
+      voeg(B(0.04, 0.012, 0.062), WAPEN, VAST, MESSING, { y: -0.2 });
+      voeg(B(0.006, 0.42, 0.004), WAPEN, VAST, WIT, { y: 0.1, z: 0.034 });
+      voeg(B(0.022, 0.03, 0.022), WAPEN, VAST, STAAL, { y: 0.495, z: -0.018 });
+    }
     voeg(CY(0.075, 0.075, 0.08, 7), TROM, VAST, WIT, { x: -0.07, y: 0.3, z: -0.1 });
     voeg(CY(0.078, 0.078, 0.02, 7), TROM, JAS, null, { x: -0.07, y: 0.33, z: -0.1 });
   } else {
@@ -145,6 +203,17 @@ function voetGeometrie(THREE, detail) {
   return b.klaar();
 }
 
+// 678/508: heel dichtbij bij de ruiter: knopen, de omslag van de laarzen, de sabelschede, holsters, teugels en het hoofdstel van het paard
+function ruiterFijn(b) {
+  const { voeg, B } = b;
+  for (const x of [-0.035, 0.035]) for (let i = 0; i < 4; i++) voeg(B(0.013, 0.013, 0.01), ROMP, VAST, MESSING, { x, y: 0.72 + i * 0.035, z: -0.073 });
+  for (const x of [-0.12, 0.12]) { voeg(B(0.074, 0.03, 0.088), ROMP, VAST, '#3a2a1c', { x: x * 1.08, y: 0.645, z: -0.13 }); voeg(B(0.05, 0.07, 0.05), PAARD, VAST, LEER, { x: x * 0.85, y: 0.62, z: -0.17 }); }
+  voeg(B(0.02, 0.36, 0.03), ROMP, VAST, STAAL, { rx: 0.5, x: -0.13, y: 0.6, z: 0.06 });
+  for (const x of [-0.04, 0.04]) voeg(B(0.006, 0.006, 0.3), PAARD, VAST, ZWART, { rx: -0.22, x, y: 0.73, z: -0.27 });
+  voeg(B(0.092, 0.016, 0.03), PAARD, VAST, ZWART, { rx: 0.35, y: 0.775, z: -0.5 });
+  voeg(B(0.092, 0.016, 0.016), PAARD, VAST, ZWART, { y: 0.83, z: -0.37 });
+  voeg(B(0.25, 0.014, 0.27), PAARD, VAST, WIT, { y: 0.503, z: 0.02 });   // de rand van het zadeldek
+}
 // ---- een ruiter op een paard (ook de officier te paard) ----
 function ruiterGeometrie(THREE, detail) {
   const b = bouwer(THREE); b.THREE = THREE; const { voeg, B } = b;
@@ -185,7 +254,8 @@ function ruiterGeometrie(THREE, detail) {
     voeg(B(0.08, 0.04, 0.08), ROMP, OPSLAG, null, { y: 0.895 });
   }
   voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.94 });
-  if (detail === true) gezicht(b.THREE, voeg, 0.33);   // 678/491: de ruiter krijgt hetzelfde gezicht, 0,33 hoger
+  if (detail === 'zeer') { gezichtFijn(b.THREE, voeg, B, 0.33); ruiterFijn(b); }   // 678/508: heel dichtbij het fijne gezicht en het tuig
+  else if (detail === true) gezicht(b.THREE, voeg, 0.33);   // 678/491: de ruiter krijgt hetzelfde gezicht, 0,33 hoger
   hoeden(b, 0.33, detail);
   for (const [deel, x] of [[LARM, -0.12], [RARM, 0.12]]) { voeg(B(0.06, 0.22, 0.07), deel, JAS, null, { x, y: 0.75 }); if (detail) voeg(B(0.05, 0.05, 0.05), deel, VAST, HUID, { x, y: 0.63 }); }
   // de sabel: de oorsprong is de rechterhand, de kling wijst naar +y
@@ -295,7 +365,8 @@ function maakMateriaal(THREE, ruiter) {
   return { m, uTijd };
 }
 
-// een laag poppetjes: een InstancedMesh met per poppetje plek, animatie en kleuren. detail: true (dichtbij), false (verder), 'ver' (heel ver),
+// een laag poppetjes: een InstancedMesh met per poppetje plek, animatie en kleuren. detail: 'zeer' (678/508: heel dichtbij, met knopen, slot en
+// opsmuk), true (dichtbij), false (verder), 'ver' (heel ver),
 // 'korrel' (678/478: een stipje in een menigte waarin elke soldaat een poppetje is)
 export function maakFiguurLaag(THREE, soort, detail, max) {
   const ruiter = soort === 'ruiter';
