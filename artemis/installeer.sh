@@ -7595,7 +7595,9 @@ video_is_intern() { case "$1" in "$VIDEO_INTERN"/*|/storage/emulated/*|/sdcard/*
 video_map_intern() {   # $1 adb-serienummer -> de map in het interne geheugen (alleen als er GEEN SD-kaart is en het niet uitgezet is)
   local s="$1" p="$VIDEO_INTERN/videobibliotheek"
   [ -e "$REK_MAP/video-intern-uit" ] && return 1
-  video_tel_sd "$s" >/dev/null 2>&1 && return 1
+  # 678/507: alleen een BESCHRIJFBARE kaart houdt het interne geheugen tegen (een kaart die er zit maar niet te
+  # beschrijven is, of vol, telt als geen kaart: dan vult de bibliotheek zich toch, waar dat kan).
+  video_map_kies "$s" >/dev/null 2>&1 && return 1
   if [ "$("$ADB" -s "$s" shell "mkdir -p $(video_q "$p") 2>/dev/null && touch $(video_q "$p/.artemis") 2>/dev/null && echo ok" 2>/dev/null | tr -d '\r\n ')" = ok ]; then
     printf '%s\n' "$p" >"$VIDEO_MAP_TEL_F"; printf '%s' "$p"; return 0
   fi
@@ -7634,7 +7636,7 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
   is_f8 "$s" && { video_schrijf_tel 0 0 0 0 0 geen-cat; return 1; }   # nooit de F8
   map="$(video_map_tel)"
   # 678/505: het interne geheugen alleen zolang er GEEN SD-kaart in de Cat zit (en het niet uitgezet is); zit er weer een in, dan gaat het daarheen
-  if video_is_intern "$map"; then { [ -e "$REK_MAP/video-intern-uit" ] || video_tel_sd "$s" >/dev/null 2>&1; } && map=""; fi
+  if video_is_intern "$map"; then { [ -e "$REK_MAP/video-intern-uit" ] || video_map_kies "$s" >/dev/null 2>&1; } && map=""; fi   # 678/507: terug naar een kaart alleen als die te beschrijven is
   if [ -n "$map" ] && [ "$("$ADB" -s "$s" shell "[ -d $(video_q "$map") ] && echo ok" 2>/dev/null | tr -d '\r\n ')" != ok ]; then map=""; fi
   [ -n "$map" ] || map="$(video_map_kies "$s")" || map="$(video_map_intern "$s")" || { video_schrijf_tel 0 0 0 0 0 geen-sd; zeg "Video's: op de Cat is geen beschrijfbare SD-kaart gevonden."; return 1; }
   local intern="" binnen=0
@@ -7692,7 +7694,7 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
   [ "$code" = klaar ] && [ $((al + anders)) -lt "$tot" ] && code=bezig
   video_schrijf_tel "$tot" "$al" "$gezet" "$anders" $((tot - al - anders)) "$code"
   [ "$gezet" -gt 0 ] && logregel "Video's naar de bibliotheek-telefoon: $gezet nieuw gezet ($al van $tot staan er)."
-  zeg "Video's: $al van $tot op $([ -n "$intern" ] && printf 'het interne geheugen van de Cat (er zit geen SD-kaart in)' || printf 'de SD-kaart van de Cat') ($gezet nu nieuw$([ "$anders" -gt 0 ] && printf ', %s met een andere grootte niet overschreven' "$anders")). $(video_zin "$code")"
+  zeg "Video's: $al van $tot op $([ -n "$intern" ] && printf 'het interne geheugen van de Cat (er zit geen beschrijfbare SD-kaart in)' || printf 'de SD-kaart van de Cat') ($gezet nu nieuw$([ "$anders" -gt 0 ] && printf ', %s met een andere grootte niet overschreven' "$anders")). $(video_zin "$code")"
   case "$code" in klaar|bezig) return 0 ;; *) return 1 ;; esac
 }
 video_zin() {   # vaste zin per code (ook voor het openbare verslag)
@@ -7723,7 +7725,7 @@ video_status_regel() {   # een regel voor Status (lokaal; mag het pad op de tele
   [ -s "$VIDEO_TEL_F" ] || { zeg "Video's naar de Cat: nog niet geprobeerd."; return 0; }
   local t tot al gezet anders wacht code
   IFS=$'\t' read -r t tot al gezet anders wacht code <"$VIDEO_TEL_F"
-  zeg "Video's naar de Cat ($(date -d "@$t" '+%d-%m %H:%M' 2>/dev/null)): $al van $tot $(video_is_intern "$(video_map_tel 2>/dev/null)" && printf 'in het interne geheugen (geen SD-kaart in de Cat)' || printf 'op de SD-kaart'), $wacht wachten$([ "${anders:-0}" -gt 0 ] 2>/dev/null && printf ', %s met een andere grootte niet overschreven' "$anders"). $(video_zin "$code")$(video_map_tel >/dev/null && printf ' Map op de telefoon: %s' "$(video_map_tel)")"
+  zeg "Video's naar de Cat ($(date -d "@$t" '+%d-%m %H:%M' 2>/dev/null)): $al van $tot $(video_is_intern "$(video_map_tel 2>/dev/null)" && printf 'in het interne geheugen (geen beschrijfbare SD-kaart in de Cat)' || printf 'op de SD-kaart'), $wacht wachten$([ "${anders:-0}" -gt 0 ] 2>/dev/null && printf ', %s met een andere grootte niet overschreven' "$anders"). $(video_zin "$code")$(video_map_tel >/dev/null && printf ' Map op de telefoon: %s' "$(video_map_tel)")"
 }
 
 # 678/444 (17 dec, eigenaar 23:50): HET KAARTJE VAN DE CHROMEBOOK (UNTITLED) zit vol. Stap 1 = ALLEEN KIJKEN: de dertig grootste bestanden en mappen,
