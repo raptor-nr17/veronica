@@ -1,26 +1,26 @@
 # Stand van het rek
 
-Gemaakt 21-12-2026 14:27 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 22-12-2026 00:06 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
-- verdeler: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
+- verdeler: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - bibliothecaris: ja -- adb: de bibliothecaris draait bewust via adb (embeddings)
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
+- telefoon 1: reden onbekend: ik ken nog geen adres van deze telefoon (hij was niet verbonden sinds deze versie), en Tailscale draait hier niet
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 14:27)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 00:06)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 123; klaar op deze computer: code 123
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (21-12 09:00): de server heeft niets nieuwers (304)
+- laatste poging van de serverlink (21-12 14:28): de ingestelde apk-link heeft niet de goede vorm
 - gezien (laatste dag): code 123: 5 telefoons
 
 ## Verdeler: geheugen
@@ -52,15 +52,18 @@ Gemaakt 21-12-2026 14:27 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
 
+## Stiltes van ARTEMIS
+- geen sinds de wachter er is
+
 ## Laatste fout
 - 13:15:27 Kabel-herstel: een telefoon na een herstart weer herstart-vast gezet (5555, recht voor JARVIS, draadloze foutopsporing, batterij). Geen knop nodig.
 
 ## Laatste regels over de rollen
-- 14:02:33 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 14:06:20 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
-- 14:07:48 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 14:13:06 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 14:18:13 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 14:28:07 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 00:06:06 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 00:06:11 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 
 ## Laatste start van het brein
 - 21-12 14:21, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -103,14 +106,14 @@ Gemaakt 21-12-2026 14:27 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 21-12 14:26: 34 van 34 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
-- kaartje van de Chromebook (25 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
+- 21-12 14:28: 35 van 35 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- kaartje van de Chromebook (34 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 21-12 14:23
+- stand gemeten: 22-12 00:05
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
-  - BTC staat 14,8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 15,2% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 34,4% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
@@ -156,7 +159,7 @@ Gemaakt 21-12-2026 14:27 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-21): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 21-12 14:26
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 21-12 14:28; VEROUDERD: de overname-ronde kwam er niet aan toe
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 21-12 12:38:45 | de overname-ronde duurde 136 s (een telefoon antwoordt traag op adb).
 - 21-12 13:41:08 | de overname-ronde duurde 141 s (een telefoon antwoordt traag op adb).
@@ -170,4 +173,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 14:26:55 Video's naar de bibliotheek-telefoon: 1 nieuw gezet (34 van 34 staan er).
+- laatste regel in het logboek: 00:06:11 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
