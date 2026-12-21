@@ -12270,6 +12270,32 @@ slot_neem() {
   fi
   printf '%s\n' "${BREIN_SLOT_PID:-$$}" >"$l/pid"
 }
+# A2-OPPASBOOM-BEGIN (21 dec, SLAN-plan A2): DE OPPASBOOM. Elke rol heeft al een waakhond (brein_waak, ook voor de controle, de verdeler en
+# de bibliothecaris). Nieuw: hoogstens OPPAS_MAX (3) herstarts per OPPAS_VENSTER_S (10 minuten) per rol. Valt een rol daarna weer om, dan start
+# de waakhond hem NIET nog eens (een herstartlus helpt niemand en houdt de telefoon warm): de rol telt meteen als weg, zodat de overname
+# (ov_tik_rol) hem bij de volgende ronde aan de geplande vervanger geeft, met een melding in Veronica en het overname-logboek. Niet tijdens een
+# les, proef of meting (die zetten een rol met opzet stil). Nooit de F8: brein_waak stopt daar al eerder. Alleen tijden in het bestand.
+OPPAS_MAX="${OPPAS_MAX:-3}"; OPPAS_VENSTER_S="${OPPAS_VENSTER_S:-600}"
+oppas_mag() {   # $1 rol: 0 = herstarten mag (en telt mee), 1 = te vaak, de rol gaat naar de vervanger
+  local rol="$1" f nu t n=0 nieuw=""; nu="$(date +%s)"; mkdir -p "$OVERNAME_MAP" 2>/dev/null; f="$OVERNAME_MAP/oppas.$rol"
+  { les_loopt || [ -d "$REK_MAP/brein-meet.lock" ] || [ -d "$REK_MAP/zelfstandig.lock" ]; } && return 0
+  for t in $(cat "$f" 2>/dev/null | tr -cd '0-9\n'); do [ $((nu - t)) -lt "$OPPAS_VENSTER_S" ] && { n=$((n + 1)); nieuw="$nieuw$t
+"; }; done
+  if [ "$n" -ge "$OPPAS_MAX" ]; then printf '%s' "$nieuw" >"$f"; oppas_op "$rol" "$n"; return 1; fi
+  printf '%s%s\n' "$nieuw" "$nu" >"$f"; return 0
+}
+oppas_op() {   # $1 rol, $2 aantal herstarts: de rol meteen als weg laten tellen, een keer per venster melden
+  local rol="$1" n="$2" nu w g; nu="$(date +%s)"
+  case " $OVERNAME_ROLLEN " in *" $rol "*) : ;; *) ov_log_uur "oppas.$rol" "$rol viel $n keer om binnen tien minuten; de waakhond wacht tien minuten voor hij hem weer start."; return 0 ;; esac   # geen rol van de overname (de reserve-bibliothecaris): alleen wachten
+  w="$(ov_lees "$OVERNAME_MAP/$rol.weg")"
+  { [ -z "$w" ] || [ $((nu - w)) -lt "$OVERNAME_NA_S" ]; } && printf '%s\n' "$((nu - OVERNAME_NA_S))" >"$OVERNAME_MAP/$rol.weg"
+  g="$(ov_lees "$OVERNAME_MAP/oppas-op.$rol")"
+  [ $((nu - ${g:-0})) -ge "$OPPAS_VENSTER_S" ] || return 0
+  printf '%s\n' "$nu" >"$OVERNAME_MAP/oppas-op.$rol"
+  ov_log "$rol viel $n keer om binnen tien minuten; de waakhond start hem niet nog eens, de vervanger neemt het over."
+  ov_hardop "$rol" "$rol viel steeds om; de vervanger neemt het over."
+}
+# A2-OPPASBOOM-EIND
 brein_waak() {
   ov_gepauzeerd && return 0   # 678/136: deze telefoon neemt een hogere rol waar (of de overname-proef zette hem uit)
   [ -s "$REK_MAP/brein-jarvis" ] && { brein_waak_jarvis; return 0; }   # 678/143: JARVIS draagt de rol zelf: geen adb
@@ -12384,6 +12410,7 @@ except Exception: print(0)' 2>/dev/null)"
     rm -rf "$REK_MAP/brein.lock"; return 0
   fi
   "$ADB" -s "$s" shell "[ -x $bin ] && [ -s $BREIN_MAP_TEL/$m ] && echo ja" 2>/dev/null | tr -d '\r' | grep -q ja || { rm -rf "$REK_MAP/brein.lock"; return 0; }
+  oppas_mag "${BREIN_ROLNAAM:-brein}" || { rm -rf "$REK_MAP/brein.lock"; return 0; }   # A2: hoogstens drie herstarts per tien minuten
   waak_bewijs "$s" || true   # 678/192: EERST vastleggen hoe de vorige server eindigde (de start hierna maakt server.log leeg)
   mem="$(brein_vrijmaken "$s" 2>/dev/null)"
   # 678/130 (28 nov, de verdeler: 690 MB vrij, 1,5 GB nodig -- hij startte, kwam niet op en de waakhond probeerde het elke vijf minuten opnieuw).
