@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 21-12-2026 12:28 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 21-12-2026 12:37 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -17,7 +17,7 @@ Gemaakt 21-12-2026 12:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 12:28)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 12:37)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -106,7 +106,7 @@ Gemaakt 21-12-2026 12:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 21-12 12:28: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon
+- 21-12 12:37: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon
 - kaartje van de Chromebook (23 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -159,7 +159,7 @@ Gemaakt 21-12-2026 12:28 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-21): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 21-12 12:28
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 21-12 12:37
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (context 4096; 4520 MB vrij bij het starten).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - verdeler wordt waargenomen door een opvolger, sinds 21-12 11:04
@@ -176,4 +176,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een proef of modelwissel
-- laatste regel in het logboek: 12:28:37 Nieuwe versie op de site (<toestel>); ik werk meteen bij.
+- laatste regel in het logboek: 12:37:01 Zelfronde: 6 punten nagekeken, aandacht voor: melden.
