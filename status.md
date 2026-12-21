@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 22-12-2026 00:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 22-12-2026 00:34 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -14,7 +14,7 @@ Gemaakt 22-12-2026 00:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 00:24)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 00:34)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -44,10 +44,10 @@ Gemaakt 22-12-2026 00:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **herstel**: het brein is na 150 s vanzelf terug (de waakhond, zonder internet)
 
 ## Eerste woord (vaste meting, nieuwste)
-- 21-12 14:21 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.7 tok/s (1495 tokens) | schrijven 2.83 tok/s (middelste van 3, spreiding 0.65) | eerste woord 89.7 s, met cache 0.5 s | nieuwe vraag 5.8 s (24 tokens gelezen) | belasting 34.22; klok grote kern 
 - 21-12 14:24 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 17.4 tok/s (1495 tokens) | schrijven 4.25 tok/s (middelste van 3, spreiding 0.81) | eerste woord 86.1 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belastin
-- opwarmen: 22-12 00:13 | 0 tokens gelezen in 0.0 s (teruggezet uit het bestand in 0.6 s)
+- 22-12 00:34 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.9 tok/s (1495 tokens) | schrijven 4.70 tok/s (middelste van 3, spreiding 0.61) | eerste woord 88.3 s, met cache 0.3 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 16.56; klok grote kern 
 - opwarmen: 22-12 00:23 | 1 tokens gelezen in 2.2 s (teruggezet uit het bestand in 0.6 s)
+- opwarmen: 22-12 00:30 | 10 tokens gelezen in 2.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -59,11 +59,11 @@ Gemaakt 22-12-2026 00:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:15:27 Kabel-herstel: een telefoon na een herstart weer herstart-vast gezet (5555, recht voor JARVIS, draadloze foutopsporing, batterij). Geen knop nodig.
 
 ## Laatste regels over de rollen
-- 00:07:24 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: tik.
-- 00:08:36 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
-- 00:16:28 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
-- 00:18:46 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 - 00:23:07 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
+- 00:27:20 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 00:29:13 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 00:29:14 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
+- 00:30:47 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 
 ## Laatste start van het brein
 - 21-12 14:21, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -110,10 +110,10 @@ Gemaakt 22-12-2026 00:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - kaartje van de Chromebook (35 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 22-12 00:16
+- stand gemeten: 22-12 00:27
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
-  - BTC staat 15,2% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 14,8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 34,4% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
@@ -159,9 +159,8 @@ Gemaakt 22-12-2026 00:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-22): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 22-12 00:23
-- rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
-- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: nee; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 00:34
+- rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - 22-12 00:14:48 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 - 22-12 00:16:27 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 22-12 00:17:14 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -173,5 +172,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 00:23:44 Spelmeting (vanzelf): 0 rektelefoons; uitslag in het een telefoonverslag.
+- een proef of modelwissel
+- laatste regel in het logboek: 00:34:08 Modelproef: Qwen3-4B-Q4_K_M.gguf is vandaag al getoetst (35/40); die score telt, de toets niet nog eens.
