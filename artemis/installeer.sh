@@ -7510,6 +7510,9 @@ VIDEO_TEL_F="$REK_MAP/videobieb-tel"               # alleen getallen en een vast
 VIDEO_PER_TIK="${VIDEO_PER_TIK:-4}"                # zoveel bestanden per minuut-tik; de knop doet ze allemaal
 VIDEO_MARGE_MB="${VIDEO_MARGE_MB:-300}"            # zoveel MB moet er naast het bestand vrij blijven (Linux-map en SD-kaart)
 VIDEO_SOORTEN=' mp4 mov m4v webm mkv avi jpg jpeg png webp gif txt json srt vtt md csv '
+VIDEO_INTERN="${VIDEO_INTERN:-/storage/emulated/0}"
+VIDEO_INTERN_MAX_MB="${VIDEO_INTERN_MAX_MB:-2048}"
+VIDEO_INTERN_VRIJ_MB="${VIDEO_INTERN_VRIJ_MB:-6144}"   # 678/505: zonder SD-kaart in de Cat het interne geheugen, begrensd
 VIDEO_MAP_TEL="$(head -1 "$VIDEO_MAP_TEL_F" 2>/dev/null | tr -d '\r\n')"
 video_map_tel() {   # de map van de videobibliotheek op de SD-kaart van de Cat (leeg + 1 = nog niet gekozen)
   local p; p="$(head -1 "$VIDEO_MAP_TEL_F" 2>/dev/null | tr -d '\r\n')"
@@ -7532,13 +7535,43 @@ video_bron() {   # -> het pad van de videomap: gedeelde Drive-map, anders Linux-
   case "$w" in
     /*) d="${w%/}" ;;
     '') [ -d "$VIDEO_DRIVE" ] && d="$(find "$VIDEO_DRIVE" -maxdepth 4 -type d \( -iname "*video's" -o -iname "*video’s" \) 2>/dev/null | LC_ALL=C sort | head -1)"
-        [ -n "$d" ] || d="$(video_lokaal_zoek)" ;;   # geen gedeelde Drive-map: Linux-bestanden en Downloads (zonder delen van Drive)
+        [ -n "$d" ] || d="$(video_lokaal_zoek)"   # geen gedeelde Drive-map: Linux-bestanden en Downloads (zonder delen van Drive)
+        [ -n "$d" ] || d="$(video_kaart_bron)" ;;   # 678/505: en anders de bibliotheek op het kaartje in de Chromebook (alleen lezen)
     *)  [ -d "$VIDEO_DRIVE" ] || return 1
         d="$(find "$VIDEO_DRIVE" -maxdepth 4 -type d -name "$w" 2>/dev/null | LC_ALL=C sort | head -1)" ;;
   esac
   [ -n "$d" ] && [ -d "$d" ] || return 1
   beschermd_pad "$d" && return 1
   printf '%s' "$d"
+}
+# 678/505 (21 dec, eigenaar: "de bibliothecaris op de Cat mist zijn grote SD-kaartje (dat zit nu in de Chromebook): laat de bibliotheek vanzelf
+# opnieuw vullen waar dat kan"). Twee dingen:
+#  - EEN BRON ERBIJ: het grote kaartje zit nu in de Chromebook en draagt de oude bibliotheek nog. Is er geen Drive-map en geen map in
+#    Linux-bestanden, dan leest ARTEMIS de map videobibliotheek op dat kaartje (ook de Android/media-plek van JARVIS). Alleen LEZEN: op het
+#    kaartje wordt niets gezet, verplaatst of weggehaald (het tijdelijke stukje blijft in de Linux-map, zoals altijd).
+#  - EEN PLEK ERBIJ: heeft de Cat GEEN SD-kaart, dan vult ARTEMIS de bibliotheek in het interne geheugen van de Cat (<intern>/videobibliotheek),
+#    met twee grenzen: de bibliotheek daar hoogstens VIDEO_INTERN_MAX_MB, en er blijft altijd VIDEO_INTERN_VRIJ_MB vrij (de modellen gaan voor).
+#    Zit er weer een SD-kaart in, dan gaat het vanzelf weer daarheen; de interne kopie blijft staan (op de Cat wordt nooit iets weggehaald).
+#    Uit te zetten met het bestand video-intern-uit in de ARTEMIS-map (dan wacht hij weer op een SD-kaart).
+video_kaart_bron() {   # -> de videobibliotheek op het kaartje in de Chromebook (alleen lezen), of niets + 1
+  declare -F kaartje_pad >/dev/null 2>&1 || return 1
+  local k d; k="$(kaartje_pad 2>/dev/null)" || return 1; [ -n "$k" ] && [ -d "$k" ] || return 1
+  for d in "$k/videobibliotheek" "$k"/Android/media/*/videobibliotheek; do
+    [ -d "$d" ] || continue
+    [ -n "$(find "$d" -maxdepth 3 -type f ! -name '.*' -print -quit 2>/dev/null)" ] || continue   # een lege map is geen bron
+    printf '%s' "$d"; return 0
+  done
+  return 1
+}
+video_is_intern() { case "$1" in "$VIDEO_INTERN"/*|/storage/emulated/*|/sdcard/*) return 0 ;; esac; return 1; }
+video_map_intern() {   # $1 adb-serienummer -> de map in het interne geheugen (alleen als er GEEN SD-kaart is en het niet uitgezet is)
+  local s="$1" p="$VIDEO_INTERN/videobibliotheek"
+  [ -e "$REK_MAP/video-intern-uit" ] && return 1
+  video_tel_sd "$s" >/dev/null 2>&1 && return 1
+  if [ "$("$ADB" -s "$s" shell "mkdir -p $(video_q "$p") 2>/dev/null && touch $(video_q "$p/.artemis") 2>/dev/null && echo ok" 2>/dev/null | tr -d '\r\n ')" = ok ]; then
+    printf '%s\n' "$p" >"$VIDEO_MAP_TEL_F"; printf '%s' "$p"; return 0
+  fi
+  return 1
 }
 video_tel_sd() {   # $1 adb-serienummer -> de VERWIJDERBARE SD-kaart van die telefoon (/storage/XXXX-XXXX); nooit het interne geheugen
   local s="$1" n kand="" rest=""
@@ -7572,10 +7605,12 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
   s="$(cat_serial 2>/dev/null)" && [ -n "$s" ] || { video_schrijf_tel 0 0 0 0 0 geen-cat; zeg "Video's: de Cat is niet bereikbaar (kabel + Telefoon klaarzetten); het begint vanzelf zodra hij er is."; return 1; }
   is_f8 "$s" && { video_schrijf_tel 0 0 0 0 0 geen-cat; return 1; }   # nooit de F8
   map="$(video_map_tel)"
-  case "$map" in /storage/emulated*|/sdcard*|'') map="" ;; esac
+  # 678/505: het interne geheugen alleen zolang er GEEN SD-kaart in de Cat zit (en het niet uitgezet is); zit er weer een in, dan gaat het daarheen
+  if video_is_intern "$map"; then { [ -e "$REK_MAP/video-intern-uit" ] || video_tel_sd "$s" >/dev/null 2>&1; } && map=""; fi
   if [ -n "$map" ] && [ "$("$ADB" -s "$s" shell "[ -d $(video_q "$map") ] && echo ok" 2>/dev/null | tr -d '\r\n ')" != ok ]; then map=""; fi
-  [ -n "$map" ] || map="$(video_map_kies "$s")" || { video_schrijf_tel 0 0 0 0 0 geen-sd; zeg "Video's: op de Cat is geen beschrijfbare SD-kaart gevonden."; return 1; }
-  sd="${map#/storage/}"; sd="/storage/${sd%%/*}"
+  [ -n "$map" ] || map="$(video_map_kies "$s")" || map="$(video_map_intern "$s")" || { video_schrijf_tel 0 0 0 0 0 geen-sd; zeg "Video's: op de Cat is geen beschrijfbare SD-kaart gevonden."; return 1; }
+  local intern="" binnen=0
+  if video_is_intern "$map"; then intern=1; sd="$VIDEO_INTERN"; else sd="${map#/storage/}"; sd="/storage/${sd%%/*}"; fi
   # het tijdelijke stukje komt NOOIT op het kaartje van de Chromebook (dat is vol)
   mkdir -p "$VIDEO_STAP" 2>/dev/null || true
   case "$(cd "$VIDEO_STAP" 2>/dev/null && pwd -P)" in /mnt/chromeos/removable/*|/media/removable/*) video_schrijf_tel 0 0 0 0 0 linux-vol; zeg "Video's: de tijdelijke map staat op een kaartje; dat mag niet."; return 1 ;; esac
@@ -7584,7 +7619,7 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
   while IFS= read -r uit; do
     uit="${uit%$'\r'}"; groot="${uit%% *}"; rel="${uit#* }"; rel="${rel#./}"
     case "$groot" in ''|*[!0-9]*) continue ;; esac
-    optel["$rel"]="$groot"
+    optel["$rel"]="$groot"; binnen=$((binnen + groot))
   done < <("$ADB" -s "$s" shell "cd $(video_q "$map") 2>/dev/null && find . -type f -exec stat -c '%s %n' {} +" 2>/dev/null)
   while IFS= read -r -d '' rel; do
     rel="${rel#./}"
@@ -7605,6 +7640,10 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
     vrij="$(df -Pk "$VIDEO_STAP" 2>/dev/null | awk 'NR==2{print $4}')"
     [ "${vrij:-0}" -ge "$nodig" ] 2>/dev/null || { code=linux-vol; continue; }
     vrij="$("$ADB" -s "$s" shell "df -k $(video_q "$sd") 2>/dev/null" 2>/dev/null | tr -d '\r' | awk 'NR==2{print $4}')"
+    if [ -n "$intern" ]; then   # 678/505: intern twee grenzen -- de bibliotheek hoogstens VIDEO_INTERN_MAX_MB, en er blijft VIDEO_INTERN_VRIJ_MB vrij
+      [ $(( (binnen + groot) / 1048576 )) -lt "$VIDEO_INTERN_MAX_MB" ] || { code=tel-vol; continue; }
+      [ "${vrij:-0}" -ge $(( groot / 1024 + VIDEO_INTERN_VRIJ_MB * 1024 )) ] 2>/dev/null || { code=tel-vol; continue; }
+    fi
     [ "${vrij:-0}" -ge "$nodig" ] 2>/dev/null || { code=tel-vol; continue; }
     stuk="$VIDEO_STAP/stuk.$ext"
     rm -f "$VIDEO_STAP"/stuk.* 2>/dev/null || true
@@ -7616,7 +7655,7 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
        && [ "$("$ADB" -s "$s" shell "stat -c %s $(video_q "$map/$rel.deel")" 2>/dev/null | tr -d '\r\n ')" = "$groot" ] \
        && "$ADB" -s "$s" shell "mv -n $(video_q "$map/$rel.deel") $(video_q "$map/$rel")" >/dev/null 2>&1 \
        && [ "$("$ADB" -s "$s" shell "stat -c %s $(video_q "$map/$rel")" 2>/dev/null | tr -d '\r\n ')" = "$groot" ]; then
-      gezet=$((gezet + 1)); al=$((al + 1)); zeg "  op de Cat: $rel ($((groot / 1024)) kB)"
+      gezet=$((gezet + 1)); al=$((al + 1)); binnen=$((binnen + groot)); zeg "  op de Cat: $rel ($((groot / 1024)) kB)"
     else
       code=push-fout
     fi
@@ -7625,7 +7664,7 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
   [ "$code" = klaar ] && [ $((al + anders)) -lt "$tot" ] && code=bezig
   video_schrijf_tel "$tot" "$al" "$gezet" "$anders" $((tot - al - anders)) "$code"
   [ "$gezet" -gt 0 ] && logregel "Video's naar de bibliotheek-telefoon: $gezet nieuw gezet ($al van $tot staan er)."
-  zeg "Video's: $al van $tot op de SD-kaart van de Cat ($gezet nu nieuw$([ "$anders" -gt 0 ] && printf ', %s met een andere grootte niet overschreven' "$anders")). $(video_zin "$code")"
+  zeg "Video's: $al van $tot op $([ -n "$intern" ] && printf 'het interne geheugen van de Cat (er zit geen SD-kaart in)' || printf 'de SD-kaart van de Cat') ($gezet nu nieuw$([ "$anders" -gt 0 ] && printf ', %s met een andere grootte niet overschreven' "$anders")). $(video_zin "$code")"
   case "$code" in klaar|bezig) return 0 ;; *) return 1 ;; esac
 }
 video_zin() {   # vaste zin per code (ook voor het openbare verslag)
@@ -7656,7 +7695,7 @@ video_status_regel() {   # een regel voor Status (lokaal; mag het pad op de tele
   [ -s "$VIDEO_TEL_F" ] || { zeg "Video's naar de Cat: nog niet geprobeerd."; return 0; }
   local t tot al gezet anders wacht code
   IFS=$'\t' read -r t tot al gezet anders wacht code <"$VIDEO_TEL_F"
-  zeg "Video's naar de Cat ($(date -d "@$t" '+%d-%m %H:%M' 2>/dev/null)): $al van $tot op de SD-kaart, $wacht wachten$([ "${anders:-0}" -gt 0 ] 2>/dev/null && printf ', %s met een andere grootte niet overschreven' "$anders"). $(video_zin "$code")$(video_map_tel >/dev/null && printf ' Map op de telefoon: %s' "$(video_map_tel)")"
+  zeg "Video's naar de Cat ($(date -d "@$t" '+%d-%m %H:%M' 2>/dev/null)): $al van $tot $(video_is_intern "$(video_map_tel 2>/dev/null)" && printf 'in het interne geheugen (geen SD-kaart in de Cat)' || printf 'op de SD-kaart'), $wacht wachten$([ "${anders:-0}" -gt 0 ] 2>/dev/null && printf ', %s met een andere grootte niet overschreven' "$anders"). $(video_zin "$code")$(video_map_tel >/dev/null && printf ' Map op de telefoon: %s' "$(video_map_tel)")"
 }
 
 # 678/444 (17 dec, eigenaar 23:50): HET KAARTJE VAN DE CHROMEBOOK (UNTITLED) zit vol. Stap 1 = ALLEEN KIJKEN: de dertig grootste bestanden en mappen,
@@ -9809,6 +9848,7 @@ status() {
   klus_opruim >/dev/null 2>&1; local _kl; _kl="$(klus_regels 2>/dev/null)"   # 678/464: de klussenlijst
   if [ -n "$_kl" ]; then zeg "Klussenlijst (staat ook op $(cut -f2 "${KLUSLIJST_F:-$REK_MAP/klussenlijst.json}.op" 2>/dev/null || echo 0) rektelefoon(s)):"; printf '%s\n' "$_kl" | while IFS= read -r L; do zeg "  $L"; done; fi
   video_status_regel   # 678/444: de videobibliotheek op de Cat
+  ts_kabel_status      # 678/505: Tailscale per telefoon die aan de kabel is nagekeken
   [ -s "$REK_MAP/youtube/uitslag" ] && zeg "YouTube op het rek: $(cut -f2 "$REK_MAP/youtube/uitslag")"   # YouTube op het rek (een vaste zin)
   # 678/108 (28 nov): de vaste snelheidsmeting van het brein ook hier (Cowork ziet het verslag alleen in de console zolang Actions op slot zit):
   # de laatste drie metingen met "eerste woord ... met cache ...".
@@ -10338,6 +10378,8 @@ kabel_herstel() {   # $1 = de regels van "adb devices" (serie staat). De minuut-
     id="$(toestel_id "$s")"
     toegestaan "$id" || continue                                       # alleen telefoons op de lijst
     grep -qxF "$id" "$KLAAR_F" 2>/dev/null || continue                 # nog nooit klaargezet: dat doet het volledige klaarzetten
+    # 678/505: OOK als 5555 al staat -- Tailscale echt online houden (altijd-aan, niet stilgelegd, wifi, herstart als hij offline hangt)
+    declare -F ts_kabel_houd >/dev/null 2>&1 && { ts_kabel_houd "$s" "$id" >/dev/null 2>&1 || true; }
     p="$("$ADB" -s "$s" shell getprop service.adb.tcp.port </dev/null 2>/dev/null | tr -d '\r\n ')"
     [ "$p" = 5555 ] && continue                                        # staat al: niets te doen
     t="$(awk -v k="$id" '$1==k {print $2; exit}' "$KABEL_HERSTEL_F" 2>/dev/null)"; case "$t" in ''|*[!0-9]*) t=0 ;; esac
@@ -22620,6 +22662,99 @@ ts_herstart() {
   sleep 2
   r="$(ts_telefoon_aan "$s" nu)"
   case "$r" in AL*|AAN*) printf 'AAN'; logregel "Wifi-wachter: Tailscale stond niet aan op $(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-'); ik heb de Tailscale-app opnieuw gestart (${r#* })." >/dev/null ;; *) printf 'NIET' ;; esac
+}
+# 678/505 (21 dec, eigenaar: "fix jij het aub" -- na de verhuizing vielen de rektelefoons van het netwerk zodra de kabel eruit ging; Tailscale
+# stond offline). DE KABEL ALS REDDINGSLIJN VOOR TAILSCALE. Het gat: ts_telefoon_aan zag een 100.x op de telefoon en zei "staat al aan", terwijl
+# Tailscale op deze computer die telefoon OFFLINE zag (na een ander netwerk blijft de tunnel soms staan zonder verbinding). Met de kabel erin merk
+# je daar niets van; trek je hem eruit, dan is de telefoon weg. Nu kijkt het kabel-herstel per telefoon aan de kabel, elke TS_KABEL_S:
+#  1. altijd-aan-VPN = Tailscale en 'blokkeren zonder VPN' UIT -- ELKE keer nakijken (niet een keer per dag), zodat hij na een herstart vanzelf
+#     opkomt (Android neemt een nieuw gezette altijd-aan-VPN soms pas bij de volgende start over; dat staat er eerlijk bij);
+#  2. Android legt hem niet stil: doze-uitzondering, achtergrond toegestaan, standby-groep 'active';
+#  3. wifi: zonder wifi kan Tailscale niets zodra de kabel eruit is -- geen wifi en het wifi van deze plek staat in de console = erop zetten;
+#  4. ECHT online = een 100.x op de telefoon EN online volgens Tailscale hier (ts_online). Zo niet: de Tailscale-app opnieuw starten (hoogstens
+#     eens per TS_KABEL_HERSTART_S) en opnieuw kijken. Wil Tailscale opnieuw inloggen, dan gaat de inloglink een keer per dag naar Veronica.
+# Alleen het Tailscale-pakket; nooit de F8; alleen telefoons van de lijst; alleen de kabel; nooit ontgrendelen, nooit iets typen.
+# Stand per telefoon in ts-kabel-<sl>: tijd-gekeken tijd-herstart stand 100.x naam. Stand: online | onbekend | offline | geen-wifi | inloggen.
+TS_KABEL_S="${TS_KABEL_S:-600}"
+TS_KABEL_HERSTART_S="${TS_KABEL_HERSTART_S:-1800}"
+ts_online() {   # $1 100.x -> ja | nee | onbekend (volgens Tailscale op deze computer; leeg adres = nee)
+  [ -n "${1:-}" ] || { printf 'nee'; return 0; }
+  command -v tailscale >/dev/null 2>&1 || { printf 'onbekend'; return 0; }
+  local st r; st="$(timeout 10 tailscale status 2>/dev/null)" || { printf 'onbekend'; return 0; }
+  r="$(printf '%s\n' "$st" | awk -v i="$1" '$1==i {print; exit}')"
+  [ -n "$r" ] || { printf 'onbekend'; return 0; }
+  if printf '%s' "$r" | grep -qiw offline; then printf 'nee'; else printf 'ja'; fi
+}
+ts_kabel_zin() {   # vaste zin per stand (ook voor de Status)
+  case "$1" in
+    online) printf 'online in Tailscale -- hij blijft bereikbaar als de kabel eruit gaat' ;;
+    onbekend) printf 'Tailscale staat aan (of hij online is, ziet Tailscale op deze computer niet)' ;;
+    geen-wifi) printf 'geen wifi -- zonder wifi valt hij weg zodra de kabel eruit gaat (zet een keer het wifi van deze plek in de console)' ;;
+    inloggen) printf 'Tailscale wil opnieuw inloggen -- de inloglink staat in Veronica (een klik in de browser)' ;;
+    *) printf 'nog offline in Tailscale -- laat de kabel er nog even in; ik probeer het vanzelf opnieuw' ;;
+  esac
+}
+ts_kabel_houd() {   # $1 serienummer (aan de kabel), $2 toestel-id -> een korte zin op stdout als er iets gezet of herstart is
+  local s="$1" id="${2:-}" sl f nu t th oud app ld zin="" w ip on stand link lf lt naam i
+  case "$s" in *:*|'') return 0 ;; esac
+  is_f8 "$s" && return 0
+  [ -n "$id" ] || id="$(toestel_id "$s")"; toegestaan "$id" || return 0
+  sl="$(tel_sl "$s")"; f="$REK_MAP/ts-kabel-$sl"; nu="$(date +%s)"
+  t="$(awk '{print $1; exit}' "$f" 2>/dev/null | tr -cd '0-9')"; t="${t:-0}"
+  th="$(awk '{print $2; exit}' "$f" 2>/dev/null | tr -cd '0-9')"; th="${th:-0}"
+  oud="$(awk '{print $3; exit}' "$f" 2>/dev/null)"
+  [ $((nu - t)) -lt "$TS_KABEL_S" ] && return 0
+  touch "$f" 2>/dev/null; chmod 600 "$f" 2>/dev/null || true
+  printf '%s %s %s %s %s\n' "$nu" "$th" "${oud:-offline}" - "$(awk '{print $5; exit}' "$f" 2>/dev/null)" >"$f.t" 2>/dev/null && mv -f "$f.t" "$f"   # eerst de tijd: twee lussen tegelijk doen het niet dubbel
+  timeout 15 "$ADB" -s "$s" shell pm path com.tailscale.ipn </dev/null >/dev/null 2>&1 || return 0   # geen app: dat doet de knop Tailscale op de telefoon
+  yt_voorrang "$s" && return 0   # niet midden in een YouTube-upload
+  naam="$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-')"; naam="${naam:-een rektelefoon}"
+  app="$(timeout 10 "$ADB" -s "$s" shell settings get secure always_on_vpn_app </dev/null 2>/dev/null | tr -d '\r\n ')"
+  ld="$(timeout 10 "$ADB" -s "$s" shell settings get secure always_on_vpn_lockdown </dev/null 2>/dev/null | tr -d '\r\n ')"
+  [ "$ld" = 0 ] || { timeout 10 "$ADB" -s "$s" shell settings put secure always_on_vpn_lockdown 0 </dev/null >/dev/null 2>&1 && zin="blokkeren zonder VPN uit"; }
+  [ "$app" = com.tailscale.ipn ] || { timeout 10 "$ADB" -s "$s" shell settings put secure always_on_vpn_app com.tailscale.ipn </dev/null >/dev/null 2>&1 && zin="${zin:+$zin, }Tailscale als altijd-aan-VPN (Android neemt dat soms pas na de volgende start over)"; }
+  timeout 15 "$ADB" -s "$s" shell cmd deviceidle whitelist +com.tailscale.ipn </dev/null >/dev/null 2>&1 || true
+  timeout 15 "$ADB" -s "$s" shell appops set com.tailscale.ipn RUN_ANY_IN_BACKGROUND allow </dev/null >/dev/null 2>&1 || true
+  timeout 15 "$ADB" -s "$s" shell appops set com.tailscale.ipn RUN_IN_BACKGROUND allow </dev/null >/dev/null 2>&1 || true
+  timeout 15 "$ADB" -s "$s" shell am set-standby-bucket com.tailscale.ipn active </dev/null >/dev/null 2>&1 || true
+  w="$(tel_wifi_stand "$s")"
+  if [ "$w" = geen-wifi ] && [ -s "$REK_MAP/wifi.conf" ] && [ "$(wifi_plek_zet "$s")" = GEZET ]; then
+    sleep "${WIFI_WACHT_S:-8}"; w="$(tel_wifi_stand "$s")"; zin="${zin:+$zin, }het wifi van deze plek gezet"
+  fi
+  ip="$(tel_ts_ip "$s")"; on="$(ts_online "$ip")"
+  if [ "$on" = nee ] && [ "$w" != geen-wifi ] && [ $((nu - th)) -ge "$TS_KABEL_HERSTART_S" ]; then
+    th="$nu"
+    timeout 15 "$ADB" -s "$s" shell logcat -c </dev/null >/dev/null 2>&1 || true
+    timeout 15 "$ADB" -s "$s" shell am force-stop com.tailscale.ipn </dev/null >/dev/null 2>&1 || true   # alleen Tailscale, nooit JARVIS
+    sleep 2
+    ts_telefoon_aan "$s" nu >/dev/null 2>&1 || true
+    for i in 1 2 3 4; do sleep "${TS_KABEL_WACHT_S:-5}"; ip="$(tel_ts_ip "$s")"; on="$(ts_online "$ip")"; [ "$on" = nee ] || break; done
+    zin="${zin:+$zin, }de Tailscale-app opnieuw gestart"
+  fi
+  case "$on" in ja) stand=online ;; onbekend) stand=onbekend ;; *) stand=offline ;; esac
+  [ "$on" = nee ] && [ "$w" = geen-wifi ] && stand=geen-wifi
+  if [ "$stand" = offline ]; then
+    link="$(timeout 15 "$ADB" -s "$s" shell logcat -d </dev/null 2>/dev/null | grep -Eo 'https://login\.tailscale\.com/[A-Za-z0-9/._?=-]+' | tail -1)"
+    if [ -n "$link" ]; then
+      stand=inloggen; lf="$REK_MAP/ts-kabel-link-$sl"; lt="$(head -1 "$lf" 2>/dev/null | tr -cd '0-9')"; lt="${lt:-0}"
+      if [ $((nu - lt)) -ge 86400 ]; then
+        printf '%s\n' "$nu" >"$lf" 2>/dev/null || true
+        relay_meld "Tailscale op $naam wil opnieuw inloggen: keur hem goed in de browser op de Chromebook -> $link (een klik; op de telefoon hoef je niets te tikken)." >/dev/null 2>&1 || true
+      fi
+    fi
+  fi
+  printf '%s %s %s %s %s\n' "$nu" "$th" "$stand" "${ip:--}" "$naam" >"$f.t" 2>/dev/null && mv -f "$f.t" "$f"
+  if [ "$stand" != "$oud" ] || [ -n "$zin" ]; then logregel "Kabel-herstel, $naam: $(ts_kabel_zin "$stand")${zin:+ (gedaan: $zin)}." >/dev/null; fi
+  printf '%s' "$zin"
+}
+ts_kabel_status() {   # een regel per telefoon die aan de kabel is nagekeken (voor de Status; lokaal)
+  local f t th stand ip naam
+  for f in "$REK_MAP"/ts-kabel-????????; do
+    [ -s "$f" ] || continue
+    read -r t th stand ip naam <"$f" || continue
+    zeg "Tailscale na de kabel, ${naam:-een rektelefoon} ($(date -d "@${t:-0}" '+%d-%m %H:%M' 2>/dev/null)): $(ts_kabel_zin "$stand")."
+  done
+  return 0
 }
 # 7) DE ISOLATIETEST: zien de rektelefoons elkaar op dit wifi? Per paar: een ping van telefoon A naar het wifi-adres van telefoon B, en van deze
 # computer naar elk wifi-adres (ping en JARVIS op 8080). Alleen lezen. Uitkomst: open / deels / geisoleerd. Gastnetwerken isoleren vaak; dan
