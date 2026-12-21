@@ -15492,7 +15492,7 @@ WINGMAN_OCHTEND_F="$REK_MAP/wingman-ochtend.md"
 wingman_ochtend_maak() {   # $1 de nachtdag -> het bericht op stdout (alleen lezen)
   local stand op; stand="$(NU="${WG_NU:-$(date +%s)}" wingman_g stand </dev/null)"; op="$(cut -f2 "$WG_F.deel-stand" 2>/dev/null)"
   DAG="$1" UITM="$WINGMAN_UIT_MAP" NF="$WINGMAN_F" WF="${WINGMAN_WAAROM_F:-$REK_MAP/wingman-waarom.json}" KF="$WM_KLUSSEN_F" LF="$WM_LIJST_F" STAND="$stand" OP="${op:-0}" NU="${WG_NU:-$(date +%s)}" \
-    UITSTAAT="$([ -f "$REK_MAP/wingman-uit" ] && echo 1)" python3 -I -c '
+    ZF="$(z="${ZELFSTANDIG_F:-$REK_MAP/zelfstandig.txt}"; printf %s "${z%.txt}.jsonl")" UITSTAAT="$([ -f "$REK_MAP/wingman-uit" ] && echo 1)" python3 -I -c '
 import os, json, re
 E = os.environ; dag = E["DAG"]; r = ["# Ochtendbericht van de wingman (nacht van %s)" % dag, ""]
 def schoon(t): return re.sub(r"\b[A-Za-z0-9]{14,}\b", "<code>", re.sub(r"\b([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?\b", "<adres>", str(t)))[:200]
@@ -15543,6 +15543,26 @@ try: vq = [x for x in open(os.path.join(os.path.dirname(E["NF"]), "wingman-vrage
 except Exception: vq = []
 if vq:   # 678/465: vragen die misschien alleen de eigenaar kan beantwoorden; Claude zet ze in de vragenlijst in docs/
     r.append("## Vragen voor de eigenaar (Claude zet ze in de vragenlijst in docs/)"); r.extend(schoon(x) for x in vq[-10:]); r.append("")
+zp = []   # 678/504 (SLAN A6): de nachtproef met een score -- de zelfstandigheidsproeven van de laatste veertien uur
+try:
+    for x in open(E["ZF"], encoding="utf-8"):
+        try: j = json.loads(x)
+        except Exception: continue
+        if 0 <= nu - int(j.get("t") or 0) < 14 * 3600: zp.append(j)
+except Exception: pass
+r.append("## Nachtproef (zelfstandig, zonder Claude en internet)")
+if not zp: r.append("- vannacht geen zelfstandigheidsproef gedraaid (hij draait elke vier uur als het rustig is)")
+else:
+    import time as _t
+    for j in zp[-6:]: r.append("- %s: %d van %d goed" % (_t.strftime("%H:%M", _t.localtime(int(j.get("t") or 0))), int(j.get("goed") or 0), int(j.get("n") or 0)) + ("; mis: " + ", ".join(re.sub(r"[^a-z ]", "", str(m))[:30] for m in (j.get("mis") or [])[:10]) if j.get("mis") else ""))
+    lw = zp[-1]; bs = max(zp, key=lambda j: int(j.get("goed") or 0))
+    r.append("- score: laatste %d van %d, beste %d van %d (doel: 10 van 10)" % (int(lw.get("goed") or 0), int(lw.get("n") or 0), int(bs.get("goed") or 0), int(bs.get("n") or 0)))
+    tel = {}
+    for j in zp:
+        for m in (j.get("mis") or []): tel[m] = tel.get(m, 0) + 1
+    vaak = [re.sub(r"[^a-z ]", "", str(m))[:30] for m, k in sorted(tel.items(), key=lambda x: -x[1]) if k == len(zp) and len(zp) > 1]
+    if vaak: r.append("- elke keer mis (hier zit het werk): " + ", ".join(vaak))
+r.append("")
 r.append("## Geheugen")
 if s: r.append("- %d lessen; staat op deze computer en op %s rektelefoon(s), nooit de F8" % (s.get("lessen", 0), E.get("OP")))
 else: r.append("- het geheugen kon niet gelezen worden (python of het bestand ontbreekt: druk op Bijwerken)")
@@ -17768,6 +17788,16 @@ goed = sum(1 for x in R if x[1]); tekst = '\n'.join('- %s **%s**: %s' % ('✓' i
 samen = 'Zelfstandigheidsproef %s: %d van %d goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).' % (time.strftime('%d-%m %H:%M'), goed, len(R))
 print(samen)
 with open(os.environ['UIT'], 'w') as fh: fh.write(samen + '\n' + tekst + '\n')
+# 678/504 (SLAN A6): DE NACHTPROEF MET EEN SCORE. Elke uitslag krijgt ook een regel in een korte geschiedenis (hoogstens 200), zodat het
+# ochtendbericht van de wingman de score van de nacht kan noemen. Alleen tijd, aantallen en de NAMEN van de punten (vaste woorden); nooit een
+# antwoordtekst, adres of code.
+try:
+    hf = os.environ['UIT'][:-4] + '.jsonl' if os.environ['UIT'].endswith('.txt') else os.environ['UIT'] + '.jsonl'
+    try: oud = open(hf, encoding='utf-8').read().splitlines()[-199:]
+    except Exception: oud = []
+    oud.append(json.dumps({'t': int(time.time()), 'goed': goed, 'n': len(R), 'mis': [n for n, g, z in R if not g]}))
+    tmp = hf + '.tmp'; open(tmp, 'w', encoding='utf-8').write('\n'.join(oud) + '\n'); os.chmod(tmp, 0o600); os.replace(tmp, hf)
+except Exception: pass
 code = os.environ.get('CODE', ''); base = os.environ.get('BASE', '').rstrip('/'); kid = os.environ.get('ID', '')
 if kid and code and re.fullmatch(r'https://[a-z0-9.-]+\.workers\.dev', base):
     try:
