@@ -1,30 +1,27 @@
 # Stand van het rek
 
-Gemaakt 21-12-2026 13:22 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 21-12-2026 13:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
+- brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - verdeler: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - bibliothecaris: ja -- adb: de bibliothecaris draait bewust via adb (embeddings)
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> offline
-- telefoon 2: de telefoon zwijgt helemaal (geen hartslag op zijn laatste adres, geen antwoord): accu leeg, uit, of geen wifi
-- telefoon 3: geen eigen adres bekend; op Tailscale: <adres> offline; <adres> offline; <adres> offline
-- telefoon 4: geen eigen adres bekend; op Tailscale: <adres> offline
+- telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 13:22)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 21-12 13:31)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 123; klaar op deze computer: code 123
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
 - laatste poging van de serverlink (21-12 09:00): de server heeft niets nieuwers (304)
-- gezien (laatste dag): code 123: 4 telefoons
+- gezien (laatste dag): code 123: 5 telefoons
 
 ## Verdeler: geheugen
 - 5309 MB vrij na het vrijmaken, 779 MB nodig bij de volle context (bij de laatste start, 20-12 12:43)
@@ -59,11 +56,11 @@ Gemaakt 21-12-2026 13:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 13:15:27 Kabel-herstel: <toestel> na een herstart weer herstart-vast gezet (5555, recht voor JARVIS, draadloze foutopsporing, batterij). Geen knop nodig.
 
 ## Laatste regels over de rollen
-- 12:42:44 Verdeler: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
-- 12:42:44 Bibliothecaris: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
 - 12:49:29 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 12:53:14 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 - 13:09:47 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
+- 13:27:42 Brein: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
+- 13:27:43 Brein: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
 
 ## Laatste start van het brein
 - 21-12 11:53, klaar: Het brein draait op een telefoon (context 4096; 4520 MB vrij bij het starten).
@@ -106,11 +103,11 @@ Gemaakt 21-12-2026 13:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 21-12 13:21: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon
+- 21-12 13:30: 0 van 0 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon
 - kaartje van de Chromebook (24 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 21-12 13:19
+- stand gemeten: 21-12 13:30
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 14,8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -159,8 +156,9 @@ Gemaakt 21-12-2026 13:22 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-21): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 21-12 13:21
-- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 21-12 13:30
+- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op <toestel> (context 4096; 4520 MB vrij bij het starten).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - verdeler wordt waargenomen door een opvolger, sinds 21-12 11:04
   - antwoordt nu: ja; eigen telefoon bereikbaar: ja; laatste start: klaar: De verdeler draait op S75 (context 4096; 3403 MB vrij bij het starten).
 - 21-12 11:38:18 | de overname-ronde duurde 124 s (een telefoon antwoordt traag op adb).
@@ -175,4 +173,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een proef of modelwissel
-- laatste regel in het logboek: 13:21:39 Tailscale stond uit op <toestel>; ik heb hem weer aangezet (<adres>).
+- laatste regel in het logboek: 13:29:12 Rij-code: <toestel> neemt de rij-code van Veronica nu aan (zonder QR).
