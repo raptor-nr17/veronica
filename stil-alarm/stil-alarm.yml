@@ -1,0 +1,26 @@
+# 678/509: slaat alarm (een regel in porren.md op de meldtak) als status.md twintig minuten niet is bijgewerkt.
+# Kijkt elke tien minuten; GitHub kan een geplande beurt wat later doen. Alleen de meldtak, nooit main.
+name: stil-alarm
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stil-alarm
+  cancel-in-progress: false
+jobs:
+  kijk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: stil-alarm
+      - name: Is status.md stil?
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MELD_TAK: status
+          STIL_MIN: '20'
+        run: node stil-alarm/stil-alarm.js

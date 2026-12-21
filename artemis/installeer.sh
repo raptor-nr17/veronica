@@ -1184,10 +1184,14 @@ bijwerken() {
 autostart_installeren() {
   local svc="$HOME/.config/systemd/user/artemis-rek.service" prof="$HOME/.profile"
   mkdir -p "$(dirname "$svc")"
+  # 678/509 (21 dec, eigenaar: "ik word moe van deze fouten"): StartLimitIntervalSec=0. Zonder die regel geeft systemd het na vijf snelle
+  # mislukte starts (bv. een oude console die de poort nog even vasthoudt) VOORGOED op ("start-limit-hit"), en dan blijft de console weg tot
+  # iemand hem met de hand start -- precies wat de eigenaar steeds moest doen. Nu probeert hij het altijd opnieuw.
   cat >"$svc" <<UNIT
 [Unit]
 Description=ARTEMIS-rek console
 After=default.target
+StartLimitIntervalSec=0
 [Service]
 Environment=ARTEMIS_CONSOLE_POORT=$CONSOLE_POORT
 ExecStart=$BIN_SELF/artemis-rek console
@@ -1196,8 +1200,33 @@ RestartSec=1
 [Install]
 WantedBy=default.target
 UNIT
+  # 678/509: DE WACHTER, los van de console (een timer van systemd zelf, elke twee minuten en een minuut na het opstarten van Linux): staat de
+  # console uit of vast (ook na start-limit-hit), dan zet hij hem terug; staat het meldkanaal twintig minuten stil, dan start hij het opnieuw;
+  # en hij schrijft op WAAROM het stil was (slaapstand, Linux uit, of de console zelf). Zie dienst_wacht en stilte_tik.
+  cat >"$(dirname "$svc")/artemis-rek-wacht.service" <<UNIT
+[Unit]
+Description=ARTEMIS-rek wachter (console terug, meldkanaal, waarom het stil was)
+[Service]
+Type=oneshot
+Environment=ARTEMIS_CONSOLE_POORT=$CONSOLE_POORT
+ExecStart=$BIN_SELF/artemis-rek dienst-wacht
+TimeoutStartSec=240
+UNIT
+  cat >"$(dirname "$svc")/artemis-rek-wacht.timer" <<UNIT
+[Unit]
+Description=ARTEMIS-rek wachter, elke twee minuten
+[Timer]
+OnBootSec=1min
+OnStartupSec=1min
+OnUnitActiveSec=2min
+AccuracySec=15s
+[Install]
+WantedBy=timers.target
+UNIT
   systemctl --user daemon-reload >/dev/null 2>&1 || true
+  systemctl --user reset-failed artemis-rek.service >/dev/null 2>&1 || true
   systemctl --user enable --now artemis-rek.service >/dev/null 2>&1 || true
+  systemctl --user enable --now artemis-rek-wacht.timer >/dev/null 2>&1 || true
   # 678 (14 nov): de console was een uur weg tot iemand de Terminal opende. Zonder "linger" start systemd --user pas bij een INLOG (de
   # Terminal); met linger start de dienst zodra de Linux-container opstart -- ook als dat door iets anders komt (Bestanden > Linux-bestanden,
   # een Linux-app). Linux zelf aanzetten na een herstart van de Chromebook kan alleen ChromeOS; dat blijft een eerlijke beperking.
@@ -1208,6 +1237,78 @@ UNIT
     printf '\n# ARTEMIS-rek console vanzelf starten (terugval als systemd --user er niet is)\npgrep -f "artemis-rek console" >/dev/null 2>&1 || setsid %s/artemis-rek console </dev/null >>%s/console.log 2>&1 &\n' "$BIN_SELF" "$REK_MAP" >>"$prof"
   fi
   zeg "Autostart aangezet: de console draait voortaan vanzelf (http://$KBHOST:$CONSOLE_POORT)."
+}
+
+# 678/509: WAAROM WAS HET STIL? Elke beurt van de wachter (elke twee minuten zolang Linux draait) schrijft een hartslag: de klok, de klok die
+# niet doorloopt in slaapstand (monotoon), het opstartnummer van Linux en wanneer de container opstartte. Zit er tussen twee hartslagen meer
+# dan tien minuten, dan stond Linux zelf stil, en de vergelijking zegt hoe: een ander opstartnummer of een nieuwere container = Linux was UIT
+# (herstart van de Chromebook, of ChromeOS zette Linux uit); de gewone klok liep veel verder dan de monotone = de Chromebook SLIEP; anders
+# draaide Linux wel maar de dienst niet. Is er nog geen hartslag (de eerste keer), dan telt de laatste poging van het meldkanaal (meld.t).
+# Alleen vaste zinnen in stiltes.log (tijd TAB tijd TAB zin): die gaan zo naar het openbare status.md.
+STILTE_F="$REK_MAP/stiltes.log"; STIL_HART_F="$REK_MAP/stil-hart"
+stilte_tik() {
+  STIL_HART="$STIL_HART_F" STILTES="$STILTE_F" MELDT="$REK_MAP/meld.t" python3 -I - <<'PY' 2>/dev/null
+import os, time
+E = os.environ
+def boot_id():
+    try: return open('/proc/sys/kernel/random/boot_id').read().strip()
+    except Exception: return '?'
+def pid1_start():   # wanneer de container (proces 1) startte, als klok-tijd
+    try:
+        st = open('/proc/1/stat').read().rsplit(')', 1)[1].split(); tik = os.sysconf('SC_CLK_TCK')
+        up = float(open('/proc/uptime').read().split()[0]); return time.time() - up + int(st[19]) / tik
+    except Exception: return 0.0
+nu = float(E.get('STIL_NU') or time.time()); mono = float(E.get('STIL_MONO') or time.monotonic())
+bid = E.get('STIL_BOOT') or boot_id(); p1 = float(E.get('STIL_PID1') or pid1_start())
+vorig = None
+try:
+    a = open(E['STIL_HART']).read().split(); vorig = (float(a[0]), float(a[1]), a[2], float(a[3]))
+except Exception: pass
+zin = None; van = None
+if vorig:
+    rt0, m0, b0, p0 = vorig; gat = nu - rt0
+    if gat > 600:
+        van = rt0
+        if b0 != bid or p1 > rt0 + 60 or mono < m0: zin = 'Linux was uit en is opnieuw opgestart (de Chromebook herstartte, of ChromeOS zette Linux uit)'
+        elif gat - (mono - m0) > 300: zin = 'de Chromebook sliep (slaapstand); Linux liep daarna vanzelf weer door'
+        else: zin = 'Linux draaide, maar de wachter van ARTEMIS niet (de dienst stond stil)'
+else:
+    try: t = float(open(E['MELDT']).read().split()[0])
+    except Exception: t = 0
+    if t and nu - t > 1200:
+        van = t
+        zin = 'Linux was uit en is opnieuw opgestart (de Chromebook herstartte, of ChromeOS zette Linux uit)' if p1 > t + 60 else 'ARTEMIS stond stil terwijl Linux bleef draaien, of de Chromebook sliep (nog geen hartslag om het verschil te zien)'
+if zin:
+    with open(E['STILTES'], 'a') as f: f.write('%d\t%d\t%s\n' % (van, nu, zin))
+    print(zin)
+open(E['STIL_HART'], 'w').write('%.0f %.1f %s %.0f\n' % (nu, mono, bid, p1))
+PY
+}
+# 678/509: de beurt van de wachter. Nooit de F8, geen telefoon: alleen de console, het meldkanaal en de hartslag hierboven.
+dienst_wacht() {
+  local z nu t
+  z="$(stilte_tik)"
+  if [ -n "$z" ]; then
+    logregel "Wachter: het was stil: $z. Ik ga verder."
+    por_voorstel "het meldkanaal stond lang stil" >/dev/null 2>&1 || true   # 678/139: het brein beslist of Claude gepord wordt
+  fi
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user is-enabled --quiet artemis-rek.service 2>/dev/null; then
+    if ! systemctl --user is-active --quiet artemis-rek.service 2>/dev/null; then
+      systemctl --user reset-failed artemis-rek.service >/dev/null 2>&1 || true
+      systemctl --user start artemis-rek.service >/dev/null 2>&1 || true
+      logregel "Wachter: de console stond uit ($(systemctl --user show -p Result --value artemis-rek.service 2>/dev/null | tr -cd 'a-z-' | cut -c1-30)); ik heb hem weer gestart."
+    elif command -v curl >/dev/null 2>&1 && ! curl -fsS -m 8 -o /dev/null "http://127.0.0.1:$CONSOLE_POORT/status.json" 2>/dev/null && ! curl -fsS -m 8 -o /dev/null "http://127.0.0.1:$CONSOLE_POORT/status.json" 2>/dev/null; then
+      systemctl --user restart artemis-rek.service >/dev/null 2>&1 || true
+      logregel "Wachter: de console draaide maar antwoordde niet; ik heb hem opnieuw gestart."
+    fi
+  fi
+  # het meldkanaal twintig minuten stil (terwijl er een token is) = opnieuw, in een eigen proces (meld_herstart heeft een eigen rem)
+  nu="$(date +%s)"
+  if [ -s "$MELD_TOKEN_F" ]; then
+    t="$(head -1 "$REK_MAP/meld.t" 2>/dev/null | tr -cd '0-9')"
+    [ $((nu - ${t:-0})) -ge "${MELD_STIL_S:-1200}" ] && meld_herstart
+  fi
+  return 0
 }
 
 # 571/618: DE KNOPPEN-CONSOLE op http://$KBHOST:CONSOLE_POORT (bindt alle interfaces van de VM; op ChromeOS bereikt de browser
@@ -19788,6 +19889,15 @@ try:
     v, n = d['rondes']['voor'], d['rondes']['na']; db = d.get('dagboek') or {}
     uit.append('- %s: voor %d/%d, na %d/%d; dagboek nog open %s, opgegeven %s' % (time.strftime('%d-%m %H:%M', time.localtime(d.get('t') or 0)), v['goed'], v['van'], n['goed'], n['van'], db.get('open', '?'), db.get('opgegeven', '?')))
 except Exception: uit.append('- nog geen les sinds het meldkanaal er is')
+# 678/509: waarom het verslag stil was (vaste zinnen van stilte_tik, de laatste drie)
+uit += ['', '## Stiltes van ARTEMIS']
+st0 = []
+for r in lees(os.path.join(REK, 'stiltes.log'), 3):
+    try:
+        a, b, z = r.split('\t', 2); m = max(0, int((float(b) - float(a)) // 60))
+        st0.append('- %s tot %s (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(float(a))), time.strftime('%H:%M', time.localtime(float(b))), ('%d u %d min' % (m // 60, m % 60)) if m >= 60 else '%d min' % m, schoon(z)))
+    except Exception: pass
+uit += st0 or ['- geen sinds de wachter er is']
 uit += ['', '## Laatste fout', '- ' + (laatste(r'(?i)mislukt|lukte niet|startte niet|kwam niet|fout|faalde|weigert|time-?out') or 'geen')]
 uit += ['', '## Laatste regels over de rollen']   # 678/141: wat de waakhonden en de beheerder deden (zonder namen of adressen)
 rr0 = [schoon(r) for r in log if re.search(r'(Brein|Controle|Verdeler|Bibliothecaris|Beheerder)\b', r)][-5:]
@@ -23659,6 +23769,8 @@ case "${1:-status}" in
   stop) stop ;;
   console) console ;;
   autostart) autostart_installeren ;;
+  dienst-wacht) dienst_wacht ;;   # 678/509: de beurt van de systemd-timer (artemis-rek-wacht.timer)
+  stilte) stilte_tik ;;
   scan) scan ;;
   jarvis-waak) jarvis_waak ;;   # 590: adb-waakhond -- JARVIS draaiend houden, batterij Onbeperkt, nieuwe versie installeren
   lokaal) lokaal ;;             # 592: ARTEMIS op een lokaal model zetten (OpenAI-compatibel op een rektelefoon), Gemini als terugval
