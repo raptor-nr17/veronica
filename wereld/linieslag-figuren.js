@@ -377,8 +377,23 @@ export function maakFiguurLaag(THREE, soort, detail, max) {
   const { m, uTijd } = maakMateriaal(THREE, ruiter);
   const mesh = new THREE.InstancedMesh(geo, m, max);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0;
-  mesh.userData = { attr, uTijd, max, driehoeken: geo.index.count / 3 };
+  mesh.userData = { attr, uTijd, max, driehoeken: geo.index.count / 3, ruiter };
   return mesh;
+}
+// 678/510: een laag poppetjes een schaduw laten werpen (alleen dichtbij, in de stand Hoog). De schaduwkaart tekent de poppetjes met een
+// eigen materiaal; dat moet DEZELFDE beweging rekenen (animeer), anders staat de schaduw van een lopende soldaat stil.
+export function zetSchaduw(THREE, mesh, aan) {
+  if (aan && !mesh.customDepthMaterial) {
+    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    d.defines = mesh.userData.ruiter ? { RUITER: '' } : {};
+    d.onBeforeCompile = (sh) => {
+      sh.uniforms.uTijd = mesh.userData.uTijd;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + KOP).replace('#include <begin_vertex>', 'animeer();\nvec3 transformed = aP;');
+    };
+    d.customProgramCacheKey = () => 'linieslag-figuur-schaduw-' + (mesh.userData.ruiter ? 'r' : 'v');
+    mesh.customDepthMaterial = d;
+  }
+  mesh.castShadow = !!aan;
 }
 
 // een poppetje in de laag zetten. o = { x, y, z, ry, schaal, clip, t0, fase, tempo, jas, opslag, hoed, hoedType, pluim, paard, vlaggen }

@@ -1820,13 +1820,18 @@ def proef3d_bewaar(d):   # alleen de vaste velden; per label (de rol), nooit een
     open(f + '.t', 'w').write(json.dumps(alle)); os.replace(f + '.t', f)
 # 678/313: DE WERELD ZELF METEN op de rektelefoons (wereld/index.html?meet=1). Alleen deze vaste bestanden, op hun pad op de site, opgehaald
 # van de eigen site en een dag bewaard; nooit een ander pad.
-MEET3D = {p: ('text/html; charset=utf-8' if p.endswith('.html') else 'application/json' if p.endswith('.json') else 'text/javascript; charset=utf-8') for p in (
+MEET3D = {p: ('text/html; charset=utf-8' if p.endswith('.html') else 'application/json' if p.endswith('.json') else 'image/jpeg' if p.endswith('.jpg')
+              else 'application/octet-stream' if p.endswith('.hdr') else 'text/javascript; charset=utf-8') for p in (
     'wereld/index.html', 'wereld/wereld-kern.js', 'wereld/spelletjes.js', 'wereld/render3d.js', 'wereld/render2d.js', 'wereld/standen3d.js',
     'wereld/modellen3d.js', 'wereld/vendor/three.min.js', 'drie/drie-kern.js', 'drie/tekening.js', 'drie/levels.json', 'spel/geluid.js',
     # 678/439: Linieslag en Havenoorlog meten op de rektelefoons (spelmeet_ronde); dezelfde regel: alleen deze vaste bestanden van de eigen site
     'wereld/linieslag.html', 'wereld/linieslag-kern.js', 'wereld/linieslag-gevechten.js', 'wereld/linieslag-eenheden.js', 'wereld/linieslag-figuren.js',
     'wereld/oorlog.html', 'wereld/grotewereld.js', 'spel/spelmeting.js', 'spel/auto-schakelaar.js', 'spel/geluid-mixer.js', 'spel/grootte.js',
-    'spel/rechten.js', 'spel/havenkas.js', 'spel/reclame.js')}
+    'spel/rechten.js', 'spel/havenkas.js', 'spel/reclame.js',
+    # 678/510: de echte wereld van Linieslag (een telefoon haalt hoogstens Midden: het gras van 512; Hoog alleen voor de volledigheid)
+    'wereld/linieslag-wereld.js', 'wereld/linieslag-wereld/gras-kleur-512.jpg', 'wereld/linieslag-wereld/gras-normaal-512.jpg',
+    'wereld/linieslag-wereld/gras-ruw-512.jpg', 'wereld/linieslag-wereld/gras-kleur-1024.jpg', 'wereld/linieslag-wereld/gras-normaal-1024.jpg',
+    'wereld/linieslag-wereld/gras-ruw-1024.jpg', 'wereld/linieslag-wereld/lucht-1k.hdr')}
 def meet3d_bestand(pad):
     if pad not in MEET3D: return None
     m = os.path.join(REK, 'meet3d'); f = os.path.join(m, pad.replace('/', '_'))
@@ -20541,7 +20546,7 @@ open(os.environ["F"] + ".t", "w").write(json.dumps(d)); os.replace(os.environ["F
 }
 # 678/495: de VINGERAFDRUK van de gemeten spellen: sha256 over precies de bestanden die de console aan de telefoon geeft (dezelfde dagkopie
 # als de meting zelf). Verandert een spel op de site, dan verandert de afdruk en meet ARTEMIS opnieuw. Lukt een bestand niet: geen afdruk.
-SPELMEET_VINGER_PADEN="wereld/linieslag.html wereld/linieslag-kern.js wereld/linieslag-gevechten.js wereld/linieslag-eenheden.js wereld/linieslag-figuren.js wereld/oorlog.html wereld/grotewereld.js spel/spelmeting.js"
+SPELMEET_VINGER_PADEN="wereld/linieslag.html wereld/linieslag-wereld.js wereld/linieslag-kern.js wereld/linieslag-gevechten.js wereld/linieslag-eenheden.js wereld/linieslag-figuren.js wereld/oorlog.html wereld/grotewereld.js spel/spelmeting.js"
 spelmeet_vinger() {
   command -v curl >/dev/null 2>&1 || return 0
   local p t; t="$(mktemp)"

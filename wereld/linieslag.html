@@ -381,7 +381,8 @@
 
 <script type="module">
 import * as THREE from './vendor/three.min.js';
-import { maakFiguurLaag, maakBeeldLaag, zetFiguur, klaarLaag, CLIP, RCLIP, HOED, VLAG, SPIEGEL, HOOGTE } from './linieslag-figuren.js';
+import { maakFiguurLaag, maakBeeldLaag, zetFiguur, klaarLaag, zetSchaduw, CLIP, RCLIP, HOED, VLAG, SPIEGEL, HOOGTE } from './linieslag-figuren.js';
+import * as LW from './linieslag-wereld.js';
 const K = window.LinieKern, GV = window.LinieGevechten;
 const $ = (id) => document.getElementById(id);
 const st = { fase: 'menu', g: null, speler: 0, eigen: [], vijand: [], slag: null, kies: null, gekozen: null, snel: 1, pauze: false, autoTel: null, vorige: null, bevelDoel: false };
@@ -441,9 +442,11 @@ const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' 
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.outputColorSpace = THREE.SRGBColorSpace;
 veld.appendChild(R.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#8e9a8c'); scene.fog = new THREE.Fog('#8e9a8c', 120, 320);
-const cam = new THREE.PerspectiveCamera(42, 1, 0.2, 900);
+const cam = new THREE.PerspectiveCamera(42, 1, 0.2, 2400);   // 678/510: ver genoeg voor de heuvels tot aan de horizon
 const hemi = new THREE.HemisphereLight('#d9dccb', '#4d4432', 1.25); scene.add(hemi);
 const zon = new THREE.DirectionalLight('#fff1d6', 2.1); zon.position.set(-40, 80, 30); scene.add(zon);
+// 678/510: de echte wereld (lucht, gras, heuvels, mist, schaduwen dichtbij) en de standen Laag, Midden en Hoog: zie linieslag-wereld.js
+const WR = LW.maakWereld(THREE, R, scene, zon, { telefoon: matchMedia('(pointer: coarse)').matches, basis: new URL('./linieslag-wereld/', import.meta.url).href });
 let wereld = new THREE.Group(); scene.add(wereld);
 const kijk = { x: 50, z: 35, afst: 90, hoek: 0.95, draai: 0 };
 const ZOOM_MIN = 3, ZOOM_KANTEL = 40, borden = [];   // 678/491: zo dicht kun je erbij (was 20); onder 40 kantelt de camera mee omlaag   // draai: hoeveel de speler de camera zelf heeft rondgedraaid
@@ -470,7 +473,7 @@ function zetCamera() {
   cam.lookAt(kijk.x, grond + borst, -kijk.z);
   // 678/491: dichtbij kijk je bijna horizontaal over het veld; met mist op 1,6 x de afstand waren de ruiters op 30 meter spookjes. Nu nooit
   // dichter dan 40 en 140 meter (van boven, op de gewone afstand, verandert er niets)
-  scene.fog.near = Math.max(40, kijk.afst * 1.6); scene.fog.far = Math.max(140, kijk.afst * 4.5);
+  // 678/510: de mist staat nu in WR.voorBeeld (elk beeld, ook door de ogen van een soldaat), met de kleur van de horizon
   bordenZicht();
 }
 function pasCameraAan() {
@@ -529,26 +532,33 @@ function kleurMix(a, b, t) { return new THREE.Color(a).lerp(new THREE.Color(b), 
 function bouwWereld() {
   scene.remove(wereld); wereld.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); wereld = new THREE.Group(); scene.add(wereld); borden.length = 0;
   HG = null;
+  WR.zet(WR.stand, !!st.g.nacht);   // 678/510: eerst de stand (lucht, mist, schaduwen), dan pas de materialen
+  for (let i = rook.length - 1; i >= 0; i--) if (rook[i].vast) rook.splice(i, 1);   // opnieuw bouwen (andere stand): de rook van brandende dorpen niet dubbel
   const g = st.g, W = g.veld.W, H = g.veld.H, s = W > 120 ? 1.5 : 1, nx = Math.round(W / s), nz = Math.round(H / s);
-  const pos = [], col = [], idx = [];
+  const pos = [], col = [], idx = [], uv = [];
+  // 678/510: de tint van echt gras (groen, met drogere plekken en kale grond); het gras zelf (sprietjes, reliëf) komt uit de textuur
   for (let j = 0; j <= nz + 8; j++) for (let i = -4; i <= nx + 4; i++) {
     const x = i * s, z = (j - 4) * s, t = K.terrein(g, x, z);
-    pos.push(x, t.hoogte, -z);
-    const n = hash(Math.floor(x / 3), Math.floor(z / 3)) * 0.6 + hash(i, j) * 0.4;
-    let c = kleurMix('#6c7046', '#7d6c4a', n * 0.7);
-    c.lerp(new THREE.Color('#8c8f63'), Math.min(1, t.hoogte / 6) * 0.5);
-    if (t.traag < 0.4) c = kleurMix('#4f5536', '#5d5a3a', n);
+    pos.push(x, t.hoogte, -z); uv.push(x / 6, z / 6);
+    const n = hash(Math.floor(x / 3), Math.floor(z / 3)) * 0.6 + hash(i, j) * 0.4, vlek = LW.fbm(x / 22, z / 22, 5, 3);
+    let c = kleurMix('#5c7239', '#6c7a42', n * 0.8);
+    if (vlek > 0.6) c.lerp(new THREE.Color('#9b9462'), (vlek - 0.6) * 1.6);   // drogere plekken
+    c.lerp(new THREE.Color('#8e9454'), Math.min(1, t.hoogte / 6) * 0.35);
+    if (t.traag < 0.4) c = kleurMix('#4f5a34', '#5d5f3a', n);
     if (t.water) c = new THREE.Color('#58707a');
-    if (x < 0 || x > W || z < 0 || z > H) c.multiplyScalar(0.8);
     col.push(c.r, c.g, c.b);
   }
   const rij = nx + 9;
   for (let j = 0; j < nz + 8; j++) for (let i = 0; i < nx + 8; i++) { const a = j * rij + i, b = a + 1, c = a + rij, d = c + 1; idx.push(a, b, c, b, d, c); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  grondMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); wereld.add(grondMesh);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  grondMesh = new THREE.Mesh(geo, WR.grondMateriaal()); grondMesh.receiveShadow = LW.INSTEL[WR.stand].schaduw > 0; wereld.add(grondMesh);
   maakHoogte();
+  // 678/510: de heuvels rond het veld, tot aan de horizon; de rand van de ring valt precies op de rand van het veld hierboven
+  // de rivieren lopen door tot aan de horizon (een rivier houdt niet op bij de rand van het slagveld); de heuvels zijn daar vlak
+  const rivieren = g.terrein.filter((f) => f.soort === 'rivier').map((f) => ({ ...f, punten: verlengRivier(f.punten, W, H, 1800) }));
+  WR.bouwRing(wereld, g, (x, z) => K.terrein(g, x, z).hoogte, { x0: -4 * s, x1: (nx + 4) * s, z0: -4 * s, z1: (nz + 4) * s }, rivieren);
+  for (const f of rivieren) lint(f.punten, f.breed, '#4f6a76', 0.06, 0.92);
   for (const f of g.terrein) {
-    if (f.soort === 'rivier') lint(f.punten, f.breed, '#4f6a76', 0.06, 0.92);
     if (f.soort === 'moeras') { lint(f.punten, f.breed, '#4a5134', 0.04, 0.9); riet(f); }
     if (f.soort === 'dorp') dorp(f);
     if (f.soort === 'bos') bos(f);
@@ -560,11 +570,37 @@ function bouwWereld() {
   }
   for (const d of K.doelLijst(g) || []) { const r = new THREE.Mesh(new THREE.RingGeometry(d.r - 0.35, d.r, 48), new THREE.MeshBasicMaterial({ color: '#d6b452', transparent: true, opacity: 0.7, depthTest: false })); r.rotation.x = -Math.PI / 2; r.position.copy(w3(d.x, d.z, 0.2)); r.renderOrder = 4; wereld.add(r); }
   // 678/429: een gevecht in de avond of de nacht (Yorktown) krijgt donkerder licht; de poppetjes blijven goed te zien
-  const nacht = !!g.nacht; scene.background.set(nacht ? '#4a5266' : '#8e9a8c'); scene.fog.color.set(nacht ? '#4a5266' : '#8e9a8c');
+  const nacht = !!g.nacht;   // 678/510: lucht en mist zet WR.zet hierboven
   hemi.intensity = nacht ? 0.95 : 1.25; zon.color.set(nacht ? '#c9d2ff' : '#fff1d6'); zon.intensity = nacht ? 1.3 : 2.1;
   zones = [maakZone(g.kanten[st.speler].zone, '#e0b93c'), maakZone(g.kanten[1 - st.speler].zone, '#b9473a')];
+  for (const z of zones) z.visible = st.fase === 'opstel';
+  // 678/510: schaduwen (alleen in Midden en Hoog): bomen, huizen, muren en schansen werpen er een; vlakken, ringen en borden niet
+  const schaduw = LW.INSTEL[WR.stand].schaduw > 0;
+  wereld.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o !== grondMesh && o.name !== 'heuvels' && o.material && !o.material.transparent && o.material.depthTest !== false && !o.isSprite) o.castShadow = schaduw; });
+  figuurSchaduw();
+}
+// 678/510: de poppetjes dichtbij werpen in Hoog zelf een schaduw (met hun eigen beweging); verder weg en in Midden niet
+function figuurSchaduw() {
+  if (!figuren) return; const aan = LW.INSTEL[WR.stand].figuren;
+  for (const k of ['voetZ', 'ruiterZ', 'voetD', 'ruiterD']) if (figuren[k]) zetSchaduw(THREE, figuren[k], aan);
+}
+// een andere stand (de knop, of de regelaar die het toestel ontlast): opnieuw bouwen wat ervan afhangt
+function zetBeeld(stand) {
+  if (!LW.STANDEN.includes(stand) || stand === WR.stand) return false;
+  WR.zet(stand, !!(st.g && st.g.nacht));
+  if (st.g) { bouwWereld(); figuurSchaduw(); }
+  beeldKnop();
+  return true;
 }
 let zones = [];
+// 678/510: een rivier die bij de rand van het veld eindigt, loopt in dezelfde richting door (de laatste stukken verder weg)
+function verlengRivier(p, W, H, l) {
+  const uit = (x, z) => x < 4 || x > W - 4 || z < 4 || z > H - 4, q = p.slice();
+  const verleng = (a, b) => { const dx = a[0] - b[0], dz = a[1] - b[1], d = Math.hypot(dx, dz) || 1; return [a[0] + dx / d * l, a[1] + dz / d * l]; };
+  if (q.length > 1 && uit(...q[0])) q.unshift(verleng(q[0], q[1]));
+  if (q.length > 1 && uit(...q[q.length - 1])) q.push(verleng(q[q.length - 1], q[q.length - 2]));
+  return q;
+}
 function maakZone(z, kleur) {
   const grp = new THREE.Group(), w = z.x1 - z.x0, d = z.z1 - z.z0;
   const vlak = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.16, depthTest: false }));
@@ -663,6 +699,7 @@ function maakLagen() {
   figuren.voetB = maakBeeldLaag(THREE, maxF); figuren.voetB.userData.uLicht.value = g.nacht ? 0.62 : 1; scene.add(figuren.voetB);
   // de gevallenen: liggende poppetjes in hun eigen uniform (de lichtste vorm: elke gevallene is een levende minder), een vaste laag die alleen groeit
   figuren.gevallen = maakFiguurLaag(THREE, 'voet', 'ver', GEVALLEN_TEKEN); scene.add(figuren.gevallen);
+  figuurSchaduw();
   lagen.wagen = mk(POP.wagen, '#6b5136', stuks); lagen.huif = mk(POP.huif, '#d8cfb4', stuks);
   lagen.loop = mk(new THREE.CylinderGeometry(0.09, 0.12, 1.2, 8).rotateX(Math.PI / 2), '#2d2c28', stuks);
   lagen.wiel = mk(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12).rotateZ(Math.PI / 2), '#5a452f', stuks * 4);
@@ -738,7 +775,10 @@ function regelKwaliteit(dtMs) {
   if (kwal.ema > 22) { kwal.lang += dtMs; kwal.kort = 0; } else if (kwal.ema < 15) { kwal.kort += dtMs; kwal.lang = 0; } else { kwal.lang = 0; kwal.kort = 0; }
   if (kwal.lang > 2000) {
     kwal.lang = 0; kwal.stappen++;
-    if (kwal.drempel < 90) kwal.drempel = Math.min(90, kwal.drempel * 1.6);
+    // 678/510: eerst de dure schaduwen van Hoog weg, dan minder fijne poppetjes, dan Laag, dan de scherpte, en als laatste minder poppetjes
+    if (WR.stand === 'hoog') zetBeeld('midden');
+    else if (kwal.drempel < 90) kwal.drempel = Math.min(90, kwal.drempel * 1.6);
+    else if (WR.stand === 'midden') zetBeeld('laag');
     else if (kwal.dpr > 1) { kwal.dpr = Math.max(1, kwal.dpr - 0.25); R.setPixelRatio(kwal.dpr); zetCamera(); }
     else if (kwal.per > 1 && st.g) kwal.per = perStap(st.g, false);   // 678/478: pas als laatste minder poppetjes
   } else if (kwal.kort > 6000) {
@@ -1824,6 +1864,7 @@ function tekenBevelen() {
 
 // ---------------- de lus ----------------
 let vorigeT = performance.now(), simRest = 0, nu = 0;
+const WR_DOEL = new THREE.Vector3();
 function lus(t) {
   requestAnimationFrame(lus);
   const dtMs = t - vorigeT, dt = Math.min(0.1, dtMs / 1000); vorigeT = t; nu += dt;
@@ -1856,6 +1897,7 @@ function lus(t) {
   }
   ringenKlaar();
   if (st.ogen) ogenCamera(dt);
+  WR.voorBeeld(cam, st.ogen ? cam.position : WR_DOEL.set(kijk.x, hoogte(kijk.x, kijk.z), -kijk.z), st.ogen ? 8 : kijk.afst, !!st.ogen);
   R.render(scene, cam);
 }
 requestAnimationFrame(lus);
@@ -1874,6 +1916,20 @@ function soldatenKnop() {
   b.onclick = () => { try { localStorage.setItem('linieslag_soldaten', elk ? 'groep' : 'elk'); } catch (e) { /* geen opslag */ } klink('klik'); soldatenKnop(); };
 }
 soldatenKnop();
+// 678/510: het beeld, Laag, Midden of Hoog. Standaard kiest het spel zelf (en zet het lager als het toestel het niet bijhoudt); een eigen
+// keuze is het hoogste dat het spel gebruikt. Een tik gaat de rij rond: vanzelf, Laag, Midden, Hoog.
+function beeldKnop() {
+  let b = $('beeldKnop'); if (!b) { b = maakEl('button', 'knop'); b.id = 'beeldKnop'; $('menuAuto').appendChild(b); }
+  const k = LW.keuze();
+  b.textContent = k === 'auto' ? '🖼️ Beeld: vanzelf (nu ' + LW.STAND_NAAM[WR.stand] + ')' : '🖼️ Beeld: ' + LW.STAND_NAAM[k];
+  b.dataset.beeld = k;
+  b.onclick = () => {
+    const rij = ['auto', 'laag', 'midden', 'hoog'], volgende = rij[(rij.indexOf(LW.keuze()) + 1) % rij.length];
+    LW.zetKeuze(volgende); WR.keuze = volgende; klink('klik');
+    if (!zetBeeld(volgende === 'auto' ? WR.vanzelf : volgende)) beeldKnop();
+  };
+}
+beeldKnop();
 bouwMenu();
 // voor de test: dezelfde wegen als de vinger, zonder te raden waar iets op het scherm staat
 window.__linie = {
@@ -1882,6 +1938,7 @@ window.__linie = {
   kwal, regelKwaliteit, meetTeken: (n) => { const t0 = performance.now(); for (let i = 0; i < n; i++) tekenEenheden(eenhedenNu(), i * 0.016); return (performance.now() - t0) / n; },
   figuren: () => ({ lagen: Object.fromEntries(Object.entries(figuren || {}).map(([k, l]) => [k, { n: l.count, driehoeken: l.userData.driehoeken }])), drempel: kwal.drempel, dpr: kwal.dpr, ema: kwal.ema, stappen: kwal.stappen, per: kwal.per, perMax: kwal.perMax }),
   schaalZin, perVoor, soldatenKnop,
+  wereld: WR, LW, zetBeeld, beeldKnop, grond: () => grondMesh,
   clipVan,
   versnel: (n) => { if (st.slag) for (let i = 0; i < n && !st.slag.uitslag; i++) K.stap(st.slag, 1); },
 };
@@ -1896,10 +1953,12 @@ if (window.SpelMeting && SpelMeting.AAN) {
   const tel = () => Object.values(figuren || {}).reduce((s, l) => s + l.count, 0);
   SpelMeting.start({
     spel: 'linie-' + g.id, gl: () => R.getContext(),
-    stand: () => 'detail ' + Math.round(kwal.drempel) + ' px, scherpte ' + kwal.dpr + ', ' + kwal.per + ' poppetjes per groepje',
-    extra: () => ({ tri: R.info.render.triangles, figuren: tel(), drempel: Math.round(kwal.drempel), scherpte: kwal.dpr, per: kwal.per }),
+    stand: () => 'beeld ' + LW.STAND_NAAM[WR.stand] + ', detail ' + Math.round(kwal.drempel) + ' px, scherpte ' + kwal.dpr + ', ' + kwal.per + ' poppetjes per groepje',
+    extra: () => ({ tri: R.info.render.triangles, figuren: tel(), beeld: WR.stand, drempel: Math.round(kwal.drempel), scherpte: kwal.dpr, per: kwal.per }),
     verlaag: () => {
+      if (WR.stand === 'hoog') { zetBeeld('midden'); kwal.stappen++; return true; }   // 678/510: in dezelfde volgorde als de regelaar
       if (kwal.drempel < 90) { kwal.drempel = Math.min(90, kwal.drempel * 1.6); kwal.stappen++; return true; }
+      if (WR.stand === 'midden') { zetBeeld('laag'); kwal.stappen++; return true; }
       if (kwal.dpr > 1) { kwal.dpr = Math.max(1, kwal.dpr - 0.25); R.setPixelRatio(kwal.dpr); zetCamera(); kwal.stappen++; return true; }
       if (kwal.per > 1) { kwal.per = perStap(st.g, false); kwal.stappen++; return true; }   // 678/478: als laatste minder poppetjes
       return false;
