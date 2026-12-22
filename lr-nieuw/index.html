@@ -6,6 +6,7 @@
 <!-- Proefversie: nooit in een zoekmachine, geen advertenties, en geen canonical naar de live gids. -->
 <meta name="robots" content="noindex, nofollow">
 <title>Luisterroute (proefversie)</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="stijl.css">
 </head>
 <body>
@@ -25,7 +26,21 @@
   <h2 id="velKop"></h2>
   <div id="velInhoud"></div>
 </section>
+<section id="rit" hidden>
+  <button class="terug" data-knop="ritTerug">Terug</button>
+  <h2 id="ritKop"></h2>
+  <div id="kaart" aria-label="Kaart van de route"></div>
+  <p id="ritStand" role="status" aria-live="polite"></p>
+  <button class="groot" data-knop="ritStart">Start: volg mijn plek</button>
+  <div id="ritStop" hidden>
+    <h3 id="ritStopNaam"></h3>
+    <p id="ritStopTekst"></p>
+    <p id="ritStopBron" class="klein"></p>
+    <button class="download" data-knop="ritLuister">Luister</button>
+  </div>
+</section>
 <footer><p>Kaart: © OpenStreetMap-bijdragers. <a href="https://www.luisterroute.com/app" rel="nofollow">Naar de gewone gids</a></p></footer>
+<script src="vendor/leaflet.js"></script>
 <script src="kern.js"></script>
 <script src="app.js"></script>
 </body>

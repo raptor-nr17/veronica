@@ -1,7 +1,7 @@
 // Luisterroute (proef): "Download voor onderweg". ALLEEN eigen bestanden van deze map. Kaarttegels van OpenStreetMap gaan
 // er NOOIT doorheen: vooruit opslaan mag niet volgens het tegelbeleid. De API ook niet (die moet vers zijn).
-var OPSLAG = 'lr-nieuw-1';
-var BESTANDEN = ['./index.html', './kern.js', './app.js', './stijl.css', './data.json'];
+var OPSLAG = 'lr-nieuw-2';
+var BESTANDEN = ['./index.html', './kern.js', './app.js', './stijl.css', './data.json', './vendor/leaflet.js', './vendor/leaflet.css'];
 function eigen(url) {
   var u = new URL(url);
   return u.origin === self.location.origin && u.pathname.indexOf(new URL('./', self.location.href).pathname) === 0;

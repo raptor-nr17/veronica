@@ -140,6 +140,12 @@
   html[data-groter] #paneel > * { zoom: var(--gz); }
   html[data-groter] #paneel { padding: 8px 8px calc(14px + env(safe-area-inset-bottom)); }
   html[data-groter] .vel { zoom: var(--gzA); }
+  /* 678/525 (Cowork: "bij Extra groot valt de Auto-schakelaar in het menu buiten het telefoonscherm"): het menu is gezoomd (x1,4 of x1,7)
+     en de schakelaar is in het menu al groot (24 px). Op een smal scherm krijgt hij binnen de zoom een kleinere eigen maat, zodat hij
+     na het zoomen nog altijd 52 px of meer hoog is maar binnen het scherm blijft. */
+  @media (max-width: 760px) { html[data-groter] .vel .autoSch.menu { font-size: 17px; min-height: 44px; padding: 4px 10px 4px 6px; gap: 6px; max-width: 100%; }
+    html[data-groter] .vel .autoSch.menu .aBaan { width: 52px; height: 28px; } html[data-groter] .vel .autoSch.menu .aKnop { width: 22px; height: 22px; font-size: 15px; }
+    html[data-groter] .vel .autoSch.menu.aan .aKnop { left: 27px; } html[data-groter] .vel .autoSch.menu .aIc { width: 24px; height: 24px; } html[data-groter] .vel .autoSch.menu .aStand { min-width: 0; } }
   html[data-groter] { --kop: calc(56px * var(--gzA)); }
   html[data-groter] #kop > * { zoom: var(--gzA); }
   html[data-groter] #kop { padding-right: calc(300px * var(--gzA)); }
@@ -323,10 +329,13 @@
   html[data-groter] { --balk: 84px; }
   @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) { :root { --rail: 60px; } html[data-groter] { --balk: 80px; } html[data-groter] body.opstelSnel #plusmin > *, html[data-groter] body.gevecht #plusmin > * { zoom: 1; } }
   html body.opstelSnel { --paneel: 0px; --onder: 0px; }
-  html body.opstelSnel #veld, html body.gevecht #veld { right: var(--rail) !important; bottom: calc(var(--balk) + env(safe-area-inset-bottom)) !important; }
+  /* 678/525 (Cowork: "op de telefoon staat bij Kaart nog een donkere strook rechts"): de rail van 678/508 liep van de kop tot de balk,
+     terwijl er alleen onderin vier knoppen in staan -- de rest was een lege, donkere strook naast de kaart. Nu vult de kaart het HELE
+     scherm, en + - en draaien staan in een klein blok rechtsonder, alleen zo hoog als de knoppen zelf. */
+  html body.opstelSnel #veld, html body.gevecht #veld { right: 0 !important; bottom: calc(var(--balk) + env(safe-area-inset-bottom)) !important; }
   html body.gevecht.ogen #veld { right: 0 !important; }
   html body.gevecht.ogen #plusmin { display: none !important; }   /* 678/492: door zijn ogen zoom je niet */
-  html body.opstelSnel #plusmin, html body.gevecht #plusmin { left: auto; right: 0; top: calc(var(--kop) + env(safe-area-inset-top)); bottom: calc(var(--balk) + env(safe-area-inset-bottom)) !important; width: var(--rail); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 0; background: #26261d; border-left: 2px solid #4d4b38; box-sizing: border-box; }
+  html body.opstelSnel #plusmin, html body.gevecht #plusmin { left: auto; right: 0; top: auto !important; bottom: calc(var(--balk) + env(safe-area-inset-bottom) + 8px) !important; width: var(--rail); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 0; background: rgba(38,38,29,.82); border: 2px solid #4d4b38; border-right: 0; border-radius: 14px 0 0 14px; box-sizing: border-box; }
   html[data-groter] body.opstelSnel, html[data-groter] body.gevecht { --rail: calc(48px * var(--gzA) + 14px); }
   html body.opstelSnel #paneel { top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; height: calc(var(--balk) + env(safe-area-inset-bottom)) !important; overflow: visible !important; display: flex; align-items: center; gap: 6px; padding: 6px 8px env(safe-area-inset-bottom) !important; border-left: 0 !important; border-top: 2px solid #4d4b38; background: rgba(28,29,22,.97); z-index: 20; font-size: 16px; }
   html body.opstelSnel #paneel > * { zoom: 1 !important; }
@@ -392,7 +401,7 @@
   <div id="paneel"></div>
   <div id="bevelUitleg" role="dialog" aria-label="Wat doet elke knop?"></div>
   <div id="keuzeRij" aria-label="Wie je koos"></div>
-  <div id="zelfVak"><div id="stuur" role="application" aria-label="Lopen: schuif de knop"><div id="stuurKnop"></div></div><button id="schiet" aria-label="Schiet"></button><button id="afstijg" aria-label="Zelf: stijg af en vecht mee in de voorste rij"></button></div>
+  <div id="zelfVak"><div id="stuur" role="application" aria-label="Lopen: schuif de knop"><div id="stuurKnop"></div></div><button id="schiet" aria-label="Schiet"></button><button id="afstijg" aria-label="Zelf: stijg af en vecht mee, net voor de linie"></button></div>
   <div id="onderbalk" aria-label="Bediening"></div>
   <div id="planVel" role="dialog" aria-label="Meer: bevelen en plannen"></div>
 </div>
@@ -410,7 +419,13 @@ function bewaarVoortgang(id, kant, gewonnen) { try { const v = JSON.parse(localS
 function voortgang() { try { return JSON.parse(localStorage.getItem('linieslag_voortgang') || '{}'); } catch (e) { return {}; } }
 function tekst(el, t) { el.textContent = t; return el; }
 function maakEl(tag, kl, t) { const e = document.createElement(tag); if (kl) e.className = kl; if (t != null) e.textContent = t; return e; }
-function hint(t) { $('hint').textContent = t || ''; }
+// 678/525 (wingman, nacht 5: "de hint blijft minutenlang hetzelfde"): een hint is een mededeling van NU. Na HINT_S seconden gaat hij weg,
+// tenzij er intussen een nieuwe kwam (de aftelling van Auto zet elke seconde een nieuwe, die blijft dus staan zolang hij telt).
+const HINT_S = 15; let hintKlok = null;
+function hint(t) {
+  $('hint').textContent = t || '';
+  clearTimeout(hintKlok); hintKlok = t ? setTimeout(() => { if ($('hint').textContent === t) $('hint').textContent = ''; }, HINT_S * 1000) : null;
+}
 function klink(id, o) { if (window.Geluid) Geluid.speel(id, o); }
 
 // ---------------- het menu ----------------
@@ -1054,11 +1069,13 @@ function begin(g, kant) {
   tekst($('kopNaam'), g.naam + ' ' + g.jaar);
   // 678/494 (eigenaar: "het opstellen te ingewikkeld"): je leger staat meteen klaar, zoals het in het echt stond. Een tik op Aanvallen
   // en je speelt. Zelf kiezen met punten en lijnen trekken kan nog steeds, achter "Zelf opstellen".
+  stopAutoTel();
   if (AS && AS.aan()) { zetAutoOpstelling(true); st.opstelBron = 'slim'; } else { echtOpstellen(); st.opstelBron = 'echt'; }
   st.opstelSnap = { bron: st.opstelBron, v: opstelVinger() };
   tekenPaneel(); zetPaneelTop(); pasCameraAan(); requestAnimationFrame(() => { zetPaneelTop(); pasNamenIn(); });
   hint(st.opstelBron === 'echt' ? 'Je leger staat zoals het in het echt stond. Druk op Aanvallen, of sleep een eenheid om hem te verplaatsen.' : '');
   for (const z of zones) z.visible = true;
+  if (AS && AS.aan()) startAutoTel();
 }
 function eenhedenNu() { return st.slag ? st.slag.eenheden : [...st.eigen, ...st.vijand]; }
 // hoe het leger er NU bij staat, om te zien of de speler iets veranderde na Echt of Slim (dan zegt de kop "zoals jij het neerzette")
@@ -1451,7 +1468,13 @@ function stopAutoTel() { if (st.autoTel) { clearInterval(st.autoTel); st.autoTel
 function autoWissel(aan) {
   if (st.fase === 'gevecht' && st.slag) { if (aan) autoGevecht(); else hint('Auto uit: jij geeft de bevelen.'); werkBalkBij(); return; }
   if (!aan) { stopAutoTel(); return; }
-  if (st.fase === 'opstel') { zetAutoOpstelling(); tekenPaneel(); let n = 5; hint('Auto heeft je leger opgesteld. Aanvallen over ' + n + ' s (tik op het veld om zelf te schikken).');
+  if (st.fase === 'opstel') { zetAutoOpstelling(); tekenPaneel(); startAutoTel(); }
+}
+// 678/525 (wingman, nacht 5): Auto aan VOOR de slag bleef hangen op Opstellen. begin() stelde slim op maar startte de aftelling niet -- die
+// zat alleen in het omzetten van de schakelaar. Nu EEN plek voor de aftelling, en begin() roept hem ook aan.
+function startAutoTel() {
+  stopAutoTel();
+  { let n = 5; hint('Auto heeft je leger opgesteld. Aanvallen over ' + n + ' s (tik op het veld om zelf te schikken).');
     st.autoTel = setInterval(() => { n--; if (st.fase !== 'opstel') return stopAutoTel(); if (n <= 0) { stopAutoTel(); startGevecht(); } else hint('Auto heeft je leger opgesteld. Aanvallen over ' + n + ' s (tik op het veld om zelf te schikken).'); }, 1000); }
 }
 
@@ -1655,7 +1678,7 @@ function ogenPlek(u) {
   for (const [x, z] of K.plekken(u, st.g)) { const voor = (x - u.x) * fx + (z - u.z) * fz, zij = Math.abs((x - u.x) * fz - (z - u.z) * fx), sc = voor * 4 - zij; if (sc > bs) { bs = sc; best = [x, z]; } }
   let [x, z] = best || [u.x, u.z];
   if (rs.per > 1) { const lf = ((rs.r - 1) / 2) * rs.bd, lx = (((rs.c - 1) / 2) % 1) * rs.bx; x += fx * lf + Math.cos(u.a) * lx; z += fz * lf - Math.sin(u.a) * lx; }
-  return { x, z, fx, fz, s, oog: (paard ? 0.97 : 0.63) * s };
+  return { x, z, fx, fz, s, bd: rs.per > 1 ? rs.bd : 0, oog: (paard ? 0.97 : 0.63) * s };
 }
 function ogenCamera(dt) {
   if (st.ogen.aanv) return aanvCamera(dt);
@@ -1710,7 +1733,11 @@ const zelfStuur = { x: 0, y: 0, toets: new Set(), id: null };
 function startZelf() {
   const u = st.ogen && st.slag.eenheden.find((v) => v.id === st.ogen.id); if (!u) return;
   const p = ogenPlek(u);
-  st.ogen.zelf = { x: p.x, z: p.z, ox: 0, oz: 0, laad: 0, schoten: 0, raak: 0 };
+  // 678/525 (Cowork: "bij Zelf sta je in of achter een andere soldaat en zie je alleen zijn hoofd"): de plek in de voorste rij IS de plek
+  // van een getekende soldaat, en de camera zat in zijn hoofd. Nu begin je een halve rijafstand VOOR de linie (en nooit minder dan een
+  // halve man): niemand van je eigen eenheid staat tussen jou en de vijand, en de man op jouw plek in de rij staat achter je.
+  const voor = Math.max(p.bd * 0.6, p.s * 0.5);
+  st.ogen.zelf = { x: p.x + p.fx * voor, z: p.z + p.fz * voor, ox: p.fx * voor, oz: p.fz * voor, laad: 0, schoten: 0, raak: 0 };
   document.body.classList.add('zelf'); zelfGeweer.visible = true;
   hint('Jij bent nu een soldaat. Loop met de knop links, kijk rond door te slepen, schiet met Schiet.');
   werkSchietBij(true); werkBalkBij();
@@ -1860,7 +1887,7 @@ function afstijgen() {
   kan.sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z));
   const v = kan[0];
   startOgen(v); startZelf();
-  hint('Je stijgt af en gaat in de voorste rij staan, als ' + ogenWie(v) + '. Terug zet je weer op het paard.');
+  hint('Je stijgt af en staat net voor de linie, als ' + ogenWie(v) + '. Terug zet je weer op het paard.');
   werkBalkBij();
 }
 function werkAfstijgBij() {
@@ -2130,7 +2157,7 @@ window.__linie = { rook: RL, geluidVoor, nieuweSchoten, wolk,
   figuren: () => ({ lagen: Object.fromEntries(Object.entries(figuren || {}).map(([k, l]) => [k, { n: l.count, driehoeken: l.userData.driehoeken }])), drempel: kwal.drempel, dpr: kwal.dpr, ema: kwal.ema, stappen: kwal.stappen, per: kwal.per, perMax: kwal.perMax }),
   schaalZin, perVoor, soldatenKnop,
   wereld: WR, LW, zetBeeld, beeldKnop, grond: () => grondMesh,
-  clipVan,
+  clipVan, HINT_S, startAutoTel,
   versnel: (n) => { if (st.slag) for (let i = 0; i < n && !st.slag.uitslag; i++) K.stap(st.slag, 1); },
 };
 // 678/439: DE METING OP EEN REKTELEFOON (?meet=1&gevecht=<id>). ARTEMIS opent dit via adb reverse; het gevecht begint meteen met de

@@ -1,5 +1,8 @@
 :root { --blauw: #0B3D5C; --licht: #F4F1EA; --rand: #8A7F6A; }
 * { box-sizing: border-box; }
+/* 678/523: zonder deze regel won `main, section { display: flex }` van het hidden-attribuut: start, lijst en rit stonden
+   allemaal tegelijk op het scherm. */
+[hidden] { display: none !important; }
 body { margin: 0; font: 20px/1.45 system-ui, sans-serif; background: var(--licht); color: #1A1A1A; }
 header { padding: 20px 20px 8px; }
 h1 { margin: 0; font-size: 32px; color: var(--blauw); }
@@ -16,3 +19,10 @@ button { font: inherit; cursor: pointer; border-radius: 14px; }
 #melding { min-height: 1.5em; font-size: 20px; }
 footer { padding: 20px; font-size: 18px; }
 footer a { color: var(--blauw); }
+/* de kaart zo hoog dat Start zonder scrollen te raken is (gemeten op 412x860 en 1366x768) */
+#kaart { height: calc(100vh - 560px); min-height: 220px; max-height: 60vh; border-radius: 14px; border: 2px solid var(--rand); }
+#rit h2 { margin: 0; }
+#ritStand { margin: 0; font-size: 22px; font-weight: 600; min-height: 1.5em; }
+#ritStop { background: #fff; border: 2px solid var(--blauw); border-radius: 14px; padding: 12px 16px; }
+#ritStop h3 { margin: 0 0 6px; color: var(--blauw); }
+.lijst .loop { margin-top: 8px; min-height: 56px; width: 100%; background: var(--blauw); color: #fff; border: 0; font-weight: 600; }

@@ -8686,6 +8686,29 @@ bh_waarom_ts() {
   [ "$n" -gt 0 ] || { printf 'geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is'; return; }
   printf 'geen eigen adres bekend; op Tailscale%s' "$(printf '%s' "$uit" | sed 's/^;/:/')"
 }
+# 678/524 (22 dec): "poort 5555 open, adb verbindt niet" was een gok tussen twee oorzaken. Nu vraagt ARTEMIS het adb zelf, hoogstens een keer
+# per tien minuten per adres: hangt er een oude verbinding (offline/unauthorized in de lijst), dan eerst losmaken; dan verbinden en de
+# uitvoer lezen. -> verbonden | sleutel (de telefoon kent de sleutel niet: Toestaan) | weigert | stil | anders. Alleen deze vaste woorden
+# gaan verder; nooit de ruwe uitvoer (daar staat het adres in).
+bh_adb_reden() {   # $1 ip
+  local ip="$1" f t nu uit st code
+  f="$REK_MAP/adb-reden.$ip"; nu="$(date +%s)"
+  t="$(awk '{print $1}' "$f" 2>/dev/null)"; case "$t" in ''|*[!0-9]*) t=0 ;; esac
+  [ $((nu - t)) -lt 600 ] && { awk '{print $2}' "$f" 2>/dev/null; return; }
+  st="$("$ADB" devices 2>/dev/null | awk -v a="$ip:5555" '$1==a{print $2}')"
+  case "$st" in offline|unauthorized) timeout 8 "$ADB" disconnect "$ip:5555" </dev/null >/dev/null 2>&1 || true ;; esac
+  uit="$(timeout 10 "$ADB" connect "$ip:5555" </dev/null 2>&1 | tr -d '\r' | head -2 | tr 'A-Z' 'a-z')"
+  sleep 1; st="$("$ADB" devices 2>/dev/null | awk -v a="$ip:5555" '$1==a{print $2}')"
+  case "$st/$uit" in
+    device/*) code=verbonden ;;
+    unauthorized/*|*authenticat*|*unauthorized*) code=sleutel ;;
+    */*refused*) code=weigert ;;
+    */*timed*|*/*timeout*|/) code=stil ;;
+    *) code=anders ;;
+  esac
+  printf '%s %s\n' "$nu" "$code" >"$f"
+  printf '%s' "$code"
+}
 bh_waarom() {   # $1 = id, $2 = de relay-lijst (rek_lijst_rauw) -> een zin
   local id="$1" rauw="$2" ips ip st hart=0 open=0 dicht=0 sl
   # 678/125 (28 nov): de verhuisronde zag hem OP SLOT MET EEN CODE (na een herstart). Dan draait JARVIS niet (Android ontsleutelt de app-gegevens
@@ -8701,7 +8724,15 @@ bh_waarom() {   # $1 = id, $2 = de relay-lijst (rek_lijst_rauw) -> een zin
     st="$(bh_poort_stand "$ip")"
     case "$st" in open) open=1 ;; dicht) dicht=1 ;; esac
   done
-  if [ "$open" = 1 ]; then printf 'poort 5555 staat open, maar adb verbindt niet: op de telefoon "Toestaan" tikken, of een keer de kabel'
+  if [ "$open" = 1 ]; then
+    # 678/524: niet meer raden. Wat zegt adb zelf? (een keer per tien minuten per adres; zie bh_adb_reden)
+    local r="" i2; for i2 in ${ips//,/ }; do [ "$(bh_poort_stand "$i2")" = open ] && { r="$(bh_adb_reden "$i2")"; break; }; done
+    case "$r" in
+      verbonden) printf 'adb hing half (een oude verbinding bleef staan); ik heb hem losgemaakt en opnieuw verbonden' ;;
+      sleutel) printf 'poort 5555 staat open, maar de telefoon kent de sleutel van deze computer niet (meer): op de telefoon "Toestaan" tikken en "Altijd toestaan" aanvinken. Komt dit terug, zet dan in Ontwikkelaarsopties "Time-out voor adb-autorisatie uitschakelen" aan' ;;
+      weigert) printf 'poort 5555 staat open, maar adb weigert de verbinding: een keer de kabel zet adb draadloos opnieuw' ;;
+      *) printf 'poort 5555 staat open, maar adb verbindt niet (adb gaf geen bruikbare reden): op de telefoon "Toestaan" tikken, of een keer de kabel' ;;
+    esac
   elif [ "$dicht" = 1 ]; then printf 'de telefoon is op het net%s, maar adb draadloos staat uit (meestal na een herstart): een keer de kabel zet het terug' "$([ "$hart" = 1 ] && printf ' en JARVIS klopt')"
   elif [ "$hart" = 1 ]; then printf 'JARVIS klopt nog via de relay, maar de telefoon is van hieruit niet te bereiken: ander wifi, of Tailscale staat uit op de telefoon'
   else printf 'de telefoon zwijgt helemaal (geen hartslag op zijn laatste adres, geen antwoord): accu leeg, uit, of geen wifi'; fi
@@ -12396,7 +12427,16 @@ brein_start_kern() {
   if [ "$("$ADB" -s "$s" shell stat -c %s "$BREIN_MAP_TEL/$mnaam" 2>/dev/null | tr -d '\r ')" != "$groot" ]; then
     vrij="$("$ADB" -s "$s" shell df -k /data/local/tmp 2>/dev/null | tr -d '\r' | awk 'NR==2 {print $4}')"
     case "$vrij" in ''|*[!0-9]*) vrij=0 ;; esac
-    [ "$vrij" -gt $((groot / 1024 + 524288)) ] || { zeg "  te weinig ruimte op de telefoon ($((vrij / 1024)) MB vrij; het model is $((groot / 1000000)) MB)."; brein_stand fout "Te weinig ruimte op de brein-telefoon." "$s" "$mnaam"; return 0; }
+    # 678/524 (22 dec): het brein lag van 02:58 tot de ochtend stil op "Te weinig ruimte" -- en deze start ruimde NIETS op voor hij opgaf
+    # (alleen de modelproef deed dat, 678/82). Nu eerst veilig opruimen en opnieuw meten; pas daarna opgeven, en dan met wat er op de
+    # telefoon staat in het logboek (rek_opslag_regel: alleen mappen en getallen).
+    if [ "$vrij" -le $((groot / 1024 + 524288)) ]; then
+      zeg "  te weinig ruimte op de telefoon ($((vrij / 1024)) MB vrij; het model is $((groot / 1000000)) MB) -- eerst veilig opruimen."
+      brein_start_ruim "$s" "$mnaam"
+      vrij="$("$ADB" -s "$s" shell df -k /data/local/tmp 2>/dev/null | tr -d '\r' | awk 'NR==2 {print $4}')"
+      case "$vrij" in ''|*[!0-9]*) vrij=0 ;; esac
+    fi
+    [ "$vrij" -gt $((groot / 1024 + 524288)) ] || { zeg "  nog steeds te weinig ruimte ($((vrij / 1024)) MB vrij; het model is $((groot / 1000000)) MB). Op de telefoon: $(rek_opslag_regel "$s")."; brein_stand fout "Te weinig ruimte op de brein-telefoon, ook na opruimen." "$s" "$mnaam"; return 0; }
     zeg "  model naar de telefoon zetten ($((groot / 1000000)) MB; over Tailscale duurt dat langer)..."
     adb_push_heel "$s" "$model" "$BREIN_MAP_TEL/$mnaam" || { zeg "  het model naar de telefoon zetten mislukte (drie pogingen; de reden staat in de Log)."; brein_stand fout "Het model kwam niet op de telefoon." "$s" "$mnaam"; return 0; }
   fi
@@ -13407,7 +13447,6 @@ def vanzelf():
     uit = []; gd = set(g.get("bestand") for g in GEDAAN if g.get("uitslag") == "gedeeld"); i = 0
     for b in kand:
         d = d0 + datetime.timedelta(days=0 if b in gd else i)   # een gedeelde video bezet geen dag: vanzelf pakt hem niet
-        if b not in gd: i += 1
         if (d - vd).days > VZ_VOORUIT: break
         kz = keur_zijbestand(b) or {}
         # 678/486: het keurbestand mag ook een eigen titel en een miniatuur geven (de omslag, naast de video), en draagt de privacykeuring
@@ -13416,6 +13455,12 @@ def vanzelf():
         o = {"bestand": b, "titel": t, "beschrijving": str(kz.get("beschrijving") or "")[:4000], "onderwerp": str(kz.get("onderwerp") or "")[:120], "dag": d.isoformat(), "tijd": VZ_TIJD, "privacy": pv, "sha256": str(pv.get("sha256") or "")}
         if b.lower().startswith("short - ") and "#shorts" not in t.lower() and len(t) <= 92: o["titel"] = t + " #shorts"
         if kz.get("miniatuur"): o["miniatuur"] = str(kz.get("miniatuur"))
+        # 678/526 (Cowork, 22 dec 11:46: "is de video van vandaag ongeldig, dan pakt de uploader vanzelf de eerstvolgende goedgekeurde"):
+        # een video die niet door de keuring komt (de privacykeuring nog niet nagekeken, een titel die niet te typen is) BEZET GEEN DAG.
+        # Hij blijft in het overzicht staan met de reden (zodat Cowork ziet wat er nog na te kijken is), maar de goedgekeurde videos
+        # erachter schuiven een dag op. Is hij later wel goedgekeurd, dan krijgt hij vanzelf weer de eerstvolgende vrije dag. De keuring
+        # zelf verandert hier NIET: ongeldig blijft ongeldig, en gaat nooit online.
+        if b not in gd and not keur(o): i += 1
         uit.append(o)
     return uit
 VZ = vanzelf()
@@ -13490,7 +13535,10 @@ elif OP == "meld":
     vs = [r for r in regels(os.path.join(YM, "verslag.jsonl")) if datetime.datetime.fromtimestamp(r.get("t", 0), TZ).strftime("%Y-%m-%d") == VANDAAG]
     tel = lambda u: sum(1 for r in vs if r.get("uitslag") == u)
     wacht = sum(1 for l in L if l["vrij"] and l["videos"] for v in l["videos"] if stand(l["week"], v) == "wacht") + sum(1 for v in VZ if stand("vanzelf", v) == "wacht")
-    o = {"dag": VANDAAG, "ingepland": tel("ingepland"), "mislukt": tel("mislukt") + tel("inloggen"), "onzeker": tel("onzeker"), "inloggen": tel("inloggen"), "wacht": wacht, "veranderd": sum(1 for l in L if l["veranderd"])}
+    # 678/524: de volgende video van ELKE DAG VANZELF (alleen dag en tijd), zodat het verslag zegt dat er vandaag nog een komt -- "0 ingepland"
+    # leek op "er komt niets" terwijl de upload pas in het uur voor 18:00 begint.
+    vw = sorted((v for v in VZ if stand("vanzelf", v) == "wacht"), key=lambda v: (v.get("dag") or "", v.get("tijd") or ""))
+    o = {"volgende": ("%s %s" % (vw[0].get("dag"), vw[0].get("tijd") or VZ_TIJD)) if vw else "", "dag": VANDAAG, "ingepland": tel("ingepland"), "mislukt": tel("mislukt") + tel("inloggen"), "onzeker": tel("onzeker"), "inloggen": tel("inloggen"), "wacht": wacht, "veranderd": sum(1 for l in L if l["veranderd"])}
     open(os.path.join(YM, "meld.json.t"), "w").write(json.dumps(o)); os.replace(os.path.join(YM, "meld.json.t"), os.path.join(YM, "meld.json"))
 ' 2>/dev/null
 }
@@ -13621,6 +13669,8 @@ def sh(c, t=60): return adb("shell", c, t=t)
 # de verbinding er nog is (met de tijd in stappen.log -- zo wordt het vermoeden gemeten), het voorbeeld op pauze, en zo nodig opnieuw
 # verbinden. Lukt het niet, dan zegt de uitslag WAAROM: de verbinding viel weg, of het scherm kwam niet tot rust.
 DUMP_N = [0]; VERB = {"weg": False}; RUST = float(E.get("DUMP_RUST") or 1)   # RUST alleen voor de test (0 = niet wachten)
+if RUST == 0:   # 678/526: in de test wacht NIETS echt (de nep-telefoon antwoordt meteen); zonder dit duurde de check tot 15 minuten
+    _slaap = time.sleep; time.sleep = lambda s: _slaap(0)
 # 678/472 (Cowork, 19 dec 18:02-18:05): na het delen staat de Cat op het eerste uploadscherm, de video 01 speelt groot in beeld MET
 # ondertitels, en uiautomator leest vier keer niets terwijl de verbinding in 0,1 s antwoordt. Een scherm dat steeds verandert (de
 # ondertitel, de tijdbalk) wordt nooit "rustig", en dat wacht uiautomator af. De mediatoets kwam niet aan bij deze speler. Daarom, alleen
@@ -18487,6 +18537,21 @@ brein_tel_zet() {   # $1 serienummer, $2 lokaal pad, $3 naam op de telefoon -> 0
 # Qwen3.5-4B-MTP "te weinig ruimte" (en de vooruitrader daarna ook). Nu: voor een kandidaat erop gaat, eerst de modellen weg die NIET meer
 # nodig zijn. Blijven altijd staan: het oude brein (de terugval), de beste tot nu toe, en wat hierna nodig is. Alleen .gguf-bestanden in de
 # eigen map van het brein; de llama-server en alles van andere rollen blijft. -> het aantal weggehaalde bestanden
+# 678/524: VEILIG OPRUIMEN VOOR EEN ROLSTART die op "te weinig ruimte" stuit. (1) Alles van rek_ruim_veilig (app-caches, losse restjes in de
+# kladmap, oude JARVIS-apk's, afgebroken downloads), MAAR de rolmappen van andere rollen alleen als deze telefoon nu GEEN rol waarneemt
+# (een opvolger draait een rol uit een map die niet bij zijn eigen vaste rol hoort). (2) In de map van DEZE rol de andere modellen (.gguf)
+# weg: oude kandidaten van de modelproef en eerdere modellen. Ze staan allemaal ook op deze computer en worden zo nodig opnieuw neergezet.
+# Blijven: het model dat nu start en het kleine hulpmodel voor vooruit schrijven. Nooit de F8; nooit iets buiten /data/local/tmp en Download.
+brein_start_ruim() {   # $1 serienummer, $2 het model dat moet blijven
+  local s="$1" id weg
+  is_f8 "$s" && return 0
+  id="$(toestel_id "$s")"
+  "$ADB" -s "$s" shell pm trim-caches 999999999999 >/dev/null 2>&1 || true
+  if [ -n "$id" ] && [ ! -s "$OVERNAME_MAP/pauze.$id" ]; then rek_ruim_veilig "$s" >/dev/null 2>&1 || true
+  else zeg "  deze telefoon neemt nu een rol waar: de mappen van andere rollen blijven staan."; fi
+  weg="$(brein_tel_ruim "$s" "$2" Qwen3-0.6B-Q4_0.gguf)"
+  zeg "  opgeruimd: ${weg:-0} oude model(len) uit de map van deze rol."
+}
 brein_tel_ruim() {   # $1 serienummer, rest = bestandsnamen die moeten blijven
   local s="$1" f n=0 houd; shift; houd=" $* "
   for f in $("$ADB" -s "$s" shell "ls $BREIN_MAP_TEL" 2>/dev/null | tr -d '\r'); do
@@ -20319,6 +20384,9 @@ try:   # YouTube op het rek: alleen AANTALLEN, nooit een titel of bestandsnaam
     yt = json.load(open(os.path.join(REK, 'youtube', 'meld.json')))
     g = lambda k: int(yt.get(k) or 0)
     uit += ['', '## YouTube', '- vandaag (%s): %d video ingepland voor het tijdstip uit de lijst, %d mislukt, %d onzeker; nog %d vrijgegeven en wachtend' % (schoon(str(yt.get('dag') or '?'))[:10], g('ingepland'), g('mislukt'), g('onzeker'), g('wacht'))]
+    vg = schoon(str(yt.get('volgende') or ''))[:16]
+    if re.fullmatch(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}', vg):   # 678/524: alleen dag en tijd
+        uit.append('- volgende video vanzelf: %s (de upload begint in het uur ervoor, alleen op de Cat; die hoort dan aan adb te hangen)' % vg)
     if g('inloggen'): uit.append('- de YouTube-app vroeg om in te loggen: de eigenaar logt zelf in op de telefoon')
     if g('veranderd'): uit.append('- %d weeklijst(en) veranderd na de vrijgave: daarvan gaat niets online tot een nieuwe ja' % g('veranderd'))
 except Exception: pass
