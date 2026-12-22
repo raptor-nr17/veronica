@@ -309,6 +309,152 @@ function ruiterGeometrie(THREE, detail) {
 // elke pixel precies een keer, zonder doorzichtigheid (dan zou je duizenden poppetjes moeten sorteren). Een 4x4-raster (Bayer): zestien stappen.
 const DITHER = `float bayer(vec2 q) { q = mod(floor(q), 4.0); float i = q.x + q.y * 4.0;
   return (i == 0.0 ? 0.0 : i == 1.0 ? 8.0 : i == 2.0 ? 2.0 : i == 3.0 ? 10.0 : i == 4.0 ? 12.0 : i == 5.0 ? 4.0 : i == 6.0 ? 14.0 : i == 7.0 ? 6.0 : i == 8.0 ? 3.0 : i == 9.0 ? 11.0 : i == 10.0 ? 1.0 : i == 11.0 ? 9.0 : i == 12.0 ? 15.0 : i == 13.0 ? 7.0 : i == 14.0 ? 13.0 : 5.0) / 16.0 + 1.0 / 32.0; }`;
+// ---- 678/520: DE BEWEGINGEN IN EEN TEXTUUR (stap 3 van de herbouw, eigenaar 21 dec: "bewegingen in een textuur"). Tot hier rekende de
+// shader elke beweging zelf uit een sinus. Nu staat per clip een tabel van standen (POSE_NF beelden, voor elk beeld de hoeken van heup,
+// knie, schouder en elleboog, het voorover leunen, het op en neer gaan en waar het geweer is) in EEN kleine floattextuur, die de shader
+// leest met texelFetch en ZELF tussen twee beelden in mengt (geen filtering van floats: dat gaat op sommige telefoons mis, zie het onderzoek
+// in docs/linieslag-soldaten-onderzoek.md). Een beweging is dus gegevens: laden in fasen, een echte bajonetsteek en een sabelslag zijn
+// sleutelstanden in plaats van een sinus. Alle vormen in 3D (heel dichtbij, dichtbij, verder, ver, korrel) en de schaduw lezen dezelfde
+// tabel; het getekende beeld ver weg (twee driehoeken) houdt zijn eigen, eenvoudige beweging. Geen toeval, geen klok: de tabel komt uit
+// deze code, elke keer hetzelfde.
+export const POSE_NF = 32;                         // beelden per clip
+export const POSE_TEXELS = 4;                      // texels (van vier getallen) per beeld
+export const VOET_STAND = ['bL', 'bR', 'kL', 'kR', 'aL', 'zL', 'aR2', 'zR', 'eL', 'eR', 'leun', 'op', 'gx', 'gy', 'gz', 'wr'];
+export const RUITER_STAND = ['g1', 'g2', 'g3', 'g4', 'pitch', 'op', 'armL', 'armR', 'pols', 'leun', '', ''];
+const PW = 6.2831853;
+const voetRust = () => ({ bL: 0, bR: 0, kL: 0.04, kR: 0.04, aL: 0.35, zL: 0.1, aR2: 0.05, zR: -0.05, eL: 0, eR: 0.15, leun: 0, op: 0, gx: -0.13, gy: 0.33, gz: -0.075, wr: 0.15 });
+const ruiterRust = () => ({ g1: 0, g2: 0, g3: 0, g4: 0, pitch: 0, op: 0, armL: 0.6, armR: 0.25, pols: 0.15, leun: 0 });
+// sleutelstanden: [[fase 0..1, { stand }], ...]; tussen twee sleutels zacht (smoothstep), wat een sleutel niet noemt blijft de rust
+function sleutels(rust, lijst) {
+  const vol = lijst.map(([f, s]) => [f, Object.assign(rust(), s)]);
+  return (fase) => {
+    let i = 0; while (i < vol.length - 2 && fase > vol[i + 1][0]) i++;
+    const [fa, a] = vol[i], [fb, b] = vol[i + 1], t0 = Math.min(1, Math.max(0, (fase - fa) / ((fb - fa) || 1))), t = t0 * t0 * (3 - 2 * t0), uit = {};
+    for (const k in a) uit[k] = a[k] + (b[k] - a[k]) * t;
+    return uit;
+  };
+}
+// LADEN (zelf uitgewerkt naar de stappen van het laden van een vuursteengeweer, gestileerd): het geweer schuin voor het lijf, de hand naar
+// de mond (de patroon openbijten), het geweer rechtop met de kolf omlaag en het kruit erin, twee keer de laadstok omhoog en omlaag, en weer
+// terug naar de schouder. Begin en eind zijn dezelfde stand: de clip loopt rond zolang de eenheid laadt.
+const LADEN = sleutels(voetRust, [
+  [0.0, { gx: 0.0, gy: 0.3, gz: -0.14, wr: -0.9, aL: 1.0, zL: 0.3, eL: 0.5, aR2: 0.6, zR: -0.15, eR: 0.9, bL: 0.08, bR: -0.05, kL: 0.08 }],
+  [0.12, { gx: 0.0, gy: 0.3, gz: -0.14, wr: -0.9, aL: 1.0, zL: 0.3, eL: 0.5, aR2: 0.6, zR: -0.15, eR: 0.9, bL: 0.08, bR: -0.05, kL: 0.08 }],
+  [0.2, { gx: 0.0, gy: 0.3, gz: -0.14, wr: -0.9, aL: 1.0, zL: 0.3, eL: 0.5, aR2: 0.55, zR: -0.3, eR: 2.5, bL: 0.08, bR: -0.05, kL: 0.08 }],
+  [0.28, { gx: 0.0, gy: 0.3, gz: -0.14, wr: -0.9, aL: 1.0, zL: 0.3, eL: 0.5, aR2: 0.55, zR: -0.3, eR: 2.5, bL: 0.08, bR: -0.05, kL: 0.08 }],
+  [0.38, { gx: 0.0, gy: 0.17, gz: -0.17, wr: -0.15, aL: 0.9, zL: 0.35, eL: 0.3, aR2: 1.9, zR: -0.35, eR: 0.6, bL: 0.08, bR: -0.05, kL: 0.08, leun: -0.05 }],
+  [0.45, { gx: 0.0, gy: 0.17, gz: -0.17, wr: -0.15, aL: 0.9, zL: 0.35, eL: 0.3, aR2: 1.9, zR: -0.35, eR: 0.6, bL: 0.08, bR: -0.05, kL: 0.08, leun: -0.05 }],
+  [0.52, { gx: 0.0, gy: 0.17, gz: -0.17, wr: -0.15, aL: 0.9, zL: 0.35, eL: 0.3, aR2: 2.8, zR: -0.35, eR: 0.2, bL: 0.08, bR: -0.05, kL: 0.08, leun: -0.02 }],
+  [0.6, { gx: 0.0, gy: 0.17, gz: -0.17, wr: -0.15, aL: 0.9, zL: 0.35, eL: 0.3, aR2: 1.85, zR: -0.35, eR: 0.75, bL: 0.08, bR: -0.05, kL: 0.08, leun: -0.05 }],
+  [0.67, { gx: 0.0, gy: 0.17, gz: -0.17, wr: -0.15, aL: 0.9, zL: 0.35, eL: 0.3, aR2: 2.8, zR: -0.35, eR: 0.2, bL: 0.08, bR: -0.05, kL: 0.08, leun: -0.02 }],
+  [0.74, { gx: 0.0, gy: 0.17, gz: -0.17, wr: -0.15, aL: 0.9, zL: 0.35, eL: 0.3, aR2: 1.85, zR: -0.35, eR: 0.75, bL: 0.08, bR: -0.05, kL: 0.08, leun: -0.05 }],
+  [0.86, { bL: 0.05, bR: -0.03 }],
+  [0.94, { bL: 0.05, bR: -0.03 }],
+  [1.0, { gx: 0.0, gy: 0.3, gz: -0.14, wr: -0.9, aL: 1.0, zL: 0.3, eL: 0.5, aR2: 0.6, zR: -0.15, eR: 0.9, bL: 0.08, bR: -0.05, kL: 0.08 }],
+]);
+// DE BAJONETSTEEK: in de wacht, het geweer naar achteren halen, uitvallen (voorover, voorste been ver naar voren, de punt ver vooruit),
+// even vasthouden en terug in de wacht
+const WACHT = { leun: -0.12, bL: 0.2, bR: -0.2, kL: 0.3, kR: 0.45, gx: 0.05, gy: 0.38, gz: -0.12, wr: -1.45, aR2: 0.9, aL: 1.2, zL: 0.4, eR: 0.5, eL: 0.4 };
+const STEKEN = sleutels(voetRust, [
+  [0.0, WACHT],
+  [0.3, Object.assign({}, WACHT, { gz: -0.04, gy: 0.39, leun: -0.04, aR2: 0.6, aL: 1.0, eR: 0.85, eL: 0.65 })],
+  [0.44, Object.assign({}, WACHT, { gz: -0.32, gy: 0.4, leun: -0.3, aR2: 1.4, aL: 1.6, eR: 0.08, eL: 0.05, bL: 0.5, bR: -0.35, kL: 0.12, kR: 0.6 })],
+  [0.54, Object.assign({}, WACHT, { gz: -0.32, gy: 0.4, leun: -0.3, aR2: 1.4, aL: 1.6, eR: 0.08, eL: 0.05, bL: 0.5, bR: -0.35, kL: 0.12, kR: 0.6 })],
+  [1.0, WACHT],
+]);
+// DE SABELSLAG te paard (de hoek van de sabel is arm + pols: 0 = recht omhoog, rond 0,6 omhoog en naar achteren, rond 4 schuin
+// omlaag naar voren): de sabel hoog en naar achteren, de slag schuin omlaag (de ruiter leunt mee), uithalen en terug omhoog
+const HAKKEN = sleutels(ruiterRust, [
+  [0.0, { armR: 2.9, pols: 4.0, leun: 0.04 }],
+  [0.3, { armR: 3.0, pols: 4.2, leun: 0.06 }],
+  [0.42, { armR: 2.0, pols: 3.4, leun: -0.1 }],
+  [0.55, { armR: 0.8, pols: 3.2, leun: -0.2 }],
+  [0.7, { armR: 1.4, pols: 3.6, leun: -0.1 }],
+  [1.0, { armR: 2.9, pols: 4.0, leun: 0.04 }],
+]);
+// per clip: de duur van een ronde (seconden) en of hij rondloopt; tau is de tijd in de clip (seconden, met fase en tempo erin)
+export const VOET_CLIPS = [
+  { duur: PW / 1.3, rond: true, stand(t) { return { op: Math.sin(t * 1.3) * 0.004 }; } },                                       // STAAN
+  { duur: 1 / 1.5, rond: true, stand(t) { const s = Math.sin(t * PW * 1.5), c = Math.cos(t * PW * 1.5), bL = s * 0.45, aR2 = -bL * 0.6;     // MARS
+    return { bL, bR: -bL, aR2, op: Math.abs(s) * 0.015, kL: 0.05 + Math.max(0, c) * 0.6, kR: 0.05 + Math.max(0, -c) * 0.6, eR: 0.2 + Math.max(0, aR2) * 0.6 }; } },
+  { duur: 1, rond: true, stand() { return { gx: 0.07, gy: 0.5, gz: -0.12, wr: -1.5708, aR2: 1.35, zR: -0.1, aL: 1.45, zL: 0.55, bL: 0.12, bR: -0.08, kL: 0.1, kR: 0.06, eR: 0.25, eL: 0 }; } },  // RICHT
+  { duur: 1, rond: false, stand(t) { const k = Math.exp(-Math.max(t, 0) * 7);                                                    // VUUR: de terugslag
+    return { gx: 0.07, gy: 0.5, gz: -0.12 + 0.04 * k, wr: -1.5708 + 0.25 * k, aR2: 1.35, zR: -0.1, aL: 1.45, zL: 0.55, leun: 0.06 * k, bL: 0.12, bR: -0.08, kL: 0.1, kR: 0.06, eR: 0.25, eL: 0 }; } },
+  { duur: 3.6, rond: true, stand(t, f) { return LADEN(f); } },                                                                  // LAAD
+  { duur: 1 / 2.2, rond: true, stand(t) { const s = Math.sin(t * PW * 2.2), c = Math.cos(t * PW * 2.2), bL = s * 0.75;              // STORM
+    return { leun: -0.22, bL, bR: -bL, op: Math.abs(s) * 0.03, gx: 0.05, gy: 0.36, gz: -0.12, wr: -1.35, aR2: 0.9, aL: 1.2, zL: 0.4, kL: 0.1 + Math.max(0, c), kR: 0.1 + Math.max(0, -c), eR: 0.3, eL: 0.2 }; } },
+  { duur: 1.1, rond: true, stand(t, f) { return STEKEN(f); } },                                                                 // GEVECHT
+  { duur: 1 / 2.4, rond: true, stand(t) { const s = Math.sin(t * PW * 2.4), c = Math.cos(t * PW * 2.4), bL = s * 0.8;               // VLUCHT
+    return { bL, bR: -bL, aL: -bL, aR2: bL, zL: 0, zR: 0, leun: -0.1, op: Math.abs(s) * 0.035, kL: 0.1 + Math.max(0, c) * 1.1, kR: 0.1 + Math.max(0, -c) * 1.1, eL: 1.1, eR: 1.1 }; } },
+  { duur: 1 / 0.8, rond: true, stand(t) { const s = Math.sin(t * PW * 0.8);                                                         // BEDIEN
+    return { leun: -0.1 - 0.08 * s, aL: 1.0 + 0.5 * s, aR2: 1.0 - 0.5 * s, zL: 0.2, zR: -0.2, bL: 0.15, bR: -0.1, kL: 0.35, kR: 0.2, eL: 0.5, eR: 0.5 }; } },
+  { duur: PW / 1.3, rond: true, stand(t) { return { op: Math.sin(t * 1.3) * 0.004, aL: 0.1 }; } },                             // VAANDEL
+  { duur: 0.8, rond: false, stand(t) { const f = Math.min(1, Math.max(0, t / 0.8));                                             // VALT
+    return { leun: f * f * 1.5708, aL: 0.8 * f, aR2: 0.8 * f, bL: 0.3 * f, kL: 0.6 * f, kR: 0.25 * f, eL: 0.5 * f, eR: 0.3 * f }; } },
+];
+export const RUITER_CLIPS = [
+  { duur: 1, rond: true, stand() { return {}; } },                                                                               // STAAN
+  { duur: 1 / 1.6, rond: true, stand(t) { const s = Math.sin(t * PW * 1.6); return { g1: s * 0.4, g4: s * 0.4, g2: -s * 0.4, g3: -s * 0.4, op: Math.abs(s) * 0.02 }; } },  // DRAF
+  { duur: 1 / 1.9, rond: true, stand(t) { return galop(t); } },                                                                  // GALOP
+  { duur: 1 / 1.9, rond: true, stand(t) { return Object.assign(galop(t), { armR: 1.5, pols: 3.1416 }); } },                        // CHARGE
+  { duur: 0.9, rond: true, stand(t, f) { const h = HAKKEN(f), s = Math.sin(f * PW); return Object.assign(h, { g1: s * 0.15, g2: -s * 0.15, pitch: s * 0.03 }); } },  // HAKKEN
+  { duur: 1 / 1.9, rond: true, stand(t) { return Object.assign(galop(t), { armR: 0.15, pols: 0.05, leun: -0.2 }); } },              // VLUCHT
+  { duur: 0.8, rond: false, stand(t) { const f = Math.min(1, Math.max(0, t / 0.8)); return { pitch: -f * 0.25, leun: f * 0.9 }; } },  // VALT
+];
+function galop(t) { const f = t * PW * 1.9; return { g1: Math.sin(f) * 0.65, g2: Math.sin(f + 0.5) * 0.65, g3: Math.sin(f + 3.3) * 0.6, g4: Math.sin(f + 3.8) * 0.6, pitch: Math.sin(f) * 0.06, op: Math.abs(Math.sin(f)) * 0.035, leun: -0.12 }; }
+// de tabel: rij 0..10 de clips te voet, rij 11..17 te paard; per rij POSE_NF beelden van POSE_TEXELS texels
+export const POSE_RUITER_RIJ = VOET_CLIPS.length;
+function clipBeeld(clip, i) { const f = clip.rond ? i / POSE_NF : i / (POSE_NF - 1); return { tau: f * clip.duur, fase: f }; }
+export function poseTabel() {
+  const rijen = VOET_CLIPS.length + RUITER_CLIPS.length, breed = POSE_NF * POSE_TEXELS, a = new Float32Array(breed * rijen * 4);
+  const vul = (rij, clip, rust, sleutelsVan) => {
+    for (let i = 0; i < POSE_NF; i++) {
+      const { tau, fase } = clipBeeld(clip, i), s = Object.assign(rust(), clip.stand(tau, fase));
+      sleutelsVan.forEach((k, j) => { a[(rij * breed + i * POSE_TEXELS) * 4 + j] = k ? s[k] : 0; });
+    }
+  };
+  VOET_CLIPS.forEach((c, r) => vul(r, c, voetRust, VOET_STAND));
+  RUITER_CLIPS.forEach((c, r) => vul(POSE_RUITER_RIJ + r, c, ruiterRust, RUITER_STAND));
+  return { data: a, breed, rijen };
+}
+// dezelfde lezing als de shader (zelfde beelden, zelfde menging): voor de controle en voor wie in de pagina een stand wil weten
+export function poseOp(tabel, ruiter, clipNr, tau) {
+  const clips = ruiter ? RUITER_CLIPS : VOET_CLIPS, clip = clips[clipNr], rij = (ruiter ? POSE_RUITER_RIJ : 0) + clipNr, namen = ruiter ? RUITER_STAND : VOET_STAND;
+  let x, i0, i1;
+  if (clip.rond) { const f = tau / clip.duur; x = (f - Math.floor(f)) * POSE_NF; i0 = Math.floor(x) % POSE_NF; i1 = (i0 + 1) % POSE_NF; }
+  else { const f = Math.min(1, Math.max(0, tau / clip.duur)); x = f * (POSE_NF - 1); i0 = Math.min(POSE_NF - 1, Math.floor(x)); i1 = Math.min(i0 + 1, POSE_NF - 1); }
+  const t = x - Math.floor(x), uit = {};
+  namen.forEach((k, j) => { if (!k) return; const a = tabel.data[(rij * tabel.breed + i0 * POSE_TEXELS) * 4 + j], b = tabel.data[(rij * tabel.breed + i1 * POSE_TEXELS) * 4 + j]; uit[k] = a + (b - a) * t; });
+  return uit;
+}
+// de duur per clip in de shader (een negatieve duur = loopt niet rond)
+const glDuur = (clips) => `float[${clips.length}](${clips.map((c) => (c.rond ? 1 : -1) * c.duur).map((d) => d.toFixed(6)).join(', ')})`;
+const POSE_GLSL = `
+uniform sampler2D uPose;
+const float VOET_DUUR[${VOET_CLIPS.length}] = ${glDuur(VOET_CLIPS)};
+const float RUITER_DUUR[${RUITER_CLIPS.length}] = ${glDuur(RUITER_CLIPS)};
+int pI0, pI1, pRij; float pT;
+// waar in de tabel: twee hele beelden en hoeveel van het tweede (zelf mengen, nooit de hardware laten filteren)
+void poseKies(int rij, float duur, float tau) {
+  float x;
+  if (duur > 0.0) { x = fract(tau / duur) * ${POSE_NF}.0; pI0 = int(floor(x)) % ${POSE_NF}; pI1 = (pI0 + 1) % ${POSE_NF}; }
+  else { x = clamp(tau / -duur, 0.0, 1.0) * ${POSE_NF - 1}.0; pI0 = min(int(floor(x)), ${POSE_NF - 1}); pI1 = min(pI0 + 1, ${POSE_NF - 1}); }
+  pT = x - floor(x); pRij = rij;
+}
+vec4 pose(int texel) { return mix(texelFetch(uPose, ivec2(pI0 * ${POSE_TEXELS} + texel, pRij), 0), texelFetch(uPose, ivec2(pI1 * ${POSE_TEXELS} + texel, pRij), 0), pT); }
+`;
+// een tabel per THREE (de pagina heeft er een): gedeeld door elke laag en de schaduw
+const POSE_TEX = new WeakMap();
+export function poseTextuur(THREE) {
+  let t = POSE_TEX.get(THREE);
+  if (!t) {
+    const { data, breed, rijen } = poseTabel();
+    t = new THREE.DataTexture(data, breed, rijen, THREE.RGBAFormat, THREE.FloatType);
+    t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+    POSE_TEX.set(THREE, t);
+  }
+  return t;
+}
 export const SPIEGEL = 8;
 const KOP = `
 attribute vec3 aDsv;      // deel, kleurvak, hoedsoort (-1 = geen hoed)
@@ -316,6 +462,7 @@ attribute vec4 aAnim;     // clip, starttijd, fase, tempo
 attribute vec4 aKleur;    // uniform, opslag, hoed, pluim: elk een sRGB-kleur als een getal (r*65536 + g*256 + b)
 attribute vec3 aExtra;    // paard (zelfde vorm), vlaggen (+8 = gespiegeld raster), hoedsoort; achter de komma: de overgang (zie DITHER)
 uniform float uTijd;
+${POSE_GLSL}
 varying float vFade, vSpiegel;
 vec3 pak(float c) { vec3 k = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; return pow(k, vec3(2.2)); }
 vec3 aP; mat3 aR;
@@ -334,14 +481,11 @@ void animeer() {
     || (aDsv.z < -1.5 && aDsv.z > -2.5 && burger) || (aDsv.z < -2.5 && !burger);
 #ifdef RUITER
   if (weg) { aP = vec3(0.0); return; }
-  float g1 = 0.0, g2 = 0.0, g3 = 0.0, g4 = 0.0, pitch = 0.0, op = 0.0, armL = 0.6, armR = 0.25, pols = 0.15, leun = 0.0;
-  if (clip == 1) { float s = sin(tau * W * 1.6); g1 = s * 0.4; g4 = s * 0.4; g2 = -s * 0.4; g3 = -s * 0.4; op = abs(s) * 0.02; }
-  else if (clip == 2 || clip == 3 || clip == 5) { float f = tau * W * 1.9; g1 = sin(f) * 0.65; g2 = sin(f + 0.5) * 0.65; g3 = sin(f + 3.3) * 0.6; g4 = sin(f + 3.8) * 0.6; pitch = sin(f) * 0.06; op = abs(sin(f)) * 0.035; leun = -0.12; }
-  else if (clip == 4) { float f = tau * W * 0.7; g1 = sin(f) * 0.15; g2 = -g1; pitch = sin(f) * 0.03; }
-  if (clip == 3) { armR = 1.5; pols = 3.1416; }
-  else if (clip == 4) { float s = sin(tau * W * 1.25); armR = 1.7 + 1.0 * s; pols = 2.8; leun = -0.06; }
-  else if (clip == 5) { armR = 0.15; pols = 0.05; leun = -0.2; }
-  if (clip == 6) { float f = clamp(tau / 0.8, 0.0, 1.0); pitch = -f * 0.25; leun = f * 0.9; }
+  // 678/520: de stand uit de tabel (de bewegingen staan in de textuur, zie POSE)
+  clip = clamp(clip, 0, ${RUITER_CLIPS.length - 1});
+  poseKies(${POSE_RUITER_RIJ} + clip, RUITER_DUUR[clip], tau);
+  vec4 r0 = pose(0), r1 = pose(1), r2 = pose(2);
+  float g1 = r0.x, g2 = r0.y, g3 = r0.z, g4 = r0.w, pitch = r1.x, op = r1.y, armL = r1.z, armR = r1.w, pols = r2.x, leun = r2.y;
   if (deel == 10) draai(vec3(0.0, 0.42, -0.23), rotX(g1));
   else if (deel == 11) draai(vec3(0.0, 0.42, -0.23), rotX(g2));
   else if (deel == 12) draai(vec3(0.0, 0.42, 0.23), rotX(g3));
@@ -355,27 +499,15 @@ void animeer() {
   aP.y += op;
 #else
   if (weg || (deel == 7 && (vlagAan(v, 1.0) > 0.5 || clip == 7 || clip == 8 || clip == 9))) { aP = vec3(0.0); return; }
-  float bL = 0.0, bR = 0.0, aL = 0.35, zL = 0.1, aR2 = 0.05, zR = -0.05, leun = 0.0, op = 0.0;
-  // 678/519: de knie (kL, kR: het onderbeen naar achteren) en de elleboog (eL, eR: de onderarm naar voren)
-  float kL = 0.04, kR = 0.04, eL = 0.0, eR = 0.15;
-  vec3 g = vec3(-0.13, 0.33, -0.075); mat3 wr = rotX(0.15);     // het geweer op de schouder
-  if (clip == 0 || clip == 9) { op = sin(tau * 1.3) * 0.004; if (clip == 9) aL = 0.1; }
-  else if (clip == 1) { float s = sin(tau * W * 1.5), c = cos(tau * W * 1.5); bL = s * 0.45; bR = -bL; aR2 = -bL * 0.6; op = abs(s) * 0.015;
-    kL = 0.05 + max(0.0, c) * 0.6; kR = 0.05 + max(0.0, -c) * 0.6; eR = 0.2 + max(0.0, aR2) * 0.6; }
-  else if (clip == 2 || clip == 3) {
-    float k = clip == 3 ? exp(-max(tau, 0.0) * 7.0) : 0.0;
-    g = vec3(0.07, 0.5, -0.12 + 0.04 * k); wr = rotX(-1.5708 + 0.25 * k); aR2 = 1.35; zR = -0.1; aL = 1.45; zL = 0.55; leun = 0.06 * k; bL = 0.12; bR = -0.08;
-    kL = 0.1; kR = 0.06; eR = 0.25; eL = 0.0;
-  }
-  else if (clip == 4) { float s = sin(tau * W * 1.2); g = vec3(-0.03, 0.22, -0.13); wr = rotX(0.05); aL = 0.7; zL = 0.3; aR2 = 2.25 + 0.55 * s; zR = -0.2; eR = 0.45 - 0.35 * s; eL = 0.35; }
-  else if (clip == 5) { float s = sin(tau * W * 2.2), c = cos(tau * W * 2.2); leun = -0.22; bL = s * 0.75; bR = -bL; op = abs(s) * 0.03; g = vec3(0.05, 0.36, -0.12); wr = rotX(-1.35); aR2 = 0.9; aL = 1.2; zL = 0.4;
-    kL = 0.1 + max(0.0, c) * 1.0; kR = 0.1 + max(0.0, -c) * 1.0; eR = 0.3; eL = 0.2; }
-  else if (clip == 6) { float s = max(0.0, sin(tau * W * 1.1)); leun = -0.12; bL = 0.2; bR = -0.2; g = vec3(0.05, 0.38, -0.12 - 0.12 * s); wr = rotX(-1.45); aR2 = 0.9 + 0.5 * s; aL = 1.2 + 0.4 * s; zL = 0.4;
-    kL = 0.3; kR = 0.45; eR = 0.5 - 0.4 * s; eL = 0.4 - 0.3 * s; }
-  else if (clip == 7) { float s = sin(tau * W * 2.4), c = cos(tau * W * 2.4); bL = s * 0.8; bR = -bL; aL = -bL; aR2 = bL; zL = 0.0; zR = 0.0; leun = -0.1; op = abs(s) * 0.035;
-    kL = 0.1 + max(0.0, c) * 1.1; kR = 0.1 + max(0.0, -c) * 1.1; eL = 1.1; eR = 1.1; }
-  else if (clip == 8) { float s = sin(tau * W * 0.8); leun = -0.1 - 0.08 * s; aL = 1.0 + 0.5 * s; aR2 = 1.0 - 0.5 * s; zL = 0.2; zR = -0.2; bL = 0.15; bR = -0.1; kL = 0.35; kR = 0.2; eL = 0.5; eR = 0.5; }
-  if (clip == 10) { float f = clamp(tau / 0.8, 0.0, 1.0); leun = f * f * 1.5708; aL = 0.8 * f; aR2 = 0.8 * f; bL = 0.3 * f; kL = 0.6 * f; kR = 0.25 * f; eL = 0.5 * f; eR = 0.3 * f; }
+  // 678/520: de stand uit de tabel. Alleen wat dit deel nodig heeft wordt gelezen (een telefoon rekent per hoekpunt).
+  clip = clamp(clip, 0, ${VOET_CLIPS.length - 1});
+  poseKies(clip, VOET_DUUR[clip], tau);
+  vec4 p2 = pose(2); float eL = p2.x, eR = p2.y, leun = p2.z, op = p2.w;
+  float bL = 0.0, bR = 0.0, kL = 0.0, kR = 0.0, aL = 0.0, zL = 0.0, aR2 = 0.0, zR = 0.0;
+  if (deel == 5 || deel == 6 || deel == 14 || deel == 15) { vec4 p0 = pose(0); bL = p0.x; bR = p0.y; kL = p0.z; kR = p0.w; }
+  if (deel == 3 || deel == 4 || deel == 16 || deel == 17) { vec4 p1 = pose(1); aL = p1.x; zL = p1.y; aR2 = p1.z; zR = p1.w; }
+  vec3 g = vec3(0.0); mat3 wr = mat3(1.0);
+  if (deel == 7) { vec4 p3 = pose(3); g = p3.xyz; wr = rotX(p3.w); }
   // 678/519: een onderdeel draait EERST om zijn knie of elleboog, dan met de rest van het been of de arm mee om de heup of schouder
   if (deel == 14) draai(vec3(-0.055, 0.135, 0.0), rotX(-kL));
   else if (deel == 15) draai(vec3(0.055, 0.135, 0.0), rotX(-kR));
@@ -397,7 +529,7 @@ function maakMateriaal(THREE, ruiter) {
   m.defines = ruiter ? { RUITER: '' } : {};
   const uTijd = { value: 0 };
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uTijd = uTijd;
+    sh.uniforms.uTijd = uTijd; sh.uniforms.uPose = { value: poseTextuur(THREE) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + KOP)
       .replace('#include <beginnormal_vertex>', 'animeer();\nvec3 objectNormal = aR * normal;\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
@@ -439,7 +571,7 @@ export function zetSchaduw(THREE, mesh, aan) {
     const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     d.defines = mesh.userData.ruiter ? { RUITER: '' } : {};
     d.onBeforeCompile = (sh) => {
-      sh.uniforms.uTijd = mesh.userData.uTijd;
+      sh.uniforms.uTijd = mesh.userData.uTijd; sh.uniforms.uPose = { value: poseTextuur(THREE) };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + KOP).replace('#include <begin_vertex>', 'animeer();\nvec3 transformed = aP;');
     };
     d.customProgramCacheKey = () => 'linieslag-figuur-schaduw-' + (mesh.userData.ruiter ? 'r' : 'v');
