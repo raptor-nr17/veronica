@@ -14086,6 +14086,35 @@ def bevestigd(ns, n):   # 678/461/462: "kanaal klopt al" ALLEEN als de rij die m
     if x is None: return False
     hs = handles(r)
     return bool(hs) and re.fullmatch(re.escape(h) + r"\d*", hs[0].rstrip("._-")) is not None
+SPELER_DICHT = ("geminimaliseerde speler sluiten", "minispeler sluiten", "close miniplayer", "close mini player", "close the miniplayer")
+def speler_dicht(ns):   # 678/527 (Cowork, 22 dec 12:42): de geminimaliseerde speler ligt over het scherm; eerst die dicht (alleen die knop, verder niets)
+    m = vind(ns, SPELER_DICHT)
+    if not m: return ns
+    tik(m, "geminimaliseerde speler sluiten"); return knopen(False)
+KANAAL_BEKIJK = ("kanaal bekijken", "je kanaal bekijken", "jouw kanaal bekijken", "view channel", "view your channel")
+def pagina_handles(ns):   # 678/527: de handles op de KANAALPAGINA, alleen in de bovenste helft (de kop van de pagina; filmpjes en reacties eronder tellen niet)
+    h = max([m["b"][3] for m in ns] or [1]); uit = []
+    for m in sorted(ns, key=lambda m: (m["y"], m["x"])):
+        if m["y"] > h * 0.5: continue
+        for x in handles((m["t"] + " " + m["d"]).lower()):
+            x = x.rstrip("._-")
+            if x not in uit: uit.append(x)
+    return uit
+def kanaalpagina_klopt(ns, n):   # 678/527: het nieuwe accountscherm draagt geen "Geselecteerd account" meer. Dan: op Jij "Kanaal bekijken" en op de
+    # kanaalpagina het handle lezen. Alleen als er PRECIES EEN handle in de kop staat en dat EXACT het onze is (met eventueel cijfers erachter) telt het.
+    # Geeft True (klopt, terug naar Jij), False (een ANDER handle of geen: niet uploaden) of None (geen knop "Kanaal bekijken": deze weg bestaat hier niet).
+    h = "@" + re.sub(r"[^a-z0-9]", "", n)
+    if not n or len(h) < 3: return False
+    k = vind(ns, KANAAL_BEKIJK)
+    if not k: return None
+    tik(k, "Kanaal bekijken (nakijken op de kanaalpagina)"); ns = knopen(False); ns = speler_dicht(ns); scherm_dump("de kanaalpagina")
+    hs = pagina_handles(ns)
+    if not hs:   # de kop kan nog laden: een keer opnieuw lezen
+        time.sleep(2); ns = knopen(False); hs = pagina_handles(ns)
+    ok = len(hs) == 1 and re.fullmatch(re.escape(h) + r"\d*", hs[0]) is not None
+    stap("kanaalpagina: %d handle(s) in de kop, %s" % (len(hs), "het handle is dat van het gekozen kanaal" if ok else "NIET het gekozen kanaal"))
+    sh("input keyevent 4"); time.sleep(1)
+    return ok
 def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanalen; de upload gaat op het kanaal uit youtube/kanaal (de naam staat alleen lokaal)
     naam = (E.get("KANAAL") or "").strip(); n = naam.lower()
     if not naam: return
@@ -14095,7 +14124,7 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
         if gesel_rij(ns)[0] is not None: return bevestigd(ns, n)   # 678/462: dan telt alleen het handle in die rij
         if any(m["t"].strip().lower() in ("andere accounts", "other accounts", "account toevoegen", "add account") for m in ns): return False
         return any(is_doel(m, n) for m in ns)
-    ns = knopen(False); wachtwoord(ns)
+    ns = knopen(False); wachtwoord(ns); ns = speler_dicht(ns)
     scherm_dump("YouTube-app open, voor het kanaal kiezen")
     def faal(r):   # 678/458: elk mislukken bij het kanaal kiezen gaat naar de Chrome-weg (die kijkt het kanaal zelf na); eerst het scherm bewaren
         scherm_dump("kanaal kiezen lukte niet"); stop("mislukt", "kanaal kiezen in de app lukte niet: " + r)
@@ -14121,7 +14150,7 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
     if not jij:
         lb = knoplabels(ns); stap("geen tab Jij; knoppen in beeld: " + ", ".join(lb))
         faal("de tab Jij (of You, of de profielfoto) was niet te vinden; knoppen in beeld: %s (er is niets geupload)" % (", ".join(lb) or "geen"))
-    tik(jij, soort); ns = knopen(False); wachtwoord(ns)
+    tik(jij, soort); ns = knopen(False); wachtwoord(ns); ns = speler_dicht(ns)
     if bevestigd(ns, n): stap("kanaal klopt al: het geselecteerde account is het gekozen kanaal"); return
     # 678/459 (Cowork, 20:20): de wisselknop heet per versie anders, staat soms alleen in de omschrijving, onder de kanaalnaam of achter de profielfoto rechtsboven
     WISSEL = ("van account wisselen", "account wisselen", "wissel van account", "switch account", "account wijzigen", "change account", "van kanaal wisselen", "kanaal wisselen", "wissel van kanaal", "switch channel")
@@ -14155,9 +14184,16 @@ def kanaal_kies():   # 678/450 (eigenaar, 18 dec): het account heeft twee kanale
     if not k:
         scherm_dump("de lijst met kanalen"); sh("input keyevent 4"); faal("het gekozen kanaal stond niet in de lijst van de app (er is niets geupload)")
     tik(rij_van(ns, k), "kanaal (de rij)")
-    ns = knopen(False); scherm_dump("na het kiezen van het kanaal")
+    ns = knopen(False); ns = speler_dicht(ns); scherm_dump("na het kiezen van het kanaal")
     gx, gr = gesel_rij(ns)
     if gx is not None and handles(gr) and not bevestigd(ns, n): faal("na het tikken stond nog een ander kanaal geselecteerd (een ander handle; er is niets geupload)")
+    if gx is None and not bevestigd(ns, n):   # 678/527: het nieuwe accountscherm (geen "Geselecteerd account"): nakijken op de kanaalpagina
+        kp = kanaalpagina_klopt(ns, n)
+        if kp is None:   # "Kanaal bekijken" staat niet op dit scherm: eerst de tab Jij
+            jij, soort = jij_knop(ns)
+            if jij: tik(jij, soort); ns = knopen(False); wachtwoord(ns); ns = speler_dicht(ns); kp = kanaalpagina_klopt(ns, n)
+        if kp is True: stap("kanaal gekozen (nagekeken op de kanaalpagina: het handle is dat van het gekozen kanaal)"); return
+        if kp is False: faal("op de kanaalpagina stond niet het handle van het gekozen kanaal (er is niets geupload)")
     if not bevestigd(ns, n):   # 678/461: NAKIJKEN -- het scherm Accounts nog een keer openen en het geselecteerde account lezen
         jij, soort = jij_knop(ns)
         if jij: tik(jij, soort); ns = knopen(False); wachtwoord(ns)
@@ -14293,7 +14329,7 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
     if not ok: stop("mislukt", "via Chrome: Chrome kwam niet vooraan (vooraan stond: %s)" % toon(v))
     ns = wk(); scherm_dump("Chrome: YouTube Studio net open")
     UPL = ("video" + chr(39) + "s uploaden", "videos uploaden", "upload videos", "video uploaden", "upload video")
-    BLIJF = ("doorgaan in browser", "doorgaan in de browser", "verder in browser", "continue in browser", "blijf in browser", "stay in browser", "niet nu", "not now", "nee, bedankt", "no thanks", "use the web version", "webversie gebruiken")
+    BLIJF = ("doorgaan naar studio", "continue to studio", "doorgaan in browser", "doorgaan in de browser", "verder in browser", "continue in browser", "blijf in browser", "stay in browser", "niet nu", "not now", "nee, bedankt", "no thanks", "use the web version", "webversie gebruiken")
     b = vind(ns, BLIJF)
     if b: tik(b, "in de browser blijven"); time.sleep(2); ns = wk()
     if not (vind(ns, ("maken", "create"), exact=True) or vind(ns, UPL)):   # de mobiele pagina: de computerversie aanzetten (dat vraagt Studio eerst)
