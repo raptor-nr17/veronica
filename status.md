@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 22-12-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 22-12-2026 21:40 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -14,7 +14,7 @@ Gemaakt 22-12-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 21:31)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 21:40)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 5715 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
@@ -47,8 +47,8 @@ Gemaakt 22-12-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 22-12 21:14 | Qwen3-4B-Q4_K_M.gguf, kernen onbekend, llama.cpp basis, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - 22-12 21:27 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.6 tok/s (1495 tokens) | schrijven 3.86 tok/s (middelste van 3, spreiding 0.65) | eerste woord 89.9 s, met cache 0.3 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 17.43; klok grote kern 
-- opwarmen: 22-12 21:17 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.3 s)
-- opwarmen: 22-12 21:28 | 395 tokens gelezen in 16.4 s (bewaard in 0.1 s)
+- opwarmen: 22-12 21:34 | 10 tokens gelezen in 0.8 s
+- opwarmen: 22-12 21:40 | 10 tokens gelezen in 0.6 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -60,11 +60,11 @@ Gemaakt 22-12-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 21:15:32 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 16131 min; adb op de telefoon gestart 6 min geleden; 4762 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 
 ## Laatste regels over de rollen
-- 21:14:41 Brein: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
-- 21:14:57 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
 - 21:15:25 Bibliothecaris: de server was weg op de telefoon. Laatste teken van de server 69 min geleden; telefoon aan sinds 16129 min; adb op de telefoon gestart 0 min geleden; 2852 MB vrij. Oorzaak volgens de telefoon: de server brak zelf af (een afbreekregel in zijn logboek).
 - 21:15:32 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 16131 min; adb op de telefoon gestart 6 min geleden; 4762 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap).
 - 21:22:02 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 21:34:12 Beheerder (vaste regel, het brein antwoordde niet op tijd): fysiek.
+- 21:34:14 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
 
 ## Laatste start van het brein
 - 22-12 21:15, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -76,9 +76,9 @@ Gemaakt 22-12-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart reserve-bibliothecaris (log van 22-12 15:08):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- besluiten of Claude gepord wordt: laatste 20 keer 60% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- besluiten of Claude gepord wordt: laatste 20 keer 65% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 22-12 09:14 brein geen-antwoord, regel ja; 22-12 09:25 brein geen-antwoord, regel ja; 22-12 09:36 brein geen-antwoord, regel ja
-  - sinds de vraag aangepast werd (09-12 03:01): 20 keer, 60% beantwoord, 60% eens
+  - sinds de vraag aangepast werd (09-12 03:01): 20 keer, 65% beantwoord, 65% eens
 - de volgende klus kiezen: laatste 20 keer 95% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 03-12 10:13 brein 6, regel l4; 04-12 02:23 brein 6, regel l4; 09-12 01:50 brein geen-antwoord, regel l4
 - de stand nakijken: laatste 20 keer 90% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -107,7 +107,7 @@ Gemaakt 22-12-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 22-12 21:29: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 22-12 21:39: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (56 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -125,7 +125,6 @@ Gemaakt 22-12-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - markt: omlaag; strategie: kas; score 0 (drempel 60)
 - stand volgens het brein: geen-antwoord -- URLError (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
-- wacht op het besluit van het brein (porren): Claude Code is al uren stil terwijl de werklijst nog open een telefoonsen heeft: pak de volgende een telefoon van de werklijst.
 
 ## Leerlab (papier)
 - nu 4H/200/25/2, kandidaat 1D/100/20/5; laatste twee jaar -17.4% per jaar, val -36.3% tegen -2.0% per jaar, val -14.0%
@@ -163,7 +162,7 @@ Gemaakt 22-12-2026 21:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de YouTube-app vroeg om in te loggen: de eigenaar logt zelf in op de telefoon
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 21:29
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 21:39
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 22-12 17:15:04 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
 - 22-12 17:15:07 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
@@ -177,4 +176,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:29:25 Bijgewerkt vanaf de site (http 200).
+- laatste regel in het logboek: 21:34:36 Het brein besloot Claude te een telefoonren: er is minstens een reden met (Claude een telefoonren).
