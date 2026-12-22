@@ -1187,6 +1187,10 @@ autostart_installeren() {
   # 678/509 (21 dec, eigenaar: "ik word moe van deze fouten"): StartLimitIntervalSec=0. Zonder die regel geeft systemd het na vijf snelle
   # mislukte starts (bv. een oude console die de poort nog even vasthoudt) VOORGOED op ("start-limit-hit"), en dan blijft de console weg tot
   # iemand hem met de hand start -- precies wat de eigenaar steeds moest doen. Nu probeert hij het altijd opnieuw.
+  # 678/528 (Cowork, 22 dec 13:42: om 13:36 verdwenen alle vier de telefoons tegelijk van de schermenwand): KillMode=process. Zonder die regel
+  # stopte elke herstart van de console (een nieuwe versie, Bijwerken, of de wachter bij een console die niet antwoordde) zijn HELE cgroup:
+  # ook de adb-server en de Tailscale-bruggen (socat) die de console had gestart, en een upload die op de achtergrond liep. Nu stopt alleen
+  # de console zelf; adb, de bruggen en lopend werk blijven staan.
   cat >"$svc" <<UNIT
 [Unit]
 Description=ARTEMIS-rek console
@@ -1197,6 +1201,7 @@ Environment=ARTEMIS_CONSOLE_POORT=$CONSOLE_POORT
 ExecStart=$BIN_SELF/artemis-rek console
 Restart=always
 RestartSec=1
+KillMode=process
 [Install]
 WantedBy=default.target
 UNIT
@@ -2947,6 +2952,15 @@ def herstart_als_nieuwer():
         if time.time() - os.path.getmtime(_cm) < 7200: return
     except Exception:
         pass
+    # 678/528: ook niet tijdens een YOUTUBE-UPLOAD (hoogstens twee uur): voor KillMode=process sloopte elke herstart de upload, en ook nu
+    # wacht de nieuwe versie liever tot de video online staat.
+    try:
+        _ym = os.path.join(REK, 'youtube', 'tik.lock')
+        with open(os.path.join(_ym, 'pid')) as fh: _yp = int(fh.read().strip() or 0)
+        os.kill(_yp, 0)
+        if time.time() - os.path.getmtime(_ym) < 7200: return
+    except Exception:
+        pass
     try:   # 678: de verse console maakt af wat Bijwerken verder doet (na-update), zonder dat iemand op de knop drukt
         with open(os.path.join(REK, 'na-update'), 'w') as fh: fh.write(str(int(time.time())))
     except Exception: pass
@@ -3250,6 +3264,9 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p style="margin-top:6px">Meldkanaal (elke tien minuten een korte stand op de tak <code>status</code> van de repo van de site; NIET main, de site bouwt niet opnieuw): een token met ALLEEN schrijfrecht op de inhoud van die ene repo. Blijft alleen hier (600), wordt nooit getoond.<br>
 <input id=meldToken type=password autocomplete=off spellcheck=false placeholder="schrijftoken meldkanaal" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
 <button id=meldBewaar>Bewaar en meld nu</button></p>
+<p>YouTube Studio: het kanaal-id van het kanaal waarop geupload wordt (begint met UC; alleen hier op de Chromebook, 678/530)<br>
+<input id=ytKanaalId type=text autocomplete=off spellcheck=false placeholder="UC..." style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px">
+<button id=ytKanaalIdBewaar>Bewaar kanaal-id</button></p>
 <p style="margin-top:6px">Geldronde van de wingman: de adressen die geld opleveren (de site van de gids, de spellen), een per regel, alleen https. Blijven alleen hier (600); de wingman kijkt er elk uur of ze antwoorden.<br>
 <textarea id=geldAdres rows=3 autocomplete=off spellcheck=false placeholder="https://..." style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;min-height:48px"></textarea>
 <button id=geldBewaar>Bewaar adressen</button></p>
@@ -3416,6 +3433,15 @@ if(mlb)mlb.addEventListener('click',async()=>{{
     document.getElementById('meldToken').value='';
   }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
 }});
+const ykb=document.getElementById('ytKanaalIdBewaar');
+if(ykb)ykb.addEventListener('click',async()=>{{
+  const id=(document.getElementById('ytKanaalId').value||'').trim();
+  uit.textContent=nu()+' — kanaal-id bewaren…';
+  try{{
+    const r=await fetch('/yt-kanaal-id',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'id='+encodeURIComponent(id)}});
+    uit.textContent=nu()+' — '+(await r.text());
+  }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
+}});
 const mbw=document.getElementById('meetLinksBewaar');
 if(mbw)mbw.addEventListener('click',async()=>{{
   const bench=(document.getElementById('benchLink').value||'').trim();
@@ -3540,7 +3566,7 @@ async function fotoVan(serial,rec){
   }catch(e){rec.reden.textContent='geen verbinding met de telefoon';rec.reden.hidden=false;rec.img.hidden=true;}
 }
 async function lijst(){
-  let l=[];try{l=await (await fetch('/wand-lijst')).json();}catch(e){}
+  let l=[];try{const r=await fetch('/wand-lijst');if(!r.ok){melding.textContent='De lijst van telefoons kwam even niet op tijd; de schermen blijven staan.';return;}l=await r.json();}catch(e){melding.textContent='Geen verbinding met de console; de schermen blijven staan.';return;}
   if(!l.length){melding.textContent='Geen rektelefoon op de wand. Koppel ze in de console (Zoek telefoons / Koppel via de kabel). De F8 staat er nooit bij.';}
   else{melding.textContent=l.length+' rektelefoon(s). Tik op een scherm om te tikken; de knoppen eronder zijn Terug/Home/Apps.';}
   const nu=new Set(l.map(t=>t.serial));
@@ -3784,8 +3810,11 @@ class H(BaseHTTPRequestHandler):
             self._schrijf(200, WAND_PAGINA, 'text/html; charset=utf-8')
         elif p.path == '/wand-lijst':
             # 602: welke rektelefoons horen nu op de wand (JSON uit de shell; de F8 en niet-toegestane toestellen zitten er nooit in).
-            uit = doe_args(['schermenwand'])
-            self._schrijf(200, uit if uit.strip().startswith('[') else '[]', 'application/json')
+            # 678/528: 40 s (adb devices mag 10 s, elke telefoon 14 s, plus het starten van het script); kwam de lijst niet op tijd, dan 503
+            # en NIET een lege lijst -- de wand houdt dan de telefoons die hij had, in plaats van ze allemaal weg te halen.
+            uit = doe_args(['schermenwand'], 40)
+            if uit.strip().startswith('['): self._schrijf(200, uit, 'application/json')
+            else: self._schrijf(503, 'de lijst van telefoons kwam niet op tijd', 'text/plain; charset=utf-8')
         elif p.path == '/wand-foto':
             # 602: één schermfoto van één rektelefoon. De shell weigert (GEWEIGERD + reden) bij de F8, een niet-toegestane telefoon,
             # of een gevoelige/persoonlijke app op de voorgrond -- dan 409 met de reden, nooit een beeld.
@@ -4126,6 +4155,22 @@ class H(BaseHTTPRequestHandler):
                 with open(pad, 'w') as fh: fh.write(''.join(x + '\n' for x in rg))
                 os.chmod(pad, 0o600)
                 self._schrijf(200, '%d adres(sen) bewaard, alleen hier op de Chromebook. Geldronde: %s' % (len(rg), doe_args(['wingman-geld'], 90) or 'geen uitslag'))
+            except Exception as e:
+                self._schrijf(500, 'fout: ' + str(e))
+            return
+        if p.path == '/yt-kanaal-id':
+            # 678/530: het kanaal-id voor YouTube Studio in Chrome; alleen hier (600), strikt gevalideerd, nooit in het openbare script of het meldkanaal
+            ln = int(self.headers.get('Content-Length', 0) or 0)
+            f = urllib.parse.parse_qs(self.rfile.read(ln).decode('utf-8', 'replace') if ln else '')
+            kid = (f.get('id', [''])[0]).strip()
+            try:
+                if not re.fullmatch(r'UC[A-Za-z0-9_-]{22}', kid):
+                    self._schrijf(200, 'Dat is geen kanaal-id (UC en dan 22 letters, cijfers, - of _).'); return
+                os.makedirs(os.path.join(REK, 'youtube'), exist_ok=True)
+                pad = os.path.join(REK, 'youtube', 'kanaal-id')
+                with open(pad, 'w') as fh: fh.write(kid + '\n')
+                os.chmod(pad, 0o600)
+                self._schrijf(200, 'Kanaal-id bewaard, alleen hier op de Chromebook. Studio in Chrome opent nu meteen op dat kanaal; het handle wordt nog steeds nagekeken.')
             except Exception as e:
                 self._schrijf(500, 'fout: ' + str(e))
             return
@@ -13572,7 +13617,7 @@ yt_telefoon() {   # -> de rektelefoon met de YouTube-app: youtube/telefoon (toes
       eerst) [ -n "$eerst" ] && [ "$id" = "$eerst" ] || continue ;;
       cat) [ -n "$cat" ] && [ "$s" = "$cat" ] || continue ;;
     esac
-    [ -n "$(find "$YT_MAP/niet-ingelogd-$id" -maxdepth 0 -mmin -1440 2>/dev/null)" ] && continue   # vroeg gisteren om in te loggen: een dag niet
+    [ -n "$(find "$YT_MAP/niet-ingelogd-$id" -maxdepth 0 -mmin -1440 2>/dev/null)" ] && { : >"$YT_MAP/overgeslagen-inloggen"; continue; }   # vroeg gisteren om in te loggen: een dag niet (678/530: en dat zeggen)
     if ! timeout 15 "$ADB" -s "$s" shell pm path "$YT_PKG" 2>/dev/null | grep -q '^package:'; then
       # 678/448: het schoonvegen van de brein-telefoon zette YouTube uit voor deze gebruiker (alleen voor gebruiker 0). Dat zetten we zelf terug:
       # install-existing haalt alleen de app terug die al op de systeempartitie staat (niets nieuws installeren), met de gegevens die bleven staan.
@@ -13643,7 +13688,7 @@ youtube_opruim() {   # de eigen kopieen na YT_OPRUIM_NA_S weg (de app uploadt op
   printf '%s' "$rest" >"$f.t" && mv -f "$f.t" "$f"
 }
 yt_bestuur() {   # de tikken in de YouTube-app. Env: SERIE ITEM URI MINI_URI MINI_NAAM; stdout EEN regel JSON {uitslag, reden}
-  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" WEG_MAX="${YT_WEG_MAX_S:-600}" HERBOUW="${YT_HERBOUW:-$0}" python3 -I -c '
+  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" KANAAL_ID="$(head -1 "$YT_MAP/kanaal-id" 2>/dev/null | tr -cd 'A-Za-z0-9_-')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" WEG_MAX="${YT_WEG_MAX_S:-600}" HERBOUW="${YT_HERBOUW:-$0}" python3 -I -c '
 import os, re, json, time, html, subprocess
 E = os.environ; S = E["SERIE"]; IT = json.loads(E["ITEM"]); YT = E["YT"]; Q = chr(39)
 # 678/476 (eigenaar, 19 dec 22:00: "vul dat maar in gewoon eerlijk ja"): ELKE upload krijgt een beschrijving, en daarin staat altijd eerlijk
@@ -14100,14 +14145,29 @@ def pagina_handles(ns):   # 678/527: de handles op de KANAALPAGINA, alleen in de
             x = x.rstrip("._-")
             if x not in uit: uit.append(x)
     return uit
+def kanaal_bekijk_knop(ns):   # 678/530: de knop "Kanaal bekijken" die je echt kunt raken: nooit iets achter de statusbalk, eerst een tikbare knop
+    h = max([m["b"][3] for m in ns] or [1]); grens = max(48, int(h * 0.03))
+    kan = [m for m in ns if not eigen(m) and any(w in m["lab"] for w in KANAAL_BEKIJK) and m["y"] >= grens and m["b"][2] > m["b"][0] and m["b"][3] > m["b"][1]]
+    kan.sort(key=lambda m: (0 if m["k"] else 1, 0 if m["c"].endswith("Button") else 1, m["y"]))
+    return kan[0] if kan else None
+def scherm_vinger(ns): return (len(ns), tuple(sorted((m["t"], m["d"]) for m in ns if m["t"] or m["d"])))
 def kanaalpagina_klopt(ns, n):   # 678/527: het nieuwe accountscherm draagt geen "Geselecteerd account" meer. Dan: op Jij "Kanaal bekijken" en op de
     # kanaalpagina het handle lezen. Alleen als er PRECIES EEN handle in de kop staat en dat EXACT het onze is (met eventueel cijfers erachter) telt het.
     # Geeft True (klopt, terug naar Jij), False (een ANDER handle of geen: niet uploaden) of None (geen knop "Kanaal bekijken": deze weg bestaat hier niet).
     h = "@" + re.sub(r"[^a-z0-9]", "", n)
     if not n or len(h) < 3: return False
-    k = vind(ns, KANAAL_BEKIJK)
-    if not k: return None
-    tik(k, "Kanaal bekijken (nakijken op de kanaalpagina)"); ns = knopen(False); ns = speler_dicht(ns); scherm_dump("de kanaalpagina")
+    if not vind(ns, KANAAL_BEKIJK): return None
+    k = kanaal_bekijk_knop(ns)
+    for i in range(3):   # 678/530 (Cowork, 22 dec 15:35): Jij stond naar beneden geschoven en het eerste onderdeel met die tekst lag achter de statusbalk
+        if k: break
+        veeg(ns, False); time.sleep(1); ns = speler_dicht(knopen(False)); k = kanaal_bekijk_knop(ns)
+    if not k: scherm_dump("Jij: geen tikbare knop Kanaal bekijken"); return False
+    voor = scherm_vinger(ns)
+    tik(k, "Kanaal bekijken (nakijken op de kanaalpagina)"); ns = knopen(False)
+    if scherm_vinger(ns) == voor:   # de tik deed niets: een keer opnieuw (het handle telt nog steeds precies zo streng)
+        stap("het scherm bleef gelijk na de tik op Kanaal bekijken; nog een keer"); time.sleep(1); ns = knopen(False); k2 = kanaal_bekijk_knop(ns)
+        if k2: tik(k2, "Kanaal bekijken (tweede keer)"); ns = knopen(False)
+    ns = speler_dicht(ns); scherm_dump("de kanaalpagina")
     hs = pagina_handles(ns)
     if not hs:   # de kop kan nog laden: een keer opnieuw lezen
         time.sleep(2); ns = knopen(False); hs = pagina_handles(ns)
@@ -14313,7 +14373,12 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
             veeg(ns, i < keer // 2); ns = wk()
         return ns, None
     sh("input keyevent KEYCODE_WAKEUP"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
-    STUDIO = Q + "https://studio.youtube.com" + Q
+    # 678/530 (Cowork, 22 dec 15:35): Chrome was ingelogd op het ANDERE kanaal van het account, en de accountknop werd niet gevonden. Staat het
+    # kanaal-id van het gekozen kanaal lokaal (youtube/kanaal-id, via de console; nooit in dit openbare script), dan Studio meteen op dat kanaal.
+    # De controle hieronder blijft precies zo streng: pas als het handle van het gekozen kanaal er echt staat, gaat er iets omhoog.
+    kid = (E.get("KANAAL_ID") or "").strip()
+    STUDIO = Q + "https://studio.youtube.com" + (("/channel/" + kid) if re.fullmatch(r"UC[A-Za-z0-9_-]{22}", kid) else "") + Q
+    if "/channel/" in STUDIO: stap("Chrome: Studio meteen op het gekozen kanaal (kanaal-id staat lokaal)")
     # 678/459 (Cowork, 20:20: "Studio in Chrome op een telefoon stuurt vaak door naar de app of vraagt eerst om de desktopweergave"):
     # Chrome zelf openen (niet de link aan Android geven), en springt toch de YouTube-app naar voren, dan Chrome nog eens
     ok = False; v = ""
@@ -14730,7 +14795,11 @@ youtube_tik_een() {
   if [ -z "${YT_KIES:-}" ] && wingman_wacht youtube; then   # 678/448: de laatste drie keer lukte het niet: de wingman wacht twee uur (de knop YouTube: nu gaat altijd door)
     yt_verslag wacht "de wingman wacht even: de laatste drie pogingen lukten niet (hij probeert het over twee uur weer)" "$it"; return 1
   fi
-  s="$(yt_telefoon)" || { yt_verslag wacht "de Cat (de YouTube-telefoon) is niet bereikbaar of heeft de YouTube-app niet; een andere rektelefoon nooit (ander Google-account), de F8 nooit" "$it"; return 1; }
+  rm -f "$YT_MAP/overgeslagen-inloggen"
+  s="$(yt_telefoon)" || {
+    # 678/530 (Cowork, 22 dec 15:20): de Cat antwoordde wel, maar stond een dag op "vroeg om in te loggen" -- zeg DAT, niet "niet bereikbaar"
+    if [ -f "$YT_MAP/overgeslagen-inloggen" ]; then yt_verslag wacht "de Cat is overgeslagen: de YouTube-app vroeg in de laatste 24 uur om in te loggen (merkteken niet-ingelogd). Is hij ingelogd, druk dan op YouTube: eerste video nu; dat geeft hem meteen een nieuwe kans" "$it"; return 1; fi
+    yt_verslag wacht "de Cat (de YouTube-telefoon) is niet bereikbaar of heeft de YouTube-app niet; een andere rektelefoon nooit (ander Google-account), de F8 nooit" "$it"; return 1; }
   is_f8 "$s" && { yt_niets "geen telefoon: alleen de F8, en die nooit"; return 1; }
   YT_HUIDIG="$s"; printf '%s\n' "$s" >"$YT_MAP/tik.lock/tel" 2>/dev/null   # 678/473c: welke telefoon (yt_voorrang)
   printf '%s\t%s\n' "$s" "$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-' | cut -c1-40)" >"$YT_MAP/laatste-telefoon"   # alleen voor de console (YouTube: nu)
@@ -14766,10 +14835,14 @@ youtube_tik_een() {
   fi
   rm -f "$YT_MAP/getikt"
   yt_jarvis_terug; yt_jarvis_stil "$s"   # 678/473c: JARVIS kan zichzelf tijdens de upload niet naar voren halen
-  uit="$(SERIE="$s" ITEM="$it" URI="$uri" VID_NAAM="${mp##*/}" VID_GROOTTE="$(wc -c <"$lv" | tr -d ' ')" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
-  yt_jarvis_terug
-  [ -n "$uit" ] || uit="$( [ -f "$YT_MAP/getikt" ] && echo '{"uitslag":"onzeker","reden":"de besturing stopte na de uploadknop"}' || echo '{"uitslag":"mislukt","reden":"de besturing stopte onverwacht"}')"
-  u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uitslag"])' 2>/dev/null)"; reden="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["reden"])' 2>/dev/null)"
+  local keer
+  for keer in 1 2; do   # 678/529 (Cowork, 22 dec 15:20: de Cat viel midden in de upload van 14:24 weg): EEN keer opnieuw van voren af aan
+    uit="$(SERIE="$s" ITEM="$it" URI="$uri" VID_NAAM="${mp##*/}" VID_GROOTTE="$(wc -c <"$lv" | tr -d ' ')" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
+    yt_jarvis_terug
+    [ -n "$uit" ] || uit="$( [ -f "$YT_MAP/getikt" ] && echo '{"uitslag":"onzeker","reden":"de besturing stopte na de uploadknop"}' || echo '{"uitslag":"mislukt","reden":"de besturing stopte onverwacht"}')"
+    u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uitslag"])' 2>/dev/null)"; reden="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["reden"])' 2>/dev/null)"
+    [ "$keer" = 1 ] && yt_herstart_mag "$s" "$u" "$reden" || break
+  done
   case "$u" in
     ingepland|onzeker|gedeeld)
       W="$w" B="$b" SHA="$sha" U="$u" IT="$it" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": json.loads(E["IT"]).get("dag"), "onderwerp": json.loads(E["IT"]).get("onderwerp") or "", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
@@ -14781,12 +14854,35 @@ youtube_tik_een() {
       elif [ "$u" = ingepland ]; then logregel "YouTube: een goedgekeurde video is ingepland in de app (niet voor kinderen, computerstem vermeld)."
       else logregel "YouTube: na de uploadknop was niet zeker of het lukte; deze video wordt niet nog eens geprobeerd (kijk zelf in YouTube Studio)."; fi ;;
     *)
-      u="${u:-mislukt}"; [ "$u" = inloggen ] && : >"$YT_MAP/niet-ingelogd-$id"
+      u="${u:-mislukt}"
+      # 678/530 (Cowork, 22 dec 15:20): alleen de YouTube-APP zet het merkteken. Vraagt Chrome (de Studio-weg) om in te loggen, dan zegt dat
+      # niets over de app, en dan sloeg ook de upload van 18:00 de Cat over.
+      if [ "$u" = inloggen ]; then case "$reden" in *Chrome*) : ;; *) : >"$YT_MAP/niet-ingelogd-$id" ;; esac; fi
       yt_weg "$s" "$mp"; [ -n "$muri" ] && yt_weg "$s" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}"
       logregel "YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console)." ;;
   esac
   yt_verslag "$u" "${reden:-onbekend}" "$it"
   rm -f "$YT_MAP/werk/$b"; [ -n "$mini" ] && rm -f "$YT_MAP/werk/$mini"
+  return 0
+}
+# 678/529: viel de verbinding met de telefoon weg VOORDAT de video met de app gedeeld was (uitslag mislukt, de reden zegt dat de verbinding
+# wegviel, geen uploadknop getikt), dan is er niets geupload en mag de upload een keer opnieuw: eerst wachten tot de telefoon weer antwoordt
+# (hoogstens YT_HERSTART_WACHT s, standaard vijf minuten; een Tailscale-brug wordt zo nodig opnieuw opgebouwd), dan van voren af aan -- de app
+# openen en het kanaal kiezen. Na het delen NOOIT opnieuw (678/471: de app kan al uploaden, dan komt er een dubbele video). Nooit met de noodstop.
+yt_herstart_mag() {   # $1 telefoon, $2 uitslag, $3 reden -> 0 = opnieuw (de telefoon antwoordt weer)
+  [ "$2" = mislukt ] || return 1
+  case "$3" in *"verbinding met de telefoon viel weg"*) : ;; *) return 1 ;; esac
+  [ -f "$YT_MAP/getikt" ] && return 1
+  [ -f "${WAND_STOP_F:-$REK_MAP/wand-noodstop}" ] && return 1
+  local t0 nu lp; t0="$(date +%s)"
+  logregel "YouTube: de verbinding met de telefoon viel weg voordat de video gedeeld was; ik wacht tot hij terug is en begin dan opnieuw bij het kanaal kiezen." >/dev/null 2>&1 || true
+  while :; do
+    [ "$(timeout 10 "$ADB" -s "$1" shell echo ok 2>/dev/null | tr -d '\r\n')" = ok ] && break
+    case "$1" in 127.0.0.1:56[0-2][0-9]) lp="${1##*:}"; ts_brug_herbouw "$lp" >/dev/null 2>&1 || true ;; *:*) timeout 10 "$ADB" connect "$1" >/dev/null 2>&1 || true ;; esac
+    nu="$(date +%s)"; [ $((nu - t0)) -ge "${YT_HERSTART_WACHT:-300}" ] && { logregel "YouTube: de telefoon kwam niet terug; deze poging stopt." >/dev/null 2>&1 || true; return 1; }
+    sleep "${YT_HERSTART_RUST:-15}"
+  done
+  printf '%s opnieuw: de verbinding viel weg voor het delen; van voren af aan (kanaal kiezen)\n' "$(date +%H:%M:%S)" >>"$YT_MAP/stappen.log" 2>/dev/null || true
   return 0
 }
 youtube_status() {   # voor de console (deze computer): de lijsten met titels, wat er met elke video gebeurde, en de laatste uitslag
@@ -14829,6 +14925,7 @@ print(d.strftime("%H:%M") if d.day == datetime.datetime.fromtimestamp(int(os.env
   [ -n "$t" ] || { zeg "YouTube: te laat op de dag voor nu; de eerste video gaat morgen om $YT_VANZELF_TIJD."; return 1; }
   rm -f "$YT_MAP/vanzelf-uit"
   rm -f "$YT_MAP/pogingen.json"   # 678/450: een druk op de knop is een nieuwe kans -- de pogingen van vandaag staan weer op nul
+  rm -f "$YT_MAP"/niet-ingelogd-*   # 678/530: ook het merkteken "vroeg om in te loggen" (vraagt de app het nog, dan stopt hij gewoon weer en zegt dat)
   # eigenaar (18 dec): "probeer ook de Cat, neem de telefoon die het eerst lukt en meld welke het was" -- eerst de telefoon aan de kabel,
   # lukt dat niet, dan de Cat (of een andere rektelefoon met de app). Nooit de F8; elke video een keer (gedaan.jsonl).
   local n0 n1 tel="" wie="" stap
@@ -23711,11 +23808,22 @@ na_update() {
 }
 # <<< ZELFRONDE
 
+wand_leeg_waarom() {   # 678/528: de wand is leeg -- EEN regel in het logboek waarom (hoogstens eens per vijf minuten), zonder adressen
+  local f="$REK_MAP/wand-leeg.t" nu o rc n; nu="$(date +%s)"
+  [ $((nu - $(cat "$f" 2>/dev/null || echo 0))) -lt 300 ] && return 0
+  printf '%s\n' "$nu" >"$f" 2>/dev/null || true
+  o="$(timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null)"; rc=$?
+  n="$(printf '%s\n' "$o" | awk 'NR>1 && NF' | wc -l | tr -d ' ')"
+  if [ "$rc" = 124 ]; then logregel "Schermenwand leeg: adb antwoordde niet binnen ${ADB_KORT_S:-10} s (de adb-server is bezig of hangt)."
+  elif [ "$n" = 0 ]; then logregel "Schermenwand leeg: adb kent nu geen enkele telefoon (net opnieuw gestart, of alle verbindingen en bruggen zijn weg)."
+  else logregel "Schermenwand leeg: adb kent $n verbinding(en), maar geen in de stand device ($(printf '%s\n' "$o" | awk 'NR>1 && NF {print $2}' | sort | uniq -c | tr -s ' ' | tr '\n' ' '))."; fi
+}
 schermenwand() {
   # 678/470: per telefoon TEGELIJK, elk met een eigen grens (WAND_TEL_S): een telefoon die traag is (bijvoorbeeld tijdens een upload)
   # laat de andere nooit meer van de wand verdwijnen. Is hij te traag, dan staat hij erop met de reden, in plaats van weg.
   local eerste=1 s d i=0 f lijst
   lijst="$(verbonden)"; d="$(mktemp -d 2>/dev/null || echo "/tmp/wand.$$")"; mkdir -p "$d"
+  [ -n "$lijst" ] || wand_leeg_waarom >/dev/null 2>&1 || true   # nooit iets op de uitvoer: dat is de JSON van de wand
   for s in $lijst; do
     i=$((i + 1))
     ( wand_een "$s" >"$d/$i.j" 2>/dev/null ) &

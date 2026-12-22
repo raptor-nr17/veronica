@@ -2864,8 +2864,14 @@ function plaatsBevestig() {
   if (!startBouw(0, k, plek)) { teams[0].slots.pop(); return false; }
   rimpel(x, z, 0x22c55e); if (window.Geluid) Geluid.speel('klik'); hud(); return true;
 }
-$('plaatsJa').onclick = () => plaatsBevestig();
-$('plaatsNee').onclick = () => { plaatsStop(); hud(); };
+// 678/530 (wingman-nacht 4, 9 van 9 op de telefoon): een tik op een KLAAR-gebouw onderin klapt de kolom in, en dan staat het kruisje van
+// deze balk precies onder je vinger. De klik die de telefoon NA het loslaten maakt, kwam op dat kruisje en de balk was meteen weg. Een klik
+// telt dus alleen als de vinger ook OP die knop neerkwam; een toetsenbordklik (detail 0) altijd.
+let balkNeer = null;
+document.addEventListener('pointerdown', (e) => { balkNeer = e.target && e.target.closest ? e.target.closest('#plaatsBalk button') : null; }, true);
+function balkMag(e, knopEl) { const ok = !e || e.detail === 0 || balkNeer === knopEl; balkNeer = null; return ok; }
+$('plaatsJa').onclick = (e) => { if (balkMag(e, $('plaatsJa'))) plaatsBevestig(); };
+$('plaatsNee').onclick = (e) => { if (balkMag(e, $('plaatsNee'))) { plaatsStop(); hud(); } };
 function bouwStap(t, dt) {
   const T = teams[t], b = T.bouw; if (!b) return;
   if (!b.slot) {   // 678/424: eerst bouwen, dan pas een plek
@@ -3090,6 +3096,13 @@ function vijandDoel(t, van) { let best = null, bd = Infinity; for (const e of en
 // De computer (team 1) houdt zich hier niet aan; dat is de tegenstander.
 const AUTO_BODEM = 150;
 let autoSpaartGemeld = false;
+function autoNoodOogst() {   // 678/530: Auto voor de speler, nul Turfstekers: maak de 120 vrij uit eigen bouw en eigen rij (nooit verkopen)
+  const T = teams[0], kost = EENH.oogster.kost; if (T.geld >= kost && aantalEenheden(0) + legerPlek('oogster') <= CAP) return 0;
+  let n = 0; if (T.bouw && !T.bouw.klaar && T.bouw.kind !== 'centrale') n += bouwAnnuleer();
+  for (const e of ents) { if (e.team !== 0 || !e.b || e.dood || !e.q.length) continue;
+    for (let i = e.q.length - 1; i >= 0 && T.geld + n < kost; i--) { const k = e.q[i]; if (k === 'oogster') continue; e.q.splice(i, 1); if (i === 0) e.qt = 0; n += EENH[k].kost; } }
+  if (n) { T.geld += n; melding('Auto: eerst een Turfsteker -- ' + n + ' munten terug uit de rij', 2.2); }
+  return n; }
 function autoMag(t, kost) { if (t !== 0) return true; const ok = teams[0].geld - kost >= AUTO_BODEM; if (!ok && !autoSpaartGemeld && auto[0]) { autoSpaartGemeld = true; melding('Auto spaart: houdt ' + AUTO_BODEM + ' munten in de kas', 2); } return ok; }
 // ---------- 678/396: DE SLIMME TEGENSTANDER (MOTOR.ai = 'slim', of vij[i].ai = 'slim') ----------
 // Vijf gewoontes bovenop de gewone: (1) verdedigen: komt er een vijand bij zijn gebouwen, dan gaat het leger dat thuis is erop af;
@@ -3142,16 +3155,22 @@ function aiTeam(t, dt) {
   if (legerVan(t) === 'aliens' && v >= 0 && A.t > 240 && leeg(t, 'fabriek').length && A.t - (A.tunnel || 0) > 120) { A.tunnel = A.t; tunnel(t, v); }   // 678/378
   if (v >= 0 && siloKlaar(t)) { let best = null, bs = 0; for (const o of ents) { if (o.dood || o.team !== v) continue; let sc = 0; for (const q of ents) if (!q.dood && q.team === v && Math.hypot(q.x - o.x, q.z - o.z) < 8) sc += q.b ? 3 : 1; if (sc > bs) { bs = sc; best = o; } } if (best) lanceer(t, best.x, best.z); }
   if (A.t > 300 && !T.bouw && !leeg(t, 'silo').length && T.geld >= 950 && autoMag(t, BOUW.silo.kost) && kanBouwen(t, 'silo')) startBouw(t, 'silo');
-  if (!T.bouw) {
+  // 678/530 (wingman-nacht 4): Auto liep vast met NUL Turfstekers en te weinig munten -- hij bouwde eerst een gebouw of zette soldaten in de
+  // rij, en dan bleef er geen 120 over voor de Turfsteker die het geld moet verdienen. Zonder Turfsteker gaat die nu voor alles: geen nieuw
+  // gebouw (behalve de centrale waar hij uit komt, ook onder de bodem), en is er te weinig, dan gaat wat nog niet af is terug in de kas.
+  // Nooit verkopen (dat doet Auto nooit), alleen eigen bouw en eigen rij terugdraaien.
+  const ogN = leeg(t, 'oogster').length + ents.filter((e) => e.team === t && !e.dood && e.q.includes('oogster')).length, noodOogst = !t && ogN === 0;
+  if (noodOogst) autoNoodOogst();
+  if (!T.bouw && !(noodOogst && leeg(t, 'centrale').length)) {
     const wensen = [['centrale', 1], ['kazerne', 1], ['fabriek', 1], ['toren', 1], ['centrale', 2], ['kazerne', 2], ['toren', Math.min(6, 2 + Math.floor(A.t / 120))]];
     // 678/370: een tegenstander met lucht of schepen bouwt ook een vliegveld of werf (alleen als die soort voor hem aan staat)
     if (t && A.t > 200 && soortMag(t, 'jachtvl')) wensen.splice(4, 0, ['vliegveld', 1]);
     if (t && WATER.length && A.t > 150 && soortMag(t, 'kanon')) wensen.splice(4, 0, ['werf', 1]);
     if (legerVan(t) === 'machine' && A.t > 120) wensen.splice(4, 0, ['schroot', 1]);   // 678/376
     if (legerVan(t) === 'aliens' && A.t > 150) wensen.splice(4, 0, ['gat', 1]);   // 678/378
-    for (const [k, w] of wensen) { if (leeg(t, k).length < w) { if (autoMag(t, BOUW[k].kost) && kanBouwen(t, k) && startBouw(t, k) && !t) melding('Auto bouwt: ' + bn(k), 1.5); break; } }
+    for (const [k, w] of wensen) { if (leeg(t, k).length < w) { if ((autoMag(t, BOUW[k].kost) || (noodOogst && k === 'centrale')) && kanBouwen(t, k) && startBouw(t, k) && !t) melding('Auto bouwt: ' + bn(k), 1.5); break; } }
   }
-  const og = leeg(t, 'oogster').length + ents.filter((e) => e.team === t && e.q.includes('oogster')).length; if (og < (t ? 2 : 3)) { if (og === 0 || autoMag(t, EENH.oogster.kost)) koop(t, 'oogster'); }   // 678/432: Auto voor de speler houdt drie oogsters (met twee won hij De Centrale nooit)
+  const og = ogN; if (og < (t ? 2 : 3)) { if (og === 0 || autoMag(t, EENH.oogster.kost)) koop(t, 'oogster'); }   // 678/432: Auto voor de speler houdt drie oogsters (met twee won hij De Centrale nooit)
   else { const pool = (legerVan(t) === 'aliens' && leeg(t, 'fabriek').length && !ents.some((o) => o.team === t && o.kind === 'koningin' && !o.dood) && A.t > 300 ? ['koningin'] : legerVan(t) === 'jagers' ? ['schim', 'schim', 'werper', 'netter'].concat(leeg(t, 'fabriek').length ? ['richter', 'richter', 'leider', 'valk'] : []) : legerVan(t) === 'machine' ? ['looprobot', 'looprobot', 'looprobot', 'infiltrant', 'kamikaze', 'zwerm'].concat(leeg(t, 'fabriek').length ? ['jachttank', 'jachttank', 'loper', 'kbvlieg', 'hack'] : []) : legerVan(t) === 'marine' ? ['marinier', 'marinier', 'kikvors', 'amfib', 'amfib'].concat(leeg(t, 'fabriek').length ? ['heli'] : []) : legerVan(t) === 'ruimte' ? ['springer', 'springer', 'springer', 'atoom', 'val'].concat(leeg(t, 'fabriek').length ? ['rover', 'rover', 'rover'] : []) : legerVan(t) === 'aliens' ? ['kruiper', 'kruiper', 'krijger', 'krijger', 'spuwer', 'vlam', 'bolder'].concat(leeg(t, 'fabriek').length ? ['fladder'] : []) : ['soldaat', 'soldaat', 'raket', 'sluip', 'tank', 'tank', 'jeep', 'zwaar', 'busje', 'mortier']).concat(t && leeg(t, 'vliegveld').length ? ['jachtvl', 'bommen'] : [], t && leeg(t, 'werf').length ? ['kanon', 'jager'] : [], !t && vijandVliegt(0) ? AFWEER_EENH().concat(AFWEER_EENH()) : []).filter((k) => soortMag(t, k) && magEenheid(t, k) && (!t || !EENH[k].vliegt || luchtMag(t, A))); const kies = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'oogster'; const grens = Math.min(CAP - (t ? 4 : 2), (t ? 4 : 6) + A.t * (t ? tempoVan(t) : 1) / (t ? 45 : 30)); const spaar = A.t > 240 && siloMag(t) && leeg(t, 'fabriek').length && !leeg(t, 'silo').length; if (aiLeger(t) < grens && (t ? T.geld > EENH[kies].kost + 30 : autoMag(t, EENH[kies].kost)) && (!spaar || T.geld > 1000) && koop(t, kies) && !t) melding('Auto koopt: ' + EENH[kies].naam, 1.2); }   // 678/337: Auto houdt altijd 100 munten achter de hand
   // 678/366: busjes -- bij een gevecht uitstappen, daarna (geen vijand dichtbij) weer instappen. Nooit de knop Vernietig.
   for (const b of ents) { if (b.team !== t || b.dood || b.kind !== 'busje') continue;
