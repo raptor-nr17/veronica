@@ -1,10 +1,10 @@
 # Stand van het rek
 
-Gemaakt 22-12-2026 13:24 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 22-12-2026 13:33 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
-- controle: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
+- controle: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - verdeler: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - bibliothecaris: ja -- adb: de bibliothecaris draait bewust via adb (embeddings)
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
@@ -14,7 +14,7 @@ Gemaakt 22-12-2026 13:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 13:24)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 13:33)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 5898 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
@@ -46,10 +46,10 @@ Gemaakt 22-12-2026 13:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **herstel**: het brein is na 2 s vanzelf terug (de waakhond, zonder internet)
 
 ## Eerste woord (vaste meting, nieuwste)
-- 22-12 13:03 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.76 tok/s (middelste van 3, spreiding 0.34) | eerste woord 84.3 s, met cache 0.2 s | nieuwe vraag 1.8 s (24 tokens gelezen) | belasting 14.70; klok grote kern 
 - 22-12 13:14 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | meting mislukt (TimeoutError)
-- opwarmen: 22-12 13:17 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.4 s)
+- 22-12 13:30 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (RemoteDisconnected)
 - opwarmen: 22-12 13:23 | 1 tokens gelezen in 0.2 s
+- opwarmen: 22-12 13:29 | 1 tokens gelezen in 0.2 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -61,11 +61,11 @@ Gemaakt 22-12-2026 13:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 12:53:01 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 15628 min; adb op de telefoon gestart 5 min geleden; 4530 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
 
 ## Laatste regels over de rollen
-- 12:24:02 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 12:29:45 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 12:31:56 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel>: weg na 75 rondes en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
 - 12:42:44 Beheerder (het brein): rek-herstel -- De telefoon is al door de eigenaar bekeken.. De vaste regel is het eens; ik voer het uit.
 - 12:53:01 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 15628 min; adb op de telefoon gestart 5 min geleden; 4530 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fou
+- 13:26:46 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel>: weg na 99 rondes en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
 
 ## Laatste start van het brein
 - 22-12 13:04, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -108,7 +108,7 @@ Gemaakt 22-12-2026 13:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 22-12 13:23: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 22-12 13:31: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (48 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -162,7 +162,7 @@ Gemaakt 22-12-2026 13:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - volgende video vanzelf: 2026-12-22 18:00 (de upload begint in het uur ervoor, alleen op de Cat; die hoort dan aan adb te hangen)
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 13:23
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 13:31
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 22-12 10:20:56 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
 - 22-12 10:21:02 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
@@ -176,4 +176,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 13:15:31 Modelproef: LFM2.5-8B-A1B-Q4_K_M.gguf is nog niet binnen; de volgende keer verder.
+- laatste regel in het logboek: 13:31:50 Zelfronde: 6 punten nagekeken, aandacht voor: claude.
