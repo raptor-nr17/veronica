@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 22-12-2026 10:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 22-12-2026 10:25 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -14,9 +14,9 @@ Gemaakt 22-12-2026 10:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 10:16)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 10:25)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5907 MB vrij van 16384 MB (logboeken van ARTEMIS samen 21 MB)
+- Linux-schijf: 5905 MB vrij van 16384 MB (logboeken van ARTEMIS samen 21 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -46,10 +46,10 @@ Gemaakt 22-12-2026 10:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **herstel**: het brein is na 45 s vanzelf terug (de waakhond, zonder internet)
 
 ## Eerste woord (vaste meting, nieuwste)
-- 22-12 10:07 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 18.1 tok/s (1497 tokens) | schrijven 4.69 tok/s (middelste van 3, spreiding 0.68) | eerste woord 82.6 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.90; klok grote kern 
 - 22-12 10:10 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 17.5 tok/s (1497 tokens) | schrijven 4.54 tok/s (middelste van 3, spreiding 0.35) | eerste woord 85.6 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belastin
-- opwarmen: 22-12 10:11 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
+- 22-12 10:18 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.9 tok/s (1497 tokens) | schrijven 4.79 tok/s (middelste van 3, spreiding 0.09) | eerste woord 83.7 s, met cache 0.2 s | nieuwe vraag 2.1 s (24 tokens gelezen) | belasting 15.44; klok grote kern 
 - opwarmen: 22-12 10:12 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.2 s)
+- opwarmen: 22-12 10:19 | 379 tokens gelezen in 15.7 s (bewaard in 0.1 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -61,11 +61,11 @@ Gemaakt 22-12-2026 10:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 09:44:10 Bibliothecaris: de vorige poging voor de reserve lukte niet (zie console-bibreserve-rol.log); ik probeer het opnieuw.
 
 ## Laatste regels over de rollen
-- 09:58:39 Bibliothecaris: de server was weg op de telefoon. Laatste teken van de server 476 min geleden; telefoon aan sinds 15452 min; adb op de telefoon gestart 0 min geleden; 1027 MB vrij. Oorzaak volgens de telefoon: de server brak zelf af (een afbreekregel in zijn logboek).
 - 09:58:46 Beheerder (vaste regel, het brein antwoordde niet op tijd): rol-herstart.
 - 09:58:46 Beheerder: brein antwoordt al 47 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 09:58:46 Beheerder: bibliothecaris antwoordt al 47 rondes niet terwijl de telefoon er is; de rol wordt opnieuw opgezet.
 - 09:58:53 Verdeler: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (5 keer sinds de vorige melding).
+- 10:22:17 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 22-12 10:12, klaar: Het brein draait op een telefoon (context 4096; 4777 MB vrij bij het starten).
@@ -85,7 +85,7 @@ Gemaakt 22-12-2026 10:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de stand nakijken: laatste 20 keer 90% beantwoord, 65% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 22-12 07:38 brein let-op, regel probleem; 22-12 08:32 brein let-op, regel probleem; 22-12 09:04 brein geen-antwoord, regel probleem
   - sinds de vraag aangepast werd (08-12 01:16): 18 keer, 94% beantwoord, 72% eens
-- de papierhandel bijstellen: laatste 20 keer 70% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
+- de papierhandel bijstellen: laatste 20 keer 75% beantwoord, 60% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 22-12 03:03 brein trend-voorzichtig, regel niets; 22-12 05:40 brein trend-voorzichtig, regel niets; 22-12 07:59 brein trend-voorzichtig, regel niets
 - de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 38.6, een range vraagt onder 20)
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 45% beantwoord, 40% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
@@ -108,11 +108,11 @@ Gemaakt 22-12-2026 10:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 22-12 10:15: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
-- kaartje van de Chromebook (44 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
+- 22-12 10:24: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- kaartje van de Chromebook (45 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 22-12 10:08
+- stand gemeten: 22-12 10:22
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 14,5% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -161,11 +161,11 @@ Gemaakt 22-12-2026 10:16 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-22): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 10:15
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 10:24
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
-- 22-12 09:59:19 | bij het wegvallen van brein op de eigen telefoon: 1 llama-server(s), 4439 MB vrij.
-- 22-12 09:59:19 | brein was 2989 s weg; de opvolger <toestel> neemt het over (met het model dat daar klaar staat).
-- 22-12 10:11:10 | de eigen telefoon van brein is weer bereikbaar; de rol gaat terug (poging 1), en de opvolger krijgt zijn eigen rol weer.
+- 22-12 10:20:56 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
+- 22-12 10:21:02 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
+- 22-12 10:21:12 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -174,5 +174,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de snelheidsmeting
-- laatste regel in het logboek: 10:12:13 Bijgewerkt vanaf de site (http 200).
+- een les
+- laatste regel in het logboek: 10:25:35 Bijgewerkt vanaf de site (http 200).
