@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 22-12-2026 17:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 22-12-2026 17:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -14,9 +14,9 @@ Gemaakt 22-12-2026 17:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 17:04)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 17:13)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5893 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
+- Linux-schijf: 5891 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -47,8 +47,8 @@ Gemaakt 22-12-2026 17:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 22-12 16:07 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | meting mislukt (RemoteDisconnected)
 - 22-12 16:09 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | meting mislukt (RemoteDisconnected)
-- opwarmen: 22-12 16:53 | 1 tokens gelezen in 0.2 s
 - opwarmen: 22-12 16:59 | 1 tokens gelezen in 0.2 s
+- opwarmen: 22-12 17:07 | 10 tokens gelezen in 0.7 s
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -57,14 +57,14 @@ Gemaakt 22-12-2026 17:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geen sinds de wachter er is
 
 ## Laatste fout
-- 16:32:30 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
+- 17:12:35 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 15888 min; adb op de telefoon gestart 13 min geleden; 4461 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 
 ## Laatste regels over de rollen
-- 16:21:16 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel>: weg na 32 rondes en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
 - 16:32:35 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel> is 38 rondes weg en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
 - 16:42:30 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel>: weg na 43 rondes en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
 - 16:53:26 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel>: weg na 49 rondes en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
 - 17:04:24 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel> is al 54 rondes weg en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
+- 17:12:35 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 15888 min; adb op de telefoon gestart 13 min geleden; 4461 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 
 ## Laatste start van het brein
 - 22-12 16:07, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
@@ -107,14 +107,14 @@ Gemaakt 22-12-2026 17:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 22-12 17:04: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 22-12 17:13: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (51 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 22-12 17:01
+- stand gemeten: 22-12 17:11
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
-  - BTC staat 13,7% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 14,5% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 36,1% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
@@ -158,12 +158,13 @@ Gemaakt 22-12-2026 17:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 
 ## YouTube
 - vandaag (2026-12-22): 0 video ingepland voor het tijdstip uit de lijst, 4 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
-- volgende video vanzelf: 2026-12-22 18:00 (de upload begint in het uur ervoor, alleen op de Cat; die hoort dan aan adb te hangen)
+- volgende video vanzelf: 2026-12-23 18:00 (de upload begint in het uur ervoor, alleen op de Cat; die hoort dan aan adb te hangen)
 - de YouTube-app vroeg om in te loggen: de eigenaar logt zelf in op de telefoon
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 17:03
-- rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 22-12 17:12
+- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
 - 22-12 10:21:12 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 22-12 13:35:19 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 22-12 13:37:02 | de overname-ronde duurde 104 s (een telefoon antwoordt traag op adb).
@@ -175,5 +176,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- de zelfstandigheidsproef
-- laatste regel in het logboek: 17:04:24 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel> is al 54 rondes weg en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
+- een proef of modelwissel, de zelfstandigheidsproef
+- laatste regel in het logboek: 17:12:35 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 15888 min; adb op de telefoon gestart 13 min geleden; 4461 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfeen telefoonigheidsproef (stap 3: kijken of de herstart werkt), 
