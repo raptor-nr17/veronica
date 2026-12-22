@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 22-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 22-12-2026 21:13 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -14,7 +14,7 @@ Gemaakt 22-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 21:04)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 21:13)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 5715 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
@@ -60,11 +60,11 @@ Gemaakt 22-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 19:58:11 Fout-dagboek: 2 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 18:37:48 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
-- 19:33:09 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 19:50:41 Brein: de server draaide nog niet vast op de grote kernen; opnieuw gestart (grote kernen, een vak).
 - 19:50:42 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 21:03:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- 21:07:05 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
+- 21:08:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 
 ## Laatste start van het brein
 - 22-12 17:13, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -107,14 +107,14 @@ Gemaakt 22-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 22-12 21:02: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 22-12 21:11: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (55 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 22-12 20:57
+- stand gemeten: 22-12 21:07
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
-  - BTC staat 13% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 13,1% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
   - BTC staat 36,1% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
@@ -162,7 +162,7 @@ Gemaakt 22-12-2026 21:04 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - de YouTube-app vroeg om in te loggen: de eigenaar logt zelf in op de telefoon
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 21:03
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 21:12
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 22-12 17:15:04 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
 - 22-12 17:15:07 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
@@ -175,5 +175,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 21:03:50 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
+- een proef of modelwissel
+- laatste regel in het logboek: 21:08:14 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
