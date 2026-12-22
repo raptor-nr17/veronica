@@ -407,6 +407,10 @@
       }
       return;
     }
+    // 678/521: de speler RIJDT als aanvoerder (o.rit in geefBevel): dan gaat de staf waar hij heen gestuurd wordt en blijft daar staan.
+    // Alleen met die vlag: een gewoon bevel aan het hele leger (drie tikken) laat de staf zoals altijd achter de linie volgen, en de
+    // tegenstander geeft nooit bevelen -- de historische uitkomsten blijven dus gelijk.
+    if (u.rit) { if (u.bevel === 'naar' && u.punt) naarPlek(slag, u, dt); return; }
     if (!eigen.length) return;
     // de dichtstbijzijnde eigen eenheid, en dan een stukje achter haar (van de vijand af)
     let b = eigen[0]; for (const v of eigen) if (afst(u.x, u.z, v.x, v.z) < afst(u.x, u.z, b.x, b.z)) b = v;
@@ -719,7 +723,7 @@
       const na = u.naAankomst || 'houd'; u.punt = null; u.puntTerug = false;
       if (p.a != null) u.a = p.a;
       u.bevel = na === 'aanval' ? 'auto' : na; if (na === 'aanval') u.bajonetBevel = u.soort === 'inf' || u.soort === 'licht';
-      eenmaal(slag, u, 'aangekomen' + Math.round(slag.t), u.naam + ' (' + wie(slag, u) + ') is op zijn plek.');
+      if (!u.rit) eenmaal(slag, u, 'aangekomen' + Math.round(slag.t), u.naam + ' (' + wie(slag, u) + ') is op zijn plek.');   // een rit van de aanvoerder komt niet in het logboek
     }
     return true;
   }
@@ -769,6 +773,7 @@
     const [sx, sz] = opzij(richting);
     for (const u of lijst) {
       if (u.soort === 'staf' && !['oprukken', 'houd', 'terug', 'auto'].includes(wat)) continue;
+      if (u.soort === 'staf') u.rit = !!o.rit;   // 678/521: alleen een rit van de aanvoerder stuurt de staf echt (zie denkStaf)
       const w = maat(u, g).breed + 1, mid = schuif + w / 2; schuif += w;
       if (u.staat === 'storm' && !u.vecht && wat !== 'bajonet') u.staat = 'staan';
       u.punt = null; u.puntTerug = false; u.naAankomst = null; u.bajonetBevel = false; u.houdTot = 0; u.stil = false;
