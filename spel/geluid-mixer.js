@@ -49,10 +49,15 @@
     if (cat !== 'omroep' && cat !== 'muziek' && o && o.x != null && (o.x < -0.05 || o.x > 1.05 || o.y < -0.05 || o.y > 1.05)) return false;
     return bezig[cat] < CAT[cat].max;
   }
+  // 678/522: o.vol (0..1, hoe hard: veraf zachter), o.dempen (Hz: veraf hoor je alleen de dreun) en o.later (s: het geluid komt na de flits)
+  // zijn alle drie vrij te laten; zonder ze klinkt alles zoals altijd (Havenoorlog geeft ze niet mee)
   function kanaal(cat, o, duur) {
-    bezig[cat]++; setTimeout(() => { bezig[cat] = Math.max(0, bezig[cat] - 1); }, duur * 1000 + 50);
+    const later = o && o.later > 0 ? Math.min(2, o.later) : 0;
+    bezig[cat]++; setTimeout(() => { bezig[cat] = Math.max(0, bezig[cat] - 1); }, (duur + later) * 1000 + 50);
     const g = ctx.createGain(); let uit = g;
-    if (ctx.createStereoPanner && o && o.x != null) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.x * 2 - 1)) * 0.8; g.connect(p); uit = p; }
+    if (o && o.vol != null) g.gain.value = Math.max(0, Math.min(1, +o.vol || 0));
+    if (o && o.dempen > 0) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(200, Math.min(20000, o.dempen)); f.Q.value = 0.5; uit.connect(f); uit = f; }
+    if (ctx.createStereoPanner && o && o.x != null) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.x * 2 - 1)) * 0.8; uit.connect(p); uit = p; }
     uit.connect(bus[cat]); return g;
   }
   function klap(naar, t, hard, hoog, duur) {
@@ -89,6 +94,11 @@
     servo: { cat: 'wapen', duur: 0.3, maak: (n, t) => { dreun(n, t, 0.35, 140, 210, 0.25); } },
     staal: { cat: 'wapen', duur: 0.12, maak: (n, t) => { klap(n, t, 0.25, 900, 0.03); dreun(n, t, 0.3, 160, 110, 0.08); } },
     kraak: { cat: 'wapen', duur: 0.25, maak: (n, t) => { klap(n, t, 0.3, 600, 0.05); dreun(n, t + 0.05, 0.4, 180, 70, 0.15); } },
+    // 678/522 (Linieslag): een salvo is geen een knal maar een ratel van tientallen geweren die net niet tegelijk afgaan, met een rollende staart;
+    // een kanon een zware dreun met een lange nagalm en een zachte echo
+    salvo: { cat: 'wapen', duur: 0.95, maak: (n, t) => { for (let i = 0; i < 11; i++) klap(n, t + i * 0.021 + ((i * 7) % 5) * 0.004, 0.32 + ((i * 3) % 4) * 0.07, 1400 + ((i * 5) % 6) * 160, 0.05);
+      dreun(n, t, 0.45, 210, 70, 0.22); staart(n, t + 0.05, 0.28, 900, 0.85); } },
+    kanon: { cat: 'ontploffing', duur: 1.9, maak: (n, t) => { klap(n, t, 0.95, 650, 0.09); dreun(n, t, 1, 95, 30, 0.85); staart(n, t + 0.04, 0.55, 1300, 1.5); dreun(n, t + 0.38, 0.28, 75, 32, 0.7); } },
     raket: { cat: 'wapen', duur: 0.5, maak: (n, t) => { staart(n, t, 0.45, 3000, 0.45); dreun(n, t, 0.25, 400, 160, 0.4); } },
     knal: { cat: 'ontploffing', duur: 0.9, maak: (n, t) => { klap(n, t, 1, 500, 0.1); dreun(n, t, 0.9, 90, 32, 0.6); staart(n, t + 0.04, 0.5, 2200, 0.85); } },
     groot: { cat: 'ontploffing', duur: 1.8, maak: (n, t) => { klap(n, t, 1, 300, 0.15); dreun(n, t, 1, 70, 22, 1.2); staart(n, t + 0.05, 0.8, 1800, 1.7); } },
@@ -99,7 +109,7 @@
   // speel(id, { x, y }) -- x en y van 0 tot 1 over het scherm; zonder x/y klinkt het in het midden
   function speel(id, o) {
     const E = EFFECT[id]; if (!E || !mag(E.cat, o)) return false;
-    const n = kanaal(E.cat, o, E.duur); E.maak(n, ctx.currentTime + 0.005); return true;
+    const n = kanaal(E.cat, o, E.duur); E.maak(n, ctx.currentTime + 0.005 + (o && o.later > 0 ? Math.min(2, o.later) : 0)); return true;
   }
 
   // ---------- muziek: een korte lus van twee maten, die laag voor laag voller wordt met de spanning ----------

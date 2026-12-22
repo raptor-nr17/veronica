@@ -401,6 +401,7 @@
 import * as THREE from './vendor/three.min.js';
 import { maakFiguurLaag, maakBeeldLaag, zetFiguur, klaarLaag, zetSchaduw, CLIP, RCLIP, HOED, VLAG, SPIEGEL, HOOGTE } from './linieslag-figuren.js';
 import * as LW from './linieslag-wereld.js';
+import { maakRook, windVan, geluidVoor, SOORT as RS, ROOK_INSTEL } from './linieslag-rook.js';   // 678/522: kruitrook, flitsen en stof op de GPU
 const K = window.LinieKern, GV = window.LinieGevechten;
 const $ = (id) => document.getElementById(id);
 const st = { fase: 'menu', g: null, speler: 0, eigen: [], vijand: [], slag: null, kies: null, gekozen: null, snel: 1, pauze: false, autoTel: null, vorige: null, bevelDoel: false };
@@ -410,7 +411,7 @@ function voortgang() { try { return JSON.parse(localStorage.getItem('linieslag_v
 function tekst(el, t) { el.textContent = t; return el; }
 function maakEl(tag, kl, t) { const e = document.createElement(tag); if (kl) e.className = kl; if (t != null) e.textContent = t; return e; }
 function hint(t) { $('hint').textContent = t || ''; }
-function klink(id) { if (window.Geluid) Geluid.speel(id); }
+function klink(id, o) { if (window.Geluid) Geluid.speel(id, o); }
 
 // ---------------- het menu ----------------
 function bouwMenu() {
@@ -464,6 +465,7 @@ const cam = new THREE.PerspectiveCamera(42, 1, 0.2, 2400);   // 678/510: ver gen
 const hemi = new THREE.HemisphereLight('#d9dccb', '#4d4432', 1.25); scene.add(hemi);
 const zon = new THREE.DirectionalLight('#fff1d6', 2.1); zon.position.set(-40, 80, 30); scene.add(zon);
 // 678/510: de echte wereld (lucht, gras, heuvels, mist, schaduwen dichtbij) en de standen Laag, Midden en Hoog: zie linieslag-wereld.js
+const RL = maakRook(THREE, scene);
 const WR = LW.maakWereld(THREE, R, scene, zon, { telefoon: matchMedia('(pointer: coarse)').matches, basis: new URL('./linieslag-wereld/', import.meta.url).href });
 let wereld = new THREE.Group(); scene.add(wereld);
 const kijk = { x: 50, z: 35, afst: 90, hoek: 0.95, draai: 0 };
@@ -551,6 +553,7 @@ function bouwWereld() {
   scene.remove(wereld); wereld.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); wereld = new THREE.Group(); scene.add(wereld); borden.length = 0;
   HG = null;
   WR.zet(WR.stand, !!st.g.nacht);   // 678/510: eerst de stand (lucht, mist, schaduwen), dan pas de materialen
+  RL.zetStand(WR.stand); RL.zetWind(windVan(LW.zaadVan(st.g.id)));   // 678/522: zoveel rook als de stand aankan, en de wind van dit gevecht
   for (let i = rook.length - 1; i >= 0; i--) if (rook[i].vast) rook.splice(i, 1);   // opnieuw bouwen (andere stand): de rook van brandende dorpen niet dubbel
   const g = st.g, W = g.veld.W, H = g.veld.H, s = W > 120 ? 1.5 : 1, nx = Math.round(W / s), nz = Math.round(H / s);
   const pos = [], col = [], idx = [], uv = [];
@@ -899,8 +902,8 @@ function tekenEenheden(lijst, nu) {
     if (u.n <= 0 || u.staat === 'weg' || u.staat === 'wacht') continue;
     const pl = K.plekken(u, st.g), ry = -u.a, k = u.kant, loopt = u.loopt, uit = uiterlijk(u);
     const vlucht = u.staat === 'vlucht', [fx, fz] = [Math.sin(u.a), Math.cos(u.a)];
-    // stof achter rennende paarden (alleen voor het oog; geen toeval, wel een vaste hash)
-    if (loopt && st.slag && !st.pauze && (u.soort === 'cav' || u.bagage) && hash(Math.floor(nu * 5), u.n0 + u.kant * 97 + (u.x | 0)) < 0.35) wolk(u.x - fx * 2, u.z - fz * 2, u.soort === 'cav' ? 2.2 : 1.4, '#a8946c', 2.2);
+    // stof achter rennende paarden (alleen voor het oog; geen toeval, wel een vaste hash). 678/522: een kans per vijfde seconde, niet per beeld
+    if (loopt && st.slag && !st.pauze && (u.soort === 'cav' || u.bagage) && u._stofB !== (u._stofB = Math.floor(nu * 5)) && hash(u._stofB, u.n0 + u.kant * 97 + (u.x | 0)) < 0.35) wolk(u.x - fx * 2, u.z - fz * 2, u.soort === 'cav' ? 1.6 : 1.1, STOF, 2.6, RS.STOF, { dx: -fx * 0.4, dz: -fz * 0.4 });
     if (u.bagage) {   // een bagagewagen met huif en vier wielen
       const h = hoogte(u.x, u.z); zetK(tel, 'wagen', null, u.x, h + FIG * 0.45, -u.z, ry); zetK(tel, 'huif', null, u.x, h + FIG * 0.68, -u.z, ry);
       for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) zet(lagen.wiel, tel.wiel++, u.x + Math.cos(u.a) * 0.4 * sx + fx * 0.6 * sz, h + FIG * 0.25, -(u.z - Math.sin(u.a) * 0.4 * sx + fz * 0.6 * sz), ry);
@@ -969,26 +972,75 @@ function kader(u, mat) { const h = K.hoeken(u, st.g).slice(0, 4).map(([x, z]) =>
 function wisKaders() { while (kaders.length) { const l = kaders.pop(); scene.remove(l); l.geometry.dispose(); } }
 
 // ---------------- rook en vuur ----------------
-const rook = [], rookTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); return t; })();
-const wolken = []; const gezien = new Set();
-function wolk(x, z, grootte, kleur, duur) { let s = wolken.find((w) => !w.aan); if (!s) { if (wolken.length > 260) return; s = { sp: new THREE.Sprite(new THREE.SpriteMaterial({ map: rookTex, transparent: true, depthWrite: false })) }; scene.add(s.sp); wolken.push(s); }
-  s.aan = true; s.t = 0; s.duur = duur; s.x = x; s.z = z; s.g = grootte; s.sp.material.color.set(kleur); s.sp.visible = true; }
+// 678/522 (stap 5): alle rook, alle stof en alle flitsen gaan naar EEN laag deeltjes op de GPU (linieslag-rook.js): twee tekenopdrachten,
+// hoeveel wolkjes er ook hangen. De oude sprites (een tekenopdracht per wolkje, tot 260) zijn weg. Alles is BEELD: de spelkern weet van
+// geen rook, dus de uitkomst van een gevecht blijft gelijk. Geen toeval: de spreiding komt uit hash(), de tijd uit animKlok (staat stil
+// in de pauze, dus de rook ook).
+const rook = [];   // vaste rookbronnen (brandende dorpen)
+const gezien = new Set();
+const LIN = new Map(); function lin(css) { let c = LIN.get(css); if (!c) { const k = new THREE.Color(css); c = [k.r, k.g, k.b]; LIN.set(css, c); } return c; }   // kleuren in de shader zijn lineair
+const STOF = '#a8946c', KRUIT = '#dedad0', KANONROOK = '#e6e2d8', BRAND = '#6a6660';
+// wolk(x, z, grootte, kleur, duur, soort): x en z op het veld; de oude aanroep, nu naar de laag deeltjes
+function wolk(x, z, grootte, kleur, duur, soort, extra) {
+  const sr = soort != null ? soort : (kleur === BRAND ? RS.BRAND : kleur === KRUIT || kleur === KANONROOK ? RS.ROOK : RS.STOF);
+  const e = extra || {}, hy = hoogte(x, z) + (e.y != null ? e.y : sr === RS.STOF ? grootte * 0.3 : FIG * 0.8);
+  RL.voeg({ x, y: hy, z: -z }, { t: animKlok + (e.later || 0), duur, van: grootte, tot: grootte * (e.groei || (sr === RS.STOF ? 2.2 : 3)), soort: sr, kleur: lin(kleur),
+    dek: e.dek != null ? e.dek : sr === RS.STOF ? 0.4 : sr === RS.BRAND ? 0.5 : 0.3, dx: e.dx || 0, dy: e.dy || 0, dz: -(e.dz || 0), zaad: e.zaad });
+}
+function flits(x, z, y, grootte, later, duur) { RL.flits({ x, y: hoogte(x, z) + y, z: -z }, { t: animKlok + (later || 0), grootte, duur: duur || 0.09 }); }
 function rookStap(dt, nu) {
-  for (const w of wolken) { if (!w.aan) continue; w.t += dt; const f = w.t / w.duur; if (f >= 1) { w.aan = false; w.sp.visible = false; continue; } const s = w.g * (0.6 + f * 1.4); w.sp.scale.set(s, s, 1); w.sp.position.copy(w3(w.x, w.z, 0.7 + f * 1.6)); w.sp.material.opacity = 0.55 * (1 - f); }
-  for (const r of rook) if (r.vast && hash(Math.floor(nu * 2 + r.fase * 10), r.x | 0) < dt * 3) wolk(r.x, r.z, 2.4, '#6a6660', 6);
+  if (st.pauze) return;   // in de pauze staat alles stil, ook een brandend dorp (anders stapelt de rook zich op een plek op)
+  for (const r of rook) if (r.vast && hash(Math.floor(nu * 2 + r.fase * 10), r.x | 0) < dt * 3) wolk(r.x, r.z, 2.4, BRAND, 9);
+}
+// de rook van een salvo blijft een poos boven het veld hangen; hoe lang hangt af van de stand (Laag minder, zodat een oud toestel het bijhoudt)
+function rookStand() { return ROOK_INSTEL[WR.stand] || ROOK_INSTEL.laag; }
+function rookDuur(q) { return rookStand().rook * (0.8 + q * 0.4); }
+// het geluid: hoe ver van de camera, en aan welke kant (links of rechts op het scherm)
+const OOR = new THREE.Vector3(), RECHTS = new THREE.Vector3();
+function oorVoor(x, z) {
+  const c = cam.position, dx = x - c.x, dz = -z - c.z, dy = Math.max(0, c.y - hoogte(x, z));
+  const d = Math.hypot(dx, dz, dy * 0.5);
+  RECHTS.set(1, 0, 0).applyQuaternion(cam.quaternion); const lr = (dx * RECHTS.x + dz * RECHTS.z) / Math.max(1e-3, Math.hypot(dx, dz));
+  return Object.assign(geluidVoor(d, st.g.veld.meterPerEenheid, st.g.tijdschaal * st.snel), { x: 0.5 + 0.45 * lr, y: 0.5, d });
 }
 function nieuweSchoten() {
   if (!st.slag) return;
+  const salvo = [], kanon = [], RI = rookStand();
   for (const s of st.slag.schoten) {
     const sleutel = s.van + '@' + s.t; if (gezien.has(sleutel)) continue; gezien.add(sleutel); if (gezien.size > 4000) gezien.clear();
-    const fx = Math.sin(s.a), fz = Math.cos(s.a);
+    const fx = Math.sin(s.a), fz = Math.cos(s.a), sx = Math.cos(s.a), sz = -Math.sin(s.a), q0 = hash(s.t | 0, s.van.length + (s.x | 0));
     const schutter = st.slag.eenheden.find((v) => v.id === s.van); if (schutter) schutter._vuurT = animKlok;   // 678/438: het salvo is te zien
-    if (s.soort === 'musket') { const sx = Math.cos(s.a), sz = -Math.sin(s.a), n = Math.max(2, Math.min(6, Math.round(s.breed / 2))); for (let i = 0; i < n; i++) { const t = (i / (n - 1) - 0.5) * s.breed; wolk(s.x + sx * t + fx * 0.8, s.z + sz * t + fz * 0.8, 1.6, '#eeeae0', 3.2); }
+    if (s.soort === 'musket') {
+      // de flitsen: langs het front van de eenheid, per rij een paar honderdsten later (zoals het salvo van de poppetjes, 678/438)
+      const voor = schutter ? K.maat(schutter, st.g).diep / 2 + 0.25 : 0.8, nf = Math.max(3, Math.min(18, Math.round(s.breed / 0.9)));
+      for (let i = 0; i < nf; i++) { const t = (nf === 1 ? 0 : i / (nf - 1) - 0.5) * s.breed, q = hash(i, s.t | 0);
+        flits(s.x + sx * t + fx * voor, s.z + sz * t + fz * voor, FIG * 0.82, FIG * 0.55, (i % 3) * 0.04 + q * 0.03); }
+      // de rook: een bank witte kruitdamp voor de linie, die eerst wat naar voren schiet en dan met de wind meedrijft
+      const nr = Math.max(2, Math.min(RI.perSalvo, Math.round(s.breed / 1.1)));
+      for (let i = 0; i < nr; i++) { const t = (i / (nr - 1) - 0.5) * s.breed, q = hash(i + 11, s.t | 0);
+        wolk(s.x + sx * t + fx * (voor + 0.5), s.z + sz * t + fz * (voor + 0.5), FIG * (0.8 + q * 0.4), KRUIT, rookDuur(q), RS.ROOK, { dx: fx * 0.7, dz: fz * 0.7, later: (i % 3) * 0.04, groei: RI.groei + q * 0.4 }); }
       // 678/433: kogels die inslaan: kleine stofpluimpjes bij het doel
-      for (let i = 0; i < 3; i++) wolk(s.nx + (hash(i, s.t | 0) - 0.5) * 3, s.nz + (hash(i + 5, s.t | 0) - 0.5) * 1.5, 0.6, '#9c8a66', 0.9);
-      if (++teller % 3 === 0) klink('schot'); }
-    else { wolk(s.x + fx * 1.2, s.z + fz * 1.2, 2.6, '#f3efe6', 4); wolk(s.nx, s.nz, s.soort === 'schroot' ? 1.4 : 1.8, '#8a7a5e', 1.6); klink('zwaar'); }
+      for (let i = 0; i < 3; i++) wolk(s.nx + (hash(i, s.t | 0) - 0.5) * 3, s.nz + (hash(i + 5, s.t | 0) - 0.5) * 1.5, 0.6, STOF, 1.1, RS.STOF, { later: 0.05 });
+      salvo.push(s);
+    } else {
+      // een kanon: een grote flits, een dikke wolk die ver naar voren schiet, en stof van de luchtdruk op de grond voor de loop
+      const mx = s.x + fx * 1.2, mz = s.z + fz * 1.2;
+      flits(mx, mz, FIG * 0.5, FIG * 0.95, 0, 0.08);
+      for (let i = 0; i < RI.kanon; i++) { const q = hash(i + 21, s.t | 0); wolk(mx + fx * (1 + i * 1.2) + sx * (q - 0.5) * 1.5, mz + fz * (1 + i * 1.2) + sz * (q - 0.5) * 1.5, FIG * (1.3 + q * 0.6), KANONROOK, rookDuur(q) * 1.3, RS.ROOK, { dx: fx * 1.6, dz: fz * 1.6, groei: RI.groei + 0.4 }); }
+      wolk(mx + fx * 1.5, mz + fz * 1.5, 1.4, STOF, 1.6, RS.STOF, { dx: fx * 2, dz: fz * 2 });
+      if (s.soort === 'schroot') { for (let i = 0; i < 6; i++) wolk(s.nx + (hash(i, s.t | 0) - 0.5) * 4, s.nz + (hash(i + 3, s.t | 0) - 0.5) * 3, 0.8, STOF, 1.3, RS.STOF, { later: 0.08 }); }
+      else {   // een kogel stuitert: waar hij neerkomt stof, en nog twee keer een stukje verder (alleen voor het oog)
+        const d = Math.hypot(s.nx - s.x, s.nz - s.z) || 1, ux = (s.nx - s.x) / d, uz = (s.nz - s.z) / d;
+        [[0, 1.8, 0.1], [5 + q0 * 2, 1.2, 0.25], [9 + q0 * 3, 0.8, 0.38]].forEach(([v, g, l]) => wolk(s.nx + ux * v, s.nz + uz * v, g, STOF, 1.6, RS.STOF, { later: l, dy: 0.6 }));
+      }
+      kanon.push(s);
+    }
   }
+  // het geluid: alleen de dichtstbijzijnde twee salvo's en het dichtstbijzijnde kanon van dit beeld, anders wordt het een brij;
+  // veraf zachter, doffer en iets later dan de flits (de geluidssnelheid, in de tijd van het spel)
+  const naar = (a) => a.map((s) => Object.assign(oorVoor(s.x, s.z), { s })).sort((p, q) => p.d - q.d);
+  for (const o of naar(salvo).slice(0, 2)) klink('salvo', o);
+  for (const o of naar(kanon).slice(0, 1)) klink('kanon', o);
 }
 
 // ---------------- de opstelfase ----------------
@@ -996,7 +1048,7 @@ function begin(g, kant) {
   verlaatGevecht();
   st.g = g; st.speler = kant; st.slag = null; st.kies = null; st.gekozen = null; st.snel = 1; st.pauze = false; st.vorige = null;
   st.eigen = []; st.vijand = K.historisch(g, 1 - kant); st.fase = 'opstel'; st.zelfOpstel = false;
-  gezien.clear(); for (const w of wolken) { w.aan = false; w.sp.visible = false; } rook.length = 0;
+  gezien.clear(); RL.wis(); rook.length = 0;
   toonScherm('spel'); st.fase = 'opstel';
   bouwWereld(); maakLagen(); pasCameraAan();
   tekst($('kopNaam'), g.naam + ' ' + g.jaar);
@@ -1706,12 +1758,12 @@ function zelfSchiet() {
   if (z.laad > 0) { hint('Nog aan het laden...'); return; }
   const u = st.slag.eenheden.find((v) => v.id === o.id), d = zelfDoel();
   z.laad = Math.max(ZELF_LAAD_MIN, ZELF_LAAD_SPEL / (st.g.tijdschaal * st.snel));
-  wolk(z.x + o.dx * 0.9, z.z + o.dz * 0.9, 0.7, '#eeeae0', 2.4); klink('schot'); zelfTerugslag = 1;
+  wolk(z.x + o.dx * 0.9, z.z + o.dz * 0.9, 0.7, KRUIT, rookDuur(0.5) * 0.6, RS.ROOK, { dx: o.dx * 0.6, dz: o.dz * 0.6 }); flits(z.x + o.dx * 1.1, z.z + o.dz * 1.1, FIG * 0.85, 0.35, 0, 0.07); klink('schot'); zelfTerugslag = 1;
   try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* geen trilling */ }
   if (!d) { z.schoten++; hint('Mis: daar staat geen vijand. Sleep om rond te kijken.'); werkSchietBij(true); return; }
   const r = K.spelerSchot(st.slag, u.id, d.id, { x: z.x, z: z.z });
   if (r.reden === 'te ver') { z.schoten++; hint('Te ver: ' + d.naam + ' staat ' + Math.round(r.m) + ' meter weg. Een geweer haalt ' + K.SOORT[u.soort].vuur + ' meter.'); werkSchietBij(true); return; }
-  z.schoten++; if (r.raak) { z.raak++; wolk(d.x, d.z, 0.5, '#9c8a66', 0.9); }
+  z.schoten++; if (r.raak) { z.raak++; wolk(d.x, d.z, 0.5, STOF, 1.1, RS.STOF); }
   hint((r.raak ? 'Raak! Een man van ' + d.naam + ' valt.' : 'Mis.') + ' (' + z.raak + ' van ' + z.schoten + ' raak)');
   werkSchietBij(true);
 }
@@ -2002,7 +2054,7 @@ function tekenBevelen() {
 
 // ---------------- de lus ----------------
 let vorigeT = performance.now(), simRest = 0, nu = 0;
-const WR_DOEL = new THREE.Vector3();
+const WR_DOEL = new THREE.Vector3(), ZONR = new THREE.Vector3();
 function lus(t) {
   requestAnimationFrame(lus);
   const dtMs = t - vorigeT, dt = Math.min(0.1, dtMs / 1000); vorigeT = t; nu += dt;
@@ -2035,6 +2087,7 @@ function lus(t) {
   }
   ringenKlaar();
   if (st.ogen) ogenCamera(dt);
+  RL.teken(animKlok, cam, ZONR.copy(zon.position).sub(zon.target.position).normalize(), st.g.nacht ? 0.45 : 1, st.ogen ? 1 : 0.55);   // 678/522: van boven dunner (je eigen eenheden blijven te zien)
   WR.voorBeeld(cam, st.ogen ? cam.position : WR_DOEL.set(kijk.x, hoogte(kijk.x, kijk.z), -kijk.z), st.ogen ? 8 : kijk.afst, !!st.ogen);
   R.render(scene, cam);
 }
@@ -2070,7 +2123,7 @@ function beeldKnop() {
 beeldKnop();
 bouwMenu();
 // voor de test: dezelfde wegen als de vinger, zonder te raden waar iets op het scherm staat
-window.__linie = {
+window.__linie = { rook: RL, geluidVoor, nieuweSchoten, wolk,
   K, GV, st, kijk, zetCamera, startAanv, aanvoerder, afstijgen, aanvoerderAan, RIT_VOORUIT, zetKeuze, doeBevel, laatLos, vulCamera, pasCameraAan, ogenWie, ZEER_X, cam: () => cam, ZOOM_MIN, OVERGANG, ogenPlek, startOgen, stopOgen, startZelf, stopZelf, zelfDoel, zelfSchiet, zelfStuur, zelfStap, uiterlijk, begin, plaatsLijn, startGevecht, schermVan, opVeld, tekenPaneel, zetAutoOpstelling, scene: () => scene, linieSlots, ringen: () => ringen.filter((m) => m.visible).length,
   stand: () => ({ fase: st.fase, gevecht: st.g && st.g.id, speler: st.speler, eigen: st.eigen.length, punten: st.g ? K.kostenVan(st.g, st.speler, st.eigen) : 0, uitslag: st.slag && st.slag.uitslag, klok: st.slag ? K.klok(st.slag) : null }),
   kwal, regelKwaliteit, meetTeken: (n) => { const t0 = performance.now(); for (let i = 0; i < n; i++) tekenEenheden(eenhedenNu(), i * 0.016); return (performance.now() - t0) / n; },
