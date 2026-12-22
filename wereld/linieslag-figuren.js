@@ -13,15 +13,20 @@
 
 export const CLIP = { STAAN: 0, MARS: 1, RICHT: 2, VUUR: 3, LAAD: 4, STORM: 5, GEVECHT: 6, VLUCHT: 7, BEDIEN: 8, VAANDEL: 9, VALT: 10 };
 export const RCLIP = { STAAN: 0, DRAF: 1, GALOP: 2, CHARGE: 3, HAKKEN: 4, VLUCHT: 5, VALT: 6 };
-export const HOED = { STEEK: 0, HOOG: 1, SJAKO: 2, HELM: 3 };
+export const HOED = { STEEK: 0, HOOG: 1, SJAKO: 2, HELM: 3, ROND: 4 };   // 678/519: ROND = de ronde hoed met brede rand (militie)
 // vlaggen per poppetje (opgeteld): geen wapen, een trom, een pluim
-export const VLAG = { GEEN_WAPEN: 1, TROM: 2, PLUIM: 4 };
+export const VLAG = { GEEN_WAPEN: 1, TROM: 2, PLUIM: 4, BURGER: 16 };   // 8 is het gespiegelde raster (SPIEGEL); 678/519: BURGER = eigen kleren (militie)
 export const HOOGTE = 0.78;   // de hoogte van een staand poppetje (tot boven op het hoofd), in figuur-eenheden
 
 const MESSING = '#b8933f', TIN = '#8b8d8f';   // 678/508: knopen en beslag (heel dichtbij)
 const HUID = '#d9b896', WIT = '#ebe4cf', ZWART = '#211f1b', DONKER = '#2c2a25', LEER = '#5a4330', HOUT = '#6b4a2b', STAAL = '#7f8388', BLANK = '#d4d7da', HAAR = '#3a2a1c', DEKEN = '#8a8473', MANEN = '#2a2018';
 // delen (dezelfde nummers in de shader)
 const ROMP = 0, HOOFD = 1, HOEDD = 2, LARM = 3, RARM = 4, LBEEN = 5, RBEEN = 6, WAPEN = 7, TROM = 8, PAARD = 9, PLV = 10, PRV = 11, PLA = 12, PRA = 13;
+// 678/519 (stap 2 van de herbouw, "een echt soldaatmodel per kant met bewegingen"): het onderbeen (knie) en de onderarm (elleboog) als eigen deel
+const LOB = 14, ROB = 15, LOA = 16, ROA = 17;
+// 678/519: een vorm die alleen bij de ene kleding hoort (in het derde getal van aDsv, waar anders de hoedsoort staat): -2 = alleen het
+// uniform van het leger (revers, kruisbanden, ransel), -3 = alleen eigen kleren (een riem, een vest, een kruithoorn)
+const LEGER = -2, BURG = -3;
 // kleurvakken: 0 = vaste kleur (attribuut color), 1 uniform, 2 opslag, 3 hoed, 4 pluim, 5 paard
 const VAST = 0, JAS = 1, OPSLAG = 2, HOEDK = 3, PLUIMK = 4, PAARDK = 5;
 
@@ -50,8 +55,13 @@ function bouwer(THREE) {
 }
 
 // ---- de hoeden: vier soorten in een geometrie; de shader laat alleen de gekozen soort zien. dy = hoe hoog het hoofd staat ----
-function hoeden(b, dy, detail) {
+function hoeden(b, dy, detail, rond) {
   const { voeg, B, CY } = b;
+  if (rond) {   // 678/519: de ronde hoed van de militie: een brede, platte rand en een lage bol (niet bij de ruiter: daar past hij niet in de vorm)
+    if (detail) { voeg(CY(0.115, 0.115, 0.012, detail === 'zeer' ? 8 : 6), HOEDD, HOEDK, null, { y: 0.668 + dy, v: HOED.ROND }); voeg(detail === 'zeer' ? CY(0.056, 0.062, 0.075, 8) : B(0.11, 0.07, 0.11), HOEDD, HOEDK, null, { y: 0.708 + dy, v: HOED.ROND }); }
+    else { voeg(B(0.2, 0.025, 0.2), HOEDD, HOEDK, null, { y: 0.67 + dy, v: HOED.ROND }); voeg(B(0.11, 0.07, 0.11), HOEDD, HOEDK, null, { y: 0.71 + dy, v: HOED.ROND }); }
+    if (detail === 'zeer') voeg(new (b.THREE.CylinderGeometry)(0.0625, 0.0625, 0.014, 8, 1, true), HOEDD, VAST, ZWART, { y: 0.68 + dy, v: HOED.ROND });   // het lint
+  }
   if (detail) {
     voeg(B(0.1, 0.045, 0.1), HOEDD, HOEDK, null, { y: 0.665 + dy, v: HOED.STEEK });
     for (const t of [0, 2.094, -2.094]) voeg(B(0.16, 0.05, 0.03), HOEDD, HOEDK, null, { ry: t, x: Math.sin(t) * 0.05, y: 0.68 + dy, z: Math.cos(t) * 0.05, v: HOED.STEEK });
@@ -96,37 +106,44 @@ function gezicht(THREE, voeg, dy) {
 // en gespen op de schoenen. Alleen in de vorm voor heel dichtbij: verder weg zie je het niet, dan kost het alleen.
 function voetFijn(b) {
   const { voeg, B } = b;
-  for (const x of [-0.043, 0.043]) for (let i = 0; i < 5; i++) voeg(B(0.014, 0.014, 0.01), ROMP, VAST, MESSING, { x, y: 0.385 + i * 0.033, z: -0.079 });
-  voeg(B(0.036, 0.026, 0.006), ROMP, VAST, MESSING, { y: 0.43, z: -0.089 });
+  for (const x of [-0.043, 0.043]) for (let i = 0; i < 5; i++) voeg(B(0.014, 0.014, 0.01), ROMP, VAST, MESSING, { x, y: 0.385 + i * 0.033, z: -0.079, v: LEGER });
+  voeg(B(0.036, 0.026, 0.006), ROMP, VAST, MESSING, { y: 0.43, z: -0.089, v: LEGER });
   for (const x of [-0.07, 0.07]) {
     voeg(B(0.06, 0.022, 0.006), ROMP, OPSLAG, null, { x, y: 0.33, z: -0.068 });
-    voeg(B(0.032, 0.12, 0.006), ROMP, OPSLAG, null, { x, y: 0.265, z: 0.077 });
+    voeg(B(0.032, 0.12, 0.006), ROMP, OPSLAG, null, { x, y: 0.265, z: 0.077, v: LEGER });
   }
-  voeg(B(0.078, 0.022, 0.088), ROMP, VAST, WIT, { x: 0.12, y: 0.561 });
+  voeg(B(0.078, 0.022, 0.088), ROMP, VAST, WIT, { x: 0.12, y: 0.561, v: LEGER });
   voeg(new (b.THREE.CylinderGeometry)(0.036, 0.036, 0.022, 8), ROMP, VAST, '#6d7b86', { rz: Math.PI / 2, x: -0.112, y: 0.32, z: 0.03 });
   voeg(B(0.016, 0.13, 0.022), ROMP, VAST, ZWART, { rz: 0.18, x: -0.095, y: 0.27, z: 0.05 });
-  for (const [deel, x] of [[LARM, -0.13], [RARM, 0.13]]) for (const y of [0.282, 0.302]) voeg(B(0.012, 0.012, 0.01), deel, VAST, MESSING, { x: x + (x > 0 ? 0.02 : -0.02), y, z: -0.04 });
-  for (const [deel, x] of [[LBEEN, -0.055], [RBEEN, 0.055]]) {
+  for (const [deel, x] of [[LOA, -0.13], [ROA, 0.13]]) for (const y of [0.282, 0.302]) voeg(B(0.012, 0.012, 0.01), deel, VAST, MESSING, { x: x + (x > 0 ? 0.02 : -0.02), y, z: -0.04 });
+  // 678/519: de eigen kleren van de militie: een kruithoorn aan een riem en een vest onder de jas
+  voeg(new (b.THREE.CylinderGeometry)(0.022, 0.007, 0.1, 6), ROMP, VAST, '#d8cca8', { rz: 1.2, x: -0.115, y: 0.33, z: -0.01, v: BURG });
+  for (const x of [-0.03, 0.03]) for (let i = 0; i < 3; i++) voeg(B(0.01, 0.01, 0.008), ROMP, VAST, TIN, { x, y: 0.4 + i * 0.04, z: -0.072, v: BURG });
+  for (const [deel, x] of [[LOB, -0.055], [ROB, 0.055]]) {
     for (const y of [0.05, 0.085, 0.12]) voeg(B(0.008, 0.01, 0.01), deel, VAST, TIN, { x: x + (x > 0 ? 0.041 : -0.041), y });
     voeg(B(0.03, 0.012, 0.01), deel, VAST, MESSING, { x, y: 0.034, z: -0.05 });
   }
 }
 // 678/508 (Cowork, 21 dec: "van dichtbij nog erg eenvoudig"): heel dichtbij een echt gezicht: oogwit met een pupil, een neus die naar voren
 // steekt, oren, krullen boven de oren (zo droeg je het haar in die tijd) en wenkbrauwen.
-function gezichtFijn(THREE, voeg, B, dy) {
+function gezichtFijn(THREE, voeg, B, dy, bolKop) {
   const PL = (w, h) => new THREE.PlaneGeometry(w, h);
+  // 678/519: op een bolle kop ligt het gezicht op de bol (anders zweven ogen en mond voor het gezicht)
+  const zv = (x, y, z) => bolKop ? -Math.sqrt(Math.max(0, KOP_R * KOP_R - x * x / (KOP_SX * KOP_SX) - (y - 0.61) * (y - 0.61) / (KOP_SY * KOP_SY))) - 0.0014 + (z + 0.0512) * 0.5 : z;
+  const V = (o) => { if (bolKop) o.z = zv(o.x || 0, o.y - dy, o.z); return o; };
   for (const x of [-0.022, 0.022]) {
-    voeg(PL(0.022, 0.013), HOOFD, VAST, WIT, { ry: Math.PI, x, y: 0.624 + dy, z: -0.0512 });
-    voeg(PL(0.009, 0.011), HOOFD, VAST, '#2a2622', { ry: Math.PI, x: x * 0.95, y: 0.624 + dy, z: -0.0518 });
-    voeg(PL(0.024, 0.006), HOOFD, VAST, HAAR, { ry: Math.PI, rz: x > 0 ? -0.12 : 0.12, x, y: 0.642 + dy, z: -0.0515 });
-    voeg(PL(0.014, 0.01), HOOFD, VAST, '#d9a088', { ry: Math.PI, x: x * 1.45, y: 0.596 + dy, z: -0.0512 });   // de wangen
+    voeg(PL(0.022, 0.013), HOOFD, VAST, WIT, V({ ry: Math.PI, x, y: 0.624 + dy, z: -0.0512 }));
+    voeg(PL(0.009, 0.011), HOOFD, VAST, '#2a2622', V({ ry: Math.PI, x: x * 0.95, y: 0.624 + dy, z: -0.0518 }));
+    voeg(PL(0.024, 0.006), HOOFD, VAST, HAAR, V({ ry: Math.PI, rz: x > 0 ? -0.12 : 0.12, x, y: 0.642 + dy, z: -0.0515 }));
+    voeg(PL(0.014, 0.01), HOOFD, VAST, '#d9a088', V({ ry: Math.PI, x: x * 1.45, y: 0.596 + dy, z: -0.0512 }));   // de wangen
     voeg(B(0.014, 0.028, 0.022), HOOFD, VAST, HUID, { x: x > 0 ? 0.056 : -0.056, y: 0.606 + dy, z: -0.004 });   // de oren
     voeg(B(0.02, 0.024, 0.05), HOOFD, VAST, HAAR, { x: x > 0 ? 0.056 : -0.056, y: 0.641 + dy, z: 0.012 });      // de krullen
   }
-  voeg(B(0.016, 0.026, 0.016), HOOFD, VAST, '#cfa588', { y: 0.606 + dy, z: -0.056 });   // de neus
-  voeg(PL(0.03, 0.007), HOOFD, VAST, '#7a3b2e', { ry: Math.PI, y: 0.584 + dy, z: -0.0515 });
+  voeg(B(0.016, 0.026, 0.016), HOOFD, VAST, '#cfa588', { y: 0.606 + dy, z: bolKop ? -0.054 : -0.056 });   // de neus
+  voeg(PL(0.03, 0.007), HOOFD, VAST, '#7a3b2e', V({ ry: Math.PI, y: 0.584 + dy, z: -0.0515 }));
   voeg(B(0.1, 0.02, 0.1), HOOFD, VAST, HAAR, { y: 0.655 + dy, z: 0.004 });             // het haar onder de hoed
 }
+const KOP_R = 0.052, KOP_SX = 1.0, KOP_SY = 1.12;   // 678/519: de bolle kop van heel dichtbij (een iets langere bol)
 function voetGeometrie(THREE, detail) {
   const b = bouwer(THREE); b.THREE = THREE; const { voeg, B, CY } = b;
   if (detail === 'korrel') {   // 678/478: in de menigte van heel ver (een stipje van een paar pixels): EEN blokje in de kleur van de jas
@@ -141,38 +158,58 @@ function voetGeometrie(THREE, detail) {
     voeg(B(0.03, 0.78, 0.035), WAPEN, VAST, '#4f4338', { y: 0.17 });
     return b.klaar();
   }
-  for (const [deel, x] of [[LBEEN, -0.055], [RBEEN, 0.055]]) {
-    if (detail) {
+  const zeer = detail === 'zeer', PL = (w, h) => new b.THREE.PlaneGeometry(w, h);
+  // ovaal: een cilinder die van voren naar achteren platter is (een romp, een dij)
+  const OV = (a, c, h, n, pz) => { const g = CY(a, c, h, n); g.scale(1, 1, pz); return g; };
+  // 678/519: de benen in TWEE delen, de dij (wit) en het onderbeen met de slobkous en de schoen, zodat de knie kan buigen. Heel dichtbij rond.
+  for (const [deel, onder, x] of [[LBEEN, LOB, -0.055], [RBEEN, ROB, 0.055]]) {
+    if (zeer) {
+      voeg(OV(0.043, 0.037, 0.175, 6, 0.95), deel, VAST, WIT, { x, y: 0.217 });
+      voeg(CY(0.04, 0.034, 0.125, 6), onder, VAST, DONKER, { x, y: 0.072 });
+      voeg(B(0.075, 0.028, 0.125), onder, VAST, ZWART, { x, y: 0.014, z: -0.02 });
+    } else if (detail) {
       voeg(B(0.075, 0.17, 0.085), deel, VAST, WIT, { x, y: 0.215 });
-      voeg(B(0.08, 0.12, 0.09), deel, VAST, DONKER, { x, y: 0.075 });
-      voeg(B(0.08, 0.03, 0.13), deel, VAST, ZWART, { x, y: 0.015, z: -0.02 });
+      voeg(B(0.08, 0.12, 0.09), onder, VAST, DONKER, { x, y: 0.075 });
+      voeg(B(0.08, 0.03, 0.13), onder, VAST, ZWART, { x, y: 0.015, z: -0.02 });
     } else voeg(B(0.08, 0.3, 0.09), deel, VAST, '#b9b29d', { x, y: 0.15 });
   }
   if (detail) {
-    voeg(B(0.22, 0.25, 0.13), ROMP, JAS, null, { y: 0.425 });
-    voeg(B(0.21, 0.13, 0.035), ROMP, JAS, null, { y: 0.265, z: 0.056 });                 // de panden van de jas
-    voeg(B(0.11, 0.17, 0.012), ROMP, OPSLAG, null, { y: 0.455, z: -0.071 });             // de revers
-    for (const r of [0.62, -0.62]) voeg(B(0.03, 0.3, 0.012), ROMP, VAST, WIT, { rz: r, y: 0.43, z: -0.079 });   // de kruisbanden
-    voeg(B(0.16, 0.14, 0.06), ROMP, VAST, LEER, { y: 0.44, z: 0.095 });                  // de ransel
-    voeg(B(0.17, 0.045, 0.05), ROMP, VAST, DEKEN, { y: 0.53, z: 0.09 });                 // de opgerolde deken
+    if (zeer) { voeg(OV(0.112, 0.1, 0.25, 8, 0.6), ROMP, JAS, null, { y: 0.425 }); voeg(OV(0.118, 0.108, 0.13, 8, 0.32), ROMP, JAS, null, { y: 0.265, z: 0.04 }); }   // de romp en de panden, rond
+    else { voeg(B(0.22, 0.25, 0.13), ROMP, JAS, null, { y: 0.425 }); voeg(B(0.21, 0.13, 0.035), ROMP, JAS, null, { y: 0.265, z: 0.056 }); }
+    // het uniform van het leger: revers, kruisbanden, ransel en deken (678/519: vlakjes in plaats van dozen, dat ruimt plaats voor de knie)
+    voeg(zeer ? B(0.11, 0.17, 0.012) : PL(0.11, 0.17), ROMP, OPSLAG, null, { ry: zeer ? 0 : Math.PI, y: 0.455, z: zeer ? -0.071 : -0.0655, v: LEGER });
+    for (const r of [0.62, -0.62]) voeg(zeer ? B(0.03, 0.3, 0.012) : PL(0.032, 0.3), ROMP, VAST, WIT, { ry: zeer ? 0 : Math.PI, rz: r, y: 0.43, z: zeer ? -0.079 : -0.068, v: LEGER });
+    voeg(B(0.16, 0.14, 0.06), ROMP, VAST, LEER, { y: 0.44, z: 0.095, v: LEGER });                  // de ransel
+    voeg(B(0.17, 0.045, 0.05), ROMP, VAST, DEKEN, { y: 0.53, z: 0.09, v: LEGER });                 // de opgerolde deken
+    for (const x of [-0.12, 0.12]) voeg(B(0.07, 0.02, 0.08), ROMP, OPSLAG, null, { x, y: 0.545, v: LEGER });   // de schouderstukken
+    // 678/519: eigen kleren (militie): een vest onder de jas en EEN leren riem schuin over de borst
+    voeg(PL(0.1, 0.17), ROMP, VAST, '#7a5a34', { ry: Math.PI, y: 0.45, z: zeer ? -0.0665 : -0.0655, v: BURG });
+    voeg(PL(0.03, 0.31), ROMP, VAST, LEER, { ry: Math.PI, rz: 0.62, y: 0.43, z: zeer ? -0.0705 : -0.068, v: BURG });
     voeg(B(0.08, 0.05, 0.045), ROMP, VAST, ZWART, { x: 0.08, y: 0.32, z: 0.06 });        // de patroontas
     voeg(B(0.08, 0.04, 0.08), ROMP, OPSLAG, null, { y: 0.565 });                        // de kraag
-    for (const x of [-0.12, 0.12]) voeg(B(0.07, 0.02, 0.08), ROMP, OPSLAG, null, { x, y: 0.545 });   // de schouderstukken
-    voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.61 });
+    if (zeer) { const k = new b.THREE.SphereGeometry(KOP_R, 8, 6); k.scale(KOP_SX, KOP_SY, 1); voeg(k, HOOFD, VAST, HUID, { y: 0.61 }); }   // 678/519: een bolle kop
+    else voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.61 });
     voeg(B(0.025, 0.07, 0.02), HOOFD, VAST, HAAR, { y: 0.6, z: 0.058 });                // de staart in het haar
-    if (detail === 'zeer') { gezichtFijn(b.THREE, voeg, B, 0); voetFijn(b); } else gezicht(b.THREE, voeg, 0);
+    if (zeer) { gezichtFijn(b.THREE, voeg, B, 0, true); voetFijn(b); } else gezicht(b.THREE, voeg, 0);
   } else {
     voeg(B(0.22, 0.27, 0.13), ROMP, JAS, null, { y: 0.43 });
     voeg(B(0.1, 0.1, 0.1), HOOFD, VAST, HUID, { y: 0.61 });
     // 678/491: ook op middelgrote afstand geen kaal blokje: revers, witte kruisbanden (vlakjes) en de ransel
-    const PL = (w, h) => new b.THREE.PlaneGeometry(w, h);
-    voeg(PL(0.11, 0.17), ROMP, OPSLAG, null, { ry: Math.PI, y: 0.455, z: -0.066 });
-    for (const r of [0.62, -0.62]) voeg(PL(0.032, 0.3), ROMP, VAST, WIT, { ry: Math.PI, rz: r, y: 0.43, z: -0.068 });
-    voeg(B(0.16, 0.16, 0.06), ROMP, VAST, LEER, { y: 0.45, z: 0.095 });
+    voeg(PL(0.11, 0.17), ROMP, OPSLAG, null, { ry: Math.PI, y: 0.455, z: -0.066, v: LEGER });
+    for (const r of [0.62, -0.62]) voeg(PL(0.032, 0.3), ROMP, VAST, WIT, { ry: Math.PI, rz: r, y: 0.43, z: -0.068, v: LEGER });
+    voeg(B(0.16, 0.16, 0.06), ROMP, VAST, LEER, { y: 0.45, z: 0.095, v: LEGER });
+    voeg(PL(0.1, 0.17), ROMP, VAST, '#7a5a34', { ry: Math.PI, y: 0.45, z: -0.066, v: BURG });
+    voeg(PL(0.032, 0.3), ROMP, VAST, LEER, { ry: Math.PI, rz: 0.62, y: 0.43, z: -0.068, v: BURG });
   }
-  hoeden(b, 0, detail);
-  for (const [deel, x] of [[LARM, -0.13], [RARM, 0.13]]) {
-    if (detail) {
+  hoeden(b, 0, detail, true);
+  // 678/519: heel dichtbij de arm in twee delen (bovenarm, en onderarm met manchet en hand), zodat de elleboog kan buigen
+  for (const [deel, onder, x] of [[LARM, LOA, -0.13], [RARM, ROA, 0.13]]) {
+    if (zeer) {
+      voeg(CY(0.034, 0.031, 0.135, 6), deel, JAS, null, { x, y: 0.465 });
+      voeg(CY(0.031, 0.028, 0.08, 6), onder, JAS, null, { x, y: 0.355 });
+      voeg(CY(0.036, 0.036, 0.045, 6), onder, OPSLAG, null, { x, y: 0.293 });
+      voeg(new b.THREE.SphereGeometry(0.027, 5, 3), onder, VAST, HUID, { x, y: 0.254 });
+    } else if (detail) {
       voeg(B(0.06, 0.25, 0.07), deel, JAS, null, { x, y: 0.405 });
       voeg(B(0.066, 0.04, 0.076), deel, OPSLAG, null, { x, y: 0.29 });
       voeg(B(0.05, 0.05, 0.05), deel, VAST, HUID, { x, y: 0.255 });
@@ -194,8 +231,8 @@ function voetGeometrie(THREE, detail) {
       voeg(B(0.006, 0.42, 0.004), WAPEN, VAST, WIT, { y: 0.1, z: 0.034 });
       voeg(B(0.022, 0.03, 0.022), WAPEN, VAST, STAAL, { y: 0.495, z: -0.018 });
     }
-    voeg(CY(0.075, 0.075, 0.08, 7), TROM, VAST, WIT, { x: -0.07, y: 0.3, z: -0.1 });
-    voeg(CY(0.078, 0.078, 0.02, 7), TROM, JAS, null, { x: -0.07, y: 0.33, z: -0.1 });
+    voeg(CY(0.075, 0.075, 0.08, detail === 'zeer' ? 7 : 5), TROM, VAST, WIT, { x: -0.07, y: 0.3, z: -0.1 });
+    voeg(CY(0.078, 0.078, 0.02, detail === 'zeer' ? 7 : 5), TROM, JAS, null, { x: -0.07, y: 0.33, z: -0.1 });
   } else {
     voeg(B(0.03, 0.78, 0.035), WAPEN, VAST, '#4f4338', { y: 0.17 });
     voeg(B(0.15, 0.08, 0.15), TROM, VAST, WIT, { x: -0.07, y: 0.3, z: -0.1 });
@@ -291,7 +328,10 @@ void animeer() {
   int deel = int(aDsv.x + 0.5); int clip = int(aAnim.x + 0.5);
   float tau = (uTijd - aAnim.y) * aAnim.w + aAnim.z, W = 6.2831853;
   float v = aExtra.y;
-  bool weg = (aDsv.z > -0.5 && abs(aDsv.z - aExtra.z) > 0.5) || (int(aDsv.y + 0.5) == 4 && vlagAan(v, 4.0) < 0.5) || (deel == 8 && vlagAan(v, 2.0) < 0.5);
+  // 678/519: -2 hoort alleen bij het uniform van het leger, -3 alleen bij eigen kleren (vlag 16)
+  bool burger = vlagAan(v, 16.0) > 0.5;
+  bool weg = (aDsv.z > -0.5 && abs(aDsv.z - aExtra.z) > 0.5) || (int(aDsv.y + 0.5) == 4 && vlagAan(v, 4.0) < 0.5) || (deel == 8 && vlagAan(v, 2.0) < 0.5)
+    || (aDsv.z < -1.5 && aDsv.z > -2.5 && burger) || (aDsv.z < -2.5 && !burger);
 #ifdef RUITER
   if (weg) { aP = vec3(0.0); return; }
   float g1 = 0.0, g2 = 0.0, g3 = 0.0, g4 = 0.0, pitch = 0.0, op = 0.0, armL = 0.6, armR = 0.25, pols = 0.15, leun = 0.0;
@@ -316,23 +356,35 @@ void animeer() {
 #else
   if (weg || (deel == 7 && (vlagAan(v, 1.0) > 0.5 || clip == 7 || clip == 8 || clip == 9))) { aP = vec3(0.0); return; }
   float bL = 0.0, bR = 0.0, aL = 0.35, zL = 0.1, aR2 = 0.05, zR = -0.05, leun = 0.0, op = 0.0;
+  // 678/519: de knie (kL, kR: het onderbeen naar achteren) en de elleboog (eL, eR: de onderarm naar voren)
+  float kL = 0.04, kR = 0.04, eL = 0.0, eR = 0.15;
   vec3 g = vec3(-0.13, 0.33, -0.075); mat3 wr = rotX(0.15);     // het geweer op de schouder
   if (clip == 0 || clip == 9) { op = sin(tau * 1.3) * 0.004; if (clip == 9) aL = 0.1; }
-  else if (clip == 1) { float s = sin(tau * W * 1.5); bL = s * 0.45; bR = -bL; aR2 = -bL * 0.6; op = abs(s) * 0.015; }
+  else if (clip == 1) { float s = sin(tau * W * 1.5), c = cos(tau * W * 1.5); bL = s * 0.45; bR = -bL; aR2 = -bL * 0.6; op = abs(s) * 0.015;
+    kL = 0.05 + max(0.0, c) * 0.6; kR = 0.05 + max(0.0, -c) * 0.6; eR = 0.2 + max(0.0, aR2) * 0.6; }
   else if (clip == 2 || clip == 3) {
     float k = clip == 3 ? exp(-max(tau, 0.0) * 7.0) : 0.0;
     g = vec3(0.07, 0.5, -0.12 + 0.04 * k); wr = rotX(-1.5708 + 0.25 * k); aR2 = 1.35; zR = -0.1; aL = 1.45; zL = 0.55; leun = 0.06 * k; bL = 0.12; bR = -0.08;
+    kL = 0.1; kR = 0.06; eR = 0.25; eL = 0.0;
   }
-  else if (clip == 4) { g = vec3(-0.03, 0.22, -0.13); wr = rotX(0.05); aL = 0.7; zL = 0.3; aR2 = 2.25 + 0.55 * sin(tau * W * 1.2); zR = -0.2; }
-  else if (clip == 5) { float s = sin(tau * W * 2.2); leun = -0.22; bL = s * 0.75; bR = -bL; op = abs(s) * 0.03; g = vec3(0.05, 0.36, -0.12); wr = rotX(-1.35); aR2 = 0.9; aL = 1.2; zL = 0.4; }
-  else if (clip == 6) { float s = max(0.0, sin(tau * W * 1.1)); leun = -0.12; bL = 0.2; bR = -0.2; g = vec3(0.05, 0.38, -0.12 - 0.12 * s); wr = rotX(-1.45); aR2 = 0.9 + 0.5 * s; aL = 1.2 + 0.4 * s; zL = 0.4; }
-  else if (clip == 7) { float s = sin(tau * W * 2.4); bL = s * 0.8; bR = -bL; aL = -bL; aR2 = bL; zL = 0.0; zR = 0.0; leun = -0.1; op = abs(s) * 0.035; }
-  else if (clip == 8) { float s = sin(tau * W * 0.8); leun = -0.1 - 0.08 * s; aL = 1.0 + 0.5 * s; aR2 = 1.0 - 0.5 * s; zL = 0.2; zR = -0.2; bL = 0.15; bR = -0.1; }
-  if (clip == 10) { float f = clamp(tau / 0.8, 0.0, 1.0); leun = f * f * 1.5708; aL = 0.8 * f; aR2 = 0.8 * f; bL = 0.3 * f; }
-  if (deel == 5) draai(vec3(-0.055, 0.3, 0.0), rotX(bL));
-  else if (deel == 6) draai(vec3(0.055, 0.3, 0.0), rotX(bR));
-  else if (deel == 3) draai(vec3(-0.13, 0.53, 0.0), rotX(aL) * rotZ(zL));
-  else if (deel == 4) draai(vec3(0.13, 0.53, 0.0), rotX(aR2) * rotZ(zR));
+  else if (clip == 4) { float s = sin(tau * W * 1.2); g = vec3(-0.03, 0.22, -0.13); wr = rotX(0.05); aL = 0.7; zL = 0.3; aR2 = 2.25 + 0.55 * s; zR = -0.2; eR = 0.45 - 0.35 * s; eL = 0.35; }
+  else if (clip == 5) { float s = sin(tau * W * 2.2), c = cos(tau * W * 2.2); leun = -0.22; bL = s * 0.75; bR = -bL; op = abs(s) * 0.03; g = vec3(0.05, 0.36, -0.12); wr = rotX(-1.35); aR2 = 0.9; aL = 1.2; zL = 0.4;
+    kL = 0.1 + max(0.0, c) * 1.0; kR = 0.1 + max(0.0, -c) * 1.0; eR = 0.3; eL = 0.2; }
+  else if (clip == 6) { float s = max(0.0, sin(tau * W * 1.1)); leun = -0.12; bL = 0.2; bR = -0.2; g = vec3(0.05, 0.38, -0.12 - 0.12 * s); wr = rotX(-1.45); aR2 = 0.9 + 0.5 * s; aL = 1.2 + 0.4 * s; zL = 0.4;
+    kL = 0.3; kR = 0.45; eR = 0.5 - 0.4 * s; eL = 0.4 - 0.3 * s; }
+  else if (clip == 7) { float s = sin(tau * W * 2.4), c = cos(tau * W * 2.4); bL = s * 0.8; bR = -bL; aL = -bL; aR2 = bL; zL = 0.0; zR = 0.0; leun = -0.1; op = abs(s) * 0.035;
+    kL = 0.1 + max(0.0, c) * 1.1; kR = 0.1 + max(0.0, -c) * 1.1; eL = 1.1; eR = 1.1; }
+  else if (clip == 8) { float s = sin(tau * W * 0.8); leun = -0.1 - 0.08 * s; aL = 1.0 + 0.5 * s; aR2 = 1.0 - 0.5 * s; zL = 0.2; zR = -0.2; bL = 0.15; bR = -0.1; kL = 0.35; kR = 0.2; eL = 0.5; eR = 0.5; }
+  if (clip == 10) { float f = clamp(tau / 0.8, 0.0, 1.0); leun = f * f * 1.5708; aL = 0.8 * f; aR2 = 0.8 * f; bL = 0.3 * f; kL = 0.6 * f; kR = 0.25 * f; eL = 0.5 * f; eR = 0.3 * f; }
+  // 678/519: een onderdeel draait EERST om zijn knie of elleboog, dan met de rest van het been of de arm mee om de heup of schouder
+  if (deel == 14) draai(vec3(-0.055, 0.135, 0.0), rotX(-kL));
+  else if (deel == 15) draai(vec3(0.055, 0.135, 0.0), rotX(-kR));
+  else if (deel == 16) draai(vec3(-0.13, 0.4, 0.0), rotX(eL));
+  else if (deel == 17) draai(vec3(0.13, 0.4, 0.0), rotX(eR));
+  if (deel == 5 || deel == 14) draai(vec3(-0.055, 0.3, 0.0), rotX(bL));
+  else if (deel == 6 || deel == 15) draai(vec3(0.055, 0.3, 0.0), rotX(bR));
+  else if (deel == 3 || deel == 16) draai(vec3(-0.13, 0.53, 0.0), rotX(aL) * rotZ(zL));
+  else if (deel == 4 || deel == 17) draai(vec3(0.13, 0.53, 0.0), rotX(aR2) * rotZ(zR));
   else if (deel == 7) { aP = wr * aP + g; aR = wr; }
   draai(vec3(0.0), rotX(leun));
   aP.y += op;
@@ -488,7 +540,12 @@ void main() {
   // de jas met panden, de romp
   verf(vJas, vak(p, vec2(-0.105, 0.21), vec2(0.105, 0.33)) * (1.0 - 0.35 * (1.0 - rug)));
   verf(vJas, vak(p, vec2(-0.11, 0.3), vec2(0.11, 0.56)));
-  if (rug < 0.5) {
+  // 678/519: eigen kleren (militie, vlag 16): een vest en EEN leren riem, geen revers, kruisbanden of ransel
+  bool burger = bit(floor(vVlag + 0.5), 16.0) > 0.5;
+  if (burger) {
+    if (rug < 0.5) verf(vec3(0.2, 0.11, 0.035), vak(p, vec2(-0.05, 0.37), vec2(0.05, 0.54)) * abs(vVoor));   // het vest
+    verf(leer * 1.6, lijn(p, vec2(0.09, 0.54), vec2(-0.09, 0.32), 0.013));                                  // de riem
+  } else if (rug < 0.5) {
     verf(vOpslag, vak(p, vec2(-0.055, 0.37), vec2(0.055, 0.54)) * abs(vVoor));            // de revers
     verf(wit, lijn(p, vec2(-0.09, 0.54), vec2(0.09, 0.32), 0.014) * 0.95);                   // de kruisbanden
     verf(wit, lijn(p, vec2(0.09, 0.54), vec2(-0.09, 0.32), 0.014) * 0.95);
@@ -513,11 +570,12 @@ void main() {
   if (ht == 0) { verf(vHoedK, vak(p, vec2(-0.1, 0.655), vec2(0.1, 0.695))); verf(vHoedK, bol(p, vec2(0.0, 0.695), vec2(0.06, 0.035))); }
   else if (ht == 1) { verf(vHoedK, vak(p, vec2(-0.055, 0.655), vec2(0.055, 0.83)) * step(abs(p.x), 0.055 - (p.y - 0.655) * 0.12)); if (rug < 0.5) verf(vOpslag, vak(p, vec2(-0.04, 0.69), vec2(0.04, 0.8)) * abs(vVoor)); }
   else if (ht == 2) { verf(vHoedK, vak(p, vec2(-0.06, 0.655), vec2(0.06, 0.775))); verf(slob, vak(p, vec2(-0.065, 0.652), vec2(0.065 + 0.03 * zij * opzij, 0.665))); }
-  else { verf(vHoedK, bol(p, vec2(0.0, 0.66), vec2(0.07, 0.07)) * step(0.655, p.y)); }
-  if (bit(vVlag, 4.0) > 0.5) verf(vPluim, ht == 2 ? vak(p, vec2(-0.014, 0.775), vec2(0.014, 0.85)) : bol(p, vec2(-0.05, 0.715), vec2(0.02, 0.035)));
+  else if (ht == 3) { verf(vHoedK, bol(p, vec2(0.0, 0.66), vec2(0.07, 0.07)) * step(0.655, p.y)); }
+  else { verf(vHoedK, vak(p, vec2(-0.115, 0.655), vec2(0.115, 0.675))); verf(vHoedK, vak(p, vec2(-0.058, 0.67), vec2(0.058, 0.74))); verf(slob, vak(p, vec2(-0.06, 0.672), vec2(0.06, 0.686))); }   // 678/519: de ronde hoed
+  if (bit(floor(vVlag + 0.5), 4.0) > 0.5) verf(vPluim, ht == 2 ? vak(p, vec2(-0.014, 0.775), vec2(0.014, 0.85)) : bol(p, vec2(-0.05, 0.715), vec2(0.02, 0.035)));
   // de trom (tamboer) en het geweer (niet bij het vaandel, de staf en de kanonniers)
-  if (bit(vVlag, 2.0) > 0.5) verf(wit, vak(p, vec2(-0.16, 0.26), vec2(-0.02, 0.36)));
-  if (bit(vVlag, 1.0) < 0.5 && clip != 7 && clip != 8 && clip != 9) {
+  if (bit(floor(vVlag + 0.5), 2.0) > 0.5) verf(wit, vak(p, vec2(-0.16, 0.26), vec2(-0.02, 0.36)));
+  if (bit(floor(vVlag + 0.5), 1.0) < 0.5 && clip != 7 && clip != 8 && clip != 9) {
     vec2 a, b;
     if (clip == 2 || clip == 3) { a = vec2(0.0, 0.49); b = a + vec2(0.62 * zij * opzij + 0.0001, 0.0); }          // in de aanslag
     else if (clip == 5 || clip == 6) { a = vec2(0.05, 0.36); b = a + vec2(0.55 * zij * opzij + 0.0001, 0.05); }   // geveld, met de bajonet vooruit
