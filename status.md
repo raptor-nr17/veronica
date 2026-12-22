@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 22-12-2026 17:41 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 22-12-2026 17:50 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -11,9 +11,9 @@ Gemaakt 22-12-2026 17:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 17:40)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 22-12 17:50)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5891 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
+- Linux-schijf: 5848 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -26,7 +26,7 @@ Gemaakt 22-12-2026 17:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 1542 MB vrij na het vrijmaken, 779 MB nodig bij de volle context (bij de laatste start, 22-12 09:34)
 
 ## Leesproef
-- 08:23:37 Leesproef: alle kernen scheelt te weinig of schrijft trager (lezen 16.3 tegen 24.9, schrijven 5.81 tegen 5.64 tok/s); niet gekozen.
+- nog niet gedaan
 
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 22-12 17:13: 7 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
@@ -44,8 +44,8 @@ Gemaakt 22-12-2026 17:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 22-12 16:09 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | meting mislukt (RemoteDisconnected)
 - 22-12 17:20 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.4 tok/s (1495 tokens) | schrijven 4.72 tok/s (middelste van 3, spreiding 0.24) | eerste woord 86.1 s, met cache 0.2 s | nieuwe vraag 1.8 s (24 tokens gelezen) | belasting 15.35; klok grote kern 
-- opwarmen: 22-12 17:14 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.4 s)
 - opwarmen: 22-12 17:40 | 398 tokens gelezen in 17.8 s (bewaard in 0.5 s)
+- opwarmen: 22-12 17:44 | 1 tokens gelezen in 2.4 s (teruggezet uit het bestand in 0.5 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -54,18 +54,18 @@ Gemaakt 22-12-2026 17:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - geen sinds de wachter er is
 
 ## Laatste fout
-- 17:12:35 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 15888 min; adb op de telefoon gestart 13 min geleden; 4461 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
+- 17:47:34 YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console).
 
 ## Laatste regels over de rollen
-- 17:04:24 Beheerder (het brein): rek-herstel -- telefoon adb:<toestel> is al 54 rondes weg en de eigenaar is al gevraagd. De vaste regel is het eens; ik voer het uit.
-- 17:12:35 Brein: de server was weg op de telefoon. Laatste teken van de server 0 min geleden; telefoon aan sinds 15888 min; adb op de telefoon gestart 13 min geleden; 4461 MB vrij. Oorzaak volgens de telefoon: bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fo
 - 17:33:30 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 17:39:22 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 17:40:54 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- 17:44:31 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (4 keer sinds de vorige melding).
+- 17:47:12 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt rek-herstel; niets gedaan.
 
 ## Laatste start van het brein
 - 22-12 17:13, klaar: Het brein draait op een telefoon (vanzelf herstart).
-- laatste stap bij het zoeken van de telefoon: 17:39:40   Rek via Tailscale: 4 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
+- laatste stap bij het zoeken van de telefoon: 17:44:20   Rek via Tailscale: 4 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 22-12 10:12):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 - herstart controle (log van 22-12 09:36):   09:36:33   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   09:36:33 adb ziet nu: <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
 - herstart verdeler (log van 21-12 14:06):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
@@ -104,11 +104,11 @@ Gemaakt 22-12-2026 17:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 22-12 17:39: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 22-12 17:48: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (52 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 22-12 17:33
+- stand gemeten: 22-12 17:46
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 13% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -154,13 +154,13 @@ Gemaakt 22-12-2026 17:41 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - controle-1 oorlog-friesland: chip ANGLE (Imagination Technologies, PowerVR B-Series BXM-8-256,; detail auto, stijl echt: 60 beelden/s (traagste 10% 16.7 ms); vloeiend op detail auto, stijl echt (gemeten 19-12 11:39)
 
 ## YouTube
-- vandaag (2026-12-22): 0 video ingepland voor het tijdstip uit de lijst, 4 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
+- vandaag (2026-12-22): 0 video ingepland voor het tijdstip uit de lijst, 5 mislukt, 0 onzeker; nog 2 vrijgegeven en wachtend
 - volgende video vanzelf: 2026-12-23 18:00 (de upload begint in het uur ervoor, alleen op de Cat; die hoort dan aan adb te hangen)
 - de YouTube-app vroeg om in te loggen: de eigenaar logt zelf in op de telefoon
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 17:41
-- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 22-12 17:49
+- rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 22-12 17:15:04 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
 - 22-12 17:15:07 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 - 22-12 17:15:17 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
@@ -173,4 +173,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 17:40:54 Beheerder (het brein) koos fysiek, de vaste regel zegt rek-herstel; niets gedaan.
+- laatste regel in het logboek: 17:50:26 Bijgewerkt vanaf de site (http 200).
