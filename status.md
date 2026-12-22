@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 23-12-2026 00:46 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 23-12-2026 00:55 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -14,9 +14,9 @@ Gemaakt 23-12-2026 00:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 23-12 00:46)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 23-12 00:55)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5715 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
+- Linux-schijf: 5719 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -45,10 +45,10 @@ Gemaakt 23-12-2026 00:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✓ **herstel**: het brein is na 0 s vanzelf terug (de waakhond, zonder internet)
 
 ## Eerste woord (vaste meting, nieuwste)
-- 23-12 00:12 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 16.9 tok/s (1495 tokens) | schrijven 4.25 tok/s (middelste van 3, spreiding 0.59) | eerste woord 88.5 s, met cache 0.2 s | nieuwe vraag 2.3 s (24 tokens gelezen) | belastin
-- 23-12 00:32 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 16.9 tok/s (1495 tokens) | schrijven 4.42 tok/s (middelste van 3, spreiding 0.28) | eerste woord 88.6 s, met cache 0.3 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 16.97; klok grote kern 
-- opwarmen: 23-12 00:39 | 10 tokens gelezen in 0.6 s
+- 23-12 00:51 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 -md Qwen3-0.6B-Q4_0.gguf | lezen 17.2 tok/s (1495 tokens) | schrijven 4.69 tok/s (middelste van 3, spreiding 0.13) | eerste woord 86.8 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belastin
+- 23-12 00:55 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.2 tok/s (1495 tokens) | schrijven 4.59 tok/s (middelste van 3, spreiding 0.17) | eerste woord 87.0 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 16.59; klok grote kern 
 - opwarmen: 23-12 00:44 | 1 tokens gelezen in 0.2 s
+- opwarmen: 23-12 00:55 | 1 tokens gelezen in 0.2 s (teruggezet uit het bestand in 0.3 s)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -67,7 +67,7 @@ Gemaakt 23-12-2026 00:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 00:38:25 Beheerder (vaste regel, het brein antwoordde niet op tijd): rek-herstel.
 
 ## Laatste start van het brein
-- 23-12 00:09, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
+- 23-12 00:48, klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf
 - laatste stap bij het zoeken van de telefoon: 17:44:20   Rek via Tailscale: 4 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - herstart brein (log van 22-12 10:12):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 - herstart controle (log van 22-12 09:36):   09:36:33   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   09:36:33 adb ziet nu: <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 1 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
@@ -107,7 +107,7 @@ Gemaakt 23-12-2026 00:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 23-12 00:44: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 23-12 00:54: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (59 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -139,7 +139,7 @@ Gemaakt 23-12-2026 00:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - op ongeziene data: kiezen -4.8% per jaar, val -27.9%, vast blijven 0.2% per jaar, val -21.4%
 
 ## Leerbot 2 minuten (papier)
-- 1008.89 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 14 dagen gespeeld
+- 1004.69 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 14 dagen gespeeld
 
 ## 3D-proef (Vrouwezand)
 - controle-1: WebGL2 ja, chip Mali-G76; scherpte 1: 60 beelden/s, traagste 10% 16.8 ms, scherpte 1.5: 60 beelden/s, traagste 10% 16.8 ms, scherpte 2: 60 beelden/s, traagste 10% 16.8 ms
@@ -160,7 +160,7 @@ Gemaakt 23-12-2026 00:46 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-23): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 23-12 00:44
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 23-12 00:54
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 22-12 23:23:57 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
 - 22-12 23:23:59 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
@@ -173,5 +173,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een proef of modelwissel, de snelheidsmeting
-- laatste regel in het logboek: 00:45:53 Modelproef: begint (nu Qwen3-4B-Q4_K_M.gguf); elke kandidaat wordt gemeten op snelheid en met beide lesrijen.
+- niets bijzonders (de gewone ronde)
+- laatste regel in het logboek: 00:54:18 Stem: geen rektelefoon had de stem klaar of aan; aangezet op een rektelefoon (het stemmodel komt via de kabel).
