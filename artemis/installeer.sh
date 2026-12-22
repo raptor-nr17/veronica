@@ -2976,6 +2976,34 @@ def schijfwacht():
     if (RONDE - LAATST_OPRUIM) < 30: return
     LAATST_OPRUIM = RONDE
     doe('opruimen')
+# 678/516 (22 dec): de logboeken van ARTEMIS groeiden zonder grens in de Linux-map (waakhond.log, artemis.log, console.log, ...), en de
+# Linux-schijf is maar 10 GB. Elk uur: een logboek boven LOG_MAX_MB houdt alleen zijn laatste LOG_HOUD_MB. Ter plekke ingekort (niet
+# vervangen), zodat een proces dat er nog in schrijft gewoon verder schrijft. Alleen *.log direct in de rek-map, nooit een koppeling,
+# nooit iets anders.
+LOG_MAX_MB = 20
+LOG_HOUD_MB = 2
+def logs_inkorten(map_=None, max_mb=None, houd_mb=None):
+    m = map_ or REK
+    grens = (max_mb or LOG_MAX_MB) * 1048576
+    houd = (houd_mb or LOG_HOUD_MB) * 1048576
+    korter = 0
+    try: namen = sorted(os.listdir(m))
+    except Exception: return 0
+    for n in namen:
+        p = os.path.join(m, n)
+        if not n.endswith('.log') or os.path.islink(p) or not os.path.isfile(p): continue
+        try:
+            if os.path.getsize(p) <= grens: continue
+            with open(p, 'rb') as fh:
+                fh.seek(-houd, 2); staart = fh.read()
+            i = staart.find(b'\n')
+            if 0 <= i < len(staart) - 1: staart = staart[i + 1:]
+            with open(p, 'r+b') as fh:
+                fh.seek(0); fh.truncate(0); fh.write(staart)
+            korter += 1
+        except Exception:
+            pass
+    return korter
 def leeft_pid(pad):
     try:
         with open(pad) as fh: pid = int(fh.read().strip() or '0')
@@ -3108,6 +3136,8 @@ def lus():
             except Exception: pass
             herstart_als_nieuwer()
             schijfwacht()
+            if RONDE % 60 == 17:
+                logs_inkorten()   # 678/516: eens per uur de logboeken klein houden
             doe('scan')
             doe('klaarzetten-auto')   # 667d: een nieuwe rektelefoon aan de kabel vanzelf volledig klaarzetten (nooit de F8), geen knop nodig
             doe('start-stil')
@@ -10297,6 +10327,13 @@ tailscale_op() {
   else
     zeg "  - LET OP: zet eenmalig userspace-networking (anders kan Crostini crashen): echo 'FLAGS=\"--tun=userspace-networking\"' | sudo tee -a /etc/default/tailscaled && sudo systemctl restart tailscaled"
   fi
+  # 678/517 (22 dec, Linux startte niet): DICHT ALS HET NIET ZEKER IS. Staat userspace-networking niet echt in /etc/default/tailscaled,
+  # dan gaat 'up' NIET door: een kernel-TUN kan de hele Linux-VM laten vastlopen (676). Liever geen Tailscale dan geen Linux.
+  if ! grep -q 'tun=userspace-networking' "${TAILSCALED_DEFAULT:-/etc/default/tailscaled}" 2>/dev/null; then
+    zeg "Ik zet Tailscale NIET aan: userspace-networking staat niet vast in /etc/default/tailscaled (zonder kan Linux vastlopen)."
+    logregel "Tailscale niet aangezet: userspace-networking niet bevestigd (678/517)."
+    return 1
+  fi
   # 678b: AL ingelogd? Dan niets te doen -- alleen het adres melden.
   local nu_ip; nu_ip="$(tailscale ip -4 2>/dev/null | head -1)"
   if [ -n "$nu_ip" ] && ! tailscale status 2>/dev/null | grep -qiE 'logged out|stopped'; then
@@ -10416,6 +10453,15 @@ rek_via_tailscale() {
   nieuw_brug="$(mktemp)"
   status_out="$(tailscale status 2>/dev/null)"
   zeg "== Rek via Tailscale (vaste 100.x-adressen; werkt op elk netwerk) =="
+  # 678/517 (22 dec): GEEN lijst van Tailscale (tailscaled draait niet, of hij antwoordt even niet) is GEEN bewijs dat de telefoons weg zijn.
+  # Dan blijven de bruggen van de vorige ronde staan -- anders haalde deze knop elke verbinding over Tailscale weg, en met de adb-verbinding
+  # ook de doorsturingen van de rollen die erover liepen.
+  if ! printf '%s\n' "$status_out" | grep -q '^100\.'; then
+    rm -f "$nieuw_brug"
+    zeg "Tailscale geeft nu geen lijst (draait tailscaled op deze computer?). De bestaande verbindingen blijven staan; er wordt niets losgekoppeld."
+    logregel "Rek via Tailscale: geen lijst van Tailscale; niets losgekoppeld (678/517)." >/dev/null 2>&1 || true
+    return 0
+  fi
   # per peer: het 100.x, de tailnet-hostnaam (kolom 2 -- zo zie je WELKE telefoon welk adres heeft) en of hij offline is. We
   # ONTDUBBELEN op serienummer: komen twee 100.x bij hetzelfde toestel uit (dubbele Tailscale-aanmelding), dan houden we er één en
   # melden de andere -- zodat je ziet dat een adres NIET de telefoon is die je verwacht (de S10/Cat-verwarring van 10 nov).
@@ -19691,7 +19737,13 @@ ov_hardop() {   # $1 rol, $2 zin
 ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, regels)
   local niv zin em nm b c v
   mkdir -p "$OVERNAME_MAP" 2>/dev/null
-  b=0; c=0; v=0; ov_gezond brein && b=1; ov_gezond controle && c=1; ov_gezond verdeler && v=1
+  # 678/517 (22 dec, Cowork: "niveau vol, maar rol brein nee en 2 van 3 rollen"): elke rol wordt in deze ronde EEN keer gemeten en die
+  # ene uitslag geldt voor het niveau, de reden per rol EN de telling. Eerder vroeg elk stuk het opnieuw; een rol die net wegviel of terugkwam
+  # gaf dan "vol" en "2 van 3" in hetzelfde verslag.
+  local gz=" " r0
+  for r0 in $OVERNAME_ROLLEN; do ov_gezond "$r0" && gz="$gz$r0 "; done
+  ov_gz() { case "$gz" in *" $1 "*) return 0 ;; esac; return 1; }
+  b=0; c=0; v=0; ov_gz brein && b=1; ov_gz controle && c=1; ov_gz verdeler && v=1
   em="$(ov_lees "$OVERNAME_MAP/brein.model-eigen")"; nm="$(sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$REK_MAP/brein-stand.json" 2>/dev/null | head -1)"
   if [ "$b" = 1 ] && { [ ! -s "$OVERNAME_MAP/brein.actief" ] || [ "$nm" = "$em" ]; }; then niv=vol
     if [ -s "$OVERNAME_MAP/brein.actief" ]; then zin="Vol model: een opvolger neemt het brein waar, met hetzelfde model."; else zin="Vol model: het brein draait op zijn eigen telefoon."; fi
@@ -19702,8 +19754,8 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
   for r in $OVERNAME_ROLLEN; do
     # 678/138i: ook een rol die niet antwoordt en NIET waargenomen wordt krijgt zijn reden (dan is de eigen telefoon die van de rol zelf)
     if [ -s "$OVERNAME_MAP/$r.actief" ]; then e="$(sed -n 1p "$OVERNAME_MAP/$r.actief" | tr -d '\r\n ')"
-    else ov_gezond "$r" && continue; e="$(ov_nu_tel "$r")"; [ -n "$e" ] || continue; fi
-    diag="$diag$r	$(ov_gezond "$r" && echo ja || echo nee)	$([ -n "$(brein_adb "$e")" ] && echo ja || echo nee)	$(ov_waarom "$r" | tr '\t\n' '  ')	$(head -1 "$OVERNAME_MAP/$r.health" 2>/dev/null | tr '\t' ' ')
+    else ov_gz "$r" && continue; e="$(ov_nu_tel "$r")"; [ -n "$e" ] || continue; fi
+    diag="$diag$r	$(ov_gz "$r" && echo ja || echo nee)	$([ -n "$(brein_adb "$e")" ] && echo ja || echo nee)	$(ov_waarom "$r" | tr '\t\n' '  ')	$(head -1 "$OVERNAME_MAP/$r.health" 2>/dev/null | tr '\t' ' ')
 "
   done
   # 678/179: met hoeveel rektelefoons draait het rek nu -- de eigen telefoons van de vier rollen (elk een keer), en hoeveel daarvan bereikbaar
@@ -19713,7 +19765,7 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
     id="$(ov_eigen "$r")"; [ -n "$id" ] || continue; case "$gezien" in *" $id "*) continue ;; esac; gezien="$gezien$id "
     alle=$((alle + 1)); [ -n "$(brein_adb "$id")" ] && tel=$((tel + 1))
   done
-  for r in $OVERNAME_ROLLEN; do ov_gezond "$r" && mee=$((mee + 1)); done
+  for r in $OVERNAME_ROLLEN; do ov_gz "$r" && mee=$((mee + 1)); done
   NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" TEL="$tel" ALLE="$alle" MEE="$mee" python3 -I - <<'PY' 2>/dev/null
 import os, json, time
 om = os.environ['OM']; rollen = {}
@@ -19934,6 +19986,22 @@ if _ks[0] == 'kaartje': uit.append('- kaartje gedeeld met Linux: %d GB, %d GB vr
 elif _ks[0] == 'hokje': uit.append('- geen kaartje te zien: ARTEMIS werkt in het Linux-hokje (%d MB vrij); grote modellen wachten op een kaartje (nagekeken %s)' % (_kn(_ks[1]), time.strftime('%d-%m %H:%M', time.localtime(_kn(_ks[3])))))
 else: uit.append('- nog niet nagekeken')
 if _kn(_ks[4]): uit.append('- %d koppeling(en) naar een weggehaald kaartje hersteld' % _kn(_ks[4]))
+# 678/517: staat Tailscale op deze computer veilig (userspace-networking)? Alleen een vast woord.
+_tsd = '/etc/default/tailscaled'
+if not (os.path.exists('/usr/sbin/tailscaled') or os.path.exists('/usr/bin/tailscaled')): uit.append('- Tailscale op deze computer: niet geinstalleerd')
+else:
+    try: _tv = 'tun=userspace-networking' in open(_tsd).read()
+    except Exception: _tv = False
+    uit.append('- Tailscale op deze computer: ' + ('veilig ingesteld (userspace-networking)' if _tv else 'NIET veilig ingesteld (geen userspace-networking) -- kan Linux laten vastlopen'))
+# 678/516 (22 dec, Linux startte niet: START_LXD_FAILED): de Linux-schijf zelf -- alleen getallen. Een volle Linux-schijf is een van de
+# bekende oorzaken waardoor Linux niet meer start; tot nu toe stond hij nergens in dit verslag, dus was het achteraf niet na te gaan.
+try:
+    _st = os.statvfs(os.path.expanduser('~'))
+    _vr, _tt = _st.f_bavail * _st.f_frsize // 1048576, _st.f_blocks * _st.f_frsize // 1048576
+    _lg = sum(os.path.getsize(os.path.join(REK, _n)) for _n in os.listdir(REK) if _n.endswith('.log') and os.path.isfile(os.path.join(REK, _n)) and not os.path.islink(os.path.join(REK, _n))) // 1048576
+    uit.append('- Linux-schijf: %d MB vrij van %d MB (logboeken van ARTEMIS samen %d MB)%s' % (_vr, _tt, _lg, ' -- KRAP: onder 1024 MB kan Linux vastlopen' if _vr < 1024 else ''))
+except Exception:
+    uit.append('- Linux-schijf: niet te lezen')
 _km = lees(os.path.join(REK, 'kaart-modellen.uitslag')).strip().split('\t')
 if len(_km) >= 2 and _km[0].isdigit(): uit.append('- %s: %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_km[0]))), schoon(_km[1])[:200]))
 # 678/149: welke JARVIS de rektelefoons draaien -- alleen codes en aantallen (het toestel-id blijft op deze computer)
