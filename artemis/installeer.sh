@@ -14148,18 +14148,8 @@ def pagina_handles(ns):   # 678/527: de handles op de KANAALPAGINA, alleen in de
 def kanaal_bekijk_knop(ns):   # 678/530: de knop "Kanaal bekijken" die je echt kunt raken: nooit iets achter de statusbalk, eerst een tikbare knop
     h = max([m["b"][3] for m in ns] or [1]); grens = max(48, int(h * 0.03))
     kan = [m for m in ns if not eigen(m) and any(w in m["lab"] for w in KANAAL_BEKIJK) and m["y"] >= grens and m["b"][2] > m["b"][0] and m["b"][3] > m["b"][1]]
-    # 678/534: nooit een knop waarvan het midden onder een ANDER onderdeel met "accounts" ligt (die balk ligt er bovenop)
-    def bedekt(m): return any(o is not m and "account" in o["lab"] and not any(w in o["lab"] for w in KANAAL_BEKIJK) and o["b"][0] <= m["x"] <= o["b"][2] and o["b"][1] <= m["y"] <= o["b"][3] and (o["b"][3] - o["b"][1]) < h * 0.5 for o in ns)
-    kan = [m for m in kan if not bedekt(m)]
     kan.sort(key=lambda m: (0 if m["k"] else 1, 0 if m["c"].endswith("Button") else 1, m["y"]))
     return kan[0] if kan else None
-def accountlijst(ns):   # 678/534: het scherm met de accounts (niet de kanaalpagina)
-    return any(m["t"].strip().lower() in ("account toevoegen", "add account", "andere accounts", "other accounts", "accounts beheren", "manage accounts") for m in ns)
-def naar_boven(ns):   # 678/534: de pagina helemaal terug naar boven vegen, tot het scherm niet meer verandert (hoogstens vier keer)
-    for i in range(4):
-        v = scherm_vinger(ns); veeg(ns, False); time.sleep(1); ns = speler_dicht(knopen(False))
-        if scherm_vinger(ns) == v: break
-    return ns
 def scherm_vinger(ns): return (len(ns), tuple(sorted((m["t"], m["d"]) for m in ns if m["t"] or m["d"])))
 def kanaalpagina_klopt(ns, n):   # 678/527: het nieuwe accountscherm draagt geen "Geselecteerd account" meer. Dan: op Jij "Kanaal bekijken" en op de
     # kanaalpagina het handle lezen. Alleen als er PRECIES EEN handle in de kop staat en dat EXACT het onze is (met eventueel cijfers erachter) telt het.
@@ -14167,9 +14157,6 @@ def kanaalpagina_klopt(ns, n):   # 678/527: het nieuwe accountscherm draagt geen
     h = "@" + re.sub(r"[^a-z0-9]", "", n)
     if not n or len(h) < 3: return False
     if not vind(ns, KANAAL_BEKIJK): return None
-    # 678/534 (Cowork, 22 dec 17:46): Jij stond naar beneden geschoven en "Kanaal bekijken" (y 100) lag ONDER de balk met "Accounts" (y 125):
-    # de tik opende de accountlijst. Dus ALTIJD eerst helemaal naar boven (tot het scherm niet meer verandert), dan pas kiezen en tikken.
-    ns = naar_boven(ns)
     k = kanaal_bekijk_knop(ns)
     for i in range(3):   # 678/530 (Cowork, 22 dec 15:35): Jij stond naar beneden geschoven en het eerste onderdeel met die tekst lag achter de statusbalk
         if k: break
@@ -14177,12 +14164,6 @@ def kanaalpagina_klopt(ns, n):   # 678/527: het nieuwe accountscherm draagt geen
     if not k: scherm_dump("Jij: geen tikbare knop Kanaal bekijken"); return False
     voor = scherm_vinger(ns)
     tik(k, "Kanaal bekijken (nakijken op de kanaalpagina)"); ns = knopen(False)
-    if accountlijst(ns):   # 678/534: toch de accountlijst: terug, helemaal naar boven, een keer opnieuw (het handle telt daarna precies zo streng)
-        stap("de tik opende de accountlijst: terug, naar boven en opnieuw"); sh("input keyevent 4"); time.sleep(1)
-        ns = naar_boven(speler_dicht(knopen(False))); k = kanaal_bekijk_knop(ns)
-        if not k: scherm_dump("Jij: geen tikbare knop Kanaal bekijken na de accountlijst"); return False
-        voor = scherm_vinger(ns); tik(k, "Kanaal bekijken (na de accountlijst)"); ns = knopen(False)
-        if accountlijst(ns): scherm_dump("weer de accountlijst"); sh("input keyevent 4"); return False
     if scherm_vinger(ns) == voor:   # de tik deed niets: een keer opnieuw (het handle telt nog steeds precies zo streng)
         stap("het scherm bleef gelijk na de tik op Kanaal bekijken; nog een keer"); time.sleep(1); ns = knopen(False); k2 = kanaal_bekijk_knop(ns)
         if k2: tik(k2, "Kanaal bekijken (tweede keer)"); ns = knopen(False)
@@ -14427,22 +14408,9 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
             b = vind(ns, BLIJF)
             if b: tik(b, "in de browser blijven"); time.sleep(2); ns = wk()
             scherm_dump("Chrome: na de desktopsite")
-    # 678/534 (Cowork, 22 dec 17:47): Studio opende op het goede kanaal, met de knop Videos uploaden (id upload-icon) in beeld, maar in_beeld zocht
-    # alleen een geselecteerd account of een handle -- en die staan niet op het dashboard. Het bewijs op het dashboard: de adresbalk is PRECIES
-    # studio.youtube.com/channel/<het kanaal-id dat lokaal staat> EN het element met id entity-name is PRECIES de naam van het gekozen kanaal.
-    # Alleen als ALLEBEI kloppen. Zonder kanaal-id of zonder die naam: de oude, strenge weg.
-    def dashboard_klopt(ns):
-        if not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", kid) or not naam: return False
-        url = [m["t"].strip().lower() for m in ns if m["r"].split(":id/")[-1] in ("url_bar", "location_bar_status") and m["t"].strip()]
-        adres = len(url) == 1 and re.fullmatch(r"(https?://)?studio\.youtube\.com/channel/" + re.escape(kid.lower()) + r"(/[a-z0-9_/-]*)?(\?.*)?", url[0]) is not None
-        en = [m for m in ns if m["r"].split(":id/")[-1] == "entity-name" and (m["t"].strip() or m["d"].strip())]
-        nm = len(en) == 1 and re.sub(r"\s+", " ", (en[0]["t"].strip() or en[0]["d"].strip())).lower() == re.sub(r"\s+", " ", naam)
-        if adres and nm: stap("Chrome: het dashboard staat op het gekozen kanaal (adres en kanaalnaam kloppen allebei)")
-        return adres and nm
     if naam:   # eerst het kanaal: staat het niet in beeld, dan wisselen; lukt dat niet, dan NIETS uploaden
         def in_beeld(ns):   # 678/461: alleen het geselecteerde account, of het ENIGE handle in het accountmenu (een naam ergens in beeld is geen bewijs)
             if actief_naam(ns) is not None: return bevestigd(ns, naam)
-            if dashboard_klopt(ns): return True   # 678/534: het dashboard van Studio op het gekozen kanaal (adres EN kanaalnaam, allebei)
             h = "@" + re.sub(r"[^a-z0-9]", "", naam)
             hs = [m for m in ns if m["t"].strip().startswith("@")]
             return len(hs) == 1 and re.match(re.escape(h) + r"\d*$", hs[0]["t"].strip().lower()) is not None
@@ -14459,10 +14427,9 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
             tik(rij_van(ns, k), "kanaal (de rij)"); time.sleep(3); ns = wk()
             if not in_beeld(ns): stop("mislukt", "via Chrome: na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
         stap("Chrome: kanaal klopt")
-    ui = next((m for m in ns if m["r"].split(":id/")[-1] == "upload-icon"), None) if naam and dashboard_klopt(ns) else None
-    c = None if ui else vind(ns, ("maken", "create"), exact=True)
+    c = vind(ns, ("maken", "create"), exact=True)
     if c: tik(c, "maken"); ns = wk()
-    u = ui or vind(ns, UPL)   # 678/534: op het dashboard meteen de knop upload-icon
+    u = vind(ns, UPL)
     if not u: stop("mislukt", "via Chrome: de knop om een video te uploaden was niet te vinden")
     tik(u, "video uploaden"); ns = wk()
     b = vind(ns, ("bestanden selecteren", "select files", "bestand selecteren", "select file"))
@@ -14815,25 +14782,6 @@ youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen li
   yt_lijst meld
   rm -rf "${YT_MAP:?}/tik.lock"
   return "$r"
-}
-yt_inhaal_tik() {   # 678/534 (Cowork, 22 dec 17:47): na een reparatie (een nieuwe versie van dit script) EEN inhaalpoging als er vandaag nog niets
-  # geplaatst is, er vandaag al iets mislukte en er een vrijgegeven video wacht. Hoogstens een keer per versie per dag; zelfde weg als de knop.
-  [ -f "$YT_MAP/uit" ] && return 1; [ -f "$YT_MAP/vanzelf-uit" ] && return 1
-  yt_lijst meld >/dev/null 2>&1 || true
-  local v m; v="$(sha256sum "${YT_INHAAL_SCRIPT:-$0}" 2>/dev/null | cut -c1-16)"; [ -n "$v" ] || return 1
-  m="$(F="$YT_MAP/meld.json" NU="${YT_NU:-$(date +%s)}" TZN="$YT_TZ" python3 -I -c '
-import os, json, datetime
-from zoneinfo import ZoneInfo
-E = os.environ; d = datetime.datetime.fromtimestamp(int(E["NU"]), ZoneInfo(E["TZN"])).strftime("%Y-%m-%d")
-try: o = json.load(open(E["F"]))
-except Exception: o = {}
-print(d if o.get("dag") == d and int(o.get("ingepland") or 0) == 0 and int(o.get("mislukt") or 0) >= 1 and int(o.get("wacht") or 0) >= 1 else "")' 2>/dev/null)"
-  [ -n "$m" ] || return 1
-  [ "$(cat "$YT_MAP/inhaal" 2>/dev/null)" = "$m $v" ] && return 1
-  printf '%s %s\n' "$m" "$v" > "$YT_MAP/inhaal"
-  logregel "YouTube: een nieuwe versie en vandaag nog niets geplaatst: EEN inhaalpoging (zoals de knop)."
-  youtube_nu >> "$YT_MAP/inhaal.log" 2>&1 || true
-  return 0
 }
 youtube_tik_een() {
   youtube_opruim >/dev/null 2>&1 || true
@@ -24258,8 +24206,7 @@ case "${1:-status}" in
   youtube-uitslag) youtube_uitslag ;;   # 678/467: alleen bestanden op deze computer, nooit een telefoon -- werkt ook tijdens een lopende upload
   youtube-status) youtube_status ;;   # YouTube op het rek: de lijsten met titels en wat er gebeurde (alleen deze computer)
   youtube-ja) youtube_ja ;;   # eerst tonen, binnen een kwartier nog een keer = de week vrijgeven
-  youtube-tik) if yt_inhaal_tik; then zeg "YouTube: een inhaalpoging na een nieuwe versie (zie YouTube: status).";   # 678/534
-    else vaardig_doe youtube-upload schema && zeg "YouTube: een poging gedaan (zie YouTube: status)." || zeg "YouTube: nu niets te doen (geen vrijgegeven video die wacht, geen telefoon, een les, of uit)."; fi ;;
+  youtube-tik) vaardig_doe youtube-upload schema && zeg "YouTube: een poging gedaan (zie YouTube: status)." || zeg "YouTube: nu niets te doen (geen vrijgegeven video die wacht, geen telefoon, een les, of uit)." ;;
   youtube-uit) mkdir -p "$YT_MAP"; : >"$YT_MAP/uit"; zeg "YouTube op het rek: UIT." ;;
   youtube-aan) rm -f "$YT_MAP/uit"; zeg "YouTube op het rek: AAN (vrijgegeven weeklijsten en elke dag vanzelf, tenzij die uit staat)." ;;
   youtube-nu) youtube_nu ;;   # 678/447: de eerstvolgende klare video over ~20 minuten: eerst de brein-telefoon, dan de Cat, via Tailscale
