@@ -8,11 +8,14 @@
      De stand komt uit bots.json op de meldtak (ARTEMIS zet hem daar elke tien minuten neer: alleen getallen). -->
 <style>
 :root { --bg:#f6f7f9; --kaart:#fff; --tekst:#16181d; --zacht:#5b6270; --lijn:#e3e6eb; --goed:#15803d; --slecht:#b91c1c; --let:#b45309;
-  --trend:#2563eb; --grid:#7c3aed; --range:#0e7490; --echt:#c2410c; --kort:#be185d; --wissel:#a16207; --gridd:#047857; }
+  --trend:#2563eb; --grid:#7c3aed; --range:#0e7490; --echt:#c2410c; --kort:#be185d; --wissel:#a16207; --gridd:#047857;
+  --trend2:#1e40af; --grid2:#5b21b6; --range2:#155e75; --wissel2:#713f12; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1115; --kaart:#181b21; --tekst:#eef0f4; --zacht:#a3aab8; --lijn:#2a2f38;
-  --goed:#4ade80; --slecht:#f87171; --let:#fbbf24; --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; --wissel:#facc15; --gridd:#34d399; } }
+  --goed:#4ade80; --slecht:#f87171; --let:#fbbf24; --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; --wissel:#facc15; --gridd:#34d399;
+  --trend2:#93c5fd; --grid2:#c4b5fd; --range2:#67e8f9; --wissel2:#fde68a; } }
 :root[data-theme="dark"] { --bg:#0f1115; --kaart:#181b21; --tekst:#eef0f4; --zacht:#a3aab8; --lijn:#2a2f38; --goed:#4ade80; --slecht:#f87171; --let:#fbbf24;
-  --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; --wissel:#facc15; --gridd:#34d399; }
+  --trend:#60a5fa; --grid:#a78bfa; --range:#22d3ee; --echt:#fb923c; --kort:#f472b6; --wissel:#facc15; --gridd:#34d399;
+  --trend2:#93c5fd; --grid2:#c4b5fd; --range2:#67e8f9; --wissel2:#fde68a; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--tekst); font: 18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 980px; margin: 0 auto; padding: 16px; }
@@ -65,11 +68,16 @@ footer { color: var(--zacht); margin-top: 16px; }
     { k: 'range', naam: 'Range-proef', soort: 'papier', kleur: 'var(--range)' },
     { k: 'wissel', naam: 'Wisselbot', soort: 'papier · strategie per trend', kleur: 'var(--wissel)' },   // 678/289
     { k: 'gridd', naam: 'Gridbot D', soort: 'papier · 1,5% per stuk, hoogstens 60% erin', kleur: 'var(--gridd)' },   // 678/416
+    // 678/541: dezelfde regels op kaarsen van 2 minuten, ernaast, elk met eigen nepgeld
+    { k: 'trend2', naam: 'Trading bot 2 min', soort: 'op 2 minuten (papier)', kleur: 'var(--trend2)', twee: 200, doet: 'Koopt BTC boven het gemiddelde van 200 kaarsen' },
+    { k: 'grid2', naam: 'Gridbot 2 min', soort: 'op 2 minuten (papier)', kleur: 'var(--grid2)', twee: 1, doet: 'Koopt elke stap omlaag, verkoopt een stap hoger' },
+    { k: 'range2', naam: 'Range-proef 2 min', soort: 'op 2 minuten (papier)', kleur: 'var(--range2)', twee: 1, doet: 'Koopt laag en verkoopt hoog in een rustige markt' },
+    { k: 'wissel2', naam: 'Wisselbot 2 min', soort: 'op 2 minuten (papier)', kleur: 'var(--wissel2)', twee: 220, doet: 'Kiest per trend; altijd met een stop' },
   ];
   const STIL = { 'btc-onder-200': 'Wacht: BTC onder gemiddelde', 'geen-munt': 'Wacht: geen munt stijgt', 'filter': 'Wacht: trend is omlaag',
     'geen-range': 'Wacht: geen rustige markt', 'na-uitbraak': 'Wacht: na een uitbraak', 'te-weinig-dagen': 'Wacht: te weinig dagen',
     'omlaag': 'Kas: de markt daalt', 'onduidelijk': 'Wacht: geen duidelijke trend', 'geen-moment': 'Wacht op een mooi moment', 'kans': 'Kans: wacht op het brein',
-    'ai-nee': 'Het brein zei nee', 'plafond': 'Wacht: 60% zit erin' };
+    'ai-nee': 'Het brein zei nee', 'plafond': 'Wacht: 60% zit erin', 'verzamelt': 'Verzamelt eerst koersen', 'geen-koers': 'Wacht: geen koersen' };
   const MARKT = { omhoog: 'stijgt', omlaag: 'daalt', zijwaarts: 'zijwaarts', onduidelijk: 'onduidelijk' };
   const STRAT = { terugval: 'terugval kopen', band: 'onder de band kopen', kas: 'kas', wachten: 'wachten' };
   const ECHT = { 'uit': 'Uit', 'geen-slot': 'Wacht op zijn beurt', 'geen-sleutel': 'Geen sleutel', 'geen-saldo': 'Geen geld op de rekening',
@@ -95,9 +103,12 @@ footer { color: var(--zacht); margin-top: 16px; }
   function teken(d) {
     const kaarten = document.getElementById('kaarten'); kaarten.replaceChildren();
     for (const b of BOTS) {
-      const x = (d.bots || {})[b.k]; if ((b.k === 'wissel' || b.k === 'gridd') && !x) continue;   // 678/289, 678/416: pas vanaf de JARVIS met die bot
+      const x = (d.bots || {})[b.k]; if ((b.k === 'wissel' || b.k === 'gridd' || b.twee) && !x) continue;   // 678/289, 678/416, 678/541: pas vanaf de JARVIS met die bot
       const [st, c] = standBot(x);
-      const regels = [[st, c]];
+      const regels = [[b.twee && x.r === 'verzamelt' && x.aan ? st + ': ' + (x.kaarsen || 0) + ' van ' + b.twee : st, c]];
+      if (b.twee) {   // 678/541
+        regels.push([b.doet, 'klein'], [(x.n || 0) + ' keer gekocht of verkocht · ' + (x.e || 0) + '% zit in BTC', 'klein']);
+      }
       if (x && x.val != null && x.val < 0) regels.push(['Grootste val nu: ' + pct(x.val), x.val <= -15 ? 'slecht' : 'klein']);
       if (b.k === 'trend' && x && x.k) regels.push([(x.k === 4 ? '4-uurskaarsen' : 'dagkaarsen') + ' · risico ' + (x.i || '?') + '%', 'klein']);
       if (b.k === 'gridd' && x && x.e != null) regels.push([x.e + '% van het nepgeld zit erin (plafond 60%)', 'klein']);   // 678/416

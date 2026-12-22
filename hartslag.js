@@ -295,7 +295,17 @@
       pt: Array.isArray(wb.pt) && wb.pt.length ? wb.pt.filter((p) => /^[a-z_]{3,20}$/.test(p)).slice(0, 4) : null })) : null;
     // 678/416: gridbot D, zonder lege velden; e = hoeveel procent van zijn nepgeld er in munten zit (plafond 60)
     const gridd = x.gridd && typeof x.gridd === 'object' ? zonderLeeg(Object.assign(bot(x.gridd), { e: getal(x.gridd.e, 0, 100) })) : null;
-    return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range), wissel, gridd,
+    // 678/541: de vier papierbots op 2-minutenkaarsen, als korte rijtjes: [kaarsen verzameld, trend2, grid2, range2, wissel2], per bot
+    // [0 uit / 1 aan / 2 noodrem, waarde, val, keer gekocht of verkocht, procent in BTC, code waarom hij wacht] zonder nullen achteraan.
+    // Een rijtje dat niet klopt wordt 0. Zonder dit blok (een oudere JARVIS) komt het veld er ook niet.
+    const rij2 = (a) => {
+      if (!Array.isArray(a) || ![0, 1, 2].includes(a[0]) || getal(a[1], 0, 1e9) === null) return 0;
+      const r = [a[0], a[1], getal(a[2], -100, 0) || 0, getal(a[3], 0, 1e7) || 0, getal(a[4], 0, 100) || 0].concat(STIL.concat('geen-koers').includes(a[5]) ? [a[5]] : []);
+      while (r.length > 2 && r[r.length - 1] === 0) r.pop();
+      return r;
+    };
+    const m2 = Array.isArray(x.m2) && x.m2.length === 5 ? [getal(x.m2[0], 0, 300) || 0, ...x.m2.slice(1).map(rij2)] : null;
+    return { t: Math.floor(Number(x.t) || 0), fout: schoon(x.fout, 60), trend: bot(x.trend), grid: bot(x.grid), range: bot(x.range), wissel, gridd, ...(m2 ? { m2 } : {}),
       rk: (Array.isArray(x.rk) ? x.rk : []).slice(0, 3).map((k) => (Array.isArray(k) ? [getal(k[0], 0, 1e9), getal(k[1], 0, 1e9), getal(k[2], 1, 60)] : null))
         .filter((k) => k && k.every((v) => v !== null)),
       kz: Number.isInteger(x.kz) && x.kz >= 0 && x.kz <= 2 ? x.kz : null,
@@ -318,6 +328,7 @@
     (d) => { if (d.hey) { delete d.hey.v; delete d.hey.b; delete d.hey.s; delete d.hey.wk; } },   // 678/302: het eerste woord (ew) blijft
     (d) => { if (d.trader) { d.trader.rk = []; d.trader.fout = ''; } },
     (d) => { if (d.trader && d.trader.wissel) { delete d.trader.wissel.n; delete d.trader.wissel.wn; delete d.trader.wissel.rg; } },   // 678/289
+    (d) => { if (d.trader) delete d.trader.m2; },   // 678/541: pas als niets anders hielp
   ];
   async function hartslagVerzoek(o, h, c, server) {
     const topic = await onderwerp(o, 'hartslag', c);

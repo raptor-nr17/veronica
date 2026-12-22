@@ -1,13 +1,14 @@
-:root { --blauw: #0B3D5C; --licht: #F4F1EA; --rand: #8A7F6A; }
+/* --kant: op een breed scherm een middenkolom van 700 px (660 px inhoud); op een telefoon gewoon 20 px. */
+:root { --blauw: #0B3D5C; --licht: #F4F1EA; --rand: #8A7F6A; --kant: max(20px, calc((100vw - 660px) / 2)); }
 * { box-sizing: border-box; }
 /* 678/523: zonder deze regel won `main, section { display: flex }` van het hidden-attribuut: start, lijst en rit stonden
    allemaal tegelijk op het scherm. */
 [hidden] { display: none !important; }
 body { margin: 0; font: 20px/1.45 system-ui, sans-serif; background: var(--licht); color: #1A1A1A; }
-header { padding: 20px 20px 8px; }
+header { padding: 20px var(--kant) 8px; }
 h1 { margin: 0; font-size: 32px; color: var(--blauw); }
 .proef { margin: 4px 0 0; font-size: 18px; }
-main, section { padding: 12px 20px; display: flex; flex-direction: column; gap: 16px; }
+main, section { padding: 12px var(--kant); display: flex; flex-direction: column; gap: 16px; }
 button { font: inherit; cursor: pointer; border-radius: 14px; }
 .groot { min-height: 96px; font-size: 26px; font-weight: 600; background: var(--blauw); color: #fff; border: 0; }
 .download { min-height: 64px; background: #fff; color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; }
@@ -17,12 +18,36 @@ button { font: inherit; cursor: pointer; border-radius: 14px; }
 .lijst a { color: var(--blauw); font-weight: 600; }
 .klein { font-size: 18px; }
 #melding { min-height: 1.5em; font-size: 20px; }
-footer { padding: 20px; font-size: 18px; }
+footer { padding: 20px var(--kant); font-size: 18px; }
 footer a { color: var(--blauw); }
 /* de kaart zo hoog dat Start zonder scrollen te raken is (gemeten op 412x860 en 1366x768) */
-#kaart { height: calc(100vh - 560px); min-height: 220px; max-height: 60vh; border-radius: 14px; border: 2px solid var(--rand); }
+/* de kaart houdt de volle breedte, ook op een breed scherm */
+#kaart { margin: 0 calc(20px - var(--kant)); height: calc(100vh - 560px); min-height: 220px; max-height: 60vh; border-radius: 14px; border: 2px solid var(--rand); }
 #rit h2 { margin: 0; }
+#proefZin { margin: 0; }
 #ritStand { margin: 0; font-size: 22px; font-weight: 600; min-height: 1.5em; }
 #ritStop { background: #fff; border: 2px solid var(--blauw); border-radius: 14px; padding: 12px 16px; }
 #ritStop h3 { margin: 0 0 6px; color: var(--blauw); }
 .lijst .loop { margin-top: 8px; min-height: 56px; width: 100%; background: var(--blauw); color: #fff; border: 0; font-weight: 600; }
+/* Route op maat */
+.onder { display: block; font-size: 18px; font-weight: 400; }
+.onder:empty { display: none; }
+#maat h2, #maat h3, .uitleg { margin: 0; }
+#maat h3 { margin-top: 8px; font-size: 22px; color: var(--blauw); }
+.keuzes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.keuzes button { min-height: 64px; padding: 6px 10px; background: #fff; color: var(--blauw); border: 3px solid var(--rand); font-weight: 600; }
+/* gekozen: niet alleen een kleur maar ook een vinkje */
+.keuzes button[aria-pressed="true"] { background: var(--blauw); border-color: var(--blauw); color: #fff; }
+.keuzes button[aria-pressed="true"]::before { content: "\2713  "; }
+#maatMelding { margin: 0; }
+#maatMelding:empty { display: none; }
+.fout { min-height: 56px; width: 100%; margin-top: 10px; background: #fff; color: var(--blauw); border: 2px solid var(--rand); }
+#ritStop .download { width: 100%; }
+#ritStopOok:empty { display: none; }
+#ritUitleg, #foutKeuze p, #foutKlaar p { margin: 0 0 6px; }
+#foutKeuze, #foutKlaar { margin-top: 10px; }
+#foutKlaar a { color: var(--blauw); }
+ol.lijst { counter-reset: plek; }
+ol.lijst li { counter-increment: plek; }
+ol.lijst li b::before { content: counter(plek) ". "; }
+ol.lijst span { display: block; }

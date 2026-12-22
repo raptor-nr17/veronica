@@ -34,6 +34,22 @@
   }
   function verhalenTekst(n) { return n === 1 ? '1 verhaal' : n + ' verhalen'; }
 
+  // De eerlijke zin op het startscherm: hoeveel verhalen er echt klinken (alleen met een bron) en bij welke routes.
+  function proefZin(stops) {
+    var n = 0, routes = [];
+    (stops || []).forEach(function (s) {
+      var k = (s.verhalen || []).filter(function (v) { return v.bron && v.bron.length; }).length;
+      if (!k) return;
+      n += k;
+      if (routes.indexOf(s.route) < 0) routes.push(s.route);
+    });
+    if (!n) return 'Dit is een proefversie: er zit nu nog geen verhaal in.';
+    routes.sort();
+    var waar = routes.length === 1 ? 'bij route ' + routes[0]
+      : 'bij de routes ' + routes.slice(0, -1).join(', ') + ' en ' + routes[routes.length - 1];
+    return 'Dit is een proefversie: er ' + (n === 1 ? 'zit' : 'zitten') + ' nu ' + verhalenTekst(n) + ' in, ' + waar + '.';
+  }
+
   // ---- Stap 3: een route afspelen. Alles hieronder rekent alleen (geen scherm, geen klok): de app geeft de plek, de kern
   // zegt waar je op de lijn bent, welke stop de volgende is en of je er bent. Een route die over zichzelf heen loopt (W4
   // begint en eindigt op dezelfde plek) wordt goed gevolgd doordat de kern VOORUIT zoekt vanaf wat je al gehaald hebt.
@@ -42,7 +58,7 @@
   // ("Audio meldt u binnen 30 meter van elke stop"). Ben je er al VOORBIJ_M langs de lijn voorbij zonder hem te halen (een
   // gat in het signaal), dan wordt hij stil afgevinkt: de les van de gewone gids (86), anders zwijgt elke volgende stop.
   // Verder dan VAN_DE_ROUTE_M van de lijn = van de route af.
-  var STOP_M = 30, NAAST_MAX_M = 150, VOORBIJ_M = 60, VAN_DE_ROUTE_M = 60, ZOEK_TERUG_M = 100, ZOEK_VOORUIT_M = 1500;
+  var STOP_M = 30, NAAST_MAX_M = 150, VOORBIJ_M = 60, VAN_DE_ROUTE_M = 60, ZOEK_TERUG_M = 100, ZOEK_VOORUIT_M = 1500, SPRING_M = 300;
   function xy(p, ref) {   // meters in een plat vlak rond ref (ruim nauwkeurig genoeg binnen een route)
     var r = Math.PI / 180;
     return { x: (p.lon - ref.lon) * r * R * Math.cos(ref.lat * r), y: (p.lat - ref.lat) * r * R };
@@ -54,22 +70,35 @@
   }
   // De plek op de lijn: { meter (langs de lijn), afstand (tot de lijn), i (begin van het stuk) }. Gezocht tussen
   // vanaf - ZOEK_TERUG_M en vanaf + ZOEK_VOORUIT_M; vindt hij daar niets binnen VAN_DE_ROUTE_M, dan over de hele lijn.
-  function opLijn(lijn, cum, plek, vanaf) {
+  // `eersteM` (alleen voor een route op maat, die vaak heen en terug over DEZELFDE weg gaat): is de lijn op meer plaatsen
+  // bijna even dichtbij (binnen eersteM), dan telt de eerste. Anders springt een paar meter ruis je naar de terugweg en
+  // worden de plekken daartussen stil afgevinkt.
+  function opLijn(lijn, cum, plek, vanaf, eersteM) {
     function zoek(van, tot) {
-      var beste = null;
+      var beste = null, alle = [];
       for (var i = 0; i < lijn.length - 1; i++) {
         if (cum[i + 1] < van || cum[i] > tot) continue;
         var a = xy(lijn[i], plek), b = xy(lijn[i + 1], plek);
         var dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
         var t = l2 > 0 ? Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / l2)) : 0;
         var px = a.x + t * dx, py = a.y + t * dy, d = Math.sqrt(px * px + py * py);
-        if (!beste || d < beste.afstand) beste = { meter: cum[i] + t * (cum[i + 1] - cum[i]), afstand: d, i: i };
+        var o = { meter: cum[i] + t * (cum[i + 1] - cum[i]), afstand: d, i: i };
+        if (eersteM > 0) alle.push(o);
+        if (!beste || d < beste.afstand) beste = o;
+      }
+      for (var n = 0; n < alle.length; n++) {
+        if (alle[n].afstand > beste.afstand + eersteM) continue;
+        while (n + 1 < alle.length && alle[n + 1].afstand <= alle[n].afstand) n++;
+        return alle[n];
       }
       return beste;
     }
     var v = vanaf > 0 ? vanaf : 0;
     var raak = zoek(v - ZOEK_TERUG_M, v + ZOEK_VOORUIT_M);
     if (raak && raak.afstand <= VAN_DE_ROUTE_M) return raak;
+    // Op maat liggen begin en eind vlak bij elkaar: wie bij het begin even naast de lijn staat, mag niet naar het eind springen
+    // (dan is alles in een keer voorbij). Pas als je echt ergens anders bent zoeken we over de hele lijn.
+    if (eersteM > 0 && raak && raak.afstand <= SPRING_M) return raak;
     var overal = zoek(-Infinity, Infinity);
     return raak && raak.afstand <= overal.afstand ? raak : overal;
   }
@@ -108,8 +137,8 @@
   }
   // Een stap verder: geeft { voortgang, afstand, vanRoute, bereikt: [id], voorbij: [id], volgende: {id, meter} | null }.
   // `gehad` is een object { id: true } dat de app bewaart; de kern verandert het niet.
-  function stap(lijn, cum, sm, stops, plek, voortgang, gehad) {
-    var o = opLijn(lijn, cum, plek, voortgang);
+  function stap(lijn, cum, sm, stops, plek, voortgang, gehad, eersteM) {
+    var o = opLijn(lijn, cum, plek, voortgang, eersteM);
     var vanRoute = o.afstand > VAN_DE_ROUTE_M;
     // Van de route af schuift de voortgang niet op (anders vinkt een uitstapje stops af die je niet zag).
     var nieuw = vanRoute ? voortgang : Math.max(voortgang, o.meter);
@@ -133,7 +162,7 @@
     if (volgende) volgende = { id: volgende.id, meter: Math.max(0, volgende.langs - nieuw) };
     return { voortgang: nieuw, afstand: o.afstand, vanRoute: vanRoute, bereikt: bereikt, voorbij: voorbij, volgende: volgende };
   }
-  var LR = { afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, VER_WEG_M: VER_WEG_M,
+  var LR = { afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;
 })(this);
