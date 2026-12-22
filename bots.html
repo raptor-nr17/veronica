@@ -127,6 +127,7 @@ footer { color: var(--zacht); margin-top: 16px; }
       const NAAM = (n) => (!n ? '–' : n === 'kas' ? 'Kas (niets doen)' : n.replace(/-/g, ' '));
       const regels2 = [[NAAM(ko.aanpak) + (ko.in ? ' · nu in BTC' : ''), ko.aanpak === 'kas' ? 'klein' : 'goed']];
       if (ko.dagen) regels2.push([ko.kas_dagen + ' van ' + ko.dagen + ' dagen kas · ' + ko.verlies_dagen + ' dagen verlies', 'klein']);
+      if (ko.n != null) regels2.push([ko.n + ' keer gekocht of verkocht (papier)', 'klein']);   // 678/537
       if (ko.val != null && ko.val < 0) regels2.push(['Grootste val nu: ' + pct(ko.val), ko.val <= -15 ? 'slecht' : 'klein']);
       kaarten.append(kaart('Leerbot 2 minuten', 'var(--kort)', 'papier · BTC', ko.w, 1000, regels2));
     }

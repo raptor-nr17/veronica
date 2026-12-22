@@ -260,6 +260,10 @@
       // van het NEPGELD en de val vanaf de top; plus de range-kandidaten die de CODE maakte (onder, boven, lijnen) zodat de lokale AI
       // er een kan kiezen. Geen order, geen sleutel, geen saldo van een echte rekening (die bestaat niet). Telt niet in de sleutel.
       trader: traderBlok(x.trader),
+      // OT2 (13 dec): rekenhulp -- welke hele klussen deze telefoon voor een ander kan doen, of hij bezig is, en of de spraakbrug en de
+      // fotobus open staan. Alleen woorden uit de vaste lijst en ja/nee. Telt niet mee in hartslagSleutel.
+      hulp: x.hulp && typeof x.hulp === 'object' ? { kan: (Array.isArray(x.hulp.kan) ? x.hulp.kan : []).filter((k) => ['verstaan', 'vraag', 'backtest', 'fotos'].includes(k)).filter((k, i, l) => l.indexOf(k) === i),
+        bezig: x.hulp.bezig === true, brug: x.hulp.brug === true, fotobus: x.hulp.fotobus === true } : null,
       hey: heyBlok(x.hey),   // 678/302: Hey Jarvis -- alleen ja/nee en getallen (tijden in ms, aantallen); nooit wat er gezegd is
     };
   }

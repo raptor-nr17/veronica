@@ -2761,6 +2761,7 @@ def brein_stroom(lijf, schrijf, timeout=180):
 # eerst de controle in, dan de verdeler -- met dezelfde kennis vooraan. Het antwoord zegt WIE antwoordde en waarom; er wordt niets
 # verzonnen of verborgen. Tijdens een les nooit (die meet het brein zelf).
 BREIN_BEZIG = [0]
+INVALLER_MIS = [(0, '')]   # 678/535: (tijd, waarom er de laatste keer geen invaller kwam)
 BREIN_BEZIG_SLOT = threading.Lock()
 # 678/105 (28 nov): "antwoordt: NEE" terwijl het brein gewoon draaide (5,62 tok/s via Tailscale). Via Tailscale haalt /health de 2 s niet
 # altijd -- en dan legde de console eerst de doorsturing opnieuw (tot 15 s) en gaf de vraag daarna aan een INVALLER (de controle of de
@@ -2833,12 +2834,21 @@ def geheugen_antwoord(vraag, hoeveel=3):
 def invaller_vraag(msgs, mt, prive=False):
     # -> (tekst, tps, bron, model) of (None, None, None, None). Eerst de controle (groter model), dan de verdeler.
     # 678 (19 nov): een privé-vraag alleen naar een invaller aan de kabel of op het eigen wifi
-    if (not prive or rol_lokaal('controle')) and controle_bereikbaar():
-        t, tps = rol_vraag(CONTROLE_LOK, invaller_msgs(msgs, 'controle'), mt, 150)
+    # 678/535: WAAROM er geen invaller kwam (vaste woorden, per rol), voor de zelfstandigheidsproef via /intern/bezig -- nooit de vraag zelf
+    mis = []
+    if prive and not rol_lokaal('controle'): mis.append('controle: niet aan de kabel of het eigen wifi')
+    elif not controle_bereikbaar(): mis.append('controle: niet bereikbaar')
+    else:
+        t0 = time.time(); t, tps = rol_vraag(CONTROLE_LOK, invaller_msgs(msgs, 'controle'), mt, 150)
         if t: return t, tps, 'controle-model', rol_model('controle')
-    if (not prive or rol_lokaal('verdeler')) and verdeler_bereikbaar():
-        t, tps = rol_vraag(VERDELER_LOK, invaller_msgs(msgs, 'verdeler'), min(mt, 300), 120)
+        mis.append('controle: geen antwoord na %d s' % (time.time() - t0))
+    if prive and not rol_lokaal('verdeler'): mis.append('verdeler: niet aan de kabel of het eigen wifi')
+    elif not verdeler_bereikbaar(): mis.append('verdeler: niet bereikbaar')
+    else:
+        t0 = time.time(); t, tps = rol_vraag(VERDELER_LOK, invaller_msgs(msgs, 'verdeler'), min(mt, 300), 120)
         if t: return t, tps, 'verdeler-model', rol_model('verdeler')
+        mis.append('verdeler: geen antwoord na %d s' % (time.time() - t0))
+    INVALLER_MIS[0] = (time.time(), '; '.join(mis))
     return None, None, None, None
 def doe(cmd):
     arg = cmd   # 576: Bijwerken draait nu de VOLLE opdracht (script + venv op 3.12 + console herstarten), niet enkel zelf-bijwerken
@@ -4288,6 +4298,22 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self._schrijf(500, 'fout: ' + str(e))
             return
+        if p.path == '/intern/bezig':
+            # 678/535: hoeveel vragen het brein NU beantwoordt (alleen een getal), met dezelfde sleutel als /intern/offline -- voor de zelfstandigheidsproef
+            ln = int(self.headers.get('Content-Length', 0) or 0)
+            try: d = json.loads(self.rfile.read(min(ln, 20000)).decode('utf-8', 'replace') if ln else '{}')
+            except Exception: d = {}
+            try:
+                with open(os.path.join(REK, 'rek-token.conf')) as fh: tok = fh.read().strip()
+            except Exception: tok = ''
+            try:
+                with open(os.path.join(REK, 'brein-sleutel')) as fh: bsl = fh.read().strip()
+            except Exception: bsl = ''
+            c = str(d.get('code') or ''); sl = str(d.get('sleutel') or '')
+            if not ((tok and c and hmac.compare_digest(c.encode(), tok.encode())) or (bsl and sl and hmac.compare_digest(sl.encode(), bsl.encode()))):
+                self._cors_json(403, json.dumps({'fout': 'niet toegestaan'})); return
+            _im = INVALLER_MIS[0]
+            self._cors_json(200, json.dumps({'bezig': int(BREIN_BEZIG[0]), 'invaller_mis': _im[1] if time.time() - _im[0] < 600 else ''})); return
         if p.path == '/intern/offline':
             # 678 (17 nov, stap 6): de offline-bewaker aan of uit -- alleen met de brein-sleutel of de rij-code (de zelfstandigheidsproef). Aan = 30 min.
             ln = int(self.headers.get('Content-Length', 0) or 0)
@@ -13460,6 +13486,8 @@ def keurlijst(b):   # -> lijst met redenen waarom NIET (leeg = geslaagd). De cod
     if w: r.append("overdrijving in titel of beschrijving (" + ", ".join(sorted(set(w)))[:80] + ")")
     return r
 ONLINE_ONDERWERPEN = set()
+try: WEG = set(r.strip() for r in open(os.path.join(YM, "weg.txt"), encoding="utf-8") if r.strip())   # 678/536: uit de rij (de eigenaar)
+except Exception: WEG = set()
 ECHT_MATERIAAL = {1, 2, 3, 10}
 try: GOEDGEKEURD = set(r.strip() for r in open(os.path.join(YM, "goedgekeurd.txt"), encoding="utf-8") if r.strip())
 except Exception: GOEDGEKEURD = set()
@@ -13481,7 +13509,7 @@ def vanzelf():
     if not VZ_AAN: return []
     try: namen = [r.strip() for r in open(os.path.join(YM, "bieb.txt"), encoding="utf-8") if r.strip()]
     except Exception: namen = []
-    al = set(g.get("bestand") for g in GEDAAN if g.get("uitslag") != "gedeeld")   # 678/473b: een gedeelde video blijft in de lijst (met die stand); vanzelf pakt alleen "wacht"
+    al = set(g.get("bestand") for g in GEDAAN if g.get("uitslag") != "gedeeld") | WEG   # 678/536: weg = nooit; 678/473b: een gedeelde video blijft in de lijst (met die stand); vanzelf pakt alleen "wacht"
     kand = sorted(set(b for b in namen if vz_klaar(b) and b not in al), key=vz_volgorde)
     if not kand: return []
     vd = datetime.date.fromisoformat(VANDAAG)
@@ -14148,8 +14176,18 @@ def pagina_handles(ns):   # 678/527: de handles op de KANAALPAGINA, alleen in de
 def kanaal_bekijk_knop(ns):   # 678/530: de knop "Kanaal bekijken" die je echt kunt raken: nooit iets achter de statusbalk, eerst een tikbare knop
     h = max([m["b"][3] for m in ns] or [1]); grens = max(48, int(h * 0.03))
     kan = [m for m in ns if not eigen(m) and any(w in m["lab"] for w in KANAAL_BEKIJK) and m["y"] >= grens and m["b"][2] > m["b"][0] and m["b"][3] > m["b"][1]]
+    # 678/534: nooit een knop waarvan het midden onder een ANDER onderdeel met "accounts" ligt (die balk ligt er bovenop)
+    def bedekt(m): return any(o is not m and "account" in o["lab"] and not any(w in o["lab"] for w in KANAAL_BEKIJK) and o["b"][0] <= m["x"] <= o["b"][2] and o["b"][1] <= m["y"] <= o["b"][3] and (o["b"][3] - o["b"][1]) < h * 0.5 for o in ns)
+    kan = [m for m in kan if not bedekt(m)]
     kan.sort(key=lambda m: (0 if m["k"] else 1, 0 if m["c"].endswith("Button") else 1, m["y"]))
     return kan[0] if kan else None
+def accountlijst(ns):   # 678/534: het scherm met de accounts (niet de kanaalpagina)
+    return any(m["t"].strip().lower() in ("account toevoegen", "add account", "andere accounts", "other accounts", "accounts beheren", "manage accounts") for m in ns)
+def naar_boven(ns):   # 678/534: de pagina helemaal terug naar boven vegen, tot het scherm niet meer verandert (hoogstens vier keer)
+    for i in range(4):
+        v = scherm_vinger(ns); veeg(ns, False); time.sleep(1); ns = speler_dicht(knopen(False))
+        if scherm_vinger(ns) == v: break
+    return ns
 def scherm_vinger(ns): return (len(ns), tuple(sorted((m["t"], m["d"]) for m in ns if m["t"] or m["d"])))
 def kanaalpagina_klopt(ns, n):   # 678/527: het nieuwe accountscherm draagt geen "Geselecteerd account" meer. Dan: op Jij "Kanaal bekijken" en op de
     # kanaalpagina het handle lezen. Alleen als er PRECIES EEN handle in de kop staat en dat EXACT het onze is (met eventueel cijfers erachter) telt het.
@@ -14157,6 +14195,9 @@ def kanaalpagina_klopt(ns, n):   # 678/527: het nieuwe accountscherm draagt geen
     h = "@" + re.sub(r"[^a-z0-9]", "", n)
     if not n or len(h) < 3: return False
     if not vind(ns, KANAAL_BEKIJK): return None
+    # 678/534 (Cowork, 22 dec 17:46): Jij stond naar beneden geschoven en "Kanaal bekijken" (y 100) lag ONDER de balk met "Accounts" (y 125):
+    # de tik opende de accountlijst. Dus ALTIJD eerst helemaal naar boven (tot het scherm niet meer verandert), dan pas kiezen en tikken.
+    ns = naar_boven(ns)
     k = kanaal_bekijk_knop(ns)
     for i in range(3):   # 678/530 (Cowork, 22 dec 15:35): Jij stond naar beneden geschoven en het eerste onderdeel met die tekst lag achter de statusbalk
         if k: break
@@ -14164,6 +14205,12 @@ def kanaalpagina_klopt(ns, n):   # 678/527: het nieuwe accountscherm draagt geen
     if not k: scherm_dump("Jij: geen tikbare knop Kanaal bekijken"); return False
     voor = scherm_vinger(ns)
     tik(k, "Kanaal bekijken (nakijken op de kanaalpagina)"); ns = knopen(False)
+    if accountlijst(ns):   # 678/534: toch de accountlijst: terug, helemaal naar boven, een keer opnieuw (het handle telt daarna precies zo streng)
+        stap("de tik opende de accountlijst: terug, naar boven en opnieuw"); sh("input keyevent 4"); time.sleep(1)
+        ns = naar_boven(speler_dicht(knopen(False))); k = kanaal_bekijk_knop(ns)
+        if not k: scherm_dump("Jij: geen tikbare knop Kanaal bekijken na de accountlijst"); return False
+        voor = scherm_vinger(ns); tik(k, "Kanaal bekijken (na de accountlijst)"); ns = knopen(False)
+        if accountlijst(ns): scherm_dump("weer de accountlijst"); sh("input keyevent 4"); return False
     if scherm_vinger(ns) == voor:   # de tik deed niets: een keer opnieuw (het handle telt nog steeds precies zo streng)
         stap("het scherm bleef gelijk na de tik op Kanaal bekijken; nog een keer"); time.sleep(1); ns = knopen(False); k2 = kanaal_bekijk_knop(ns)
         if k2: tik(k2, "Kanaal bekijken (tweede keer)"); ns = knopen(False)
@@ -14408,9 +14455,22 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
             b = vind(ns, BLIJF)
             if b: tik(b, "in de browser blijven"); time.sleep(2); ns = wk()
             scherm_dump("Chrome: na de desktopsite")
+    # 678/534 (Cowork, 22 dec 17:47): Studio opende op het goede kanaal, met de knop Videos uploaden (id upload-icon) in beeld, maar in_beeld zocht
+    # alleen een geselecteerd account of een handle -- en die staan niet op het dashboard. Het bewijs op het dashboard: de adresbalk is PRECIES
+    # studio.youtube.com/channel/<het kanaal-id dat lokaal staat> EN het element met id entity-name is PRECIES de naam van het gekozen kanaal.
+    # Alleen als ALLEBEI kloppen. Zonder kanaal-id of zonder die naam: de oude, strenge weg.
+    def dashboard_klopt(ns):
+        if not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", kid) or not naam: return False
+        url = [m["t"].strip().lower() for m in ns if m["r"].split(":id/")[-1] in ("url_bar", "location_bar_status") and m["t"].strip()]
+        adres = len(url) == 1 and re.fullmatch(r"(https?://)?studio\.youtube\.com/channel/" + re.escape(kid.lower()) + r"(/[a-z0-9_/-]*)?(\?.*)?", url[0]) is not None
+        en = [m for m in ns if m["r"].split(":id/")[-1] == "entity-name" and (m["t"].strip() or m["d"].strip())]
+        nm = len(en) == 1 and re.sub(r"\s+", " ", (en[0]["t"].strip() or en[0]["d"].strip())).lower() == re.sub(r"\s+", " ", naam)
+        if adres and nm: stap("Chrome: het dashboard staat op het gekozen kanaal (adres en kanaalnaam kloppen allebei)")
+        return adres and nm
     if naam:   # eerst het kanaal: staat het niet in beeld, dan wisselen; lukt dat niet, dan NIETS uploaden
         def in_beeld(ns):   # 678/461: alleen het geselecteerde account, of het ENIGE handle in het accountmenu (een naam ergens in beeld is geen bewijs)
             if actief_naam(ns) is not None: return bevestigd(ns, naam)
+            if dashboard_klopt(ns): return True   # 678/534: het dashboard van Studio op het gekozen kanaal (adres EN kanaalnaam, allebei)
             h = "@" + re.sub(r"[^a-z0-9]", "", naam)
             hs = [m for m in ns if m["t"].strip().startswith("@")]
             return len(hs) == 1 and re.match(re.escape(h) + r"\d*$", hs[0]["t"].strip().lower()) is not None
@@ -14427,9 +14487,10 @@ def web_upload():   # 678/457 (eigenaar, 18 dec): lukt de app niet, dan YouTube 
             tik(rij_van(ns, k), "kanaal (de rij)"); time.sleep(3); ns = wk()
             if not in_beeld(ns): stop("mislukt", "via Chrome: na het wisselen stond het gekozen kanaal er niet (er is niets geupload)")
         stap("Chrome: kanaal klopt")
-    c = vind(ns, ("maken", "create"), exact=True)
+    ui = next((m for m in ns if m["r"].split(":id/")[-1] == "upload-icon"), None) if naam and dashboard_klopt(ns) else None
+    c = None if ui else vind(ns, ("maken", "create"), exact=True)
     if c: tik(c, "maken"); ns = wk()
-    u = vind(ns, UPL)
+    u = ui or vind(ns, UPL)   # 678/534: op het dashboard meteen de knop upload-icon
     if not u: stop("mislukt", "via Chrome: de knop om een video te uploaden was niet te vinden")
     tik(u, "video uploaden"); ns = wk()
     b = vind(ns, ("bestanden selecteren", "select files", "bestand selecteren", "select file"))
@@ -14782,6 +14843,28 @@ youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen li
   yt_lijst meld
   rm -rf "${YT_MAP:?}/tik.lock"
   return "$r"
+}
+yt_inhaal_tik() {   # 678/534 (Cowork, 22 dec 17:47): na een reparatie (een nieuwe versie van dit script) EEN inhaalpoging als er vandaag nog niets
+  # geplaatst is, er vandaag al iets mislukte en er een vrijgegeven video wacht. Hoogstens een keer per versie per dag; zelfde weg als de knop.
+  [ -f "$YT_MAP/uit" ] && return 1; [ -f "$YT_MAP/vanzelf-uit" ] && return 1
+  # 678/536 (Cowork, 22 dec): STANDAARD UIT. Een nieuwe versie kwam anders eerder dan het bericht met weg/gedaan, en dan kon een video die er
+  # niet uit mocht er tussendoor toch uit. Aan alleen met de regel "inhaal aan" via het kanaal (youtube/inhaal-aan), uit met "inhaal uit".
+  [ -f "$YT_MAP/inhaal-aan" ] || return 1
+  yt_lijst meld >/dev/null 2>&1 || true
+  local v m; v="$(sha256sum "${YT_INHAAL_SCRIPT:-$0}" 2>/dev/null | cut -c1-16)"; [ -n "$v" ] || return 1
+  m="$(F="$YT_MAP/meld.json" NU="${YT_NU:-$(date +%s)}" TZN="$YT_TZ" python3 -I -c '
+import os, json, datetime
+from zoneinfo import ZoneInfo
+E = os.environ; d = datetime.datetime.fromtimestamp(int(E["NU"]), ZoneInfo(E["TZN"])).strftime("%Y-%m-%d")
+try: o = json.load(open(E["F"]))
+except Exception: o = {}
+print(d if o.get("dag") == d and int(o.get("ingepland") or 0) == 0 and int(o.get("mislukt") or 0) >= 1 and int(o.get("wacht") or 0) >= 1 else "")' 2>/dev/null)"
+  [ -n "$m" ] || return 1
+  [ "$(cat "$YT_MAP/inhaal" 2>/dev/null)" = "$m $v" ] && return 1
+  printf '%s %s\n' "$m" "$v" > "$YT_MAP/inhaal"
+  logregel "YouTube: een nieuwe versie en vandaag nog niets geplaatst: EEN inhaalpoging (zoals de knop)."
+  youtube_nu >> "$YT_MAP/inhaal.log" 2>&1 || true
+  return 0
 }
 youtube_tik_een() {
   youtube_opruim >/dev/null 2>&1 || true
@@ -16076,6 +16159,35 @@ wingman_ochtend_tik() {   # een keer per nacht, vanaf 06:30 tot 12:00; 1 = niets
   fi
   logregel "Wingman: het ochtendbericht over de nacht van $dag staat klaar (console: Wingman: ochtendbericht)."
   return 0
+}
+# 678/535 + 678/536b (Cowork, 22 dec: "zet in je verslag wat hij vanavond zelf deed"): DE WINGMAN NU. De stand (vaste woorden) en per klus de naam
+# (kleine letters), de stand, de tijd en aantallen -- nooit een reden, een tekst of een idee. Dit stond een commit lang in het OPENBARE
+# standverslag; dat mag niet (de wingman is een prive-idee, en "de eigenaar is er niet" hoort nooit openbaar). Het gaat nu PRIVE mee terug met
+# het antwoord op "<nr> werklijst" over het versleutelde kanaal, net als het ochtendbericht. Nooit het meldkanaal, nooit GitHub.
+wingman_nu_maak() {   # -> de stand op stdout (alleen lezen)
+  WMSTAND="$( { declare -F wingman_overgenomen >/dev/null && wingman_overgenomen; } && echo overgenomen || { { declare -F wingman_afwezig >/dev/null && wingman_afwezig; } && echo jarvis || echo eigenaar; } )" \
+    KLUSF="${KLUSLIJST_F:-$REK_MAP/klussenlijst.json}" WMWAAROM="${WINGMAN_WAAROM_F:-$REK_MAP/wingman-waarom.json}" python3 -I -c '
+import os, re, json, time
+E = os.environ
+def schoon(x): return re.sub(r"[^0-9A-Za-z .:()-]", " ", str(x))
+uit = ["## De wingman nu"]
+uit.append("- " + {"jarvis": "Jarvis-modus: de eigenaar is er al een kwartier niet, de wingman werkt de lijst af", "overgenomen": "de eigenaar heeft het overgenomen (de wingman wacht)",
+                   "eigenaar": "de eigenaar is er (de wingman wacht tot het een kwartier stil is)"}.get(E.get("WMSTAND", ""), "onbekend"))
+try: _kl = json.load(open(E.get("KLUSF", ""))).get("klussen") or {}
+except Exception: _kl = {}
+_kr = sorted(((n, k) for n, k in _kl.items() if re.fullmatch(r"[a-z][a-z0-9-]{1,20}( [a-z][a-z0-9-]{1,20})?", str(n)) and isinstance(k, dict)), key=lambda x: -int(x[1].get("sinds") or 0))[:8]
+try: _ww = json.load(open(E.get("WMWAAROM", "")))
+except Exception: _ww = {}
+if _ww.get("dag"):   # de vaste redenen van de code (wingman_waarom), per nacht geteld
+    _rd = sorted(((str(r), int(n)) for r, n in (_ww.get("redenen") or {}).items() if re.fullmatch(r"[a-z0-9 ()-]{3,80}", str(r))), key=lambda x: -x[1])[:4]
+    uit.append("- beurten (dag %s): %d%s" % (schoon(str(_ww["dag"]))[:10], int(_ww.get("beurten") or 0), ("; niets gedaan omdat: " + "; ".join("%s (%dx)" % x for x in _rd)) if _rd else ""))
+for n, k in _kr:
+    _st = k.get("stand") if k.get("stand") in ("bezig", "klaar", "mislukt") else "onbekend"
+    _tm = time.strftime("%d-%m %H:%M", time.localtime(int(k.get("sinds") or 0))) if k.get("sinds") else "-"
+    uit.append("- %s: %s (%s), %d keer gedaan, %d keer mis%s" % (n, _st, _tm, int(k.get("keer") or 0), int(k.get("mislukt") or 0), (", %d keer op rij mis" % int(k.get("achtereen"))) if int(k.get("achtereen") or 0) else ""))
+if not _kr: uit.append("- nog geen klussen bijgehouden")
+print("\n".join(uit))
+' 2>/dev/null
 }
 wingman_ochtend() {   # voor de console
   [ -s "$WINGMAN_OCHTEND_F" ] || { zeg "Wingman: er is nog geen ochtendbericht (het eerste komt na de eerste nacht, vanaf 06:30)."; return 0; }
@@ -18135,10 +18247,20 @@ PY
   stand_tik --nu >/dev/null 2>&1 || true
 }
 brein_onderbreek() {   # de llama-server op de brein-telefoon stoppen ZONDER "stoppen" (de waakhond start hem weer) -- alleen voor de proef
-  local s; s="$(brein_nu)"; [ -n "$s" ] && ! is_f8 "$s" || return 1
+  # 678/536 (proef 22 dec 18:37: "brein gestopt: NEE" zonder reden): de reden staat nu in de uitslag, en een telefoon die brein_nu niet
+  # (meer) vindt krijgt nog een poging op het laatst bekende serienummer. Gestopt telt pas als het brein ook echt niet meer antwoordt.
+  local s; s="$(brein_nu)"
+  [ -n "$s" ] || s="$(head -1 "$REK_MAP/brein-serial" 2>/dev/null | tr -d '\r\n ')"
+  [ -n "$s" ] || { echo "NEE: geen brein-telefoon bekend"; return 1; }
+  is_f8 "$s" && { echo "NEE: nooit de F8"; return 1; }
   # 678/210: een merkteken, zodat de waakhond deze bewuste stop niet als een raadselachtige uitval meldt (waak_oordeel, $7)
   date +%s >"$REK_MAP/brein-onderbroken.t" 2>/dev/null || true
-  "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 && echo OK
+  timeout 20 "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || { echo "NEE: adb kon de brein-telefoon niet bereiken"; return 1; }
+  local i; for i in 1 2 3 4 5; do
+    curl -s -m 3 --noproxy '*' "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' || { echo OK; return 0; }
+    sleep 2
+  done
+  echo "NEE: het brein antwoordt nog (draait de rol nu ergens anders?)"; return 1
 }
 zelfstandig_proef() {   # [kanaal-id]
   local id="${1:-}" link code base
@@ -18148,8 +18270,17 @@ zelfstandig_proef() {   # [kanaal-id]
   code="$(printf '%s' "$link" | sed -n 's#^https://[a-z0-9.-]*/jarvis-app/\([a-z2-9]\{10\}\)$#\1#p')"
   base="$(head -1 "$REK_RELAY_F" 2>/dev/null | tr -d '\r\n ')"
   zeg "Zelfstandigheidsproef: het internet gaat voor de console uit; alleen deze computer en het eigen wifi mogen nog. Proeven: gewone vraag, de stem, Veronica op een rektelefoon, brein bezig, brein weg, herstel. Dit duurt hoogstens een half uur."
+  # 678/535 (proef 22 dec 17:13: stem en Veronica "geen verbinding" op alle vier de wifi-adressen): ook DE KABEL telt als zonder internet. Voor elke
+  # rektelefoon aan de USB-kabel (een serie zonder dubbele punt, van de lijst, nooit de F8) twee eigen hulppoorten (adb kiest ze zelf, nooit de
+  # poort van een rol) naar de stem (8082) en JARVIS (8080). Na de proef gaan precies die twee weer weg.
+  local kab="" kabw="" ks kp kw
+  for ks in $(verbonden); do
+    case "$ks" in *:*) continue ;; esac; toegestaan "$ks" || continue; is_f8 "$ks" && continue
+    kp="$(timeout 10 "$ADB" -s "$ks" forward tcp:0 tcp:8082 2>/dev/null | tr -cd '0-9')"; kw="$(timeout 10 "$ADB" -s "$ks" forward tcp:0 tcp:8080 2>/dev/null | tr -cd '0-9')"
+    [ -n "$kp$kw" ] && { kab="$kab ${kp:-0}:${kw:-0}"; kabw="$kabw $ks:${kp:-0}:${kw:-0}"; }
+  done
   BIPS="$BEHEERDER_IPS_F" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" REKTOKEN="$REK_MAP/rek-token.conf" AREK="$0" BLOK="$BREIN_POORT_LOK" CLOK="$CONTROLE_POORT_LOK" VLOK="$VERDELER_POORT_LOK" BILOK="$BIBLIO_POORT_LOK" \
-    ID="$id" CODE="$code" BASE="$base" UIT="$ZELFSTANDIG_F" HERSTEL_MAX="${ZELFSTANDIG_HERSTEL_MAX:-900}" "$(rek_py)" -I - <<'PY' 2>&1 | while IFS= read -r L; do zeg "  $L"; done
+    KABEL="$kab" ID="$id" CODE="$code" BASE="$base" UIT="$ZELFSTANDIG_F" HERSTEL_MAX="${ZELFSTANDIG_HERSTEL_MAX:-900}" "$(rek_py)" -I - <<'PY' 2>&1 | while IFS= read -r L; do zeg "  $L"; done
 import os, json, time, re, hashlib, threading, subprocess, urllib.request, urllib.error, socket, struct
 op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 P = os.environ['CPOORT']
@@ -18224,8 +18355,25 @@ else:
             else: codes.append('geen wav')
         except urllib.error.HTTPError as e: codes.append(str(e.code))
         except Exception: codes.append('geen verbinding')
-    punt('stem', stem is not None, ('een rektelefoon sprak %.1f s over het eigen wifi (Piper in JARVIS)' % stem) if stem else
-         ('geen rektelefoon op het eigen wifi bekend' if not ips else 'geen stem over het eigen wifi (%s; 401 = andere rij-code)' % ', '.join(codes)))
+    KAB = [tuple(int(y) for y in x.split(':')) for x in os.environ.get('KABEL', '').split() if re.fullmatch(r'\d+:\d+', x)]
+    via = 'over het eigen wifi'
+    if stem is None:   # 678/535: dan via de kabel (deze computer), zelfde zin, zelfde lengte-eis
+        for pt, _pw in KAB:
+            if not pt: continue
+            try:
+                r = op.open(urllib.request.Request('http://127.0.0.1:%d/zeg' % pt, data=json.dumps({'tekst': 'Het rek werkt ook zonder internet.'}).encode(),
+                            headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CD}), timeout=60)
+                b = r.read(4000000)
+                if len(b) > 44 and b[:4] == b'RIFF':
+                    rate = struct.unpack('<I', b[24:28])[0] or 1; kan = struct.unpack('<H', b[22:24])[0] or 1; bps = struct.unpack('<H', b[34:36])[0] or 16
+                    sec = (len(b) - 44) / float(max(1, rate * kan * bps // 8))
+                    if sec >= 0.3: stem = sec; via = 'via de kabel'; break
+                    codes.append('kabel: stil')
+                else: codes.append('kabel: geen wav')
+            except urllib.error.HTTPError as e: codes.append('kabel: %s' % e.code)
+            except Exception: codes.append('kabel: geen verbinding')
+    punt('stem', stem is not None, ('een rektelefoon sprak %.1f s %s (Piper in JARVIS)' % (stem, via)) if stem else
+         ('geen rektelefoon op het eigen wifi of de kabel bekend' if not (ips or KAB) else 'geen stem over het eigen wifi (%s; 401 = andere rij-code)' % ', '.join(codes)))
     # 678/347: VERONICA op een rektelefoon (JARVIS 8080/veronica/), over het eigen wifi. Een antwoord achter de koppelcode telt ook.
     ver = None; codes = []
     for ip in ips:
@@ -18237,8 +18385,20 @@ else:
             if e.code in (401, 403): ver = e.code; break
             codes.append(str(e.code))
         except Exception: codes.append('geen verbinding')
-    punt('veronica', ver is not None, ('Veronica opent van een rektelefoon over het eigen wifi (HTTP %s%s)' % (ver, ', achter de koppelcode' if ver != 200 else '')) if ver else
-         ('geen rektelefoon op het eigen wifi bekend' if not ips else 'Veronica opende niet van een rektelefoon (%s; 404 = JARVIS ouder dan 1.9.115)' % ', '.join(codes)))
+    via = 'over het eigen wifi'
+    if ver is None:   # 678/535: dan via de kabel
+        for _pt, pw in KAB:
+            if not pw: continue
+            try:
+                r = op.open('http://127.0.0.1:%d/veronica/' % pw, timeout=10); b = r.read(400000); c = r.status
+                if c == 200 and b'eronica' in b: ver = c; via = 'via de kabel'; break
+                codes.append('kabel: %s' % c)
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403): ver = e.code; via = 'via de kabel'; break
+                codes.append('kabel: %s' % e.code)
+            except Exception: codes.append('kabel: geen verbinding')
+    punt('veronica', ver is not None, ('Veronica opent van een rektelefoon %s (HTTP %s%s)' % (via, ver, ', achter de koppelcode' if ver != 200 else '')) if ver else
+         ('geen rektelefoon op het eigen wifi of de kabel bekend' if not (ips or KAB) else 'Veronica opende niet van een rektelefoon (%s; 404 = JARVIS ouder dan 1.9.115)' % ', '.join(codes)))
     # 1. een gewone vraag
     st, j, t = chat('Wat doet de controle-telefoon in het rek? Antwoord in een zin.')
     punt('gewone vraag', st == 200 and bool(j.get('tekst')) and not j.get('invaller') and j.get('offline') is True,
@@ -18261,16 +18421,25 @@ else:
     # 2. het brein is bezig
     lang = {}
     def lange(): lang['r'] = chat('Leg stap voor stap uit waarom een rek van vier telefoons beter werkt dan een telefoon alleen, en vergelijk de rollen.', 300)
-    th = threading.Thread(target=lange); th.start(); time.sleep(6)
+    th = threading.Thread(target=lange); th.start(); time.sleep(3)
+    # 678/535 (proef 22 dec 17:13: "invaller -"): EERST zeker weten dat het brein de lange vraag echt beantwoordt, dan pas de tweede vraag
+    bz = 0; e0 = time.time() + 30
+    while time.time() < e0 and th.is_alive():
+        _s, _b = post('/intern/bezig', {}, 5); bz = int((_b or {}).get('bezig') or 0) if _s == 200 else 0
+        if bz > 0: break
+        time.sleep(1)
     st, j, t = chat('Hoe heet jij?', 80, 240)
-    punt('brein bezig', st == 200 and j.get('invaller') == 'bezig', 'HTTP %s in %.1f s, invaller %s (%s): %s' % (st, t, j.get('invaller') or '-', j.get('model') or j.get('bron') or '', str(j.get('tekst') or j.get('fout') or '')[:100]))
+    _s, _b = post('/intern/bezig', {}, 5); im = str((_b or {}).get('invaller_mis') or '') if _s == 200 else ''
+    punt('brein bezig', st == 200 and j.get('invaller') == 'bezig', 'HTTP %s in %.1f s, invaller %s (%s): %s%s' % (st, t, j.get('invaller') or '-', j.get('model') or j.get('bron') or '', str(j.get('tekst') or j.get('fout') or '')[:100],
+         '' if j.get('invaller') == 'bezig' else (' -- het brein was %s' % ('bezig met de lange vraag' if bz else 'NIET bezig (de lange vraag liep al niet meer)')) + ((' -- geen invaller: ' + im) if im else '')))
     th.join(440)
     # 3. het brein is weg
-    try: weg = 'OK' in subprocess.run([os.environ['AREK'], 'brein-onderbreek'], capture_output=True, text=True, timeout=60).stdout
-    except Exception: weg = False
+    try: _ou = subprocess.run([os.environ['AREK'], 'brein-onderbreek'], capture_output=True, text=True, timeout=90).stdout
+    except Exception: _ou = 'NEE: de opdracht liep niet af'
+    weg = 'OK' in _ou; wegw = re.sub(r'[^A-Za-z0-9 ,.:()?-]', '', (re.findall(r'NEE: .*', _ou) or [''])[0])[:90]   # 678/536: de reden
     time.sleep(8)
     st, j, t = chat('Wie beslist over iets dat geld kost?', 80, 300)
-    punt('brein weg', weg and st == 200 and j.get('invaller') == 'weg', 'brein gestopt: %s; HTTP %s in %.1f s, invaller %s (%s): %s' % ('ja' if weg else 'NEE', st, t, j.get('invaller') or '-', j.get('model') or j.get('bron') or '', str(j.get('tekst') or j.get('fout') or '')[:100]))
+    punt('brein weg', weg and st == 200 and j.get('invaller') == 'weg', 'brein gestopt: %s; HTTP %s in %.1f s, invaller %s (%s): %s' % ('ja' if weg else ('NEE (' + (wegw[5:] or 'reden onbekend') + ')'), st, t, j.get('invaller') or '-', j.get('model') or j.get('bron') or '', str(j.get('tekst') or j.get('fout') or '')[:100]))
     # 4. herstel door de waakhond, zonder internet
     t0 = time.time(); terug = False
     while time.time() - t0 < int(os.environ.get('HERSTEL_MAX', '900')):
@@ -18307,6 +18476,17 @@ if kid and code and re.fullmatch(r'https://[a-z0-9.-]+\.workers\.dev', base):
     except Exception as e:
         print('Kon de uitslag niet via het kanaal terugzetten (' + type(e).__name__ + ').')
 PY
+  for ks in $kabw; do kp="$(printf '%s' "$ks" | cut -d: -f2)"; kw="$(printf '%s' "$ks" | cut -d: -f3)"; ks="${ks%%:*}"
+    [ "${kp:-0}" != 0 ] && timeout 10 "$ADB" -s "$ks" forward --remove "tcp:$kp" >/dev/null 2>&1; [ "${kw:-0}" != 0 ] && timeout 10 "$ADB" -s "$ks" forward --remove "tcp:$kw" >/dev/null 2>&1
+  done
+  # 678/535 (Cowork, 22 dec: "zorg dat zo'n proef hem altijd weer start"): NA de proef staat het brein weer. Het merkteken van de bewuste stop gaat weg
+  # (anders heet een echte uitval in het volgende kwartier "bewust gestopt"), en antwoordt de poort van het brein niet, dan meteen de gewone weg
+  # van de waakhond (op de achtergrond) -- niet wachten op de volgende ronde.
+  rm -f "$REK_MAP/brein-onderbroken.t"
+  if ! curl -s -m 5 "http://127.0.0.1:${BREIN_POORT_LOK:-18093}/health" 2>/dev/null | grep -q ok; then
+    logregel "Zelfstandigheidsproef: het brein antwoordde na de proef niet; de waakhond start hem nu meteen opnieuw."
+    ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" brein-waak </dev/null >/dev/null 2>&1 & ) 2>/dev/null
+  fi
   rm -rf "$REK_MAP/zelfstandig.lock"
   stand_tik --nu >/dev/null 2>&1 || true
 }
@@ -21367,7 +21547,7 @@ KORTBOT_F="$LAB_MAP/kort.json"
 kort_tik() {   # verwerkt de nieuwe 2-minutenkaarsen op papier; op een nieuwe dag de aanpak van die dag. LAB_NU = nu (test)
   [ -f "$REK_MAP/trader-uit" ] && return 0
   [ -s "$LAB_MAP/BTC-1m.json" ] || return 0
-  F1="$LAB_MAP/BTC-1m.json" KF="$KORTBOT_F" KEUZE_F="$LAB_MAP/kort-keuze" LF="$TRADER_LES_F" NU="${LAB_NU:-$(date +%s)}" python3 -I - <<'PY' 2>/dev/null || true
+  F1="$LAB_MAP/BTC-1m.json" KF="$KORTBOT_F" KEUZE_F="$LAB_MAP/kort-keuze" KAS_F="$LAB_MAP/kort-mag-kas" LF="$TRADER_LES_F" NU="${LAB_NU:-$(date +%s)}" python3 -I - <<'PY' 2>/dev/null || true
 import os, json, math
 E = os.environ; NU = int(E['NU']); K = 0.0025 + 0.0005
 k1 = json.load(open(E['F1']))['k']
@@ -21450,9 +21630,12 @@ for i in nieuw:
         st['aanpak'], st['regel'] = keus, regel
         st['w_begin'] = st['geld'] + st['btc'] * C[i]
         st['zeven'] = sorted([[n, round((uitleg[n][0] - 1) * 100, 2), round((uitleg[n][1] - 1) * 100, 2)] for n in uitleg], key=lambda x: -x[1])[:12]
+    # 678/537 (eigenaar, 22 dec 19:48: "ze moeten op 2 minuten gaan handelen"): de bot koos al 14 dagen kas. Kas is geen keuze meer: dan
+    # handelt hij op trend-50-200. Alleen de noodrem (kas_tot) houdt hem nog in kas; het bestand kort-mag-kas zet het oude gedrag terug.
+    if st['aanpak'] == 'kas' and st.get('kas_tot', 0) <= d and not os.path.exists(E['KAS_F']): st['aanpak'] = 'trend-50-200'
     sig = S[st['aanpak']][i]; p = C[i]
-    if sig and st['btc'] == 0 and st['geld'] > 0: st['btc'] = st['geld'] * (1 - K) / p; st['geld'] = 0.0
-    elif not sig and st['btc'] > 0: st['geld'] = st['btc'] * p * (1 - K); st['btc'] = 0.0
+    if sig and st['btc'] == 0 and st['geld'] > 0: st['btc'] = st['geld'] * (1 - K) / p; st['geld'] = 0.0; st['wissels'] = int(st.get('wissels') or 0) + 1
+    elif not sig and st['btc'] > 0: st['geld'] = st['btc'] * p * (1 - K); st['btc'] = 0.0; st['wissels'] = int(st.get('wissels') or 0) + 1
     w = st['geld'] + st['btc'] * p; st['top'] = max(st['top'], w)
     if w / st['top'] - 1 <= -0.30 and st.get('kas_tot', 0) <= dag(T[i]):   # noodrem op papier: 7 dagen kas
         if st['btc'] > 0: st['geld'] = st['btc'] * p * (1 - K); st['btc'] = 0.0
@@ -22076,6 +22259,7 @@ def kort():   # 678/272: de leerbot op 2 minuten (papier)
     an = lambda x: x if isinstance(x, str) and re.match(r'^(kas|trend-\d+-\d+|rsi-\d+-\d+|bollinger-\d+-[\d,]+|uitbraak-\d+-\d+)$', x) else None
     dg = [d for d in (k.get('dagen') or []) if isinstance(d, dict)]
     return {'w': g(k.get('w'), 0, 1e9), 'val': g(k.get('val'), -100, 0), 'aanpak': an(k.get('aanpak')), 'regel': an(k.get('regel')), 'in': k.get('in') is True,
+            'n': g(k.get('wissels'), 0, 1e9),   # 678/537: hoe vaak hij kocht of verkocht (op papier)
             'dagen': len(dg), 'kas_dagen': sum(1 for d in dg if d.get('aanpak') == 'kas'), 'verlies_dagen': sum(1 for d in dg if (g(d.get('r'), -100, 100) or 0) < 0),
             'zeven': [[an(r[0]), g(r[1], -100, 1000), g(r[2], -100, 1000)] for r in (k.get('zeven') or [])[:6] if isinstance(r, list) and len(r) == 3 and an(r[0])]}
 def leren():   # 678/270: alleen tellingen en percentages; de lessen zelf blijven op de computer
@@ -22294,6 +22478,7 @@ kanaal_tik() {
   curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' && brein_ok=1
   mkdir "$REK_MAP/kanaal.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/kanaal.lock" -maxdepth 0 -mmin +10 2>/dev/null)" ] && rm -rf "$REK_MAP/kanaal.lock"; return 0; }
   rek_zorg_crypto >/dev/null 2>&1 || true
+  declare -F wingman_nu_maak >/dev/null && { wingman_nu_maak >"$REK_MAP/wingman-nu.md.t" 2>/dev/null && mv -f "$REK_MAP/wingman-nu.md.t" "$REK_MAP/wingman-nu.md"; } || true   # 678/536b: prive, alleen voor het antwoord op de werklijst
   BREIN_OK="$brein_ok" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" CODE="$code" BASE="$base" GEZIEN="$KANAAL_GEZIEN_F" STAND="$BREIN_STAND_F" KENNIS="$KENNIS_LOKAAL/$BREIN_KENNIS_NAAM" AREK="$BIN_SELF/artemis-rek" LESLOG="$REK_MAP/console-brein-les.log" LESLOT="$REK_MAP/brein-les.lock" BSLOT="$REK_MAP/brein.lock" LESWACHT="$REK_MAP/les-wacht" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" "$(rek_py)" -I - <<'PY' 2>/dev/null || true
 import os, json, hashlib, time, re, urllib.request
 try:
@@ -22388,7 +22573,9 @@ if vraag.get('soort') == 'werklijst':   # 678/453: de werklijst voor de wingman 
     os.replace(_f + '.t', _f)
     try: _och = open(os.path.join(_rek, 'wingman-ochtend.md'), encoding='utf-8').read()[:3500]   # 678/462: het laatste ochtendbericht van de wingman gaat mee terug
     except Exception: _och = ''
-    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) en meldt de uitslag hier; de rest blijft voor Claude.' % len(_k) + ('\n\n' + _och if _och else '\n\n(Nog geen ochtendbericht van de wingman.)'))
+    try: _nu = open(os.path.join(_rek, 'wingman-nu.md'), encoding='utf-8').read()[:1500].strip()   # 678/536b: en wat hij NU doet (prive)
+    except Exception: _nu = ''
+    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) en meldt de uitslag hier; de rest blijft voor Claude.' % len(_k) + ('\n\n' + _nu if _nu else '') + ('\n\n' + _och if _och else '\n\n(Nog geen ochtendbericht van de wingman.)'))
     raise SystemExit(0)
 if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -- een video met een kijklink van de eigenaar; ARTEMIS haalt hem op en zet hem in de videobibliotheek
     _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0; _kn = 0; _gn = 0
@@ -22408,6 +22595,26 @@ if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -
                 if _g.group(1) not in _gal and len(_gal) < 500:
                     with open(_gf, 'a', encoding='utf-8') as gh: gh.write(_g.group(1) + '\n')
                 _gn += 1; continue
+            # 678/536 (eigenaar via Cowork, 22 dec 19:44): "weg <naam>.mp4" = nooit door de uploader (uit de rij, ook voor een inhaalpoging);
+            # "gedaan <naam>.mp4 [JJJJ-MM-DD]" = al met de hand op het kanaal gezet (of gepland op die dag): niet nog eens, en die dag is bezet
+            _ih = re.fullmatch(r'\s*inhaal\s+(aan|uit)\s*', _x)   # 678/536: de inhaalpoging van 678/534 aan of uit (standaard uit)
+            if _ih:
+                _ihf = os.path.join(_rek, 'youtube', 'inhaal-aan')
+                if _ih.group(1) == 'aan': open(_ihf, 'w').write(str(int(time.time())) + '\n')
+                elif os.path.exists(_ihf): os.remove(_ihf)
+                _gn += 1; continue
+            _w = re.fullmatch(r'\s*(weg|gedaan)\s+([A-Za-z0-9][A-Za-z0-9 .,()&+_-]{0,118}\.(?:mp4|mov|webm|mkv))(?:\s+(\d{4}-\d{2}-\d{2}))?\s*', _x)
+            if _w and '..' not in _w.group(2):
+                if _w.group(1) == 'weg':
+                    _wf = os.path.join(_rek, 'youtube', 'weg.txt')
+                    try: _wal = [r.strip() for r in open(_wf, encoding='utf-8') if r.strip()]
+                    except Exception: _wal = []
+                    if _w.group(2) not in _wal and len(_wal) < 500:
+                        with open(_wf, 'a', encoding='utf-8') as gh: gh.write(_w.group(2) + '\n')
+                else:
+                    with open(os.path.join(_rek, 'youtube', 'gedaan.jsonl'), 'a', encoding='utf-8') as gh:
+                        gh.write(json.dumps({'bestand': _w.group(2), 'week': 'vanzelf', 'uitslag': 'ingepland', 'dag': _w.group(3) or time.strftime('%Y-%m-%d'), 'door': 'hand', 't': int(time.time())}) + '\n')
+                _gn += 1; continue
             # 678/489: ook het keurbestand <naam>.keur.json kan met een kijklink komen (ARTEMIS keurt de vorm, nooit de inhoud)
             _m = re.fullmatch(r'\s*([A-Za-z0-9_-]{20,80})\s+([A-Za-z0-9][A-Za-z0-9 .,()&+_-]{0,118}\.(?:mp4|mov|webm|mkv|keur\.json))\s*', _x)
             if _m and '..' not in _m.group(2):
@@ -22419,7 +22626,7 @@ if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -
     if _kn and not _n:
         _kanaal_antwoord('YouTube: het kanaal voor de upload is bewaard (alleen op deze computer). De volgende upload kiest eerst dat kanaal in de app.'); raise SystemExit(0)
     if _gn and not _n:
-        _kanaal_antwoord('YouTube: %d video(s) op de goedkeurlijst gezet. Ze gaan pas online met een keurbestand dat precies bij het bestand past.' % _gn); raise SystemExit(0)
+        _kanaal_antwoord('YouTube: %d regel(s) verwerkt (goed = op de goedkeurlijst, weg = nooit door de uploader, gedaan = al op het kanaal). Een goedgekeurde gaat pas online met een keurbestand dat precies bij het bestand past.' % _gn); raise SystemExit(0)
     _kanaal_antwoord('Video: %d bestand(en) klaargezet. ARTEMIS haalt ze nu op, zet ze in de videobibliotheek en probeert meteen de upload; de uitslag komt hier terug.' % _n if _n else '', '' if _n else 'geen geldige regel: stuur per regel "<bestand-id> <bestandsnaam>.mp4"')
     raise SystemExit(0)
 if vraag.get('soort') == 'onderwerp':   # 678/147: onderwerpen voor de bibliotheek -- alleen regels "- ...", als tekst bewaard, nooit uitgevoerd
@@ -24206,7 +24413,8 @@ case "${1:-status}" in
   youtube-uitslag) youtube_uitslag ;;   # 678/467: alleen bestanden op deze computer, nooit een telefoon -- werkt ook tijdens een lopende upload
   youtube-status) youtube_status ;;   # YouTube op het rek: de lijsten met titels en wat er gebeurde (alleen deze computer)
   youtube-ja) youtube_ja ;;   # eerst tonen, binnen een kwartier nog een keer = de week vrijgeven
-  youtube-tik) vaardig_doe youtube-upload schema && zeg "YouTube: een poging gedaan (zie YouTube: status)." || zeg "YouTube: nu niets te doen (geen vrijgegeven video die wacht, geen telefoon, een les, of uit)." ;;
+  youtube-tik) if yt_inhaal_tik; then zeg "YouTube: een inhaalpoging na een nieuwe versie (zie YouTube: status).";   # 678/534
+    else vaardig_doe youtube-upload schema && zeg "YouTube: een poging gedaan (zie YouTube: status)." || zeg "YouTube: nu niets te doen (geen vrijgegeven video die wacht, geen telefoon, een les, of uit)."; fi ;;
   youtube-uit) mkdir -p "$YT_MAP"; : >"$YT_MAP/uit"; zeg "YouTube op het rek: UIT." ;;
   youtube-aan) rm -f "$YT_MAP/uit"; zeg "YouTube op het rek: AAN (vrijgegeven weeklijsten en elke dag vanzelf, tenzij die uit staat)." ;;
   youtube-nu) youtube_nu ;;   # 678/447: de eerstvolgende klare video over ~20 minuten: eerst de brein-telefoon, dan de Cat, via Tailscale
