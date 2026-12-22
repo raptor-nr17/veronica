@@ -1,5 +1,6 @@
 # Por van de waakhond
 
-Gemaakt 22-12-2026 15:27. Kijk in status.md voor de hele stand.
+Gemaakt 22-12-2026 21:34. Kijk in status.md voor de hele stand.
 
-- 22-12 15:27 een rektelefoon moet fysiek bekeken worden
+- 22-12 21:34 Claude Code is al uren stil terwijl de werklijst nog open klussen heeft: pak de volgende klus van de werklijst.
+- 22-12 21:34 een rektelefoon moet fysiek bekeken worden
