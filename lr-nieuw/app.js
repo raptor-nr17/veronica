@@ -224,6 +224,7 @@
     RIT.kaart = k;
   }
   function stopRit() {
+    $('#ritAfslag').hidden = true; $('#ritAfslag').removeAttribute('data-soort');
     if (!RIT) return;
     if (RIT.wachtKlok) clearInterval(RIT.wachtKlok);
     if (RIT.kijk != null && navigator.geolocation) navigator.geolocation.clearWatch(RIT.kijk);
@@ -237,8 +238,9 @@
     if (RIT.trekker) zeg(TR.PROEF_ZIN);   // de eerste zin van elke trekkerrit
     $('#ritStand').textContent = 'Even kijken waar je bent...';
     $('[data-knop="ritStart"]').hidden = true;   // eenmaal gestart is de knop klaar; de kaart krijgt de ruimte
+    piepKlaar();   // het geluid mag alleen na een tik beginnen: dit is die tik
     RIT.kijk = navigator.geolocation.watchPosition(function (pos) {
-      ritPlek({ lat: pos.coords.latitude, lon: pos.coords.longitude, nauwkeurig: pos.coords.accuracy });
+      ritPlek({ lat: pos.coords.latitude, lon: pos.coords.longitude, nauwkeurig: pos.coords.accuracy, snelheid: pos.coords.speed });
     }, function () {
       $('#ritStand').textContent = 'Zonder je plek kan de route niet meelopen. Je kunt het toestaan in de instellingen van je browser.';
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
@@ -261,8 +263,12 @@
       if (trekkerAf(u, plek)) { ritPlek({ lat: plek.lat, lon: plek.lon }); return; }   // de nieuwe lijn: meteen kijken waar je daarop bent
       trekkerStand(u); RIT.laatste = u; return;
     }
+    if (RIT.afslagen) {
+      if (maatAf(u, plek)) { ritPlek({ lat: plek.lat, lon: plek.lon, snelheid: plek.snelheid }); return; }   // de nieuwe lijn: meteen kijken waar je daarop bent
+      afslagStand(u, plek);
+    }
     var naam = function (id) { var s = RIT.stops.filter(function (x) { return x.id === id; })[0]; return s ? schermNaam(s) : id; };
-    $('#ritStand').textContent = u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast).'
+    $('#ritStand').textContent = u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast).' + (RIT.afFout ? ' ' + RIT.afFout : '')
       : u.volgende ? 'Volgende stop: ' + naam(u.volgende.id) + ', ' + K.afstandTekst(u.volgende.meter) + '.'
       : RIT.maat && RIT.cum[RIT.cum.length - 1] - u.voortgang > 50 ? 'Dat was de laatste plek. De lijn brengt je ' + (RIT.maat.reis && !RIT.maat.reis.terug ? 'naar het eind' : 'terug') + ', nog ' + K.afstandTekst(RIT.cum[RIT.cum.length - 1] - u.voortgang).replace('op ', '') + '.'
       : 'Je bent bij het eind van de route.';
@@ -347,13 +353,93 @@
   // start het niet of duurt het te lang, dan leest de telefoon het verhaal voor: de telefoonstem is de reserve, het blijft
   // nooit stil. Het bestand wordt eerst helemaal opgehaald (dat werkt ook zonder bereik, uit Download voor onderweg) en
   // dan pas afgespeeld. Er is EEN speler; stil() maakt alles stil, de vaste stem en de telefoonstem.
-  var STEM = { audio: null, url: null, beurt: 0, bezig: false, bron: null };
+  // ---- 678/562: de afslagen op een rit die de planner uitrekende (een rondje, van-naar). WAAR ze zijn en WANNEER ze gezegd
+  // worden rekent afslag.js; hier staat alleen het scherm en de stem. Tijdens een verhaal klinkt er een PIEP en loopt het
+  // verhaal door (de afslag staat dan groot op het scherm); zonder verhaal wordt de afslag gezegd. Twee piepjes = de laatste
+  // waarschuwing. Een verhaal dat begint terwijl een afslag gezegd wordt kapt hem niet af: het sluit achteraan (stil()).
+  var A = window.LRAfslag;
+  var PIEP = { ctx: null, keren: 0, dubbel: 0 };
+  function piepKlaar() {
+    try { var C = window.AudioContext || window.webkitAudioContext; if (C && !PIEP.ctx) PIEP.ctx = new C(); if (PIEP.ctx && PIEP.ctx.resume) PIEP.ctx.resume(); } catch (e) { /* dan zonder piep: de afslag staat op het scherm */ }
+  }
+  function toon(hz, begin) {
+    var c = PIEP.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + begin;
+    o.type = 'sine'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.2);
+  }
+  function piep(dubbel) {
+    PIEP.keren++; if (dubbel) PIEP.dubbel++;
+    try { if (PIEP.ctx) { toon(880, 0); if (dubbel) toon(1175, 0.25); } } catch (e) { /* geen geluid: het scherm zegt het */ }
+  }
+  // De afslag die nu gezegd wordt. De tijd erbij is een vangnet: een browser die "klaar" niet meldt houdt zo niets vast.
+  function afslagKlinkt() { return STEM.bron === 'afslag' && Date.now() < STEM.afslagTot && !!(window.speechSynthesis && window.speechSynthesis.speaking); }
+  function zegAfslag(tekst, dubbel) {
+    if (bezigMetVerhaal() && !afslagKlinkt()) { piep(dubbel); return; }   // het verhaal loopt door
+    STEM.afslagTot = 0;   // een nieuwere afslag gaat voor een oudere
+    zeg(tekst); STEM.bron = 'afslag'; STEM.afslagTot = Date.now() + Math.max(2500, tekst.length * 90);
+  }
+  function metAfslagen(wijzer, benen) {
+    if (!A || !wijzer || !wijzer.graf || !benen) return;   // zonder wegennet zijn er geen afslagen: de lijn op de kaart wijst de weg
+    RIT.wijzer = wijzer; RIT.benen = benen; RIT.vervoer = keuze.vervoer; RIT.gezegdAf = {};
+    RIT.afslagen = A.metAankomst(A.vanBenen(window.Trekkerroute, wijzer.graf, benen), RIT.cum[RIT.cum.length - 1]);
+  }
+  function afslagStand(u, plek) {
+    var k = A.kies(RIT.afslagen, u.voortgang, RIT.vervoer, plek.snelheid, RIT.gezegdAf);
+    RIT.gezegdAf = k.gezegd;
+    var strook = $('#ritAfslag');
+    if (u.vanRoute || !k.volgende) { strook.hidden = true; return; }
+    var s = A.scherm(k.volgende.aanwijzing, k.volgende.meter);
+    if (strook.getAttribute('data-soort') !== s.soort) { $('#afPijl').innerHTML = A.pijl(s.soort); strook.setAttribute('data-soort', s.soort); }
+    $('#afAfstand').textContent = s.afstand; $('#afWoord').textContent = s.woord; $('#afStraat').textContent = s.straat;
+    strook.hidden = false;
+    if (k.zeg) zegAfslag(A.zin(k.volgende.aanwijzing, k.volgende.meter), k.zeg.dubbel);
+  }
+  // Van de route af: dezelfde regel als bij de trekker (twee keer achter elkaar, de plek op dertig meter nauwkeurig, tien
+  // seconden ertussen). De nieuwe weg gaat van waar je bent naar het eind van het stuk waar je op was (de volgende plek van een
+  // rondje, de bestemming van een reis); daarna gaat de oude route verder. Lukt het niet, dan zeggen we dat een keer.
+  var MAAT_MIS_ZIN = 'Je bent van de route af. Een nieuwe route lukt hier niet. Kijk op de kaart.';
+  function maatAf(u, plek) {
+    if (!RIT.wijzer || !RIT.benen) return false;
+    var nu = Date.now(), tel = TR.afTel(RIT.af, u.vanRoute, plek.nauwkeurig, nu);
+    RIT.af = tel.stand;
+    if (!u.vanRoute) RIT.afFout = '';
+    if (!tel.opnieuw) return false;
+    var doelM = A.doelVan(RIT.benen, RIT.voortgang, 50), alMis = RIT.af.mis, been = null, i = 0;
+    if (doelM != null) {
+      while (i < RIT.cum.length - 1 && RIT.cum[i] < doelM - 0.5) i++;
+      if (K.afstandM(plek, RIT.lijn[i]) > 30) been = RIT.wijzer.opnieuw({ lat: plek.lat, lon: plek.lon }, RIT.lijn[i]);
+    }
+    RIT.af = TR.naPoging(RIT.af, nu, !!been);
+    // de weg die je al had (je loopt nog naar het begin van de nieuwe lijn): niets zeggen en niets opnieuw tekenen
+    if (been && RIT.opnieuw && RIT.voortgang < 15 && K.afstandM(been.lijn[0], RIT.lijn[0]) <= 15) return false;
+    if (!been) {
+      RIT.afFout = 'Een nieuwe route lukt hier niet. Kijk op de kaart.';
+      if (!alMis) zegAfslag(MAAT_MIS_ZIN);   // een keer zeggen, niet elke halve minuut
+      return false;
+    }
+    var n = A.omleiden(RIT, been, doelM, RIT.stops, RIT.gehad), weg = RIT.stops.filter(function (s) { return !RIT.gehad[s.id] && !n.sm.some(function (x) { return x.id === s.id; }); });
+    zegAfslag(TR.OPNIEUW_ZIN);
+    if (RIT.kaart) RIT.kaart.remove();
+    RIT.stops = n.sm.map(function (x) { return RIT.stops.filter(function (s) { return s.id === x.id; })[0]; });
+    RIT.lijn = n.lijn; RIT.cum = n.cum; RIT.sm = n.sm; RIT.benen = n.benen; RIT.maat.stukken = n.stukken;
+    RIT.afslagen = A.metAankomst(A.vanBenen(window.Trekkerroute, RIT.wijzer.graf, n.benen), n.cum[n.cum.length - 1]);
+    RIT.voortgang = 0; RIT.gezegdAf = {}; RIT.kaart = null; RIT.ik = null; RIT.laatste = null; RIT.afFout = '';
+    RIT.opnieuw = (RIT.opnieuw || 0) + 1;
+    // niets verdwijnt stil: een plek die niet meer op je weg ligt noemen we
+    $('#ritUitleg').textContent = 'Dit is een nieuwe route vanaf waar je was.' + (weg.length ? ' Niet meer op je weg: ' + weg.map(schermNaam).join(', ') + '.' : '');
+    $('#ritUitleg').hidden = false;
+    maatLijst(); tekenKaart();
+    return true;
+  }
+  var STEM = { audio: null, url: null, beurt: 0, bezig: false, bron: null, afslagTot: 0 };
   var VAST_WACHT_MS = window.__lrVastWachtMs || 4000;
   function stil() {
+    var laat = afslagKlinkt();   // 678/562: een afslag die nu gezegd wordt praat uit; wat hierna komt sluit achteraan
     STEM.beurt++; STEM.bezig = false; STEM.bron = null;
     if (STEM.audio) { try { STEM.audio.pause(); } catch (e) { /* stond al stil */ } STEM.audio.removeAttribute('src'); }
     if (STEM.url) { URL.revokeObjectURL(STEM.url); STEM.url = null; }
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (window.speechSynthesis && !laat) window.speechSynthesis.cancel();
   }
   function klinkt() { return STEM.bezig || !!(window.speechSynthesis && window.speechSynthesis.speaking); }
   function telefoonStem(tekst) {
@@ -364,6 +450,7 @@
   }
   function zeg(tekst) { stil(); telefoonStem(tekst); }
   function speel(sleutel, tekst) {
+    var naAfslag = afslagKlinkt() ? STEM.afslagTot : 0;   // het vaste geluid begint pas als de afslag gezegd is
     stil();
     var plan = K.stemPlan(data && data.stem, sleutel, tekst), beurt = STEM.beurt, gestart = false, opgegeven = false, wacht = null;
     if (!plan.vast || !window.Audio || !window.fetch) { telefoonStem(plan.tekst); return; }
@@ -382,8 +469,13 @@
       a.onended = function () { if (beurt === STEM.beurt) STEM.bezig = false; };
       a.onerror = function () { if (beurt !== STEM.beurt) return; if (gestart) STEM.bezig = false; else reserve(); };
       a.src = STEM.url;
-      var p = a.play();
-      if (p && p.catch) p.catch(reserve);
+      var begin = function () {
+        if (opgegeven || beurt !== STEM.beurt) return;
+        if (naAfslag && Date.now() < naAfslag && window.speechSynthesis && window.speechSynthesis.speaking) { setTimeout(begin, 300); return; }
+        var p = a.play();
+        if (p && p.catch) p.catch(reserve);
+      };
+      begin();
     }).catch(reserve);
   }
   function luister() { if (RIT && RIT.verhaal && RIT.verhaalVan) speel(sleutelVan(RIT.stop, RIT.verhaalVan), RIT.verhaal); }
@@ -540,6 +632,7 @@
       langs = houd.map(function (i) { return langs[i]; }); stops = houd.map(function (i) { return stops[i]; });
       maatMeld(''); stopRit();
       RIT = { maat: { reis: u, stukken: u.stukken }, stops: stops, lijn: u.lijn, cum: u.cum, sm: langs, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops) };
+      metAfslagen(d[2][keuze.vervoer], u.benen);
       $('#maat').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
       $('#ritKop').textContent = van.naam + ' naar ' + naar.naam + (keuze.terug ? ' en terug' : '');
       $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
@@ -574,6 +667,7 @@
       var r = M.rondje(w, start, stops);
       maatMeld(''); stopRit();
       RIT = { maat: { uitkomst: u, stukken: r.stukken }, stops: stops, lijn: r.lijn, cum: r.cum, sm: r.sm, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops) };
+      metAfslagen(w, r.benen);
       $('#maat').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
       $('#ritKop').textContent = 'Jouw route'; $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
       $('#ritStand').textContent = 'Ongeveer ' + u.minuten + ' minuten, ' + K.afstandTekst(u.meters).replace('op ', '') + ', ' + stops.length + (stops.length === 1 ? ' plek.' : ' plekken.');
@@ -832,6 +926,8 @@
   var bewaard = '';
   try { bewaard = localStorage.getItem(VOERTUIG_SLEUTEL) || V.vanOud(localStorage.getItem(INGANG_OUD) || ''); } catch (e) { bewaard = ''; }
   toonVoertuig(bewaard);
-  window.__lrNieuw = { laad: laad, loop: loop, voertuig: function () { return voertuigNu; }, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
+  window.__lrNieuw = { laad: laad, loop: loop, voertuig: function () { return voertuigNu; }, afslag: function () { return { piep: PIEP.keren, dubbel: PIEP.dubbel, afslagen: RIT && RIT.afslagen, opnieuw: RIT && RIT.opnieuw, lijn: RIT && RIT.lijn, cum: RIT && RIT.cum, stops: RIT && RIT.stops.map(function (x) { return x.id; }), sm: RIT && RIT.sm, gehad: RIT && RIT.gehad, voortgang: RIT && RIT.voortgang,
+      plekken: RIT && RIT.stops.map(function (x) { return { id: x.id, lat: x.lat, lon: x.lon, naam: schermNaam(x) }; }),
+      benen: RIT && RIT.benen && RIT.benen.map(function (b) { return { beginM: b.beginM, eindM: b.eindM }; }) }; }, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
     stem: function () { return { bron: STEM.bron, bezig: STEM.bezig, klinkt: klinkt() }; }, stil: stil };
 })();

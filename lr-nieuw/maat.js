@@ -166,10 +166,13 @@
       if (!r) return (benen[s] = { weg: false, meters: hemelsbreed(a, b), lijn: [{ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }] });
       var l = T.routeLijn(r, net).punten.map(function (q) { return { lat: q[1], lon: q[0] }; });
       if (!l.length) l = [{ lat: net.knopen.y[ka.knoop] / 1e5, lon: net.knopen.x[ka.knoop] / 1e5 }];
-      return (benen[s] = { weg: true, meters: r.km * 1000, lijn: l });
+      return (benen[s] = { weg: true, meters: r.km * 1000, lijn: l, randen: r.stukken.map(function (x) { return { e: x.e, r: x.r }; }) });
     }
     return {
       been: been,
+      graf: graf,
+      // 678/562: de weg van waar je bent naar een punt verderop (van de route af). null = daar is geen weg.
+      opnieuw: function (a, b) { var x = graf ? been(a, b) : null; return x && x.weg ? { lijn: x.lijn, randen: x.randen } : null; },
       afstand: function (a, b) { return been(a, b).meters; },
       // De plekken die je met dit vervoer over de weg haalt. Zonder net weten we dat niet: dan allemaal.
       bereikbaar: function (start, plekken) {
@@ -183,9 +186,10 @@
   // Het hele rondje als een lijn om af te spelen: { lijn, cum, sm, stukken: [{ weg, lijn }] }. `sm` heeft dezelfde vorm als
   // LRKern.stopMeters: waar elke plek langs de lijn ligt (het eind van zijn been).
   function rondje(wijzer, start, plekken) {
-    var lijn = [], stukken = [], eind = [], vorig = start;
+    var lijn = [], stukken = [], eind = [], begin = [], wegen = [], vorig = start;
     plekken.concat([start]).forEach(function (p) {
       var b = wijzer.been(vorig, p);
+      begin.push(Math.max(0, lijn.length - 1)); wegen.push(b.weg ? b.randen : null);
       if (lijn.length && b.lijn.length && K.afstandM(lijn[lijn.length - 1], b.lijn[0]) > 1) lijn.push(b.lijn[0]);
       b.lijn.forEach(function (q, i) { if (!lijn.length || i || K.afstandM(lijn[lijn.length - 1], q) > 1) lijn.push(q); });
       stukken.push({ weg: b.weg, lijn: b.lijn });
@@ -194,7 +198,9 @@
     if (lijn.length === 1) lijn.push({ lat: lijn[0].lat, lon: lijn[0].lon });   // alleen de plek waar je al staat
     var cum = K.cumulatief(lijn);
     var sm = plekken.map(function (p, i) { return { id: p.id, meter: cum[eind[i]], naastLijn: K.afstandM(p, lijn[eind[i]]) }; });
-    return { lijn: lijn, cum: cum, sm: sm, stukken: stukken };
+    // 678/562: de stukken weg met hun plek langs de lijn, voor de afslagen (LRAfslag.vanBenen)
+    var benen = wegen.map(function (w, i) { return { randen: w, beginM: cum[begin[i]], eindM: cum[eind[i]] }; });
+    return { lijn: lijn, cum: cum, sm: sm, stukken: stukken, benen: benen };
   }
 
   // ---- "Van ... naar ...": de toeristische weg tussen twee plaatsen, met of zonder terugweg. Alles op het toestel.
@@ -258,7 +264,9 @@
       if (!lijn.length) lijn = [{ lat: net.knopen.y[ka] / 1e5, lon: net.knopen.x[ka] / 1e5 }];
       return { meters: meters, minuten: minuten, lijn: lijn, randen: randen, snelweg: snelweg };
     }
-    return { weg: weg, vervoer: vervoer, net: net };
+    return { weg: weg, vervoer: vervoer, net: net, graf: graf,
+      // 678/562: van de route af: weer de toeristische weg, nooit de snelweg
+      opnieuw: function (a, b) { var x = weg(a, b, { toeristisch: 1, geenSnelweg: true }); return x ? { lijn: x.lijn, randen: x.randen } : null; } };
   }
   var T_AUTO = [100, 100, 80, 80, 60, 60, 30, 30];   // dezelfde snelheden per wegklasse als de planner (autoSnelheid)
   var VER_VAN_WEG_M = 400;                            // verder van een weg: dan kennen we daar geen weg
@@ -317,6 +325,9 @@
     var uit = { geweigerd: false, vervoer: invoer.vervoer, meters: Math.round(meters), minuten: Math.ceil(minuten - 1e-9),
       kortsteMeters: Math.round(kortM), kortsteMinuten: Math.ceil(kortMin - 1e-9), grens: OMWEG_GRENS,
       heen: kant(heen), terug: terug ? kant(terug) : null, lijn: lijn, cum: K.cumulatief(lijn), keer: keer, stukken: stukken };
+    // 678/562: de stukken weg met hun plek langs de lijn, voor de afslagen (LRAfslag.vanBenen)
+    uit.benen = [{ randen: heen.weg.randen, beginM: 0, eindM: uit.cum[keer] }];
+    if (terug) uit.benen.push({ randen: terug.weg.randen, beginM: uit.cum[keer], eindM: uit.cum[uit.cum.length - 1] });
     if (terug) uit.terug.zelfde = Math.round(terug.zelfde * 100) / 100;
     uit.uitleg = reisZin(uit);
     return uit;
