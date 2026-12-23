@@ -24,7 +24,7 @@
   }
   function terug() {
     var naar = velTerug; velTerug = null; PAG = null;
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stil();
     if (naar) { naar(); return; }
     $('#vel').hidden = true; $('#start').hidden = false; window.scrollTo(0, 0);
   }
@@ -77,8 +77,7 @@
       navigator.serviceWorker.addEventListener('message', function op(e) {
         if (!e.data || e.data.soort !== 'download') return;
         navigator.serviceWorker.removeEventListener('message', op);
-        meld(e.data.klaar ? 'Bewaard. Het startscherm, de lijsten en Route op maat werken nu ook zonder bereik. De kaart niet: kaarttegels mogen niet vooraf worden bewaard.'
-          : 'Bewaren lukte niet. Probeer het nog eens met bereik.');
+        meld(K.downloadZin(e.data));
       });
       reg.active.postMessage({ soort: 'download' });
     }, function () { meld('Bewaren lukte niet in deze browser.'); });
@@ -91,7 +90,7 @@
     laad().then(function (d) {
       var ding = (soort === 'r' ? d.routes : d.plaatsen).filter(function (x) { return x.slug === slug; })[0];
       if (!ding) { meld('Deze pagina is er niet.'); return; }
-      var m = K.pagina(soort, ding, d.stops, (d.paginas || {})[soort + '/' + slug], d.maker, gemeld);
+      var m = K.pagina(soort, ding, d.stops, (d.paginas || {})[soort + '/' + slug], d.maker, gemeld, d.stem);
       PAG = { soort: soort, slug: slug, model: m, open: PAG && PAG.slug === slug && PAG.soort === soort ? PAG.open : -1 };
       var uit = [];
       if (m.foto) { var fig = el('figure', null, { class: 'foto' }); fig.appendChild(el('img', null, { src: m.foto.bestand, alt: m.foto.alt })); uit.push(fig); }
@@ -143,6 +142,7 @@
       uit.push(el('h3', 'Bronnen'));
       if (m.bronnen.length) { var bl = el('ul', null, { class: 'bronnen' }); m.bronnen.forEach(function (b) { bl.appendChild(el('li', b)); }); uit.push(bl); }
       else uit.push(el('p', 'Nog geen bronnen: er staat hier nog geen verhaal met een bron.', { class: 'geenBron' }));
+      if (m.stem) uit.push(el('p', m.stem, { class: 'klein stemRegel' }));
       var gids = el('p', null, { class: 'klein' });
       gids.appendChild(el('a', (soort === 'r' ? 'Deze route' : 'Deze plaats') + ' in de gewone gids', { href: GIDS + '/' + soort + '/' + slug, rel: 'nofollow' }));
       uit.push(gids);
@@ -151,12 +151,12 @@
   }
   function pagVerhaal(i) { return PAG && PAG.model.verhalen[Number(i)]; }
   function pagOpnieuw() { if (PAG) toonPagina(PAG.soort, PAG.slug, true); }
-  function pagLuister(i) { var v = pagVerhaal(i); if (v && !v.gemeld) zeg(v.tekst); }
+  function pagLuister(i) { var v = pagVerhaal(i); if (v && !v.gemeld) speel(K.verhaalSleutel(v.stop, v.nr), v.tekst); }
   function pagFout(i) { if (!PAG) return; PAG.open = PAG.open === Number(i) ? -1 : Number(i); pagOpnieuw(); }
   function pagFoutMeld(i, keuze) {
     var v = pagVerhaal(i); if (!v) return;
     gemeld[K.verhaalSleutel(v.stop, v.nr)] = keuze; bewaarGemeld();
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stil();
     PAG.open = -1; pagOpnieuw();
   }
   function pagFoutTerug(i) {
@@ -177,7 +177,7 @@
       var stops = r.stops.map(function (id) { return d.stops.filter(function (s) { return s.id === id; })[0]; }).filter(Boolean);
       var lijn = K.lijnVan(r.lijn), cum = K.cumulatief(lijn);
       stopRit();
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      stil();
       RIT = { r: r, stops: stops, lijn: lijn, cum: cum, sm: K.stopMeters(lijn, cum, stops), voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null,
         terug: vanPagina ? function () { toonPagina('r', r.slug); } : null };
       $('#start').hidden = true; $('#vel').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
@@ -209,7 +209,7 @@
     if (!RIT) return;
     if (RIT.kijk != null && navigator.geolocation) navigator.geolocation.clearWatch(RIT.kijk);
     if (RIT.kaart) RIT.kaart.remove();
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stil();
     RIT = null;
   }
   function ritStart() {
@@ -249,7 +249,7 @@
   function maatBereikt(ids) {
     var s = ids.map(function (id) { return RIT.stops.filter(function (x) { return x.id === id; })[0]; });
     var eerst = s.filter(hoorbaar)[0];
-    var bezig = !eerst && RIT.verhaal && window.speechSynthesis && window.speechSynthesis.speaking;
+    var bezig = !eerst && RIT.verhaal && klinkt();
     if (!bezig) { eerst = eerst || s[s.length - 1]; toonStop(eerst.id); }
     var ook = s.filter(function (x) { return x !== eerst; }).map(naamVan);
     if (ook.length) $('#ritStopOok').textContent = 'Ook hier: ' + ook.join(', ') + '.';
@@ -272,13 +272,50 @@
     if (v) luister();
     else if (RIT.maat) zeg(naamVan(s));   // op maat klinkt zonder goedgekeurd verhaal alleen de naam
   }
-  function zeg(tekst) {
+  // ---- Stap 5: de stem. Een verhaal klinkt met zijn VASTE audiobestand als de bouw er een aan koppelde. Laadt dat niet,
+  // start het niet of duurt het te lang, dan leest de telefoon het verhaal voor: de telefoonstem is de reserve, het blijft
+  // nooit stil. Het bestand wordt eerst helemaal opgehaald (dat werkt ook zonder bereik, uit Download voor onderweg) en
+  // dan pas afgespeeld. Er is EEN speler; stil() maakt alles stil, de vaste stem en de telefoonstem.
+  var STEM = { audio: null, url: null, beurt: 0, bezig: false, bron: null };
+  var VAST_WACHT_MS = window.__lrVastWachtMs || 4000;
+  function stil() {
+    STEM.beurt++; STEM.bezig = false; STEM.bron = null;
+    if (STEM.audio) { try { STEM.audio.pause(); } catch (e) { /* stond al stil */ } STEM.audio.removeAttribute('src'); }
+    if (STEM.url) { URL.revokeObjectURL(STEM.url); STEM.url = null; }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+  function klinkt() { return STEM.bezig || !!(window.speechSynthesis && window.speechSynthesis.speaking); }
+  function telefoonStem(tekst) {
+    STEM.bron = 'telefoon';
     if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL';
     window.speechSynthesis.speak(u);
   }
-  function luister() { if (RIT && RIT.verhaal) zeg(RIT.verhaal); }
+  function zeg(tekst) { stil(); telefoonStem(tekst); }
+  function speel(sleutel, tekst) {
+    stil();
+    var plan = K.stemPlan(data && data.stem, sleutel, tekst), beurt = STEM.beurt, gestart = false, opgegeven = false, wacht = null;
+    if (!plan.vast || !window.Audio || !window.fetch) { telefoonStem(plan.tekst); return; }
+    var reserve = function () {
+      if (gestart || opgegeven || beurt !== STEM.beurt) return;
+      opgegeven = true; STEM.bezig = false; clearTimeout(wacht);
+      telefoonStem(plan.tekst);
+    };
+    wacht = setTimeout(reserve, VAST_WACHT_MS);
+    STEM.bezig = true; STEM.bron = 'vast';
+    fetch(plan.vast).then(function (r) { if (!r.ok) throw new Error('audio'); return r.blob(); }).then(function (b) {
+      if (opgegeven || beurt !== STEM.beurt) return;
+      var a = STEM.audio || (STEM.audio = new Audio());
+      STEM.url = URL.createObjectURL(new Blob([b], { type: 'audio/mp4' }));
+      a.onplaying = function () { if (beurt === STEM.beurt) { gestart = true; clearTimeout(wacht); } };
+      a.onended = function () { if (beurt === STEM.beurt) STEM.bezig = false; };
+      a.onerror = function () { if (beurt !== STEM.beurt) return; if (gestart) STEM.bezig = false; else reserve(); };
+      a.src = STEM.url;
+      var p = a.play();
+      if (p && p.catch) p.catch(reserve);
+    }).catch(reserve);
+  }
+  function luister() { if (RIT && RIT.verhaal && RIT.verhaalVan) speel(sleutelVan(RIT.stop, RIT.verhaalVan), RIT.verhaal); }
   function ritTerug() {
     var maat = RIT && RIT.maat, naar = RIT && RIT.terug;
     stopRit(); $('#rit').hidden = true;
@@ -296,7 +333,7 @@
   function foutMeld(keuze) {
     if (!RIT || !RIT.verhaalVan) return;
     gemeld[sleutelVan(RIT.stop, RIT.verhaalVan)] = keuze; bewaarGemeld();
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stil();
     RIT.verhaal = ''; RIT.verhaalVan = null;
     $('#ritStopTekst').textContent = 'Van deze plek hoor je nu alleen de naam.'; $('#ritStopBron').textContent = '';
     $('[data-knop="ritLuister"]').hidden = true; $('[data-knop="fout"]').hidden = true;
@@ -428,5 +465,6 @@
     var n = l.plekken.filter(function (p) { return M.verhaalVan(p); }).length;
     $('#maatZin').textContent = l.plekken.length + ' plekken, ' + n + ' met een goedgekeurd verhaal';
   }, function () {});
-  window.__lrNieuw = { laad: laad, loop: loop, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; } };
+  window.__lrNieuw = { laad: laad, loop: loop, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
+    stem: function () { return { bron: STEM.bron, bezig: STEM.bezig, klinkt: klinkt() }; }, stil: stil };
 })();

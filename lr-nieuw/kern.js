@@ -183,8 +183,43 @@
   }
   // soort: 'r' (route) of 'd' (plaats). ding: { naam, stops: [id] }. extra: { maand, tip, foto, praktisch } uit de bouw.
   // gemeld: { "stop#nr": keuze } -- wat de bezoeker hier als fout meldde, telt niet mee en klinkt niet.
-  function pagina(soort, ding, stops, extra, maker, gemeld) {
+  // ---- Stap 5: de stem. Een verhaal klinkt met een VAST audiobestand als de bouw er een aan koppelde (zelfde stop, zelfde
+  // gesproken tekst); anders leest de telefoon het voor. `stem` is het blok uit data.json: { verhalen: { "<stop>#<nr>":
+  // { vast: "<bestand>.m4a", spreek: "<tekst voor de telefoonstem>" } }, stemmen: [{ stem, licentie }], kb }.
+  // Een bestandsnaam die geen eenvoudige .m4a is wordt hier nog een keer geweigerd: de app vraagt nooit een ander pad op.
+  var AUDIO_MAP = 'audio/', AUDIO_RE = /^[a-z0-9][a-z0-9_-]*\.m4a$/;
+  function stemPlan(stem, sleutel, tekst) {
+    var e = (stem && stem.verhalen && stem.verhalen[sleutel]) || {};
+    return { vast: e.vast && AUDIO_RE.test(e.vast) ? AUDIO_MAP + e.vast : null, tekst: e.spreek || tekst || '' };
+  }
+  function stemBestanden(stem) {
+    var uit = [];
+    Object.keys((stem && stem.verhalen) || {}).sort().forEach(function (k) {
+      var p = stemPlan(stem, k, '').vast;
+      if (p && uit.indexOf(p) < 0) uit.push(p);
+    });
+    return uit;
+  }
+  // De regel onder de bronnen: wie er voorleest. Alleen als er op die pagina een verhaal met de vaste stem staat.
+  function stemRegel(stem) {
+    var l = ((stem && stem.stemmen) || []).map(function (x) { return x.stem + ' (' + x.licentie + ')'; });
+    return 'De vaste stem is een computerstem' + (l.length ? ': ' + l.join(', ') : '') + '. Lukt die niet, dan leest je telefoon voor.';
+  }
+  // Wat er na "Download voor onderweg" staat. res = { klaar, audio: { goed, van } } van de service worker.
+  function downloadZin(res) {
+    if (!res || !res.klaar) return 'Bewaren lukte niet. Probeer het nog eens met bereik.';
+    var a = res.audio || { goed: 0, van: 0 };
+    var stemZin = !a.van ? 'Je telefoon leest de verhalen voor.'
+      : !a.goed ? 'De vaste stem kon niet worden bewaard; je telefoon leest de verhalen voor.'
+      : a.goed >= a.van ? 'De vaste stem is bewaard voor ' + verhalenTekst(a.van) + '.'
+      : 'De vaste stem is bewaard voor ' + a.goed + ' van de ' + a.van + ' verhalen; de rest leest je telefoon voor.';
+    return 'Bewaard. Het startscherm, de lijsten, de pagina\'s en Route op maat werken nu ook zonder bereik. ' + stemZin
+      + ' De kaart niet: kaarttegels mogen niet vooraf worden bewaard.';
+  }
+
+  function pagina(soort, ding, stops, extra, maker, gemeld, stem) {
     extra = extra || {}; gemeld = gemeld || {};
+    var vasteStem = false;
     var opId = {};
     (stops || []).forEach(function (s) { opId[s.id] = s; });
     var verhalen = [], zonder = [], met = {}, bronnen = [];
@@ -198,7 +233,9 @@
       met[naam] = true;
       goed.forEach(function (v) {
         var weg = !!gemeld[verhaalSleutel(s.id, v.nr)];
-        verhalen.push({ stop: s.id, nr: v.nr, naam: naam, label: v.label || '', tekst: v.tekst, bron: v.bron.slice(), gemeld: weg });
+        var vast = !!stemPlan(stem, verhaalSleutel(s.id, v.nr), v.tekst).vast;
+        if (vast && !weg) vasteStem = true;
+        verhalen.push({ stop: s.id, nr: v.nr, naam: naam, label: v.label || '', tekst: v.tekst, bron: v.bron.slice(), gemeld: weg, vast: vast });
         if (!weg) v.bron.forEach(bron);
       });
     });
@@ -212,9 +249,10 @@
     var n = verhalen.filter(function (v) { return !v.gemeld; }).length;
     return { soort: soort, kop: ding.naam, foto: extra.foto || null, tip: extra.tip || '',
       maker: maker ? 'Gemaakt door ' + maker + (maand ? ' · bijgewerkt in ' + maand : '') + '.' : '',
-      telling: tellingZin(n, zonder.length), verhalen: verhalen, zonder: zonder, praktisch: praktisch, bronnen: bronnen };
+      telling: tellingZin(n, zonder.length), verhalen: verhalen, zonder: zonder, praktisch: praktisch, bronnen: bronnen,
+      stem: vasteStem ? stemRegel(stem) : '' };
   }
-  var LR = { pagina: pagina, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
+  var LR = { stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
     afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;
