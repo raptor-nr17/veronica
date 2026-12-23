@@ -20,7 +20,12 @@ jobs:
         run: |
           GEBIED=$(head -1 verzoek.txt | awk '{print $2}')
           case "$GEBIED" in *[!a-z-]*|'') echo "geen geldig gebied"; exit 1;; esac
-          curl -sSf --retry 3 -o gebied.osm.pbf "https://download.geofabrik.de/europe/netherlands/${GEBIED}-latest.osm.pbf"
+          goed() { [ "$(stat -c %s gebied.osm.pbf 2>/dev/null || echo 0)" -gt 5000000 ] && osmium fileinfo gebied.osm.pbf >/dev/null; }
+          for BRON in "https://download.geofabrik.de/europe/netherlands/${GEBIED}-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/europe/netherlands/${GEBIED}.osm.pbf"; do
+            curl -sSfL --max-redirs 10 --connect-timeout 20 --retry 2 -o gebied.osm.pbf "$BRON" && goed && echo "BRON: $BRON" && break
+            rm -f gebied.osm.pbf
+          done
+          goed || { echo "geen bron bereikbaar"; exit 1; }
           ls -la gebied.osm.pbf
           python3 bouw/uittreksel.py gebied.osm.pbf uit
           rm gebied.osm.pbf
