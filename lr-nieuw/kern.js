@@ -65,12 +65,25 @@
   }
 
   // De eerlijke zin op het startscherm: hoeveel verhalen er echt klinken (alleen met een bron) en bij welke routes.
+  // 678/557: een verhaal uit een gelezen bron kan bij meer stops op dezelfde plek klinken. Het draagt dan de stop waar het
+  // vandaan komt (v.stop); de sleutel is dus overal dezelfde, en tellen doen we per sleutel.
+  function sleutelBij(s, v) { return verhaalSleutel(v.stop || s.id, v.nr); }
+  function aantalVerhalen(stops) {
+    var gezien = {}, n = 0;
+    (stops || []).forEach(function (s) {
+      (s.verhalen || []).forEach(function (v) {
+        if (!v.bron || !v.bron.length) return;
+        var k = sleutelBij(s, v);
+        if (!gezien[k]) { gezien[k] = true; n++; }
+      });
+    });
+    return n;
+  }
   function proefZin(stops) {
-    var n = 0, routes = [];
+    var n = aantalVerhalen(stops), routes = [];
     (stops || []).forEach(function (s) {
       var k = (s.verhalen || []).filter(function (v) { return v.bron && v.bron.length; }).length;
       if (!k) return;
-      n += k;
       if (routes.indexOf(s.route) < 0) routes.push(s.route);
     });
     if (!n) return 'Dit is een proefversie: er zit nu nog geen verhaal in.';
@@ -252,7 +265,7 @@
     var vasteStem = false;
     var opId = {};
     (stops || []).forEach(function (s) { opId[s.id] = s; });
-    var verhalen = [], zonder = [], met = {}, bronnen = [];
+    var verhalen = [], zonder = [], met = {}, bronnen = [], staat = {};
     function bron(b) { if (b && bronnen.indexOf(b) < 0) bronnen.push(b); }
     (ding.stops || []).forEach(function (id) {
       var s = opId[id];
@@ -262,10 +275,13 @@
       if (!goed.length) { if (zonder.indexOf(naam) < 0) zonder.push(naam); return; }
       met[naam] = true;
       goed.forEach(function (v) {
-        var weg = !!gemeld[verhaalSleutel(s.id, v.nr)];
-        var vast = !!stemPlan(stem, verhaalSleutel(s.id, v.nr), v.tekst).vast;
+        var sleutel = sleutelBij(s, v);
+        if (staat[sleutel]) return;   // 678/557: hetzelfde verhaal bij een tweede stop op deze pagina staat er een keer
+        staat[sleutel] = true;
+        var weg = !!gemeld[sleutel];
+        var vast = !!stemPlan(stem, sleutel, v.tekst).vast;
         if (vast && !weg) vasteStem = true;
-        verhalen.push({ stop: s.id, nr: v.nr, naam: naam, label: v.label || '', tekst: v.tekst, bron: v.bron.slice(), gemeld: weg, vast: vast });
+        verhalen.push({ stop: v.stop || s.id, nr: v.nr, naam: naam, label: v.label || '', tekst: v.tekst, bron: v.bron.slice(), gemeld: weg, vast: vast });
         if (!weg) v.bron.forEach(bron);
       });
     });
@@ -282,7 +298,7 @@
       telling: tellingZin(n, zonder.length), verhalen: verhalen, zonder: zonder, praktisch: praktisch, bronnen: bronnen,
       stem: vasteStem ? stemRegel(stem) : '' };
   }
-  var LR = { stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
+  var LR = { stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
     afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;
