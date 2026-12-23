@@ -93,6 +93,22 @@
     <button data-knop="wijsVia" disabled>Hier wil ik langs</button>
   </div>
 </section>
+<section id="tussen" hidden>
+  <button class="terug" data-knop="tussenTerug">Terug naar de rit</button>
+  <h2>Waar wil je stoppen?</h2>
+  <p class="uitleg" id="tussenUitleg">Zoek een plaats of adres, of tik op de kaart.</p>
+  <div class="zoek"><input id="tussenZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een plek om te stoppen" placeholder="Zoek een plaats of adres"><button data-knop="tussenZoekt">Zoek</button></div>
+  <div id="tussenUit" class="zoekUit" role="status" aria-live="polite"></div>
+  <div id="tussenKaart"></div>
+  <div id="tussenOnder">
+    <p id="tussenStand" role="status" aria-live="polite"></p>
+    <p id="tussenAl" class="klein" hidden>Je hebt al een tussenstop. Een nieuwe komt in de plaats.</p>
+    <div class="keuzes een" role="group" aria-label="Tussenstop">
+      <button data-knop="tussenJa" disabled>Hier wil ik stoppen</button>
+      <button data-knop="tussenWeg" hidden>Haal mijn stop weg</button>
+    </div>
+  </div>
+</section>
 <section id="trekker" hidden>
   <h2>Trekkerroute</h2>
   <p class="uitleg" id="trProef">Proefversie. Let zelf op de borden. Borden gaan altijd voor.</p>
@@ -147,6 +163,7 @@
   <p id="ritScherm" class="klein" role="status" hidden></p>
   <button class="download" data-knop="ritMeer" aria-expanded="false" aria-controls="ritMeer" hidden>Meer</button>
   <div id="ritMeer" hidden>
+    <button class="download" data-knop="tussen" hidden>Tussenstop</button>
     <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
     <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
     <button class="download" data-knop="zak">Telefoon in je zak</button>

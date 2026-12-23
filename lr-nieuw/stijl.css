@@ -132,16 +132,26 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #ritUitleg { white-space: pre-line; }
 #trekker .keuzes.een button { min-height: 72px; font-size: 22px; }
 #trekker select.plaats { min-height: 72px; font-size: 22px; }
-#trekker .zoek, #maat .zoek { display: flex; gap: 8px; margin-top: 8px; }
-#trekker .zoek input, #maat .zoek input { flex: 1; min-width: 0; min-height: 72px; padding: 6px 12px; font: inherit; font-size: 20px; color: var(--inkt, #1c1c1c); background: #fff; border: 3px solid var(--rand); border-radius: 12px; }
-#trekker .zoek button, #maat .zoek button { min-height: 72px; min-width: 96px; font-size: 22px; }
+#trekker .zoek, #maat .zoek, #tussen .zoek { display: flex; gap: 8px; margin-top: 8px; }
+#trekker .zoek input, #maat .zoek input, #tussen .zoek input { flex: 1; min-width: 0; min-height: 72px; padding: 6px 12px; font: inherit; font-size: 20px; color: var(--inkt, #1c1c1c); background: #fff; border: 3px solid var(--rand); border-radius: 12px; }
+#trekker .zoek button, #maat .zoek button, #tussen .zoek button { min-height: 72px; min-width: 96px; font-size: 22px; }
 #trekker button.plek, #maat button.plek { width: 100%; min-height: 72px; margin-top: 8px; font-size: 22px; }
-#trekker .zoekUit, #maat .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
-#trekker .zoekUit:empty, #maat .zoekUit:empty, #trNetStand:empty { display: none; }
-#trekker .zoekUit button, #maat .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
-#wijsKaart .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 46px; font-size: 26px; color: #0B3D5C; }
+#trekker .zoekUit, #maat .zoekUit, #tussen .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
+#trekker .zoekUit:empty, #maat .zoekUit:empty, #tussen .zoekUit:empty, #trNetStand:empty { display: none; }
+#trekker .zoekUit button, #maat .zoekUit button, #tussen .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
+#wijsKaart .leaflet-control-zoom a, #tussenKaart .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 46px; font-size: 26px; color: #0B3D5C; }
 #wijsKaart { height: calc(100vh - 600px); min-height: 220px; max-height: 62vh; border-radius: 14px; border: 2px solid var(--rand); background: #dfe7ea; }
 #wijsStand { font-size: 18px; font-weight: 600; min-height: 26px; margin: 10px 0; }
+#tussenKaart { height: calc(100vh - 660px); min-height: 220px; max-height: 56vh; margin-top: 10px; border-radius: 14px; border: 2px solid var(--rand); background: #dfe7ea; }
+/* wat je koos en de knop blijven onderaan in beeld, ook op een laag scherm: de kaart schuift eronder door */
+#tussenOnder { position: sticky; bottom: 0; z-index: 1200; background: var(--licht); padding: 2px 0 10px; }
+#tussenOnder .klein { margin: 0 0 8px; }
+#tussenStand { font-size: 18px; font-weight: 600; min-height: 26px; margin: 8px 0; }
+#tussen h2 { margin: 12px 0 6px; }
+#tussen .uitleg { margin: 0 0 4px; }
+#tussen .zoek input:disabled, #tussen .zoek button:disabled, #tussen .keuzes button:disabled { opacity: 1; color: #5a5a5a; background: #ecebe6; border-style: dashed; }
+#tussen .keuzes.een { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+#tussen .keuzes.een button { min-height: 72px; font-size: 20px; width: 100%; padding: 6px 8px; white-space: normal; }
 #wijs h2 { margin: 12px 0 6px; }
 #wijs .uitleg { margin: 0 0 10px; }
 #wijs .keuzes.een { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

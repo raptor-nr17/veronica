@@ -282,7 +282,12 @@
       if (o.afstand <= K.NAAST_MAX_M && o.meter <= nieuwBegin + 0.5) sm.push({ id: s.id, meter: o.meter, naastLijn: o.afstand });
     });
     sm.sort(function (a, b) { return a.meter - b.meter; });
-    var benen = [{ randen: been.randen, beginM: 0, eindM: nieuwBegin }];
+    // 678/569: het nieuwe begin mag uit stukken bestaan (naar je tussenstop, en daarna verder): elk stuk is een eigen been
+    var benen = [], bm = 0, delen = been.delen || [{ randen: been.randen, meters: nieuwBegin }];
+    delen.forEach(function (d, nr) {
+      var eind = nr === delen.length - 1 ? nieuwBegin : Math.min(nieuwBegin, bm + d.meters);
+      benen.push({ randen: d.randen, beginM: bm, eindM: eind }); bm = eind;
+    });
     (rit.benen || []).forEach(function (b) {
       if (b.beginM >= doelM - 0.5) benen.push({ randen: b.randen, beginM: b.beginM + schuif, eindM: b.eindM + schuif });
     });

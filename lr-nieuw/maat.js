@@ -186,6 +186,7 @@
       anders: anders,
       net: net,
       graf: graf,
+      zelfde: function (n2) { return wegwijzer(T, n2, vervoer); },   // 678/569: dezelfde soort wijzer op een ander net
       // 678/562: de weg van waar je bent naar een punt verderop (van de route af). null = daar is geen weg.
       opnieuw: function (a, b) { var x = graf ? been(a, b) : null; return x && x.weg ? { lijn: x.lijn, randen: x.randen } : null; },
       afstand: function (a, b) { return been(a, b).meters; },
@@ -312,7 +313,7 @@
       if (!lijn.length) lijn = [{ lat: net.knopen.y[ka] / 1e5, lon: net.knopen.x[ka] / 1e5 }];
       return { meters: meters, minuten: minuten, lijn: lijn, randen: randen, snelweg: snelweg };
     }
-    return { weg: weg, vervoer: vervoer, net: net, graf: graf,
+    return { weg: weg, vervoer: vervoer, net: net, graf: graf, zelfde: function (n2) { return reiswijzer(T, n2, vervoer); },
       // 678/562: van de route af: weer de toeristische weg, nooit de snelweg
       opnieuw: function (a, b) { var x = weg(a, b, { toeristisch: 1, geenSnelweg: true }); return x ? { lijn: x.lijn, randen: x.randen } : null; } };
   }
@@ -394,6 +395,48 @@
       uit.push({ lat: met.knopen.y[h.knoop] / 1e5, lon: met.knopen.x[h.knoop] / 1e5, meter: Math.round(h.meter) });
     }
     return { wijzer: reiswijzer(T, met, vervoer), plekken: uit };
+  }
+  // 678/569: plekken erbij op het net van een rit die AL LOOPT (waar je nu bent, en je tussenstop). Elk dichtstbijzijnd wegvak
+  // wordt geknipt in een KOPIE van het net; er komt een wijzer van dezelfde soort op dat net. `benen` zet de wegvakken van de
+  // rit die al liep om naar het nieuwe net: een geknipt wegvak is daar twee wegvakken, in de rijrichting.
+  // Geeft { wijzer, punten: [{ lat, lon, meter }], benen(benen) }, of { geweigerd: nummer } als een plek te ver van een weg ligt.
+  function metPlekken(wijzer, plekken) {
+    if (!wijzer || !wijzer.net || !wijzer.graf || !wijzer.zelfde) return null;
+    var net = wijzer.net, mag = new Uint8Array(net.randen.a.length + plekken.length), knips = [], punten = [];
+    for (var j = 0; j < wijzer.graf.rand.length; j++) mag[wijzer.graf.rand[j]] = 1;
+    for (var i = 0; i < plekken.length; i++) {
+      var h = hangAan(net, mag, plekken[i]);
+      if (!h) return { geweigerd: i };
+      if (h.geknipt) { net = h.net; mag[h.erbij] = 1; knips.push({ e: h.wegvak, e2: h.erbij }); }
+      punten.push({ lat: net.knopen.y[h.knoop] / 1e5, lon: net.knopen.x[h.knoop] / 1e5, meter: Math.round(h.meter) });
+    }
+    function om(randen) {
+      knips.forEach(function (k) {
+        var uit = [];
+        randen.forEach(function (s) {
+          if (s.e !== k.e) uit.push(s);
+          else if (s.r === 'h') uit.push({ e: k.e, r: 'h' }, { e: k.e2, r: 'h' });
+          else uit.push({ e: k.e2, r: 't' }, { e: k.e, r: 't' });
+        });
+        randen = uit;
+      });
+      return randen;
+    }
+    return { wijzer: knips.length ? wijzer.zelfde(net) : wijzer, punten: punten, geknipt: knips.length,
+      benen: function (benen) { return (benen || []).map(function (b) { return b.randen && knips.length ? Object.assign({}, b, { randen: om(b.randen) }) : b; }); } };
+  }
+  // De weg langs een tussenstop: van waar je bent naar de stop, en van de stop naar het punt waar je de route weer oppakt.
+  // Twee stukken die op elkaar aansluiten; `stopM` is waar de stop langs die lijn ligt. null = er is geen weg.
+  function viaStop(wijzer, vervoer, hier, stop, verder) {
+    var a = wijzer && wijzer.opnieuw(hier, stop), b = a && wijzer.opnieuw(stop, verder);
+    if (!a || !b) return null;
+    function lang(l) { var m = 0; for (var i = 1; i < l.length; i++) m += K.afstandM(l[i - 1], l[i]); return m; }
+    var ma = lang(a.lijn), mb = lang(b.lijn), lijn = a.lijn.slice(), r = wijzer.net.randen, minuten = 0;
+    b.lijn.forEach(function (q) { if (K.afstandM(lijn[lijn.length - 1], q) > 1) lijn.push(q); });
+    // de auto: de snelheid per soort weg, zoals de reis zelf; lopen en fietsen: overal even snel
+    if (vervoer === 'auto' && r.c) a.randen.concat(b.randen).forEach(function (s) { minuten += r.m[s.e] / 1000 / T_AUTO[Math.max(0, Math.min(7, r.c[s.e]))] * 60; });
+    else minuten = (ma + mb) / 1000 / VERVOER[vervoer].kmu * 60;
+    return { lijn: lijn, randen: a.randen.concat(b.randen), delen: [{ randen: a.randen, meters: ma }, { randen: b.randen, meters: mb }], meters: ma + mb, minuten: minuten, stopM: ma };
   }
   // Ligt een plek ruim binnen het vak van een uitsnede? Dan kan de reis op dat kleine net; anders is het grote net nodig.
   var VAK_RAND = 0.02;   // ruim een kilometer van de rand: dichter bij de rand kan de beste weg het vak verlaten
@@ -515,7 +558,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, WEEG: WEEG,
+    wegwijzer: wegwijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, WEEG: WEEG,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);
