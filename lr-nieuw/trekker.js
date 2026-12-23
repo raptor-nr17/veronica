@@ -70,12 +70,13 @@
     var p = profiel(invoer.keuze), benen = [been(T, net, p, invoer.van, invoer.naar)];
     if (benen[0].fout) return weiger(benen[0].fout, { alleenMetOnzeker: benen[0].alleenMetOnzeker });
     if (invoer.terug) {
-      benen.push(been(T, net, p, invoer.naar, invoer.van));
+      benen.push(been(T, net, p, invoer.naar, invoer.terugNaar || invoer.van));   // 678/559: na een nieuwe route onderweg blijft het eind het oude begin
       if (benen[1].fout) return weiger('Heen kan ik rekenen, maar terug niet: ' + benen[1].fout, { alleenMetOnzeker: benen[1].alleenMetOnzeker });
     }
-    var lijn = [], stukken = [], randen = [], aanw = [], letOp = [], gemeenten = [], meters = 0, minuten = 0, onzekerM = 0, onbekendM = 0;
-    benen.forEach(function (b) {
+    var lijn = [], stukken = [], randen = [], aanw = [], letOp = [], gemeenten = [], meters = 0, minuten = 0, onzekerM = 0, onbekendM = 0, heenPunten = 0;
+    benen.forEach(function (b, nr) {
       b.lijn.forEach(function (q) { if (!lijn.length || K.afstandM(lijn[lijn.length - 1], q) > 1) lijn.push(q); });
+      if (!nr) heenPunten = lijn.length;
       stukken.push({ weg: true, lijn: b.lijn });
       b.aanwijzingen.forEach(function (a) { aanw.push(Object.assign({}, a, { opMeter: a.opMeter + meters })); });
       b.controle.letOp.forEach(function (x) { letOp.push(x); });
@@ -99,9 +100,47 @@
     if (onbekendM > 100) meld.push('Van ' + km(onbekendM) + ' weet ik de breedte van de weg niet.');
     meld.push('Met de lengte rekent de planner niet.');
     T.controleerProfiel(p).forEach(function (z) { meld.push(z); });
+    var cum = K.cumulatief(lijn), punt = function (q) { return q ? { lat: q.lat, lon: q.lon } : null; };
     return { geweigerd: false, meters: Math.round(meters), minuten: min, zeker: zeker, onzekerM: Math.round(onzekerM), kmu: p.snelheid,
       uitleg: km(meters) + ', ongeveer ' + tijd(min) + (invoer.terug ? ' (heen en terug).' : '.') + ' Gerekend met ' + p.snelheid + ' km per uur.',
-      meldingen: meld, veren: boot, gemeenten: gemeenten, lijn: lijn, cum: K.cumulatief(lijn), stukken: stukken, randen: randen, aanwijzingen: aanw, terug: !!invoer.terug };
+      meldingen: meld, veren: boot, gemeenten: gemeenten, lijn: lijn, cum: cum, stukken: stukken, randen: randen, aanwijzingen: aanw, terug: !!invoer.terug,
+      // 678/559: wat een nieuwe route onderweg nodig heeft: waar de reis heen ging, met welke maten, en waar de heenweg ophoudt
+      heenM: heenPunten ? cum[heenPunten - 1] : 0,
+      invoer: { van: punt(invoer.van), naar: punt(invoer.naar), terug: !!invoer.terug, terugNaar: punt(invoer.terugNaar), keuze: Object.assign({}, invoer.keuze || {}) } };
+  }
+  // ---- 678/559: VAN DE ROUTE AF. Dezelfde regel als de gewone trekkerroute: twee keer achter elkaar van de route af met een
+  // goede plek (hoogstens 30 meter onzeker), en hoogstens eens per tien seconden. Lukte het niet, dan pas na een halve minuut
+  // weer. Een vage plek telt niet en begint het tellen opnieuw. Hier zit geen klok: `nu` komt van de app.
+  var OPNIEUW = { KEREN: 2, NAUWKEURIG_M: 30, WACHT_MS: 10000, WACHT_NA_MIS_MS: 30000, BIJ_DOEL_M: 50, ZELFDE_M: 15 };
+  var OPNIEUW_ZIN = 'Je bent van de route af. Ik reken opnieuw.', BIJ_DOEL_ZIN = 'Je bent vlak bij je bestemming.', HIER_VER = 'Je bent te ver van een weg in dit wegennet.';
+  // stand = { af, laatst, mis }: de app bewaart hem. Geeft { stand, opnieuw }.
+  function afTel(stand, vanRoute, nauwkeurig, nu) {
+    var s = { af: (stand && stand.af) || 0, laatst: stand && typeof stand.laatst === 'number' ? stand.laatst : null, mis: !!(stand && stand.mis) };
+    if (!vanRoute) { s.af = 0; s.mis = false; return { stand: s, opnieuw: false }; }
+    if (!(typeof nauwkeurig === 'number' && nauwkeurig >= 0 && nauwkeurig <= OPNIEUW.NAUWKEURIG_M)) { s.af = 0; return { stand: s, opnieuw: false }; }
+    s.af++;
+    var wacht = s.mis ? OPNIEUW.WACHT_NA_MIS_MS : OPNIEUW.WACHT_MS;
+    return { stand: s, opnieuw: s.af >= OPNIEUW.KEREN && (s.laatst === null || nu - s.laatst >= wacht) };
+  }
+  function naPoging(stand, nu, gelukt) { return { af: 0, laatst: nu, mis: !gelukt }; }
+  // Een nieuwe reis vanaf waar je nu bent, naar hetzelfde eind, met dezelfde maten en dezelfde keuze voor onzekere wegen.
+  // Bij heen en terug: op de heenweg eerst naar je bestemming en dan terug naar het oude begin; op de terugweg alleen terug.
+  // Alle regels komen weer van de planner (via reis); hier staat geen eigen regel. `zelfde` = de planner geeft de weg die je
+  // al had (je bent nog niet bij de lijn): dan hoeft de app niets te veranderen en niets te zeggen.
+  function opnieuw(T, net, oud, plek, voortgang) {
+    var i = oud && oud.invoer;
+    if (!i || !i.naar || !plek) return weiger('Rekenen lukte niet. Probeer het nog een keer.');
+    var eind = i.terugNaar || i.van, terugweg = !!i.terug && ((voortgang || 0) >= oud.heenM - 30 || K.afstandM(plek, i.naar) < OPNIEUW.BIJ_DOEL_M);
+    var doel = terugweg ? eind : i.naar;
+    if (K.afstandM(plek, doel) < OPNIEUW.BIJ_DOEL_M) return weiger(BIJ_DOEL_ZIN);   // er komt geen stuk meer achteraan
+    var hier = { lat: plek.lat, lon: plek.lon };
+    var u = terugweg ? reis(T, net, { van: hier, naar: eind, terug: false, keuze: i.keuze })
+      : reis(T, net, { van: hier, naar: i.naar, terug: !!i.terug, terugNaar: eind, keuze: i.keuze });
+    if (u.geweigerd) { if (u.uitleg === VERTREK_VER) u.uitleg = HIER_VER; return u; }
+    u.terugweg = terugweg;
+    u.zelfde = Math.abs(u.meters - oud.meters) <= OPNIEUW.ZELFDE_M && K.afstandM(u.lijn[0], oud.lijn[0]) <= OPNIEUW.ZELFDE_M;
+    u.uitleg = 'Nieuwe route vanaf waar je nu bent: nog ' + km(u.meters) + ', ongeveer ' + tijd(u.minuten) + '.';
+    return u;
   }
   // De eerstvolgende aanwijzing na `voortgang` meter langs de lijn: { aanwijzing, meter (afstand ernaartoe), nr } of null.
   function volgende(aanwijzingen, voortgang) {
@@ -111,6 +150,6 @@
     return null;
   }
 
-  var U = { reis: reis, profiel: profiel, volgende: volgende, veren: veren, zoekUrl: zoekUrl, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200 };
+  var U = { reis: reis, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200 };
   if (typeof module === 'object' && module.exports) module.exports = U; else wortel.LRTrekker = U;
 })(this);

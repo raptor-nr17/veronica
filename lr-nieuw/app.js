@@ -229,7 +229,7 @@
     $('#ritStand').textContent = 'Even kijken waar je bent...';
     $('[data-knop="ritStart"]').hidden = true;   // eenmaal gestart is de knop klaar; de kaart krijgt de ruimte
     RIT.kijk = navigator.geolocation.watchPosition(function (pos) {
-      ritPlek({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      ritPlek({ lat: pos.coords.latitude, lon: pos.coords.longitude, nauwkeurig: pos.coords.accuracy });
     }, function () {
       $('#ritStand').textContent = 'Zonder je plek kan de route niet meelopen. Je kunt het toestaan in de instellingen van je browser.';
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
@@ -248,7 +248,10 @@
         RIT.kaart.setView([plek.lat, plek.lon], 16, { animate: false });
       } else { RIT.ik.setLatLng([plek.lat, plek.lon]); RIT.kaart.panTo([plek.lat, plek.lon], { animate: false }); }
     }
-    if (RIT.trekker) { trekkerStand(u); RIT.laatste = u; return; }
+    if (RIT.trekker) {
+      if (trekkerAf(u, plek)) { ritPlek({ lat: plek.lat, lon: plek.lon }); return; }   // de nieuwe lijn: meteen kijken waar je daarop bent
+      trekkerStand(u); RIT.laatste = u; return;
+    }
     var naam = function (id) { var s = RIT.stops.filter(function (x) { return x.id === id; })[0]; return s ? schermNaam(s) : id; };
     $('#ritStand').textContent = u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast).'
       : u.volgende ? 'Volgende stop: ' + naam(u.volgende.id) + ', ' + K.afstandTekst(u.volgende.meter) + '.'
@@ -264,7 +267,7 @@
     var s = ids.map(function (id) { return RIT.stops.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
     if (!s.length) return;
     var metVerhaal = s.filter(hoorbaar), eerst = null;
-    if (bezigMetVerhaal()) metVerhaal.forEach(function (x) { zetInRij(x, 0); });
+    if (bezigMetVerhaal() || meldtNu()) metVerhaal.forEach(function (x) { zetInRij(x, 0); });
     else {
       eerst = metVerhaal[0] || s[s.length - 1];
       toonStop(eerst.id);
@@ -275,6 +278,11 @@
     if (ook.length) $('#ritStopOok').textContent = 'Ook hier: ' + ook.join(', ') + '.';
   }
   var WACHT_TIK_MS = window.__lrWachtTikMs || 1500;
+  // 678/559: wie aan het melden is ("Klopt dit niet?" staat open), meldt het verhaal dat hij ZAG. Zolang die keuze open
+  // staat komt er geen ander verhaal op het scherm: de rij wacht. Een halve minuut niets gekozen (gerekend vanaf het moment
+  // dat het verhaal uit is) = de keuze gaat dicht en de rij loopt door, zodat een vergeten keuze de rit niet stil maakt.
+  function foutWachtMs() { return window.__lrFoutWachtMs || 30000; }
+  function meldtNu() { return !$('#ritStop').hidden && !$('#foutKeuze').hidden; }
   function bezigMetVerhaal() { return !!(RIT && RIT.verhaal && (klinkt() || (window.speechSynthesis && window.speechSynthesis.pending))); }
   function zetInRij(s, vanaf) {
     RIT.wacht = RIT.wacht || [];
@@ -296,6 +304,13 @@
     if (!RIT || !RIT.wacht || !RIT.wacht.length) { if (RIT && RIT.wachtKlok) { clearInterval(RIT.wachtKlok); RIT.wachtKlok = null; } return; }
     if (RIT.rust > 0) { RIT.rust--; return; }   // een verhaal dat net begon heeft even nodig voor het "klinkt"
     if (bezigMetVerhaal()) return;
+    if (meldtNu()) {
+      var nu = Date.now();
+      if (!RIT.foutSinds) RIT.foutSinds = nu;
+      if (nu - RIT.foutSinds < foutWachtMs()) return;
+      $('#foutKeuze').hidden = true;
+    }
+    RIT.foutSinds = 0;
     var w = RIT.wacht.shift();   // melden kan alleen bij het verhaal dat nu op het scherm staat: wat in de rij staat is nooit gemeld
     toonStop(w.s.id, w.v);
   }
@@ -378,7 +393,7 @@
   function sleutelVan(s, v) { return K.verhaalSleutel(v.stop || s.id, v.nr); }   // dezelfde sleutel als op de pagina's
   function hoorbaarLijst(s) { return s.verhalen.filter(function (v) { return !gemeld[sleutelVan(s, v)]; }); }
   function hoorbaar(s) { return hoorbaarLijst(s)[0] || null; }
-  function foutVraag() { $('#foutKeuze').hidden = !$('#foutKeuze').hidden; }
+  function foutVraag() { $('#foutKeuze').hidden = !$('#foutKeuze').hidden; if (RIT) RIT.foutSinds = 0; }
   function foutMeld(keuze) {
     if (!RIT || !RIT.verhaalVan) return;
     gemeld[sleutelVan(RIT.stop, RIT.verhaalVan)] = keuze; bewaarGemeld();
@@ -687,20 +702,48 @@
         return;
       }
       trMeld(''); stopRit();
-      RIT = { trekker: u, maat: { reis: { terug: u.terug }, stukken: u.stukken }, stops: [], lijn: u.lijn, cum: u.cum, sm: [], voortgang: 0, gehad: {}, gezegd: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: {} };
+      RIT = { trekker: u, maat: { reis: { terug: u.terug }, stukken: u.stukken }, stops: [], lijn: u.lijn, cum: u.cum, sm: [], voortgang: 0, gehad: {}, gezegd: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: {},
+        af: null, afFout: '', net: d[1], klein: !trNetGroot };
       $('#trekker').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
       $('#ritKop').textContent = 'Trekker: ' + van.naam + ' naar ' + naar.naam + (u.terug ? ' en terug' : '');
       $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
       $('#ritStand').textContent = u.uitleg;
-      $('#ritUitleg').textContent = u.meldingen.concat(trNetGroot ? [] : [NET_KLEIN_ZIN]).join('\n');   // elke melding op een eigen regel (stijl: pre-line)
+      $('#ritUitleg').textContent = u.meldingen.concat(RIT.klein ? [NET_KLEIN_ZIN] : []).join('\n');   // elke melding op een eigen regel (stijl: pre-line)
       $('#ritUitleg').hidden = false; $('#ritPlekken').hidden = true;
       tekenKaart();
     }, function () { trMeld('De wegenkaart voor de trekker is nu niet te laden. Probeer het zo nog eens.'); });
   }
+  // 678/559: van de route af = vanzelf een nieuwe route vanaf waar je bent, met dezelfde maten en regels. Zonder tik: je
+  // rijdt. Wanneer dat mag, zegt TR.afTel (de regel van de gewone trekkerroute). Geeft true als de rit een nieuwe lijn kreeg.
+  // Er gaat niets naar buiten: het wegennet staat al op de telefoon.
+  var OPNIEUW_MIS_ZIN = 'Je bent van de route af. Een nieuwe route lukt hier niet. Let op de borden.';
+  function trekkerAf(u, plek) {
+    var nu = Date.now(), tel = TR.afTel(RIT.af, u.vanRoute, plek.nauwkeurig, nu);
+    RIT.af = tel.stand;
+    if (!u.vanRoute) RIT.afFout = '';
+    if (!tel.opnieuw || !RIT.net) return false;
+    var alMis = RIT.af.mis, n = TR.opnieuw(window.Trekkerroute, RIT.net, RIT.trekker, plek, RIT.voortgang);
+    RIT.af = TR.naPoging(RIT.af, nu, !n.geweigerd);
+    if (n.geweigerd) {
+      RIT.afFout = n.alleenMetOnzeker ? 'Zonder onzekere wegen is er hier geen nieuwe route.' : n.uitleg;
+      if (!alMis) zeg(OPNIEUW_MIS_ZIN);   // een keer zeggen, niet elke halve minuut
+      return false;
+    }
+    RIT.afFout = '';
+    if (n.zelfde) return false;   // de weg die je al had: rijd naar de lijn
+    zeg(TR.OPNIEUW_ZIN);
+    if (RIT.kaart) RIT.kaart.remove();
+    RIT.trekker = n; RIT.maat = { reis: { terug: n.terug }, stukken: n.stukken }; RIT.lijn = n.lijn; RIT.cum = n.cum;
+    RIT.voortgang = 0; RIT.gezegd = {}; RIT.kaart = null; RIT.ik = null; RIT.laatste = null;
+    RIT.opnieuw = (RIT.opnieuw || 0) + 1;
+    $('#ritUitleg').textContent = [n.uitleg].concat(n.meldingen, RIT.klein ? [NET_KLEIN_ZIN] : []).join('\n');
+    tekenKaart();
+    return true;
+  }
   // Onderweg: de eerstvolgende aanwijzing van de planner, groot op het scherm, en een keer gezegd als je er bijna bent.
   function trekkerStand(u) {
     var T = window.Trekkerroute, v = TR.volgende(RIT.trekker.aanwijzingen, u.voortgang);
-    $('#ritStand').textContent = u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast). Let op de borden.'
+    $('#ritStand').textContent = u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast). ' + (RIT.afFout ? 'Een nieuwe route lukt hier niet: ' + RIT.afFout + ' ' : '') + 'Let op de borden.'
       : v ? T.zin(v.aanwijzing, v.meter) : 'Je bent bij het eind van de route.';
     if (!u.vanRoute && v && v.meter <= TR.ZEG_OP_M && !RIT.gezegd[v.nr]) {
       // de eerste aanwijzing komt ACHTER de proefzin, niet erdoorheen
