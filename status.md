@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 23-12-2026 02:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 23-12-2026 02:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -14,7 +14,7 @@ Gemaakt 23-12-2026 02:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - een telefoon stond op slot met een code na een herstart: een keer ontgrendelen
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 23-12 02:07)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 23-12 02:16)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 5715 MB vrij van 16384 MB (logboeken van ARTEMIS samen 22 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
@@ -86,7 +86,7 @@ Gemaakt 23-12-2026 02:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - sinds de vraag aangepast werd (08-12 01:16): 18 keer, 94% beantwoord, 72% eens
 - de papierhandel bijstellen: laatste 20 keer 70% beantwoord, 55% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 22-12 05:40 brein trend-voorzichtig, regel niets; 22-12 07:59 brein trend-voorzichtig, regel niets; 22-12 14:42 brein geen-antwoord, regel niets
-- de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 38.6, een range vraagt onder 20)
+- de range-grid kiezen: nog niet gemeten -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts (ADX 35.4, een range vraagt onder 20)
 - verhalen van de audioreisgids keuren (vragen 1, 5 en 8): laatste 20 keer 45% beantwoord, 40% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
 - het leerlab: wisselt de trading bot van instelling: laatste 20 keer 90% beantwoord, 45% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 22-12 07:49 brein ja, regel nee; 22-12 08:53 brein ja, regel nee; 22-12 09:58 brein geen-antwoord, regel nee
@@ -107,19 +107,19 @@ Gemaakt 23-12-2026 02:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 23-12 02:07: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 23-12 02:16: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (60 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 23-12 01:58
+- stand gemeten: 23-12 02:08
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 8% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
 - gridbot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: het trendfilter is dicht (BTC onder het gemiddelde), de grid wacht in kas
-  - BTC staat 36,1% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
+  - BTC staat 31,6% onder zijn 100-daags gemiddelde; komt hij erboven, dan gaat de bot weer kopen
 - range-grid (proef): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
-  - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 38.6, een range vraagt onder 20)
+  - staat stil: de markt beweegt niet zijwaarts, dus de code maakt geen range (ADX 35.4, een range vraagt onder 20)
 - wisselbot (strategie per trend): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de markt daalt: in kas (spot, geen hefboom, niet short)
   - markt: omlaag; strategie: kas; score 0 (drempel 60)
@@ -160,7 +160,7 @@ Gemaakt 23-12-2026 02:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-23): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 23-12 02:07
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 23-12 02:16
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Modelproef: Qwen3-4B-Q4_K_M.gguf; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
 - 22-12 23:23:57 | het model voor brein staat klaar op opvolger 1 (Qwen3-4B-Q4_K_M.<toestel>).
