@@ -79,6 +79,10 @@ label.kies { display: block; margin: 14px 0 6px; font-size: 20px; font-weight: 7
 select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit; font-size: 20px; font-weight: 600; color: var(--blauw); background: #fff; border: 3px solid var(--rand); border-radius: 12px; }
 .keuzes.een { grid-template-columns: 1fr; margin-top: 14px; }
 #weegUitleg { margin-top: 14px; }
+#kies h2, #trekker h2 { margin: 0; }
+#ritUitleg { white-space: pre-line; }
+#trekker .keuzes.een button { min-height: 72px; font-size: 22px; }
+#trekker select.plaats { min-height: 72px; font-size: 22px; }
 #weegUitleg summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 [data-vorm][hidden] { display: none !important; }
 [data-keuze="vorm"] { white-space: nowrap; }

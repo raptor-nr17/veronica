@@ -14,7 +14,12 @@
   <h1>Luisterroute</h1>
   <p class="proef">Proefversie. De gewone gids blijft gewoon werken.</p>
 </header>
-<main id="start">
+<main id="kies" hidden>
+  <h2>Wat ga je doen?</h2>
+  <button class="groot" data-knop="ingangZien">Ik wil iets zien<span class="onder">Routes, plaatsen en verhalen</span></button>
+  <button class="groot" data-knop="ingangTrekker">Ik rijd trekker<span class="onder">Een route die past bij je trekker</span></button>
+</main>
+<main id="start" hidden>
   <p id="proefZin" hidden></p>
   <button class="groot" data-knop="routes">Kies een route</button>
   <button class="groot" data-knop="maat">Route op maat<span class="onder">Een rondje, of van plaats naar plaats</span></button>
@@ -23,6 +28,7 @@
   <button class="download" data-knop="download">Download voor onderweg</button>
   <p id="melding" role="status" aria-live="polite"></p>
   <button class="download" id="hierKnop" data-knop="pagina" data-soort="d" hidden></button>
+  <button class="terug" data-knop="ingang">Andere ingang</button>
 </main>
 <section id="vel" hidden>
   <button class="terug" data-knop="terug">Terug</button>
@@ -82,6 +88,35 @@
   <p id="maatMelding" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="maatMaak">Maak mijn route</button>
 </section>
+<section id="trekker" hidden>
+  <button class="terug" data-knop="ingang">Andere ingang</button>
+  <h2>Trekkerroute</h2>
+  <p class="uitleg" id="trProef">Proefversie. Let zelf op de borden. Borden gaan altijd voor.</p>
+  <label class="kies" for="trVan">Van</label>
+  <select id="trVan" class="plaats"></select>
+  <label class="kies" for="trNaar">Naar</label>
+  <select id="trNaar" class="plaats"></select>
+  <div class="keuzes een" role="group" aria-label="Heen en terug">
+    <button data-trkeuze="terug">En terug</button>
+  </div>
+  <h3>Hoe groot is je trekker?</h3>
+  <p class="klein uitleg">Met alles erbij: werktuig, aanhanger en lading. Breder dan 3 meter kan in deze proef nog niet.</p>
+  <label class="kies" for="trBreedte">Breedte</label>
+  <select id="trBreedte" class="plaats" data-trmaat="breedte"></select>
+  <label class="kies" for="trHoogte">Hoogte</label>
+  <select id="trHoogte" class="plaats" data-trmaat="hoogte"></select>
+  <label class="kies" for="trLengte">Lengte</label>
+  <select id="trLengte" class="plaats" data-trmaat="lengte"></select>
+  <label class="kies" for="trGewicht">Gewicht</label>
+  <select id="trGewicht" class="plaats" data-trmaat="gewicht"></select>
+  <div class="keuzes een" role="group" aria-label="Snelheid en onzekere wegen">
+    <button data-trkeuze="kenteken">Ik heb een kenteken (40 km per uur)</button>
+    <button data-trkeuze="onzeker">Ook onzekere wegen</button>
+  </div>
+  <p class="klein uitleg">Een onzekere weg is een weg waarvan ik de regel voor trekkers niet ken. Die vermijd ik, tenzij je dit aanzet.</p>
+  <p id="trMelding" role="status" aria-live="polite"></p>
+  <button class="groot" data-knop="trMaak">Maak mijn trekkerroute</button>
+</section>
 <section id="rit" hidden>
   <button class="terug" data-knop="ritTerug">Terug</button>
   <h2 id="ritKop"></h2>
@@ -114,6 +149,7 @@
 <script src="vendor/leaflet.js"></script>
 <script src="kern.js"></script>
 <script src="maat.js"></script>
+<script src="trekker.js"></script>
 <script src="planner.js"></script>
 <script src="app.js"></script>
 </body>
