@@ -15153,9 +15153,14 @@ brein_beheer_tik() {
   # 678 (22 nov, eigenaar: "slimmer redeneren en problemen zelfstandig oplossen"): NADENKEN IN DE BEHEERRONDE -- maar alleen als de meting
   # (lesrij 10, brein-redeneer) laat zien dat het brein MET nadenken beter scoort dan zonder. Gemeten, niet gegokt; tijd speelt hier geen rol.
   local denk=uit; [ "$(redeneer_winst)" = ja ] && denk=aan
+  # 678/550 (status 23 dec 07:32: "het brein gaf geen bruikbaar antwoord" -- het brein antwoordde dus WEL, maar zonder keuze). Met nadenken
+  # is er geen vaste keuzelijst (geen schema) en kan het antwoord leeg zijn: dan zijn alle tokens aan het denken opgegaan. Kwam dat drie
+  # rondes achter elkaar voor, dan vraagt de nakijkronde een dag zonder nadenken (met de vaste keuzelijst). Gemeten in de echte taak.
+  local dnu drust; dnu="$(date +%s)"; drust="$(head -1 "$REK_MAP/beheer-denk-rust.t" 2>/dev/null | tr -cd '0-9')"
+  [ "$denk" = aan ] && [ $((dnu - ${drust:-0})) -lt "${BEHEER_DENK_RUST_S:-86400}" ] && denk=uit
   local burl; [ -n "${BEHEER_ANTWOORD:-}" ] && burl="http://127.0.0.1:$BREIN_POORT_LOK" || burl="$(beheer_model_url)"   # 678/138: wie er antwoordt
-  keus="$(DENK="$denk" FEITEN="$fe" FYS_R="${BEHEER_FYSIEK_RONDES:-6}" ACTIES="$BEHEER_ACTIES" BREIN="$burl" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
-import os, json, re, urllib.request
+  keus="$(DENK="$denk" OVER="$(beheer_over)" FEITEN="$fe" FYS_R="${BEHEER_FYSIEK_RONDES:-6}" ACTIES="$BEHEER_ACTIES" BREIN="$burl" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
+import os, json, re, time, urllib.request
 def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de console (vast_begin), zodat het ene vak zijn cache houdt
     try:
         if (os.environ.get('BREIN') or '').rstrip('/') != (os.environ.get('EIGEN') or '-'): return o
@@ -15193,10 +15198,7 @@ v = ('Je bent de BEHEERDER van een rek telefoons. Hieronder staan de feiten. Kie
      'Achter een weggevallen telefoon staat tussen haakjes welke knop de code bij dat feit kiest.\n'
      'Antwoord ALLEEN met JSON: {"actie": "...", "reden": "een korte zin"}.\n\nFeiten:\n' + bij_feit(os.environ['FEITEN'])[:1500]
      + '\n\nVoorbeeld van een goed antwoord: {"actie": "niets", "reden": "alles is in orde"}\nJouw antwoord (alleen de JSON):')
-t = os.environ.get('ANTW') or ''
-fout = ''
-if not t:
-    denk = os.environ.get('DENK') == 'aan'
+def vraag(denk, tijd):   # -> (tekst, fout)
     # 678 (22 nov, eigenaar, punt 13): EEN VASTE KEUZELIJST. Zonder nadenken legt een JSON-schema de uitvoer vast: het brein KAN dan alleen een
     # actie uit de lijst schrijven (een enum), nooit iets anders. Met nadenken geen schema (dat zou het denkspoor ook vastleggen).
     o = {'messages': [{'role': 'user', 'content': v}], 'max_tokens': 632 if denk else 120, 'temperature': 0, 'stream': False, 'chat_template_kwargs': {'enable_thinking': denk}}
@@ -15206,20 +15208,61 @@ if not t:
     lijf = json.dumps(schil_begin(o)).encode()
     try:
         # 678 (22 nov, punt 3): een TIJDSLIMIET; daarna geldt de vaste regel (zie de terugval hieronder)
-        r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(os.environ['BREIN'] + '/v1/chat/completions', data=lijf, headers={'Content-Type': 'application/json'}), timeout=int(os.environ.get('BEHEER_TIJD') or (360 if denk else 150)))
-        t = re.sub(r'(?s)<think>.*?</think>', '', json.loads(r.read(500000))['choices'][0]['message'].get('content') or '')
-        fout = ''
-    except Exception as e: t = ''; fout = type(e).__name__ + ((':' + type(e.reason).__name__) if isinstance(getattr(e, 'reason', None), BaseException) else '')   # 678/549b
-# 678 (22 nov): "geen antwoord" werd twee dingen tegelijk (een time-out en een antwoord zonder JSON). Nu staat de reden erbij.
-m = re.search(r'\{.*?\}', t, re.S); a, z = 'geen-antwoord', ('fout: ' + fout) if fout else ('geen JSON in: ' + re.sub(r'\s+', ' ', t)[:80] if t.strip() else 'leeg antwoord')
-if m:
-    try:
-        j = json.loads(m.group(0)); a = str(j.get('actie') or '').strip().lower(); z = re.sub(r'\s+', ' ', str(j.get('reden') or ''))[:160]
-    except Exception: a = 'onleesbaar'
-if a not in acties and a not in ('geen-antwoord', 'onleesbaar'): a = 'buiten-de-lijst'
-print(a + '\t' + z)
+        r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(os.environ['BREIN'] + '/v1/chat/completions', data=lijf, headers={'Content-Type': 'application/json'}), timeout=tijd)
+        return re.sub(r'(?s)<think>.*?</think>', '', json.loads(r.read(500000))['choices'][0]['message'].get('content') or ''), ''
+    except Exception as e: return '', type(e).__name__ + ((':' + type(e.reason).__name__) if isinstance(getattr(e, 'reason', None), BaseException) else '')   # 678/549b
+def lees(t, fout):   # -> (actie, reden)
+    # 678 (22 nov): "geen antwoord" werd twee dingen tegelijk (een time-out en een antwoord zonder JSON). Nu staat de reden erbij.
+    m = re.search(r'\{.*?\}', t, re.S); a, z = 'geen-antwoord', ('fout: ' + fout) if fout else ('geen JSON in: ' + re.sub(r'\s+', ' ', t)[:80] if t.strip() else 'leeg antwoord')
+    if m:
+        try:
+            j = json.loads(m.group(0)); a = str(j.get('actie') or '').strip().lower(); z = re.sub(r'\s+', ' ', str(j.get('reden') or ''))[:160]
+        except Exception: a = 'onleesbaar'
+    if a not in acties and a not in ('geen-antwoord', 'onleesbaar'): a = 'buiten-de-lijst'
+    return a, z
+t = os.environ.get('ANTW') or ''
+fout = ''; vlag = ''
+if t: a, z = lees(t, '')
+else:
+    denk = os.environ.get('DENK') == 'aan'; t0 = time.time()
+    try: over = int(os.environ.get('OVER') or 9999)
+    except ValueError: over = 9999
+    vast = int(os.environ.get('BEHEER_TIJD') or 0)
+    t, fout = vraag(denk, vast or (360 if denk else 150))
+    a, z = lees(t, fout)
+    if denk:
+        vlag = 'denk-goed' if a in acties else 'denk-fout'
+        # 678/550: het brein antwoordde, maar na het nadenken stond er geen keuze uit de lijst (leeg, geen JSON, onleesbaar of iets buiten de
+        # lijst). Dan dezelfde vraag nog een keer ZONDER nadenken, met de vaste keuzelijst -- als de ronde daar nog tijd voor heeft. Een vraag
+        # die niet aankwam (fout) krijgt geen tweede kans: dat ligt niet aan het nadenken.
+        if not fout and a not in acties:
+            rest = over - int(time.time() - t0)
+            if rest >= 60:
+                eerste = z if a == 'geen-antwoord' else a
+                t2, fout2 = vraag(False, vast or min(150, rest - 20))
+                a2, z2 = lees(t2, fout2)
+                if a2 in acties: a, z, vlag = a2, z2, 'opnieuw-goed'
+                else: vlag = 'opnieuw-mis'
+            else: vlag = 'opnieuw-geen-tijd'
+print(a + '\t' + z + '\t' + vlag)
 PY
 )"
+  local vlag="${keus##*	}"; case "$keus" in *"	"*"	"*) keus="${keus%	*}" ;; *) vlag="" ;; esac
+  # 678/550: hoe vaak het nadenken niets bruikbaars gaf. De eerste keer een regel; drie rondes achter elkaar = een dag zonder nadenken.
+  case "$vlag" in
+    denk-goed) rm -f "${REK_MAP:?}/beheer-denk-mis.n" ;;
+    opnieuw-*)
+      local dmis; dmis=$(( $(head -1 "$REK_MAP/beheer-denk-mis.n" 2>/dev/null | tr -cd '0-9' | sed 's/^$/0/') + 1 )); printf '%s\n' "$dmis" >"$REK_MAP/beheer-denk-mis.n"
+      case "$vlag" in
+        opnieuw-goed) [ "$dmis" = 1 ] && logregel "Beheerder: met nadenken kwam er geen bruikbaar antwoord; opnieuw gevraagd zonder nadenken, dat lukte." ;;
+        opnieuw-mis) [ "$dmis" = 1 ] && logregel "Beheerder: met nadenken kwam er geen bruikbaar antwoord, en zonder nadenken ook niet." ;;
+        *) [ "$dmis" = 1 ] && logregel "Beheerder: met nadenken kwam er geen bruikbaar antwoord; voor een tweede vraag was de ronde te kort." ;;
+      esac
+      if [ "$dmis" -ge "${BEHEER_DENK_MIS_MAX:-3}" ]; then
+        printf '%s\n' "$dnu" >"$REK_MAP/beheer-denk-rust.t"; rm -f "${REK_MAP:?}/beheer-denk-mis.n"
+        logregel "Beheerder: met nadenken kwam $dmis rondes achter elkaar geen bruikbaar antwoord; de nakijkronde vraagt een dag zonder nadenken."
+      fi ;;
+  esac
   actie="${keus%%	*}"; reden="${keus#*	}"; [ "$reden" = "$keus" ] && reden=""
   [ -n "$actie" ] || actie="geen-antwoord"
   # 678 (22 nov, eigenaar, punt 3): TERUGVAL OP DE VASTE REGELS. Antwoordt het brein niet binnen de tijd (of onleesbaar), dan staat het rek niet
@@ -15250,7 +15293,14 @@ PY
   if [ -z "$terug" ] && { [ "$actie" = geen-antwoord ] || [ "$actie" = onleesbaar ]; }; then
     # 678/225 (status 5 dec: elke twaalf minuten "het brein koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan", en de
     # bibliothecaris bleef weg): rol-herstart hoort hier ook bij -- hij heeft een eigen rem (een half uur per rol) en raakt alleen de zwijgende rol.
-    case " meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel rol-herstart " in *" $verw "*) terug=1; waarom="het brein gaf geen bruikbaar antwoord"; reden="terugval: het brein gaf geen bruikbaar antwoord ($reden), de vaste regel beslist"; actie="$verw" ;; esac
+    case " meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel rol-herstart " in *" $verw "*) terug=1
+      case "$actie:$reden" in
+        geen-antwoord:leeg*) waarom="het brein gaf een leeg antwoord" ;;
+        geen-antwoord:*) waarom="het brein gaf een antwoord zonder keuze" ;;
+        *) waarom="het antwoord van het brein was niet te lezen" ;;
+      esac
+      case "$vlag" in opnieuw-mis) waarom="$waarom, ook zonder nadenken" ;; opnieuw-geen-tijd|denk-fout) waarom="$waarom (met nadenken)" ;; esac
+      reden="terugval: het brein gaf geen bruikbaar antwoord ($reden), de vaste regel beslist"; actie="$verw" ;; esac
   fi
   if [ "$actie" = "$verw" ] && [ "$actie" != niets ]; then
     local dag tel; dag="$(date +%Y%m%d)"; tel="$(grep -c "^$dag $actie\$" "$REK_MAP/beheer-uitgevoerd" 2>/dev/null)"
