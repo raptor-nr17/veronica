@@ -82,3 +82,11 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #weegUitleg summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 [data-vorm][hidden] { display: none !important; }
 [data-keuze="vorm"] { white-space: nowrap; }
+/* Een breed scherm is laag: over de volle breedte was de kaart een strook van 220 px hoog en bleef een lange route een
+   streepje. Daar staat de kaart nu links, zo hoog als het scherm toelaat, en de tekst met de Start-knop rechts ernaast. */
+@media (min-width: 1000px) {
+  #rit { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); column-gap: 28px; row-gap: 0; align-items: start; padding-left: 32px; padding-right: 32px; }
+  #rit > * { grid-column: 2; margin-top: 0; margin-bottom: 16px; }
+  #rit > .terug, #rit > #ritKop { grid-column: 1 / -1; justify-self: start; }
+  #rit > #kaart { grid-column: 1; grid-row: 3 / span 30; margin: 0 0 16px; height: calc(100vh - 290px); max-height: none; min-height: 320px; position: sticky; top: 12px; }
+}

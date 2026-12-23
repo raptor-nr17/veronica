@@ -196,7 +196,8 @@
   }
   function tekenKaart() {
     if (!window.L || !RIT) return;   // zonder Leaflet werkt de rit ook, alleen zonder kaart
-    var L = window.L, k = L.map('kaart', { zoomControl: true, attributionControl: true });
+    // zoomSnap: de route vult het beeld (met hele zoomstappen blijft er op een breed scherm tot de helft leeg)
+    var L = window.L, k = L.map('kaart', { zoomControl: true, attributionControl: true, zoomSnap: 0.25 });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-bijdragers' }).addTo(k);
     var punten = RIT.lijn.map(function (p) { return [p.lat, p.lon]; });
     // Op maat: per stuk een lijn, en een stippellijn waar de planner geen weg vond.
@@ -209,6 +210,7 @@
     RIT.stops.forEach(function (s) {
       L.circleMarker([s.lat, s.lon], { radius: 9, color: '#0B3D5C', weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(schermNaam(s)).addTo(k);
     });
+    k.invalidateSize(false);
     k.fitBounds(L.latLngBounds(punten.concat(RIT.stops.map(function (s) { return [s.lat, s.lon]; }))), { padding: [16, 16], maxZoom: 17 });
     RIT.kaart = k;
   }
@@ -358,6 +360,7 @@
   // het toestel. Namen en verhalen komen uit de lijst.
   var M = window.LRMaat, maatGegevens = null, wijzers = {};
   var keuze = { minuten: 60, vervoer: 'wandelen', themas: [], start: 'haven', plek: null, vorm: 'rondje', van: 'stavoren', naar: '', terug: true };
+  var ZELFDE_NAAM_M = 2000;   // dezelfde naam binnen twee kilometer langs de lijn klinkt een keer
   var reisW = null;   // de wijzers voor "Van ... naar ...": pas gemaakt als iemand die keuze gebruikt (dan komt het grotere net)
   var VER_M = 3000;   // verder van de haven ligt er geen wegennet in de proef
   function haal(bestand) { return fetch(bestand).then(function (r) { if (!r.ok) throw new Error(bestand); return r.json(); }); }
@@ -440,19 +443,30 @@
   function reisMaak() {
     if (!keuze.naar) { maatMeld('Kies eerst waar je heen wilt.'); return; }
     maatMeld('Ik haal de wegenkaart op en zoek een weg...');
-    Promise.all([laad(), maatLaad(), reisWijzers()]).then(function (d) {
+    // De plekken buiten Stavoren: lukt dat bestand niet, dan gaat de reis door met alleen de plaatsen.
+    Promise.all([laad(), maatLaad(), reisWijzers(), haal('maat-streek.json').catch(function () { return { plekken: [] }; })]).then(function (d) {
       var plaats = function (slug) { return d[0].plaatsen.filter(function (p) { return p.slug === slug; })[0]; };
       var van = plaats(keuze.van), naar = plaats(keuze.naar);
       var u = M.vanNaar(d[2], { van: van, naar: naar, vervoer: keuze.vervoer, terug: keuze.terug });
       if (u.geweigerd) { maatMeld(u.uitleg); return; }
       // Onderweg: de plaatsen, en de plekken van de lijst. Een verhaal dat hier gemeld is telt niet mee.
-      var kandidaten = d[0].plaatsen.map(function (p) { return { id: 'plaats-' + p.slug, naam: p.naam, lat: p.lat, lon: p.lon, themas: [], verhalen: [], plaats: true }; })
-        .concat(d[1].plekken.map(function (p) {
+      var kandidaten = d[0].plaatsen.map(function (p) { return { id: 'plaats-' + p.slug, naam: p.naam, lat: p.lat, lon: p.lon, themas: [], verhalen: [], plaats: true, altijd: true }; })
+        .concat(d[1].plekken.concat(d[3].plekken).map(function (p) {
           return Object.assign({}, p, { verhalen: p.verhalen.filter(function (v) { return v.status === 'goedgekeurd'; })
             .map(function (v) { return gemeld[sleutelVan(p, v)] ? Object.assign({}, v, { status: 'twijfel' }) : v; }) });
         }));
       var langs = M.langsLijn(u.lijn, u.cum, kandidaten, keuze.themas.slice());
       var stops = langs.map(function (x) { return kandidaten.filter(function (p) { return p.id === x.id; })[0]; });
+      // Dezelfde naam vlak na elkaar (een plaats en een stop in die plaats): een keer. Een verhaal gaat voor, dan de plaats zelf.
+      var houd = [];
+      stops.forEach(function (s, i) {
+        var eerder = houd.filter(function (j) { return naamVan(stops[j]) === naamVan(s) && langs[i].meter - langs[j].meter <= ZELFDE_NAAM_M; })[0];
+        if (eerder == null) { houd.push(i); return; }
+        var beter = (hoorbaar(s) && !hoorbaar(stops[eerder])) || (!hoorbaar(s) && !hoorbaar(stops[eerder]) && s.plaats && !stops[eerder].plaats);
+        if (beter) houd[houd.indexOf(eerder)] = i;
+      });
+      houd.sort(function (a, b) { return a - b; });
+      langs = houd.map(function (i) { return langs[i]; }); stops = houd.map(function (i) { return stops[i]; });
       maatMeld(''); stopRit();
       RIT = { maat: { reis: u, stukken: u.stukken }, stops: stops, lijn: u.lijn, cum: u.cum, sm: langs, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops) };
       $('#maat').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
@@ -464,7 +478,7 @@
         'Of een weg langs het water loopt weet ik niet: dat staat niet in de wegenkaart.'];
       if (keuze.vervoer === 'wandelen') zinnen.push('Wandelen volgt in de proef de wegen en fietspaden.');
       zinnen.push(stops.length ? 'Onderweg: ' + stops.length + (stops.length === 1 ? ' plek.' : ' plekken.') + ' Zonder verhaal met bron hoor je alleen de naam.' : 'Onderweg ken ik op deze weg nog geen plekken.');
-      if (keuze.themas.length) zinnen.push('Buiten Stavoren ken ik nog geen onderwerpen: daar noem ik alleen de plaatsen.');
+      if (keuze.themas.length) zinnen.push('Buiten Stavoren ken ik nog geen onderwerpen: daar noem ik elke plek langs je weg.');
       $('#ritUitleg').textContent = zinnen.join(' ');
       $('#ritUitleg').hidden = false; $('#ritPlekken').hidden = false;
       maatLijst(); tekenKaart();
@@ -534,7 +548,7 @@
   }, function () {});
   maatLaad().then(function (l) {
     var n = l.plekken.filter(function (p) { return M.verhaalVan(p); }).length;
-    $('#maatZin').textContent = l.plekken.length + ' plekken, ' + n + ' met een goedgekeurd verhaal';
+    $('#maatZin').textContent = 'Nu ' + l.plekken.length + ' plekken, ' + n + ' met een goedgekeurd verhaal.';
   }, function () {});
   window.__lrNieuw = { laad: laad, loop: loop, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
     stem: function () { return { bron: STEM.bron, bezig: STEM.bezig, klinkt: klinkt() }; }, stil: stil };

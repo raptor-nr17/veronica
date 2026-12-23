@@ -335,11 +335,12 @@
     return z;
   }
 
-  // De plekken LANGS de lijn van een reis, in de volgorde waarin je ze tegenkomt. Een plaats telt altijd, een plek met een
-  // goedgekeurd verhaal ook; een andere plek alleen als hij bij je keuze past. Alleen nummers en meters, geen tekst.
+  // De plekken LANGS de lijn van een reis, in de volgorde waarin je ze tegenkomt. Een plek met `altijd` telt altijd (een
+  // plaats, en een plek buiten Stavoren: daar kennen we geen onderwerpen), een plek met een goedgekeurd verhaal ook; een
+  // andere plek alleen als hij bij je keuze past. Alleen nummers en meters, geen tekst.
   function langsLijn(lijn, cum, plekken, themas) {
     return plekken.map(function (p) { var o = K.opLijn(lijn, cum, p); return { p: p, meter: o.meter, afstand: o.afstand }; })
-      .filter(function (x) { return x.afstand <= K.NAAST_MAX_M && (x.p.plaats || verhaalVan(x.p) || past(x.p, themas)); })
+      .filter(function (x) { return x.afstand <= K.NAAST_MAX_M && (x.p.altijd || verhaalVan(x.p) || past(x.p, themas)); })
       .sort(function (a, b) { return a.meter - b.meter; })
       .map(function (x) { return { id: x.p.id, meter: x.meter, naastLijn: x.afstand }; });
   }
