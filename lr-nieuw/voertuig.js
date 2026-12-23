@@ -29,7 +29,7 @@
   // Varen wordt nooit uitgerekend (81): de boot heeft alleen de vaste vaarroutes, geen rondje en geen van-naar.
   var KEUZES = [
     { id: 'rondje', knop: 'Een rondje', onder: 'Jij kiest hoe lang', bij: ['lopen', 'fiets'], groot: true, klaar: true },
-    { id: 'vannaar', knop: 'Van … naar …', onder: 'Van plaats naar plaats', bij: ['lopen', 'fiets', 'auto'], groot: true, klaar: true },
+    { id: 'vannaar', knop: 'Van … naar …', onder: 'Naar een plaats of een adres', bij: ['lopen', 'fiets', 'auto'], groot: true, klaar: true },
     { id: 'routes', knop: '', onder: 'Kant en klaar, met verhalen', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'hier', knop: 'Wat is hier?', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'plaatsen', knop: 'Plaatsen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },

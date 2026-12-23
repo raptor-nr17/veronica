@@ -36,11 +36,17 @@
   <h2 id="maatKop">Een rondje</h2>
   <p class="uitleg" data-vorm="rondje">Een rondje bij Stavoren. Jij kiest, de gids zoekt de plekken erbij. <span id="maatZin"></span></p>
   <div data-vorm="vannaar" hidden>
-    <p class="uitleg">Van de ene plaats naar de andere, over de toeristische weg.</p>
+    <p class="uitleg">Van de ene plek naar de andere, over de toeristische weg.</p>
     <label class="kies" for="vnVan">Van</label>
     <select id="vnVan" class="plaats"></select>
+    <div class="zoek"><input id="vnVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een plaats of adres"><button data-knop="vnZoekVan">Zoek</button></div>
+    <button class="plek" data-knop="vnHier">Begin waar ik nu ben</button>
+    <div id="vnVanUit" class="zoekUit" role="status" aria-live="polite"></div>
     <label class="kies" for="vnNaar">Naar</label>
     <select id="vnNaar" class="plaats"></select>
+    <div class="zoek"><input id="vnNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een plaats of adres"><button data-knop="vnZoekNaar">Zoek</button></div>
+    <div id="vnNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
+    <p class="klein uitleg">Elk adres in Friesland kan. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon.</p>
     <div class="keuzes een" role="group" aria-label="Heen en terug">
       <button data-keuze="heenterug" data-waarde="ja">En terug</button>
     </div>

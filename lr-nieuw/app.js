@@ -809,7 +809,7 @@
   // ---- Route op maat (Stavoren). De kiezer (LRMaat) geeft alleen nummers van plekken terug; de planner maakt de weg, hier op
   // het toestel. Namen en verhalen komen uit de lijst.
   var M = window.LRMaat, maatGegevens = null, wijzers = {};
-  var keuze = { minuten: 60, vervoer: 'wandelen', themas: [], start: 'haven', plek: null, vorm: 'rondje', van: 'stavoren', naar: '', terug: true };
+  var keuze = { minuten: 60, vervoer: 'wandelen', themas: [], start: 'haven', plek: null, vorm: 'rondje', van: 'stavoren', naar: '', terug: true, vanPlek: null, naarPlek: null };
   var ZELFDE_NAAM_M = 2000;   // dezelfde naam binnen twee kilometer langs de lijn klinkt een keer
   var reisW = null;   // de wijzers voor "Van ... naar ...": pas gemaakt als iemand die keuze gebruikt (dan komt het grotere net)
   var VER_M = 3000;   // verder van de haven ligt er geen wegennet in de proef
@@ -838,7 +838,10 @@
         if (x[2]) sel.appendChild(el('option', x[2], { value: '' }));
         pl.forEach(function (p) { sel.appendChild(el('option', p.naam, { value: p.slug })); });
         sel.value = keuze[x[1]];
-        sel.addEventListener('change', function () { keuze[x[1]] = sel.value; maatMeld(''); });
+        sel.addEventListener('change', function () {
+          keuze[x[1]] = sel.value; maatMeld('');
+          if (sel.value !== EIGEN_PLEK) { vnEigen(x[1], null); if (x[1] === 'van') $('#vnVanUit').textContent = ''; }   // de zin over je eigen plek geldt niet meer
+        });
       });
     });
   }
@@ -884,59 +887,88 @@
     }).catch(function () { return M.wegwijzer(null, null, v); });   // niet bewaren: de volgende keer proberen we het weer
   }
   // ---- "Van ... naar ...": de toeristische weg tussen twee plaatsen. Het grotere wegennet komt pas nu (een halve megabyte).
+  // Het net van Stavoren tot Sneek: op EEN plek opgehaald, een keer per bezoek.
+  var reisNetKlein = null;
+  function kleinNet() { return reisNetKlein ? Promise.resolve(reisNetKlein) : haal('net-ver.json').then(function (net) { reisNetKlein = net; return net; }); }
   function reisWijzers() {
     if (reisW) return Promise.resolve(reisW);
-    return haal('net-ver.json').then(function (net) {
+    return kleinNet().then(function (net) {
       var w = {};
       Object.keys(M.VERVOER).forEach(function (x) { w[x] = M.reiswijzer(window.Trekkerroute, net, x); });
       reisW = w; return w;
     });
   }
+  // 678/567: een EIGEN plek als begin of eind (een adres dat je zocht, of waar je nu bent). Liggen begin en eind allebei
+  // ruim tussen Stavoren en Sneek, dan volstaat het kleine net; anders komt het net van heel Friesland (2 MB, een keer).
+  // De plek wordt aan het dichtstbijzijnde wegvak gehangen, in een kopie van het net voor deze ene reis.
+  var REIS_GROOT_ZIN = 'Ik haal het wegennet van Friesland op (2 MB) en zoek een weg...', REIS_GROOT_MIS = 'Het wegennet van heel Friesland is nu niet te laden. Kies een plek tussen Stavoren en Sneek, of probeer het zo nog eens.';
+  var VER_VAN_WEG = ['Je begin ligt te ver van een weg die ik ken. Ik ken de wegen in Friesland.', 'Je doel ligt te ver van een weg die ik ken. Ik ken de wegen in Friesland.'];
+  function reisVoor(van, naar) {
+    if (!keuze.vanPlek && !keuze.naarPlek) return reisWijzers().then(function (w) { return { wijzer: w[keuze.vervoer], van: van, naar: naar, meter: [0, 0] }; });
+    return kleinNet().then(function (klein) {
+      if (M.inVak(klein.vak, van) && M.inVak(klein.vak, naar)) return klein;
+      maatMeld(REIS_GROOT_ZIN);
+      return groteNet().catch(function () { throw new Error('groot'); });
+    }).then(function (net) {
+      var u = M.reisMet(window.Trekkerroute, net, keuze.vervoer, [van, naar]);
+      if (!u) return { fout: 'De wegenkaart voor deze reis is nu niet te laden. Probeer het zo nog eens.' };
+      if (u.geweigerd != null) return { fout: VER_VAN_WEG[u.geweigerd] };
+      return { wijzer: u.wijzer, van: Object.assign({}, van, u.plekken[0]), naar: Object.assign({}, naar, u.plekken[1]), meter: [u.plekken[0].meter, u.plekken[1].meter] };
+    }, function (e) { return { fout: e && e.message === 'groot' ? REIS_GROOT_MIS : 'De wegenkaart voor deze reis is nu niet te laden. Probeer het zo nog eens.' }; });
+  }
   function reisMaak() {
     if (!keuze.naar) { maatMeld('Kies eerst waar je heen wilt.'); return; }
     maatMeld('Ik haal de wegenkaart op en zoek een weg...');
     // De plekken buiten Stavoren: lukt dat bestand niet, dan gaat de reis door met alleen de plaatsen.
-    Promise.all([laad(), maatLaad(), reisWijzers(), haal('maat-streek.json').catch(function () { return { plekken: [] }; })]).then(function (d) {
+    Promise.all([laad(), maatLaad(), haal('maat-streek.json').catch(function () { return { plekken: [] }; })]).then(function (d) {
       var plaats = function (slug) { return d[0].plaatsen.filter(function (p) { return p.slug === slug; })[0]; };
-      var van = plaats(keuze.van), naar = plaats(keuze.naar);
-      var u = M.vanNaar(d[2], { van: van, naar: naar, vervoer: keuze.vervoer, terug: keuze.terug });
-      if (u.geweigerd) { maatMeld(u.uitleg); return; }
-      // Onderweg: de plaatsen, en de plekken van de lijst. Een verhaal dat hier gemeld is telt niet mee.
-      var kandidaten = d[0].plaatsen.map(function (p) { return { id: 'plaats-' + p.slug, naam: p.naam, lat: p.lat, lon: p.lon, themas: [], verhalen: [], plaats: true, altijd: true }; })
-        .concat(d[1].plekken.concat(d[3].plekken).map(function (p) {
-          return Object.assign({}, p, { verhalen: p.verhalen.filter(function (v) { return v.status === 'goedgekeurd'; })
-            .map(function (v) { return gemeld[sleutelVan(p, v)] ? Object.assign({}, v, { status: 'twijfel' }) : v; }) });
-        }));
-      var langs = M.langsLijn(u.lijn, u.cum, kandidaten, keuze.themas.slice());
-      var stops = langs.map(function (x) { return kandidaten.filter(function (p) { return p.id === x.id; })[0]; });
-      // Dezelfde naam vlak na elkaar (een plaats en een stop in die plaats): een keer. Een verhaal gaat voor, dan de plaats zelf.
-      var houd = [];
-      stops.forEach(function (s, i) {
-        var eerder = houd.filter(function (j) { return naamVan(stops[j]) === naamVan(s) && langs[i].meter - langs[j].meter <= ZELFDE_NAAM_M; })[0];
-        if (eerder == null) { houd.push(i); return; }
-        var beter = (hoorbaar(s) && !hoorbaar(stops[eerder])) || (!hoorbaar(s) && !hoorbaar(stops[eerder]) && s.plaats && !stops[eerder].plaats);
-        if (beter) houd[houd.indexOf(eerder)] = i;
-      });
-      houd.sort(function (a, b) { return a - b; });
-      langs = houd.map(function (i) { return langs[i]; }); stops = houd.map(function (i) { return stops[i]; });
-      maatMeld(''); stopRit();
-      RIT = { maat: { reis: u, stukken: u.stukken }, stops: stops, lijn: u.lijn, cum: u.cum, sm: langs, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops) };
-      metAfslagen(d[2][keuze.vervoer], u.benen);
-      $('#maat').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
-      $('#ritKop').textContent = van.naam + ' naar ' + naar.naam + (keuze.terug ? ' en terug' : '');
-      $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
-      $('#ritStand').textContent = u.uitleg;
-      var zinnen = ['Dit is de toeristische weg: liever een fietspad, een dijk, een smalle weg of een dorpskern dan de drukke weg' + (keuze.vervoer === 'auto' ? ', en nooit de snelweg.' : '.'),
-        'De omweg is hoogstens de helft langer dan de kortste weg' + (keuze.vervoer === 'auto' ? ' zonder snelweg.' : '.'),
-        'Of een weg langs het water loopt weet ik niet: dat staat niet in de wegenkaart.'];
-      if (keuze.vervoer === 'wandelen') zinnen.push('Wandelen volgt in de proef de wegen en fietspaden.');
-      zinnen.push(stops.length ? 'Onderweg: ' + stops.length + (stops.length === 1 ? ' plek.' : ' plekken.') + ' Zonder verhaal met bron hoor je alleen de naam.' : 'Onderweg ken ik op deze weg nog geen plekken.');
-      if (keuze.themas.length) zinnen.push('Buiten Stavoren ken ik nog geen onderwerpen: daar noem ik elke plek langs je weg.');
-      $('#ritUitleg').textContent = zinnen.join(' ');
-      $('#ritUitleg').hidden = false; $('#ritPlekken').hidden = false;
-      maatLijst(); tekenKaart();
-    }, function () { maatMeld('De wegenkaart voor deze reis is nu niet te laden. Probeer het zo nog eens.'); });
+      return reisVoor(keuze.vanPlek || plaats(keuze.van), keuze.naarPlek || plaats(keuze.naar)).then(function (w) { reisToon(d, w); });
+    }).catch(function () { maatMeld('De wegenkaart voor deze reis is nu niet te laden. Probeer het zo nog eens.'); });
   }
+  function reisToon(d, w) {
+    if (w.fout) { maatMeld(w.fout); return; }
+    var van = w.van, naar = w.naar, wijzers = {};
+    wijzers[keuze.vervoer] = w.wijzer;
+    var u = M.vanNaar(wijzers, { van: van, naar: naar, vervoer: keuze.vervoer, terug: keuze.terug });
+    if (u.geweigerd) { maatMeld(u.uitleg); return; }
+    // Onderweg: de plaatsen, en de plekken van de lijst. Een verhaal dat hier gemeld is telt niet mee.
+    var kandidaten = d[0].plaatsen.map(function (p) { return { id: 'plaats-' + p.slug, naam: p.naam, lat: p.lat, lon: p.lon, themas: [], verhalen: [], plaats: true, altijd: true }; })
+      .concat(d[1].plekken.concat(d[2].plekken).map(function (p) {
+        return Object.assign({}, p, { verhalen: p.verhalen.filter(function (v) { return v.status === 'goedgekeurd'; })
+          .map(function (v) { return gemeld[sleutelVan(p, v)] ? Object.assign({}, v, { status: 'twijfel' }) : v; }) });
+      }));
+    var langs = M.langsLijn(u.lijn, u.cum, kandidaten, keuze.themas.slice());
+    var stops = langs.map(function (x) { return kandidaten.filter(function (p) { return p.id === x.id; })[0]; });
+    // Dezelfde naam vlak na elkaar (een plaats en een stop in die plaats): een keer. Een verhaal gaat voor, dan de plaats zelf.
+    var houd = [];
+    stops.forEach(function (s, i) {
+      var eerder = houd.filter(function (j) { return naamVan(stops[j]) === naamVan(s) && langs[i].meter - langs[j].meter <= ZELFDE_NAAM_M; })[0];
+      if (eerder == null) { houd.push(i); return; }
+      var beter = (hoorbaar(s) && !hoorbaar(stops[eerder])) || (!hoorbaar(s) && !hoorbaar(stops[eerder]) && s.plaats && !stops[eerder].plaats);
+      if (beter) houd[houd.indexOf(eerder)] = i;
+    });
+    houd.sort(function (a, b) { return a - b; });
+    langs = houd.map(function (i) { return langs[i]; }); stops = houd.map(function (i) { return stops[i]; });
+    maatMeld(''); stopRit();
+    RIT = { maat: { reis: u, stukken: u.stukken }, stops: stops, lijn: u.lijn, cum: u.cum, sm: langs, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops) };
+    metAfslagen(w.wijzer, u.benen);
+    $('#maat').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
+    $('#ritKop').textContent = van.naam + ' naar ' + naar.naam + (keuze.terug ? ' en terug' : '');
+    $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
+    $('#ritStand').textContent = u.uitleg;
+    var zinnen = ['Dit is de toeristische weg: liever een fietspad, een dijk, een smalle weg of een dorpskern dan de drukke weg' + (keuze.vervoer === 'auto' ? ', en nooit de snelweg.' : '.'),
+      'De omweg is hoogstens de helft langer dan de kortste weg' + (keuze.vervoer === 'auto' ? ' zonder snelweg.' : '.'),
+      'Of een weg langs het water loopt weet ik niet: dat staat niet in de wegenkaart.'];
+    if (keuze.vervoer === 'wandelen') zinnen.push('Wandelen volgt in de proef de wegen en fietspaden.');
+    zinnen.push(stops.length ? 'Onderweg: ' + stops.length + (stops.length === 1 ? ' plek.' : ' plekken.') + ' Zonder verhaal met bron hoor je alleen de naam.' : 'Onderweg ken ik op deze weg nog geen plekken.');
+    if (keuze.themas.length) zinnen.push('Buiten Stavoren ken ik nog geen onderwerpen: daar noem ik elke plek langs je weg.');
+    // een eigen plek ligt niet altijd aan de weg: zeg waar de lijn begint en ophoudt
+    [['begint', 'je begin'], ['eindigt', 'je doel']].forEach(function (x, i) { if (w.meter[i] >= VAN_WEG_ZEG_M) zinnen.push('De lijn ' + x[0] + ' op de weg, ongeveer ' + Math.round(w.meter[i] / 10) * 10 + ' meter van ' + x[1] + '.'); });
+    $('#ritUitleg').textContent = zinnen.join(' ');
+    $('#ritUitleg').hidden = false; $('#ritPlekken').hidden = false;
+    maatLijst(); tekenKaart();
+  }
+  var VAN_WEG_ZEG_M = 50;
   function maatMaak() {
     if (keuze.vorm === 'vannaar') { reisMaak(); return; }
     if (keuze.start === 'hier' && !keuze.plek) { maatMeld('Ik weet nog niet waar je bent. Wacht even, of kies Stavoren haven.'); return; }
@@ -1062,13 +1094,15 @@
   // route. Lukt dat niet (geen bereik, een oude browser), dan het kleine net van Stavoren tot Sneek: dat zit ook in
   // "Download voor onderweg". Welk net het is, staat op het scherm.
   var NET_GROOT_ZIN = 'Wegennet: heel Friesland.', NET_KLEIN_ZIN = 'Het wegennet van heel Friesland was niet te laden. Ik reken met het net van Stavoren tot Sneek.';
+  var grootNet = null;
   function groteNet() {
+    if (grootNet) return Promise.resolve(grootNet);
     return fetch('net-fryslan.json.gz').then(function (r) { if (!r.ok) throw new Error('net'); return r.arrayBuffer(); }).then(function (buf) {
       var b = new Uint8Array(buf);
       if (b[0] !== 0x1f || b[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(b));   // de server pakte het al uit
       if (typeof DecompressionStream !== 'function') throw new Error('uitpakken');
       return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
-    });
+    }).then(function (net) { grootNet = net; return net; });
   }
   function trNet() {
     if (trNetKlaar) return Promise.resolve(trNetKlaar);
@@ -1085,8 +1119,9 @@
     sel.appendChild(el('option', plek.naam, { value: EIGEN_PLEK }));
     sel.value = EIGEN_PLEK; tr[kant] = EIGEN_PLEK;
   }
-  function trZoek(kant) {
-    var veld = $(kant === 'van' ? '#trVanZoek' : '#trNaarZoek'), uit = $(kant === 'van' ? '#trVanUit' : '#trNaarUit'), url = TR.zoekUrl(veld.value);
+  // Zoeken naar een plaats of adres, voor beide ingangen: alleen de zoekterm gaat naar PDOK, en pas na de tik op Zoek.
+  function zoekIn(veld, uit, kies) {
+    var url = TR.zoekUrl(veld.value);
     uit.textContent = '';
     if (!url) { uit.textContent = 'Typ eerst een plaats of adres.'; return; }
     uit.textContent = 'Zoeken...';
@@ -1096,25 +1131,41 @@
       if (!lijst.length) { uit.textContent = 'Niets gevonden. Probeer een andere naam.'; return; }
       lijst.forEach(function (p) {
         var b = el('button', p.naam, { type: 'button' });
-        b.addEventListener('click', function () { uit.textContent = ''; veld.value = ''; trEigen(kant, p); trMeld(''); });
+        b.addEventListener('click', function () { uit.textContent = ''; veld.value = ''; kies(p); });
         uit.appendChild(b);
       });
     }, function () { uit.textContent = 'Zoeken lukte niet. Kies een plaats uit de lijst.'; });
   }
+  function trZoek(kant) {
+    zoekIn($(kant === 'van' ? '#trVanZoek' : '#trNaarZoek'), $(kant === 'van' ? '#trVanUit' : '#trNaarUit'), function (p) { trEigen(kant, p); trMeld(''); });
+  }
+  // 678/567: hetzelfde bij "Van ... naar ..." voor lopen, fiets en auto.
+  function vnEigen(kant, plek) {
+    var sel = $(kant === 'van' ? '#vnVan' : '#vnNaar'), oud = sel.querySelector('option[value="' + EIGEN_PLEK + '"]');
+    if (oud) oud.remove();
+    keuze[kant + 'Plek'] = plek;
+    if (!plek) return;
+    sel.appendChild(el('option', plek.naam, { value: EIGEN_PLEK }));
+    sel.value = EIGEN_PLEK; keuze[kant] = EIGEN_PLEK;
+  }
+  function vnZoek(kant) {
+    zoekIn($(kant === 'van' ? '#vnVanZoek' : '#vnNaarZoek'), $(kant === 'van' ? '#vnVanUit' : '#vnNaarUit'), function (p) { vnEigen(kant, p); maatMeld(''); });
+  }
+  function vnHier() { plekHier($('#vnVanUit'), function (p) { vnEigen('van', p); maatMeld(''); }); }
   // 678/558: beginnen waar je nu bent. De plek wordt PAS gevraagd na de tik op de knop, en blijft op de telefoon: de route
   // rekent het toestel zelf uit, er gaat niets naar een dienst. Ligt de plek te ver van een weg, dan zegt de reis dat.
   var HIER_NAAM = 'Waar je nu bent', HIER_KLAAR = 'Je begint waar je nu bent. Je plek blijft op je telefoon.';
-  function trHier() {
-    var uit = $('#trVanUit');
+  function plekHier(uit, kies) {
     if (!navigator.geolocation) { uit.textContent = 'Deze telefoon kan zijn plek niet doorgeven. Kies een plaats uit de lijst.'; return; }
     uit.textContent = 'Even kijken waar je bent...';
     navigator.geolocation.getCurrentPosition(function (pos) {
       var lat = pos && pos.coords && pos.coords.latitude, lon = pos && pos.coords && pos.coords.longitude;
       if (typeof lat !== 'number' || typeof lon !== 'number' || !isFinite(lat) || !isFinite(lon)) { uit.textContent = HIER_MIS; return; }
-      trEigen('van', { naam: HIER_NAAM, lat: lat, lon: lon });
-      uit.textContent = HIER_KLAAR; trMeld('');
+      kies({ naam: HIER_NAAM, lat: lat, lon: lon });
+      uit.textContent = HIER_KLAAR;
     }, function () { uit.textContent = HIER_MIS; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   }
+  function trHier() { plekHier($('#trVanUit'), function (p) { trEigen('van', p); trMeld(''); }); }
   var HIER_MIS = 'Ik krijg je plek niet. Kies een plaats uit de lijst of zoek er een.';
   function trMaak() {
     if (!tr.naar) { trMeld('Kies eerst waar je heen wilt.'); return; }
@@ -1182,13 +1233,15 @@
   var DOEN = { routes: routes, plaatsen: plaatsen, hier: hier, download: download, terug: terug,
     wissel: wissel, rondje: function () { maatOpen('rondje'); }, vannaar: function () { maatOpen('vannaar'); }, trMaak: trMaak,
     trZoekVan: function () { trZoek('van'); }, trZoekNaar: function () { trZoek('naar'); }, trHier: trHier,
+    vnZoekVan: function () { vnZoek('van'); }, vnZoekNaar: function () { vnZoek('naar'); }, vnHier: vnHier,
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug,
     zoomIn: function () { if (RIT && RIT.kaart) RIT.kaart.zoomIn(); }, zoomUit: function () { if (RIT && RIT.kaart) RIT.kaart.zoomOut(); },
     volg: volgWeer, kaartDraait: draaitWissel, ritMeer: meerWissel, schermAan: schermWissel, zak: zakOpen,
     maatTerug: maatTerug, maatMaak: maatMaak, fout: foutVraag, foutTerug: foutTerug };
-  document.addEventListener('keydown', function (e) {   // Enter in een zoekveld van de trekker = Zoek
+  document.addEventListener('keydown', function (e) {   // Enter in een zoekveld = Zoek
     if (e.key !== 'Enter' || !e.target) return;
     if (e.target.id === 'trVanZoek') trZoek('van'); else if (e.target.id === 'trNaarZoek') trZoek('naar');
+    else if (e.target.id === 'vnVanZoek') vnZoek('van'); else if (e.target.id === 'vnNaarZoek') vnZoek('naar');
   });
   document.addEventListener('click', function (e) {
     var q = e.target.closest('[data-keuze]'), f = e.target.closest('[data-fout]'), pf = e.target.closest('[data-pagfout]'), tk = e.target.closest('[data-trkeuze]');

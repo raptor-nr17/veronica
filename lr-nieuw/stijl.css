@@ -132,13 +132,13 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #ritUitleg { white-space: pre-line; }
 #trekker .keuzes.een button { min-height: 72px; font-size: 22px; }
 #trekker select.plaats { min-height: 72px; font-size: 22px; }
-#trekker .zoek { display: flex; gap: 8px; margin-top: 8px; }
-#trekker .zoek input { flex: 1; min-width: 0; min-height: 72px; padding: 6px 12px; font: inherit; font-size: 20px; color: var(--inkt, #1c1c1c); background: #fff; border: 3px solid var(--rand); border-radius: 12px; }
-#trekker .zoek button { min-height: 72px; min-width: 96px; font-size: 22px; }
-#trekker button.plek { width: 100%; min-height: 72px; margin-top: 8px; font-size: 22px; }
-#trekker .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
-#trekker .zoekUit:empty, #trNetStand:empty { display: none; }
-#trekker .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
+#trekker .zoek, #maat .zoek { display: flex; gap: 8px; margin-top: 8px; }
+#trekker .zoek input, #maat .zoek input { flex: 1; min-width: 0; min-height: 72px; padding: 6px 12px; font: inherit; font-size: 20px; color: var(--inkt, #1c1c1c); background: #fff; border: 3px solid var(--rand); border-radius: 12px; }
+#trekker .zoek button, #maat .zoek button { min-height: 72px; min-width: 96px; font-size: 22px; }
+#trekker button.plek, #maat button.plek { width: 100%; min-height: 72px; margin-top: 8px; font-size: 22px; }
+#trekker .zoekUit, #maat .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
+#trekker .zoekUit:empty, #maat .zoekUit:empty, #trNetStand:empty { display: none; }
+#trekker .zoekUit button, #maat .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
 #weegUitleg summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 [data-vorm][hidden] { display: none !important; }
 /* Een breed scherm is laag: over de volle breedte was de kaart een strook van 220 px hoog en bleef een lange route een

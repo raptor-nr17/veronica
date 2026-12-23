@@ -319,6 +319,88 @@
   var T_AUTO = [100, 100, 80, 80, 60, 60, 30, 30];   // dezelfde snelheden per wegklasse als de planner (autoSnelheid)
   var VER_VAN_WEG_M = 400;                            // verder van een weg: dan kennen we daar geen weg
 
+  // ---- 678/567: een EIGEN plek (een adres, of waar je nu bent) als begin of eind van een reis. Het wegennet is voor een reis
+  // niet in stukjes geknipt: het dichtstbijzijnde knooppunt ligt op een lange weg soms een kilometer van je adres. Daarom
+  // knippen we het wegvak waar de plek aan ligt daar in tweeen -- in een KOPIE van het net, alleen voor deze reis. Het net
+  // zelf verandert nooit. `mag[e]` = dit wegvak mag je met dit vervoer gebruiken (uit de graaf van de planner).
+  var HANG_KNOOP_M = 12;       // zo dicht bij een eind van het wegvak: dan is dat knooppunt de plek
+  var GRAAD5_M = 1.1132;       // een honderdduizendste graad noord-zuid, in meters
+  function dichtsteWegvak(net, mag, p) {
+    var r = net.randen, k = net.knopen, x0 = p.lon * 1e5, y0 = p.lat * 1e5, cl = Math.cos(p.lat * Math.PI / 180);
+    var beste = null, bd = VER_VAN_WEG_M;
+    for (var e = 0; e < r.a.length; e++) {
+      if (mag && !mag[e]) continue;
+      var a = r.a[e], ax = (k.x[a] - x0) * cl, ay = k.y[a] - y0;
+      if (Math.sqrt(ax * ax + ay * ay) * GRAAD5_M - r.m[e] * 1.05 - 5 > bd) continue;   // dit wegvak kan niet dichterbij komen
+      var g = r.g[e] || [], px = k.x[a], py = k.y[a], n = g.length / 2 + 1;
+      for (var i = 1; i <= n; i++) {
+        var qx = i < n ? px + g[2 * i - 2] : k.x[r.b[e]], qy = i < n ? py + g[2 * i - 1] : k.y[r.b[e]];
+        var sx = (px - x0) * cl, sy = py - y0, vx = (qx - px) * cl, vy = qy - py, l2 = vx * vx + vy * vy;
+        var t = l2 ? Math.max(0, Math.min(1, -(sx * vx + sy * vy) / l2)) : 0;
+        var dx = sx + t * vx, dy = sy + t * vy, d = Math.sqrt(dx * dx + dy * dy) * GRAAD5_M;
+        if (d < bd) { bd = d; beste = { e: e, meter: d, i: i, x: Math.round(px + t * (qx - px)), y: Math.round(py + t * (qy - py)) }; }
+        px = qx; py = qy;
+      }
+    }
+    return beste;
+  }
+  // Geeft { net, knoop, meter, geknipt } of null (geen weg binnen VER_VAN_WEG_M). `net` is het net zelf als de plek bij een
+  // knooppunt ligt, anders een kopie met een knooppunt en een wegvak erbij. Het nieuwe wegvak krijgt het hoogste nummer.
+  function hangAan(net, mag, p) {
+    var w = dichtsteWegvak(net, mag, p);
+    if (!w) return null;
+    var r = net.randen, k = net.knopen, e = w.e, a = r.a[e], b = r.b[e], cl = Math.cos(p.lat * Math.PI / 180);
+    function tot(x, y, x2, y2) { var dx = (x - x2) * cl, dy = y - y2; return Math.sqrt(dx * dx + dy * dy) * GRAAD5_M; }
+    if (tot(k.x[a], k.y[a], w.x, w.y) <= HANG_KNOOP_M) return { net: net, knoop: a, meter: w.meter, geknipt: false };
+    if (tot(k.x[b], k.y[b], w.x, w.y) <= HANG_KNOOP_M) return { net: net, knoop: b, meter: w.meter, geknipt: false };
+    var g = r.g[e] || [], n = g.length / 2 + 1, px = k.x[a], py = k.y[a], voor = 0, na = 0;
+    // de lengte voor en na de knip, langs de vorm van het wegvak: daarmee verdelen we de meters van het wegvak
+    for (var i = 1; i <= n; i++) {
+      var qx = i < n ? px + g[2 * i - 2] : k.x[b], qy = i < n ? py + g[2 * i - 1] : k.y[b];
+      if (i < w.i) voor += tot(px, py, qx, qy);
+      else if (i > w.i) na += tot(px, py, qx, qy);
+      else { voor += tot(px, py, w.x, w.y); na += tot(w.x, w.y, qx, qy); }
+      if (i === w.i) var kx = qx, ky = qy;   // het punt van het wegvak net na de knip
+      px = qx; py = qy;
+    }
+    var k2 = { x: Array.prototype.slice.call(k.x), y: Array.prototype.slice.call(k.y) }, r2 = {}, nieuw = k2.x.length, e2 = r.a.length;
+    k2.x.push(w.x); k2.y.push(w.y);
+    Object.keys(r).forEach(function (v) { r2[v] = Array.prototype.slice.call(r[v]); r2[v].push(r[v][e]); });
+    var m1 = voor + na > 0 ? Math.round(r.m[e] * voor / (voor + na)) : 0;
+    r2.b[e] = nieuw; r2.g[e] = g.slice(0, 2 * (w.i - 1)); r2.m[e] = m1;
+    r2.a[e2] = nieuw; r2.b[e2] = b; r2.m[e2] = r.m[e] - m1;
+    r2.g[e2] = w.i < n ? [kx - w.x, ky - w.y].concat(g.slice(2 * w.i)) : [];
+    return { net: Object.assign({}, net, { knopen: k2, randen: r2 }), knoop: nieuw, meter: w.meter, geknipt: true, wegvak: e, erbij: e2 };
+  }
+  // Het hele wegennet van Friesland draagt de dijknaam niet als veld: die leiden we af uit de straatnaam, met dezelfde regel
+  // als de uitsnede voor Stavoren tot Sneek. Een kopie; het net zelf blijft zoals het is.
+  var DIJK_RE = /(dijk|dyk)$/i;
+  function metDijk(net) {
+    if (!net || !net.randen || net.randen.d || !net.randen.n) return net;
+    var r = net.randen, d = new Array(r.a.length), namen = net.namen || [], ja = {};
+    for (var e = 0; e < d.length; e++) { var nr = r.n[e]; if (ja[nr] == null) ja[nr] = DIJK_RE.test(String(namen[nr] || '').trim()) ? 1 : 0; d[e] = ja[nr]; }
+    return Object.assign({}, net, { randen: Object.assign({}, r, { d: d }) });
+  }
+  // Een reis met eigen plekken. `plekken` = [{lat,lon}, ...] in de volgorde van de reis. Geeft { wijzer, plekken } met de plek
+  // van elk aangehangen knooppunt (daar begint of eindigt de lijn), of { geweigerd: nummer } als die plek te ver van een weg ligt.
+  function reisMet(T, net, vervoer, plekken) {
+    if (!T || !net || !VERVOER[vervoer]) return null;
+    var met = metDijk(net), graf = T.grafVanNet(met, {}, VERVOER[vervoer].soort), mag = new Uint8Array(met.randen.a.length + plekken.length), uit = [];
+    for (var j = 0; j < graf.rand.length; j++) mag[graf.rand[j]] = 1;
+    for (var i = 0; i < plekken.length; i++) {
+      var h = hangAan(met, mag, plekken[i]);
+      if (!h) return { geweigerd: i };
+      if (h.geknipt) { met = h.net; mag[h.erbij] = 1; }
+      uit.push({ lat: met.knopen.y[h.knoop] / 1e5, lon: met.knopen.x[h.knoop] / 1e5, meter: Math.round(h.meter) });
+    }
+    return { wijzer: reiswijzer(T, met, vervoer), plekken: uit };
+  }
+  // Ligt een plek ruim binnen het vak van een uitsnede? Dan kan de reis op dat kleine net; anders is het grote net nodig.
+  var VAK_RAND = 0.02;   // ruim een kilometer van de rand: dichter bij de rand kan de beste weg het vak verlaten
+  function inVak(vak, p) {
+    return !!(vak && p && p.lat >= vak.zuid + VAK_RAND && p.lat <= vak.noord - VAK_RAND && p.lon >= vak.west + VAK_RAND && p.lon <= vak.oost - VAK_RAND);
+  }
+
   // Een been (heen of terug): de toeristische weg binnen de grens. `pogingen` = [[sterkte, zwaar], ...], de eerste die past telt.
   function been(wijzer, a, b, pogingen, vermijd) {
     // `snelst` is de echte kortste of snelste weg (voor de auto mag die over de snelweg): daarmee vergelijken we op het scherm.
@@ -406,7 +488,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, WEEG: WEEG,
+    wegwijzer: wegwijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, inVak: inVak, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, WEEG: WEEG,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);
