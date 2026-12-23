@@ -123,6 +123,7 @@
   // `eersteM` (alleen voor een route op maat, die vaak heen en terug over DEZELFDE weg gaat): is de lijn op meer plaatsen
   // bijna even dichtbij (binnen eersteM), dan telt de eerste. Anders springt een paar meter ruis je naar de terugweg en
   // worden de plekken daartussen stil afgevinkt.
+  var DICHTER_M = 0.01, ACHTER_M = 25;
   function opLijn(lijn, cum, plek, vanaf, eersteM) {
     function zoek(van, tot) {
       var beste = null, alle = [];
@@ -136,14 +137,28 @@
         if (eersteM > 0) alle.push(o);
         if (!beste || d < beste.afstand) beste = o;
       }
-      for (var n = 0; n < alle.length; n++) {
+      // 678/565: van de plaatsen die even dichtbij zijn telt de eerste die NIET achter je ligt. Voor een keerpunt is dat de
+      // heenweg (de terugweg komt later op de lijn), erna de terugweg. Daarvoor telde na het keren nog honderd meter lang de
+      // heenweg: de voortgang stond stil en een afslag vlak na het keerpunt kwam te laat.
+      // "Achter je" is ruim genomen (25 meter, of zo ver als je plek onzeker is): wie stilstaat bij een verhaal en wiens plek
+      // een eind terug schiet, mag niet naar de terugweg springen. Dan zouden de plekken daartussen stil vervallen.
+      var eerste = -1, achter = Math.max(ACHTER_M, plek.nauwkeurig > 0 ? plek.nauwkeurig : 0);
+      for (var q = 0; q < alle.length; q++) {
+        if (alle[q].afstand > beste.afstand + eersteM) continue;
+        if (eerste < 0) eerste = q;
+        if (alle[q].meter >= van0 - achter) { eerste = q; break; }
+      }
+      for (var n = Math.max(0, eerste); n < alle.length; n++) {
         if (alle[n].afstand > beste.afstand + eersteM) continue;
-        while (n + 1 < alle.length && alle[n + 1].afstand <= alle[n].afstand) n++;
+        // 678/565: alleen doorschuiven als het volgende stuk ECHT dichterbij is (een centimeter). Op een keerpunt liggen heen
+        // en terug op dezelfde meters; met "even dichtbij" sprong je door afrondingsruis al veertig meter voor het keerpunt naar
+        // de terugweg, en dan werd het keren nooit gezegd.
+        while (n + 1 < alle.length && alle[n + 1].afstand < alle[n].afstand - DICHTER_M) n++;
         return alle[n];
       }
       return beste;
     }
-    var v = vanaf > 0 ? vanaf : 0;
+    var v = vanaf > 0 ? vanaf : 0, van0 = v;
     var raak = zoek(v - ZOEK_TERUG_M, v + ZOEK_VOORUIT_M);
     if (raak && raak.afstand <= VAN_DE_ROUTE_M) return raak;
     // Op maat liggen begin en eind vlak bij elkaar: wie bij het begin even naast de lijn staat, mag niet naar het eind springen
@@ -242,6 +257,22 @@
     var e = (stem && stem.verhalen && stem.verhalen[sleutel]) || {};
     return { vast: e.vast && AUDIO_RE.test(e.vast) ? AUDIO_MAP + e.vast : null, tekst: e.spreek || tekst || '' };
   }
+  // ---- 678/565: een verhaal dat even stopt voor een afslag gaat verder bij het BEGIN VAN DE ZIN waar het was.
+  // `teken` = het teken waar de stem was (de browser meldt dat bij elk woord). Meldt hij het niet, dan schatten we het uit
+  // de tijd: liever een zin te vroeg dan een zin te ver.
+  var SPREEK_TEKENS_PER_S = 13, SPREEK_AANLOOP_MS = 600, HERVAT_MIN_TEKENS = 15;
+  function zinBegin(tekst, teken) {
+    var t = String(tekst || ''), tot = Math.max(0, Math.min(t.length, Math.floor(teken || 0))), re = /[.!?\u2026]+["'\u2019\u201d)]*\s+/g, m, begin = 0;
+    while ((m = re.exec(t)) && m.index + m[0].length <= tot) begin = m.index + m[0].length;
+    return begin;
+  }
+  function schatTeken(ms) { return Math.max(0, Math.floor((Math.max(0, ms || 0) - SPREEK_AANLOOP_MS) / 1000 * SPREEK_TEKENS_PER_S)); }
+  // Vanaf welk teken het verhaal verder gaat, of null als het (bijna) uit was. `ms` = hoe lang de stem al bezig was.
+  function hervatPunt(tekst, teken, ms) {
+    var t = String(tekst || ''), waar = typeof teken === 'number' ? teken : schatTeken(ms);
+    if (t.length - waar < HERVAT_MIN_TEKENS) return null;   // de stem was (bijna) klaar: dan niet de hele laatste zin opnieuw
+    return zinBegin(t, waar);
+  }
   function stemBestanden(stem) {
     var uit = [];
     Object.keys((stem && stem.verhalen) || {}).sort().forEach(function (k) {
@@ -305,7 +336,7 @@
       telling: tellingZin(n, zonder.length), verhalen: verhalen, zonder: zonder, praktisch: praktisch, bronnen: bronnen,
       stem: vasteStem ? stemRegel(stem) : '' };
   }
-  var LR = { stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
+  var LR = { zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
     afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;

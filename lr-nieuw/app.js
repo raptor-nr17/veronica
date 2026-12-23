@@ -183,6 +183,8 @@
   // uit de kern van de gewone gids (bouwplan punt 3, "niet opnieuw bedacht").
   var RIT = null;
   function naamVan(s) { return K.kortNaam(s); }   // de streep met spaties is een schermetiket; dit is ook wat de stem zegt
+  // 678/565: een jaartal in een naam ("Observatiebunker Stavoren 1942") zegt de stem als jaar; de tabel komt uit de bouw.
+  function zegNaam(s) { var n = naamVan(s), t = data && data.stem && data.stem.namen; return (t && t[n]) || n; }
   // Op het scherm: twee plekken met dezelfde naam in een rit krijgen hun etiket erbij (LRKern.ritNamen).
   function schermNaam(s) { return (RIT && RIT.namen && RIT.namen[s.id]) || naamVan(s); }
   function loop(code, vanPagina) {
@@ -365,7 +367,7 @@
     $('#foutKlaar').hidden = !s.verhalen.some(function (x) { return gemeld[sleutelVan(s, x)]; });   // alleen als JIJ hier een verhaal meldde
     RIT.verhaal = v ? v.tekst : '';
     if (v) luister();
-    else if (RIT.maat) zeg(naamVan(s));   // op maat klinkt zonder goedgekeurd verhaal alleen de naam
+    else if (RIT.maat) zeg(zegNaam(s));   // op maat klinkt zonder goedgekeurd verhaal alleen de naam
     toonWacht();
   }
   // ---- Stap 5: de stem. Een verhaal klinkt met zijn VASTE audiobestand als de bouw er een aan koppelde. Laadt dat niet,
@@ -579,10 +581,32 @@
   }
   // De afslag die nu gezegd wordt. De tijd erbij is een vangnet: een browser die "klaar" niet meldt houdt zo niets vast.
   function afslagKlinkt() { return STEM.bron === 'afslag' && Date.now() < STEM.afslagTot && !!(window.speechSynthesis && window.speechSynthesis.speaking); }
+  // 678/565: klinkt er een verhaal, dan STOPT het even, de afslag wordt gezegd, en het verhaal gaat verder bij het begin van
+  // de zin waar het was. (Pauzeren kan niet: de browser heeft een wachtrij, en pauze zet die hele rij stil.) Een kort piepje
+  // vooraf: nu komt er iets anders dan het verhaal.
+  var VAST_TERUG_S = 3, TEKEN_VERS_MS = 5000;
+  function verhaalPunt() {
+    var v = STEM.verhaal;
+    if (!v || !bezigMetVerhaal()) return null;
+    if (v.vast) return { sleutel: v.sleutel, tekst: v.tekst, tijd: v.gestart && STEM.audio ? STEM.audio.currentTime || 0 : 0 };
+    // Waar de stem was: de browser meldt het per woord. Doet hij dat niet (of niet meer: de laatste melding is te oud), dan
+    // schatten we het uit de tijd dat hij bezig is.
+    var nu = Date.now(), vers = v.teken != null && nu - v.tekenTijd < TEKEN_VERS_MS;
+    var rel = v.begin == null ? 0 : K.hervatPunt(v.deel, vers ? v.teken : null, nu - v.begin);
+    return { sleutel: v.sleutel, tekst: v.tekst, vol: v.vol, vanaf: rel == null ? null : v.basis + rel };
+  }
   function zegAfslag(tekst, dubbel) {
-    if (bezigMetVerhaal() && !afslagKlinkt()) { piep(dubbel); return; }   // het verhaal loopt door
+    var punt = verhaalPunt();
     STEM.afslagTot = 0;   // een nieuwere afslag gaat voor een oudere
-    zeg(tekst); STEM.bron = 'afslag'; STEM.afslagTot = Date.now() + Math.max(2500, tekst.length * 90);
+    if (!punt) { zeg(tekst); STEM.bron = 'afslag'; STEM.afslagTot = Date.now() + Math.max(2500, tekst.length * 90); return; }
+    piep(false);
+    stil();   // ook een afslag die nog klinkt gaat weg als er een stuk verhaal achter in de rij staat: zie stil()
+    telefoonStem(tekst);
+    var tot = Date.now() + Math.max(2500, tekst.length * 90);
+    if (punt.tijd != null) startVerhaal(punt.sleutel, punt.tekst, { vanafS: Math.max(0, punt.tijd - VAST_TERUG_S), naAfslag: tot, hervat: true });
+    else if (punt.vanaf != null) telefoonStem(punt.vol.slice(punt.vanaf), { sleutel: punt.sleutel, tekst: punt.tekst, vol: punt.vol, basis: punt.vanaf, vervolg: true });
+    STEM.bron = 'afslag'; STEM.afslagTot = tot;
+    if (punt.tijd != null || punt.vanaf != null) STEM.hervat++;
   }
   function metAfslagen(wijzer, benen) {
     if (!A || !wijzer || !wijzer.graf || !benen) return;   // zonder wegennet zijn er geen afslagen: de lijn op de kaart wijst de weg
@@ -600,7 +624,7 @@
     if (strook.getAttribute('data-soort') !== s.soort) { $('#afPijl').innerHTML = A.pijl(s.soort); strook.setAttribute('data-soort', s.soort); }
     $('#afAfstand').textContent = s.afstand; $('#afWoord').textContent = s.woord; $('#afStraat').textContent = s.straat;
     strook.hidden = false;
-    if (k.zeg) zegAfslag(A.zin(k.volgende.aanwijzing, k.volgende.meter), k.zeg.dubbel);
+    if (k.zeg) zegAfslag(A.zin(k.volgende.aanwijzing, k.volgende.meter, RIT.vervoer), k.zeg.dubbel);
   }
   // 678/563: een VASTE route. De afslagen zijn bij het bouwen uitgerekend en komen mee met de route; waar de tekening en het
   // wegenbestand het niet eens zijn staat een stuk "kijk op de kaart". Een vaste route rekenen we nooit opnieuw uit.
@@ -664,46 +688,74 @@
     maatLijst(); tekenKaart();
     return true;
   }
-  var STEM = { audio: null, url: null, beurt: 0, bezig: false, bron: null, afslagTot: 0 };
+  var STEM = { audio: null, url: null, beurt: 0, bezig: false, bron: null, afslagTot: 0, verhaal: null, uiting: null, hervat: 0 };
   var VAST_WACHT_MS = window.__lrVastWachtMs || 4000;
   function stil() {
-    var laat = afslagKlinkt();   // 678/562: een afslag die nu gezegd wordt praat uit; wat hierna komt sluit achteraan
-    STEM.beurt++; STEM.bezig = false; STEM.bron = null;
+    // 678/562: een afslag die nu gezegd wordt praat uit; wat hierna komt sluit achteraan. Behalve als er achter die afslag nog
+    // een stuk verhaal in de rij staat (678/565): dat kan er niet los uit, dus dan gaat alles weg.
+    var laat = afslagKlinkt() && !STEM.verhaal;
+    STEM.beurt++; STEM.bezig = false; STEM.bron = null; STEM.verhaal = null; STEM.uiting = null;
     if (STEM.audio) { try { STEM.audio.pause(); } catch (e) { /* stond al stil */ } STEM.audio.removeAttribute('src'); }
     if (STEM.url) { URL.revokeObjectURL(STEM.url); STEM.url = null; }
     if (window.speechSynthesis && !laat) window.speechSynthesis.cancel();
   }
   function klinkt() { return STEM.bezig || !!(window.speechSynthesis && window.speechSynthesis.speaking); }
-  function telefoonStem(tekst) {
+  // `verhaal` = { sleutel, tekst, vol, basis }: dit is (een stuk van) een verhaal; we onthouden waar de stem is, zodat het na
+  // een afslag verder kan. `vol` is de hele gesproken tekst, `basis` het teken waar dit stuk begint.
+  function telefoonStem(tekst, verhaal) {
     STEM.bron = 'telefoon';
     if (!window.speechSynthesis) return;
     var u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL';
+    if (verhaal) {
+      verhaal.deel = tekst; verhaal.begin = null; verhaal.teken = null;
+      if (verhaal.vervolg) u.lrVervolg = true;   // voor wie meeluistert (de toetsen): dit is geen nieuw verhaal, het gaat verder
+      STEM.verhaal = verhaal; STEM.uiting = u;
+      u.onstart = function () { if (STEM.uiting === u) { verhaal.begin = Date.now(); STEM.bron = 'telefoon'; } };
+      u.onboundary = function (e) { if (STEM.uiting === u && e && typeof e.charIndex === 'number') { verhaal.teken = e.charIndex; verhaal.tekenTijd = Date.now(); } };
+      u.onend = function () { if (STEM.uiting === u) { STEM.verhaal = null; STEM.uiting = null; } };
+    }
     window.speechSynthesis.speak(u);
   }
   function zeg(tekst) { stil(); telefoonStem(tekst); }
   function speel(sleutel, tekst) {
     var naAfslag = afslagKlinkt() ? STEM.afslagTot : 0;   // het vaste geluid begint pas als de afslag gezegd is
     stil();
+    startVerhaal(sleutel, tekst, { naAfslag: naAfslag });
+  }
+  // opties: { naAfslag: tijdstip tot wanneer de afslag klinkt, vanafS: het vaste geluid begint op deze seconde, hervat: het
+  // verhaal gaat verder na een afslag (678/565) }. Bij het vaste geluid weten we niet waar een zin begint: het gaat drie
+  // seconden terug.
+  function startVerhaal(sleutel, tekst, opties) {
+    var naAfslag = (opties && opties.naAfslag) || 0, vanafS = (opties && opties.vanafS) || 0, eerst = opties && opties.hervat ? Date.now() + 500 : 0;
     var plan = K.stemPlan(data && data.stem, sleutel, tekst), beurt = STEM.beurt, gestart = false, opgegeven = false, wacht = null;
-    if (!plan.vast || !window.Audio || !window.fetch) { telefoonStem(plan.tekst); return; }
+    var heel = function () { telefoonStem(plan.tekst, { sleutel: sleutel, tekst: tekst, vol: plan.tekst, basis: 0 }); };
+    if (!plan.vast || !window.Audio || !window.fetch) { heel(); return; }
+    var v = { sleutel: sleutel, tekst: tekst, vast: true, gestart: false };
     var reserve = function () {
       if (gestart || opgegeven || beurt !== STEM.beurt) return;
       opgegeven = true; STEM.bezig = false; clearTimeout(wacht);
-      telefoonStem(plan.tekst);
+      heel();
     };
     wacht = setTimeout(reserve, VAST_WACHT_MS);
-    STEM.bezig = true; STEM.bron = 'vast';
+    STEM.bezig = true; STEM.bron = 'vast'; STEM.verhaal = v;
     fetch(plan.vast).then(function (r) { if (!r.ok) throw new Error('audio'); return r.blob(); }).then(function (b) {
       if (opgegeven || beurt !== STEM.beurt) return;
       var a = STEM.audio || (STEM.audio = new Audio());
       STEM.url = URL.createObjectURL(new Blob([b], { type: 'audio/mp4' }));
-      a.onplaying = function () { if (beurt === STEM.beurt) { gestart = true; clearTimeout(wacht); } };
-      a.onended = function () { if (beurt === STEM.beurt) STEM.bezig = false; };
+      a.onplaying = function () { if (beurt === STEM.beurt) { gestart = true; v.gestart = true; STEM.bron = 'vast'; clearTimeout(wacht); } };
+      a.onended = function () { if (beurt === STEM.beurt) { STEM.bezig = false; if (STEM.verhaal === v) STEM.verhaal = null; } };
       a.onerror = function () { if (beurt !== STEM.beurt) return; if (gestart) STEM.bezig = false; else reserve(); };
+      a.onloadedmetadata = function () { if (beurt === STEM.beurt && vanafS && a.currentTime < vanafS) { try { a.currentTime = vanafS; } catch (e) { /* dan vanaf het begin */ } } };
       a.src = STEM.url;
       var begin = function () {
         if (opgegeven || beurt !== STEM.beurt) return;
-        if (naAfslag && Date.now() < naAfslag && window.speechSynthesis && window.speechSynthesis.speaking) { setTimeout(begin, 300); return; }
+        // na een afslag: eerst even wachten tot de stem begonnen is, en dan tot hij klaar is
+        if (naAfslag && Date.now() < naAfslag && (Date.now() < eerst || (window.speechSynthesis && window.speechSynthesis.speaking))) {
+          // zolang we op de afslag wachten telt de wachttijd voor het bestand niet: anders leest de telefoon het hele verhaal
+          // voor omdat de afslag een lange zin was
+          clearTimeout(wacht); wacht = setTimeout(reserve, VAST_WACHT_MS + 300);
+          setTimeout(begin, 300); return;
+        }
         var p = a.play();
         if (p && p.catch) p.catch(reserve);
       };
@@ -1162,8 +1214,8 @@
   toonVoertuig(bewaard);
   schermToon(); kaartKnoppen();   // de schakelaars tonen hun stand vanaf het begin
   window.__lrNieuw = { laad: laad, loop: loop,
-    onderweg: function () { return { loopt: !!(RIT && RIT.loopt), volg: RIT ? RIT.volg : null, draait: draaitNu(), gedraaid: !!(RIT && RIT.gedraaid), hoek: RIT ? RIT.hoek : null, koers: RIT && RIT.koers ? RIT.koers.koers : null, scherm: SCHERM.stand, slot: !!SCHERM.slot, zak: !$('#zak').hidden, zakRust: $('#zak').classList.contains('rust'), zoom: RIT && RIT.kaart ? RIT.kaart.getZoom() : null, midden: RIT && RIT.kaart ? RIT.kaart.getCenter() : null }; }, voertuig: function () { return voertuigNu; }, afslag: function () { return { piep: PIEP.keren, dubbel: PIEP.dubbel, afslagen: RIT && RIT.afslagen, opnieuw: RIT && RIT.opnieuw, lijn: RIT && RIT.lijn, cum: RIT && RIT.cum, stops: RIT && RIT.stops.map(function (x) { return x.id; }), sm: RIT && RIT.sm, gehad: RIT && RIT.gehad, voortgang: RIT && RIT.voortgang,
+    onderweg: function () { return { loopt: !!(RIT && RIT.loopt), volg: RIT ? RIT.volg : null, draait: draaitNu(), gedraaid: !!(RIT && RIT.gedraaid), hoek: RIT ? RIT.hoek : null, koers: RIT && RIT.koers ? RIT.koers.koers : null, scherm: SCHERM.stand, slot: !!SCHERM.slot, zak: !$('#zak').hidden, zakRust: $('#zak').classList.contains('rust'), zoom: RIT && RIT.kaart ? RIT.kaart.getZoom() : null, midden: RIT && RIT.kaart ? RIT.kaart.getCenter() : null }; }, voertuig: function () { return voertuigNu; }, afslag: function () { return { piep: PIEP.keren, dubbel: PIEP.dubbel, hervat: STEM.hervat, afslagen: RIT && RIT.afslagen, opnieuw: RIT && RIT.opnieuw, lijn: RIT && RIT.lijn, cum: RIT && RIT.cum, stops: RIT && RIT.stops.map(function (x) { return x.id; }), sm: RIT && RIT.sm, gehad: RIT && RIT.gehad, voortgang: RIT && RIT.voortgang,
       plekken: RIT && RIT.stops.map(function (x) { return { id: x.id, lat: x.lat, lon: x.lon, naam: schermNaam(x) }; }),
       benen: RIT && RIT.benen && RIT.benen.map(function (b) { return { beginM: b.beginM, eindM: b.eindM }; }) }; }, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
-    stem: function () { return { bron: STEM.bron, bezig: STEM.bezig, klinkt: klinkt() }; }, stil: stil };
+    stem: function () { return { bron: STEM.bron, bezig: STEM.bezig, klinkt: klinkt() }; }, stil: stil, zegAfslag: zegAfslag };
 })();
