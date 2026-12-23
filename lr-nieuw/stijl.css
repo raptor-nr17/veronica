@@ -139,6 +139,20 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #trekker .zoekUit, #maat .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
 #trekker .zoekUit:empty, #maat .zoekUit:empty, #trNetStand:empty { display: none; }
 #trekker .zoekUit button, #maat .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
+#wijsKaart .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 46px; font-size: 26px; color: #0B3D5C; }
+#wijsKaart { height: calc(100vh - 600px); min-height: 220px; max-height: 62vh; border-radius: 14px; border: 2px solid var(--rand); background: #dfe7ea; }
+#wijsStand { font-size: 18px; font-weight: 600; min-height: 26px; margin: 10px 0; }
+#wijs h2 { margin: 12px 0 6px; }
+#wijs .uitleg { margin: 0 0 10px; }
+#wijs .keuzes.een { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#wijs .keuzes.een button { min-height: 72px; font-size: 20px; width: 100%; padding: 6px 8px; white-space: normal; }
+#wijs button:disabled { opacity: 1; color: #5a5a5a; background: #ecebe6; border-style: dashed; }
+#vnVia button { display: flex; justify-content: space-between; gap: 12px; }
+/* een punt dat je zelf koos: een ruit met een nummer (een plek met een naam is een rondje) */
+.viaPunt { background: none; border: 0; }
+.viaPunt span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; background: #fff; border: 3px solid #0B3D5C; color: #0B3D5C; font-weight: 800; font-size: 16px; border-radius: 4px; transform: rotate(45deg); }
+.viaPunt span b { display: block; line-height: 1; transform: rotate(-45deg); }
+.viaPunt.nieuw span { background: #EEFF00; font-size: 22px; }
 #weegUitleg summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 [data-vorm][hidden] { display: none !important; }
 /* Een breed scherm is laag: over de volle breedte was de kaart een strook van 220 px hoog en bleef een lange route een

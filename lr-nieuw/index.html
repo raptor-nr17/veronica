@@ -46,6 +46,8 @@
     <select id="vnNaar" class="plaats"></select>
     <div class="zoek"><input id="vnNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een plaats of adres"><button data-knop="vnZoekNaar">Zoek</button></div>
     <div id="vnNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
+    <button class="plek" data-knop="vnKaart">Wijs aan op de kaart</button>
+    <div id="vnVia" class="zoekUit"></div>
     <p class="klein uitleg">Elk adres in Friesland kan. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon.</p>
     <div class="keuzes een" role="group" aria-label="Heen en terug">
       <button data-keuze="heenterug" data-waarde="ja">En terug</button>
@@ -79,6 +81,17 @@
   </div>
   <p id="maatMelding" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="maatMaak">Maak mijn route</button>
+</section>
+<section id="wijs" hidden>
+  <button class="terug" data-knop="wijsTerug">Terug</button>
+  <h2>Tik op de kaart</h2>
+  <p class="uitleg">Tik waar je heen wilt, of waar je langs wilt.</p>
+  <div id="wijsKaart"></div>
+  <p id="wijsStand" role="status" aria-live="polite"></p>
+  <div class="keuzes een" role="group" aria-label="Wat is deze plek">
+    <button data-knop="wijsDoel" disabled>Dit is mijn doel</button>
+    <button data-knop="wijsVia" disabled>Hier wil ik langs</button>
+  </div>
 </section>
 <section id="trekker" hidden>
   <h2>Trekkerroute</h2>
