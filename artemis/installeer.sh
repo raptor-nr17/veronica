@@ -20554,7 +20554,8 @@ for r, rn in (('brein', 'brein'), ('controle', 'controle'), ('verdeler', 'verdel
         uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
 VRAAG_SINDS = {'stand': 1796688994, 'por': 1796781688}   # 678/275: wanneer de vraag van die taak het laatst veranderde (678/266, 678/285)
-NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)', 'lab': 'het leerlab: wisselt de trading bot van instelling', 'labgrid': 'het gridlab: wisselt de gridbot van lijnen of afstand', 'wissel': 'de wisselbot: ja of nee tegen een kans', 'labwissel': 'het wissellab: wisselt de wisselbot van drempel of stop', 'bieb': 'de bibliotheek keuren (reclame, bouwdetails, toerist)'}
+# 678/546: heette NAMEN en overschreef zo de lijst met telefoonnamen van de zeef (daarna geen naam meer weg, en klus werd 'een telefoon')
+TAAK_NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)', 'lab': 'het leerlab: wisselt de trading bot van instelling', 'labgrid': 'het gridlab: wisselt de gridbot van lijnen of afstand', 'wissel': 'de wisselbot: ja of nee tegen een kans', 'labwissel': 'het wissellab: wisselt de wisselbot van drempel of stop', 'bieb': 'de bibliotheek keuren (reclame, bouwdetails, toerist)'}
 try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
     for tk in ('por', 'klus', 'stand', 'trader', 'range', 'keur', 'lab', 'labgrid', 'wissel', 'labwissel', 'bieb'):   # 678/288: lab en labgrid erbij; 678/289 de wisselbot; 678/299 het wissellab
@@ -20566,9 +20567,9 @@ try:
                     _rx = ((json.load(open(os.path.join(REK, 'trader.json'))).get('trader') or {}).get('range') or {})
                     if _rx.get('r') == 'geen-range': _rw = ' -- er valt nog niets te kiezen: de markt beweegt niet zijwaarts%s' % ((' (ADX %s, een range vraagt onder 20)' % _rx.get('adx')) if isinstance(_rx.get('adx'), (int, float)) else '')
                 except Exception: pass
-            uit.append('- %s: nog niet gemeten%s' % (NAMEN[tk], _rw)); continue
+            uit.append('- %s: nog niet gemeten%s' % (TAAK_NAMEN[tk], _rw)); continue
         L = v.get('laatste') or []; nb = sum(1 for x in L if x.get('b')); ne = sum(1 for x in L if x.get('e'))
-        uit.append('- %s: laatste %d keer %d%% beantwoord, %d%% eens met de vaste regel -- %s' % (NAMEN[tk], len(L), 100 * nb // max(1, len(L)), 100 * ne // max(1, len(L)), 'OVERGEDRAGEN, de keuze van het brein geldt' if v.get('over') else 'nog niet overgedragen, de vaste regel geldt'))
+        uit.append('- %s: laatste %d keer %d%% beantwoord, %d%% eens met de vaste regel -- %s' % (TAAK_NAMEN[tk], len(L), 100 * nb // max(1, len(L)), 100 * ne // max(1, len(L)), 'OVERGEDRAGEN, de keuze van het brein geldt' if v.get('over') else 'nog niet overgedragen, de vaste regel geldt'))
         # 678/188: wat het brein de laatste keren koos tegenover de regel (alleen woorden uit de vaste keuzelijst), zodat een verschil te lezen is
         _lk = [x for x in L if not x.get('e')][-3:]
         if _lk and tk != 'keur': uit.append('  - laatste verschillen: ' + '; '.join('%sbrein %s, regel %s' % ((time.strftime('%d-%m %H:%M ', time.localtime(int(x['t']))) if isinstance(x.get('t'), int) and x['t'] > 0 else ''), re.sub(r'[^a-z0-9-]', '', str(x.get('brein')))[:20], re.sub(r'[^a-z0-9-]', '', str(x.get('regel')))[:20]) for x in _lk))
