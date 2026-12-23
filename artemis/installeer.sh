@@ -129,7 +129,8 @@ LIJST
 'use strict';
 // 678/441 (17 dec): het rek als brein van de wingman (de nachttaak in de cloud die spellen en uitlegscripts maakt).
 // Dit bestand REKENT alleen: het maakt de vraag voor het rek-brein en keurt het antwoord. Geen netwerk, geen opslag, geen klok.
-// Drie VEILIGE werkjes, meer niet: een spelidee kiezen, een idee beoordelen, een tekst nakijken. Een klein model verzint
+// Vier VEILIGE werkjes, meer niet: een spelidee kiezen, een idee beoordelen, een tekst nakijken, en (678/571) een bewering tegen zijn
+// brontekst leggen. Een klein model verzint
 // geen feiten: het KIEST uit een kort lijstje, en de code controleert dat. Niets publiceren, geen accounts, geen betalingen:
 // een werkje dat daarom vraagt bestaat niet (WERKJES is de hele lijst) en een antwoord dat erover begint wordt geweigerd.
 
@@ -144,7 +145,51 @@ function kies(lijst, a) { const s = String(a || '').trim().toLowerCase(); return
 // de inhoud moet nog steeds precies uit het lijstje komen. (De klus beoordeel faalde drie keer op rij; zie ook wingman_controle.)
 function kaal(t) { return String(t || '').replace(/[*_#`]/g, '').replace(/[ \t]*[=]+[ \t]*/g, ': '); }
 
+// 678/571: DE BRONCONTROLE. Het model zegt alleen ja, nee of onduidelijk; de CODE vergelijkt elk getal en elke naam uit de bewering
+// letterlijk met de brontekst, en wint van het model: staat er een getal of naam niet in, dan is het nee, wat het model ook zei.
+const BRON_OORDELEN = ['ja', 'nee', 'onduidelijk'];
+const BRON_STUK = 1000;   // zoveel van de brontekst gaat in de vraag (de controle-telefoon leest 1500 tekens van een vraag)
+function recht(t) { return String(t || '').normalize('NFC').replace(/\s+/g, ' ').trim(); }
+function zinnenVan(t) { return recht(t).split(/(?<=\S{3}[.!?]) /).filter(Boolean); }   // "St. Odulphus" is geen einde van een zin
+function woordenVan(t) { return recht(t).match(/[\p{L}\p{Nl}\p{No}]+(?:['’-][\p{L}\p{Nl}\p{No}]+)*/gu) || []; }
+function getallenVan(t) { return (recht(t).match(/[0-9]+(?:[.,][0-9]+)*/g) || []).map((g) => g.replace(/\.(?=[0-9]{3}(?![0-9]))/g, '')); }
+// Een naam = een woord met een hoofdletter dat niet vooraan in een zin staat (vooraan zegt een hoofdletter niets).
+function namenVan(t) { return zinnenVan(t).flatMap((z) => woordenVan(z).slice(1)).filter((w) => w[0] !== w[0].toLowerCase()); }
+function naamStaatErin(w, bronWoorden) {
+  if (bronWoorden.includes(w)) return true;
+  const zonderS = w.replace(/['’]?s$/, '');   // "Amsterdams haven"
+  if (zonderS !== w && bronWoorden.includes(zonderS)) return true;
+  const stam = w.replace(/se$/, '');   // "Friese" bij "Friesland", "Amsterdamse" bij "Amsterdam"
+  return stam !== w && stam.length >= 4 && bronWoorden.some((b) => b.startsWith(stam));
+}
+function nietInBron(bewering, bron) {   // de getallen en namen uit de bewering die niet in de brontekst staan (elk een keer, hoogstens acht)
+  const g = getallenVan(bron), w = woordenVan(bron);
+  const uit = getallenVan(bewering).filter((x) => !g.includes(x)).concat(namenVan(bewering).filter((x) => !naamStaatErin(x, w)));
+  return uit.filter((x, i) => uit.indexOf(x) === i).slice(0, 8);
+}
+// Van een lange brontekst de zinnen die de meeste woorden met de bewering delen, in hun eigen volgorde: past in de vraag.
+function bronStuk(bron, bewering) {
+  const b = recht(bron); if (b.length <= BRON_STUK) return b;
+  const lang = (t) => woordenVan(t).map((x) => x.toLowerCase()).filter((x) => x.length >= 4).concat(getallenVan(t));
+  const zoek = lang(bewering), z = zinnenVan(b);
+  const rij = z.map((t, i) => { const l = lang(t); return { i, n: zoek.filter((x, k) => zoek.indexOf(x) === k && l.includes(x)).length }; }).sort((x, y) => y.n - x.n || x.i - y.i);
+  const mee = []; let som = 0;
+  for (const r of rij) if (som + z[r.i].length + 1 <= BRON_STUK) { mee.push(r.i); som += z[r.i].length + 1; }
+  return mee.length ? mee.sort((x, y) => x - y).map((i) => z[i]).join(' ') : b.slice(0, BRON_STUK);
+}
+function isPaar(p) { return !!p && typeof p.bewering === 'string' && typeof p.bron === 'string' && recht(p.bewering) !== '' && recht(p.bron) !== ''; }
+
 const WERKJES = {
+  bron: {
+    vraag: (inv) => 'Staat wat de bewering zegt ook in de brontekst? Kijk alleen naar de brontekst, niet naar wat je zelf weet. Antwoord met EEN woord: ' +
+      BRON_OORDELEN.join(', ') + '.\nBewering: ' + recht(inv.bewering).slice(0, 300) + '\nBrontekst: ' + bronStuk(inv.bron, inv.bewering),
+    keur: (t, inv) => {
+      const o = kies(BRON_OORDELEN, (kaal(t).match(/[a-z]+/i) || [])[0]);
+      if (!o || !isPaar(inv)) return null;
+      const mist = nietInBron(inv.bewering, inv.bron);
+      return { oordeel: mist.length ? 'nee' : o, door: mist.length ? 'code' : 'brein', mist: mist };
+    },
+  },
   idee: {
     vraag: (inv) => 'Kies voor een klein browserspel EEN genre en EEN thema. Antwoord met precies twee regels:\n' +
       'genre: <een van ' + GENRES.join(', ') + '>\nthema: <een van ' + THEMAS.join(', ') + '>' +
@@ -209,6 +254,7 @@ function bewaarRegel(soort, uitslag, dag) {
 function nachtPlan(stand) {
   const s = stand || {}, spel = s.nieuweSpellen === true;
   const rek = [], cloud = [];
+  if (s.brein === true) rek.push('bron');   // 678/571: altijd; hier zit het werk zolang de spelideeen uit staan
   if (s.brein === true) { if (spel) rek.push('idee', 'beoordeel'); if (s.script === true) rek.push('script', 'nakijk'); else cloud.push('script'); }
   else { if (spel) cloud.push('idee'); cloud.push('script'); }
   if (s.brein === true && s.script !== true) rek.push('nakijk');
@@ -222,7 +268,9 @@ function nachtPlan(stand) {
 // MAX_IDEEEN, elk eerst beoordeeld voor het volgende komt; een tekst die wacht wordt nagekeken (daarna gaat hij naar klaar/, dus de
 // volgende tekst is een nieuwe). Twee keer achter elkaar mis bij een werkje (pogingen min gelukt) = dat werkje niet meer vannacht:
 // een brein dat steeds iets anders zegt dan het lijstje houdt de ronde niet bezet.
-const MAX_POGINGEN = 2, MAX_IDEEEN = 4;
+// 678/571: een bewering met haar brontekst (n.paar) gaat voor alles. Elk paar is een ander stuk, dus twee keer mis zegt daar niets over
+// de rest: pas na MAX_MIS_BRON keer mis is het voor die nacht klaar (ARTEMIS legt een stuk dat twee keer mislukt zelf opzij).
+const MAX_POGINGEN = 2, MAX_IDEEEN = 4, MAX_MIS_BRON = 8;
 function telIn(lijst, x) { return lijst.filter((y) => y === x).length; }
 function volgendWerkje(plan, nacht) {
   const n = nacht || {}, gedaan = n.gedaan || [], pog = n.pogingen || {};
@@ -231,6 +279,8 @@ function volgendWerkje(plan, nacht) {
   const idee = n.idee && GENRES.includes(n.idee.genre) && THEMAS.includes(n.idee.thema) ? n.idee : null;
   const wachtOpOordeel = !!idee && oordelen < ideeen && !mis('beoordeel');
   const rek = (plan && plan.rek) || [];
+  if (rek.includes('bron') && isPaar(n.paar) && (pog.bron || 0) - telIn(gedaan, 'bron') < MAX_MIS_BRON)
+    return { soort: 'bron', invoer: { bewering: n.paar.bewering, bron: n.paar.bron } };
   // een tekst die een mens klaarlegde gaat voor een nieuw idee
   if (rek.includes('nakijk') && n.tekst && !mis('nakijk')) return { soort: 'nakijk', invoer: { tekst: String(n.tekst) } };
   for (const soort of rek) {
@@ -242,7 +292,7 @@ function volgendWerkje(plan, nacht) {
   }
   return null;
 }
-module.exports = { WERKJES, GENRES, THEMAS, CRITERIA, MAX_POGINGEN, MAX_IDEEEN, vraag, keur, bewaarRegel, nachtPlan, volgendWerkje };
+module.exports = { WERKJES, GENRES, THEMAS, CRITERIA, MAX_POGINGEN, MAX_IDEEEN, MAX_MIS_BRON, BRON_STUK, nietInBron, bronStuk, vraag, keur, bewaarRegel, nachtPlan, volgendWerkje };
 WINGMAN
   # 678/448: de persoonlijkheid en het geheugen van de wingman (tools/wingman/geheugen.js, letterlijk; node tools/wingman/inbed.js)
   cat >"$rek/wingman-geheugen.js" <<'WGEHEUGEN'
@@ -281,6 +331,7 @@ const KLUSSEN = {
   idee: 'een spelidee kiezen (genre en thema uit een lijstje) -- staat UIT tot de werklijst zo ver mogelijk af is',
   beoordeel: 'een spelidee beoordelen (vier cijfers) -- staat UIT tot de werklijst zo ver mogelijk af is',
   nakijk: 'een uitlegtekst nakijken',
+  bron: 'een bewering of verhaalzin tegen zijn brontekst leggen (de code vergelijkt de getallen en de namen)',
 };
 const MAX_LESSEN = 400;      // zoveel lessen bewaart hij; de oudste vallen eraf
 const IN_VRAAG = 5;          // zoveel lessen van dezelfde klus gaan mee in een vraag
@@ -382,7 +433,7 @@ WGEHEUGEN
 # 678/462: DEZELFDE rekenregels als tools/wingman/rekwerk.js, in python (op de Chromebook staat geen node; python3 wel). De js-versie
 # blijft de beschrijving; check_wingman_python.js eist dat beide op dezelfde invoer precies hetzelfde teruggeven. Puur: geen netwerk,
 # geen opslag, geen klok. inbed.js zet dit letterlijk in installeer.sh.
-import json, re
+import json, re, unicodedata
 
 GENRES = ['puzzel', 'behendigheid', 'bouwen', 'raden', 'geheugen', 'tactiek']
 THEMAS = ['haven', 'vissen', 'zeilen', 'dijk', 'vuurtoren', 'molen', 'markt', 'weer']
@@ -390,6 +441,7 @@ OORDELEN = ['goed', 'twijfel', 'slecht']
 CRITERIA = ['leuk', 'simpel', 'kort', 'eigen']
 VERBODEN = re.compile(r'\b(publiceer|publiceren|upload|account|wachtwoord|betaal|betalen|koop|kopen|creditcard|iban|inlog)', re.I | re.ASCII)
 MAX_POGINGEN = 2
+MAX_MIS_BRON = 8   # 678/571: pas na zoveel keer mis is de broncontrole voor die nacht klaar (elk stuk is een ander)
 MAX_IDEEEN = 4   # 678/462: zoveel ideeen (elk met een oordeel) per nacht; daarna is het werk van die nacht af
 
 
@@ -423,6 +475,76 @@ def kaal(t):
 def _groep(p, t, flags=0):
     m = re.search(p, t, flags)
     return m.group(1) if m else None
+
+
+# 678/571: DE BRONCONTROLE (zie rekwerk.js): het model zegt ja, nee of onduidelijk; de CODE vergelijkt elk getal en elke naam letterlijk en wint.
+BRON_OORDELEN = ['ja', 'nee', 'onduidelijk']
+BRON_STUK = 1000
+
+
+def recht(t):
+    return re.sub(r'\s+', ' ', unicodedata.normalize('NFC', '' if leeg(t) else js_str(t))).strip()
+
+
+def zinnen_van(t):
+    return [z for z in re.split(r'(?<=\S{3}[.!?]) ', recht(t)) if z]
+
+
+def woorden_van(t):
+    return re.findall(r"[^\W\d_]+(?:['’-][^\W\d_]+)*", recht(t))
+
+
+def getallen_van(t):
+    return [re.sub(r'\.(?=[0-9]{3}(?![0-9]))', '', g) for g in re.findall(r'[0-9]+(?:[.,][0-9]+)*', recht(t))]
+
+
+def namen_van(t):
+    return [w for z in zinnen_van(t) for w in woorden_van(z)[1:] if w[0] != w[0].lower()]
+
+
+def naam_staat_erin(w, bron_woorden):
+    if w in bron_woorden: return True
+    zonder_s = re.sub(r"['’]?s$", '', w)
+    if zonder_s != w and zonder_s in bron_woorden: return True
+    stam = re.sub(r'se$', '', w)
+    return stam != w and len(stam) >= 4 and any(b.startswith(stam) for b in bron_woorden)
+
+
+def niet_in_bron(bewering, bron):
+    g, w = getallen_van(bron), woorden_van(bron)
+    uit = [x for x in getallen_van(bewering) if x not in g] + [x for x in namen_van(bewering) if not naam_staat_erin(x, w)]
+    return list(dict.fromkeys(uit))[:8]
+
+
+def bron_stuk(bron, bewering):
+    b = recht(bron)
+    if len(b) <= BRON_STUK: return b
+    lang = lambda t: [x for x in (y.lower() for y in woorden_van(t)) if len(x) >= 4] + getallen_van(t)
+    zoek, z = list(dict.fromkeys(lang(bewering))), zinnen_van(b)
+    rij = sorted(range(len(z)), key=lambda i: (-len([x for x in zoek if x in lang(z[i])]), i))
+    mee, som = [], 0
+    for i in rij:
+        if som + len(z[i]) + 1 <= BRON_STUK:
+            mee.append(i)
+            som += len(z[i]) + 1
+    return ' '.join(z[i] for i in sorted(mee)) if mee else b[:BRON_STUK]
+
+
+def is_paar(p):
+    return isinstance(p, dict) and isinstance(p.get('bewering'), str) and isinstance(p.get('bron'), str) and recht(p['bewering']) != '' and recht(p['bron']) != ''
+
+
+def vraag_bron(inv):
+    return ('Staat wat de bewering zegt ook in de brontekst? Kijk alleen naar de brontekst, niet naar wat je zelf weet. Antwoord met EEN woord: ' +
+            ', '.join(BRON_OORDELEN) + '.\nBewering: ' + recht(inv.get('bewering'))[:300] + '\nBrontekst: ' + bron_stuk(inv.get('bron'), inv.get('bewering')))
+
+
+def keur_bron(t, inv):
+    m = re.search(r'[a-z]+', kaal(t), re.I | re.ASCII)
+    o = kies(BRON_OORDELEN, m.group(0) if m else None)
+    if not o or not is_paar(inv): return None
+    mist = niet_in_bron(inv['bewering'], inv['bron'])
+    return {'oordeel': 'nee' if mist else o, 'door': 'code' if mist else 'brein', 'mist': mist}
 
 
 def vraag_idee(inv):
@@ -476,6 +598,7 @@ def keur_nakijk(t, inv):
 
 
 WERKJES = {
+    'bron': (vraag_bron, keur_bron),
     'idee': (vraag_idee, keur_idee),
     'beoordeel': (vraag_beoordeel, keur_beoordeel),
     'nakijk': (vraag_nakijk, keur_nakijk),
@@ -504,6 +627,7 @@ def nacht_plan(stand):   # 678/477: geen spelideeen en geen nieuw spel tot de we
     s = stand or {}
     spel = s.get('nieuweSpellen') is True
     rek, cloud = [], []
+    if s.get('brein') is True: rek.append('bron')   # 678/571: altijd
     if s.get('brein') is True:
         if spel: rek += ['idee', 'beoordeel']
         if s.get('script') is True: rek += ['script', 'nakijk']
@@ -526,6 +650,8 @@ def volgend_werkje(plan, nacht):
     idee = i if isinstance(i, dict) and i.get('genre') in GENRES and i.get('thema') in THEMAS else None
     wacht_op_oordeel = idee is not None and oordelen < ideeen and not mis('beoordeel')
     rek = (plan or {}).get('rek') or []
+    if 'bron' in rek and is_paar(n.get('paar')) and (pog.get('bron') or 0) - gedaan.count('bron') < MAX_MIS_BRON:
+        return {'soort': 'bron', 'invoer': {'bewering': n['paar']['bewering'], 'bron': n['paar']['bron']}}
     # een tekst die een mens klaarlegde gaat voor een nieuw idee
     if 'nakijk' in rek and not leeg(n.get('tekst')) and not mis('nakijk'):
         return {'soort': 'nakijk', 'invoer': {'tekst': js_str(n.get('tekst'))}}
@@ -568,6 +694,7 @@ KLUSSEN = {
     'idee': 'een spelidee kiezen (genre en thema uit een lijstje) -- staat UIT tot de werklijst zo ver mogelijk af is',
     'beoordeel': 'een spelidee beoordelen (vier cijfers) -- staat UIT tot de werklijst zo ver mogelijk af is',
     'nakijk': 'een uitlegtekst nakijken',
+    'bron': 'een bewering of verhaalzin tegen zijn brontekst leggen (de code vergelijkt de getallen en de namen)',
 }
 MAX_LESSEN = 400
 IN_VRAAG = 5
@@ -3337,7 +3464,7 @@ async function doe(c,naar){{
   vak.textContent=nu()+' — bezig: '+c+'…';
   const ac=new AbortController();const t=setTimeout(()=>ac.abort(),25000);
   try{{
-    const r=await fetch('/doe?cmd='+encodeURIComponent(c),{{method:'POST',signal:ac.signal}});
+    const r=await fetch('/doe?cmd='+encodeURIComponent(c)+(naar?'&auto=1':''),{{method:'POST',signal:ac.signal}});   // 678/571: naar = door de pagina zelf, geen klik van een mens
     clearTimeout(t);
     vak.textContent=nu()+' — '+c+':\\n'+(await r.text());
     if(c==='meetuitslag'){{try{{sessionStorage.setItem('meetuitslag',vak.textContent);}}catch(e){{}}}}
@@ -3523,7 +3650,7 @@ biebLaad();
 let _consoleWeg=false;
 setInterval(()=>{{fetch('/',{{method:'HEAD',cache:'no-store'}}).then(()=>{{if(_consoleWeg)location.reload();}}).catch(()=>{{_consoleWeg=true;}});}},3000);
 try{{const m=sessionStorage.getItem('meetuitslag');if(m){{const v=document.getElementById('meetUit');v.textContent=m;v.hidden=false;}}}}catch(e){{}}
-doe('status');
+doe('status','auto');
 </script></main></body></html>"""
 # 602: DE SCHERMENWAND -- de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen. Alle veiligheid zit in de
 # shell (wand_gate: nooit de F8, alleen op de lijst, nooit bij een gevoelige/persoonlijke app) en de noodstop; deze pagina toont
@@ -4767,7 +4894,9 @@ class H(BaseHTTPRequestHandler):
         cmd = (q.get('cmd', [''])[0]) if p.path == '/doe' else ''
         if cmd in TOEGESTAAN:
             try:   # 678: wanneer een MENS (Cowork of de eigenaar) voor het laatst een knop gebruikte -- voor de zelfronde; de lus komt hier nooit langs
-                with open(os.path.join(REK, 'laatste-klik'), 'w') as fh: fh.write(str(int(time.time())))
+                # 678/571: de Status die de pagina ZELF ophaalt (bij het laden, ook na elke nieuwe versie, en na een knop) is geen teken van de eigenaar
+                if not (q.get('auto') and cmd in ('status', 'log')):
+                    with open(os.path.join(REK, 'laatste-klik'), 'w') as fh: fh.write(str(int(time.time())))
             except Exception: pass
             self._schrijf(200, doe(cmd))
         else: self._schrijf(400, 'onbekende opdracht')
@@ -15740,6 +15869,104 @@ d["beurten"] = d.get("beurten", 0) + (0 if E["R"] else 1)
 if E["R"]: d.setdefault("redenen", {})[E["R"]] = d["redenen"].get(E["R"], 0) + 1
 open(E["F"] + ".t", "w").write(json.dumps(d)); os.replace(E["F"] + ".t", E["F"])' 2>/dev/null || true
 }
+# 678/571 (nakijker, 23 dec: "hij komt aan de beurt en heeft geen werk": 21 beurten, 20 keer niets te doen). Sinds de spelideeen uit staan
+# (678/477) bleef alleen "een tekst nakijken" over, en niemand legde een tekst klaar. Nu: (1) "<nr> nakijk" op het kanaal vult wingman-in/
+# (beweringen met hun brontekst, of een uitlegtekst); (2) ligt er niets, dan hoogstens een keer per uur een stuk uit de EIGEN bibliotheek:
+# een goedgekeurde kennisregel nog eens tegen zijn bron, of een zin van een gekeurd verhaal tegen zijn brontekst. Een regel zonder bewaarde
+# bron wordt opgezocht met bieb_zoek (dezelfde weg als de bibliotheek) en telt alleen als PRECIES hetzelfde adres terugkomt; anders raden
+# we niet. Elk stuk hoogstens eens per dertig dagen. De uitslag is advies: hij trekt nooit zelf een kennisregel in en zet niets openbaar.
+WINGMAN_BRON_F="$REK_MAP/wingman-bron-gedaan.json"
+wingman_paar() {   # -> het pad van het eerste wachtende bronpaar (aangeleverd a-... gaat voor eigen z-...); een kapot bestand gaat opzij
+  IN="${WINGMAN_IN:-$REK_MAP/wingman-in}" python3 -I -c '
+import glob, json, os
+m = os.environ["IN"]
+for f in sorted(glob.glob(os.path.join(m, "*.json"))):
+    try:
+        p = json.load(open(f, encoding="utf-8"))
+        if isinstance(p, dict) and all(isinstance(p.get(k), str) and p[k].strip() for k in ("id", "bewering", "bron")): print(f); break
+    except Exception: pass
+    os.makedirs(os.path.join(m, "opzij"), exist_ok=True); os.replace(f, os.path.join(m, "opzij", os.path.basename(f)))' 2>/dev/null
+}
+wingman_paar_af() {   # $1 bestand, $2 goed|mis|stil: goed = naar klaar/; mis = twee keer mis gaat opzij; stil (geen antwoord van het brein) = zes keer
+  [ -f "${1:-}" ] || return 0
+  F="$1" U="$2" python3 -I -c '
+import json, os
+E = os.environ; f = E["F"]; m = os.path.dirname(f); p = json.load(open(f, encoding="utf-8")); doel = "klaar"
+if E["U"] != "goed":
+    p[E["U"]] = int(p.get(E["U"]) or 0) + 1
+    doel = "opzij" if p.get("mis", 0) >= 2 or p.get("stil", 0) >= 6 else ""
+open(f + ".t", "w", encoding="utf-8").write(json.dumps(p, ensure_ascii=False)); os.replace(f + ".t", f)
+if doel: os.makedirs(os.path.join(m, doel), exist_ok=True); os.replace(f, os.path.join(m, doel, os.path.basename(f)))' 2>/dev/null || true
+}
+wingman_werk_vul() {   # 0 = er ligt nu een eigen stuk klaar; 1 = nog geen uur geleden, of niets meer te doen
+  local rij gev=""
+  lt_moet wingmanvul "${WINGMAN_VUL_S:-3600}" || return 1
+  rij="$(BF="${BIEB_F:-$REK_MAP/bieb-voorstellen.json}" KK="$REK_MAP/keur-klaar" GF="$WINGMAN_BRON_F" NU="${WG_NU:-$(date +%s)}" python3 -I -c '
+import glob, json, os, re
+E = os.environ; nu = int(E["NU"])
+def lees(f):
+    try:
+        with open(f, encoding="utf-8") as fh: d = json.load(fh)
+        return d if isinstance(d, dict) else {}
+    except Exception: return {}
+af = lees(E["GF"]); l = []
+for k, v in lees(E["BF"]).items():
+    if isinstance(v, dict) and v.get("uitkomst") == "voorstel" and v.get("bevestigd") is True and v.get("zin") and re.fullmatch(r"[0-9a-f]{8}", k):
+        tk = str(v.get("tekst") or ""); l.append((1 if tk else 2, "bieb-" + k, str(v["zin"]), tk, str(v.get("bron") or ""), str(v.get("onderwerp") or "")))
+for f in sorted(glob.glob(os.path.join(E["KK"], "*.json"))):
+    v = lees(f); naam = os.path.basename(f)[:-5]
+    if not v.get("versie") or not v.get("bron") or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", naam): continue
+    for i, z in enumerate(re.split(r"(?<=\S{3}[.!?])\s+", str(v["versie"]).strip())):
+        if len(z.split()) >= 6: l.append((3 if v.get("gemaakt") else 0, "keur-%s-%d" % (naam[:26], i + 1), z, str(v["bron"]), "", ""))
+l = [x for x in l if nu - int(af.get(x[1]) or 0) >= 30 * 86400]
+l.sort(key=lambda x: (int(af.get(x[1]) or 0), x[0], x[1]))
+if l: print(json.dumps(dict(zip(("id", "bewering", "bron", "adres", "onderwerp"), l[0][1:])), ensure_ascii=False))' 2>/dev/null)"
+  [ -n "$rij" ] || return 1
+  if printf '%s' "$rij" | python3 -I -c 'import json,sys; sys.exit(0 if not json.load(sys.stdin)["bron"] else 1)' 2>/dev/null; then
+    declare -F bieb_zoek >/dev/null && gev="$(bieb_zoek "$(printf '%s' "$rij" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["onderwerp"][:120])')" 2>/dev/null)" || gev=""
+  fi
+  RIJ="$rij" GEV="$gev" IN="${WINGMAN_IN:-$REK_MAP/wingman-in}" GF="$WINGMAN_BRON_F" NU="${WG_NU:-$(date +%s)}" python3 -I -c '
+import json, os, sys
+E = os.environ; r = json.loads(E["RIJ"]); f = E["GF"]
+try: af = json.load(open(f))
+except Exception: af = {}
+af[r["id"]] = int(E["NU"]); open(f + ".t", "w").write(json.dumps(af)); os.replace(f + ".t", f)
+if not r["bron"]:
+    try: g = json.loads(E["GEV"])
+    except Exception: g = {}
+    if g.get("bron") == r["adres"] and r["adres"]: r["bron"] = str(g.get("tekst") or "")[:1500]
+if not r["bron"].strip(): sys.exit(1)
+doel = os.path.join(E["IN"], "z-" + r["id"] + ".json"); os.makedirs(E["IN"], exist_ok=True)
+open(doel + ".t", "w", encoding="utf-8").write(json.dumps({"id": r["id"], "bewering": r["bewering"][:300], "bron": r["bron"][:4000], "van": "zelf"}, ensure_ascii=False)); os.replace(doel + ".t", doel)' 2>/dev/null
+}
+wingman_terug_maak() {   # -> wat hij voor Claude heeft: de uitkomsten van het nakijken (drie dagen) en de laatste klussen van de voorman (alleen lezen)
+  # Gaat alleen PRIVE mee terug met het antwoord op "<nr> werklijst" of "<nr> nakijk" over het versleutelde kanaal.
+  IN="${WINGMAN_IN:-$REK_MAP/wingman-in}" UITM="${WINGMAN_UIT_MAP:-$REK_MAP/wingman-uit}" VF="$REK_MAP/wingman-voorman-uit.md" python3 -I -c '
+import glob, json, os, re
+E = os.environ; r = []
+def schoon(t): return re.sub(r"\b(?=[A-Za-z0-9]*[0-9])[A-Za-z0-9]{14,}\b", "<code>", re.sub(r"\b([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?\b", "<adres>", str(t)))[:200]
+wacht = [os.path.basename(f) for f in glob.glob(os.path.join(E["IN"], "*.json")) + glob.glob(os.path.join(E["IN"], "*.txt"))]
+opzij = len(glob.glob(os.path.join(E["IN"], "opzij", "*.json")))
+g = []
+for f in sorted(glob.glob(os.path.join(E["UITM"], "*.jsonl")))[-3:]:
+    for x in open(f, encoding="utf-8"):
+        try: j = json.loads(x)
+        except Exception: continue
+        if j.get("soort") in ("bron", "nakijk") and isinstance(j.get("uitslag"), dict): g.append(j)
+r.append("## Nagekeken door de wingman (laatste drie dagen, advies)")
+r.append("- wacht nog: %d; opzij gelegd (geen bruikbaar antwoord): %d" % (len(wacht), opzij))
+b = [j["uitslag"] for j in g if j["soort"] == "bron"]
+ja = [str(u.get("naam")) for u in b if u.get("oordeel") == "ja"]
+r.append("- staat in de bron (%d): %s" % (len(ja), " ".join(schoon(x) for x in ja[-60:]) or "-"))
+for u in [u for u in b if u.get("oordeel") != "ja"][-30:]:
+    m = u.get("mist") or []
+    r.append("- %s: %s (%s) -- %s" % (str(u.get("oordeel")).upper(), schoon(u.get("naam")), "de code vond niet in de bron: " + schoon(", ".join(map(str, m))) if m else "volgens " + {"brein": "het brein", "controle": "de controle: oneens met het brein"}.get(u.get("door"), "het brein"), schoon(u.get("zin"))))
+for j in [j for j in g if j["soort"] == "nakijk"][-10:]: r.append("- tekst %s: %s, %s lange zin(nen)" % (schoon(j["uitslag"].get("naam")), j["uitslag"].get("oordeel"), j["uitslag"].get("langeZinnen")))
+try: v = open(E["VF"], encoding="utf-8").read().strip()
+except Exception: v = ""
+if v: r += ["", "## Uitslag van de voorman (laatste klussen)", v]
+print("\n".join(r))' 2>/dev/null
+}
 wingman_tik() {   # EEN werkje per keer; 1 = niets gedaan (uit, overdag, een les, geen rekenregels, geen brein, of alles af)
   [ -f "$REK_MAP/wingman-uit" ] && return 1
   wingman_naar_tel >/dev/null 2>&1 || true   # wat nog niet op de telefoon stond, gaat er nu heen (ook overdag)
@@ -15752,10 +15979,12 @@ wingman_tik() {   # EEN werkje per keer; 1 = niets gedaan (uit, overdag, een les
   dag="$(wingman_nachtdag)"
   mkdir -p "$WINGMAN_UIT_MAP" "$WINGMAN_IN" 2>/dev/null
   for tekstf in "$WINGMAN_IN"/*.txt; do [ -f "$tekstf" ] && break; tekstf=""; done
+  local paarf; paarf="$(wingman_paar)"   # 678/571: een bewering met haar brontekst (aangeleverd met "<nr> nakijk"); ligt er niets, dan uit de eigen bibliotheek
+  [ -n "$paarf$tekstf" ] || { wingman_werk_vul && paarf="$(wingman_paar)"; }
   # 678/477 (eigenaar, 19 dec 22:03): geen spelideeen tot de werklijst zo ver mogelijk af is; alleen de eigenaar zet ze weer aan
   if [ -f "$REK_MAP/wingman-nieuwe-spellen" ]; then plan="$(printf '{"brein":true,"nieuweSpellen":true}' | wingman_js plan)"
   else plan="$(printf '{"brein":true}' | wingman_js plan)"; fi
-  nacht="$(DAG="$dag" F="$WINGMAN_F" UITM="$WINGMAN_UIT_MAP" TF="$tekstf" python3 -I -c '
+  nacht="$(DAG="$dag" F="$WINGMAN_F" UITM="$WINGMAN_UIT_MAP" TF="$tekstf" PF="$paarf" python3 -I -c '
 import os, json, glob
 E = os.environ
 try: n = json.load(open(E["F"]))
@@ -15769,6 +15998,9 @@ for f in sorted(glob.glob(os.path.join(E["UITM"], "*.jsonl"))):
         if j.get("soort") == "idee": al.append("%s/%s" % (j["uitslag"]["genre"], j["uitslag"]["thema"]))
 n["al"] = al
 n["tekst"] = open(E["TF"], encoding="utf-8", errors="replace").read()[:4000] if E.get("TF") else None
+n["paar"] = None
+if E.get("PF"):
+    p = json.load(open(E["PF"], encoding="utf-8")); n["paar"] = {"bewering": p["bewering"], "bron": p["bron"]}
 print(json.dumps(n))')"
   w="$(printf '{"plan":%s,"nacht":%s}' "$plan" "$nacht" | wingman_js volgende)"
   [ -n "$w" ] || { wingman_waarom "het werk van de nacht was af"; wingman_uitslag "$dag"; return 1; }
@@ -15776,29 +16008,41 @@ print(json.dumps(n))')"
   klus_zet "wingman $soort" bezig   # 678/464: de klussenlijst
   vrk="$(printf '%s' "$w" | wingman_js vraag)"   # 678/487: de KALE vraag, voor de controle-telefoon
   vr="$(printf '%s' "$vrk" | wingman_vraag "$soort")"   # 678/448: eerst wie hij is en wat hij de vorige keren leerde
+  case "$soort" in bron|nakijk) vr="$vrk" ;; esac   # 678/571: hier de kale vraag: met tweeduizend tekens persoonlijkheid ervoor viel het eind van de tekst eraf (wingman_brein leest 3000 tekens), en het kost leestijd
   ant="$(printf '%s' "$vr" | wingman_brein "$burl")"
   if wingman_overgenomen; then   # 678/487: "ik neem het over" kwam binnen terwijl het brein rekende: niets bewaren, meteen stoppen
     klus_zet "wingman $soort" klaar "gestopt: de eigenaar nam het over"; logregel "Wingman: gestopt midden in het werkje $soort; de eigenaar nam het over."; return 1
   fi
   k="$(printf '%s' "$w" | ANT="$ant" python3 -I -c 'import json,os,sys; w = json.load(sys.stdin); print(json.dumps({"soort": w["soort"], "antwoord": os.environ["ANT"], "invoer": w["invoer"]}))' | wingman_js keur)"
-  regel="$(printf '%s' "$k" | SOORT="$soort" DAG="$dag" TF="$tekstf" python3 -I -c '
+  regel="$(printf '%s' "$k" | SOORT="$soort" DAG="$dag" TF="$tekstf" PF="$paarf" python3 -I -c '
 import json, os, sys
 k = json.load(sys.stdin)
 if not k.get("ok"): sys.exit(0)
 u = k["uitslag"]
 if os.environ["SOORT"] == "nakijk" and os.environ.get("TF"): u["naam"] = os.path.basename(os.environ["TF"])[:60]
+if os.environ["SOORT"] == "bron":   # 678/571: welk stuk, en het begin van de zin: anders weet niemand waar het oordeel over gaat
+    p = json.load(open(os.environ["PF"], encoding="utf-8")); u["naam"] = str(p.get("id"))[:40]; u["zin"] = p["bewering"][:160]
 print(json.dumps({"soort": os.environ["SOORT"], "uitslag": u, "dag": os.environ["DAG"]}))' | wingman_js regel)"
   local ctl=onbekend
-  if [ -n "$regel" ]; then   # 678/465: de controle-telefoon kijkt het na; NEE = niet bewaren
+  if [ -n "$regel" ] && [ "$soort" = bron ]; then
+    # 678/571: vond de CODE een getal of naam die niet in de bron staat, dan valt er niets na te kijken (de controle zou juist het "ja" van
+    # het brein afkeuren, en dan verdween de vondst). Zei het brein het, dan maakt een NEE van de controle er "onduidelijk" van: bewaard.
+    if printf '%s' "$regel" | grep -q '"door":"code"'; then ctl="niet nodig"
+    else
+      ctl="$(wingman_controle "$vrk" "$ant")"
+      [ "$ctl" = nee ] && regel="$(printf '%s' "$regel" | python3 -I -c 'import json,sys; r = json.load(sys.stdin); r["uitslag"]["oordeel"] = "onduidelijk"; r["uitslag"]["door"] = "controle"; print(json.dumps(r, ensure_ascii=False, separators=(",", ":")))')"
+    fi
+  elif [ -n "$regel" ]; then   # 678/465: de controle-telefoon kijkt het na; NEE = niet bewaren
     ctl="$(wingman_controle "$vrk" "$ant")"   # 678/487: de kale vraag (met persoonlijkheid ervoor zag de controle na 1500 tekens nooit de vraag zelf)
     [ "$ctl" = nee ] && { regel=""; k='{"reden":"de controle-telefoon keurde het af"}'; }
   fi
   SOORT="$soort" OK="$([ -n "$regel" ] && echo 1)" F="$WINGMAN_F" NACHT="$nacht" python3 -I -c '
 import os, json
-E = os.environ; n = json.loads(E["NACHT"]); n.pop("al", None); n.pop("tekst", None); s = E["SOORT"]
+E = os.environ; n = json.loads(E["NACHT"]); n.pop("al", None); n.pop("tekst", None); n.pop("paar", None); s = E["SOORT"]
 n.setdefault("pogingen", {})[s] = n["pogingen"].get(s, 0) + 1
 if E.get("OK"): n.setdefault("gedaan", []).append(s)
 open(E["F"] + ".t", "w").write(json.dumps(n)); os.replace(E["F"] + ".t", E["F"])'
+  [ "$soort" = bron ] && wingman_paar_af "$paarf" "$([ -n "$regel" ] && echo goed || { [ -n "$ant" ] && echo mis || echo stil; })"   # 678/571
   if [ -n "$regel" ]; then
     klus_zet "wingman $soort" klaar   # 678/464
     printf '%s\n' "$regel" >>"$WINGMAN_UIT_MAP/$dag.jsonl"
@@ -16155,14 +16399,19 @@ $(vaardig_lijst)
 VAARDIGZEG
 }
 # A4-VAARDIGHEDEN-EIND
+wingman_voor_claude() {   # 678/571: 0 = er staat met zoveel woorden bij dat de klus voor Claude is
+  case "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" in *"(voor claude"*|*"[claude]"*|*"[voor claude]"*) return 0 ;; esac
+  return 1
+}
 wingman_voorman_kan() {   # $1 klustekst -> de vaste klus die hij kan ("" = niet voor hem)
   local t; t="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
+  wingman_voor_claude "$1" && return 0   # 678/571
   case "$t" in
     *keurlijst*) printf 'keurlijst' ;;
     *youtube*|*video*) printf 'youtube' ;;
     *wingman*|*geheugen*) printf 'wingman' ;;
-    *rollen*|*brein*|*rek*) printf 'rek' ;;
-    *) printf '' ;;
+    *rollen*|*brein*|*rektelefoon*) printf 'rek' ;;
+    *) case " $(printf '%s' "$t" | tr -c 'a-z0-9' ' ') " in *" rek "*) printf 'rek' ;; esac ;;   # 678/571: "rek" alleen als heel woord, niet in trekker of berekenen
   esac
 }
 wingman_voorman_doe() {   # $1 vaste klus -> de uitslag op stdout (alleen lezen; nooit iets veranderen)
@@ -16185,7 +16434,7 @@ for i, k in enumerate(d.get("klussen") or []):
   while [ -n "$keus" ]; do
     tekst="$(printf '%s' "$keus" | cut -f3)"; klus="$(wingman_voorman_kan "$tekst")"
     # 678/468: een vraag die alleen de eigenaar kan beantwoorden -> opschrijven en door naar het volgende project (nooit erop wachten)
-    local eig=""; wingman_alleen_eigenaar "$tekst" && { eig=1; klus=""; wingman_vraag_noteer "Uit de werklijst, alleen de eigenaar kan dit beantwoorden: $tekst"; }
+    local eig=""; ! wingman_voor_claude "$tekst" && wingman_alleen_eigenaar "$tekst" && { eig=1; klus=""; wingman_vraag_noteer "Uit de werklijst, alleen de eigenaar kan dit beantwoorden: $tekst"; }
     [ -n "$klus" ] && break
     F="$WM_LIJST_F" I="$(printf '%s' "$keus" | cut -f1)" EIG="$eig" python3 -I -c '
 import json, os
@@ -16221,6 +16470,15 @@ open(E["K"], "a").write(json.dumps({"t": int(E["NU"]), "klus": E["T"][:200], "so
   if [ -n "$uit" ]; then wingman_les voorman ja "de klus $klus van de werklijst ging goed"; else wingman_les voorman nee "de klus $klus gaf geen uitslag"; fi
   f="$(mktemp)" || return 0
   { printf 'Wingman (voorman): klus "%s" -- %s\n' "$tekst" "$([ -n "$uit" ] && echo klaar || echo 'mislukt, geen uitslag')"; printf '%s\n' "$uit"; } >"$f"
+  # 678/571: de runner stopt bij het eerste antwoord ("Werklijst: N ontvangen"), dus deze uitslag las nooit iemand. Nu ook in een eigen bestand
+  # (de laatste vijf klussen), dat meegaat met het antwoord op de volgende "<nr> werklijst" of "<nr> nakijk" (wingman_terug_maak).
+  V="$REK_MAP/wingman-voorman-uit.md" B="$f" NU="$nu" python3 -I -c '
+import os, time
+E = os.environ; v = E["V"]; kop = "### "
+try: oud = [x for x in ("\n" + open(v, encoding="utf-8").read()).split("\n" + kop) if x.strip()]
+except Exception: oud = []
+nieuw = time.strftime("%d-%m %H:%M", time.localtime(int(E["NU"]))) + " " + open(E["B"], encoding="utf-8", errors="replace").read().strip()[:1500].replace("\n" + kop, "\n")
+open(v + ".t", "w", encoding="utf-8").write("\n".join(kop + x.strip() for x in (oud + [nieuw])[-5:]) + "\n"); os.replace(v + ".t", v)' 2>/dev/null
   declare -F kanaal_tekst_terug >/dev/null && kanaal_tekst_terug "$kid" "$f" >/dev/null 2>&1
   rm -f "$f"; return 0
 }
@@ -16250,6 +16508,10 @@ for j in uit:
     if j.get("soort") == "idee": r.append("- spelidee: %s, thema %s" % (u.get("genre"), u.get("thema")))
     elif j.get("soort") == "beoordeel": r.append("- beoordeeld: %s (leuk %s, simpel %s, kort %s, eigen %s)" % (u.get("oordeel"), u.get("leuk"), u.get("simpel"), u.get("kort"), u.get("eigen")))
     elif j.get("soort") == "nakijk": r.append("- nagekeken: %s -- %s, %s lange zin(nen)" % (schoon(u.get("naam") or "een tekst"), u.get("oordeel"), u.get("langeZinnen")))
+_br = [j["uitslag"] for j in uit if j.get("soort") == "bron" and isinstance(j.get("uitslag"), dict)]   # 678/571: de broncontrole
+if _br: r.append("- tegen de bron gelegd: %d; %d staat erin" % (len(_br), sum(1 for u in _br if u.get("oordeel") == "ja")))
+def _sz(t): return re.sub(r"\b(?=[A-Za-z0-9]*[0-9])[A-Za-z0-9]{14,}\b", "<code>", re.sub(r"\b([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?\b", "<adres>", str(t)))[:200]   # een lang Nederlands woord is geen code
+for u in [u for u in _br if u.get("oordeel") != "ja"][-12:]: r.append("- bron %s: %s%s -- %s" % (u.get("oordeel"), _sz(u.get("naam")), "; niet in de bron: " + _sz(", ".join(map(str, u["mist"]))) if u.get("mist") else "", _sz(u.get("zin"))))
 if not uit: r.append("- niets gelukt of niets te doen")
 try: n = json.load(open(E["NF"]))
 except Exception: n = {}
@@ -16344,7 +16606,7 @@ def schoon(x): return re.sub(r"[^0-9A-Za-z .:()-]", " ", str(x))
 # die niet meer in het plan zit is geen fout van nu: de regel zegt dan "staat uit", met wat er eerder gebeurde erachter.
 SPELUIT = (not E.get("SPELAAN")) and ("wingman idee", "wingman beoordeel") or ()
 uit = ["## De wingman nu"]
-uit.append("- " + {"jarvis": "Jarvis-modus: de eigenaar is er al een kwartier niet, de wingman werkt de lijst af", "overgenomen": "de eigenaar heeft het overgenomen (de wingman wacht)",
+uit.append("- " + {"jarvis": "Jarvis-modus: de eigenaar is er al een kwartier niet, de wingman is aan de beurt (nakijken, geldronde, porren)", "overgenomen": "de eigenaar heeft het overgenomen (de wingman wacht)",
                    "eigenaar": "de eigenaar is er (de wingman wacht tot het een kwartier stil is)"}.get(E.get("WMSTAND", ""), "onbekend"))
 try: _kl = json.load(open(E.get("KLUSF", ""))).get("klussen") or {}
 except Exception: _kl = {}
@@ -17003,7 +17265,7 @@ if not E["G"]: uit = "niets gevonden"
 elif not E["Z"]: uit = "geen zin van het model"
 elif E["R"] != "ja": uit = "afgekeurd: een naam of getal staat niet in de bron"
 else: uit = "voorstel"
-st[E["ID"]] = {"onderwerp": E["O"], "t": int(time.time()), "pogingen": int((st.get(E["ID"]) or {}).get("pogingen") or 0) + 1, "uitkomst": uit, "zin": E["Z"] if uit == "voorstel" else "", "bron": g.get("bron", "") if uit == "voorstel" else "", "bevestigd": None, "fout": E.get("FOUT", "")[:40] if uit == "geen zin van het model" else ""}
+st[E["ID"]] = {"onderwerp": E["O"], "t": int(time.time()), "pogingen": int((st.get(E["ID"]) or {}).get("pogingen") or 0) + 1, "uitkomst": uit, "zin": E["Z"] if uit == "voorstel" else "", "bron": g.get("bron", "") if uit == "voorstel" else "", "tekst": str(g.get("tekst") or "")[:1500] if uit == "voorstel" else "", "bevestigd": None, "fout": E.get("FOUT", "")[:40] if uit == "geen zin van het model" else ""}
 json.dump(st, open(F + ".t", "w")); os.replace(F + ".t", F)' 2>/dev/null
   logregel "Bibliotheek: onderwerp $id verwerkt."
   return 0
@@ -19503,8 +19765,14 @@ if kid and code and tekst and re.fullmatch(r'https://[a-z0-9.-]+\.workers\.dev',
         key = hashlib.sha256(('lokale-ai-sleutel:' + code).encode()).digest()
         uit = {'v': 1, 'id': kid, 'antwoord': tekst, 'fout': '', 't': int(time.time() * 1000)}
         if os.environ.get('DEEL') == 'deel': uit['deel'] = True
-        iv = os.urandom(12); ct = AESGCM(key).encrypt(iv, json.dumps(uit).encode(), None)
-        lijf = json.dumps({'topic': 'la' + hx('lokale-ai-antwoord:' + code)[:30], 'message': json.dumps({'iv': iv.hex(), 'data': ct.hex()})}).encode()
+        # 678/571: te groot voor de relay (12288 tekens per bericht, hex telt dubbel) = eerst comprimeren (z: 1), en anders inkorten; zie _kanaal_antwoord
+        import zlib
+        ruw = json.dumps(uit).encode(); z = len(ruw) > 4000
+        if z: ruw = zlib.compress(ruw, 9)
+        while len(ruw) > 5900 and len(uit['antwoord']) > 500:
+            uit['antwoord'] = uit['antwoord'][:len(uit['antwoord']) * 4 // 5] + '\n(ingekort: het antwoord was te lang voor het kanaal)'; ruw = zlib.compress(json.dumps(uit).encode(), 9)
+        iv = os.urandom(12); ct = AESGCM(key).encrypt(iv, ruw, None)
+        lijf = json.dumps({'topic': 'la' + hx('lokale-ai-antwoord:' + code)[:30], 'message': json.dumps(dict({'iv': iv.hex(), 'data': ct.hex()}, **({'z': 1} if z else {})))}).encode()
         urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(base + '/', data=lijf, headers={'Content-Type': 'application/json', 'User-Agent': 'artemis'}), timeout=20)
         print('De uitslag staat versleuteld op het kanaal (%s).' % kid)
     except Exception as e:
@@ -20534,8 +20802,18 @@ for x in E['POORTEN'].split():
 w = [r.split('\t', 1)[1] for r in lees(E['WAAROM']).splitlines() if '\t' in r and r.split('\t', 1)[1].strip()]
 if w:
     uit += ['', '## Weg volgens de beheerder'] + ['- telefoon %d: %s' % (i + 1, schoon(v)) for i, v in enumerate(w[:6])]
-if lees(E['OPSLOT']).strip():
-    uit += ['- een telefoon stond op slot met een code na een herstart: een keer ontgrendelen']
+# 678/532 (Cowork, 22 dec 17:04): de regel stond er zodra het bestand niet leeg was, maar een gezonde telefoon krijgt er een 0 in -- dus bleef
+# hij voor altijd staan. Nu alleen een telefoon met een tijd die jonger is dan drie dagen, zoals bh_waarom ook rekent.
+def _opslot_vers(tekst, nu):
+    n = 0
+    for r in tekst.splitlines():
+        d = r.split()
+        if len(d) == 2 and d[1].isdigit() and 0 < nu - int(d[1]) < 259200 and int(d[1]) > 0:
+            n += 1
+    return n
+_ops = _opslot_vers(lees(E['OPSLOT']), int(time.time()))
+if _ops:
+    uit += ['- %s op slot met een code na een herstart: een keer ontgrendelen (alleen met de hand; ARTEMIS typt nooit een code)' % ('een telefoon stond' if _ops == 1 else '%d telefoons stonden' % _ops)]
 # 678/488: het kaartje van deze computer -- alleen getallen en vaste woorden, nooit de naam van het kaartje
 uit += ['', '## Opslag van deze computer']
 _ks = (lees(os.path.join(REK, 'kaart-stand')).strip().split('\t') + ['', '', '', '', ''])[:5]
@@ -22675,6 +22953,7 @@ kanaal_tik() {
   mkdir "$REK_MAP/kanaal.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/kanaal.lock" -maxdepth 0 -mmin +10 2>/dev/null)" ] && rm -rf "$REK_MAP/kanaal.lock"; return 0; }
   rek_zorg_crypto >/dev/null 2>&1 || true
   declare -F wingman_nu_maak >/dev/null && { wingman_nu_maak >"$REK_MAP/wingman-nu.md.t" 2>/dev/null && mv -f "$REK_MAP/wingman-nu.md.t" "$REK_MAP/wingman-nu.md"; } || true   # 678/536b: prive, alleen voor het antwoord op de werklijst
+  declare -F wingman_terug_maak >/dev/null && { wingman_terug_maak >"$REK_MAP/wingman-terug-kanaal.md.t" 2>/dev/null && mv -f "$REK_MAP/wingman-terug-kanaal.md.t" "$REK_MAP/wingman-terug-kanaal.md"; } || true   # 678/571: idem, de uitkomsten
   BREIN_OK="$brein_ok" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" CODE="$code" BASE="$base" GEZIEN="$KANAAL_GEZIEN_F" STAND="$BREIN_STAND_F" KENNIS="$KENNIS_LOKAAL/$BREIN_KENNIS_NAAM" AREK="$BIN_SELF/artemis-rek" LESLOG="$REK_MAP/console-brein-les.log" LESLOT="$REK_MAP/brein-les.lock" BSLOT="$REK_MAP/brein.lock" LESWACHT="$REK_MAP/les-wacht" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" "$(rek_py)" -I - <<'PY' 2>/dev/null || true
 import os, json, hashlib, time, re, urllib.request
 try:
@@ -22694,7 +22973,7 @@ try:
     raw = op.open(urllib.request.Request(base + '/' + tv + '/json?poll=1&since=12h', headers={'User-Agent': 'artemis'}), timeout=20).read().decode('utf-8', 'replace')
 except Exception:
     raise SystemExit(0)
-vraag = None
+wacht = []
 for regel in raw.splitlines():
     try:
         m = json.loads(regel); e = json.loads(m.get('message', ''))
@@ -22702,12 +22981,24 @@ for regel in raw.splitlines():
     except Exception:
         continue
     if d.get('v') == 1 and isinstance(d.get('vraag'), str) and re.fullmatch(r'v[0-9]{1,9}', str(d.get('id', ''))) and d['id'] not in gezien:
-        vraag = d; break
-if not vraag:
+        wacht.append(d)
+if not wacht:
     raise SystemExit(0)
-try: open(os.path.join(os.path.dirname(os.environ['STAND']), 'claude-laatst'), 'w').write('%d\n' % int(time.time()))   # 678/468: het laatste teken van Claude (voor de stand-in)
-except Exception: pass
-if os.environ.get('BREIN_OK') != '1' and vraag.get('soort') not in ('bieb', 'onderwerp', 'video', 'werklijst'):   # 678/303: zonder brein alleen de bibliotheek; de rest blijft wachten (niet afgevinkt)
+# 678/571: een vraag die op het brein (of het eind van een les) wacht hield alles erachter tegen: ook de werklijst en het nakijkwerk, die geen brein
+# nodig hebben. Die gaan nu voor; verder blijft de volgorde van binnenkomst.
+vraag = next((d for d in wacht if d.get('soort') in ('bieb', 'onderwerp', 'video', 'werklijst', 'nakijk')), wacht[0])
+# 678/468: het laatste teken van Claude (voor de stand-in). 678/571: alleen de EERSTE keer dat een vraag gezien wordt. Een vraag die bleef wachten
+# (geen brein) zette hem elke ronde opnieuw, tot twaalf uur lang: dan leek de eigenaar er te zijn en nam de wingman niet over.
+_clf = os.path.join(os.path.dirname(os.environ['STAND']), 'claude-laatst.id')
+try: _clo = open(_clf).read().split()
+except Exception: _clo = []
+_cln = [d['id'] for d in wacht if d['id'] not in _clo]
+if _cln:
+    try:
+        with open(_clf, 'w') as fh: fh.write('\n'.join((_clo + _cln)[-200:]) + '\n')
+        open(os.path.join(os.path.dirname(os.environ['STAND']), 'claude-laatst'), 'w').write('%d\n' % int(time.time()))
+    except Exception: pass
+if os.environ.get('BREIN_OK') != '1' and vraag.get('soort') not in ('bieb', 'onderwerp', 'video', 'werklijst', 'nakijk'):   # 678/303: zonder brein alleen de bibliotheek; de rest blijft wachten (niet afgevinkt)
     raise SystemExit(0)
 # 678 (15 nov): soort "les" = de vaste lesrij en meting (brein-les) op de achtergrond starten. Er wordt NIETS uit de vraag uitgevoerd: alleen
 # het eigen, vaste lesprogramma; brein-les zet de uitslag zelf met dit kanaal-id terug. Een keer per vraag.
@@ -22741,9 +23032,17 @@ if vraag.get('soort') == 'probeer':   # 678 (17 nov): een kandidaat naast het hu
     raise SystemExit(0)
 def _kanaal_antwoord(tekst, fout=''):   # 678 (18 nov): een kort antwoord van ARTEMIS zelf terug op het kanaal, en de vraag afvinken
     uit = {'v': 1, 'id': vraag['id'], 'antwoord': tekst, 'fout': fout, 't': int(time.time() * 1000)}
-    iv = os.urandom(12); ct = AESGCM(key).encrypt(iv, json.dumps(uit).encode(), None)
+    # 678/571: de relay neemt hoogstens 12288 tekens per bericht aan, en versleuteld (hex) is een tekst ruim twee keer zo lang. Een groter antwoord
+    # werd geweigerd (413) en dat zag niemand: geen antwoord, en de vraag kwam elke ronde terug. Nu eerst gecomprimeerd (z: 1, dat leest kanaal.js al
+    # voor het standverslag), en past het dan nog niet, dan korter met een regel die dat zegt.
+    import zlib
+    ruw = json.dumps(uit).encode(); z = len(ruw) > 4000
+    if z: ruw = zlib.compress(ruw, 9)
+    while len(ruw) > 5900 and len(uit['antwoord']) > 500:
+        uit['antwoord'] = uit['antwoord'][:len(uit['antwoord']) * 4 // 5] + '\n(ingekort: het antwoord was te lang voor het kanaal)'; ruw = zlib.compress(json.dumps(uit).encode(), 9)
+    iv = os.urandom(12); ct = AESGCM(key).encrypt(iv, ruw, None)
     try:
-        op.open(urllib.request.Request(base + '/', data=json.dumps({'topic': ta, 'message': json.dumps({'iv': iv.hex(), 'data': ct.hex()})}).encode(),
+        op.open(urllib.request.Request(base + '/', data=json.dumps({'topic': ta, 'message': json.dumps(dict({'iv': iv.hex(), 'data': ct.hex()}, **({'z': 1} if z else {})))}).encode(),
                 headers={'Content-Type': 'application/json', 'User-Agent': 'artemis'}), timeout=20).read()
         with open(os.environ['GEZIEN'], 'a') as fh: fh.write(vraag['id'] + '\n')
     except Exception:
@@ -22761,6 +23060,42 @@ if vraag.get('soort') == 'veronica':   # 678 (18 nov): een vraag langs PRECIES h
     except Exception as _e:
         _kanaal_antwoord('', 'het pad van Veronica gaf geen antwoord (%s)' % type(_e).__name__)
     raise SystemExit(0)
+def _wingman_terug():   # 678/571: wat de wingman voor Claude heeft: zijn stand, de uitkomsten van het nakijken en de klussen van de voorman (prive)
+    _uit = ''
+    for _n, _m in (('wingman-nu.md', 1500), ('wingman-terug-kanaal.md', 9000)):
+        try: _s = open(os.path.join(os.path.dirname(os.environ['STAND']), _n), encoding='utf-8').read()[:_m].strip()
+        except Exception: _s = ''
+        if _s: _uit += '\n\n' + _s
+    return _uit
+if vraag.get('soort') == 'nakijk':   # 678/571: werk voor de wingman -- "bron: ..." met eronder "- bewering", of "tekst: ..."; alleen als tekst bewaard, nooit uitgevoerd
+    _in = os.path.join(os.path.dirname(os.environ['STAND']), 'wingman-in'); os.makedirs(_in, exist_ok=True)
+    _sch = lambda t, m: re.sub(r'\s+', ' ', re.sub(r'[\x00-\x1f`$<>]', ' ', t)).strip()[:m]
+    _bron = []; _paren = []; _txt = []; _st = ''; _over = 0
+    for _x in str(vraag.get('vraag') or '').splitlines():
+        _s = _x.strip()
+        if not _s or _s.startswith('(alleen de uitslag'): continue
+        if _s[:5].lower() == 'bron:': _bron.append(_s[5:]); _st = 'bron'
+        elif _s[:6].lower() == 'tekst:': _txt.append(_s[6:]); _st = 'tekst'
+        elif _st == 'tekst': _txt[-1] += ' ' + _s
+        elif _s.startswith('- ') and _bron: _paren.append((_s[2:], len(_bron) - 1)); _st = 'bewering'
+        elif _st == 'bron': _bron[-1] += ' ' + _s
+        else: _over += 1
+    _n = 0; _nt = 0; _al = len([f for f in os.listdir(_in) if f.endswith(('.json', '.txt'))])
+    for _b, _i in _paren:
+        _b = _sch(_b, 300); _t = _sch(_bron[_i], 4000)
+        if len(_b) < 10 or len(_t) < 40 or _n >= 60 or _al + _n >= 300: _over += 1; continue
+        _n += 1; _f = os.path.join(_in, 'a-%s-%02d.json' % (vraag['id'], _n))
+        with open(_f + '.t', 'w', encoding='utf-8') as fh: fh.write(json.dumps({'id': '%s-%d' % (vraag['id'], _n), 'bewering': _b, 'bron': _t, 'van': 'kanaal'}, ensure_ascii=False))
+        os.replace(_f + '.t', _f)
+    for _t in _txt:
+        _t = _sch(_t, 4000)
+        if len(_t) < 20 or _nt >= 10: _over += 1; continue
+        _nt += 1; _f = os.path.join(_in, '%s-tekst-%d.txt' % (vraag['id'], _nt))
+        with open(_f + '.t', 'w', encoding='utf-8') as fh: fh.write(_t)
+        os.replace(_f + '.t', _f)
+    _kanaal_antwoord(('Nakijken: %d bewering(en) en %d tekst(en) klaargezet; %d regel(s) niet gebruikt (stuur "bron: ..." met eronder "- bewering", of "tekst: ..."). De wingman doet er een per kwartier zodra de eigenaar er niet is. De uitslag haal je op met "<nr> nakijk" zonder regels eronder, of met de volgende werklijst.' % (_n, _nt, _over)
+                      if _n or _nt or _over else 'Nakijken: niets nieuws gestuurd; dit is de stand.') + _wingman_terug())
+    raise SystemExit(0)
 if vraag.get('soort') == 'werklijst':   # 678/453: de werklijst voor de wingman als voorman (regels "- ..."); alleen tekst bewaard, nooit uitgevoerd
     _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'wingman-werklijst.json')
     _k = [re.sub(r'[\x00-\x1f`$<>]', ' ', x.strip()[2:]).strip()[:200] for x in str(vraag.get('vraag') or '').splitlines() if x.strip().startswith('- ')][:60]
@@ -22769,9 +23104,8 @@ if vraag.get('soort') == 'werklijst':   # 678/453: de werklijst voor de wingman 
     os.replace(_f + '.t', _f)
     try: _och = open(os.path.join(_rek, 'wingman-ochtend.md'), encoding='utf-8').read()[:3500]   # 678/462: het laatste ochtendbericht van de wingman gaat mee terug
     except Exception: _och = ''
-    try: _nu = open(os.path.join(_rek, 'wingman-nu.md'), encoding='utf-8').read()[:1500].strip()   # 678/536b: en wat hij NU doet (prive)
-    except Exception: _nu = ''
-    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) en meldt de uitslag hier; de rest blijft voor Claude.' % len(_k) + ('\n\n' + _nu if _nu else '') + ('\n\n' + _och if _och else '\n\n(Nog geen ochtendbericht van de wingman.)'))
+    _nu = _wingman_terug()   # 678/536b: en wat hij NU doet (prive); 678/571: met de uitkomsten en de vorige klussen van de voorman
+    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) ; de uitslag komt mee met de volgende werklijst of met "<nr> nakijk". Klussen met "(voor Claude)" laat hij liggen.' % len(_k) + _nu + ('\n\n' + _och if _och else '\n\n(Nog geen ochtendbericht van de wingman.)'))
     raise SystemExit(0)
 if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -- een video met een kijklink van de eigenaar; ARTEMIS haalt hem op en zet hem in de videobibliotheek
     _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0; _kn = 0; _gn = 0
