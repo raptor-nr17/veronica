@@ -51,3 +51,25 @@ ol.lijst { counter-reset: plek; }
 ol.lijst li { counter-increment: plek; }
 ol.lijst li b::before { content: counter(plek) ". "; }
 ol.lijst span { display: block; }
+/* Stap 4: de plaats- en de routepagina. Dezelfde vakken, in dezelfde volgorde. */
+.lijst .naam { display: block; width: 100%; min-height: 56px; padding: 6px 0; text-align: left; background: none; border: 0; border-radius: 0; color: var(--blauw); font-weight: 600; text-decoration: underline; }
+.lijst li > .klein { display: block; }
+#velInhoud { display: flex; flex-direction: column; gap: 14px; }
+#velInhoud h3 { margin: 10px 0 0; font-size: 24px; color: var(--blauw); }
+#velInhoud p, #velInhoud dl, #velInhoud ul, #velInhoud figure { margin: 0; }
+.foto img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.tip { background: #fff; border-left: 6px solid var(--blauw); border-radius: 8px; padding: 10px 14px; }
+.tip h3 { margin: 0 0 4px !important; font-size: 20px !important; }
+.feit { font-weight: 600; }
+.verhaal { background: #fff; border: 2px solid var(--blauw); border-radius: 14px; padding: 12px 16px; }
+.verhaal h4 { margin: 0 0 6px; font-size: 22px; color: var(--blauw); }
+.verhaal .bron { margin-top: 6px !important; }
+.verhaal .download { width: 100%; margin-top: 10px; }
+.foutKeuze { margin-top: 10px; }
+.zonder summary { min-height: 48px; padding: 10px 0; cursor: pointer; color: var(--blauw); font-weight: 600; }
+.zonder ul, .bronnen { padding-left: 22px; }
+.praktisch { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.praktisch dt { font-weight: 600; }
+.praktisch dd { margin: 0; }
+.praktisch dd .bron { display: block; }
+#velInhoud a { color: var(--blauw); }

@@ -13,12 +13,21 @@
     Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
     return e;
   }
-  function toonVel(kop, kinderen) {
+  // velTerug: waar Terug heen gaat. Leeg = het startscherm; een pagina zet hier de lijst waar je vandaan kwam.
+  var velTerug = null;
+  function toonVel(kop, kinderen, terugNaar, blijf) {
     $('#velKop').textContent = kop;
     var v = $('#velInhoud'); v.replaceChildren.apply(v, kinderen);
-    $('#start').hidden = true; $('#vel').hidden = false; window.scrollTo(0, 0);
+    velTerug = terugNaar || null;
+    $('#start').hidden = true; $('#vel').hidden = false;
+    if (!blijf) window.scrollTo(0, 0);
   }
-  function terug() { $('#vel').hidden = true; $('#start').hidden = false; window.scrollTo(0, 0); }
+  function terug() {
+    var naar = velTerug; velTerug = null; PAG = null;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (naar) { naar(); return; }
+    $('#vel').hidden = true; $('#start').hidden = false; window.scrollTo(0, 0);
+  }
   function laad() {
     if (data) return Promise.resolve(data);
     return fetch('data.json').then(function (r) { if (!r.ok) throw new Error('data'); return r.json(); })
@@ -29,12 +38,12 @@
       var lijst = el('ul', null, { class: 'lijst' });
       d.routes.forEach(function (r) {
         var li = el('li');
-        li.appendChild(el('a', r.naam, { href: GIDS + '/r/' + r.slug, rel: 'nofollow' }));
-        li.appendChild(el('span', ' ' + r.km + ' km · ' + r.duur + (r.via ? ' · via ' + r.via : ''), { class: 'klein' }));
+        li.appendChild(el('button', r.naam, { class: 'naam', 'data-knop': 'pagina', 'data-soort': 'r', 'data-slug': r.slug }));
+        li.appendChild(el('span', r.km + ' km · ' + r.duur + (r.via ? ' · via ' + r.via : ''), { class: 'klein' }));
         if (r.afspelen) li.appendChild(el('button', 'Loop deze route', { class: 'loop', 'data-knop': 'loop', 'data-route': r.code }));
         lijst.appendChild(li);
       });
-      toonVel('Kies een route', [lijst, el('p', 'De naam opent de route in de gewone gids. "Loop deze route" speelt hem hier af.', { class: 'klein' })]);
+      toonVel('Kies een route', [lijst, el('p', 'Tik op de naam voor de verhalen en de bronnen. "Loop deze route" speelt hem hier af.', { class: 'klein' })]);
     }, function () { meld('De lijst met routes is nu niet te laden. Probeer het zo nog eens.'); });
   }
   function plaatsen() {
@@ -42,8 +51,8 @@
       var lijst = el('ul', null, { class: 'lijst' });
       d.plaatsen.forEach(function (p) {
         var li = el('li');
-        li.appendChild(el('a', p.naam, { href: GIDS + '/d/' + p.slug, rel: 'nofollow' }));
-        li.appendChild(el('span', ' ' + K.verhalenTekst(p.verhalen), { class: 'klein' }));
+        li.appendChild(el('button', p.naam, { class: 'naam', 'data-knop': 'pagina', 'data-soort': 'd', 'data-slug': p.slug }));
+        li.appendChild(el('span', p.metBron ? K.verhalenTekst(p.metBron) + ' met een bron' : 'nog geen verhaal met een bron', { class: 'klein' }));
         lijst.appendChild(li);
       });
       toonVel('Plaatsen', [lijst]);
@@ -74,20 +83,103 @@
       reg.active.postMessage({ soort: 'download' });
     }, function () { meld('Bewaren lukte niet in deze browser.'); });
   }
+  // ---- Stap 4: de vaste opbouw van een plaats- en een routepagina. De kern (LRKern.pagina) maakt het model, hier staat alleen
+  // het scherm. Altijd dezelfde vakken, in dezelfde volgorde: foto en tip (leeg = het vak is er niet), maker en maand, de
+  // verhalen met hun bron en een luisterknop, praktisch, de bronnen. Er wordt niets aangevuld.
+  var PAG = null;
+  function toonPagina(soort, slug, blijf) {
+    laad().then(function (d) {
+      var ding = (soort === 'r' ? d.routes : d.plaatsen).filter(function (x) { return x.slug === slug; })[0];
+      if (!ding) { meld('Deze pagina is er niet.'); return; }
+      var m = K.pagina(soort, ding, d.stops, (d.paginas || {})[soort + '/' + slug], d.maker, gemeld);
+      PAG = { soort: soort, slug: slug, model: m, open: PAG && PAG.slug === slug && PAG.soort === soort ? PAG.open : -1 };
+      var uit = [];
+      if (m.foto) { var fig = el('figure', null, { class: 'foto' }); fig.appendChild(el('img', null, { src: m.foto.bestand, alt: m.foto.alt })); uit.push(fig); }
+      if (m.tip) { var tip = el('div', null, { class: 'tip' }); tip.appendChild(el('h3', 'Tip van de maker')); tip.appendChild(el('p', m.tip)); uit.push(tip); }
+      if (m.maker) uit.push(el('p', m.maker, { class: 'klein meta' }));
+      if (soort === 'r') {
+        uit.push(el('p', ding.km + ' km · ' + ding.duur + (ding.via ? ' · via ' + ding.via : ''), { class: 'feit' }));
+        if (ding.afspelen) uit.push(el('button', 'Loop deze route', { class: 'groot', 'data-knop': 'loop', 'data-route': ding.code, 'data-van': 'pagina' }));
+      }
+      uit.push(el('h3', 'Verhalen'));
+      uit.push(el('p', m.telling, { class: 'telling' }));
+      m.verhalen.forEach(function (v, i) {
+        var a = el('article', null, { class: 'verhaal', 'data-verhaal': K.verhaalSleutel(v.stop, v.nr) });
+        a.appendChild(el('h4', v.naam));
+        if (v.gemeld) {
+          a.appendChild(el('p', 'Dit verhaal klinkt hier niet meer: jij meldde een fout.'));
+          a.appendChild(el('button', 'Toch weer laten horen', { class: 'fout', 'data-knop': 'pagFoutTerug', 'data-i': String(i) }));
+        } else {
+          a.appendChild(el('p', v.tekst, { class: 'tekst' }));
+          a.appendChild(el('p', 'Bron: ' + v.bron.join(', '), { class: 'klein bron' }));
+          a.appendChild(el('button', 'Luister', { class: 'download', 'data-knop': 'pagLuister', 'data-i': String(i) }));
+          a.appendChild(el('button', 'Klopt dit niet?', { class: 'fout', 'data-knop': 'pagFout', 'data-i': String(i) }));
+          if (PAG.open === i) {
+            var k = el('div', null, { class: 'foutKeuze' });
+            k.appendChild(el('p', 'Wat klopt er niet?'));
+            [['feit', 'Een feit klopt niet'], ['plek', 'Verkeerde plek'], ['anders', 'Iets anders']].forEach(function (x) {
+              k.appendChild(el('button', x[1], { class: 'fout', 'data-pagfout': x[0], 'data-i': String(i) }));
+            });
+            a.appendChild(k);
+          }
+        }
+        uit.push(a);
+      });
+      if (m.zonder.length) {
+        var det = el('details', null, { class: 'zonder' });
+        det.appendChild(el('summary', 'Nog zonder verhaal (' + m.zonder.length + ')'));
+        var ul = el('ul'); m.zonder.forEach(function (n) { ul.appendChild(el('li', n)); }); det.appendChild(ul);
+        uit.push(det);
+      }
+      uit.push(el('h3', 'Praktisch'));
+      var dl = el('dl', null, { class: 'praktisch' });
+      m.praktisch.forEach(function (p) {
+        dl.appendChild(el('dt', p.label));
+        var dd = el('dd', p.tekst, { 'data-praktisch': p.sleutel });
+        if (p.bekend) dd.appendChild(el('span', 'Bron: ' + p.bron, { class: 'klein bron' }));
+        dl.appendChild(dd);
+      });
+      uit.push(dl);
+      uit.push(el('h3', 'Bronnen'));
+      if (m.bronnen.length) { var bl = el('ul', null, { class: 'bronnen' }); m.bronnen.forEach(function (b) { bl.appendChild(el('li', b)); }); uit.push(bl); }
+      else uit.push(el('p', 'Nog geen bronnen: er staat hier nog geen verhaal met een bron.', { class: 'geenBron' }));
+      var gids = el('p', null, { class: 'klein' });
+      gids.appendChild(el('a', (soort === 'r' ? 'Deze route' : 'Deze plaats') + ' in de gewone gids', { href: GIDS + '/' + soort + '/' + slug, rel: 'nofollow' }));
+      uit.push(gids);
+      toonVel(m.kop, uit, soort === 'r' ? routes : plaatsen, blijf);
+    }, function () { meld('De pagina is nu niet te laden. Probeer het zo nog eens.'); });
+  }
+  function pagVerhaal(i) { return PAG && PAG.model.verhalen[Number(i)]; }
+  function pagOpnieuw() { if (PAG) toonPagina(PAG.soort, PAG.slug, true); }
+  function pagLuister(i) { var v = pagVerhaal(i); if (v && !v.gemeld) zeg(v.tekst); }
+  function pagFout(i) { if (!PAG) return; PAG.open = PAG.open === Number(i) ? -1 : Number(i); pagOpnieuw(); }
+  function pagFoutMeld(i, keuze) {
+    var v = pagVerhaal(i); if (!v) return;
+    gemeld[K.verhaalSleutel(v.stop, v.nr)] = keuze; bewaarGemeld();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    PAG.open = -1; pagOpnieuw();
+  }
+  function pagFoutTerug(i) {
+    var v = pagVerhaal(i); if (!v) return;
+    delete gemeld[K.verhaalSleutel(v.stop, v.nr)]; bewaarGemeld(); pagOpnieuw();
+  }
+
   // ---- Stap 3: een route afspelen. De kern rekent (LRKern.stap), hier staat alleen het scherm. Je plek wordt pas gevraagd
   // na een tik op Start. Een verhaal klinkt alleen als de poortwachter het goedkeurde (met bron); een stop zonder zo'n
   // verhaal toont alleen zijn naam -- liever stil dan een verhaal zonder bron. Afslagen zitten hier nog NIET in: die komen
   // uit de kern van de gewone gids (bouwplan punt 3, "niet opnieuw bedacht").
   var RIT = null;
   function naamVan(s) { return String(s.naam || s.id).split(' — ')[0]; }   // de streep met spaties is een schermetiket
-  function loop(code) {
+  function loop(code, vanPagina) {
     laad().then(function (d) {
       var r = d.routes.filter(function (x) { return x.code === code; })[0];
       if (!r || !r.afspelen) { meld('Deze route kan hier nog niet worden afgespeeld.'); return; }
       var stops = r.stops.map(function (id) { return d.stops.filter(function (s) { return s.id === id; })[0]; }).filter(Boolean);
       var lijn = K.lijnVan(r.lijn), cum = K.cumulatief(lijn);
       stopRit();
-      RIT = { r: r, stops: stops, lijn: lijn, cum: cum, sm: K.stopMeters(lijn, cum, stops), voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null };
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      RIT = { r: r, stops: stops, lijn: lijn, cum: cum, sm: K.stopMeters(lijn, cum, stops), voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null,
+        terug: vanPagina ? function () { toonPagina('r', r.slug); } : null };
       $('#start').hidden = true; $('#vel').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
       $('#ritUitleg').hidden = true; $('#ritPlekken').hidden = true;
       $('#ritKop').textContent = r.naam; $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
@@ -188,9 +280,9 @@
   }
   function luister() { if (RIT && RIT.verhaal) zeg(RIT.verhaal); }
   function ritTerug() {
-    var maat = RIT && RIT.maat;
+    var maat = RIT && RIT.maat, naar = RIT && RIT.terug;
     stopRit(); $('#rit').hidden = true;
-    if (maat) { $('#maat').hidden = false; window.scrollTo(0, 0); } else routes();
+    if (maat) { $('#maat').hidden = false; window.scrollTo(0, 0); } else (naar || routes)();
   }
 
   // ---- "Klopt dit niet?" -- vaste keuzes, geen tekstveld. De melding blijft op dit toestel (de proef heeft geen server) en
@@ -198,7 +290,7 @@
   var GEMELD_SLEUTEL = 'lrnieuw_gemeld', gemeld = {};
   try { gemeld = JSON.parse(localStorage.getItem(GEMELD_SLEUTEL)) || {}; } catch (e) { gemeld = {}; }
   function bewaarGemeld() { try { localStorage.setItem(GEMELD_SLEUTEL, JSON.stringify(gemeld)); } catch (e) { /* dan geldt het tot je de pagina sluit */ } }
-  function sleutelVan(s, v) { return (v.stop || s.id) + '#' + v.nr; }
+  function sleutelVan(s, v) { return K.verhaalSleutel(v.stop || s.id, v.nr); }   // dezelfde sleutel als op de pagina's
   function hoorbaar(s) { return s.verhalen.filter(function (v) { return !gemeld[sleutelVan(s, v)]; })[0] || null; }
   function foutVraag() { $('#foutKeuze').hidden = !$('#foutKeuze').hidden; }
   function foutMeld(keuze) {
@@ -315,11 +407,16 @@
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug,
     maat: maatOpen, maatTerug: maatTerug, maatMaak: maatMaak, fout: foutVraag, foutTerug: foutTerug };
   document.addEventListener('click', function (e) {
-    var q = e.target.closest('[data-keuze]'), f = e.target.closest('[data-fout]');
+    var q = e.target.closest('[data-keuze]'), f = e.target.closest('[data-fout]'), pf = e.target.closest('[data-pagfout]');
     if (q) { kiesKnop(q.dataset.keuze, q.dataset.waarde); return; }
     if (f) { foutMeld(f.dataset.fout); return; }
+    if (pf) { pagFoutMeld(pf.dataset.i, pf.dataset.pagfout); return; }
     var k = e.target.closest('[data-knop]');
-    if (k && k.dataset.knop === 'loop') { loop(k.dataset.route); return; }
+    if (k && k.dataset.knop === 'loop') { loop(k.dataset.route, k.dataset.van === 'pagina'); return; }
+    if (k && k.dataset.knop === 'pagina') { toonPagina(k.dataset.soort, k.dataset.slug); return; }
+    if (k && k.dataset.knop === 'pagLuister') { pagLuister(k.dataset.i); return; }
+    if (k && k.dataset.knop === 'pagFout') { pagFout(k.dataset.i); return; }
+    if (k && k.dataset.knop === 'pagFoutTerug') { pagFoutTerug(k.dataset.i); return; }
     if (k && DOEN[k.dataset.knop]) DOEN[k.dataset.knop]();
   });
   // Het startscherm zegt eerlijk hoeveel er in de proef zit, geteld uit de gegevens. Lukt laden niet, dan staat er niets.
@@ -331,5 +428,5 @@
     var n = l.plekken.filter(function (p) { return M.verhaalVan(p); }).length;
     $('#maatZin').textContent = l.plekken.length + ' plekken, ' + n + ' met een goedgekeurd verhaal';
   }, function () {});
-  window.__lrNieuw = { laad: laad, loop: loop, ritPlek: ritPlek, rit: function () { return RIT; } };
+  window.__lrNieuw = { laad: laad, loop: loop, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; } };
 })();

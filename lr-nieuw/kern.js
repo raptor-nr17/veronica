@@ -162,7 +162,60 @@
     if (volgende) volgende = { id: volgende.id, meter: Math.max(0, volgende.langs - nieuw) };
     return { voortgang: nieuw, afstand: o.afstand, vanRoute: vanRoute, bereikt: bereikt, voorbij: voorbij, volgende: volgende };
   }
-  var LR = { afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
+  // ---- Stap 4: de vaste opbouw van een plaats- en een routepagina. Altijd dezelfde vakken in dezelfde volgorde:
+  //   1 foto en tip (leeg = het vak is er niet), 2 maker en maand, 3 de verhalen met hun bron, 4 praktisch, 5 de bronnen.
+  // De kern maakt alleen het model; het scherm staat in app.js. Niets wordt aangevuld: een verhaal zonder bron staat er niet,
+  // en wat bij Praktisch niet uit een bron komt heet "nog niet bekend".
+  var PRAKTISCH = [['parkeren', 'Parkeren'], ['toilet', 'Toilet'], ['seizoen', 'Seizoen'], ['ondergrond', 'Ondergrond']];
+  var ONBEKEND = 'nog niet bekend';
+  var MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  function maandTekst(m) {   // "2026-12" -> "december 2026"; iets anders = geen datum (liever geen dan een verzonnen)
+    var x = /^(\d{4})-(\d{2})$/.exec(String(m || ''));
+    if (!x || +x[2] < 1 || +x[2] > 12) return '';
+    return MAANDEN[+x[2] - 1] + ' ' + x[1];
+  }
+  function plekNaam(s) { return String(s.naam || s.id).split(' — ')[0].trim(); }   // de streep met spaties is een schermetiket
+  function verhaalSleutel(stop, nr) { return stop + '#' + nr; }
+  function tellingZin(n, zonder) {
+    var a = n ? verhalenTekst(n) + ' met een bron.' : 'Hier staat nog geen verhaal met een bron.';
+    if (!zonder) return a;
+    return a + ' Bij ' + zonder + (zonder === 1 ? ' plek' : ' plekken') + ' wacht het verhaal nog op een bron.';
+  }
+  // soort: 'r' (route) of 'd' (plaats). ding: { naam, stops: [id] }. extra: { maand, tip, foto, praktisch } uit de bouw.
+  // gemeld: { "stop#nr": keuze } -- wat de bezoeker hier als fout meldde, telt niet mee en klinkt niet.
+  function pagina(soort, ding, stops, extra, maker, gemeld) {
+    extra = extra || {}; gemeld = gemeld || {};
+    var opId = {};
+    (stops || []).forEach(function (s) { opId[s.id] = s; });
+    var verhalen = [], zonder = [], met = {}, bronnen = [];
+    function bron(b) { if (b && bronnen.indexOf(b) < 0) bronnen.push(b); }
+    (ding.stops || []).forEach(function (id) {
+      var s = opId[id];
+      if (!s) return;
+      var naam = plekNaam(s);
+      var goed = (s.verhalen || []).filter(function (v) { return v.bron && v.bron.length; });
+      if (!goed.length) { if (zonder.indexOf(naam) < 0) zonder.push(naam); return; }
+      met[naam] = true;
+      goed.forEach(function (v) {
+        var weg = !!gemeld[verhaalSleutel(s.id, v.nr)];
+        verhalen.push({ stop: s.id, nr: v.nr, naam: naam, label: v.label || '', tekst: v.tekst, bron: v.bron.slice(), gemeld: weg });
+        if (!weg) v.bron.forEach(bron);
+      });
+    });
+    zonder = zonder.filter(function (n) { return !met[n]; });   // dezelfde plek met een verhaal elders op de pagina telt niet als leeg
+    var praktisch = PRAKTISCH.map(function (p) {
+      var e = (extra.praktisch || {})[p[0]];
+      if (e && e.tekst && e.bron) { bron(e.bron); return { sleutel: p[0], label: p[1], tekst: e.tekst, bron: e.bron, bekend: true }; }
+      return { sleutel: p[0], label: p[1], tekst: ONBEKEND, bron: '', bekend: false };
+    });
+    var maand = maandTekst(extra.maand);
+    var n = verhalen.filter(function (v) { return !v.gemeld; }).length;
+    return { soort: soort, kop: ding.naam, foto: extra.foto || null, tip: extra.tip || '',
+      maker: maker ? 'Gemaakt door ' + maker + (maand ? ' · bijgewerkt in ' + maand : '') + '.' : '',
+      telling: tellingZin(n, zonder.length), verhalen: verhalen, zonder: zonder, praktisch: praktisch, bronnen: bronnen };
+  }
+  var LR = { pagina: pagina, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
+    afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;
 })(this);
