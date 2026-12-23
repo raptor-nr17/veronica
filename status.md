@@ -16,7 +16,7 @@ Gemaakt 23-12-2026 22:24 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Opslag van deze computer
 - kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 23-12 22:24)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5699 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
+- Linux-schijf: 5701 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
