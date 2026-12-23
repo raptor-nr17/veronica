@@ -35,6 +35,30 @@
     return !u ? mt : u + ' uur' + (m ? ' en ' + mt : '');
   }
   function getal(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+  // 678/556: een veerboot staat in het wegenbestand als een gewoon wegvak ("Harlingen - West-Terschel", wegklasse 7) en de
+  // planner rekent hem als weg. Wij zeggen het erbij: of een trekker mee mag en wanneer de boot vaart, weten we niet.
+  function veren(net, randen) {
+    var uit = [], r = net.randen, namen = net.namen || [];
+    (randen || []).forEach(function (x) {
+      var n = r.n ? namen[r.n[x.e]] : '';
+      if (n && r.c[x.e] === 7 && /\S - \S/.test(n) && uit.indexOf(n) < 0) uit.push(n);
+    });
+    return uit;
+  }
+  // Zoeken naar een plaats of adres: de Locatieserver van PDOK (open, van de overheid), dezelfde vraag als de gewone
+  // trekkerroute. Hier staan alleen het adres en het lezen van het antwoord; het netwerk zit in app.js. Alleen de zoekterm
+  // gaat erheen: geen plek, geen maten, geen route.
+  var ZOEK = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=5&fq=type:(adres%20OR%20weg%20OR%20woonplaats%20OR%20postcode)&q=';
+  function zoekUrl(term) { var q = String(term || '').trim().slice(0, 80); return q ? ZOEK + encodeURIComponent(q) : null; }
+  function leesZoek(j) {
+    var docs = (j && j.response && Array.isArray(j.response.docs) && j.response.docs) || [], uit = [];
+    docs.forEach(function (d) {
+      var m = /^POINT\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\)$/.exec(String((d && d.centroide_ll) || '')), naam = String((d && d.weergavenaam) || '').slice(0, 120);
+      if (!m || !naam || uit.length >= 5) return;
+      uit.push({ naam: naam, lat: Number(m[2]), lon: Number(m[1]) });
+    });
+    return uit;
+  }
   // invoer: { van: {lat,lon}, naar: {lat,lon}, terug: true/false, keuze: { breedte, hoogte, lengte, gewicht, kenteken, onzeker } }
   function reis(T, net, invoer) {
     if (!T || !net) return weiger('Het wegennet voor de trekker is er nu niet.');
@@ -59,6 +83,8 @@
     });
     var zeker = T.zekerProcent(net, randen), min = Math.ceil(minuten - 1e-9);
     var meld = [PROEF_ZIN, 'Van deze route is ' + zeker + ' procent zeker: daar is de regel bekend.'];
+    var boot = veren(net, randen);
+    if (boot.length) meld.splice(1, 0, 'Let op: deze route gaat met een veerboot over het water (' + boot.join(', ') + '). Of een trekker mee mag en wanneer de boot vaart, weet ik niet. De reistijd klopt daar niet.');
     if (onzekerM > 0) meld.push('Er liggen onzekere stukken op, samen ' + km(onzekerM) + '. Let daar extra op de borden.');
     else if (!p.metOnzeker) meld.push('Onzekere wegen heb ik vermeden.');
     [['gewicht', 'het gewicht', ' ton'], ['aslast', 'de aslast', ' ton per as']].forEach(function (s) {
@@ -72,7 +98,7 @@
     T.controleerProfiel(p).forEach(function (z) { meld.push(z); });
     return { geweigerd: false, meters: Math.round(meters), minuten: min, zeker: zeker, onzekerM: Math.round(onzekerM), kmu: p.snelheid,
       uitleg: km(meters) + ', ongeveer ' + tijd(min) + (invoer.terug ? ' (heen en terug).' : '.') + ' Gerekend met ' + p.snelheid + ' km per uur.',
-      meldingen: meld, gemeenten: gemeenten, lijn: lijn, cum: K.cumulatief(lijn), stukken: stukken, randen: randen, aanwijzingen: aanw, terug: !!invoer.terug };
+      meldingen: meld, veren: boot, gemeenten: gemeenten, lijn: lijn, cum: K.cumulatief(lijn), stukken: stukken, randen: randen, aanwijzingen: aanw, terug: !!invoer.terug };
   }
   // De eerstvolgende aanwijzing na `voortgang` meter langs de lijn: { aanwijzing, meter (afstand ernaartoe), nr } of null.
   function volgende(aanwijzingen, voortgang) {
@@ -82,6 +108,6 @@
     return null;
   }
 
-  var U = { reis: reis, profiel: profiel, volgende: volgende, PROEF_ZIN: PROEF_ZIN, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200 };
+  var U = { reis: reis, profiel: profiel, volgende: volgende, veren: veren, zoekUrl: zoekUrl, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200 };
   if (typeof module === 'object' && module.exports) module.exports = U; else wortel.LRTrekker = U;
 })(this);

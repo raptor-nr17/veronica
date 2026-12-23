@@ -94,8 +94,13 @@
   <p class="uitleg" id="trProef">Proefversie. Let zelf op de borden. Borden gaan altijd voor.</p>
   <label class="kies" for="trVan">Van</label>
   <select id="trVan" class="plaats"></select>
+  <div class="zoek"><input id="trVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een plaats of adres"><button data-knop="trZoekVan">Zoek</button></div>
+  <div id="trVanUit" class="zoekUit" role="status" aria-live="polite"></div>
   <label class="kies" for="trNaar">Naar</label>
   <select id="trNaar" class="plaats"></select>
+  <div class="zoek"><input id="trNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een plaats of adres"><button data-knop="trZoekNaar">Zoek</button></div>
+  <div id="trNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
+  <p class="klein uitleg">Je kunt in heel Friesland rijden. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit.</p>
   <div class="keuzes een" role="group" aria-label="Heen en terug">
     <button data-trkeuze="terug">En terug</button>
   </div>
@@ -114,6 +119,7 @@
     <button data-trkeuze="onzeker">Ook onzekere wegen</button>
   </div>
   <p class="klein uitleg">Een onzekere weg is een weg waarvan ik de regel voor trekkers niet ken. Die vermijd ik, tenzij je dit aanzet.</p>
+  <p id="trNetStand" class="klein" role="status"></p>
   <p id="trMelding" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="trMaak">Maak mijn trekkerroute</button>
 </section>

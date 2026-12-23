@@ -572,8 +572,9 @@
   }
   // ---- Twee ingangen (678/553): "Ik wil iets zien" en "Ik rijd trekker". De keuze blijft op dit toestel bewaard; "Andere
   // ingang" brengt je terug. De toerist ziet niets van de trekker; de trekkerrijder krijgt geen verhalen, wel grote knoppen.
-  var INGANG_SLEUTEL = 'lrnieuw_ingang', TR = window.LRTrekker, trNetKlaar = null;
-  var tr = { van: 'stavoren', naar: '', terug: false, breedte: TR.STANDAARD.breedte, hoogte: TR.STANDAARD.hoogte, lengte: TR.STANDAARD.lengte, gewicht: TR.STANDAARD.gewicht, kenteken: false, onzeker: false };
+  var INGANG_SLEUTEL = 'lrnieuw_ingang', TR = window.LRTrekker, trNetKlaar = null, trNetGroot = false;
+  var EIGEN_PLEK = '__plek';   // de keuze in de lijst voor een plek die je zocht
+  var tr = { van: 'stavoren', naar: '', vanPlek: null, naarPlek: null, terug: false, breedte: TR.STANDAARD.breedte, hoogte: TR.STANDAARD.hoogte, lengte: TR.STANDAARD.lengte, gewicht: TR.STANDAARD.gewicht, kenteken: false, onzeker: false };
   function toonIngang(welke) {
     stopRit();
     ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit'].forEach(function (q) { $(q).hidden = true; });
@@ -608,20 +609,59 @@
         if (x[2]) sel.appendChild(el('option', x[2], { value: '' }));
         pl.forEach(function (p) { sel.appendChild(el('option', p.naam, { value: p.slug })); });
         sel.value = tr[x[1]];
-        sel.addEventListener('change', function () { tr[x[1]] = sel.value; trMeld(''); });
+        sel.addEventListener('change', function () { tr[x[1]] = sel.value; trMeld(''); if (sel.value !== EIGEN_PLEK) trEigen(x[1], null); });
       });
     }, function () { trMeld('De plaatsen zijn nu niet te laden.'); });
   }
+  // 678/556: heel Friesland. Hetzelfde bestand als de gewone trekkerroute (ingepakt, 2 MB), pas opgehaald bij de eerste
+  // route. Lukt dat niet (geen bereik, een oude browser), dan het kleine net van Stavoren tot Sneek: dat zit ook in
+  // "Download voor onderweg". Welk net het is, staat op het scherm.
+  var NET_GROOT_ZIN = 'Wegennet: heel Friesland.', NET_KLEIN_ZIN = 'Het wegennet van heel Friesland was niet te laden. Ik reken met het net van Stavoren tot Sneek.';
+  function groteNet() {
+    return fetch('net-fryslan.json.gz').then(function (r) { if (!r.ok) throw new Error('net'); return r.arrayBuffer(); }).then(function (buf) {
+      var b = new Uint8Array(buf);
+      if (b[0] !== 0x1f || b[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(b));   // de server pakte het al uit
+      if (typeof DecompressionStream !== 'function') throw new Error('uitpakken');
+      return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    });
+  }
   function trNet() {
     if (trNetKlaar) return Promise.resolve(trNetKlaar);
-    return haal('net-trekker.json').then(function (net) { trNetKlaar = net; return net; });
+    return groteNet().then(function (net) { trNetGroot = true; return net; },
+      function () { return haal('net-trekker.json').then(function (net) { trNetGroot = false; return net; }); })
+      .then(function (net) { trNetKlaar = net; $('#trNetStand').textContent = trNetGroot ? NET_GROOT_ZIN : NET_KLEIN_ZIN; return net; });
+  }
+  // Een plek die je zocht komt als eigen keuze in de lijst te staan, zodat je altijd ziet wat er gekozen is.
+  function trEigen(kant, plek) {
+    var sel = $(kant === 'van' ? '#trVan' : '#trNaar'), oud = sel.querySelector('option[value="' + EIGEN_PLEK + '"]');
+    if (oud) oud.remove();
+    tr[kant + 'Plek'] = plek;
+    if (!plek) return;
+    sel.appendChild(el('option', plek.naam, { value: EIGEN_PLEK }));
+    sel.value = EIGEN_PLEK; tr[kant] = EIGEN_PLEK;
+  }
+  function trZoek(kant) {
+    var veld = $(kant === 'van' ? '#trVanZoek' : '#trNaarZoek'), uit = $(kant === 'van' ? '#trVanUit' : '#trNaarUit'), url = TR.zoekUrl(veld.value);
+    uit.textContent = '';
+    if (!url) { uit.textContent = 'Typ eerst een plaats of adres.'; return; }
+    uit.textContent = 'Zoeken...';
+    fetch(url).then(function (r) { if (!r.ok) throw new Error('zoek'); return r.json(); }).then(function (j) {
+      var lijst = TR.leesZoek(j);
+      uit.textContent = '';
+      if (!lijst.length) { uit.textContent = 'Niets gevonden. Probeer een andere naam.'; return; }
+      lijst.forEach(function (p) {
+        var b = el('button', p.naam, { type: 'button' });
+        b.addEventListener('click', function () { uit.textContent = ''; veld.value = ''; trEigen(kant, p); trMeld(''); });
+        uit.appendChild(b);
+      });
+    }, function () { uit.textContent = 'Zoeken lukte niet. Kies een plaats uit de lijst.'; });
   }
   function trMaak() {
     if (!tr.naar) { trMeld('Kies eerst waar je heen wilt.'); return; }
-    trMeld('Ik haal de wegenkaart voor de trekker op en zoek een weg...');
+    trMeld(trNetKlaar ? 'Ik zoek een weg...' : 'Ik haal het wegennet van Friesland op (2 MB) en zoek een weg...');
     Promise.all([laad(), trNet()]).then(function (d) {
       var plaats = function (slug) { return d[0].plaatsen.filter(function (p) { return p.slug === slug; })[0]; };
-      var van = plaats(tr.van), naar = plaats(tr.naar);
+      var van = tr.vanPlek || plaats(tr.van), naar = tr.naarPlek || plaats(tr.naar);
       var u = TR.reis(window.Trekkerroute, d[1], { van: van, naar: naar, terug: tr.terug,
         keuze: { breedte: tr.breedte, hoogte: tr.hoogte, lengte: tr.lengte, gewicht: tr.gewicht, kenteken: tr.kenteken, onzeker: tr.onzeker } });
       if (u.geweigerd) {
@@ -634,7 +674,7 @@
       $('#ritKop').textContent = 'Trekker: ' + van.naam + ' naar ' + naar.naam + (u.terug ? ' en terug' : '');
       $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
       $('#ritStand').textContent = u.uitleg;
-      $('#ritUitleg').textContent = u.meldingen.join('\n');   // elke melding op een eigen regel (stijl: pre-line)
+      $('#ritUitleg').textContent = u.meldingen.concat(trNetGroot ? [] : [NET_KLEIN_ZIN]).join('\n');   // elke melding op een eigen regel (stijl: pre-line)
       $('#ritUitleg').hidden = false; $('#ritPlekken').hidden = true;
       tekenKaart();
     }, function () { trMeld('De wegenkaart voor de trekker is nu niet te laden. Probeer het zo nog eens.'); });
@@ -653,8 +693,13 @@
   }
   var DOEN = { routes: routes, plaatsen: plaatsen, hier: hier, download: download, terug: terug,
     ingangZien: function () { kiesIngang('zien'); }, ingangTrekker: function () { kiesIngang('trekker'); }, ingang: andereIngang, trMaak: trMaak,
+    trZoekVan: function () { trZoek('van'); }, trZoekNaar: function () { trZoek('naar'); },
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug,
     maat: maatOpen, maatTerug: maatTerug, maatMaak: maatMaak, fout: foutVraag, foutTerug: foutTerug };
+  document.addEventListener('keydown', function (e) {   // Enter in een zoekveld van de trekker = Zoek
+    if (e.key !== 'Enter' || !e.target) return;
+    if (e.target.id === 'trVanZoek') trZoek('van'); else if (e.target.id === 'trNaarZoek') trZoek('naar');
+  });
   document.addEventListener('click', function (e) {
     var q = e.target.closest('[data-keuze]'), f = e.target.closest('[data-fout]'), pf = e.target.closest('[data-pagfout]'), tk = e.target.closest('[data-trkeuze]');
     if (tk) { tr[tk.dataset.trkeuze] = !tr[tk.dataset.trkeuze]; trTeken(); trMeld(''); return; }
