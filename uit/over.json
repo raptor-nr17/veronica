@@ -1,0 +1,11 @@
+{
+ "bron": "OpenStreetMap",
+ "licentie": "ODbL 1.0",
+ "stand": "2026-12-22T21:21:12Z",
+ "tellingen": {
+  "wegen": 167247,
+  "natuur": 160999,
+  "punten": 26858
+ },
+ "routes": 3668
+}
