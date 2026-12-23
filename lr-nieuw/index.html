@@ -32,9 +32,29 @@
 <section id="maat" hidden>
   <button class="terug" data-knop="maatTerug">Terug</button>
   <h2>Route op maat</h2>
-  <p class="uitleg">Een rondje bij Stavoren. Jij kiest, de gids zoekt de plekken erbij.</p>
-  <h3>Hoeveel tijd heb je?</h3>
-  <div class="keuzes" role="group" aria-label="Tijd">
+  <div class="keuzes" role="group" aria-label="Soort route">
+    <button data-keuze="vorm" data-waarde="rondje">Een rondje</button>
+    <button data-keuze="vorm" data-waarde="vannaar">Van … naar …</button>
+  </div>
+  <p class="uitleg" data-vorm="rondje">Een rondje bij Stavoren. Jij kiest, de gids zoekt de plekken erbij.</p>
+  <div data-vorm="vannaar" hidden>
+    <p class="uitleg">Van de ene plaats naar de andere, over de toeristische weg.</p>
+    <label class="kies" for="vnVan">Van</label>
+    <select id="vnVan" class="plaats"></select>
+    <label class="kies" for="vnNaar">Naar</label>
+    <select id="vnNaar" class="plaats"></select>
+    <div class="keuzes een" role="group" aria-label="Heen en terug">
+      <button data-keuze="heenterug" data-waarde="ja">En terug</button>
+    </div>
+    <details class="klein uitleg" id="weegUitleg">
+      <summary>Zo kies ik de weg</summary>
+      <p>Liever een fietspad, een dijk, een smalle weg of een dorpskern dan de drukke weg. Met de auto nooit over de snelweg.</p>
+      <p>De omweg is hoogstens de helft langer dan de kortste weg. Terug zoek ik een andere weg dan heen.</p>
+      <p>Ik weet alleen wat in de open wegenkaart staat. Of een weg mooi is of langs het water loopt, weet ik niet.</p>
+    </details>
+  </div>
+  <h3 data-vorm="rondje">Hoeveel tijd heb je?</h3>
+  <div class="keuzes" role="group" aria-label="Tijd" data-vorm="rondje">
     <button data-keuze="minuten" data-waarde="30">30 minuten</button>
     <button data-keuze="minuten" data-waarde="60">1 uur</button>
     <button data-keuze="minuten" data-waarde="90">anderhalf uur</button>
@@ -54,8 +74,8 @@
     <button data-keuze="thema" data-waarde="natuur">Natuur</button>
     <button data-keuze="thema" data-waarde="geschiedenis">Sagen en geschiedenis</button>
   </div>
-  <h3>Waar begin je?</h3>
-  <div class="keuzes" role="group" aria-label="Beginpunt">
+  <h3 data-vorm="rondje">Waar begin je?</h3>
+  <div class="keuzes" role="group" aria-label="Beginpunt" data-vorm="rondje">
     <button data-keuze="start" data-waarde="haven">Stavoren haven</button>
     <button data-keuze="start" data-waarde="hier">Waar ik nu ben</button>
   </div>

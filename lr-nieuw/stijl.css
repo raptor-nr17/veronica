@@ -73,3 +73,12 @@ ol.lijst span { display: block; }
 .praktisch dd { margin: 0; }
 .praktisch dd .bron { display: block; }
 #velInhoud a { color: var(--blauw); }
+
+/* Van ... naar ...: twee grote keuzelijsten en een knop "En terug". */
+label.kies { display: block; margin: 14px 0 6px; font-size: 20px; font-weight: 700; }
+select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit; font-size: 20px; font-weight: 600; color: var(--blauw); background: #fff; border: 3px solid var(--rand); border-radius: 12px; }
+.keuzes.een { grid-template-columns: 1fr; margin-top: 14px; }
+#weegUitleg { margin-top: 14px; }
+#weegUitleg summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+[data-vorm][hidden] { display: none !important; }
+[data-keuze="vorm"] { white-space: nowrap; }
