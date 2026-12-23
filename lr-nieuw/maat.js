@@ -168,8 +168,23 @@
       if (!l.length) l = [{ lat: net.knopen.y[ka.knoop] / 1e5, lon: net.knopen.x[ka.knoop] / 1e5 }];
       return (benen[s] = { weg: true, meters: r.km * 1000, lijn: l, randen: r.stukken.map(function (x) { return { e: x.e, r: x.r }; }) });
     }
+    // 678/566: dezelfde twee punten, maar een wegvak dat het rondje al gebruikte telt `zwaar` keer zo lang. Zo komt er een
+    // andere weg terug als die er is. De meters zijn de echte meters (de planner telt de lengte van elk wegvak, niet de kosten).
+    function anders(a, b, gebruikt, zwaar) {
+      var ka = knoop(a), kb = knoop(b);
+      if (!graf || !ka || !kb || ka.meter > BIJ_DE_WEG_M || kb.meter > BIJ_DE_WEG_M) return null;
+      var kost = new Float64Array(graf.kost.length);
+      for (var j = 0; j < kost.length; j++) kost[j] = graf.kost[j] * (gebruikt[graf.rand[j]] ? zwaar : 1);
+      var r = T.kortsteNet(Object.assign({}, graf, { kost: kost }), ka.knoop, kb.knoop);
+      if (!r) return null;
+      var l = T.routeLijn(r, net).punten.map(function (q) { return { lat: q[1], lon: q[0] }; });
+      if (!l.length) return null;
+      return { weg: true, meters: r.km * 1000, lijn: l, randen: r.stukken.map(function (x) { return { e: x.e, r: x.r }; }) };
+    }
     return {
       been: been,
+      anders: anders,
+      net: net,
       graf: graf,
       // 678/562: de weg van waar je bent naar een punt verderop (van de route af). null = daar is geen weg.
       opnieuw: function (a, b) { var x = graf ? been(a, b) : null; return x && x.weg ? { lijn: x.lijn, randen: x.randen } : null; },
@@ -185,10 +200,22 @@
   }
   // Het hele rondje als een lijn om af te spelen: { lijn, cum, sm, stukken: [{ weg, lijn }] }. `sm` heeft dezelfde vorm als
   // LRKern.stopMeters: waar elke plek langs de lijn ligt (het eind van zijn been).
-  function rondje(wijzer, start, plekken) {
+  // 678/566: `opties.ruimteM` = de meters die nog in je tijd passen. Daarmee zoekt elk stuk liever een weg die het rondje nog
+  // niet gebruikte (eerst drie keer zo zwaar, dan twee, dan anderhalf). Zonder ruimte is het rondje de kortste weg, zoals altijd.
+  var ANDERS = [3, 2, 1.5];
+  function rondje(wijzer, start, plekken, opties) {
     var lijn = [], stukken = [], eind = [], begin = [], wegen = [], vorig = start;
+    var ruimte = opties && opties.ruimteM > 0 ? opties.ruimteM : 0, gebruikt = {}, extra = 0;
     plekken.concat([start]).forEach(function (p) {
       var b = wijzer.been(vorig, p);
+      if (ruimte > 0 && b.weg && wijzer.anders && b.randen.some(function (x) { return gebruikt[x.e]; })) {
+        for (var z = 0; z < ANDERS.length; z++) {
+          var kans = wijzer.anders(vorig, p, gebruikt, ANDERS[z]);
+          if (!kans || kans.meters - b.meters <= 0.5) break;   // geen andere weg, of de straf verandert niets
+          if (extra + kans.meters - b.meters <= ruimte) { extra += kans.meters - b.meters; b = kans; break; }
+        }
+      }
+      if (b.weg) b.randen.forEach(function (x) { gebruikt[x.e] = 1; });
       begin.push(Math.max(0, lijn.length - 1)); wegen.push(b.weg ? b.randen : null);
       if (lijn.length && b.lijn.length && K.afstandM(lijn[lijn.length - 1], b.lijn[0]) > 1) lijn.push(b.lijn[0]);
       b.lijn.forEach(function (q, i) { if (!lijn.length || i || K.afstandM(lijn[lijn.length - 1], q) > 1) lijn.push(q); });
@@ -200,7 +227,28 @@
     var sm = plekken.map(function (p, i) { return { id: p.id, meter: cum[eind[i]], naastLijn: K.afstandM(p, lijn[eind[i]]) }; });
     // 678/562: de stukken weg met hun plek langs de lijn, voor de afslagen (LRAfslag.vanBenen)
     var benen = wegen.map(function (w, i) { return { randen: w, beginM: cum[begin[i]], eindM: cum[eind[i]] }; });
-    return { lijn: lijn, cum: cum, sm: sm, stukken: stukken, benen: benen };
+    return { lijn: lijn, cum: cum, sm: sm, stukken: stukken, benen: benen, extraM: extra, dubbelDeel: dubbelDeel(wijzer.net, wegen) };
+  }
+  // Welk deel van de weg je twee keer (of vaker) rijdt, in meters gerekend: 1 = alles heen en terug over dezelfde weg.
+  function dubbelDeel(net, wegen) {
+    if (!net) return 0;
+    var tel = {}, tot = 0, dub = 0;
+    wegen.forEach(function (w) { (w || []).forEach(function (x) { tel[x.e] = (tel[x.e] || 0) + 1; }); });
+    Object.keys(tel).forEach(function (e) { var m = net.randen.m[e] * tel[e]; tot += m; if (tel[e] > 1) dub += m; });
+    return tot > 0 ? dub / tot : 0;
+  }
+  // De meters die nog in de gekozen tijd passen, en de tijd en afstand van het rondje zoals het geworden is. EEN getal
+  // voor het scherm: de keuze (`u`, van kies) plus wat de andere weg terug erbij deed.
+  function ruimteM(minuten, u, vervoer) { return Math.max(0, minuten - u.minuten) / 60 * VERVOER[vervoer].kmu * 1000; }
+  function rondjeTijd(u, r, vervoer) {
+    var extra = r && r.extraM > 0 ? r.extraM : 0;
+    return { minuten: u.minuten + Math.ceil(extra / 1000 / VERVOER[vervoer].kmu * 60 - 1e-9), meters: u.meters + Math.round(extra) };
+  }
+  var DUBBEL_ZEG = 0.5;
+  function dubbelZin(deel) {
+    if (!(deel >= DUBBEL_ZEG)) return '';
+    return deel >= 0.9 ? 'Je gaat heen en terug over dezelfde weg. Een andere weg terug is er niet, of past niet in je tijd.'
+      : 'Voor een groot deel ga je heen en terug over dezelfde weg (ongeveer ' + Math.round(deel * 10) * 10 + ' procent). Een andere weg terug is er niet, of past niet in je tijd.';
   }
 
   // ---- "Van ... naar ...": de toeristische weg tussen twee plaatsen, met of zonder terugweg. Alles op het toestel.
@@ -358,7 +406,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, rondje: rondje, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, WEEG: WEEG,
+    wegwijzer: wegwijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, WEEG: WEEG,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);

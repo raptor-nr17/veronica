@@ -367,7 +367,12 @@
     $('#foutKlaar').hidden = !s.verhalen.some(function (x) { return gemeld[sleutelVan(s, x)]; });   // alleen als JIJ hier een verhaal meldde
     RIT.verhaal = v ? v.tekst : '';
     if (v) luister();
-    else if (RIT.maat) zeg(zegNaam(s));   // op maat klinkt zonder goedgekeurd verhaal alleen de naam
+    else if (RIT.maat) {   // op maat klinkt zonder goedgekeurd verhaal alleen de naam
+      // 678/566: dezelfde naam (twee stops aan dezelfde dijk of polder) klinkt in een rit maar een keer; op het scherm staan ze allebei
+      var nm = zegNaam(s);
+      RIT.naamGezegd = RIT.naamGezegd || {};
+      if (!RIT.naamGezegd[nm]) { RIT.naamGezegd[nm] = 1; zeg(nm); }
+    }
     toonWacht();
   }
   // ---- Stap 5: de stem. Een verhaal klinkt met zijn VASTE audiobestand als de bouw er een aan koppelde. Laadt dat niet,
@@ -948,14 +953,14 @@
       var u = M.kies({ minuten: keuze.minuten, vervoer: keuze.vervoer, themas: keuze.themas.slice(), start: start, plekken: kan, afstand: w.afstand });
       if (!u.plekken.length) { maatMeld(u.uitleg); return; }
       var stops = u.plekken.map(function (id) { return alle.filter(function (p) { return p.id === id; })[0]; });
-      var r = M.rondje(w, start, stops);
+      var r = M.rondje(w, start, stops, { ruimteM: M.ruimteM(keuze.minuten, u, keuze.vervoer) }), tijd = M.rondjeTijd(u, r, keuze.vervoer);
       maatMeld(''); stopRit();
       RIT = { maat: { uitkomst: u, stukken: r.stukken }, stops: stops, lijn: r.lijn, cum: r.cum, sm: r.sm, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops) };
       metAfslagen(w, r.benen);
       $('#maat').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
       $('#ritKop').textContent = 'Jouw route'; $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
-      $('#ritStand').textContent = 'Ongeveer ' + u.minuten + ' minuten, ' + K.afstandTekst(u.meters).replace('op ', '') + ', ' + stops.length + (stops.length === 1 ? ' plek.' : ' plekken.');
-      var zinnen = [u.uitleg.replace(/^\d+ plek(ken)?\. ?/, ''), 'Een rondje: je eindigt waar je begint.'];
+      $('#ritStand').textContent = 'Ongeveer ' + tijd.minuten + ' minuten, ' + K.afstandTekst(tijd.meters).replace('op ', '') + ', ' + stops.length + (stops.length === 1 ? ' plek.' : ' plekken.');
+      var zinnen = [u.uitleg.replace(/^\d+ plek(ken)?\. ?/, ''), 'Een rondje: je eindigt waar je begint.', M.dubbelZin(r.dubbelDeel)];
       if (keuze.vervoer === 'wandelen') zinnen.push('Wandelen volgt in de proef de wegen en fietspaden.');
       if (kan.length < alle.length) zinnen.push('Bij ' + (alle.length - kan.length) + ' van de ' + alle.length + ' plekken kun je zo niet komen.');
       if (r.stukken.some(function (s) { return !s.weg; })) zinnen.push('De stippellijn is geen weg: daar vond ik er geen. Zoek daar zelf een goede weg.');
