@@ -144,7 +144,7 @@
     // laatste stuk naar de bestemming); A40 = C9 met onderbord "sneller dan 25": alleen voor een
     // trekker die 40 mag. Een bord zonder uitzondering (MAG NIET) sluit gewoon TH/TT, met NDW erbij.
     NDW: 65536, ONZ: 131072, BEST: 262144, A40: 524288,
-    // 387 (besluit 1 van Jeffrey, 10 okt): de WKD zegt "trekker mag", maar een NDW-bord zonder
+    // 387 (besluit 1 van de eigenaar, 10 okt): de WKD zegt "trekker mag", maar een NDW-bord zonder
     // bruikbare uitzondering zegt "mag niet". Het BORD gaat voor -- de app zegt de chauffeur zelf dat
     // de borden voorgaan -- maar niet als harde sluiting: de koppeling bord-wegvak kan er een keer naast
     // zitten. Dus ONZEKER: standaard vermeden, en melding b als je er toch langs rijdt.
