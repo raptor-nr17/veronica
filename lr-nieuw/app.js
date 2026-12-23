@@ -1,8 +1,10 @@
-// Luisterroute (proef): het startscherm. Drie grote knoppen en Download voor onderweg.
+// Luisterroute (proef): eerst het voertuig (678/561), dan het startscherm met alleen wat bij dat voertuig hoort.
 // Geen toestemmingsvraag voor de eerste tik (locatie pas na "Wat is hier?"), geen advertenties, geen tracker.
 (function () {
   'use strict';
-  var K = window.LRKern;
+  var K = window.LRKern, V = window.LRVoertuig;
+  var voertuigNu = '';   // lopen, fiets, auto, boot of trekker; leeg = nog niet gekozen
+  function vNu() { return V.voertuig(voertuigNu); }
   var $ = function (s) { return document.querySelector(s); };
   var data = null;
   var GIDS = 'https://luisterroute.com';
@@ -36,14 +38,14 @@
   function routes() {
     laad().then(function (d) {
       var lijst = el('ul', null, { class: 'lijst' });
-      d.routes.forEach(function (r) {
+      d.routes.filter(function (r) { return V.routeBij(voertuigNu, r.code); }).forEach(function (r) {
         var li = el('li');
         li.appendChild(el('button', r.naam, { class: 'naam', 'data-knop': 'pagina', 'data-soort': 'r', 'data-slug': r.slug }));
         li.appendChild(el('span', r.km + ' km · ' + r.duur + (r.via ? ' · via ' + r.via : ''), { class: 'klein' }));
-        if (r.afspelen) li.appendChild(el('button', 'Loop deze route', { class: 'loop', 'data-knop': 'loop', 'data-route': r.code }));
+        if (r.afspelen) li.appendChild(el('button', 'Start deze route', { class: 'loop', 'data-knop': 'loop', 'data-route': r.code }));
         lijst.appendChild(li);
       });
-      toonVel('Kies een route', [lijst, el('p', 'Tik op de naam voor de verhalen en de bronnen. "Loop deze route" speelt hem hier af.', { class: 'klein' })]);
+      toonVel(vNu().routesKnop, [lijst, el('p', 'Tik op de naam voor de verhalen en de bronnen. "Start deze route" speelt hem hier af.', { class: 'klein' })]);
     }, function () { meld('De lijst met routes is nu niet te laden. Probeer het zo nog eens.'); });
   }
   function plaatsen() {
@@ -91,6 +93,11 @@
   // het scherm. Altijd dezelfde vakken, in dezelfde volgorde: foto en tip (leeg = het vak is er niet), maker en maand, de
   // verhalen met hun bron en een luisterknop, praktisch, de bronnen. Er wordt niets aangevuld.
   var PAG = null;
+  // Een vaste route van een ander voertuig: zeg welk, in plaats van een knop die er niet bij hoort.
+  function routeWoord(code) {
+    var v = V.VOERTUIGEN.filter(function (x) { return x.werkt && x.routesKnop && x.routes[0] === V.routeSoort(code); })[0];
+    return v ? v.routesKnop.toLowerCase().replace(/s$/, '') : 'route voor een ander voertuig';
+  }
   function toonPagina(soort, slug, blijf) {
     laad().then(function (d) {
       var ding = (soort === 'r' ? d.routes : d.plaatsen).filter(function (x) { return x.slug === slug; })[0];
@@ -103,7 +110,8 @@
       if (m.maker) uit.push(el('p', m.maker, { class: 'klein meta' }));
       if (soort === 'r') {
         uit.push(el('p', ding.km + ' km · ' + ding.duur + (ding.via ? ' · via ' + ding.via : ''), { class: 'feit' }));
-        if (ding.afspelen) uit.push(el('button', 'Loop deze route', { class: 'groot', 'data-knop': 'loop', 'data-route': ding.code, 'data-van': 'pagina' }));
+        if (ding.afspelen && V.routeBij(voertuigNu, ding.code)) uit.push(el('button', 'Start deze route', { class: 'groot', 'data-knop': 'loop', 'data-route': ding.code, 'data-van': 'pagina' }));
+        else if (ding.afspelen) uit.push(el('p', 'Dit is een ' + routeWoord(ding.code) + '. Kies met Wissel een ander voertuig om hem te starten.', { class: 'klein', 'data-ander': '1' }));
       }
       uit.push(el('h3', 'Verhalen'));
       uit.push(el('p', m.telling, { class: 'telling' }));
@@ -181,6 +189,7 @@
     laad().then(function (d) {
       var r = d.routes.filter(function (x) { return x.code === code; })[0];
       if (!r || !r.afspelen) { meld('Deze route kan hier nog niet worden afgespeeld.'); return; }
+      if (!V.routeBij(voertuigNu, code)) return;   // een route start alleen bij het voertuig waar hij bij hoort
       var stops = r.stops.map(function (id) { return d.stops.filter(function (s) { return s.id === id; })[0]; }).filter(Boolean);
       var lijn = K.lijnVan(r.lijn), cum = K.cumulatief(lijn);
       stopRit();
@@ -452,9 +461,12 @@
       });
     });
   }
-  function maatOpen() {
+  function maatOpen(vorm) {
+    if (!V.mag(voertuigNu, vorm)) return;   // deze keuze hoort niet bij dit voertuig
+    keuze.vorm = vorm; keuze.vervoer = vNu().vervoer; maatMeld('');
+    $('#maatKop').textContent = vorm === 'vannaar' ? 'Van … naar …' : 'Een rondje';
     $('#start').hidden = true; $('#maat').hidden = false; tekenKeuzes(); window.scrollTo(0, 0); maatLaad().catch(function () {});
-    if (keuze.vorm === 'vannaar') vulPlaatsen().catch(function () {});
+    if (vorm === 'vannaar') vulPlaatsen().catch(function () { maatMeld('De plaatsen zijn nu niet te laden.'); });
   }
   function maatTerug() { $('#maat').hidden = true; $('#start').hidden = false; window.scrollTo(0, 0); }
   function kiesKnop(soort, waarde) {
@@ -466,7 +478,6 @@
     else if (soort === 'heenterug') keuze.terug = !keuze.terug;
     else keuze[soort] = waarde;
     tekenKeuzes();
-    if (soort === 'vorm' && waarde === 'vannaar') vulPlaatsen().catch(function () { maatMeld('De plaatsen zijn nu niet te laden.'); });
     if (soort === 'start' && waarde === 'hier') zoekPlek();
   }
   function terugNaarHaven(zin) { keuze.start = 'haven'; keuze.plek = null; tekenKeuzes(); maatMeld(zin); }
@@ -585,20 +596,53 @@
       return li;
     }));
   }
-  // ---- Twee ingangen (678/553): "Ik wil iets zien" en "Ik rijd trekker". De keuze blijft op dit toestel bewaard; "Andere
-  // ingang" brengt je terug. De toerist ziet niets van de trekker; de trekkerrijder krijgt geen verhalen, wel grote knoppen.
-  var INGANG_SLEUTEL = 'lrnieuw_ingang', TR = window.LRTrekker, trNetKlaar = null, trNetGroot = false;
+  // ---- Het voertuig is de eerste vraag (678/561). De keuze blijft op dit toestel bewaard; bovenaan staat altijd welk
+  // voertuig het is, met de knop Wissel. De tabel in voertuig.js zegt wat er bij welk voertuig hoort: dit stuk tekent
+  // alleen wat daar staat. De trekkerrijder krijgt geen verhalen, wel grote knoppen.
+  var VOERTUIG_SLEUTEL = 'lrnieuw_voertuig', INGANG_OUD = 'lrnieuw_ingang', TR = window.LRTrekker, trNetKlaar = null, trNetGroot = false;
   var EIGEN_PLEK = '__plek';   // de keuze in de lijst voor een plek die je zocht
   var tr = { van: 'stavoren', naar: '', vanPlek: null, naarPlek: null, terug: false, breedte: TR.STANDAARD.breedte, hoogte: TR.STANDAARD.hoogte, lengte: TR.STANDAARD.lengte, gewicht: TR.STANDAARD.gewicht, kenteken: false, onzeker: false };
-  function toonIngang(welke) {
-    stopRit();
-    ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit'].forEach(function (q) { $(q).hidden = true; });
-    $(welke === 'zien' ? '#start' : welke === 'trekker' ? '#trekker' : '#kies').hidden = false;
-    if (welke === 'trekker') trOpen();
+  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit'];
+  // De plaatjes komen uit de tabel (vaste tekst van onszelf); het woord staat er altijd bij.
+  function metPlaatje(e, v) { e.innerHTML = V.PLAATJE[v.id]; e.appendChild(el('span', v.woord)); return e; }
+  function tekenTegels() {
+    var vak = $('#tegels');
+    vak.replaceChildren.apply(vak, V.tegels().map(function (v) { return metPlaatje(el('button', null, { class: 'tegel', 'data-voertuig': v.id }), v); }));
+  }
+  // Het startscherm zegt eerlijk hoeveel er in de proef zit, geteld uit de gegevens, met de routes van dit voertuig.
+  // Lukt laden niet, dan staat er niets.
+  function tekenProefZin() {
+    laad().then(function (d) {
+      $('#proefZin').textContent = K.proefZin(d.stops, function (code) { return V.routeBij(voertuigNu, code); });
+      $('#proefZin').hidden = false;
+    }, function () {});
+  }
+  function tekenStart() {
+    var vak = $('#startKnoppen');
+    vak.replaceChildren.apply(vak, V.keuzes(voertuigNu).map(function (k) {
+      var b = el('button', k.knop, { class: k.groot ? 'groot' : 'download', 'data-knop': k.id });
+      if (k.onder) b.appendChild(el('span', k.onder, { class: 'onder' }));
+      return b;
+    }));
+  }
+  function toonVoertuig(id) {
+    stopRit(); stil();
+    voertuigNu = V.voertuig(id) && V.voertuig(id).werkt ? id : '';
+    SCHERMEN.forEach(function (q) { $(q).hidden = true; });
+    velTerug = null; PAG = null; meld('');
+    $('#balk').hidden = !voertuigNu;
+    $('.proef').hidden = !!voertuigNu;   // de balk neemt die plek in; dat het een proef is staat ook op het startscherm
+    if (!voertuigNu) { tekenTegels(); $('#kies').hidden = false; window.scrollTo(0, 0); return; }
+    metPlaatje($('#balkVoertuig'), vNu());
+    if (voertuigNu === 'trekker') { $('#trekker').hidden = false; trOpen(); } else { tekenStart(); tekenProefZin(); $('#start').hidden = false; }
     window.scrollTo(0, 0);
   }
-  function kiesIngang(welke) { try { localStorage.setItem(INGANG_SLEUTEL, welke); } catch (e) { /* dan geldt het tot je de pagina sluit */ } toonIngang(welke); }
-  function andereIngang() { try { localStorage.removeItem(INGANG_SLEUTEL); } catch (e) { /* niets bewaard */ } toonIngang(''); }
+  // Onderweg (het ritscherm staat open) telt de ruimte: de opmaak laat dan Wissel weg. Een plek die het
+  // ritscherm opent of sluit hoeft hier niets voor te doen.
+  new MutationObserver(function () { document.body.classList.toggle('onderweg', !$('#rit').hidden); }).observe($('#rit'), { attributes: true, attributeFilter: ['hidden'] });
+  function kiesVoertuig(id) { try { localStorage.setItem(VOERTUIG_SLEUTEL, id); } catch (e) { /* dan geldt het tot je de pagina sluit */ } toonVoertuig(id); }
+  // Wissel: terug naar de tegels. De oude keuze blijft bewaard tot je een nieuwe tegel tikt.
+  function wissel() { toonVoertuig(''); }
   function trMeld(t) { $('#trMelding').textContent = t; }
   function maatTekst(soort, w) {
     if (soort === 'gewicht') return w ? w + ' ton' : 'Weet ik niet';
@@ -753,16 +797,18 @@
     }
   }
   var DOEN = { routes: routes, plaatsen: plaatsen, hier: hier, download: download, terug: terug,
-    ingangZien: function () { kiesIngang('zien'); }, ingangTrekker: function () { kiesIngang('trekker'); }, ingang: andereIngang, trMaak: trMaak,
+    wissel: wissel, rondje: function () { maatOpen('rondje'); }, vannaar: function () { maatOpen('vannaar'); }, trMaak: trMaak,
     trZoekVan: function () { trZoek('van'); }, trZoekNaar: function () { trZoek('naar'); }, trHier: trHier,
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug,
-    maat: maatOpen, maatTerug: maatTerug, maatMaak: maatMaak, fout: foutVraag, foutTerug: foutTerug };
+    maatTerug: maatTerug, maatMaak: maatMaak, fout: foutVraag, foutTerug: foutTerug };
   document.addEventListener('keydown', function (e) {   // Enter in een zoekveld van de trekker = Zoek
     if (e.key !== 'Enter' || !e.target) return;
     if (e.target.id === 'trVanZoek') trZoek('van'); else if (e.target.id === 'trNaarZoek') trZoek('naar');
   });
   document.addEventListener('click', function (e) {
     var q = e.target.closest('[data-keuze]'), f = e.target.closest('[data-fout]'), pf = e.target.closest('[data-pagfout]'), tk = e.target.closest('[data-trkeuze]');
+    var vt = e.target.closest('[data-voertuig]');
+    if (vt) { kiesVoertuig(vt.dataset.voertuig); return; }
     if (tk) { tr[tk.dataset.trkeuze] = !tr[tk.dataset.trkeuze]; trTeken(); trMeld(''); return; }
     if (q) { kiesKnop(q.dataset.keuze, q.dataset.waarde); return; }
     if (f) { foutMeld(f.dataset.fout); return; }
@@ -773,21 +819,19 @@
     if (k && k.dataset.knop === 'pagLuister') { pagLuister(k.dataset.i); return; }
     if (k && k.dataset.knop === 'pagFout') { pagFout(k.dataset.i); return; }
     if (k && k.dataset.knop === 'pagFoutTerug') { pagFoutTerug(k.dataset.i); return; }
+    // Een knop van het startscherm doet alleen iets als hij bij dit voertuig hoort.
+    if (k && k.closest('#startKnoppen') && !V.mag(voertuigNu, k.dataset.knop)) return;
     if (k && DOEN[k.dataset.knop]) DOEN[k.dataset.knop]();
   });
-  // Het startscherm zegt eerlijk hoeveel er in de proef zit, geteld uit de gegevens. Lukt laden niet, dan staat er niets.
-  laad().then(function (d) {
-    $('#proefZin').textContent = K.proefZin(d.stops);
-    $('#proefZin').hidden = false;
-  }, function () {});
   maatLaad().then(function (l) {
     var n = l.plekken.filter(function (p) { return M.verhaalVan(p); }).length;
     $('#maatZin').textContent = 'Nu ' + l.plekken.length + ' plekken, ' + n + ' met een goedgekeurd verhaal.';
   }, function () {});
-  // Welke ingang? Wie al koos, komt daar meteen terug; anders eerst de keuze.
+  // Welk voertuig? Wie al koos, komt daar meteen terug; anders eerst de tegels. Een keuze van voor 678/561
+  // ("Ik rijd trekker") blijft de trekker; "Ik wil iets zien" kiest een keer opnieuw.
   var bewaard = '';
-  try { bewaard = localStorage.getItem(INGANG_SLEUTEL) || ''; } catch (e) { bewaard = ''; }
-  toonIngang(bewaard === 'zien' || bewaard === 'trekker' ? bewaard : '');
-  window.__lrNieuw = { laad: laad, loop: loop, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
+  try { bewaard = localStorage.getItem(VOERTUIG_SLEUTEL) || V.vanOud(localStorage.getItem(INGANG_OUD) || ''); } catch (e) { bewaard = ''; }
+  toonVoertuig(bewaard);
+  window.__lrNieuw = { laad: laad, loop: loop, voertuig: function () { return voertuigNu; }, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
     stem: function () { return { bron: STEM.bron, bezig: STEM.bezig, klinkt: klinkt() }; }, stil: stil };
 })();

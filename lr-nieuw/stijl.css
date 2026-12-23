@@ -8,6 +8,18 @@ body { margin: 0; font: 20px/1.45 system-ui, sans-serif; background: var(--licht
 header { padding: 20px var(--kant) 8px; }
 h1 { margin: 0; font-size: 32px; color: var(--blauw); }
 .proef { margin: 4px 0 0; font-size: 18px; }
+/* 678/561: bovenaan staat altijd het voertuig, met Wissel. Het plaatje heeft de kleur van de tekst en het woord staat erbij. */
+#balk { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 6px 8px 6px 14px; background: #fff; border: 2px solid var(--rand); border-radius: 14px; }
+#balkVoertuig { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--blauw); }
+#balkVoertuig svg { width: 40px; height: 40px; }
+.wissel { min-height: 56px; min-width: 120px; background: #fff; color: var(--blauw); border: 2px solid var(--blauw); font-weight: 600; }
+.tegels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tegel { min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; font-size: 24px; font-weight: 600; background: #fff; color: var(--blauw); border: 3px solid var(--blauw); }
+.tegel:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#startKnoppen { display: flex; flex-direction: column; gap: 16px; }
+/* onderweg telt de ruimte: Wissel wijkt, het voertuig blijft staan */
+body.onderweg .wissel { display: none; }
+body.onderweg #balk { padding: 6px 14px; }
 main, section { padding: 12px var(--kant); display: flex; flex-direction: column; gap: 16px; }
 button { font: inherit; cursor: pointer; border-radius: 14px; }
 .groot { min-height: 96px; font-size: 26px; font-weight: 600; background: var(--blauw); color: #fff; border: 0; }
@@ -80,6 +92,7 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 .keuzes.een { grid-template-columns: 1fr; margin-top: 14px; }
 #weegUitleg { margin-top: 14px; }
 #kies h2, #trekker h2 { margin: 0; }
+#kies h2 { font-size: 28px; color: var(--blauw); }
 /* een bron is vaak een lang adres: breek het af in plaats van buiten beeld te lopen */
 #ritStopBron, #velInhoud .bron, #velInhoud .bronnen li { overflow-wrap: anywhere; }
 #ritUitleg { white-space: pre-line; }
@@ -94,7 +107,6 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #trekker .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
 #weegUitleg summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 [data-vorm][hidden] { display: none !important; }
-[data-keuze="vorm"] { white-space: nowrap; }
 /* Een breed scherm is laag: over de volle breedte was de kaart een strook van 220 px hoog en bleef een lange route een
    streepje. Daar staat de kaart nu links, zo hoog als het scherm toelaat, en de tekst met de Start-knop rechts ernaast. */
 @media (min-width: 1000px) {

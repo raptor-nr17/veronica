@@ -79,7 +79,9 @@
     });
     return n;
   }
-  function proefZin(stops) {
+  // `hoort(code)` (678/561): met een voertuig gekozen noemt de zin alleen de routes van dat voertuig. Het aantal blijft
+  // het hele aantal: de plaatsen, een rondje en van-naar gebruiken alle verhalen.
+  function proefZin(stops, hoort) {
     var n = aantalVerhalen(stops), routes = [];
     (stops || []).forEach(function (s) {
       var k = (s.verhalen || []).filter(function (v) { return v.bron && v.bron.length; }).length;
@@ -88,6 +90,11 @@
     });
     if (!n) return 'Dit is een proefversie: er zit nu nog geen verhaal in.';
     routes.sort();
+    if (hoort) {
+      routes = routes.filter(hoort);
+      return 'Dit is een proefversie: er ' + (n === 1 ? 'zit' : 'zitten') + ' nu ' + verhalenTekst(n) + ' in. '
+        + (routes.length ? 'Bij jouw routes: ' + (routes.length === 1 ? routes[0] : routes.slice(0, -1).join(', ') + ' en ' + routes[routes.length - 1]) + '.' : 'Bij jouw routes nog geen.');
+    }
     var waar = routes.length === 1 ? 'bij route ' + routes[0]
       : 'bij de routes ' + routes.slice(0, -1).join(', ') + ' en ' + routes[routes.length - 1];
     return 'Dit is een proefversie: er ' + (n === 1 ? 'zit' : 'zitten') + ' nu ' + verhalenTekst(n) + ' in, ' + waar + '.';

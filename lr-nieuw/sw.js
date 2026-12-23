@@ -4,7 +4,7 @@
 // leest de telefoon dat verhaal voor en gaat de rest gewoon door. De kern zegt welke bestanden (alleen eenvoudige .m4a in audio/).
 importScripts('./kern.js');
 var OPSLAG = 'lr-nieuw-8';
-var BESTANDEN = ['./index.html', './kern.js', './maat.js', './trekker.js', './planner.js', './app.js', './stijl.css', './data.json',
+var BESTANDEN = ['./index.html', './kern.js', './voertuig.js', './maat.js', './trekker.js', './planner.js', './app.js', './stijl.css', './data.json',
   './maat-stavoren.json', './net-stavoren.json', './net-ver.json', './maat-streek.json', './net-trekker.json', './vendor/leaflet.js', './vendor/leaflet.css'];
 function eigen(url) {
   var u = new URL(url);

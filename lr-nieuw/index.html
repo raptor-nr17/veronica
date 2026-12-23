@@ -13,22 +13,18 @@
 <header>
   <h1>Luisterroute</h1>
   <p class="proef">Proefversie. De gewone gids blijft gewoon werken.</p>
+  <div id="balk" hidden><span id="balkVoertuig"></span><button class="wissel" data-knop="wissel">Wissel</button></div>
 </header>
 <main id="kies" hidden>
-  <h2>Wat ga je doen?</h2>
-  <button class="groot" data-knop="ingangZien">Ik wil iets zien<span class="onder">Routes, plaatsen en verhalen</span></button>
-  <button class="groot" data-knop="ingangTrekker">Ik rijd trekker<span class="onder">Een route die past bij je trekker</span></button>
+  <h2>Hoe ga je op pad?</h2>
+  <div id="tegels" class="tegels"></div>
+  <p class="klein uitleg">Je keuze blijft bewaard op dit toestel. Met Wissel kies je opnieuw.</p>
 </main>
 <main id="start" hidden>
   <p id="proefZin" hidden></p>
-  <button class="groot" data-knop="routes">Kies een route</button>
-  <button class="groot" data-knop="maat">Route op maat<span class="onder">Een rondje, of van plaats naar plaats</span></button>
-  <button class="groot" data-knop="hier">Wat is hier?</button>
-  <button class="groot" data-knop="plaatsen">Plaatsen</button>
-  <button class="download" data-knop="download">Download voor onderweg</button>
+  <div id="startKnoppen"></div>
   <p id="melding" role="status" aria-live="polite"></p>
   <button class="download" id="hierKnop" data-knop="pagina" data-soort="d" hidden></button>
-  <button class="terug" data-knop="ingang">Andere ingang</button>
 </main>
 <section id="vel" hidden>
   <button class="terug" data-knop="terug">Terug</button>
@@ -37,11 +33,7 @@
 </section>
 <section id="maat" hidden>
   <button class="terug" data-knop="maatTerug">Terug</button>
-  <h2>Route op maat</h2>
-  <div class="keuzes" role="group" aria-label="Soort route">
-    <button data-keuze="vorm" data-waarde="rondje">Een rondje</button>
-    <button data-keuze="vorm" data-waarde="vannaar">Van … naar …</button>
-  </div>
+  <h2 id="maatKop">Een rondje</h2>
   <p class="uitleg" data-vorm="rondje">Een rondje bij Stavoren. Jij kiest, de gids zoekt de plekken erbij. <span id="maatZin"></span></p>
   <div data-vorm="vannaar" hidden>
     <p class="uitleg">Van de ene plaats naar de andere, over de toeristische weg.</p>
@@ -66,12 +58,6 @@
     <button data-keuze="minuten" data-waarde="90">anderhalf uur</button>
     <button data-keuze="minuten" data-waarde="120">2 uur</button>
   </div>
-  <h3>Hoe ga je?</h3>
-  <div class="keuzes" role="group" aria-label="Vervoer">
-    <button data-keuze="vervoer" data-waarde="wandelen">Wandelen</button>
-    <button data-keuze="vervoer" data-waarde="fietsen">Fietsen</button>
-    <button data-keuze="vervoer" data-waarde="auto">Auto</button>
-  </div>
   <h3>Wat vind je leuk?</h3>
   <p class="klein uitleg">Meer dan een mag. Niets kiezen = alles.</p>
   <div class="keuzes" role="group" aria-label="Onderwerp">
@@ -89,7 +75,6 @@
   <button class="groot" data-knop="maatMaak">Maak mijn route</button>
 </section>
 <section id="trekker" hidden>
-  <button class="terug" data-knop="ingang">Andere ingang</button>
   <h2>Trekkerroute</h2>
   <p class="uitleg" id="trProef">Proefversie. Let zelf op de borden. Borden gaan altijd voor.</p>
   <label class="kies" for="trVan">Van</label>
@@ -156,6 +141,7 @@
 <footer><p>Kaart: © OpenStreetMap-bijdragers. Wegen: Rijkswaterstaat (NWB, WKD), NDW en Provincie Fryslân. <a href="https://luisterroute.com/app" rel="nofollow">Naar de gewone gids</a></p></footer>
 <script src="vendor/leaflet.js"></script>
 <script src="kern.js"></script>
+<script src="voertuig.js"></script>
 <script src="maat.js"></script>
 <script src="trekker.js"></script>
 <script src="planner.js"></script>
