@@ -15139,6 +15139,15 @@ youtube_ja() { mkdir -p "$YT_MAP/lijsten"; yt_lijsten_haal >/dev/null 2>&1 || tr
 brein_beheer_tik() {
   les_loopt && return 0
   slot_levend "$REK_MAP/brein.lock" && return 0
+  # 678/549 (status 23 dec: om 04:22 "het brein antwoordde niet op tijd: rek-herstel" midden in de snelheidsmeting, daarna het brein twintig
+  # minuten stil; om 03:17 hetzelfde vlak na "brein weg" van de zelfstandigheidsproef). Tijdens de snelheidsmeting en de zelfstandigheidsproef
+  # is het brein MET OPZET bezig of weg. Een vraag van de nakijkronde komt dan niet op tijd terug, de vaste regel start een herstelronde over
+  # adb dwars door de meting heen, en elke taakvraag telt als "geen antwoord" (dat drukt het cijfer waarmee een taak wordt overgedragen).
+  # Dus, net als bij een les of een modelproef: deze ronde niets. Alleen een LEVEND slot telt; een verweesd slot houdt de ronde niet tegen.
+  local bezig=""
+  slot_levend "$REK_MAP/brein-meet.lock" && bezig="de snelheidsmeting"
+  slot_levend "$REK_MAP/zelfstandig.lock" && bezig="de zelfstandigheidsproef"
+  if [ -n "$bezig" ]; then logregel "Beheerder: deze ronde overgeslagen ($bezig loopt; het brein is met opzet bezig)."; return 0; fi
   local fe verw keus actie reden uitv="nee"
   fe="$(beheer_feiten)"; verw="$(beheer_verwacht "$fe")"
   # 678 (22 nov, eigenaar: "slimmer redeneren en problemen zelfstandig oplossen"): NADENKEN IN DE BEHEERRONDE -- maar alleen als de meting
