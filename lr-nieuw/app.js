@@ -609,7 +609,10 @@
         if (x[2]) sel.appendChild(el('option', x[2], { value: '' }));
         pl.forEach(function (p) { sel.appendChild(el('option', p.naam, { value: p.slug })); });
         sel.value = tr[x[1]];
-        sel.addEventListener('change', function () { tr[x[1]] = sel.value; trMeld(''); if (sel.value !== EIGEN_PLEK) trEigen(x[1], null); });
+        sel.addEventListener('change', function () {
+          tr[x[1]] = sel.value; trMeld('');
+          if (sel.value !== EIGEN_PLEK) { trEigen(x[1], null); if (x[1] === 'van') $('#trVanUit').textContent = ''; }   // de zin over je eigen plek geldt niet meer
+        });
       });
     }, function () { trMeld('De plaatsen zijn nu niet te laden.'); });
   }
@@ -656,6 +659,21 @@
       });
     }, function () { uit.textContent = 'Zoeken lukte niet. Kies een plaats uit de lijst.'; });
   }
+  // 678/558: beginnen waar je nu bent. De plek wordt PAS gevraagd na de tik op de knop, en blijft op de telefoon: de route
+  // rekent het toestel zelf uit, er gaat niets naar een dienst. Ligt de plek te ver van een weg, dan zegt de reis dat.
+  var HIER_NAAM = 'Waar je nu bent', HIER_KLAAR = 'Je begint waar je nu bent. Je plek blijft op je telefoon.';
+  function trHier() {
+    var uit = $('#trVanUit');
+    if (!navigator.geolocation) { uit.textContent = 'Deze telefoon kan zijn plek niet doorgeven. Kies een plaats uit de lijst.'; return; }
+    uit.textContent = 'Even kijken waar je bent...';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = pos && pos.coords && pos.coords.latitude, lon = pos && pos.coords && pos.coords.longitude;
+      if (typeof lat !== 'number' || typeof lon !== 'number' || !isFinite(lat) || !isFinite(lon)) { uit.textContent = HIER_MIS; return; }
+      trEigen('van', { naam: HIER_NAAM, lat: lat, lon: lon });
+      uit.textContent = HIER_KLAAR; trMeld('');
+    }, function () { uit.textContent = HIER_MIS; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  }
+  var HIER_MIS = 'Ik krijg je plek niet. Kies een plaats uit de lijst of zoek er een.';
   function trMaak() {
     if (!tr.naar) { trMeld('Kies eerst waar je heen wilt.'); return; }
     trMeld(trNetKlaar ? 'Ik zoek een weg...' : 'Ik haal het wegennet van Friesland op (2 MB) en zoek een weg...');
@@ -693,7 +711,7 @@
   }
   var DOEN = { routes: routes, plaatsen: plaatsen, hier: hier, download: download, terug: terug,
     ingangZien: function () { kiesIngang('zien'); }, ingangTrekker: function () { kiesIngang('trekker'); }, ingang: andereIngang, trMaak: trMaak,
-    trZoekVan: function () { trZoek('van'); }, trZoekNaar: function () { trZoek('naar'); },
+    trZoekVan: function () { trZoek('van'); }, trZoekNaar: function () { trZoek('naar'); }, trHier: trHier,
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug,
     maat: maatOpen, maatTerug: maatTerug, maatMaak: maatMaak, fout: foutVraag, foutTerug: foutTerug };
   document.addEventListener('keydown', function (e) {   // Enter in een zoekveld van de trekker = Zoek

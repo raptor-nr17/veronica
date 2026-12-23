@@ -5,6 +5,7 @@
   'use strict';
   var K = typeof module === 'object' && module.exports ? require('./kern.js') : wortel.LRKern;
   var PROEF_ZIN = 'Proefversie. Let zelf op de borden. Borden gaan altijd voor.';
+  var VERTREK_MAX_M = 1500, VERTREK_VER = 'Je vertrek ligt te ver van een weg in dit wegennet.';   // dezelfde grens als de planner voor de bestemming
   // De keuzes op het scherm. Breder dan 3,00 meter vraagt een ontheffing: dat kan de gewone trekkerroute, de proef niet.
   var KEUZES = {
     breedte: [2, 2.25, 2.55, 2.75, 3],
@@ -24,9 +25,11 @@
   function been(T, net, p, a, b) {
     var u = T.plan(net, p, 'trekker', [a.lat, a.lon], [b.lat, b.lon]);
     if (!u || !u.route) return { fout: (u && u.fout) || 'Rekenen lukte niet. Probeer het nog een keer.', alleenMetOnzeker: !!(u && u.alleenMetOnzeker) };
-    var r = u.route;
-    return { route: r, meters: r.km * 1000, minuten: r.minuten, controle: r.controle || T.controleerRoute(net, r, p),
-      lijn: T.routeLijn(r, net).punten.map(function (q) { return { lat: q[1], lon: q[0] }; }),
+    var r = u.route, lijn = T.routeLijn(r, net).punten.map(function (q) { return { lat: q[1], lon: q[0] }; });
+    // 678/558: de planner weigert een BESTEMMING die ver van een weg ligt, maar een vertrek niet: wie midden op het water of
+    // buiten Friesland begint, kreeg stil een route vanaf de dichtstbijzijnde kade. Dezelfde grens, nu ook voor het vertrek.
+    if (lijn.length && K.afstandM(a, lijn[0]) > VERTREK_MAX_M) return { fout: VERTREK_VER };
+    return { route: r, meters: r.km * 1000, minuten: r.minuten, controle: r.controle || T.controleerRoute(net, r, p), lijn: lijn,
       aanwijzingen: T.aanwijzingen(r, net, 'trekker'), gemeenten: T.gemeentenOpRoute(net, r) || [] };
   }
   function km(m) { return (Math.round(m / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' km'; }
@@ -108,6 +111,6 @@
     return null;
   }
 
-  var U = { reis: reis, profiel: profiel, volgende: volgende, veren: veren, zoekUrl: zoekUrl, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200 };
+  var U = { reis: reis, profiel: profiel, volgende: volgende, veren: veren, zoekUrl: zoekUrl, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200 };
   if (typeof module === 'object' && module.exports) module.exports = U; else wortel.LRTrekker = U;
 })(this);
