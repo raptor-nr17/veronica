@@ -43,7 +43,7 @@ footer a { color: var(--blauw); }
 #maatMelding:empty { display: none; }
 .fout { min-height: 56px; width: 100%; margin-top: 10px; background: #fff; color: var(--blauw); border: 2px solid var(--rand); }
 #ritStop .download { width: 100%; }
-#ritStopOok:empty { display: none; }
+#ritStopOok:empty, #ritWacht:empty { display: none; }
 #ritUitleg, #foutKeuze p, #foutKlaar p { margin: 0 0 6px; }
 #foutKeuze, #foutKlaar { margin-top: 10px; }
 #foutKlaar a { color: var(--blauw); }
@@ -80,6 +80,8 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 .keuzes.een { grid-template-columns: 1fr; margin-top: 14px; }
 #weegUitleg { margin-top: 14px; }
 #kies h2, #trekker h2 { margin: 0; }
+/* een bron is vaak een lang adres: breek het af in plaats van buiten beeld te lopen */
+#ritStopBron, #velInhoud .bron, #velInhoud .bronnen li { overflow-wrap: anywhere; }
 #ritUitleg { white-space: pre-line; }
 #trekker .keuzes.een button { min-height: 72px; font-size: 22px; }
 #trekker select.plaats { min-height: 72px; font-size: 22px; }

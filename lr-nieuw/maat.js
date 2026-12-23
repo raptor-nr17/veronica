@@ -21,9 +21,10 @@
   function verhaalVan(p) {
     return (p.verhalen || []).filter(function (v) { return v.status === 'goedgekeurd'; })[0] || null;
   }
+  // Alle goedgekeurde verhalen van een plek klinken na elkaar (678/554): de tijd die je er staat telt ze allemaal.
   function blijfMinuten(p) {
-    var v = verhaalVan(p);
-    return v ? v.woorden / WOORDEN_PER_MINUUT + ERBIJ_MIN : NAAM_MIN;
+    var w = (p.verhalen || []).filter(function (v) { return v.status === 'goedgekeurd'; }).reduce(function (n, v) { return n + v.woorden; }, 0);
+    return w ? w / WOORDEN_PER_MINUUT + ERBIJ_MIN : NAAM_MIN;
   }
   function past(p, themas) {
     return !themas || !themas.length || (p.themas || []).some(function (t) { return themas.indexOf(t) >= 0; });

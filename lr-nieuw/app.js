@@ -216,6 +216,7 @@
   }
   function stopRit() {
     if (!RIT) return;
+    if (RIT.wachtKlok) clearInterval(RIT.wachtKlok);
     if (RIT.kijk != null && navigator.geolocation) navigator.geolocation.clearWatch(RIT.kijk);
     if (RIT.kaart) RIT.kaart.remove();
     stil();
@@ -239,7 +240,7 @@
     RIT.voortgang = u.voortgang;
     u.voorbij.forEach(function (id) { RIT.gehad[id] = 'voorbij'; });
     u.bereikt.forEach(function (id) { RIT.gehad[id] = 'bereikt'; });
-    if (u.bereikt.length) { if (RIT.maat) maatBereikt(u.bereikt); else toonStop(u.bereikt[u.bereikt.length - 1]); }
+    if (u.bereikt.length) maatBereikt(RIT.maat ? u.bereikt : [u.bereikt[u.bereikt.length - 1]]);
     if (RIT.kaart && window.L) {
       // de kaart volgt je: bij de eerste plek inzoomen op de straat, daarna jou in het midden houden
       if (!RIT.ik) {
@@ -257,18 +258,52 @@
   }
   // Op maat liggen plekken soms vlak naast elkaar. Een verhaal gaat dan voor, en een verhaal dat nog klinkt wordt niet
   // afgekapt voor een naam: die komt er stil onder te staan.
+  // 678/554: een verhaal dat nog klinkt wordt NOOIT afgekapt. Een verhaal dat daarna aan de beurt is (van de volgende plek,
+  // of een tweede verhaal van dezelfde plek) wacht in de rij; een plek met alleen een naam komt er stil onder te staan.
   function maatBereikt(ids) {
-    var s = ids.map(function (id) { return RIT.stops.filter(function (x) { return x.id === id; })[0]; });
-    var eerst = s.filter(hoorbaar)[0];
-    var bezig = !eerst && RIT.verhaal && klinkt();
-    if (!bezig) { eerst = eerst || s[s.length - 1]; toonStop(eerst.id); }
-    var ook = s.filter(function (x) { return x !== eerst; }).map(schermNaam);
+    var s = ids.map(function (id) { return RIT.stops.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
+    if (!s.length) return;
+    var metVerhaal = s.filter(hoorbaar), eerst = null;
+    if (bezigMetVerhaal()) metVerhaal.forEach(function (x) { zetInRij(x, 0); });
+    else {
+      eerst = metVerhaal[0] || s[s.length - 1];
+      toonStop(eerst.id);
+      zetInRij(eerst, 1);
+      metVerhaal.slice(1).forEach(function (x) { zetInRij(x, 0); });
+    }
+    var ook = s.filter(function (x) { return x !== eerst && !hoorbaar(x); }).map(schermNaam);
     if (ook.length) $('#ritStopOok').textContent = 'Ook hier: ' + ook.join(', ') + '.';
   }
-  function toonStop(id) {
+  var WACHT_TIK_MS = window.__lrWachtTikMs || 1500;
+  function bezigMetVerhaal() { return !!(RIT && RIT.verhaal && (klinkt() || (window.speechSynthesis && window.speechSynthesis.pending))); }
+  function zetInRij(s, vanaf) {
+    RIT.wacht = RIT.wacht || [];
+    hoorbaarLijst(s).slice(vanaf).forEach(function (v) {
+      if (!RIT.wacht.some(function (w) { return w.s === s && w.v === v; })) RIT.wacht.push({ s: s, v: v });
+    });
+    if (RIT.wacht.length && !RIT.wachtKlok) RIT.wachtKlok = setInterval(wachtTik, WACHT_TIK_MS);
+    toonWacht();
+  }
+  function toonWacht() {
+    var namen = [];
+    ((RIT && RIT.wacht) || []).forEach(function (w) {
+      var n = w.s === RIT.stop ? 'nog een verhaal over deze plek' : schermNaam(w.s);
+      if (namen.indexOf(n) < 0) namen.push(n);
+    });
+    $('#ritWacht').textContent = namen.length ? 'Hierna: ' + namen.join(', ') + '.' : '';
+  }
+  function wachtTik() {
+    if (!RIT || !RIT.wacht || !RIT.wacht.length) { if (RIT && RIT.wachtKlok) { clearInterval(RIT.wachtKlok); RIT.wachtKlok = null; } return; }
+    if (RIT.rust > 0) { RIT.rust--; return; }   // een verhaal dat net begon heeft even nodig voor het "klinkt"
+    if (bezigMetVerhaal()) return;
+    var w = RIT.wacht.shift();   // melden kan alleen bij het verhaal dat nu op het scherm staat: wat in de rij staat is nooit gemeld
+    toonStop(w.s.id, w.v);
+  }
+  function toonStop(id, welk) {
     var s = RIT.stops.filter(function (x) { return x.id === id; })[0];
     if (!s) return;
-    var v = hoorbaar(s);
+    var v = welk || hoorbaar(s);
+    RIT.rust = 2;
     RIT.stop = s; RIT.verhaalVan = v;
     $('#ritStop').hidden = false;
     $('#ritStopNaam').textContent = schermNaam(s);
@@ -278,10 +313,11 @@
     $('[data-knop="ritLuister"]').hidden = !v;
     $('[data-knop="fout"]').hidden = !v;
     $('#foutKeuze').hidden = true;
-    $('#foutKlaar').hidden = !!v || !s.verhalen.length;   // alleen als JIJ het verhaal hier meldde
+    $('#foutKlaar').hidden = !s.verhalen.some(function (x) { return gemeld[sleutelVan(s, x)]; });   // alleen als JIJ hier een verhaal meldde
     RIT.verhaal = v ? v.tekst : '';
     if (v) luister();
     else if (RIT.maat) zeg(naamVan(s));   // op maat klinkt zonder goedgekeurd verhaal alleen de naam
+    toonWacht();
   }
   // ---- Stap 5: de stem. Een verhaal klinkt met zijn VASTE audiobestand als de bouw er een aan koppelde. Laadt dat niet,
   // start het niet of duurt het te lang, dan leest de telefoon het verhaal voor: de telefoonstem is de reserve, het blijft
@@ -340,14 +376,18 @@
   try { gemeld = JSON.parse(localStorage.getItem(GEMELD_SLEUTEL)) || {}; } catch (e) { gemeld = {}; }
   function bewaarGemeld() { try { localStorage.setItem(GEMELD_SLEUTEL, JSON.stringify(gemeld)); } catch (e) { /* dan geldt het tot je de pagina sluit */ } }
   function sleutelVan(s, v) { return K.verhaalSleutel(v.stop || s.id, v.nr); }   // dezelfde sleutel als op de pagina's
-  function hoorbaar(s) { return s.verhalen.filter(function (v) { return !gemeld[sleutelVan(s, v)]; })[0] || null; }
+  function hoorbaarLijst(s) { return s.verhalen.filter(function (v) { return !gemeld[sleutelVan(s, v)]; }); }
+  function hoorbaar(s) { return hoorbaarLijst(s)[0] || null; }
   function foutVraag() { $('#foutKeuze').hidden = !$('#foutKeuze').hidden; }
   function foutMeld(keuze) {
     if (!RIT || !RIT.verhaalVan) return;
     gemeld[sleutelVan(RIT.stop, RIT.verhaalVan)] = keuze; bewaarGemeld();
     stil();
     RIT.verhaal = ''; RIT.verhaalVan = null;
-    $('#ritStopTekst').textContent = 'Van deze plek hoor je nu alleen de naam.'; $('#ritStopBron').textContent = '';
+    var meer = (RIT.wacht || []).some(function (w) { return w.s === RIT.stop; });
+    RIT.rust = 0;
+    $('#ritStopTekst').textContent = meer ? 'Dit verhaal klinkt hier niet meer. Er komt nog een verhaal over deze plek.' : 'Van deze plek hoor je nu alleen de naam.';
+    $('#ritStopBron').textContent = '';
     $('[data-knop="ritLuister"]').hidden = true; $('[data-knop="fout"]').hidden = true;
     $('#foutKeuze').hidden = true; $('#foutKlaar').hidden = false;
     if (RIT.maat) maatLijst();
@@ -355,7 +395,9 @@
   function foutTerug() {
     if (!RIT || !RIT.stop) return;
     RIT.stop.verhalen.forEach(function (v) { delete gemeld[sleutelVan(RIT.stop, v)]; });
-    bewaarGemeld(); toonStop(RIT.stop.id);
+    var st = RIT.stop;
+    RIT.wacht = (RIT.wacht || []).filter(function (w) { return w.s !== st; });
+    bewaarGemeld(); toonStop(st.id); zetInRij(st, 1);
     if (RIT.maat) maatLijst();
   }
 
