@@ -34,7 +34,33 @@ footer { padding: 20px var(--kant); font-size: 18px; }
 footer a { color: var(--blauw); }
 /* de kaart zo hoog dat Start zonder scrollen te raken is (gemeten op 412x860 en 1366x768) */
 /* de kaart houdt de volle breedte, ook op een breed scherm */
-#kaart { margin: 0 calc(20px - var(--kant)); height: calc(100vh - 560px); min-height: 220px; max-height: 60vh; border-radius: 14px; border: 2px solid var(--rand); }
+#kaart { margin: 0 calc(20px - var(--kant)); height: calc(100vh - 560px); min-height: 220px; max-height: 60vh; border-radius: 14px; border: 2px solid var(--rand); position: relative; overflow: hidden; background: #dfe7ea; }
+/* 678/564: de kaart zelf zit IN het vak (#kaartBinnen), zodat hij kan draaien zonder dat de knoppen meedraaien. */
+#kaartBinnen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 50%; }
+#kaartBinnen.draait { transition: transform 0.4s linear; }
+#kaartKnoppen { position: absolute; left: 8px; top: 8px; z-index: 1100; display: flex; flex-direction: column; gap: 8px; }
+.kaartKnop { width: 52px; height: 52px; min-height: 52px; padding: 0; font-size: 30px; line-height: 1; font-weight: 700; background: #fff; color: var(--blauw); border: 2px solid var(--blauw); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.kaartKnop[hidden], #volgKnop[hidden], #ritMeer[hidden], #zak[hidden], [data-knop="ritMeer"][hidden] { display: none !important; }
+#kompas svg { transition: transform 0.4s linear; }
+#volgKnop { position: absolute; right: 8px; top: 8px; z-index: 1100; min-height: 52px; padding: 0 16px; font-size: 20px; font-weight: 700; background: var(--blauw); color: #fff; border: 2px solid #fff; border-radius: 12px; }
+#kaartBron { position: absolute; right: 0; bottom: 0; z-index: 1100; margin: 0; padding: 0 6px; font-size: 16px; line-height: 1.35; background: rgba(255, 255, 255, 0.88); border-top-left-radius: 8px; }
+#kaartBron a { color: #1c1c1c; }
+.ikPijl { width: 44px; height: 44px; pointer-events: none; }
+#ritScherm { margin: 0; }
+#ritMeer { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #fff; border: 2px solid var(--rand); border-radius: 14px; }
+#ritMeer .klein { margin: 0; }
+/* Een schakelaar zegt zijn stand in WOORDEN en met een teken (vinkje of kruisje), nooit alleen met kleur. */
+.schakel { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 14px; background: #fff; color: #1c1c1c; border: 2px solid var(--blauw); border-radius: 12px; font-size: 22px; text-align: left; }
+.schakel b { flex: none; min-width: 96px; padding: 6px 10px; border-radius: 10px; text-align: center; font-size: 20px; border: 2px solid var(--blauw); }
+.schakel[aria-checked="true"] b { background: var(--blauw); color: #fff; }
+.schakel[aria-checked="false"] b { background: #fff; color: #1c1c1c; border-style: dashed; }
+/* Telefoon in je zak: een zwart scherm over alles heen. Alleen het rondje naar rechts schuiven brengt je terug. */
+#zak { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9000; background: #000; color: #cfcfcf; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+#zak.rust > * { visibility: hidden; }   /* na zes seconden helemaal zwart; een tik laat alles weer zien */
+#zak p { margin: 0; max-width: 520px; font-size: 20px; line-height: 1.4; color: #cfcfcf; }
+#zak #zakKop { font-size: 28px; font-weight: 700; color: #fff; }
+#zakSpoor { position: relative; width: min(340px, 86vw); height: 76px; border: 2px solid #9a9a9a; border-radius: 40px; }
+#zakKnop { position: absolute; left: 4px; top: 4px; width: 64px; height: 64px; min-height: 64px; padding: 0; border-radius: 50%; border: 0; background: #fff; color: #000; font-size: 30px; font-weight: 700; touch-action: none; }
 #rit h2, #vel h2 { margin: 0; }
 #proefZin { margin: 0; }
 /* de eerstvolgende afslag: een pijl met het woord erbij, groot, boven de kaart */

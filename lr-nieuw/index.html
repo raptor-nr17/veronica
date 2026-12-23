@@ -113,9 +113,26 @@
   <button class="terug" data-knop="ritTerug">Terug</button>
   <h2 id="ritKop"></h2>
   <div id="ritAfslag" hidden><span id="afPijl"></span><p><b id="afAfstand"></b> <span id="afWoord"></span><span id="afStraat"></span></p></div>
-  <div id="kaart" aria-label="Kaart van de route"></div>
+  <div id="kaart" aria-label="Kaart van de route">
+    <div id="kaartBinnen"></div>
+    <div id="kaartKnoppen">
+      <button class="kaartKnop" data-knop="zoomIn" aria-label="Dichterbij">+</button>
+      <button class="kaartKnop" data-knop="zoomUit" aria-label="Verder weg">&minus;</button>
+      <button class="kaartKnop" id="kompas" data-knop="kaartDraait" aria-label="Kaart draait mee" hidden></button>
+    </div>
+    <button id="volgKnop" data-knop="volg" hidden>Volg mij</button>
+    <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a></p>
+  </div>
   <p id="ritStand" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="ritStart">Start: volg mijn plek</button>
+  <p id="ritScherm" class="klein" role="status" hidden></p>
+  <button class="download" data-knop="ritMeer" aria-expanded="false" aria-controls="ritMeer" hidden>Meer</button>
+  <div id="ritMeer" hidden>
+    <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
+    <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
+    <button class="download" data-knop="zak">Telefoon in je zak</button>
+    <p class="klein">In je zak wordt het scherm zwart. De gids praat door.</p>
+  </div>
   <div id="ritStop" hidden>
     <h3 id="ritStopNaam"></h3>
     <p id="ritStopTekst"></p>
@@ -139,11 +156,18 @@
   <p id="ritUitleg" hidden></p>
   <ol id="ritPlekken" class="lijst" hidden></ol>
 </section>
+<div id="zak" hidden role="dialog" aria-modal="true" aria-labelledby="zakKop">
+  <p id="zakKop">Telefoon in je zak</p>
+  <p id="zakTekst">De gids praat door. Straks is het scherm helemaal zwart. Tik dan een keer, en schuif het rondje naar rechts om terug te gaan.</p>
+  <p id="zakLet" hidden>Let op: op deze telefoon kan het scherm uitgaan. Dan stopt de gids.</p>
+  <div id="zakSpoor"><button id="zakKnop" aria-label="Schuif naar rechts om terug te gaan">&rarr;</button></div>
+</div>
 <footer><p>Kaart: © OpenStreetMap-bijdragers. Wegen: Rijkswaterstaat (NWB, WKD), NDW en Provincie Fryslân. <a href="https://luisterroute.com/app" rel="nofollow">Naar de gewone gids</a></p></footer>
 <script src="vendor/leaflet.js"></script>
 <script src="kern.js"></script>
 <script src="voertuig.js"></script>
 <script src="afslag.js"></script>
+<script src="onderweg.js"></script>
 <script src="maat.js"></script>
 <script src="trekker.js"></script>
 <script src="planner.js"></script>

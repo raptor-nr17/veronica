@@ -1,0 +1,71 @@
+/* Luisterroute nieuw: onderweg (678/564). Dit bestand REKENT alleen: welke kant je op gaat, hoe de kaart draait, hoe ver hij
+ * inzoomt, en wanneer het zwarte scherm weer open gaat. Het scherm, de kaart en het wakker houden staan in app.js.
+ * Geen netwerk, geen opslag, geen klok, geen toeval.
+ */
+(function (wortel) {
+  'use strict';
+  var K = wortel.LRKern || (typeof require === 'function' ? require('./kern.js') : null);
+
+  // Hoe ver de kaart inzoomt zodra hij je volgt. Lopend zie je de straat, in de auto het stuk dat eraan komt.
+  var ZOOM = { lopen: 17, fiets: 16, auto: 15, boot: 14, ov: 15, scooter: 16, trekker: 15 };
+  function zoom(voertuig) { return ZOOM[voertuig] || 16; }
+
+  // Draait de kaart mee met je rijrichting? Wie stuurt (fiets, auto, scooter, trekker) wil vooruit boven hebben. Lopend en op
+  // het water staat het noorden boven: je staat vaak stil en dan zegt de telefoon niets over je richting.
+  var DRAAIT = { lopen: false, fiets: true, auto: true, boot: false, ov: false, scooter: true, trekker: true };
+  // `keuze` = wat de gebruiker zelf koos ('aan' of 'uit'); niets gekozen = de goede stand voor dit voertuig.
+  function draait(voertuig, keuze) { return keuze === 'aan' ? true : keuze === 'uit' ? false : !!DRAAIT[voertuig]; }
+
+  // Je richting komt uit je VERPLAATSING: pas na KOERS_M meter weten we welke kant je op gaat. Sta je stil of schuifelt de
+  // plek een paar meter heen en weer, dan blijft de richting wat hij was (de kaart tolt niet rond op een bankje).
+  // Een plek die slechter is dan NAUWKEURIG_M meter zegt niets over je richting.
+  var KOERS_M = 8, NAUWKEURIG_M = 30;
+  function peiling(a, b) {
+    var f1 = a.lat * Math.PI / 180, f2 = b.lat * Math.PI / 180, dl = (b.lon - a.lon) * Math.PI / 180;
+    var y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  // stand = { van: {lat, lon} | null, koers: graden | null }. Geeft de nieuwe stand terug.
+  function koers(stand, plek) {
+    var s = { van: stand && stand.van ? stand.van : null, koers: stand && typeof stand.koers === 'number' ? stand.koers : null };
+    if (!plek || typeof plek.lat !== 'number' || typeof plek.lon !== 'number') return s;
+    if (typeof plek.nauwkeurig === 'number' && plek.nauwkeurig > NAUWKEURIG_M) return s;
+    if (!s.van) { s.van = { lat: plek.lat, lon: plek.lon }; return s; }
+    if (K.afstandM(s.van, plek) < KOERS_M) return s;
+    s.koers = peiling(s.van, plek);
+    s.van = { lat: plek.lat, lon: plek.lon };
+    return s;
+  }
+  // De hoek waarover de kaart gedraaid staat loopt DOOR (van 350 naar 10 graden is twintig graden verder, niet 340 terug):
+  // zo draait de kaart altijd de korte kant op.
+  function draaiNaar(hoek, doel) {
+    var h = typeof hoek === 'number' ? hoek : 0;
+    return h + ((((doel - h) % 360) + 540) % 360 - 180);
+  }
+
+  // De kaart draait in een vierkant dat groter is dan het vak, zodat er bij geen enkele hoek een lege punt in beeld komt.
+  // Jij staat op twee derde van de hoogte: je ziet meer van wat voor je ligt. Geeft de maat en de plek van dat vierkant.
+  var JIJ_OP = 0.66;
+  function vakMaat(breed, hoog) {
+    var jx = breed / 2, jy = hoog * JIJ_OP;
+    var straal = Math.sqrt(jx * jx + jy * jy);
+    var zijde = 2 * Math.ceil(straal) + 2;
+    return { zijde: zijde, links: Math.round(jx - zijde / 2), boven: Math.round(jy - zijde / 2), jijX: jx, jijY: jy };
+  }
+
+  // Het zwarte scherm (telefoon in je zak) gaat alleen open als je het rondje bijna helemaal naar rechts schuift. Een tik of
+  // een veeg in je broekzak doet niets.
+  var SCHUIF_DEEL = 0.85;
+  function schuifKlaar(x, ruimte) { return ruimte > 0 && x / ruimte >= SCHUIF_DEEL; }
+
+  // Wat we eerlijk over het scherm zeggen. `stand`: 'aan' (blijft aan), 'uit' (zelf uitgezet), 'kan-niet' (deze browser kan het niet).
+  var SCHERM_ZIN = {
+    aan: 'Het scherm blijft aan.',
+    uit: 'Het scherm kan uitgaan. Dan stopt de gids.',
+    'kan-niet': 'Let op: het scherm aanhouden lukt hier niet. Gaat het scherm uit, dan stopt de gids.'
+  };
+
+  var O = { ZOOM: ZOOM, zoom: zoom, DRAAIT: DRAAIT, draait: draait, KOERS_M: KOERS_M, NAUWKEURIG_M: NAUWKEURIG_M, koers: koers, peiling: peiling,
+    draaiNaar: draaiNaar, JIJ_OP: JIJ_OP, vakMaat: vakMaat, SCHUIF_DEEL: SCHUIF_DEEL, schuifKlaar: schuifKlaar, SCHERM_ZIN: SCHERM_ZIN };
+  if (typeof module === 'object' && module.exports) module.exports = O; else wortel.LROnderweg = O;
+})(this);
