@@ -196,6 +196,7 @@
       stil();
       RIT = { r: r, stops: stops, lijn: lijn, cum: cum, sm: K.stopMeters(lijn, cum, stops), voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops),
         terug: vanPagina ? function () { toonPagina('r', r.slug); } : null };
+      vasteAfslagen(r);
       $('#start').hidden = true; $('#vel').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
       $('#ritUitleg').hidden = true; $('#ritPlekken').hidden = true;
       $('#ritKop').textContent = r.naam; $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
@@ -265,10 +266,12 @@
     }
     if (RIT.afslagen) {
       if (maatAf(u, plek)) { ritPlek({ lat: plek.lat, lon: plek.lon, snelheid: plek.snelheid }); return; }   // de nieuwe lijn: meteen kijken waar je daarop bent
+      if (RIT.vast) vastAf(u, plek);
       afslagStand(u, plek);
     }
     var naam = function (id) { var s = RIT.stops.filter(function (x) { return x.id === id; })[0]; return s ? schermNaam(s) : id; };
-    $('#ritStand').textContent = u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast).' + (RIT.afFout ? ' ' + RIT.afFout : '')
+    $('#ritStand').textContent = u.vanRoute && RIT.vast && RIT.afFout ? 'Je bent van de route af. ' + RIT.afFout
+      : u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast).' + (RIT.afFout ? ' ' + RIT.afFout : '')
       : u.volgende ? 'Volgende stop: ' + naam(u.volgende.id) + ', ' + K.afstandTekst(u.volgende.meter) + '.'
       : RIT.maat && RIT.cum[RIT.cum.length - 1] - u.voortgang > 50 ? 'Dat was de laatste plek. De lijn brengt je ' + (RIT.maat.reis && !RIT.maat.reis.terug ? 'naar het eind' : 'terug') + ', nog ' + K.afstandTekst(RIT.cum[RIT.cum.length - 1] - u.voortgang).replace('op ', '') + '.'
       : 'Je bent bij het eind van de route.';
@@ -389,11 +392,38 @@
     RIT.gezegdAf = k.gezegd;
     var strook = $('#ritAfslag');
     if (u.vanRoute || !k.volgende) { strook.hidden = true; return; }
-    var s = A.scherm(k.volgende.aanwijzing, k.volgende.meter);
+    // 678/563: op een stuk van een vaste route waar we de afslagen niet weten staat dat er, tot de volgende afslag dichtbij is
+    var gat = A.inGat(RIT.afslagen, u.voortgang), dichtbij = (k.gezegd[k.volgende.nr] || 0) > 0;
+    var s = gat && !dichtbij ? A.scherm(gat, 0) : A.scherm(k.volgende.aanwijzing, k.volgende.meter);
     if (strook.getAttribute('data-soort') !== s.soort) { $('#afPijl').innerHTML = A.pijl(s.soort); strook.setAttribute('data-soort', s.soort); }
     $('#afAfstand').textContent = s.afstand; $('#afWoord').textContent = s.woord; $('#afStraat').textContent = s.straat;
     strook.hidden = false;
     if (k.zeg) zegAfslag(A.zin(k.volgende.aanwijzing, k.volgende.meter), k.zeg.dubbel);
+  }
+  // 678/563: een VASTE route. De afslagen zijn bij het bouwen uitgerekend en komen mee met de route; waar de tekening en het
+  // wegenbestand het niet eens zijn staat een stuk "kijk op de kaart". Een vaste route rekenen we nooit opnieuw uit.
+  var VAST_VERVOER = { W: 'wandelen', F: 'fietsen', A: 'auto' };
+  function vasteAfslagen(r) {
+    if (!A || !r.afslagen || !VAST_VERVOER[r.code.charAt(0)]) return;   // varen en de pont: geen afslagen
+    RIT.vast = true; RIT.vervoer = VAST_VERVOER[r.code.charAt(0)]; RIT.gezegdAf = {};
+    RIT.afslagen = A.vast(r.afslagen, r.gaten, RIT.cum[RIT.cum.length - 1]);
+  }
+  // Van een vaste route af: terugwijzen. Hoe ver de route ligt en welke kant op, een stippellijn op de kaart, en een keer
+  // hardop (dezelfde regel als elders: twee keer achter elkaar van de route af, de plek op dertig meter nauwkeurig).
+  function vastAf(u, plek) {
+    var nu = Date.now(), tel = TR.afTel(RIT.af, u.vanRoute, plek.nauwkeurig, nu);
+    RIT.af = tel.stand;
+    if (!u.vanRoute) { RIT.afFout = ''; if (RIT.terugLijn) { RIT.terugLijn.remove(); RIT.terugLijn = null; } return; }
+    var t = A.terug(RIT.lijn, RIT.cum, plek, RIT.voortgang), al = RIT.af.mis;
+    RIT.afFout = t.zin + (RIT.kaart ? ' De stippellijn op de kaart wijst terug.' : '');
+    if (RIT.kaart && window.L) {
+      var p = [[plek.lat, plek.lon], [t.punt.lat, t.punt.lon]];
+      if (RIT.terugLijn) RIT.terugLijn.setLatLngs(p);
+      else RIT.terugLijn = window.L.polyline(p, { color: '#B00020', weight: 5, opacity: 1, dashArray: '4 12' }).addTo(RIT.kaart);
+    }
+    if (!tel.opnieuw) return;
+    RIT.af = TR.naPoging(RIT.af, nu, false);   // "mis" = we rekenen niet opnieuw; zo zeggen we het ook maar een keer
+    if (!al) zegAfslag('Je bent van de route af. ' + t.zin);
   }
   // Van de route af: dezelfde regel als bij de trekker (twee keer achter elkaar, de plek op dertig meter nauwkeurig, tien
   // seconden ertussen). De nieuwe weg gaat van waar je bent naar het eind van het stuk waar je op was (de volgende plek van een

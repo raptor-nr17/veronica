@@ -31,6 +31,7 @@
     var kop = '<svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">';
     var HOEK = { rechtdoor: 0, 'flauw rechts': 45, rechts: 90, 'flauw links': -45, links: -90 };
     if (soort === 'aankomst') return kop + '<path d="M14 42V8"/><path d="M14 9h22l-6 8 6 8H14"/></svg>';
+    if (soort === 'kijk') return kop + '<path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z"/><path d="M18 7v29"/><path d="M30 12v29"/></svg>';
     if (soort === 'keer') return kop + '<path d="M16 42V20a9 9 0 0 1 18 0v14"/><path d="M26 28l8 8 8-8"/></svg>';
     return kop + '<g transform="rotate(' + (HOEK[soort] || 0) + ' 24 24)"><path d="M24 42V8"/><path d="M12 20L24 8l12 12"/></g></svg>';
   }
@@ -120,7 +121,9 @@
     if (nr < 0) return { volgende: null, zeg: null, gezegd: stand };
     var a = afslagen[nr], meter = Math.max(0, a.opMeter - voortgang), fases = FASES[vervoer] || FASES.wandelen, past = -1;
     // Omkeren zeggen we alleen als je er bent: het is het eind van een doodlopend stuk, vaak bij een plek met een verhaal.
-    if (a.soort === 'keer') fases = fases.slice(-1);
+    // Een stuk waar we de afslagen niet weten ('kijk', alleen op een vaste route): ook alleen als je er bent.
+    // Rechtdoor (de straat krijgt een andere naam) vraagt niets van je: een keer zeggen is genoeg, vlak ervoor.
+    if (a.soort === 'keer' || a.soort === 'kijk' || a.soort === 'rechtdoor') fases = fases.slice(-1);
     for (var f = 0; f < fases.length; f++) if (meter <= drempel(fases[f], vervoer, snelheid)) past = f;
     // Zo dichtbij dat de zin "Nu ..." wordt: dat IS de laatste waarschuwing. Anders hoor je twee keer achter elkaar "nu".
     if (past >= 0 && meter < NU_M) past = fases.length - 1;
@@ -141,12 +144,41 @@
     var v = afstandWoord(meter);
     if (a.soort === 'aankomst') return meter < NU_M ? 'Je bent bij het eind van de route.' : v + ' ben je bij het eind van de route.';
     if (a.soort === 'keer') return meter < NU_M ? 'Keer hier om.' : v + ' keer je om.';
+    if (a.soort === 'kijk') return KIJK_ZIN;
     return v + ' ' + WOORD[a.soort] + (a.straat ? ', ' + a.straat + '.' : a.pad ? ', het ' + a.pad + ' op.' : '.');
   }
   // Voor het scherm: drie korte regels. Nooit alleen een pijl: het woord staat er altijd bij.
   function scherm(a, meter) {
+    // nog niet bij het stuk: de afstand erbij; op het stuk zelf: "hier"
+    if (a.soort === 'kijk') return { afstand: meter >= NU_M ? afstandWoord(meter) : '', woord: meter >= NU_M ? 'kijk op de kaart' : 'Kijk op de kaart', straat: meter >= NU_M ? 'daar weet ik de afslagen niet' : 'hier weet ik de afslagen niet', soort: 'kijk' };
     var w = a.soort === 'aankomst' ? 'Eind van de route' : WOORD[a.soort];
     return { afstand: afstandWoord(meter), woord: w.charAt(0).toUpperCase() + w.slice(1), straat: a.straat || (a.pad ? 'het ' + a.pad + ' op' : ''), soort: a.soort };
+  }
+
+  // ---- 678/563: de VASTE routes. Hun afslagen zijn bij het bouwen uitgerekend (tools/luisterroute-nieuw/afslagen.js) en
+  // staan bij de route: `lijst` = [{ m, s, n, p }], `gaten` = [[van, tot]] = de stukken waar de tekening en het wegenbestand
+  // het niet eens zijn. Daar zeggen we geen afslag maar eerlijk "kijk op de kaart".
+  var KIJK_ZIN = 'Kijk op de kaart. Hier weet ik de afslagen niet.';
+  function vast(lijst, gaten, totM) {
+    var uit = (lijst || []).map(function (a) { return { opMeter: a.m, soort: a.s, straat: a.n || '', pad: a.p || '' }; });
+    (gaten || []).forEach(function (g) { uit.push({ opMeter: g[0], totMeter: g[1], soort: 'kijk', straat: '', pad: '' }); });
+    uit.sort(function (a, b) { return a.opMeter - b.opMeter; });
+    return metAankomst(uit, totM);
+  }
+  // Ben je nu op een stuk waar we de afslagen niet weten?
+  function inGat(afslagen, voortgang) {
+    for (var i = 0; i < (afslagen || []).length; i++) if (afslagen[i].soort === 'kijk' && afslagen[i].opMeter <= voortgang && voortgang < afslagen[i].totMeter) return afslagen[i];
+    return null;
+  }
+  // Van een vaste route af: die rekenen we NIET opnieuw uit (hij is met de hand gemaakt). We wijzen terug naar het punt van
+  // de lijn VOORUIT dat het dichtst bij is: hoe ver en welke kant op.
+  var WIND = ['het noorden', 'het noordoosten', 'het oosten', 'het zuidoosten', 'het zuiden', 'het zuidwesten', 'het westen', 'het noordwesten'];
+  function windrichting(graden) { return WIND[Math.round((((graden % 360) + 360) % 360) / 45) % 8]; }
+  function terug(lijn, cum, plek, voortgang) {
+    var o = K.opLijn(lijn, cum, plek, voortgang), i = Math.min(o.i, lijn.length - 2), d = cum[i + 1] - cum[i], t = d > 0 ? (o.meter - cum[i]) / d : 0;
+    var p = { lat: lijn[i].lat + (lijn[i + 1].lat - lijn[i].lat) * t, lon: lijn[i].lon + (lijn[i + 1].lon - lijn[i].lon) * t };
+    var m = o.afstand >= 1000 ? String(Math.round(o.afstand / 100) / 10).replace('.', ',') + ' kilometer' : Math.round(o.afstand / 10) * 10 + ' meter';
+    return { punt: p, meter: o.meter, afstand: o.afstand, kant: windrichting(peiling(plek, p)), zin: 'De route ligt ' + m + ' naar ' + windrichting(peiling(plek, p)) + '.' };
   }
 
   /**
@@ -191,6 +223,7 @@
   }
 
   var A = { doelVan: doelVan, SNELHEID: SNELHEID, FASES: FASES, VOORBIJ_M: VOORBIJ_M, vanBenen: vanBenen, metAankomst: metAankomst, graden: graden, drempel: drempel, kies: kies,
-    zin: zin, scherm: scherm, pijl: pijl, afstandWoord: afstandWoord, soortVan: soortVan, peiling: peiling, omleiden: omleiden, WOORD: WOORD };
+    zin: zin, scherm: scherm, pijl: pijl, afstandWoord: afstandWoord, soortVan: soortVan, peiling: peiling, omleiden: omleiden, WOORD: WOORD,
+    vast: vast, inGat: inGat, terug: terug, windrichting: windrichting, KIJK_ZIN: KIJK_ZIN };
   if (typeof module === 'object' && module.exports) module.exports = A; else wortel.LRAfslag = A;
 })(this);
