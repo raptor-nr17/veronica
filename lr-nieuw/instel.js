@@ -1,0 +1,56 @@
+// Luisterroute (proef): de instellingen (678/570). Een plek voor alles wat je kunt instellen, in groepen, met een goede
+// stand als begin. Rekent alleen: geen scherm, geen opslag, geen netwerk. app.js bewaart en tekent.
+(function (root) {
+  'use strict';
+  // Elke instelling: de sleutel in de opslag van dit toestel, de stand waarmee hij begint, en wat er mag staan.
+  // `sleutel` van scherm en draait is die van 678/564: wie die al koos houdt zijn keuze.
+  var LIJST = [
+    { id: 'verhalen', groep: 'stem', naam: 'Verhalen voorlezen', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_verhalen' },
+    { id: 'afslagen', groep: 'stem', naam: 'Afslagen voorlezen', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_afslagen' },
+    { id: 'piep', groep: 'stem', naam: 'Piepje voor een afslag', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_piep' },
+    { id: 'tempo', groep: 'stem', naam: 'Hoe snel de stem praat', begin: 'gewoon', mag: ['rustig', 'gewoon', 'vlot'], sleutel: 'lrnieuw_tempo' },
+    { id: 'scherm', groep: 'rit', naam: 'Scherm blijft aan', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_scherm' },
+    { id: 'draait', groep: 'rit', naam: 'Kaart draait mee', begin: '', mag: ['', 'aan', 'uit'], sleutel: 'lrnieuw_kaart_draait' }
+  ];
+  var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }];
+  // Hoe snel: het getal gaat naar de stem van de telefoon en naar een opgenomen stem. Onder 0,8 klinkt een stem traag en
+  // hapert hij op oude telefoons; boven 1,25 mis je woorden terwijl je rijdt.
+  var TEMPO = { rustig: 0.85, gewoon: 1, vlot: 1.2 };
+  var STEM_SLEUTEL = 'lrnieuw_stem';
+  function een(id) { return LIJST.filter(function (x) { return x.id === id; })[0] || null; }
+  // Wat er in de opslag stond kan van alles zijn: iets dat niet mag telt als niet gekozen.
+  function schoon(id, waarde) { var x = een(id); return !x ? '' : x.mag.indexOf(waarde) >= 0 ? waarde : x.begin; }
+  function tempo(waarde) { return TEMPO[schoon('tempo', waarde)]; }
+  // De stemmen van dit toestel in een taal, op een vaste volgorde: eerst die op het toestel zelf (die werken zonder
+  // internet), dan op naam. Dezelfde naam twee keer: een keer.
+  function stemmen(alle, taal) {
+    var kort = String(taal || 'nl').slice(0, 2).toLowerCase(), gezien = {};
+    return (alle || []).filter(function (v) { return v && v.voiceURI && String(v.lang || '').replace('_', '-').slice(0, 2).toLowerCase() === kort; })
+      .sort(function (a, b) { return (b.localService === true) - (a.localService === true) || String(a.name).localeCompare(String(b.name)); })
+      .filter(function (v) { if (gezien[v.voiceURI]) return false; gezien[v.voiceURI] = 1; return true; });
+  }
+  // De gekozen stem, of null = de telefoon kiest zelf. Een stem die er niet meer is (een andere telefoon, een update) = null.
+  function kiesStem(alle, taal, uri) { return uri ? stemmen(alle, taal).filter(function (v) { return v.voiceURI === uri; })[0] || null : null; }
+  // "Microsoft Colette Online (Natural) - Dutch (Netherlands)" -> "Colette". Een naam die niets zegt wordt "Stem 2".
+  function stemNaam(v, nr) {
+    var n = String((v && v.name) || '').replace(/\(.*?\)/g, ' ').split(/ [-–] /)[0].replace(/\b(Microsoft|Google|Apple|Samsung|Online|Desktop|Natural|Enhanced|Premium|Compact)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (!n || /^(nederlands|dutch|deutsch|german|english|[a-z]{2}[-_][a-z]{2}\b.*)/i.test(n)) n = 'Stem ' + nr;
+    return n;
+  }
+  // Staat het geluid uit, dan lees je mee. Zo lang blijft een verhaal minstens staan voor het volgende komt.
+  var LEES_PER_MINUUT = 160, LEES_MIN_MS = 6000;
+  function leesMs(tekst) { return Math.max(LEES_MIN_MS, Math.round(String(tekst || '').split(/\s+/).filter(Boolean).length / LEES_PER_MINUUT * 60000)); }
+  // Mag dit nu klinken? soort = 'verhaal', 'afslag', 'piep' of 'proef' (de proefzin: je vraagt er zelf om).
+  function magKlinken(soort, stand) {
+    if (soort === 'proef') return true;
+    if (stand.stil) return false;
+    if (soort === 'verhaal') return stand.verhalen !== 'uit';
+    if (soort === 'piep') return stand.piep !== 'uit' && stand.afslagen !== 'uit';
+    if (soort === 'afslag') return stand.afslagen !== 'uit';
+    return true;
+  }
+  var api = { LIJST: LIJST, GROEPEN: GROEPEN, TEMPO: TEMPO, STEM_SLEUTEL: STEM_SLEUTEL, een: een, schoon: schoon, tempo: tempo,
+    stemmen: stemmen, kiesStem: kiesStem, stemNaam: stemNaam, leesMs: leesMs, magKlinken: magKlinken, LEES_MIN_MS: LEES_MIN_MS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.LRInstel = api;
+})(typeof window !== 'undefined' ? window : globalThis);

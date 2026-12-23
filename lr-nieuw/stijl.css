@@ -173,3 +173,15 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
   #rit > .terug, #rit > #ritKop { grid-column: 1 / -1; justify-self: start; }
   #rit > #kaart { grid-column: 1; grid-row: 3 / span 30; margin: 0 0 16px; height: calc(100vh - 290px); max-height: none; min-height: 320px; position: sticky; top: 12px; }
 }
+/* 678/570: Instellingen */
+#instel h3 { margin: 26px 0 10px; font-size: 24px; color: var(--blauw); }
+#instel h4 { margin: 20px 0 8px; font-size: 20px; }
+#instel .schakel { width: 100%; margin-top: 8px; }
+#instel .schakel:disabled { color: #5a5a5a; border-style: dashed; }
+#instel .keuzes.drie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#instel .keuzes.drie button, .stemmen button { min-height: 64px; font-size: 20px; padding: 6px 8px; background: #fff; color: var(--blauw); border: 3px solid var(--rand); font-weight: 600; }
+#trekker [data-knop="instel"] { min-height: 72px; }
+#instel .keuzes.drie button[aria-pressed="true"]::before { content: "\2713\00a0"; }
+.stemmen { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+#instel button[aria-pressed="true"] { background: var(--blauw); color: #fff; border-color: var(--blauw); font-weight: 700; }
+#ritStil { font-weight: 700; border: 3px dashed var(--blauw); border-radius: 12px; padding: 8px 12px; margin: 10px 0; }

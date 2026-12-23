@@ -93,6 +93,28 @@
     <button data-knop="wijsVia" disabled>Hier wil ik langs</button>
   </div>
 </section>
+<section id="instel" hidden>
+  <button class="terug" data-knop="instelTerug">Terug</button>
+  <h2>Instellingen</h2>
+  <p class="uitleg">Je keuze blijft bewaard op dit toestel.</p>
+  <h3>Stem</h3>
+  <button class="schakel" data-instel="verhalen" role="switch" aria-checked="true"><span>Verhalen voorlezen</span><b></b></button>
+  <button class="schakel" data-instel="afslagen" role="switch" aria-checked="true"><span>Afslagen voorlezen</span><b></b></button>
+  <button class="schakel" data-instel="piep" role="switch" aria-checked="true"><span>Piepje voor een afslag</span><b></b></button>
+  <h4 id="instelTempoKop">Hoe snel praat de stem?</h4>
+  <div class="keuzes drie" role="group" aria-labelledby="instelTempoKop">
+    <button data-tempo="rustig" aria-pressed="false">Rustig</button>
+    <button data-tempo="gewoon" aria-pressed="true">Gewoon</button>
+    <button data-tempo="vlot" aria-pressed="false">Vlot</button>
+  </div>
+  <h4 id="instelStemKop">Welke stem?</h4>
+  <div id="instelStemmen" class="stemmen" role="group" aria-labelledby="instelStemKop"></div>
+  <p id="instelStemZin" class="klein" role="status"></p>
+  <button class="download" data-knop="proefzin">Laat de stem horen</button>
+  <h3>Onderweg</h3>
+  <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
+  <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
+</section>
 <section id="tussen" hidden>
   <button class="terug" data-knop="tussenTerug">Terug naar de rit</button>
   <h2>Waar wil je stoppen?</h2>
@@ -143,6 +165,7 @@
   <p id="trNetStand" class="klein" role="status"></p>
   <p id="trMelding" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="trMaak">Maak mijn trekkerroute</button>
+  <button class="download" data-knop="instel">Instellingen</button>
 </section>
 <section id="rit" hidden>
   <button class="terug" data-knop="ritTerug">Terug</button>
@@ -161,13 +184,14 @@
   <p id="ritStand" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="ritStart">Start: volg mijn plek</button>
   <p id="ritScherm" class="klein" role="status" hidden></p>
+  <p id="ritStil" role="status" hidden>Het geluid staat uit. Lees mee op het scherm.</p>
   <button class="download" data-knop="ritMeer" aria-expanded="false" aria-controls="ritMeer" hidden>Meer</button>
   <div id="ritMeer" hidden>
     <button class="download" data-knop="tussen" hidden>Tussenstop</button>
-    <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
-    <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
+    <button class="schakel" data-knop="geluid" role="switch" aria-checked="true"><span>Geluid</span><b></b></button>
     <button class="download" data-knop="zak">Telefoon in je zak</button>
-    <p class="klein">In je zak wordt het scherm zwart. De gids praat door.</p>
+    <p id="zakZin" class="klein">In je zak wordt het scherm zwart. De gids praat door.</p>
+    <button class="download" data-knop="instel">Instellingen</button>
   </div>
   <div id="ritStop" hidden>
     <h3 id="ritStopNaam"></h3>
@@ -204,6 +228,7 @@
 <script src="voertuig.js"></script>
 <script src="afslag.js"></script>
 <script src="onderweg.js"></script>
+<script src="instel.js"></script>
 <script src="maat.js"></script>
 <script src="trekker.js"></script>
 <script src="planner.js"></script>

@@ -34,6 +34,7 @@
     { id: 'hier', knop: 'Wat is hier?', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'plaatsen', knop: 'Plaatsen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'download', knop: 'Download voor onderweg', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
+    { id: 'instel', knop: 'Instellingen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'trekkerroute', knop: 'Trekkerroute', onder: '', bij: ['trekker'], groot: true, klaar: true },
     // Wat er nog bij komt. Het staat hier, zodat er niets uit de oude app stil verdwijnt.
     { id: 'speurtocht', knop: 'Speurtocht', onder: '', bij: ['lopen'], groot: true, klaar: false },

@@ -250,7 +250,7 @@
   function ritStart() {
     if (!RIT) return;
     if (!navigator.geolocation) { $('#ritStand').textContent = 'Deze telefoon kan zijn plek niet doorgeven.'; return; }
-    if (RIT.trekker) zeg(TR.PROEF_ZIN);   // de eerste zin van elke trekkerrit
+    if (RIT.trekker) zeg(TR.PROEF_ZIN, 'proef');   // de eerste zin van elke trekkerrit
     $('#ritStand').textContent = 'Even kijken waar je bent...';
     $('[data-knop="ritStart"]').hidden = true;   // eenmaal gestart is de knop klaar; de kaart krijgt de ruimte
     piepKlaar();   // het geluid mag alleen na een tik beginnen: dit is die tik
@@ -330,7 +330,7 @@
   // dat het verhaal uit is) = de keuze gaat dicht en de rij loopt door, zodat een vergeten keuze de rit niet stil maakt.
   function foutWachtMs() { return window.__lrFoutWachtMs || 30000; }
   function meldtNu() { return !$('#ritStop').hidden && !$('#foutKeuze').hidden; }
-  function bezigMetVerhaal() { return !!(RIT && RIT.verhaal && (klinkt() || (window.speechSynthesis && window.speechSynthesis.pending))); }
+  function bezigMetVerhaal() { return !!(RIT && RIT.verhaal && (Date.now() < (RIT.leesTot || 0) || klinkt() || (window.speechSynthesis && window.speechSynthesis.pending))); }
   function zetInRij(s, vanaf) {
     RIT.wacht = RIT.wacht || [];
     hoorbaarLijst(s).slice(vanaf).forEach(function (v) {
@@ -377,12 +377,14 @@
     $('#foutKeuze').hidden = true;
     $('#foutKlaar').hidden = !s.verhalen.some(function (x) { return gemeld[sleutelVan(s, x)]; });   // alleen als JIJ hier een verhaal meldde
     RIT.verhaal = v ? v.tekst : '';
-    if (v) luister();
+    RIT.leesTot = 0;
+    if (v && magKlinken('verhaal')) luister();
+    else if (v) { if (STEM.verhaal) helemaalStil(); RIT.leesTot = Date.now() + (window.__lrLeesMs || I.leesMs(v.tekst)); }   // niet hardop: dan heb je tijd om te lezen
     else if (RIT.maat) {   // op maat klinkt zonder goedgekeurd verhaal alleen de naam
       // 678/566: dezelfde naam (twee stops aan dezelfde dijk of polder) klinkt in een rit maar een keer; op het scherm staan ze allebei
       var nm = zegNaam(s);
       RIT.naamGezegd = RIT.naamGezegd || {};
-      if (!RIT.naamGezegd[nm]) { RIT.naamGezegd[nm] = 1; zeg(nm); }
+      if (!RIT.naamGezegd[nm]) { RIT.naamGezegd[nm] = 1; zeg(nm, 'verhaal'); }
     }
     toonWacht();
   }
@@ -403,6 +405,69 @@
   var SCHERM_SLEUTEL = 'lrnieuw_scherm', DRAAIT_SLEUTEL = 'lrnieuw_kaart_draait';
   function lees(sleutel) { try { return localStorage.getItem(sleutel) || ''; } catch (e) { return ''; } }
   function bewaar(sleutel, waarde) { try { localStorage.setItem(sleutel, waarde); } catch (e) { /* dan geldt het tot je de pagina sluit */ } }
+  // 678/570: de instellingen. Wat er mag en waarmee het begint staat in instel.js; hier alleen bewaren, tekenen en gebruiken.
+  // `stil` (Geluid uit, achter Meer) geldt voor deze rit: een volgende rit praat weer, anders lijkt de gids stuk.
+  var I = window.LRInstel, INST = { stil: false, terug: null, stemmen: [] };
+  function instel(id) { return I.schoon(id, lees(I.een(id).sleutel)); }
+  function klinkStand() { return { stil: INST.stil, verhalen: instel('verhalen'), afslagen: instel('afslagen'), piep: instel('piep') }; }
+  function magKlinken(soort) { return I.magKlinken(soort, klinkStand()); }
+  function tempoNu() { return I.tempo(lees(I.een('tempo').sleutel)); }
+  function alleStemmen() { try { return (window.speechSynthesis && window.speechSynthesis.getVoices && window.speechSynthesis.getVoices()) || []; } catch (e) { return []; } }
+  function helemaalStil() { STEM.verhaal = STEM.verhaal || {}; STEM.afslagTot = 0; stil(); }   // ook een afslag die nu gezegd wordt
+  function geluidToon() {
+    zetSchakel('geluid', !INST.stil);
+    $('#zakZin').textContent = 'In je zak wordt het scherm zwart. ' + (INST.stil ? 'Het geluid staat uit: je hoort dan niets.' : 'De gids praat door.');
+    $('#ritStil').hidden = !(INST.stil && RIT && RIT.loopt);
+  }
+  function geluidWissel() { INST.stil = !INST.stil; if (INST.stil) helemaalStil(); geluidToon(); }
+  var PROEFZIN = 'Dit is mijn stem. Welkom in Stavoren.';
+  function proefzin() {
+    if (!window.speechSynthesis) { $('#instelStemZin').textContent = 'Deze telefoon kan niet voorlezen.'; return; }
+    helemaalStil(); telefoonStem(PROEFZIN);
+  }
+  function instelToon() {
+    I.LIJST.filter(function (x) { return x.groep === 'stem' && x.id !== 'tempo'; }).forEach(function (x) {
+      var b = $('[data-instel="' + x.id + '"]'), aan = instel(x.id) === 'aan';
+      b.setAttribute('aria-checked', aan ? 'true' : 'false'); b.querySelector('b').textContent = aan ? '✓ Aan' : '✕ Uit';
+    });
+    var zonder = instel('afslagen') === 'uit';
+    $('[data-instel="piep"]').disabled = zonder;   // zonder gesproken afslag is er ook geen piepje ervoor
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tempo]'), function (b) {
+      var ja = b.getAttribute('data-tempo') === instel('tempo');
+      b.setAttribute('aria-pressed', ja ? 'true' : 'false');
+    });
+    stemmenToon(); schermToon(); kaartKnoppen();
+  }
+  function stemmenToon() {
+    var alle = alleStemmen(), lijst = I.stemmen(alle, 'nl'), uri = lees(I.STEM_SLEUTEL), nu = I.kiesStem(alle, 'nl', uri), vak = $('#instelStemmen');
+    var knop = function (naam, u, ja) { return el('button', (ja ? '✓ ' : '') + naam, { type: 'button', 'data-stem': u, 'aria-pressed': ja ? 'true' : 'false' }); };
+    vak.replaceChildren.apply(vak, [knop('De telefoon kiest', '', !nu)].concat(lijst.map(function (v, i) { return knop(I.stemNaam(v, i + 1), v.voiceURI, nu === v); })));
+    $('#instelStemZin').textContent = !window.speechSynthesis ? 'Deze telefoon kan niet voorlezen.'
+      : !lijst.length ? 'Ik vind geen Nederlandse stem op dit toestel. Je kunt er een toevoegen in de instellingen van je telefoon, bij Tekst naar spraak.'
+      : uri && !nu ? 'De stem die je koos is er niet meer. De telefoon kiest nu.' : '';
+  }
+  // Open Instellingen vanaf het startscherm, het trekkerscherm of een rit; Terug brengt je naar waar je was.
+  function instelOpen() {
+    INST.terug = SCHERMEN.filter(function (q) { return q !== '#instel' && !$(q).hidden; })[0] || '#start';
+    if (INST.terug === '#rit' && !$('#ritMeer').hidden) meerWissel();
+    $(INST.terug).hidden = true; $('#instel').hidden = false; window.scrollTo(0, 0);
+    instelToon();
+  }
+  function instelTerug() {
+    $('#instel').hidden = true; $(INST.terug || '#start').hidden = false; window.scrollTo(0, 0);
+    if (INST.terug === '#rit' && RIT && RIT.kaart) { RIT.kaart.invalidateSize(false); kaartStand(); }
+  }
+  function instelWissel(id) {
+    var uit = instel(id) === 'aan';
+    bewaar(I.een(id).sleutel, uit ? 'uit' : 'aan');
+    // wat nu klinkt en uit gaat stopt meteen
+    if (uit && id === 'verhalen' && STEM.verhaal) helemaalStil();
+    if (uit && id === 'afslagen' && afslagKlinkt()) helemaalStil();
+    instelToon();
+  }
+  function tempoKies(t) { bewaar(I.een('tempo').sleutel, I.schoon('tempo', t)); instelToon(); }
+  function stemKies(uri) { bewaar(I.STEM_SLEUTEL, uri); stemmenToon(); proefzin(); }
+  if (window.speechSynthesis && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', function () { if (!$('#instel').hidden) stemmenToon(); });
   function draaitNu() { return O.draait(voertuigNu, lees(DRAAIT_SLEUTEL)); }
   // Waarmee je de kaart zelf beweegt (Leaflet). De naam van het dubbel tikken staat hier in twee stukken: de poort van de bouw
   // leest dat woord aan elkaar als de naam van een advertentienetwerk.
@@ -523,13 +588,15 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') schermVraag(); });
   function schermWissel() { bewaar(SCHERM_SLEUTEL, schermWil() ? 'uit' : 'aan'); if (RIT && RIT.loopt) schermVraag(); else schermToon(); }
   function onderwegStart() {
+    INST.stil = false;
     RIT.loopt = true;
     $('[data-knop="ritMeer"]').hidden = false;
     $('[data-knop="tussen"]').hidden = !tussenKan();   // alleen bij een rit die we zelf uitrekenden
     SCHERM.stand = schermWil() ? 'aan' : 'uit';   // tot de telefoon antwoordt
-    schermVraag(); schermToon(); kaartKnoppen();
+    schermVraag(); schermToon(); kaartKnoppen(); geluidToon();
   }
   function onderwegStop() {
+    $('#ritStil').hidden = true;   // de volgende rit praat weer: zie onderwegStart
     zakDicht();
     schermLos(); SCHERM.stand = 'uit';
     kaartRecht();
@@ -593,6 +660,7 @@
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.2);
   }
   function piep(dubbel) {
+    if (!magKlinken('piep')) return;
     PIEP.keren++; if (dubbel) PIEP.dubbel++;
     try { if (PIEP.ctx) { toon(880, 0); if (dubbel) toon(1175, 0.25); } } catch (e) { /* geen geluid: het scherm zegt het */ }
   }
@@ -609,17 +677,18 @@
     // Waar de stem was: de browser meldt het per woord. Doet hij dat niet (of niet meer: de laatste melding is te oud), dan
     // schatten we het uit de tijd dat hij bezig is.
     var nu = Date.now(), vers = v.teken != null && nu - v.tekenTijd < TEKEN_VERS_MS;
-    var rel = v.begin == null ? 0 : K.hervatPunt(v.deel, vers ? v.teken : null, nu - v.begin);
+    var rel = v.begin == null ? 0 : K.hervatPunt(v.deel, vers ? v.teken : null, (nu - v.begin) * tempoNu());
     return { sleutel: v.sleutel, tekst: v.tekst, vol: v.vol, vanaf: rel == null ? null : v.basis + rel };
   }
   function zegAfslag(tekst, dubbel) {
     var punt = verhaalPunt();
+    if (!magKlinken('afslag')) return;
     STEM.afslagTot = 0;   // een nieuwere afslag gaat voor een oudere
-    if (!punt) { zeg(tekst); STEM.bron = 'afslag'; STEM.afslagTot = Date.now() + Math.max(2500, tekst.length * 90); return; }
+    if (!punt) { zeg(tekst, 'afslag'); STEM.bron = 'afslag'; STEM.afslagTot = Date.now() + Math.max(2500, tekst.length * 90 / tempoNu()); return; }
     piep(false);
     stil();   // ook een afslag die nog klinkt gaat weg als er een stuk verhaal achter in de rij staat: zie stil()
     telefoonStem(tekst);
-    var tot = Date.now() + Math.max(2500, tekst.length * 90);
+    var tot = Date.now() + Math.max(2500, tekst.length * 90 / tempoNu());
     if (punt.tijd != null) startVerhaal(punt.sleutel, punt.tekst, { vanafS: Math.max(0, punt.tijd - VAST_TERUG_S), naAfslag: tot, hervat: true });
     else if (punt.vanaf != null) telefoonStem(punt.vol.slice(punt.vanaf), { sleutel: punt.sleutel, tekst: punt.tekst, vol: punt.vol, basis: punt.vanaf, vervolg: true });
     STEM.bron = 'afslag'; STEM.afslagTot = tot;
@@ -850,7 +919,9 @@
   function telefoonStem(tekst, verhaal) {
     STEM.bron = 'telefoon';
     if (!window.speechSynthesis) return;
-    var u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL';
+    var u = new SpeechSynthesisUtterance(tekst), kies = I.kiesStem(alleStemmen(), 'nl', lees(I.STEM_SLEUTEL));
+    u.lang = 'nl-NL'; u.rate = tempoNu();
+    if (kies) { try { u.voice = kies; u.lang = kies.lang; } catch (e) { /* een stem die de browser weigert: dan kiest de telefoon */ } }
     if (verhaal) {
       verhaal.deel = tekst; verhaal.begin = null; verhaal.teken = null;
       if (verhaal.vervolg) u.lrVervolg = true;   // voor wie meeluistert (de toetsen): dit is geen nieuw verhaal, het gaat verder
@@ -861,7 +932,8 @@
     }
     window.speechSynthesis.speak(u);
   }
-  function zeg(tekst) { stil(); telefoonStem(tekst); }
+  // `soort`: 'verhaal' (ook een plaatsnaam), 'afslag' of 'proef' (de proefzin van de trekker: die klinkt altijd)
+  function zeg(tekst, soort) { if (!magKlinken(soort || 'verhaal')) return false; stil(); telefoonStem(tekst); return true; }
   function speel(sleutel, tekst) {
     var naAfslag = afslagKlinkt() ? STEM.afslagTot : 0;   // het vaste geluid begint pas als de afslag gezegd is
     stil();
@@ -892,6 +964,7 @@
       a.onerror = function () { if (beurt !== STEM.beurt) return; if (gestart) STEM.bezig = false; else reserve(); };
       a.onloadedmetadata = function () { if (beurt === STEM.beurt && vanafS && a.currentTime < vanafS) { try { a.currentTime = vanafS; } catch (e) { /* dan vanaf het begin */ } } };
       a.src = STEM.url;
+      a.defaultPlaybackRate = tempoNu(); a.playbackRate = tempoNu();   // de opgenomen stem op hetzelfde tempo
       var begin = function () {
         if (opgegeven || beurt !== STEM.beurt) return;
         // na een afslag: eerst even wachten tot de stem begonnen is, en dan tot hij klaar is
@@ -1163,7 +1236,7 @@
   var VOERTUIG_SLEUTEL = 'lrnieuw_voertuig', INGANG_OUD = 'lrnieuw_ingang', TR = window.LRTrekker, trNetKlaar = null, trNetGroot = false;
   var EIGEN_PLEK = '__plek';   // de keuze in de lijst voor een plek die je zocht
   var tr = { van: 'stavoren', naar: '', vanPlek: null, naarPlek: null, terug: false, breedte: TR.STANDAARD.breedte, hoogte: TR.STANDAARD.hoogte, lengte: TR.STANDAARD.lengte, gewicht: TR.STANDAARD.gewicht, kenteken: false, onzeker: false };
-  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit', '#wijs', '#tussen'];
+  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit', '#wijs', '#tussen', '#instel'];
   // De plaatjes komen uit de tabel (vaste tekst van onszelf); het woord staat er altijd bij.
   function metPlaatje(e, v) { e.innerHTML = V.PLAATJE[v.id]; e.appendChild(el('span', v.woord)); return e; }
   function tekenTegels() {
@@ -1403,12 +1476,12 @@
     RIT.af = TR.naPoging(RIT.af, nu, !n.geweigerd);
     if (n.geweigerd) {
       RIT.afFout = n.alleenMetOnzeker ? 'Zonder onzekere wegen is er hier geen nieuwe route.' : n.uitleg;
-      if (!alMis) zeg(OPNIEUW_MIS_ZIN);   // een keer zeggen, niet elke halve minuut
+      if (!alMis) zeg(OPNIEUW_MIS_ZIN, 'afslag');   // een keer zeggen, niet elke halve minuut
       return false;
     }
     RIT.afFout = '';
     if (n.zelfde) return false;   // de weg die je al had: rijd naar de lijn
-    zeg(TR.OPNIEUW_ZIN);
+    zeg(TR.OPNIEUW_ZIN, 'afslag');
     if (RIT.kaart) RIT.kaart.remove();
     RIT.trekker = n; RIT.maat = { reis: { terug: n.terug }, stukken: n.stukken }; RIT.lijn = n.lijn; RIT.cum = n.cum;
     RIT.voortgang = 0; RIT.gezegd = {}; RIT.kaart = null; RIT.ik = null; RIT.laatste = null;
@@ -1426,7 +1499,8 @@
       // de eerste aanwijzing komt ACHTER de proefzin, niet erdoorheen
       var eerste = !Object.keys(RIT.gezegd).length;
       RIT.gezegd[v.nr] = 1;
-      (eerste ? telefoonStem : zeg)(T.zin(v.aanwijzing, v.meter));
+      if (eerste && magKlinken('afslag')) telefoonStem(T.zin(v.aanwijzing, v.meter));
+      else if (!eerste) zeg(T.zin(v.aanwijzing, v.meter), 'afslag');
     }
   }
   var DOEN = { routes: routes, plaatsen: plaatsen, hier: hier, download: download, terug: terug,
@@ -1437,6 +1511,7 @@
     tussen: tussenOpen, tussenTerug: tussenDicht, tussenZoekt: tussenZoekt, tussenJa: tussenJa, tussenWeg: tussenWeg,
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug,
     zoomIn: function () { if (RIT && RIT.kaart) RIT.kaart.zoomIn(); }, zoomUit: function () { if (RIT && RIT.kaart) RIT.kaart.zoomOut(); },
+    instel: instelOpen, instelTerug: instelTerug, proefzin: proefzin, geluid: geluidWissel,
     volg: volgWeer, kaartDraait: draaitWissel, ritMeer: meerWissel, schermAan: schermWissel, zak: zakOpen,
     maatTerug: maatTerug, maatMaak: maatMaak, fout: foutVraag, foutTerug: foutTerug };
   document.addEventListener('keydown', function (e) {   // Enter in een zoekveld = Zoek
@@ -1447,7 +1522,10 @@
   });
   document.addEventListener('click', function (e) {
     var q = e.target.closest('[data-keuze]'), f = e.target.closest('[data-fout]'), pf = e.target.closest('[data-pagfout]'), tk = e.target.closest('[data-trkeuze]');
-    var vt = e.target.closest('[data-voertuig]');
+    var vt = e.target.closest('[data-voertuig]'), si = e.target.closest('[data-instel]'), st = e.target.closest('[data-tempo]'), ss = e.target.closest('[data-stem]');
+    if (si) { instelWissel(si.getAttribute('data-instel')); return; }
+    if (st) { tempoKies(st.getAttribute('data-tempo')); return; }
+    if (ss) { stemKies(ss.getAttribute('data-stem')); return; }
     if (vt) { kiesVoertuig(vt.dataset.voertuig); return; }
     if (tk) { tr[tk.dataset.trkeuze] = !tr[tk.dataset.trkeuze]; trTeken(); trMeld(''); return; }
     if (q) { kiesKnop(q.dataset.keuze, q.dataset.waarde); return; }
@@ -1472,7 +1550,7 @@
   var bewaard = '';
   try { bewaard = localStorage.getItem(VOERTUIG_SLEUTEL) || V.vanOud(localStorage.getItem(INGANG_OUD) || ''); } catch (e) { bewaard = ''; }
   toonVoertuig(bewaard);
-  schermToon(); kaartKnoppen();   // de schakelaars tonen hun stand vanaf het begin
+  schermToon(); kaartKnoppen(); geluidToon();   // de schakelaars tonen hun stand vanaf het begin
   window.__lrNieuw = { laad: laad, loop: loop, wijs: function () { return { punt: WIJS.punt, via: keuze.via.slice(), kaart: !!WIJS.kaart }; },
     wijsTik: function (q) { if (WIJS.kaart) WIJS.kaart.fire('click', { latlng: window.L.latLng(q.lat, q.lon) }); },
     tussen: function () { var t = TUSSEN.voorstel; return { open: !$('#tussen').hidden, kan: tussenKan(), punt: TUSSEN.punt, kaart: !!TUSSEN.kaart, oud: !!tussenOud(),
@@ -1481,5 +1559,6 @@
     onderweg: function () { return { loopt: !!(RIT && RIT.loopt), volg: RIT ? RIT.volg : null, draait: draaitNu(), gedraaid: !!(RIT && RIT.gedraaid), hoek: RIT ? RIT.hoek : null, koers: RIT && RIT.koers ? RIT.koers.koers : null, scherm: SCHERM.stand, slot: !!SCHERM.slot, zak: !$('#zak').hidden, zakRust: $('#zak').classList.contains('rust'), zoom: RIT && RIT.kaart ? RIT.kaart.getZoom() : null, midden: RIT && RIT.kaart ? RIT.kaart.getCenter() : null }; }, voertuig: function () { return voertuigNu; }, afslag: function () { return { piep: PIEP.keren, dubbel: PIEP.dubbel, hervat: STEM.hervat, afslagen: RIT && RIT.afslagen, opnieuw: RIT && RIT.opnieuw, lijn: RIT && RIT.lijn, cum: RIT && RIT.cum, stops: RIT && RIT.stops.map(function (x) { return x.id; }), sm: RIT && RIT.sm, gehad: RIT && RIT.gehad, voortgang: RIT && RIT.voortgang,
       plekken: RIT && RIT.stops.map(function (x) { return { id: x.id, lat: x.lat, lon: x.lon, naam: schermNaam(x) }; }),
       benen: RIT && RIT.benen && RIT.benen.map(function (b) { return { beginM: b.beginM, eindM: b.eindM }; }) }; }, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
+    instel: function () { return Object.assign(klinkStand(), { tempo: tempoNu(), stem: lees(I.STEM_SLEUTEL), leesTot: RIT ? RIT.leesTot || 0 : 0 }); },
     stem: function () { return { bron: STEM.bron, bezig: STEM.bezig, klinkt: klinkt() }; }, stil: stil, zegAfslag: zegAfslag };
 })();
