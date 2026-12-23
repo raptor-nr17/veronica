@@ -6,7 +6,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var data = null;
   var GIDS = 'https://luisterroute.com';
-  function meld(t) { $('#melding').textContent = t; }
+  function meld(t) { $('#melding').textContent = t; $('#hierKnop').hidden = true; }   // de knop hoort alleen bij het antwoord op Wat is hier?
   function el(tag, tekst, attrs) {
     var e = document.createElement(tag);
     if (tekst != null) e.textContent = tekst;
@@ -65,6 +65,11 @@
       laad().then(function (d) {
         var beste = K.dichtstbij({ lat: pos.coords.latitude, lon: pos.coords.longitude }, d.plaatsen);
         meld(K.hierZin(beste));
+        // Een antwoord zonder vervolg is een dood eind: is de plaats in de buurt, dan staat er een knop naar zijn pagina.
+        if (beste && beste.meter <= K.VER_WEG_M && beste.plaats.slug) {
+          var k = $('#hierKnop'); k.textContent = 'Bekijk ' + beste.plaats.naam; k.setAttribute('data-slug', beste.plaats.slug); k.hidden = false;
+          if (k.scrollIntoView) k.scrollIntoView({ block: 'nearest' });   // op een telefoon staat hij anders net onder de rand
+        }
       }, function () { meld('De plaatsen zijn nu niet te laden.'); });
     }, function () {
       meld('Zonder je plek kan ik niet zeggen wat hier is. Je kunt het toestaan in de instellingen van je browser.');
@@ -169,7 +174,9 @@
   // verhaal toont alleen zijn naam -- liever stil dan een verhaal zonder bron. Afslagen zitten hier nog NIET in: die komen
   // uit de kern van de gewone gids (bouwplan punt 3, "niet opnieuw bedacht").
   var RIT = null;
-  function naamVan(s) { return String(s.naam || s.id).split(' — ')[0]; }   // de streep met spaties is een schermetiket
+  function naamVan(s) { return K.kortNaam(s); }   // de streep met spaties is een schermetiket; dit is ook wat de stem zegt
+  // Op het scherm: twee plekken met dezelfde naam in een rit krijgen hun etiket erbij (LRKern.ritNamen).
+  function schermNaam(s) { return (RIT && RIT.namen && RIT.namen[s.id]) || naamVan(s); }
   function loop(code, vanPagina) {
     laad().then(function (d) {
       var r = d.routes.filter(function (x) { return x.code === code; })[0];
@@ -178,7 +185,7 @@
       var lijn = K.lijnVan(r.lijn), cum = K.cumulatief(lijn);
       stopRit();
       stil();
-      RIT = { r: r, stops: stops, lijn: lijn, cum: cum, sm: K.stopMeters(lijn, cum, stops), voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null,
+      RIT = { r: r, stops: stops, lijn: lijn, cum: cum, sm: K.stopMeters(lijn, cum, stops), voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops),
         terug: vanPagina ? function () { toonPagina('r', r.slug); } : null };
       $('#start').hidden = true; $('#vel').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
       $('#ritUitleg').hidden = true; $('#ritPlekken').hidden = true;
@@ -200,7 +207,7 @@
       L.polyline(p, { color: '#0B3D5C', weight: s.weg ? 2 : 4, opacity: 1, dashArray: s.weg ? null : '2 10' }).addTo(k);
     });
     RIT.stops.forEach(function (s) {
-      L.circleMarker([s.lat, s.lon], { radius: 9, color: '#0B3D5C', weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(naamVan(s)).addTo(k);
+      L.circleMarker([s.lat, s.lon], { radius: 9, color: '#0B3D5C', weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(schermNaam(s)).addTo(k);
     });
     k.fitBounds(L.latLngBounds(punten.concat(RIT.stops.map(function (s) { return [s.lat, s.lon]; }))), { padding: [16, 16], maxZoom: 17 });
     RIT.kaart = k;
@@ -237,7 +244,7 @@
         RIT.kaart.setView([plek.lat, plek.lon], 16, { animate: false });
       } else { RIT.ik.setLatLng([plek.lat, plek.lon]); RIT.kaart.panTo([plek.lat, plek.lon], { animate: false }); }
     }
-    var naam = function (id) { var s = RIT.stops.filter(function (x) { return x.id === id; })[0]; return s ? naamVan(s) : id; };
+    var naam = function (id) { var s = RIT.stops.filter(function (x) { return x.id === id; })[0]; return s ? schermNaam(s) : id; };
     $('#ritStand').textContent = u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast).'
       : u.volgende ? 'Volgende stop: ' + naam(u.volgende.id) + ', ' + K.afstandTekst(u.volgende.meter) + '.'
       : RIT.maat && RIT.cum[RIT.cum.length - 1] - u.voortgang > 50 ? 'Dat was de laatste plek. De lijn brengt je terug, nog ' + K.afstandTekst(RIT.cum[RIT.cum.length - 1] - u.voortgang).replace('op ', '') + '.'
@@ -251,7 +258,7 @@
     var eerst = s.filter(hoorbaar)[0];
     var bezig = !eerst && RIT.verhaal && klinkt();
     if (!bezig) { eerst = eerst || s[s.length - 1]; toonStop(eerst.id); }
-    var ook = s.filter(function (x) { return x !== eerst; }).map(naamVan);
+    var ook = s.filter(function (x) { return x !== eerst; }).map(schermNaam);
     if (ook.length) $('#ritStopOok').textContent = 'Ook hier: ' + ook.join(', ') + '.';
   }
   function toonStop(id) {
@@ -260,7 +267,7 @@
     var v = hoorbaar(s);
     RIT.stop = s; RIT.verhaalVan = v;
     $('#ritStop').hidden = false;
-    $('#ritStopNaam').textContent = naamVan(s);
+    $('#ritStopNaam').textContent = schermNaam(s);
     $('#ritStopTekst').textContent = v ? v.tekst : 'Bij deze stop staat nog geen verhaal met een bron.';
     $('#ritStopBron').textContent = v ? 'Bron: ' + v.bron.join(', ') : '';
     $('#ritStopOok').textContent = '';
@@ -417,7 +424,7 @@
       var stops = u.plekken.map(function (id) { return alle.filter(function (p) { return p.id === id; })[0]; });
       var r = M.rondje(w, start, stops);
       maatMeld(''); stopRit();
-      RIT = { maat: { uitkomst: u, stukken: r.stukken }, stops: stops, lijn: r.lijn, cum: r.cum, sm: r.sm, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null };
+      RIT = { maat: { uitkomst: u, stukken: r.stukken }, stops: stops, lijn: r.lijn, cum: r.cum, sm: r.sm, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops) };
       $('#maat').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
       $('#ritKop').textContent = 'Jouw route'; $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
       $('#ritStand').textContent = 'Ongeveer ' + u.minuten + ' minuten, ' + K.afstandTekst(u.meters).replace('op ', '') + ', ' + stops.length + (stops.length === 1 ? ' plek.' : ' plekken.');
@@ -434,7 +441,7 @@
     var ol = $('#ritPlekken');
     ol.replaceChildren.apply(ol, RIT.stops.map(function (s) {
       var li = el('li', null, { 'data-plek': s.id });
-      li.appendChild(el('b', naamVan(s)));
+      li.appendChild(el('b', schermNaam(s)));
       li.appendChild(el('span', hoorbaar(s) ? 'verhaal met bron' : s.verhalen.length ? 'alleen de naam, jij meldde een fout in het verhaal'
         : 'alleen de naam, het verhaal wacht op een bron', { class: 'klein' }));
       return li;

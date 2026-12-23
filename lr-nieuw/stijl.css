@@ -23,7 +23,7 @@ footer a { color: var(--blauw); }
 /* de kaart zo hoog dat Start zonder scrollen te raken is (gemeten op 412x860 en 1366x768) */
 /* de kaart houdt de volle breedte, ook op een breed scherm */
 #kaart { margin: 0 calc(20px - var(--kant)); height: calc(100vh - 560px); min-height: 220px; max-height: 60vh; border-radius: 14px; border: 2px solid var(--rand); }
-#rit h2 { margin: 0; }
+#rit h2, #vel h2 { margin: 0; }
 #proefZin { margin: 0; }
 #ritStand { margin: 0; font-size: 22px; font-weight: 600; min-height: 1.5em; }
 #ritStop { background: #fff; border: 2px solid var(--blauw); border-radius: 14px; padding: 12px 16px; }

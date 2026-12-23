@@ -34,6 +34,36 @@
   }
   function verhalenTekst(n) { return n === 1 ? '1 verhaal' : n + ' verhalen'; }
 
+  // De namen van de plekken in EEN rit, voor het scherm. De streep met spaties is een schermetiket ("Noorderdijk —
+  // schapenweide"): normaal tonen we alleen de naam ervoor. Staan er in dezelfde rit twee plekken met dezelfde naam, dan
+  // zou de lijst twee keer hetzelfde zeggen. Dan komt het etiket erbij, en zonder etiket "(tweede plek)". De stem zegt
+  // altijd alleen de naam.
+  var RANG = ['', '', 'tweede', 'derde', 'vierde', 'vijfde'];
+  function kortNaam(s) { return String(s.naam || s.id).split(' — ')[0]; }
+  function ritNamen(stops) {
+    var uit = {}, groep = {}, volg = [];
+    (stops || []).forEach(function (s) {
+      if (uit[s.id] !== undefined) return;   // dezelfde plek twee keer in de rit = een naam
+      uit[s.id] = '';
+      var k = kortNaam(s);
+      if (!groep[k]) { groep[k] = []; volg.push(k); }
+      groep[k].push(s);
+    });
+    volg.forEach(function (k) {
+      var g = groep[k];
+      if (g.length === 1) { uit[g[0].id] = k; return; }
+      var etiket = g.map(function (s) { return s.etiket || String(s.naam || '').split(' — ').slice(1).join(' — ').trim(); });
+      var nr = 0;
+      g.forEach(function (s, i) {
+        var e = etiket[i];
+        if (e && etiket.filter(function (x) { return x === e; }).length === 1) { uit[s.id] = k + ' (' + e + ')'; return; }
+        nr++;
+        uit[s.id] = nr === 1 ? k : k + ' (' + (RANG[nr] ? RANG[nr] + ' plek' : 'plek ' + nr) + ')';
+      });
+    });
+    return uit;
+  }
+
   // De eerlijke zin op het startscherm: hoeveel verhalen er echt klinken (alleen met een bron) en bij welke routes.
   function proefZin(stops) {
     var n = 0, routes = [];
@@ -253,7 +283,7 @@
       stem: vasteStem ? stemRegel(stem) : '' };
   }
   var LR = { stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
-    afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
+    afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;
 })(this);
