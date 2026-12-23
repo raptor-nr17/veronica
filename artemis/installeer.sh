@@ -15228,14 +15228,19 @@ else:
     try: over = int(os.environ.get('OVER') or 9999)
     except ValueError: over = 9999
     vast = int(os.environ.get('BEHEER_TIJD') or 0)
-    t, fout = vraag(denk, vast or (360 if denk else 150))
+    # 678/551 (status 23 dec 09:03: "met nadenken kwam er geen bruikbaar antwoord; voor een tweede vraag was de ronde te kort" -- en om 08:54
+    # een ronde die na 600 s werd afgebroken). Het nadenken kreeg altijd 360 s, ook als de ronde al een eind op weg was. Nu krijgt het hoogstens
+    # wat er over is MIN de tijd voor de tweede vraag (170 s), zodat die er altijd achteraan past.
+    t, fout = vraag(denk, vast or (max(60, min(360, over - 170)) if denk else 150))
     a, z = lees(t, fout)
     if denk:
         vlag = 'denk-goed' if a in acties else 'denk-fout'
         # 678/550: het brein antwoordde, maar na het nadenken stond er geen keuze uit de lijst (leeg, geen JSON, onleesbaar of iets buiten de
         # lijst). Dan dezelfde vraag nog een keer ZONDER nadenken, met de vaste keuzelijst -- als de ronde daar nog tijd voor heeft. Een vraag
-        # die niet aankwam (fout) krijgt geen tweede kans: dat ligt niet aan het nadenken.
-        if not fout and a not in acties:
+        # die niet aankwam (fout) krijgt geen tweede kans: dat ligt niet aan het nadenken. 678/551: behalve als het nadenken NIET OP TIJD klaar
+        # was -- dat ligt er wel aan, en de korte vraag past er nog achter.
+        telaat = bool(fout) and ('imeout' in fout or 'imedOut' in fout)
+        if (not fout or telaat) and a not in acties:
             rest = over - int(time.time() - t0)
             if rest >= 60:
                 eerste = z if a == 'geen-antwoord' else a
