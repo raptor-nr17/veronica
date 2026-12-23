@@ -1,0 +1,31 @@
+name: kaartdata
+on:
+  push:
+    branches: [kaartdata]
+    paths: ['verzoek.txt']
+permissions:
+  contents: write
+concurrency:
+  group: kaartdata
+  cancel-in-progress: false
+jobs:
+  haal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gereedschap
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool && python3 -m pip install -q osmium
+      - name: Ophalen
+        run: |
+          GEBIED=$(head -1 verzoek.txt | awk '{print $2}')
+          case "$GEBIED" in *[!a-z-]*|'') echo "geen geldig gebied"; exit 1;; esac
+          curl -sSf --retry 3 -o gebied.osm.pbf "https://download.geofabrik.de/europe/netherlands/${GEBIED}-latest.osm.pbf"
+          ls -la gebied.osm.pbf
+          python3 bouw/uittreksel.py gebied.osm.pbf uit
+          rm gebied.osm.pbf
+          ls -la uit
+      - name: Bewaren
+        run: |
+          git config user.name kaartdata; git config user.email kaartdata@users.noreply.github.com
+          git add uit && git commit -q -m "kaartdata bijgewerkt" && git push -q
