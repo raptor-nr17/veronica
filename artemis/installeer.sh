@@ -15209,7 +15209,7 @@ if not t:
         r = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(os.environ['BREIN'] + '/v1/chat/completions', data=lijf, headers={'Content-Type': 'application/json'}), timeout=int(os.environ.get('BEHEER_TIJD') or (360 if denk else 150)))
         t = re.sub(r'(?s)<think>.*?</think>', '', json.loads(r.read(500000))['choices'][0]['message'].get('content') or '')
         fout = ''
-    except Exception as e: t = ''; fout = type(e).__name__
+    except Exception as e: t = ''; fout = type(e).__name__ + ((':' + type(e.reason).__name__) if isinstance(getattr(e, 'reason', None), BaseException) else '')   # 678/549b
 # 678 (22 nov): "geen antwoord" werd twee dingen tegelijk (een time-out en een antwoord zonder JSON). Nu staat de reden erbij.
 m = re.search(r'\{.*?\}', t, re.S); a, z = 'geen-antwoord', ('fout: ' + fout) if fout else ('geen JSON in: ' + re.sub(r'\s+', ' ', t)[:80] if t.strip() else 'leeg antwoord')
 if m:
@@ -15224,7 +15224,24 @@ PY
   [ -n "$actie" ] || actie="geen-antwoord"
   # 678 (22 nov, eigenaar, punt 3): TERUGVAL OP DE VASTE REGELS. Antwoordt het brein niet binnen de tijd (of onleesbaar), dan staat het rek niet
   # stil: de vaste regel beslist, met dezelfde rem (drie keer per dag per actie). Kiest het brein wel iets anders, dan blijft het "niets doen".
-  local terug=""
+  local terug="" waarom="het brein antwoordde niet op tijd"
+  # 678/549b (status 23 dec, 04:54-06:08: elke ronde "het brein antwoordde niet op tijd: rek-herstel", terwijl de taken ernaast "URLError" en
+  # "RemoteDisconnected" meldden -- geen trage vraag dus, maar een brein dat net opnieuw gestart werd). Twee dingen. (1) Begon een proef of
+  # meting TERWIJL de vraag liep, dan is het brein met opzet weg: geen herstelronde en geen taak, net als bovenaan. (2) De logregel zei bij
+  # elke terugval "niet op tijd", ook bij een geweigerde of afgebroken verbinding of een leeg antwoord. Nu staat erbij wat het was (vaste zinnen).
+  case "$actie:$reden" in "geen-antwoord:fout: "*)
+    bezig=""; les_loopt && bezig="een les"
+    slot_levend "$REK_MAP/brein.lock" && bezig="een proef of modelwissel"
+    slot_levend "$REK_MAP/brein-meet.lock" && bezig="de snelheidsmeting"
+    slot_levend "$REK_MAP/zelfstandig.lock" && bezig="de zelfstandigheidsproef"
+    if [ -n "$bezig" ]; then logregel "Beheerder: het brein raakte bezet tijdens de vraag ($bezig); deze ronde geen herstel."; return 0; fi
+    case "$reden" in
+      *imeout*|*imedOut*) waarom="het brein antwoordde niet op tijd" ;;
+      *Refused*) waarom="het brein nam geen verbinding aan" ;;
+      *Disconnected*|*Reset*|*Incomplete*|*BrokenPipe*|*Aborted*) waarom="de verbinding met het brein brak af" ;;
+      *) waarom="de vraag aan het brein gaf een fout" ;;
+    esac ;;
+  esac
   # alleen bij GEEN antwoord (time-out of fout); een antwoord dat wel kwam maar niet deugt telt als oneens (dan niets)
   case "$actie:$reden" in "geen-antwoord:fout: "*) [ "$verw" != niets ] && { terug=1; reden="terugval: het brein antwoordde niet op tijd, de vaste regel beslist"; actie="$verw"; } ;; esac
   # 678/138h (status 30 nov, 02:57: "het brein koos geen-antwoord, de vaste regel zegt rek-herstel; niets gedaan"): voor de herstelknoppen van het
@@ -15233,13 +15250,13 @@ PY
   if [ -z "$terug" ] && { [ "$actie" = geen-antwoord ] || [ "$actie" = onleesbaar ]; }; then
     # 678/225 (status 5 dec: elke twaalf minuten "het brein koos geen-antwoord, de vaste regel zegt rol-herstart; niets gedaan", en de
     # bibliothecaris bleef weg): rol-herstart hoort hier ook bij -- hij heeft een eigen rem (een half uur per rol) en raakt alleen de zwijgende rol.
-    case " meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel rol-herstart " in *" $verw "*) terug=1; reden="terugval: het brein gaf geen bruikbaar antwoord ($reden), de vaste regel beslist"; actie="$verw" ;; esac
+    case " meld-herstart fysiek klaarzetten zoek-telefoons rek-herstel rol-herstart " in *" $verw "*) terug=1; waarom="het brein gaf geen bruikbaar antwoord"; reden="terugval: het brein gaf geen bruikbaar antwoord ($reden), de vaste regel beslist"; actie="$verw" ;; esac
   fi
   if [ "$actie" = "$verw" ] && [ "$actie" != niets ]; then
     local dag tel; dag="$(date +%Y%m%d)"; tel="$(grep -c "^$dag $actie\$" "$REK_MAP/beheer-uitgevoerd" 2>/dev/null)"
     if [ "${tel:-0}" -lt "$(beheer_rem "$actie")" ]; then
       printf '%s %s\n' "$dag" "$actie" >>"$REK_MAP/beheer-uitgevoerd"; uitv="ja"
-      if [ -n "$terug" ]; then logregel "Beheerder (vaste regel, het brein antwoordde niet op tijd): $actie."
+      if [ -n "$terug" ]; then logregel "Beheerder (vaste regel, $waarom): $actie."
       else logregel "Beheerder (het brein): $actie -- ${reden:-geen reden gegeven}. De vaste regel is het eens; ik voer het uit."; fi
       case "$actie" in
         meld-herstart) meld_herstart >/dev/null 2>&1 || true ;;   # 678/138
