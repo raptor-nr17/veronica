@@ -20819,7 +20819,7 @@ ov_laat_los() {   # $1 rol, $2 reden: de waarnemer laat de rol los; de rol staat
   eigen="$(sed -n 1p "$OVERNAME_MAP/$rol.actief" 2>/dev/null | tr -d '\r\n ')"
   s="$(brein_adb "$waar")"; [ -n "$s" ] && ! is_f8 "$s" && ov_stop_op "$s" "" "/data/local/tmp/$rol"
   [ -n "$eigen" ] && printf '%s\n' "$eigen" >"$map/brein-vast"
-  ov_weg "$rol.actief" "$rol.terug" "$rol.gezien" "$rol.laad"
+  ov_weg "$rol.actief" "$rol.terug" "$rol.gezien" "$rol.laad" "$rol.proef"
   [ -n "$waar" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$waar")" = "$rol" ] && ov_ontpauzeer "$waar" "$rol"
   [ "$rol" = brein ] && [ -f "$OVERNAME_MAP/brein-tid.bewaar" ] && mv -f "$OVERNAME_MAP/brein-tid.bewaar" "$REK_MAP/brein-tid"
   ov_log "de opvolger van $rol laat de rol los: $2. Zijn eigen rol mag weer; voor $rol slaan we hem $((OVERNAME_MISLUKT_S / 3600)) uur over."
@@ -20848,6 +20848,13 @@ ov_start() { ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" "$1-rol" </dev/n
 # Zodra de eigen telefoon weer gezond is gaat de rol terug (ov_terug stopt alleen de map van deze rol). Gemeld in Veronica en hardop.
 OVERNAME_NAAST_MARGE_KB="${OVERNAME_NAAST_MARGE_KB:-1048576}"
 ov_rol_kb() { case "$1" in verdeler) echo 524288 ;; bibliothecaris) echo 348160 ;; controle) echo 1572864 ;; *) echo 2621440 ;; esac; }   # kleinste model van de rol
+# 678/595 (SLAN stap 3b): past het kleinste model hier wel? Vooraf is het vrije geheugen niet te meten (zijn eigen rol draait nog), dus rekenen we met
+# het totale geheugen min een vaste reserve voor Android. Onbekend geheugen telt als "past": te streng kiezen is ook een fout.
+OVERNAME_RESERVE_KB="${OVERNAME_RESERVE_KB:-1887436}"; OVERNAME_MINST_KB="${OVERNAME_MINST_KB:-831488}"
+ov_past() {   # $1 rol, $2 toestel-id
+  local r; r="$(ov_ram "$2" | tr -cd '0-9')"; [ -n "$r" ] || return 0
+  [ $((r - OVERNAME_RESERVE_KB)) -ge "$OVERNAME_MINST_KB" ]
+}
 ov_vrij_kb() { timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$1" shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | awk '/^MemAvailable:/ {print $2}' | tr -cd '0-9'; }
 ov_naast_ok() { [ -n "$2" ] && [ "$(ov_lees "$OVERNAME_MAP/$1.naast")" = "$2" ]; }   # $1 rol, $2 id: draait de rol hier met opzet naast een andere
 # 678/572 (status 23 dec, 07:22: "de opvolger   Overname: brein kan niet naast ... neemt het over"): ov_log zegt zijn zin OOK op het scherm, en het
@@ -20883,7 +20890,10 @@ ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was 
   ov_echt_id "$nieuw" || { ov_log "$rol: de gekozen opvolger is geen bereikbare telefoon van de lijst; er verandert niets."; return 1; }
   map="$(ov_map "$rol")"; eigen="$(ov_eigen "$rol")"; oud="$(ov_nu_tel "$rol")"; nu="$(date +%s)"
   mkdir -p "$OVERNAME_MAP" 2>/dev/null; chmod 700 "$OVERNAME_MAP" 2>/dev/null || true
-  [ -s "$OVERNAME_MAP/$rol.actief" ] || sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$map/brein-stand.json" 2>/dev/null | head -1 >"$OVERNAME_MAP/$rol.model-eigen"
+  if [ ! -s "$OVERNAME_MAP/$rol.actief" ]; then
+    sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$map/brein-stand.json" 2>/dev/null | head -1 >"$OVERNAME_MAP/$rol.model-eigen"
+    ov_weg "$rol.proef" "$rol.in-jarvis"; head -1 "$map/brein-ctx" 2>/dev/null >"$OVERNAME_MAP/$rol.ctx-eigen"; [ -s "$map/brein-jarvis" ] && : >"$OVERNAME_MAP/$rol.in-jarvis"   # 678/595
+  fi
   # de vorige waarnemer viel ook weg: zijn eigen rol mag weer -- maar alleen als zijn pauze van DEZE rol was (678/138f: anders liep de pauze
   # van een hogere rol die hij intussen waarneemt mee weg)
   [ -n "$oud" ] && [ "$oud" != "$eigen" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$oud")" = "$rol" ] && ov_ontpauzeer "$oud" "$rol"
@@ -20920,21 +20930,91 @@ ov_bewijs() {   # 678/190: $1 rol, $2 de eigen telefoon -- wat er op het moment 
   m="$(timeout 8 "$ADB" -s "$s" shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | awk '/^MemAvailable:/ {print int($2 / 1024)}' | tr -cd '0-9')"
   ov_log "bij het wegvallen van $1 op de eigen telefoon: ${n:-onbekend} llama-server(s), ${m:-onbekend} MB vrij."
 }
-ov_terug() {   # $1 rol: de eigen telefoon is weer gezond -> de rol terug, de opvolger krijgt zijn eigen rol weer
+# 678/595 (SLAN stap 3a, docs/slan-ontwerp-24-dec.md): TERUGGEVEN ZONDER GAT. ov_terug stopt de server op de opvolger en start daarna pas de
+# eigen telefoon: zolang die zijn model laadt (minuten) antwoordde de rol niet, en kwam hij niet op dan was er helemaal niets. Nu eerst de server
+# op de EIGEN telefoon, stil ernaast, op een hulppoort van deze computer (TERUG_POORT, nooit de poort van een rol); de opvolger blijft gewoon
+# antwoorden. Pas als de eigen server gezond is EN een echte vraag beantwoordt gaat de poort van de rol om, en daarna pas stopt de opvolger.
+# Komt hij binnen OVERNAME_START_S niet op, dan gaat alleen DIE server weer uit; het oplopende geduld telt een poging, en niemand merkte iets.
+# Kan het niet zo (de rol zat in JARVIS, server of model staat er niet, te weinig geheugen, er draait daar al iets anders), dan de oude weg.
+TERUG_POORT="${TERUG_POORT:-18099}"
+ov_in_rol() { local r="$1"; shift; case "$r" in brein) "$@" ;; controle) als_controle "$@" ;; verdeler) als_verdeler "$@" ;; *) return 1 ;; esac; }
+ov_terug_hier() {   # in de instellingen van de rol. $1 serie, $2 model, $3 context -> "ok" (hij start, of draait daar al) of de reden waarom niet
+  local s="$1" m="$2" ctx="$3" x gr vrij
+  x="$(timeout 20 "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && echo eigen || echo ander; done; [ -x $BREIN_MAP_TEL/llama-server ] && echo server; [ -s $BREIN_MAP_TEL/$m ] && echo model; echo gelezen" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
+  case "$x" in *gelezen*) : ;; *) printf 'die telefoon antwoordt nu niet op adb'; return 0 ;; esac
+  case "$x" in *ander*) printf 'daar draait nog een andere rol'; return 0 ;; *eigen*) printf ok; return 0 ;; esac
+  case "$x" in *server*model*) : ;; *) printf 'de server of het model staat daar niet meer'; return 0 ;; esac
+  gr="$(timeout 20 "$ADB" -s "$s" shell "stat -c %s $BREIN_MAP_TEL/$m" 2>/dev/null | tr -cd '0-9')"; vrij="$(ov_vrij_kb "$s")"
+  [ -n "$gr" ] && [ -n "$vrij" ] || { printf 'het vrije geheugen is niet te meten'; return 0; }
+  [ $((gr / 1024 + ctx * ${WAAK_KV_KB_PER_TOKEN:-48} + ${WAAK_MARGE_KB:-204800})) -le "$vrij" ] || { printf 'te weinig vrij geheugen daar'; return 0; }
+  brein_binaire_zet "$s" >/dev/null 2>&1 || true
+  timeout 60 "$ADB" -s "$s" shell "$(brein_start_cmd "$m" "$ctx")" >/dev/null 2>&1 || true
+  printf ok
+}
+ov_terug_vraag() {   # $1 serie -> 0 als de server op de eigen telefoon gezond is en een echte vraag beantwoordt (over de hulppoort)
+  local s="$1" h a goed=1
+  timeout 8 "$ADB" -s "$s" forward tcp:"$TERUG_POORT" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1 || return 1
+  h="$(curl -fsS -m 8 "http://127.0.0.1:$TERUG_POORT/health" 2>/dev/null)"
+  case "$h" in *'"ok"'*)
+    a="$(curl -fsS -m 60 -H 'Content-Type: application/json' -d '{"prompt":"Een, twee, drie,","n_predict":4,"temperature":0}' "http://127.0.0.1:$TERUG_POORT/completion" 2>/dev/null | python3 -I -c 'import json,sys
+try: print("ja" if str(json.load(sys.stdin).get("content") or "").strip() else "nee")
+except Exception: print("nee")' 2>/dev/null)"
+    [ "$a" = ja ] && goed=0 ;; esac
+  timeout 8 "$ADB" -s "$s" forward --remove tcp:"$TERUG_POORT" >/dev/null 2>&1 || true
+  return "$goed"
+}
+ov_terug_om() {   # $1 serie, $2 model, $3 context: de poort van de rol naar de eigen telefoon, en de boeken van de rol weer op die telefoon
+  local s="$1"
+  rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-keus" "$REK_MAP/brein-jarvis-lokaal"
+  "$ADB" -s "$s" forward tcp:"$BREIN_POORT_LOK" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1 || return 1
+  printf '%s\n' "$s" >"$REK_MAP/brein-serial"; chmod 600 "$REK_MAP/brein-serial" 2>/dev/null || true
+  printf '%s\n' "$2" >"$REK_MAP/brein-model"; printf '%s\n' "$3" >"$REK_MAP/brein-ctx"; : >"$BREIN_AAN_F"; toestel_id "$s" >"$REK_MAP/brein-tid"
+  rol_weg_zet "adb: teruggegeven zonder gat"
+  brein_stand klaar "${BREIN_HET:-Het brein} draait weer op $(toestel_naam "$s") (teruggegeven zonder gat)." "$s" "$2" "$(mem_vrij_kb "$s")"
+}
+ov_terug_uit() { timeout 20 "$ADB" -s "$1" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true; }   # alleen de server van deze rol op de eigen telefoon
+ov_terug_tel() {   # $1 rol: een poging erbij (678/190: het oplopende geduld) -> het nummer
+  local tn; tn="$(sed -n 1p "$OVERNAME_MAP/$1.terug-n" 2>/dev/null | tr -cd '0-9')"; tn=$(( ${tn:-0} + 1 ))
+  printf '%s\n%s\n' "$tn" "$(date +%s)" >"$OVERNAME_MAP/$1.terug-n"; printf '%s' "$tn"
+}
+ov_terug_start() {   # $1 rol, $2 serie van de eigen telefoon -> 0 = de eigen server start stil ernaast; 1 = het kan zo niet (dan de oude weg)
+  local rol="$1" s="$2" m ctx uit
+  m="$(ov_lees "$OVERNAME_MAP/$rol.model-eigen")"; ctx="$(ov_lees "$OVERNAME_MAP/$rol.ctx-eigen" | tr -cd '0-9')"
+  case "$m" in ''|*[!A-Za-z0-9._-]*) uit='het eigen model is niet bekend' ;; *)
+    if [ -f "$OVERNAME_MAP/$rol.in-jarvis" ]; then uit='de rol zat daar in JARVIS'; else uit="$(ov_in_rol "$rol" ov_terug_hier "$s" "$m" "${ctx:-2048}")"; fi ;; esac
+  [ "$uit" = ok ] || { ov_log "$rol: teruggeven met een gat ($uit)."; return 1; }
+  printf '%s\n%s\n%s\n' "$(date +%s)" "$m" "${ctx:-2048}" >"$OVERNAME_MAP/$rol.proef"
+  ov_log "de eigen telefoon van $rol is weer bereikbaar; zijn model laadt daar stil ernaast, de opvolger blijft antwoorden."
+}
+ov_terug_wissel() {   # $1 rol, $2 serie van de eigen telefoon (leeg = weer weg)
+  local rol="$1" s="$2" t m ctx
+  t="$(sed -n 1p "$OVERNAME_MAP/$rol.proef" | tr -cd '0-9')"; m="$(sed -n 2p "$OVERNAME_MAP/$rol.proef")"; ctx="$(sed -n 3p "$OVERNAME_MAP/$rol.proef")"
+  if [ -n "$s" ] && ov_in_rol "$rol" ov_terug_vraag "$s"; then ov_terug "$rol" "$s" "$m" "$ctx"; return 0; fi
+  [ $(( $(date +%s) - ${t:-0} )) -ge "$OVERNAME_START_S" ] || return 0
+  [ -n "$s" ] && ov_in_rol "$rol" ov_terug_uit "$s"
+  ov_weg "$rol.proef" "$rol.terug"
+  ov_log "de eigen server van $rol kwam niet op (poging $(ov_terug_tel "$rol")); hij gaat daar weer uit en de opvolger blijft het doen."
+}
+ov_terug() {   # $1 rol: de rol terug, de opvolger krijgt zijn eigen rol weer. $2-$4 (serie, model, context): de eigen server draait AL (zonder gat)
   local rol="$1" map eigen waar s
   map="$(ov_map "$rol")"; eigen="$(sed -n 1p "$OVERNAME_MAP/$rol.actief" | tr -d '\r\n ')"; waar="$(ov_nu_tel "$rol")"
   [ -n "$eigen" ] || return 1
+  if [ -n "${2:-}" ]; then   # 678/595: EERST de poort om, dan pas de opvolger stoppen
+    printf '%s\n' "$eigen" >"$map/brein-vast"
+    ov_in_rol "$rol" ov_terug_om "$2" "$3" "$4" || { printf '%s\n' "$waar" >"$map/brein-vast"; return 1; }
+  fi
   s="$(brein_adb "$waar")"; [ -n "$s" ] && ov_stop_op "$s" "" "/data/local/tmp/$rol"
   local wasnaast=""; ov_naast_ok "$rol" "$waar" && wasnaast=1
-  ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien" "$rol.laad" "$rol.naast"
+  ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien" "$rol.laad" "$rol.naast" "$rol.proef"
   [ -n "$wasnaast" ] && ov_hardop "$rol" "De eigen telefoon van de $rol is weer bereikbaar. De $rol gaat terug naar zijn vaste plek."
   local pw; pw="$(ov_lees "$OVERNAME_MAP/pauze.$waar")"
   printf '%s\n' "$eigen" >"$map/brein-vast"
   printf '%s\n' "$(( $(date +%s) + OVERNAME_START_S - OVERNAME_NA_S ))" >"$OVERNAME_MAP/$rol.weg"   # de eigen telefoon krijgt de starttijd
   [ "$pw" = "$rol" ] && ov_ontpauzeer "$waar" "$rol"   # 678/138f: alleen een pauze van DEZE rol
   [ "$rol" = brein ] && [ -f "$OVERNAME_MAP/brein-tid.bewaar" ] && mv -f "$OVERNAME_MAP/brein-tid.bewaar" "$REK_MAP/brein-tid"
-  local tn; tn="$(sed -n 1p "$OVERNAME_MAP/$rol.terug-n" 2>/dev/null | tr -cd '0-9')"; printf '%s\n%s\n' "$(( ${tn:-0} + 1 ))" "$(date +%s)" >"$OVERNAME_MAP/$rol.terug-n"   # 678/190
-  ov_log "de eigen telefoon van $rol is weer bereikbaar; de rol gaat terug (poging $(( ${tn:-0} + 1 ))), en de opvolger krijgt zijn eigen rol weer."
+  local tn; tn="$(ov_terug_tel "$rol")"   # 678/190
+  if [ -n "${2:-}" ]; then ov_weg "$rol.weg"; ov_log "$rol antwoordt weer op zijn eigen telefoon; de rol gaat terug (poging $tn) zonder gat, en de opvolger krijgt zijn eigen rol weer."; return 0; fi
+  ov_log "de eigen telefoon van $rol is weer bereikbaar; de rol gaat terug (poging $tn), en de opvolger krijgt zijn eigen rol weer."
   ov_start "$rol"
 }
 ov_tik_rol() {   # $1 rol
@@ -20951,9 +21031,12 @@ ov_tik_rol() {   # $1 rol
   if [ -s "$a" ]; then   # er loopt een overname: kan de rol terug?
     eigen="$(sed -n 1p "$a" | tr -d '\r\n ')"
     s="$(brein_adb "$eigen")"
-    if [ -n "$s" ] && ! is_f8 "$s" && [ ! -f "$OVERNAME_MAP/proef-uit.$rol.$eigen" ] && ! ov_meet_uit "$rol" "$eigen"; then
+    local pe; pe="$(ov_lees "$OVERNAME_MAP/pauze.$eigen")"   # 678/595: doet de eigen telefoon nu zelf een hogere rol, dan is hij niet vrij
+    if [ -n "$pe" ] && [ "$pe" != "$rol" ] && [ "$(ov_rang "$pe")" -lt "$(ov_rang "$rol")" ]; then ov_weg "$rol.terug" "$rol.proef"
+    elif [ -s "$OVERNAME_MAP/$rol.proef" ]; then is_f8 "$s" && s=""; ov_terug_wissel "$rol" "$s"; [ -s "$a" ] || return 0
+    elif [ -n "$s" ] && ! is_f8 "$s" && [ ! -f "$OVERNAME_MAP/proef-uit.$rol.$eigen" ] && ! ov_meet_uit "$rol" "$eigen"; then
       t="$(ov_lees "$OVERNAME_MAP/$rol.terug")"; [ -n "$t" ] || { printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.terug"; t="$nu"; }
-      [ $((nu - t)) -ge "$(ov_terug_wacht "$rol")" ] && { ov_terug "$rol"; return 0; }
+      [ $((nu - t)) -ge "$(ov_terug_wacht "$rol")" ] && { ov_terug_start "$rol" "$s" || { ov_terug "$rol"; return 0; }; }
     else ov_weg "$rol.terug"; fi
   fi
   if ov_gezond "$rol"; then ov_weg "$rol.weg" "$rol.stil"; [ -s "$a" ] && : >"$OVERNAME_MAP/$rol.gezien"
@@ -20979,6 +21062,7 @@ ov_tik_rol() {   # $1 rol
     if [ -f "$OVERNAME_MAP/pauze.$id" ] && [ "$(ov_rang "$(ov_lees "$OVERNAME_MAP/pauze.$id")")" -le "$(ov_rang "$rol")" ]; then continue; fi   # neemt al iets belangrijkers waar
     s="$(brein_adb "$id")"; [ -n "$s" ] && ! is_f8 "$s" || continue
     ov_kan_rol "$s" "$rol" || { ov_log_uur "$rol.kan.$id" "opvolger voor $rol overgeslagen: $(ov_kan_reden "$s")"; continue; }   # 678/138g
+    ov_past "$rol" "$id" || { ov_log_uur "$rol.klein.$id" "opvolger voor $rol overgeslagen: te weinig geheugen, zelfs voor het kleinste model."; continue; }   # 678/595
     kand="$id"; break
   done
   local naast=""
