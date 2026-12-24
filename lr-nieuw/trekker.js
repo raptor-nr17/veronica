@@ -100,6 +100,65 @@
   }
   // De zin voor de stem. De planner zet een lidwoord voor de straat ("de De Munnik op"); welk lidwoord goed is weten we niet.
   function zin(T, a, meter) { return T.zin(a, meter).replace(/, de ([^.]+?) op\./, ', $1.'); }
+  // ---- 678/593: WAT JE ONDERWEG HOORT over de weg voor je: een stuk waarvan we niet weten of je er mag, een smal stuk, een grens voor
+  // gewicht of aslast, een lang stuk zonder bekende breedte, en waarom de route om rijdt. Alles komt van de planner (dezelfde regels als de
+  // gewone trekkerroute); hier staan alleen de zinnen, zonder belofte. `van`, `tot` en `keuze` liggen op de lijn zelf (opDeLijn).
+  var SMAL_M = 3, ONBEKEND_MIN_M = 200, MELD_VOORUIT_S = 30, MELD_KEUZE_S = 10;
+  var MELD_ZIN = {
+    onzeker: 'Let op, onzeker stuk. Ik weet niet of een trekker hier mag rijden. Kijk naar de borden.',
+    breedte: 'Van dit stuk weet ik de breedte niet. Kijk zelf of je past.',
+    om: { verbod: 'Ik rijd hier om. Rechtdoor mag een trekker niet.', hoogte: 'Ik rijd hier om. Verderop is het te laag voor jouw trekker.', breedte: 'Ik rijd hier om. Verderop is het te smal voor jouw trekker.',
+      lengte: 'Ik rijd hier om. Verderop is jouw trekker te lang.', gewicht: 'Ik rijd hier om. Verderop is jouw trekker te zwaar.', alleen40: 'Ik rijd hier om. Rechtdoor mag alleen een trekker die 40 rijdt.',
+      onzeker: 'Ik rijd hier om. Van rechtdoor weet ik niet of een trekker er mag.', bestemming: 'Ik rijd hier om. Rechtdoor is alleen voor bestemmingsverkeer.' }
+  };
+  function meldPunten(T, net, route, p, controle) {
+    var r = net.randen, uit = [], m = 0, open = {};
+    function vak(soort, l, tekst) {   // aansluitende stukken met dezelfde zin zijn een melding
+      var o = open[soort];
+      if (o && o.tekst === tekst) { o.tot = m + l; return; }
+      open[soort] = { soort: soort, van: m, tot: m + l, tekst: tekst }; uit.push(open[soort]);
+    }
+    (route.stukken || []).forEach(function (s, i) {
+      var l = r.m[s.e], sm = r.sm ? r.sm[s.e] / 100 : 0, d = T.rechtdoorDicht(net, route, i, p);
+      if (T.isOnzeker(net, s.e)) vak('onzeker', l, MELD_ZIN.onzeker); else open.onzeker = null;
+      if (sm && (sm < SMAL_M || sm < p.breedte)) vak('smal', l, 'Smal stuk. De weg is hier ongeveer ' + getal(Math.round(sm * 10) / 10) + ' meter breed.'); else open.smal = null;
+      if (!sm && !(r.w && r.w[s.e])) vak('breedte', l, MELD_ZIN.breedte); else open.breedte = null;
+      if (d && MELD_ZIN.om[d.reden]) uit.push({ soort: 'om', van: m, tot: m, tekst: MELD_ZIN.om[d.reden] });
+      m += l;
+    });
+    ((controle && controle.letOp) || []).forEach(function (x) {
+      if (x.soort === 'gewicht') uit.push({ soort: 'gewicht', van: x.van, tot: x.tot, tekst: 'Een brug of weg met een grens van ' + getal(x.waarde) + ' ton. Kijk zelf of je daaronder blijft.' });
+      if (x.soort === 'aslast') uit.push({ soort: 'aslast', van: x.van, tot: x.tot, tekst: 'Een grens van ' + getal(x.waarde) + ' ton per as. Kijk zelf of je daaronder blijft.' });
+    });
+    // twee borden met dezelfde grens vlak na elkaar (een brug bestaat vaak uit meer wegvakken) zijn een melding
+    var vorig = {}; uit = uit.sort(function (x, y) { return x.van - y.van; }).filter(function (x) {
+      var o = vorig[x.soort]; if (x.soort !== 'om' && o && o.tekst === x.tekst && x.van - o.tot < 200) { o.tot = Math.max(o.tot, x.tot); return false; }
+      vorig[x.soort] = x; return true;
+    });
+    var keuzes = T.keuzeKnopen(net, route, p);
+    uit = uit.filter(function (x) { return x.soort !== 'breedte' || x.tot - x.van >= ONBEKEND_MIN_M; });
+    uit.forEach(function (x) { x.keuze = x.soort === 'om' || x.soort === 'breedte' ? null : T.laatsteKeuzeVoor(keuzes, x.van); });
+    var rij = []; uit.forEach(function (x) { rij.push({ opMeter: x.van }, { opMeter: x.tot }, { opMeter: x.keuze || 0 }); });
+    var op = opDeLijn(T, net, route, rij);
+    return uit.map(function (x, i) { return Object.assign(x, { van: op[3 * i].opMeter, tot: op[3 * i + 1].opMeter, keuze: x.keuze == null ? null : op[3 * i + 2].opMeter }); }).sort(function (a, b) { return a.van - b.van; });
+  }
+  // Vanaf welke meter je hem hoort: een halve minuut ervoor, maar altijd voor het laatste kruispunt waar je nog een andere weg kunt nemen.
+  function meldVanaf(x, ms) {
+    if (x.soort === 'breedte') return x.van;                                  // "van dit stuk": als je er bent
+    if (x.soort === 'om') return x.van - Math.max(150, MELD_VOORUIT_S * ms);
+    var g = x.van - Math.max(60, MELD_VOORUIT_S * ms);
+    return x.keuze == null ? g : Math.min(g, x.keuze - Math.max(50, MELD_KEUZE_S * ms));
+  }
+  // Welke melding nu: `gehad` = { nummer: 1 } (komt terug, bijgewerkt). Een stuk dat al voorbij is wordt stil afgevinkt.
+  function meldNu(punten, voortgang, ms, gehad) {
+    var g = Object.assign({}, gehad || {}), nu = null;
+    (punten || []).forEach(function (x, i) {
+      if (g[i]) return;
+      if (voortgang > x.tot + 5) { g[i] = 1; return; }
+      if (!nu && voortgang >= meldVanaf(x, ms)) nu = { nr: i, tekst: x.tekst, soort: x.soort };
+    });
+    return { gehad: g, melding: nu };
+  }
   function been(T, net, p, a, b, soort) {
     soort = soort || 'trekker';
     var u = T.plan(net, p, soort, [a.lat, a.lon], [b.lat, b.lon]);
@@ -108,7 +167,8 @@
     // 678/558: de planner weigert een BESTEMMING die ver van een weg ligt, maar een vertrek niet: wie midden op het water of
     // buiten Friesland begint, kreeg stil een route vanaf de dichtstbijzijnde kade. Dezelfde grens, nu ook voor het vertrek.
     if (lijn.length && K.afstandM(a, lijn[0]) > VERTREK_MAX_M) return { fout: VERTREK_VER };
-    return { route: r, meters: r.km * 1000, minuten: r.minuten, controle: r.controle || T.controleerRoute(net, r, p), lijn: lijn,
+    var con = r.controle || T.controleerRoute(net, r, p);
+    return { route: r, meters: r.km * 1000, punten: soort === 'trekker' ? meldPunten(T, net, r, p, con) : [], minuten: r.minuten, controle: con, lijn: lijn,
       aanwijzingen: opDeLijn(T, net, r, T.aanwijzingen(r, net, soort)), grenzen: opDeLijn(T, net, r, soort === 'trekker' ? [] : grenzen(T, net, r, soort)), gemeenten: T.gemeentenOpRoute(net, r) || [] };
   }
   function km(m) { return (Math.round(m / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' km'; }
@@ -169,7 +229,7 @@
       benen.push(been(T, net, p, invoer.naar, invoer.terugNaar || invoer.van, soort));   // 678/559: na een nieuwe route onderweg blijft het eind het oude begin
       if (benen[1].fout) return weiger('Heen kan ik rekenen, maar terug niet: ' + benen[1].fout, { alleenMetOnzeker: benen[1].alleenMetOnzeker });
     }
-    var lijn = [], stukken = [], randen = [], aanw = [], grens = [], letOp = [], gemeenten = [], meters = 0, minuten = 0, onzekerM = 0, onbekendM = 0, heenPunten = 0;
+    var lijn = [], stukken = [], randen = [], aanw = [], grens = [], letOp = [], gemeenten = [], punten = [], meters = 0, minuten = 0, onzekerM = 0, onbekendM = 0, heenPunten = 0;
     benen.forEach(function (b, nr) {
       var begin = lijn.length ? K.cumulatief(lijn).pop() : 0;   // waar dit stuk op de hele lijn begint
       b.lijn.forEach(function (q) { if (!lijn.length || K.afstandM(lijn[lijn.length - 1], q) > 1) lijn.push(q); });
@@ -177,6 +237,7 @@
       stukken.push({ weg: true, lijn: b.lijn });
       b.aanwijzingen.forEach(function (a) { aanw.push(Object.assign({}, a, { opMeter: Math.round(a.opMeter + begin) })); });
       b.grenzen.forEach(function (g) { grens.push({ opMeter: Math.round(g.opMeter + begin), kmu: g.kmu }); });
+      b.punten.forEach(function (x) { punten.push(Object.assign({}, x, { van: Math.round(x.van + begin), tot: Math.round(x.tot + begin), keuze: x.keuze == null ? null : Math.round(x.keuze + begin) })); });
       b.controle.letOp.forEach(function (x) { letOp.push(x); });
       b.gemeenten.forEach(function (g) { if (gemeenten.indexOf(g) < 0) gemeenten.push(g); });
       b.route.stukken.forEach(function (s) { randen.push({ e: s.e, r: s.r }); });
@@ -196,7 +257,7 @@
     }
     function klaar(inv, extra) {
       var c = K.cumulatief(lijn), pt = function (q) { return q ? { lat: q.lat, lon: q.lon } : null; };
-      return Object.assign({ geweigerd: false, meters: Math.round(meters), minuten: min, gemeenten: gemeenten, lijn: lijn, cum: c, stukken: stukken, randen: randen, aanwijzingen: aanw, terug: !!inv.terug,
+      return Object.assign({ geweigerd: false, meters: Math.round(meters), minuten: min, gemeenten: gemeenten, lijn: lijn, cum: c, stukken: stukken, randen: randen, aanwijzingen: aanw, punten: punten, terug: !!inv.terug,
         heenM: heenPunten ? c[heenPunten - 1] : 0,   // 678/559: waar de heenweg ophoudt, en hieronder waar de reis heen ging en met welke keuze
         invoer: { van: pt(inv.van), naar: pt(inv.naar), terug: !!inv.terug, terugNaar: pt(inv.terugNaar), keuze: Object.assign({}, inv.keuze || {}) } }, extra);
     }
@@ -264,6 +325,6 @@
     return null;
   }
 
-  var U = { COMBIS: COMBIS, COMBI_VELDEN: COMBI_VELDEN, AANHANGERS: AANHANGERS, combi: combi, combiMaten: combiMaten, schoonTrekker: schoonTrekker, SCOOTERS: SCOOTERS, scooter: scooter, grensBij: grensBij, teHard: teHard, wisselZin: wisselZin, reis: reis, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, zin: zin, opDeLijn: opDeLijn, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200, NU_OP_M: 40 };
+  var U = { meldNu: meldNu, meldVanaf: meldVanaf, COMBIS: COMBIS, COMBI_VELDEN: COMBI_VELDEN, AANHANGERS: AANHANGERS, combi: combi, combiMaten: combiMaten, schoonTrekker: schoonTrekker, SCOOTERS: SCOOTERS, scooter: scooter, grensBij: grensBij, teHard: teHard, wisselZin: wisselZin, reis: reis, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, zin: zin, opDeLijn: opDeLijn, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200, NU_OP_M: 40 };
   if (typeof module === 'object' && module.exports) module.exports = U; else wortel.LRTrekker = U;
 })(this);

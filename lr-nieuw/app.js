@@ -582,12 +582,14 @@
     if (RIT) RIT.gedraaid = false;
   }
   // Draait de kaart nu? Alleen als de rit loopt, de kaart je volgt, het aan staat en we weten welke kant je op gaat.
+  // 678/594: schuin alleen op een kaart die meedraait, en niet te voet (dan sta je stil en kijk je om je heen)
+  function schuinNu() { return voertuigNu !== 'lopen' && voertuigNu !== 'boot' && instel('schuin') === 'aan'; }
   function kaartStand() {
     if (!RIT || !RIT.kaart) return;
     var moet = !!(RIT.loopt && RIT.ik && RIT.volg && draaitNu() && RIT.koers && typeof RIT.koers.koers === 'number');
     var b = $('#kaartBinnen'), k = RIT.kaart, vak = $('#kaart');
     if (moet) {
-      var m = O.vakMaat(vak.clientWidth, vak.clientHeight), anders = !RIT.gedraaid || RIT.vakZijde !== m.zijde;
+      var m = O.vakMaat(vak.clientWidth, vak.clientHeight, schuinNu()), anders = !RIT.gedraaid || RIT.vakZijde !== m.zijde;
       RIT.hoek = O.draaiNaar(RIT.gedraaid ? RIT.hoek : RIT.koers.koers, RIT.koers.koers);
       if (anders) {
         b.style.width = m.zijde + 'px'; b.style.height = m.zijde + 'px'; b.style.left = m.links + 'px'; b.style.top = m.boven + 'px';
@@ -597,7 +599,7 @@
         k.invalidateSize(false);
         if (RIT.plek) k.setView([RIT.plek.lat, RIT.plek.lon], k.getZoom(), { animate: false });
       }
-      b.style.transform = 'rotate(' + (-RIT.hoek).toFixed(1) + 'deg)';
+      b.style.transform = (schuinNu() ? 'perspective(' + Math.round(O.KIJK * vak.clientHeight) + 'px) rotateX(' + O.KANTEL + 'deg) ' : '') + 'rotate(' + (-RIT.hoek).toFixed(1) + 'deg)';
       if (RIT.gedraaid) b.classList.add('draait');   // de eerste keer zonder overgang, daarna draait hij rustig mee
       RIT.gedraaid = true;
     } else if (RIT.gedraaid) {
@@ -2923,6 +2925,7 @@
     if (opnieuwZeg(nu)) zeg(TR.OPNIEUW_ZIN, 'afslag');
     if (RIT.kaart) RIT.kaart.remove();
     RIT.trekker = n; RIT.maat = { reis: { terug: n.terug }, stukken: n.stukken }; RIT.lijn = n.lijn; RIT.cum = n.cum;
+    RIT.gemeldWeg = null; RIT.meldBeeld = null;
     RIT.voortgang = 0; RIT.goedT = 0; RIT.sprong = 0; RIT.gezegd = {}; RIT.kaart = null; RIT.ik = null; RIT.laatste = null;
     RIT.opnieuw = (RIT.opnieuw || 0) + 1;
     $('#ritUitleg').textContent = [n.uitleg].concat(n.meldingen, RIT.klein ? [NET_KLEIN_ZIN] : []).join('\n');
@@ -2950,6 +2953,18 @@
     if (h.zeg) zeg('Te hard. Hoogstens ' + g + '.', 'afslag');
     return h.hard ? 'Te hard. Hoogstens ' + g + '. ' : '';
   }
+  // 678/593: een melding over de weg voor je. Een tegelijk, nooit door een afslag heen, en negen tellen op het scherm. Van de route af
+  // zwijgen ze: dan gaat het over een weg waar je niet rijdt.
+  var MELD_BEELD_MS = 9000;
+  function meldStand(u, afslagNu) {
+    if (u.vanRoute || !(RIT.trekker.punten || []).length) return '';
+    var ms = Math.max(RIT.trekker.kmu / 3.6, RIT.hier && RIT.hier.snelheid > 0 ? RIT.hier.snelheid : 0), nu = Date.now();
+    var x = TR.meldNu(RIT.trekker.punten, u.voortgang, ms, RIT.gemeldWeg); RIT.gemeldWeg = x.gehad;
+    if (x.melding && !afslagNu && !klinkt() && !(RIT.meldBeeld && nu < RIT.meldBeeld.tot)) {
+      RIT.gemeldWeg[x.melding.nr] = 1; RIT.meldBeeld = { tekst: x.melding.tekst, tot: nu + MELD_BEELD_MS }; zeg(x.melding.tekst, 'afslag');
+    }
+    return RIT.meldBeeld && nu < RIT.meldBeeld.tot ? RIT.meldBeeld.tekst : '';
+  }
   function trekkerStand(u) {
     var T = window.Trekkerroute, v = TR.volgende(RIT.trekker.aanwijzingen, u.voortgang), hard = maxToon(u), ws = v ? TR.wisselZin(T, v.aanwijzing) : '';
     $('#ritStand').textContent = u.vanRoute ? 'Je bent van de route af (' + K.afstandTekst(u.afstand).replace('op ', '') + ' ernaast). ' + (RIT.afFout ? 'Een nieuwe route lukt hier niet: ' + RIT.afFout + ' ' : '') + 'Let op de borden.' + vooruitKijk()
@@ -2958,6 +2973,7 @@
     $('#ritStand').classList.toggle('dubbel', !u.vanRoute && !!v && !hard);   // 678/586: de strook zegt het al groot; de schermlezer leest deze regel nog
     strookToon(u.vanRoute || !v ? null : Object.assign(A.scherm({ soort: v.aanwijzing.soort, straat: v.aanwijzing.straat, pad: '' }, v.meter), v.aanwijzing.alleenTrekker ? { straat: (v.aanwijzing.straat ? v.aanwijzing.straat + '. ' : '') + 'Hier mogen auto\'s niet, trekkers wel.' } : ws ? { straat: (v.aanwijzing.straat ? v.aanwijzing.straat + '. ' : '') + ws } : {}));
     if (u.vanRoute || !v) return;
+    var wegMeld = function (afslagNu) { var t = meldStand(u, afslagNu); if (t && !hard) { $('#ritStand').textContent = t; $('#ritStand').classList.remove('dubbel'); } };
     // twee keer gezegd (678/573): op tweehonderd meter, en vlak voor de bocht nog een keer. Vlak na elkaar: alleen de laatste.
     var keer = v.meter <= TR.NU_OP_M ? 2 : v.meter <= TR.ZEG_OP_M ? 1 : 0;
     if (keer > (RIT.gezegd[v.nr] || 0)) {
@@ -2966,7 +2982,8 @@
       RIT.gezegd[v.nr] = keer;
       if (eerste && magKlinken('afslag')) telefoonStem(TR.zin(T, v.aanwijzing, v.meter));
       else if (!eerste) zeg(TR.zin(T, v.aanwijzing, v.meter), 'afslag');
-    }
+      wegMeld(true);
+    } else wegMeld(false);
   }
   var DOEN = { routes: routes, plaatsen: plaatsen, hier: hier, download: download, terug: terug,
     wissel: wissel, rondje: function () { maatOpen('rondje'); }, vannaar: function () { maatOpen('vannaar'); }, trMaak: trMaak,

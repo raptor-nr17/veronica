@@ -50,9 +50,18 @@
   // De kaart draait in een vierkant dat groter is dan het vak, zodat er bij geen enkele hoek een lege punt in beeld komt.
   // Jij staat op twee derde van de hoogte: je ziet meer van wat voor je ligt. Geeft de maat en de plek van dat vierkant.
   var JIJ_OP = 0.66;
-  function vakMaat(breed, hoog) {
+  // 678/594: SCHUIN KIJKEN. De kaart helt achterover om het punt waar jij staat (dezelfde hoek en kijkafstand als de gewone gids): jij blijft dus
+  // staan waar je stond, en bovenin zie je verder vooruit. Bovenin past daardoor MEER land; het vak moet dat dekken, anders zijn er witte hoeken.
+  var KANTEL = 25, KIJK = 2.5;
+  // Welk punt van de kaart (vanaf jou, y naar beneden) zie je op dit punt van het scherm?
+  function opKaart(x, y, hoog) {
+    var p = KIJK * hoog, r = KANTEL * Math.PI / 180, v = y * p / (p * Math.cos(r) + y * Math.sin(r)), s = p / (p - v * Math.sin(r));
+    return { x: x / s, y: v };
+  }
+  function vakMaat(breed, hoog, schuin) {
     var jx = breed / 2, jy = hoog * JIJ_OP;
     var straal = Math.sqrt(jx * jx + jy * jy);
+    if (schuin) [[jx, -jy], [jx, hoog - jy]].forEach(function (h) { var q = opKaart(h[0], h[1], hoog); straal = Math.max(straal, Math.sqrt(q.x * q.x + q.y * q.y)); });
     var zijde = 2 * Math.ceil(straal) + 2;
     return { zijde: zijde, links: Math.round(jx - zijde / 2), boven: Math.round(jy - zijde / 2), jijX: jx, jijY: jy };
   }
@@ -70,6 +79,6 @@
   };
 
   var O = { ZOOM: ZOOM, zoom: zoom, DRAAIT: DRAAIT, draait: draait, KOERS_M: KOERS_M, NAUWKEURIG_M: NAUWKEURIG_M, koers: koers, peiling: peiling,
-    draaiNaar: draaiNaar, JIJ_OP: JIJ_OP, vakMaat: vakMaat, SCHUIF_DEEL: SCHUIF_DEEL, schuifKlaar: schuifKlaar, SCHERM_ZIN: SCHERM_ZIN };
+    draaiNaar: draaiNaar, JIJ_OP: JIJ_OP, vakMaat: vakMaat, KANTEL: KANTEL, KIJK: KIJK, opKaart: opKaart, SCHUIF_DEEL: SCHUIF_DEEL, schuifKlaar: schuifKlaar, SCHERM_ZIN: SCHERM_ZIN };
   if (typeof module === 'object' && module.exports) module.exports = O; else wortel.LROnderweg = O;
 })(this);

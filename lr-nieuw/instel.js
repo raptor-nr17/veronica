@@ -11,6 +11,7 @@
     { id: 'tempo', groep: 'stem', naam: 'Hoe snel de stem praat', begin: 'gewoon', mag: ['rustig', 'gewoon', 'vlot'], sleutel: 'lrnieuw_tempo' },
     { id: 'scherm', groep: 'rit', naam: 'Scherm blijft aan', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_scherm' },
     { id: 'draait', groep: 'rit', naam: 'Kaart draait mee', begin: '', mag: ['', 'aan', 'uit'], sleutel: 'lrnieuw_kaart_draait' },
+    { id: 'schuin', groep: 'rit', naam: 'Schuin vooruit kijken', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_schuin' },
     { id: 'zoomt', groep: 'rit', naam: 'Kaart zoomt mee', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_kaart_zoomt' },
     { id: 'snelheid', groep: 'rit', naam: 'Snelheid op het scherm', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_snelheid' },
     { id: 'ritten', groep: 'rit', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' }
