@@ -109,8 +109,9 @@
       lengte: 'Ik rijd hier om. Verderop is jouw trekker te lang.', gewicht: 'Ik rijd hier om. Verderop is jouw trekker te zwaar.', alleen40: 'Ik rijd hier om. Rechtdoor mag alleen een trekker die 40 rijdt.',
       onzeker: 'Ik rijd hier om. Van rechtdoor weet ik niet of een trekker er mag.', bestemming: 'Ik rijd hier om. Rechtdoor is alleen voor bestemmingsverkeer.' }
   };
+  var OM_EEN_M = 1000;
   function meldPunten(T, net, route, p, controle) {
-    var r = net.randen, uit = [], m = 0, open = {};
+    var r = net.randen, uit = [], m = 0, open = {}, om = null;
     function vak(soort, l, tekst) {   // aansluitende stukken met dezelfde zin zijn een melding
       var o = open[soort];
       if (o && o.tekst === tekst) { o.tot = m + l; return; }
@@ -121,7 +122,8 @@
       if (T.isOnzeker(net, s.e)) vak('onzeker', l, MELD_ZIN.onzeker); else open.onzeker = null;
       if (sm && (sm < SMAL_M || sm < p.breedte)) vak('smal', l, 'Smal stuk. De weg is hier ongeveer ' + getal(Math.round(sm * 10) / 10) + ' meter breed.'); else open.smal = null;
       if (!sm && !(r.w && r.w[s.e])) vak('breedte', l, MELD_ZIN.breedte); else open.breedte = null;
-      if (d && MELD_ZIN.om[d.reden]) uit.push({ soort: 'om', van: m, tot: m, tekst: MELD_ZIN.om[d.reden] });
+      // 678/637: ligt er binnen OM_EEN_M nog een kruising waar je om dezelfde reden niet rechtdoor kunt, dan is het dezelfde omweg: een keer zeggen
+      if (d && MELD_ZIN.om[d.reden]) { if (!om || om.tekst !== MELD_ZIN.om[d.reden] || m - om.laatst > OM_EEN_M) uit.push(om = { soort: 'om', van: m, tot: m, tekst: MELD_ZIN.om[d.reden] }); om.laatst = m; }
       m += l;
     });
     ((controle && controle.letOp) || []).forEach(function (x) {
@@ -136,6 +138,7 @@
     var keuzes = T.keuzeKnopen(net, route, p);
     uit = uit.filter(function (x) { return x.soort !== 'breedte' || x.tot - x.van >= ONBEKEND_MIN_M; });
     uit.forEach(function (x) { x.keuze = x.soort === 'om' || x.soort === 'breedte' ? null : T.laatsteKeuzeVoor(keuzes, x.van); });
+    if (uit.length) uit.forEach(function (x) { delete x.laatst; });
     var rij = []; uit.forEach(function (x) { rij.push({ opMeter: x.van }, { opMeter: x.tot }, { opMeter: x.keuze || 0 }); });
     var op = opDeLijn(T, net, route, rij);
     return uit.map(function (x, i) { return Object.assign(x, { van: op[3 * i].opMeter, tot: op[3 * i + 1].opMeter, keuze: x.keuze == null ? null : op[3 * i + 2].opMeter }); }).sort(function (a, b) { return a.van - b.van; });
@@ -507,5 +510,6 @@
   }
 
   var U = { metRooster: metRooster, vanHier: vanHier, wegen: wegen, wegNu: wegNu, alleenStukken: alleenStukken, bronnen: bronnen, erBen: erBen, wegMelding: wegMelding, schoonWegen: schoonWegen, zonderWegen: zonderWegen, wegBij: wegBij, andersom: andersom, meldNu: meldNu, meldVanaf: meldVanaf, COMBIS: COMBIS, COMBI_VELDEN: COMBI_VELDEN, AANHANGERS: AANHANGERS, combi: combi, combiMaten: combiMaten, schoonTrekker: schoonTrekker, SCOOTERS: SCOOTERS, scooter: scooter, wisselZin: wisselZin, reis: reis, matenZin: matenZin, datumZin: datumZin, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, zin: zin, opDeLijn: opDeLijn, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200, NU_OP_M: 40 };
+  U.meldPunten = meldPunten;
   if (typeof module === 'object' && module.exports) module.exports = U; else wortel.LRTrekker = U;
 })(this);

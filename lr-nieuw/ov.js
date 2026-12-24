@@ -149,6 +149,7 @@
     var er = !!s.er || (op && (K.afstandM(plek, r.haltes[laatste]) <= BIJ_HALTE_M || voortgang >= r.cum[r.cum.length - 1] - 20) && voortgang > r.cum[r.cum.length - 1] - 400);
     return { voortgang: voortgang, halte: halte, opLijn: op, er: er, sprong: w.sprong };
   }
+  var DRIE_VANAF = 6;
   // Wat er op het scherm staat, en wat de stem een keer zegt. `zeg.id` is nieuw als er iets nieuws te zeggen is.
   function stand(r, s) {
     var laatste = r.haltes.length - 1, doel = r.haltes[laatste].naam, volgende = r.haltes[s.halte], nog = laatste - s.halte + 1;
@@ -156,7 +157,9 @@
     if (!s.opLijn) return { zin: 'Ik zie je nu niet bij deze lijn.', zeg: null };
     var m = Math.max(0, volgende.meter - s.voortgang), ver = K.afstandTekst(m).replace('op ', '');
     if (nog === 1) return { zin: 'Hierna moet je eruit: ' + doel + ', nog ' + ver + '.', zeg: { id: 'eruit', tekst: 'Hierna moet je eruit.', dubbel: true } };
-    return { zin: 'Nog ' + nog + ' haltes. De volgende is ' + volgende.naam + ', nog ' + ver + '.', zeg: nog === 2 ? { id: 'twee', tekst: 'Nog twee haltes.', dubbel: false } : null };
+    // 678/634: een rit van zes haltes of meer krijgt er een stap bij: nog drie haltes. Alleen "Hier moet je eruit" mag een verhaal onderbreken.
+    return { zin: 'Nog ' + nog + ' haltes. De volgende is ' + volgende.naam + ', nog ' + ver + '.',
+      zeg: nog === 2 ? { id: 'twee', tekst: 'Nog twee haltes.', dubbel: false } : nog === 3 && laatste >= DRIE_VANAF ? { id: 'drie', tekst: 'Nog drie haltes.', dubbel: false } : null };
   }
   // Welke plekken nu aan de beurt zijn: vlak voor je, of net voorbij. Verder voorbij = stil afvinken.
   function aanDeBeurt(sm, voortgang, gehad) {
@@ -168,7 +171,7 @@
     });
     return { hier: hier, voorbij: voorbij };
   }
-  var OV = { open: open, uitpakken: uitpakken, zoekNaam: zoekNaam, buurt: buurt, lijnenBij: lijnenBij, richtingen: richtingen, uitstappen: uitstappen, lijnMet: lijnMet, plaats: plaats, reis: reis, inGat: inGat, langs: langs, volg: volg, stand: stand, aanDeBeurt: aanDeBeurt,
+  var OV = { DRIE_VANAF: DRIE_VANAF, open: open, uitpakken: uitpakken, zoekNaam: zoekNaam, buurt: buurt, lijnenBij: lijnenBij, richtingen: richtingen, uitstappen: uitstappen, lijnMet: lijnMet, plaats: plaats, reis: reis, inGat: inGat, langs: langs, volg: volg, stand: stand, aanDeBeurt: aanDeBeurt,
     BUURT_M: BUURT_M, BUURT_MAX: BUURT_MAX, BIJ_HALTE_M: BIJ_HALTE_M, LIJN_M: LIJN_M, PAS_M: PAS_M, VERHAAL_VOORUIT_M: VERHAAL_VOORUIT_M, VERHAAL_ACHTER_M: VERHAAL_ACHTER_M };
   if (typeof module === 'object' && module.exports) module.exports = OV; else wortel.LROv = OV;
 })(this);

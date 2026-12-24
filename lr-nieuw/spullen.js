@@ -69,11 +69,12 @@
   // ---- een route maken en controleren
   function schoonNaam(t) { return String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX.naam).trim(); }
   function maak(r) {   // r = { naam, vervoer, lijn, cum, stops, sm, afslagen }
+    // 678/635: een tussenstop houdt de naam die je koos
     var af = (r.afslagen || []).filter(function (a) { return a.soort !== 'aankomst'; }), m = r.sm.map(function (x) { return x.meter; });
     af.forEach(function (a) { m.push(a.opMeter); if (a.totMeter != null) m.push(a.totMeter); });
     var k = krimp(r.lijn, r.cum, m, 4);
     return { v: 1, naam: schoonNaam(r.naam) || 'Mijn route', vervoer: r.vervoer, l: pak(k.lijn),
-      p: r.sm.map(function (x) { var s = r.stops.filter(function (q) { return q.id === x.id; })[0]; return [x.id, k.naar(x.meter), schoonNaam(s.naam), Math.round(s.lat * 1e5) / 1e5, Math.round(s.lon * 1e5) / 1e5]; }),
+      p: r.sm.map(function (x) { var s = r.stops.filter(function (q) { return q.id === x.id; })[0]; return [x.id, k.naar(x.meter), schoonNaam((s.tussen && s.adres) || s.naam), Math.round(s.lat * 1e5) / 1e5, Math.round(s.lon * 1e5) / 1e5]; }),
       a: af.map(function (a) { return a.totMeter != null ? [k.naar(a.opMeter), a.soort, '', k.naar(a.totMeter)] : [k.naar(a.opMeter), a.soort, a.straat || (a.pad ? '\u0001' + a.pad : '')]; }) };
   }
   function plek(la, lo) { return typeof la === 'number' && typeof lo === 'number' && la >= -90 && la <= 90 && lo >= -180 && lo <= 180; }
@@ -105,6 +106,7 @@
     return { naam: route.naam, vervoer: route.vervoer, l: pak(k.lijn), p: r.plekken.map(function (p) { return [p.id, k.naar(p.meter), p.naam]; }), a: r.afslagen.map(function (a) { return a.totMeter ? [k.naar(a.opMeter), a.soort, '', k.naar(a.totMeter)] : [k.naar(a.opMeter), a.soort, '']; }) };
   }
   function link(basis, wat) {
+    if (wat.code) return basis + '#route=' + wat.code;   // 678/635: een vaste route heeft een korte link met zijn nummer
     if (wat.slug) return basis + '#r=' + wat.slug;
     // Zo kort als het kan, dan past hij in een QR-code: een plek uit de gids is alleen zijn nummer en zijn meter; alleen een punt
     // dat je zelf koos draagt een naam. Een afslag is meter, soort (een cijfer) en straat.
@@ -112,10 +114,11 @@
     return basis + '#rit=' + b64([1, schoonNaam(r.naam), VERVOER.indexOf(r.vervoer), r.p.map(function (p) { return [p[0], p[1]].concat(EIGEN_RE.test(p[0]) ? [los(p[2])] : []).join(','); }).join(';'),
       r.a.map(function (a) { return [a[0], SOORTEN.indexOf(a[1])].concat(a[3] != null ? [a[3]] : a[2] ? [los(a[2])] : []).join(','); }).join(';'), r.l].join('\n'));
   }
-  // -> { slug } | { route } | { stuk: true } (een link die niet klopt) | null (geen deellink)
+  // -> { code } | { slug } | { route } | { stuk: true } (een link die niet klopt) | null (geen deellink)
   function leesLink(hash) {
     var h = String(hash || ''), m = /^#r=([a-z0-9-]{1,80})$/.exec(h);
     if (m) return { slug: m[1] };
+    if (/^#route=/.test(h)) { m = /^#route=([A-Za-z0-9]{1,8})$/.exec(h); return m ? { code: m[1].toUpperCase() } : { stuk: true }; }
     m = /^#rit=(.*)$/.exec(h);
     if (!m) return null;
     if (m[1].length > MAX.link || !/^[\w-]+$/.test(m[1])) return { stuk: true };

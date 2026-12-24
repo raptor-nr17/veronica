@@ -278,7 +278,8 @@
         && stops[i].verhalen && stops[i].verhalen.length) { bereikt.push(id); continue; }
       // Een stop NAAST de lijn (de vuurtoren van W4 staat 81 meter van het pad): bereikt op het punt van de lijn waar je er
       // het dichtst langs komt, als hij niet verder dan NAAST_MAX_M van de lijn staat. Verder weg is geen stop van deze route.
-      if (!vanRoute && sm[i].naastLijn > STOP_M && sm[i].naastLijn <= NAAST_MAX_M && langs <= STOP_M && d <= sm[i].naastLijn + STOP_M) { bereikt.push(id); continue; }
+      // 678/637: ook voor een stop die net binnen de dertig meter naast de lijn staat: op de fiets sla je hem anders over tussen twee plekken van de telefoon.
+      if (!vanRoute && sm[i].naastLijn <= NAAST_MAX_M && langs <= STOP_M && d <= sm[i].naastLijn + STOP_M) { bereikt.push(id); continue; }
       if (!vanRoute && nieuw > sm[i].meter + VOORBIJ_M) voorbij.push(id);
     }
     var volgende = null;
@@ -409,7 +410,7 @@
       stem: vasteStem ? stemRegel(stem) : '' };
   }
   // 678/616: de naam van de opslag, op EEN plek: de pagina (voorladen) en de service worker (Download voor onderweg).
-  var OPSLAG = 'lr-nieuw-42';
+  var OPSLAG = 'lr-nieuw-43';
   var LR = { OPSLAG: OPSLAG, kaartPunten: kaartPunten, zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
     afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, perBezoek: perBezoek, PER_BEZOEK: PER_BEZOEK, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, voorM: voorM, verVan: verVan, volgLijn: volgLijn, SPRONG_KEREN: SPRONG_KEREN, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };

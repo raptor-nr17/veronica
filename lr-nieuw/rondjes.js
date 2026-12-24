@@ -46,7 +46,7 @@
   var TEGENKOMEN_M = 25;      // zo dicht langs een plek: dan ben je er
   var ANDERS_DEEL = 0.6;      // twee rondjes verschillen echt als ze hoogstens zoveel van hun meters delen
   var ANDERS_RUIM = 0.75;
-  var ROND = 0.1, BIJNA_ROND = 0.25;
+  var ROND = 0.1, BIJNA_ROND = 0.25, HELEMAAL = 0.95;   // 678/637: vanaf HELEMAAL is het geen "deels" meer
   var MAX_PLEKKEN = 14;
   var SLECHTER_MAX = 1.2;     // zoveel punten slechter dan het beste: dan stellen we het niet voor
   var LANGER_VOL_MAX = 1.5;   // past er niets dat je tijd vult, dan mag de langere keuze de helft langer zijn
@@ -741,10 +741,17 @@
         if (!eerst || eerst.langer) return uit;
         function vol(v) { return Math.min(1, v.maat / minuten); }
         function dubbel(v) { return v.meters > 0 ? (v.dubbelM + v.naastM) / v.meters : 0; }
-        uit.forEach(function (v) {
-          if (v.langer || vol(v) < vol(beste) + VOLLER_MIN || (v.meterVan.druk || 0) > (eerst.meterVan.druk || 0) + VOLLER_DRUK_M) return;
-          if (v.heenTerug ? vol(eerst) < HEEN_TERUG_ONDER || dubbel(eerst) > HALF_DUBBEL : dubbel(v) <= Math.max(BIJNA_ROND, dubbel(eerst) + 0.05)) beste = v;
-        });
+        // wint v het op vulling van t? Een tiende meer van je tijd, met niet meer drukke weg dan `druk` en niet veel meer dubbel dan het voorstel `maatstaf`.
+        function voller(v, t, maatstaf) {
+          if (v.langer || vol(v) < vol(t) + VOLLER_MIN || (v.meterVan.druk || 0) > (maatstaf.meterVan.druk || 0) + VOLLER_DRUK_M) return false;
+          return v.heenTerug ? vol(maatstaf) < HEEN_TERUG_ONDER || dubbel(maatstaf) > HALF_DUBBEL : dubbel(v) <= Math.max(BIJNA_ROND, dubbel(maatstaf) + 0.05);
+        }
+        uit.forEach(function (v) { if (voller(v, beste, eerst)) beste = v; });
+        // 678/637: is het bovenste zonder verhaal, dan komt er liever een met een verhaal, als dat verder even goed is: net zo vol, geen extra drukke weg, niet dubbeler.
+        if (!beste.verhalen) beste = uit.filter(function (v) {
+          return v.verhalen && !v.langer && (!v.heenTerug || beste.heenTerug) && vol(v) > vol(beste) - VOLLER_MIN && (v.meterVan.druk || 0) <= (beste.meterVan.druk || 0) + VOLLER_DRUK_M && dubbel(v) <= Math.max(BIJNA_ROND, dubbel(beste) + 0.05)
+            && !uit.some(function (w) { return voller(w, v, v); });   // en geen ander voorstel wint het op vulling van dit verhaalrondje
+        })[0] || beste;
         var rest = uit.filter(function (v) { return v !== beste; });
         // 678/626: vult het eerste je tijd, dan is een rondje van de helft daarvan geen antwoord op je vraag. Er blijft altijd een tweede om uit te kiezen.
         if (vol(beste) >= GOED_VOL) { var ruim = rest.filter(function (v) { return vol(v) >= MIN_VOL; }); rest = ruim.length ? ruim : rest.slice().sort(function (a, b) { return b.maat - a.maat; }).slice(0, 1); }
@@ -810,12 +817,15 @@
       for (e = 0; e < net0.randen.f.length; e++) f[e] = net0.randen.f[e];
       return Object.assign({}, net, { randen: Object.assign({}, net.randen, { f: f }) });
     }
-    // Sta je aan een drukke weg en begint het rondje een stuk verderop, dan zeggen we dat.
+    // Sta je aan een drukke weg en begint het rondje een stuk verderop, dan zeggen we dat. 678/637: en hoeveel meters en minuten daar heen en terug bij komen:
+    // die zitten niet in de lengte en de tijd van het voorstel zelf.
     function beginZin(start, u) {
       var g = M.grafVan(T, net0, soort), mag = new Uint8Array(net0.randen.a.length), w, m = K.afstandM(start, u.voorstellen[0].lijn[0]);
       for (var j = 0; j < g.rand.length; j++) mag[g.rand[j]] = 1;
       w = M.dichtsteWegvak(net0, mag, start);
-      return m <= BEGIN_ZEG_M || !w ? '' : net0.randen.dr && net0.randen.dr[w.e] === 3 ? 'Je begint aan een drukke weg. Het rondje zelf begint ' + meterTekst(m) + ' verderop.' : 'Eerst ga je ' + meterTekst(m) + ' naar het begin van het rondje.';
+      if (m <= BEGIN_ZEG_M || !w) return '';
+      u.voorstellen.forEach(function (v) { var q = K.afstandM(start, v.lijn[0]); v.naarBeginM = q; if (q > BEGIN_ZEG_M) v.let.unshift('Plus ' + meterTekst(q) + ' naar het begin, en weer terug.'); });
+      return (net0.randen.dr && net0.randen.dr[w.e] === 3 ? 'Je begint aan een drukke weg. ' : '') + 'De route zelf begint ' + meterTekst(m) + ' verderop. Heen en terug is dat ' + meterTekst(2 * m) + ' extra, ongeveer ' + M.tijd(Math.max(1, Math.round(2 * m / mPerMin))) + '.';
     }
     var doe = vervoer === 'wandelen' && isLoopnet(net0) ? function (invoer) { invoer = invoer || {}; return invoer.streng || invoer.terugval || !(invoer.minuten > 0) || !invoer.start ? begin(invoer) : streng(invoer); } : begin;
     function opMaat(invoer) { return invoer && invoer.meters > 0 ? doe(Object.assign({}, invoer, { minuten: invoer.meters / mPerMin })) : doe(invoer); }
@@ -1153,11 +1163,12 @@
   // eigen zin, alleen als ze gelden) en de zin over de plekken.
   function zinnen(v, loopnet, vervoer, laag) {
     var a = v.aandelen, d = v.dubbelDeel, werk = vervoer === 'wandelen' ? 'loop' : 'rijd';
-    var z = (v.heenTerug ? 'Heen en terug' : d < ROND ? 'Rond' : d < BIJNA_ROND ? 'Bijna rond' : 'Deels heen en terug') + ': ' + M.km(v.meters) + ', ongeveer ' + M.tijd(v.minuten) + '.', lt = [];
+    var z = (v.heenTerug ? 'Heen en terug' : d < ROND ? 'Rond' : d < BIJNA_ROND ? 'Bijna rond' : d >= HELEMAAL ? 'Heen en terug over dezelfde weg' : 'Deels heen en terug') + ': ' + M.km(v.meters) + ', ongeveer ' + M.tijd(v.minuten) + '.', lt = [];
     if (loopnet) z += ' ' + overWegen(a);
     if (v.langer) lt.push((v.opKm ? 'Dit is ' + meterTekst(v.extraM) + ' langer dan je vroeg.' : 'Dit duurt ' + M.tijd(v.extraMinuten) + ' langer dan je vroeg.') + (v.langerOmdat === 'punten' ? ' Dat komt door de punten die je koos.' : v.langerOmdat === 'dubbel' ? ' Daarvoor ' + werk + ' je veel minder stukken twee keer.' : ' Een rondje dat beter past vond ik hier niet.'));
     if (v.korter) lt.push('Korter dan je vroeg. ' + (v.opKm ? 'Een langer rondje dat past vond ik hier niet.' : 'Een groter rondje dat in je tijd past vond ik hier niet.'));
     if (v.heenTerug) lt.push('Je ' + werk + 't dezelfde weg terug.' + (v.keus ? '' : v.opKm ? ' Een rondje van die lengte vond ik hier niet.' : ' Een rondje dat je tijd vult vond ik hier niet.'));
+    else if (d >= HELEMAAL) lt.push('Je ' + werk + 't dezelfde weg terug.');
     else if (d >= ROND) {
       var vast = v.dubbelM > 0 && v.dubbelVastM / v.dubbelM >= 0.8;
       lt.push(hoofd(meterTekst(v.dubbelM)) + ' ' + werk + ' je twee keer' + (vast ? ': daar is maar een weg.' : d >= BIJNA_ROND ? '. Een andere weg is er niet, of die is veel verder om.' : '.'));
@@ -1175,6 +1186,6 @@
   }
   var R = { zoeker: zoeker, voorstellen: function (T, net, invoer) { var z = zoeker(T, net, invoer && invoer.vervoer); return z ? z.voorstellen(invoer) : weiger(invoer && invoer.vervoer === 'boot' ? 'Varen kan hier niet: een vaarroute rekenen we nooit zelf uit.' : 'Voor dit vervoer maak ik geen rondje.'); },
     factor: factor, metEigen: metEigen, sleutelVan: sleutelVan, vakken: vakken, wegvakOp: wegvakOp, grenzen: grenzen, pakOp: pakOp, lusTerug: lusTerug, lusStop: lusStop, dichtst: dichtst, zelfdePad: zelfdePad, omDicht: omDicht, overZin: overZin, zonderDruk: zonderDruk, bekend: bekend, STRENG_VUL: STRENG_VUL, bruggen: bruggen, eersteKeer: eersteKeer, zinnen: zinnen, isLoopnet: isLoopnet, KOSTEN: KOSTEN, RICHTINGEN: RICHTINGEN, SOORT: SOORT, BIT: BIT,
-    DUBBEL_ZWAAR: DUBBEL_ZWAAR, LANGER_MAX: LANGER_MAX, TEGENKOMEN_M: TEGENKOMEN_M, ANDERS_RUIM: ANDERS_RUIM, VIA_VER_KM: VIA_VER_KM, minutenVan: minutenVan };
+    HELEMAAL: HELEMAAL, DUBBEL_ZWAAR: DUBBEL_ZWAAR, LANGER_MAX: LANGER_MAX, TEGENKOMEN_M: TEGENKOMEN_M, ANDERS_RUIM: ANDERS_RUIM, VIA_VER_KM: VIA_VER_KM, minutenVan: minutenVan };
   if (node) module.exports = R; else wortel.LRRondjes = R;
 })(this);

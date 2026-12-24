@@ -85,6 +85,9 @@
     }) ? { vol: vol, lang: n.length } : null;
   }
   // [] = de lijst kent deze naam niet. lijst = [{ naam, soort, lat, lon }], dorpen = [{ naam, lat, lon }], bij = waar je begint (of null)
+  // 678/637: dezelfde naam en dezelfde soort vlak bij elkaar (twee stops in Hindeloopen) staat er een keer: op het scherm zijn die regels gelijk.
+  var EEN_NAAM_M = 1500;
+  function alEen(l, p) { var k = woorden(p.naam).join(' '); return l.some(function (x) { return x.soort === p.soort && woorden(x.naam).join(' ') === k && meter(x, p) <= EEN_NAAM_M; }); }
   function zoek(lijst, dorpen, term, bij) {
     var w = woorden(term);
     if (!w.length || w.join('').length < 3 || /\d/.test(term)) return null;
@@ -102,9 +105,9 @@
       if (!q) return;
       var kaal = woorden(p.naam).filter(function (x) { return VUL.indexOf(x) < 0; }), i = kaal.indexOf(w[0]), vooraan = i < 1; begint = begint || vooraan; if (i > 0) voor[kaal.slice(0, i).join(' ')] = 1;
       var k = woorden(p.naam).join(' ') + Math.round(p.lat * 500) + ',' + Math.round(p.lon * 300);   // dezelfde plek uit twee lijsten: een keer
-      if (gezien[k]) return; gezien[k] = 1;
+      if (gezien[k] || alEen(uit, p)) return; gezien[k] = 1;
       var dicht = null, dm = Infinity;
-      dorpen.forEach(function (d) { var m = meter(p, d); if (m < dm) { dm = m; dicht = d; } });
+      dorpen.forEach(function (d) { if (d.klein) return; var m = meter(p, d); if (m < dm) { dm = m; dicht = d; } });   // 678/637: een klein dorp is te vinden, maar "Supermarkt bij Lytsewierrum" zegt niemand iets
       uit.push({ naam: p.naam, soort: p.soort, lat: p.lat, lon: p.lon, dorp: dicht && dm <= BIJ_DORP_M ? dicht.naam : '', ver: bij ? Math.round(meter(bij, p)) : null, vol: q.vol, lang: q.lang, vooraan: vooraan });
     });
     // "Pizzeria Appelscha", "Bospaviljoen Appelscha": een woord dat alleen achter verschillende namen staat is een plaats
@@ -120,7 +123,7 @@
     var w = woorden(term), uit = [], gezien = {};
     if (w.join('').length < RAAD_VANAF) return [];
     var in1 = function (n, x) { return n.some(function (y) { return y.indexOf(x) === 0; }); };
-    var dicht = function (p) { var u = null, dm = BIJ_DORP_M; dorpen.forEach(function (d) { var m = meter(p, d); if (m <= dm) { dm = m; u = d; } }); return u; };
+    var dicht = function (p) { var u = null, dm = BIJ_DORP_M; dorpen.forEach(function (d) { if (d.klein) return; var m = meter(p, d); if (m <= dm) { dm = m; u = d; } }); return u; };
     lijst.forEach(function (p) {
       var n = woorden(p.naam), kaal = n.filter(function (x) { return VUL.indexOf(x) < 0; }), over = w.filter(function (x) { return !in1(n, x); }), d = null;
       if (over.length === w.length) return;
@@ -128,9 +131,10 @@
       uit.push({ p: p, d: d, voor: n[0].indexOf(w[0]) === 0 || (kaal[0] || '').indexOf(w[0]) === 0 ? 0 : 1, rang: p.eigen ? 0 : p.plaats ? 1 : 2, ver: bij ? meter(bij, p) : 0, lang: n.length });
     });
     uit.sort(function (a, b) { return a.voor - b.voor || a.rang - b.rang || a.ver - b.ver || a.lang - b.lang || a.p.naam.localeCompare(b.p.naam); });
+    var een = [];
     return uit.filter(function (x) {   // dezelfde plek uit twee lijsten: een keer; een plaats telt op zijn naam
       var k = woorden(x.p.naam).join(' '), k2 = k + Math.round(x.p.lat * 500) + ',' + Math.round(x.p.lon * 300), dubbel = gezien[k2] || (x.p.plaats && gezien['p' + k]);
-      gezien[k2] = 1; if (x.p.plaats) gezien['p' + k] = 1; return !dubbel;
+      gezien[k2] = 1; if (x.p.plaats) gezien['p' + k] = 1; if (dubbel || alEen(een, x.p)) return false; een.push(x.p); return true;
     }).slice(0, ZOEK_MAX).map(function (x) {
       var d = x.p.plaats || x.p.eigen ? null : x.d || dicht(x.p);
       return { naam: x.p.naam, soort: x.p.soort, lat: x.p.lat, lon: x.p.lon, slug: x.p.slug, dorp: d ? d.naam : '' };

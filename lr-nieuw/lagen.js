@@ -5,8 +5,24 @@
   'use strict';
   var E5 = 1e5, MAAT = 256;
   // Vanaf welke zoom je iets ziet: eerder is het een vlek.
-  var VANAF = { natuur: 8, water: 11, boeien: 13, monumenten: 14, paden: 9, net: 12, knopen: 13 };
-  var LAGEN = ['natuur', 'water', 'wandel', 'fiets', 'monumenten'];
+  var VANAF = { verhalen: 10, natuur: 8, water: 11, boeien: 13, monumenten: 14, paden: 9, net: 12, knopen: 13 };
+  var LAGEN = ['natuur', 'water', 'wandel', 'fiets', 'monumenten', 'verhalen'];
+  // 678/634: de vorm van een plek met een verhaal: een praatwolkje (vierkant met ronde hoeken en een puntje eronder). Voor de kaart zonder
+  // route staat dezelfde vorm als knop.
+  var BALLON = '<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M10 8h28a5 5 0 0 1 5 5v15a5 5 0 0 1-5 5H26l-8 10v-10h-8a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="var(--blauw)" stroke="var(--vel)" stroke-width="3" stroke-linejoin="round"/><path d="M13 17h22M13 24h16" stroke="var(--vel)" stroke-width="3" stroke-linecap="round"/></svg>';
+  // [{ lat, lon, naam }] -> op x gesorteerd, zoals de monumenten
+  function verhalenOpen(l) { return l.map(function (p) { return [Math.round(p.lon * E5), Math.round(p.lat * E5), p.naam]; }).sort(function (a, b) { return a[0] - b[0]; }); }
+  function verhalenIn(lagen, w, z, o, n) {
+    var uit = [], l = lagen.verhalen || [];
+    for (var i = eersteVanaf(l, w * E5); i < l.length && l[i][0] <= o * E5; i++) if (l[i][1] >= z * E5 && l[i][1] <= n * E5) uit.push({ verhaal: true, naam: l[i][2], lat: l[i][1] / E5, lon: l[i][0] / E5 });
+    return uit;
+  }
+  function ballon(g, x, y, k, m) {
+    var b = 2 * m, h = 1.5 * m, l = x - b / 2, t = y - h * 0.75, r = m * 0.35;
+    g.beginPath(); g.moveTo(l + r, t); g.lineTo(l + b - r, t); g.quadraticCurveTo(l + b, t, l + b, t + r); g.lineTo(l + b, t + h - r); g.quadraticCurveTo(l + b, t + h, l + b - r, t + h);
+    g.lineTo(x, t + h); g.lineTo(x - m * 0.55, t + h + m * 0.6); g.lineTo(x - m * 0.45, t + h); g.lineTo(l + r, t + h); g.quadraticCurveTo(l, t + h, l, t + h - r); g.lineTo(l, t + r); g.quadraticCurveTo(l, t, l + r, t); g.closePath();
+    g.fillStyle = k.mon; g.fill(); g.lineWidth = 1.5; g.strokeStyle = k.rand; g.stroke();
+  }
   function uitpakken(l) { var x = 0, y = 0, uit = new Int32Array(l.length); for (var i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; uit[i] = x; uit[i + 1] = y; } return uit; }
   function doos(ringen) {
     var d = [1e9, 1e9, -1e9, -1e9];
@@ -131,6 +147,9 @@
       var x = t.x(m[0]), y = t.y(m[1]), s = z >= 16 ? 8 : 5.5; n++;
       g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath(); g.fillStyle = k.mon; g.fill(); g.lineWidth = 1.5; g.strokeStyle = k.rand; g.stroke();
     }
+    if (aan.verhalen && lagen.verhalen && z >= VANAF.verhalen) for (i = eersteVanaf(lagen.verhalen, v[0]); i < lagen.verhalen.length && lagen.verhalen[i][0] <= v[2]; i++) {   // 678/634
+      var q = lagen.verhalen[i]; if (q[1] >= v[1] && q[1] <= v[3]) { n++; ballon(g, t.x(q[0]), t.y(q[1]), k, z >= 15 ? 11 : 8); }
+    }
     return n;
   }
   // Wanneer gaat de zon hier onder, of als hij onder is: wanneer komt hij op? `isDag` is die van de trekkerroute. Per minuut kijken, hoogstens een etmaal.
@@ -139,7 +158,7 @@
     for (i = 1; i <= 1440; i++) if (isDag(p.lat, p.lon, ms + i * stap) !== dag) return { onder: dag, ms: ms + i * stap };
     return null;
   }
-  var api = { VANAF: VANAF, LAGEN: LAGEN, open: open, wandelOpen: wandelOpen, padenBij: padenBij, natuurBij: natuurBij, monumentenBij: monumentenBij, monumentenIn: monumentenIn, teken: teken, tegelVak: tegelVak, zon: zon, uitpakken: uitpakken };
+  var api = { BALLON: BALLON, verhalenOpen: verhalenOpen, verhalenIn: verhalenIn, VANAF: VANAF, LAGEN: LAGEN, open: open, wandelOpen: wandelOpen, padenBij: padenBij, natuurBij: natuurBij, monumentenBij: monumentenBij, monumentenIn: monumentenIn, teken: teken, tegelVak: tegelVak, zon: zon, uitpakken: uitpakken };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LRLagen = api;
 })(typeof window !== 'undefined' ? window : globalThis);

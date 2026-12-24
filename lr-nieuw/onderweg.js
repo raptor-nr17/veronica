@@ -106,7 +106,30 @@
     'kan-niet': 'Let op: het scherm aanhouden lukt hier niet. Gaat het scherm uit, dan stopt de gids.'
   };
 
-  var O = { ZOOM: ZOOM, zoom: zoom, schuif: schuif, stilteMin: stilteMin, BOOT_MS: BOOT_MS, STIL_MIN: STIL_MIN, DRAAIT: DRAAIT, draait: draait, KOERS_M: KOERS_M, NAUWKEURIG_M: NAUWKEURIG_M, koers: koers, peiling: peiling,
+  // ---- 678/634: HET RIJSCHERM.
+  // De startzin: kort, een keer per rit, met de naam van de route. Bij "Vertel onderweg" is er geen route: dan alleen de groet.
+  function startZin(naam) { return naam ? 'We gaan op pad: ' + naam + '.' : 'We gaan op pad.'; }
+  // Hoe lang de telefoon doet over "spreek dit" tot er echt geluid is. We houden de laatste vijf metingen en nemen de middelste; een afslag
+  // wordt zoveel eerder gezegd. Zonder genoeg metingen: niets. Nooit meer dan twee tellen.
+  var METING_MIN = 2, METING_N = 5, VERTRAGING_MAX_S = 2, METING_GEK_MS = 5000;
+  function metingErbij(lijst, ms) { var l = lijst || []; return ms >= 0 && ms <= METING_GEK_MS ? l.concat([ms]).slice(-METING_N) : l; }
+  function vertragingS(lijst) {
+    if (!lijst || lijst.length < METING_MIN) return 0;
+    var s = lijst.slice().sort(function (a, b) { return a - b; }), h = s.length >> 1, mid = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+    return Math.min(VERTRAGING_MAX_S, Math.max(0, mid / 1000));
+  }
+  // Zoveel meter rijd je nog tussen "zeg het" en "je hoort het".
+  function eerderM(lijst, snelheidMs) { return snelheidMs > 0 ? vertragingS(lijst) * Math.min(snelheidMs, 45) : 0; }
+  // "Vertel onderweg": welke plekken met een verhaal liggen voor je? Hoogstens VOOR_MAX binnen VOOR_M, de dichtste eerst. Voor je = binnen een
+  // kwartslag van je richting; weten we die nog niet, dan tellen alle kanten.
+  var VOOR_M = 3000, VOOR_MAX = 4;
+  function vooruit(plekken, plek, richting, gehad, meter) {
+    return plekken.filter(function (p) { return !gehad[p.id]; }).map(function (p) { return { p: p, id: p.id, meter: meter(plek, p) }; })
+      .filter(function (x) { return x.meter <= VOOR_M && (typeof richting !== 'number' || Math.abs(draaiNaar(richting, peiling(plek, x.p)) - richting) <= 90); })
+      .sort(function (a, b) { return a.meter - b.meter; }).slice(0, VOOR_MAX);
+  }
+
+  var O = { startZin: startZin, METING_MIN: METING_MIN, VERTRAGING_MAX_S: VERTRAGING_MAX_S, metingErbij: metingErbij, vertragingS: vertragingS, eerderM: eerderM, VOOR_M: VOOR_M, VOOR_MAX: VOOR_MAX, vooruit: vooruit, ZOOM: ZOOM, zoom: zoom, schuif: schuif, stilteMin: stilteMin, BOOT_MS: BOOT_MS, STIL_MIN: STIL_MIN, DRAAIT: DRAAIT, draait: draait, KOERS_M: KOERS_M, NAUWKEURIG_M: NAUWKEURIG_M, koers: koers, peiling: peiling,
     draaiNaar: draaiNaar, JIJ_OP: JIJ_OP, vakMaat: vakMaat, KANTEL: KANTEL, KIJK: KIJK, opKaart: opKaart, VRIJ_M: VRIJ_M, VRIJ_VER_M: VRIJ_VER_M, VRIJ_KWIJT_M: VRIJ_KWIJT_M, vrijKijk: vrijKijk, SCHUIF_DEEL: SCHUIF_DEEL, schuifKlaar: schuifKlaar, SCHERM_ZIN: SCHERM_ZIN };
   if (typeof module === 'object' && module.exports) module.exports = O; else wortel.LROnderweg = O;
 })(this);

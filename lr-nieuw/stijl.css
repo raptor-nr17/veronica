@@ -149,7 +149,7 @@ footer a { color: var(--blauw); display: inline-block; padding: 14px 0; font-wei
 #maatMelding:empty { display: none; }
 .fout { min-height: 56px; width: 100%; margin-top: 10px; background: var(--vel); color: var(--blauw); border: 2px solid var(--rand); }
 #ritStop .download { width: 100%; }
-#ritStopOok:empty, #ritWacht:empty { display: none; }
+#ritStopOok:empty, #ritStopSoort:empty, #ritWacht:empty { display: none; }
 #ritUitleg, #foutKeuze p, #foutKlaar p { margin: 0 0 6px; }
 #foutKeuze, #foutKlaar { margin-top: 10px; }
 #foutKlaar a { color: var(--blauw); }
@@ -452,6 +452,15 @@ body.rijdt #ritBalk .schakel { flex: 1.5 1 0; } body.rijdt #ritBalk .schakel b {
 #camBeeld { position: relative; width: 100%; max-width: calc(48vh * 4 / 3); aspect-ratio: 4 / 3; align-self: center; overflow: hidden; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); display: flex; align-items: center; justify-content: center; }
 #camVideo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; } #camBeeld.toon #camVideo { visibility: visible; }
 #camWacht { padding: 14px; text-align: center; }
+/* 678/636: richten (een lijn die meedraait), de lijst en de proefrit. Scheef is gestreept en recht is dicht: nooit alleen kleur. */
+#camLijn { position: absolute; left: 6%; right: 6%; top: 50%; margin-top: -3px; border-top: 6px dashed var(--blauw); box-shadow: 0 -3px 0 var(--vel); pointer-events: none; }
+#camLijn.recht { border-top-style: solid; }
+#camRichtWoord { font-size: 30px; font-weight: 700; color: var(--blauw); } #camRichtZin { font-size: 22px; }
+#camKijk.richten #camNamen, #camKijk.richten #camBron, #camKijk.richten #camKaartBron { display: none; }
+#camLijst, #camProefLijst { margin: 6px 0 0; padding-left: 28px; } #camLijst li, #camProefLijst li { margin: 0 0 8px; font-size: 20px; }
+#camLijstVak h3, #camProef h3 { margin: 0; font-size: 22px; } #camera li p { display: flex; flex-wrap: wrap; column-gap: 16px; font-size: 18px; }
+#camProef { display: flex; flex-direction: column; gap: 12px; } #camProefKop { font-size: 28px; font-weight: 700; color: var(--blauw); border: 4px dashed var(--blauw); border-radius: 12px; padding: 8px 12px; text-align: center; }
+#camProefNaam { font-size: 24px; font-weight: 700; } #camProefRegel { font-size: 22px; font-weight: 600; }
 #camNamen p { position: absolute; transform: translateX(-50%); max-width: 72%; padding: 3px 10px; background: var(--vel); color: var(--inkt); border: 2px solid var(--blauw); border-radius: 10px; font-size: 18px; line-height: 1.2; text-align: center; }
 #camNamen b { display: block; } #camRegel { font-size: 22px; font-weight: 600; }
 /* Kijk je mee, dan is het beeld het scherm: geen kop erboven (Klaar doet hetzelfde als Terug), en liggend staan de knoppen naast het beeld. */
@@ -558,3 +567,42 @@ body.onderweg footer p:first-child { display: none; } body:has(#kies:not([hidden
 .monNaam { position: absolute; left: 8px; bottom: 34px; z-index: 1101; max-width: calc(100% - 16px); margin: 0; padding: 8px 14px; background: var(--vel); color: var(--inkt); border: 3px solid var(--blauw); border-radius: 12px; font-size: 18px; box-sizing: border-box; overflow-wrap: anywhere; } .monNaam b { display: block; font-size: 20px; }
 #ritHoorde summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; color: var(--blauw); } #ritHoorde summary::before { content: "+"; margin-right: 10px; } #ritHoorde[open] summary::before { content: "\2212"; }
 #ritHoorde ol { margin: 0 0 8px; padding-left: 28px; } #ritHoorde li { margin: 6px 0; } #ritHoorde li .klein { margin-left: 8px; } #ritHoorde li.leeg { list-style: none; margin-left: -28px; } #ritMeer.padOpen > #ritHoorde { display: none; }
+
+/* 678/633: zoeken en kiezen */
+header .ondertitel { display: none; margin: 2px 0 0; font-size: 18px; }
+body:has(#start:not([hidden])) header .ondertitel { display: block; }
+.zoekUit button, #trekker .zoekUit button.raad, #maat .zoekUit button.raad, #tussen .zoekUit button.raad { position: relative; padding-left: 52px !important; }
+.zicoon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; }
+.zicoon svg { display: block; }
+.zoekZin { margin: 0; font-weight: 700; }
+.eigenKm { margin-top: 12px; }
+.eigenKm div { display: flex; align-items: center; gap: 10px; }
+.eigenKm button { flex: none; width: 72px; min-height: 64px; font-size: 32px; font-weight: 700; background: var(--vel); color: var(--blauw); border: 3px solid var(--blauw); border-radius: 12px; }
+.eigenKm input { flex: 1; min-width: 0; max-width: 160px; min-height: 64px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; color: var(--inkt); background: var(--vel); border: 3px solid var(--rand); border-radius: 12px; }
+.eigenKm span { font-size: 22px; }
+#kmEigenZin:empty { display: none; }
+#trUitleg > summary { min-height: 56px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+#trUitleg p { margin: 6px 0; }
+/* 678/634: het rijscherm van de boot, de punten zonder route, en een kaart die er niet is */
+#ritBoot { padding: 6px 14px; background: var(--vel); border-bottom: 3px solid var(--blauw); }
+#ritBoot p { margin: 0; }
+#bootNaam { font-size: 20px; font-weight: 700; }
+#bootSnel { font-size: 44px; line-height: 1.1; }
+#bootSnelRij span { font-size: 20px; }
+#bootRest { font-size: 22px; font-weight: 700; }
+#ritBoot [hidden], #ritBoot[hidden] { display: none; }
+body.rijdt #ritBoot { order: 1; }
+@media (orientation: landscape) and (max-height: 560px) { body.rijdt #ritBoot { grid-row: 1; padding: 4px 10px; } #bootSnel { font-size: 32px; } }
+.verhaalPunt { border: 0; background: none; }
+.verhaalPunt svg { display: block; position: absolute; left: 12px; top: 19px; }
+.geenKaart { position: relative; min-height: 96px; }
+.geenKaart .kaartMis { bottom: 8px; }
+/* 678/635: de tekening als het woord gekraakt is, het teken bij een rijksmonument en de knop Vraag in de lijst */
+.tekening svg { display: block; margin: 8px auto; max-width: 100%; height: auto; }
+.spul .monument { display: block; font-weight: 700; }
+#ritHoorde li button { display: block; min-height: 48px; margin: 6px 0; }
+/* 678/637: waar de route begint: een pijl naar het punt met het woord erbij, en de zin over je plek bij de knop */
+.beginPunt { display: grid; justify-items: center; align-content: end; background: none; border: 0; }
+.beginPunt b { padding: 2px 12px; font-size: 18px; line-height: 1.3; background: #0B3D5C; color: #fff; border: 2px solid #fff; border-radius: 10px; }
+.beginPunt i { width: 0; height: 0; margin-top: -2px; border: 9px solid transparent; border-top: 12px solid #0B3D5C; border-bottom: 0; }
+#startZin { margin: 10px 0 0; font-size: 20px; font-weight: 700; } #startZin:empty { display: none; }

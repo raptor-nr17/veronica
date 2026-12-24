@@ -120,6 +120,38 @@
     while (uit.length) { uit.sort(function (a, b) { return meters(nu, a) - meters(nu, b); }); nu = uit.shift(); rij.push(nu); }
     return rij;
   }
+  // 678/635: hoe ver en hoe lang een zelfgemaakte speurtocht ongeveer is. Gemeten in rechte lijn van plek tot plek, met een
+  // derde erbij voor de bochten, en zeven minuten per opdracht (lezen en puzzelen). Zo komt de groepstocht (8 opdrachten, 2 km)
+  // op ongeveer anderhalf uur uit. Een plek zonder punt op de kaart telt alleen in de tijd mee.
+  var OMWEG = 1.3, LOOP_M_PER_MIN = 70, MIN_PER_OPDRACHT = 7, TIJDEN = [30, 60, 120, 240];
+  function schatting(plekken) {
+    var m = 0, vorige = null;
+    plekken.forEach(function (p) { if (!p) return; if (vorige) m += meters(vorige, p) * OMWEG; vorige = p; });
+    return { meter: Math.round(m), minuten: Math.round(m / LOOP_M_PER_MIN + plekken.length * MIN_PER_OPDRACHT) };
+  }
+  function rondMin(min) { return Math.max(10, Math.round(min / 10) * 10); }
+  // Zo veel plekken als er in je tijd passen (een tiende erover mag), bij wat er al staat. Altijd minstens een als er plek is.
+  function plekkenVoorTijd(minuten, bestaand, lijst, begin, ruimte, straal) {
+    var beste = zoekPlekken(lijst, begin, Math.min(1, ruimte), straal);
+    for (var n = 2; n <= ruimte; n++) { var q = zoekPlekken(lijst, begin, n, straal); if (q.length < n || schatting(bestaand.concat(q)).minuten > minuten * 1.1) break; beste = q; }
+    return beste;
+  }
+  // 678/635: het monument dat hoort bij deze plek: het verhaal noemt een rijksmonumentnummer en dat monument staat op minder dan
+  // 60 meter. `lijst` = de monumenten van de kaartlaag: [lon x 1e5, lat x 1e5, nummer, naam].
+  function isMonument(stop, lijst) {
+    var nrs = {}; (stop.verhalen || []).forEach(function (v) { (v.bron || []).forEach(function (b) { var m = /(?:monumenten\/|monument )(\d{3,7})/i.exec(b); if (m && /monument/i.test(b)) nrs[m[1]] = 1; }); });
+    return lijst.some(function (q) { return nrs[q[2]] && meters(stop, { lat: q[1] / 1e5, lon: q[0] / 1e5 }) <= 60; });
+  }
+  // 678/635: een regel aan het eind van een rit bij 10, 25 en 50 plekken. `al` = de hoogste die al gezegd is. 0 = niets zeggen.
+  var MIJLPALEN = [10, 25, 50];
+  function mijlpaal(aantal, al) { var h = MIJLPALEN.filter(function (n) { return aantal >= n; }).pop() || 0; return h > (Number(al) || 0) ? h : 0; }
+  function plekkenGehoord(gehoord) { var g = {}; Object.keys(gehoord || {}).forEach(function (k) { if (gehoord[k]) g[k.split('#')[0]] = 1; }); return Object.keys(g).length; }
+  // Een vrolijke tekening als het woord gekraakt is: zon, vlag en letterblokjes. Stil, zonder gezicht; de kleuren komen uit stijl.css.
+  var TEKENING = '<svg viewBox="0 0 220 120" width="220" height="120" role="img" aria-label="Een tekening van een vlag en een zon">'
+    + '<g fill="none" stroke="var(--blauw)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="172" cy="34" r="17"/>'
+    + '<path d="M172 6v5M172 57v5M144 34h5M195 34h5M152 14l4 4M188 50l4 4M192 14l-4 4M156 50l-4 4"/><path d="M52 112V14"/><path d="M52 16h58l-14 17 14 17H52"/>'
+    + '<path d="M8 112h204"/><rect x="72" y="80" width="30" height="30" rx="4"/><rect x="108" y="80" width="30" height="30" rx="4"/><rect x="144" y="80" width="30" height="30" rx="4"/>'
+    + '<path d="M80 96l5 6 9-12M116 96l5 6 9-12M152 96l5 6 9-12"/></g></svg>';
   function pakLink(e) { return btoa(unescape(encodeURIComponent(JSON.stringify({ titel: e.titel, woord: e.woord, slotzin: e.slotzin || undefined, stops: e.stops })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function leesLink(t, bestaat) {   // null = kapot
     if (!t || t.length > MAX.link || !/^[\w-]+$/.test(t)) return null;
@@ -145,7 +177,7 @@
     if (uit.length > 1 && z.length % 3 === 1) { var l = uit.pop(); uit[uit.length - 1] += ' ' + l; }
     return uit;
   }
-  var api = { alineas: alineas, WOORDEN: WOORDEN, MIN_LETTERS: MIN_LETTERS, MAX_LETTERS: MAX_LETTERS, WIND: WIND, een: een, begin: begin, gehoord: gehoord, klaar: klaar, aantal: aantal, letters: letters, af: af, keuzes: keuzes, magVraag: magVraag,
+  var api = { TIJDEN: TIJDEN, schatting: schatting, rondMin: rondMin, plekkenVoorTijd: plekkenVoorTijd, isMonument: isMonument, mijlpaal: mijlpaal, plekkenGehoord: plekkenGehoord, TEKENING: TEKENING, alineas: alineas, WOORDEN: WOORDEN, MIN_LETTERS: MIN_LETTERS, MAX_LETTERS: MAX_LETTERS, WIND: WIND, een: een, begin: begin, gehoord: gehoord, klaar: klaar, aantal: aantal, letters: letters, af: af, keuzes: keuzes, magVraag: magVraag,
     verse: verse, schoon: schoon, klopt: klopt, hulp: hulp, zonderAntwoord: zonderAntwoord, letterRij: letterRij, volgende: volgende, slotTekst: slotTekst, tijd: tijd, stippen: stippen, punten: punten, code: code, uitCode: uitCode, schoonBord: schoonBord, MAX: MAX, schoonOpdracht: schoonOpdracht, schoonEigen: schoonEigen, schoonWoord: schoonWoord, woordVoor: woordVoor, naarTocht: naarTocht, zoekPlekken: zoekPlekken, GEEN_ZOEKPLEK: GEEN_ZOEKPLEK, pakLink: pakLink, leesLink: leesLink, kant: kant, schoonTekst: schoonTekst, plat: plat };
   if (typeof module === 'object' && module.exports) module.exports = api; else wortel.LRSpeur = api;
 })(typeof window !== 'undefined' ? window : globalThis);
