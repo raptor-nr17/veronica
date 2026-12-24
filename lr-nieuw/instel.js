@@ -14,6 +14,7 @@
     { id: 'schuin', groep: 'rit', naam: 'Schuin vooruit kijken', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_schuin' },
     { id: 'zoomt', groep: 'rit', naam: 'Kaart zoomt mee', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_kaart_zoomt' },
     { id: 'snelheid', groep: 'rit', naam: 'Snelheid op het scherm', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_snelheid' },
+    { id: 'flits', groep: 'rit', naam: 'Flitspalen zeggen', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_flits' },
     { id: 'ritten', groep: 'rit', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' },
     { id: 'laagNatuur', groep: 'kaart', naam: 'Natuurgebieden', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_natuur' },
     { id: 'laagWater', groep: 'kaart', naam: 'Vaarwegen en boeien', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_water' },

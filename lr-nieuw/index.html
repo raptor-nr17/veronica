@@ -201,6 +201,8 @@
   <button class="schakel" data-instel="schuin" role="switch" aria-checked="true"><span>Schuin vooruit kijken</span><b></b></button>
   <button class="schakel" data-instel="zoomt" role="switch" aria-checked="true"><span>Kaart zoomt mee</span><b></b></button>
   <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
+  <button class="schakel" data-instel="flits" role="switch" aria-checked="true"><span>Flitspalen zeggen</span><b></b></button>
+  <p class="klein">Met de auto. Alleen vaste palen die op de open kaart staan: het zijn er vast meer.</p>
   <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
   <h3>Op de kaart</h3>
   <button class="schakel" data-instel="laagNatuur" role="switch" aria-checked="false"><span>Natuurgebieden</span><b></b></button>
@@ -271,6 +273,7 @@
   <p class="uitleg" id="tussenUitleg">Zoek een plaats of adres, of tik op de kaart.</p>
   <div class="zoek"><input id="tussenZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een plek om te stoppen" placeholder="Zoek een plaats of adres"><button data-knop="tussenZoekt">Zoek</button></div>
   <div id="tussenUit" class="zoekUit" role="status" aria-live="polite"></div>
+  <button class="plek" data-knop="soorten">Toilet, eten of winkel</button>
   <div id="tussenKaart"></div>
   <div id="tussenOnder">
     <p id="tussenStand" role="status" aria-live="polite"></p>
@@ -280,6 +283,13 @@
       <button data-knop="tussenWeg" hidden>Haal mijn stop weg</button>
     </div>
   </div>
+</section>
+<section id="soorten" hidden>
+  <button class="terug" data-knop="soortenTerug">Terug</button>
+  <h2 id="soortenKop">Wat zoek je?</h2>
+  <div id="soortenKnoppen" class="keuzes"></div>
+  <div id="soortenUit" class="zoekUit" role="status" aria-live="polite"></div>
+  <p class="klein uitleg" id="soortenBron" hidden>Kijk zelf of het open is. De plekken (ODbL) komen van <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a></p>
 </section>
 <section id="trekker" hidden>
   <h2 id="trKop">Trekkerroute</h2>
@@ -531,6 +541,7 @@
 <script src="onderweg.js"></script>
 <script src="instel.js"></script>
 <script src="lagen.js"></script>
+<script src="voorzieningen.js"></script>
 <script src="maat.js"></script>
 <script src="rondjes.js"></script>
 <script src="trekker.js"></script>

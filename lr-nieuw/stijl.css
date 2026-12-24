@@ -189,7 +189,7 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #trekker .zoek, #maat .zoek, #tussen .zoek { display: flex; gap: 8px; margin-top: 8px; }
 #trekker .zoek input, #maat .zoek input, #tussen .zoek input { flex: 1; min-width: 0; min-height: 72px; padding: 6px 12px; font: inherit; font-size: 20px; color: var(--inkt); background: var(--vel); border: 3px solid var(--rand); border-radius: 12px; }
 #trekker .zoek button, #maat .zoek button, #tussen .zoek button { min-height: 72px; min-width: 96px; font-size: 22px; }
-#trekker .zoek button, #maat .zoek button, #tussen .zoek button, #trekker button.plek, #maat button.plek, .zoekUit button { background: var(--vel); color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; }
+#trekker .zoek button, #maat .zoek button, #tussen .zoek button, #trekker button.plek, #maat button.plek, #tussen button.plek, .zoekUit button { background: var(--vel); color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; }
 #trMaten { margin: 14px 0; border: 3px solid var(--rand); border-radius: 14px; background: var(--vel); padding: 0 14px; }
 #trMaten[open] { padding-bottom: 14px; }
 #trMaten summary, #luisterVak summary { min-height: 72px; padding: 10px 0; cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 20px; }
@@ -197,7 +197,7 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #trMaten summary span, #luisterVak summary span { flex: 1; font-size: 22px; font-weight: 700; color: var(--blauw); }
 #trMaten summary i, #luisterVak summary i { font-style: normal; font-weight: 700; color: var(--blauw); text-decoration: underline; }
 #trMaten summary b, #luisterVak summary b { order: 3; flex: 1 1 100%; font-weight: 400; }
-#trekker button.plek, #maat button.plek { width: 100%; min-height: 72px; margin-top: 8px; font-size: 22px; }
+#trekker button.plek, #maat button.plek, #tussen button.plek { width: 100%; min-height: 72px; margin-top: 8px; font-size: 22px; }
 #trekker .zoekUit, #maat .zoekUit, #tussen .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
 #trekker .zoekUit:empty, #maat .zoekUit:empty, #tussen .zoekUit:empty, #trNetStand:empty { display: none; }
 #trekker .zoekUit button, #maat .zoekUit button, #tussen .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
@@ -211,6 +211,8 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #tussenKaart { height: calc(100vh - 660px); min-height: 220px; max-height: 56vh; margin-top: 10px; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); }
 /* wat je koos en de knop blijven onderaan in beeld, ook op een laag scherm: de kaart schuift eronder door */
 #tussenOnder { position: sticky; bottom: 0; z-index: 1200; background: var(--licht); padding: 2px 0 10px; }
+#soorten .keuzes { margin-top: 12px; } #soorten .zoekUit { display: grid; gap: 10px; margin-top: 12px; font-size: 20px; } @media (min-width: 800px) { #soorten .keuzes { grid-template-columns: repeat(3, 1fr); } } #soorten .zoekUit:empty { display: none; }   /* 678/606 */
+#soorten .zoekUit button { min-height: 84px; font-size: 22px; text-align: left; overflow-wrap: anywhere; padding: 10px 14px; } #soorten .nood { margin: 0; padding: 10px 14px; font-weight: 700; border: 3px solid var(--inkt); border-radius: 12px; }
 #tussenOnder .klein { margin: 0 0 8px; }
 #tussenStand { font-size: 18px; font-weight: 600; min-height: 26px; margin: 8px 0; }
 #tussen h2 { margin: 12px 0 6px; }

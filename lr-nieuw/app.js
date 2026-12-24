@@ -477,6 +477,7 @@
       : !bijEind(u) && !RIT.maat ? 'Dat was de laatste plek. Nog ' + K.afstandTekst(restM(u)).replace('op ', '') + ' tot het eind.'
       : !bijEind(u) ? 'Dat was de laatste plek. De lijn brengt je ' + (RIT.maat.reis && !RIT.maat.reis.terug ? 'naar het eind' : 'terug') + ', nog ' + K.afstandTekst(RIT.cum[RIT.cum.length - 1] - u.voortgang).replace('op ', '') + '.'
       : 'Je bent bij het eind van de route.';
+    flitsStand(u, plek);
     // is het verhaal uit en ben je de plek al een eind voorbij, dan krijgt de kaart die ruimte terug
     if (u.bereikt.length) RIT.stopM = u.voortgang;
     if (!$('#ritStop').hidden && !$('#ritStop').classList.contains('open') && RIT.stopM != null && u.voortgang - RIT.stopM > PLEK_WEG_M && !bezigMetVerhaal() && !(RIT.wacht && RIT.wacht.length) && !meldtNu() && window.innerWidth < 1000) $('#ritStop').hidden = true;
@@ -868,6 +869,7 @@
     if (!RIT || !RIT.loopt) { terugScherm(); return; }
     terugVast();
     if (!$('#tussen').hidden) { tussenDicht(); return; }
+    if (!$('#soorten').hidden) { soortenTerug(); return; }
     if (!$('#instel').hidden) { instelTerug(); return; }
     if (!$('#ritMeer').hidden) { meerWissel(); return; }
     if ($('#stopVraag').hidden) stopVraag(); else ritDoor();
@@ -1087,6 +1089,19 @@
     if (punt && !k.zeg.erna && !A.onderbreekt(k.zeg.nr, k.zeg.van)) { piep(false); return; }
     zegAfslag(er + A.zin(k.volgende.aanwijzing, k.volgende.meter, RIT.vervoer, k.zeg.erna), k.zeg.dubbel, A.rustS(RIT.afslagen, u.voortgang, RIT.vervoer, plek.snelheid, RIT.gezegdAf));
   }
+  // 678/607: een vaste flitspaal of trajectcontrole vooruit, alleen met de auto. De lijst hoort bij de app; je plek gaat nergens heen. Een afslag die klinkt gaat voor:
+  // dan komt de flitspaal een tel later. Op het scherm blijft hij staan tot je er voorbij bent.
+  function flitsStand(u, plek) {
+    if (!RIT || !RIT.loopt || RIT.trekker || RIT.vrij || rijdtAls() !== 'auto' || instel('flits') === 'uit') return;
+    if (RIT.flitsVan !== RIT.lijn) {
+      var r = RIT, lijn = RIT.lijn; r.flitsVan = lijn; r.flits = []; r.flitsGehad = {}; r.flitsNu = null;
+      soortData().then(function (d) { if (r.lijn === lijn) r.flits = VZ.flitsers(d, lijn); }, function () { /* zonder de lijst rijd je gewoon door */ });
+    }
+    if (u.vanRoute) return;
+    var x = afslagKlinkt() ? null : VZ.flitsNu(RIT.flits, u.voortgang, plek.snelheid, RIT.flitsGehad);
+    if (x) { RIT.flitsGehad[x.nr] = 1; RIT.flitsNu = { tot: x.m, tekst: VZ.flitsZin(x, u.voortgang) }; zegAfslag(RIT.flitsNu.tekst, false, A.rustS(RIT.afslagen || [], u.voortgang, 'auto', plek.snelheid, RIT.gezegdAf || {})); }
+    if (RIT.flitsNu && u.voortgang < RIT.flitsNu.tot) $('#ritStand').textContent = RIT.flitsNu.tekst;
+  }
   // 678/563: een VASTE route. De afslagen zijn bij het bouwen uitgerekend en komen mee met de route; waar de tekening en het
   // wegenbestand het niet eens zijn staat een stuk "kijk op de kaart". Een vaste route rekenen we nooit opnieuw uit.
   var VAST_VERVOER = { W: 'wandelen', F: 'fietsen', A: 'auto' };
@@ -1272,7 +1287,50 @@
     $('#tussen').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
     if (RIT && RIT.kaart) RIT.kaart.invalidateSize(false);
   }
-  function tussenZoekt() { if (!$('#tussenZoek').disabled) zoekIn($('#tussenZoek'), $('#tussenUit'), tussenKies, RIT && RIT.hier ? { lat: RIT.hier.lat, lon: RIT.hier.lon } : null); }
+  // 678/606: een soort plek (toilet, eten, tanken ...) op een eigen scherm met een vraag. De lijst hoort bij de app; je plek gaat nergens heen.
+  var VZ = window.LRVoorziening, soortLijst = null, SOORT = { nr: 0, open: false };
+  function soortData() { return soortLijst ? Promise.resolve(soortLijst) : haal('voorzieningen.json').then(function (d) { return (soortLijst = d); }); }
+  function soortenOpen() {
+    if (!tussenKan()) return;
+    $('#tussen').hidden = true; $('#soorten').hidden = false; window.scrollTo(0, 0); soortenToon();
+  }
+  function soortenToon() {
+    var k = $('#soortenKnoppen'); SOORT.nr++; SOORT.open = false; k.hidden = false; k.textContent = ''; $('#soortenKop').textContent = 'Wat zoek je?'; $('#soortenUit').textContent = ''; $('#soortenBron').hidden = true;
+    VZ.voor(RIT.vervoer).forEach(function (s) { var b = el('button', s.naam, { type: 'button', 'data-soort': s.id }); b.addEventListener('click', function () { soortZoek(s); }); k.appendChild(b); });
+  }
+  // Drie plekken die het minst om zijn. Eerst een gok op de kaart, dan per plek de echte weg uitrekenen: alleen wat je echt kunt bereiken komt in de lijst.
+  function soortZoek(s) {
+    var nr = ++SOORT.nr, uit = $('#soortenUit'); SOORT.open = true;
+    $('#soortenKnoppen').hidden = true; $('#soortenKop').textContent = s.naam; $('#soortenBron').hidden = false;
+    if (!RIT || !RIT.hier) { uit.textContent = TUSSEN_ZIN.wacht; return; }
+    uit.textContent = 'Zoeken...';
+    soortData().then(function (d) {
+      setTimeout(function () {   // eerst "Zoeken..." tonen, dan rekenen
+        if (nr !== SOORT.nr || !tussenKan() || $('#soorten').hidden) return;
+        var v = tussenVerder(), weg = RIT.lijn.filter(function (p, j) { return RIT.cum[j] >= RIT.voortgang && RIT.cum[j] <= v.doelM; });
+        var l = VZ.kies(d, s.id, RIT.hier, weg, RIT.vervoer), klaar = [];
+        l.forEach(function (p) { var t = tussenReken(p); if (!t.fout) klaar.push({ p: p, t: t, omMin: t.omMin, stopM: t.via.stopM, stopMin: t.via.meters > 0 ? t.via.minuten * t.via.stopM / t.via.meters : 0 }); });
+        klaar = VZ.top(klaar); uit.textContent = '';
+        if (!klaar.length) uit.textContent = s.geen;
+        klaar.forEach(function (x) {
+          var b = el('button', null, { type: 'button' }), n = el('span', x.p.naam || s.naam); if (x.p.naam) n.setAttribute('data-eigen', ''); b.appendChild(n);
+          b.appendChild(el('span', K.afstandTekst(x.stopM) + ' van waar je nu bent', { class: 'klein ver' }));
+          b.appendChild(el('span', x.t.omM < OP_JE_WEG_M ? 'Op je weg.' : M.tijd(Math.max(1, Math.round(x.omMin))) + ' om.', { class: 'klein ver' }));
+          if (x.p.klanten) b.appendChild(el('span', 'Alleen voor klanten.', { class: 'klein ver' }));
+          b.addEventListener('click', function () { soortenDicht(); tussenKies({ naam: x.p.naam || s.naam, lat: x.p.lat, lon: x.p.lon }); });
+          uit.appendChild(b);
+        });
+        if (s.id === 'aed') uit.insertBefore(el('p', 'Is er nood? Bel eerst 112.', { class: 'nood' }), uit.firstChild);
+      }, 30);
+    }, function () { if (nr === SOORT.nr) uit.textContent = 'De lijst met plekken laden lukte niet.'; });
+  }
+  function soortenDicht() { SOORT.nr++; SOORT.open = false; $('#soorten').hidden = true; $('#tussen').hidden = false; window.scrollTo(0, 0); if (TUSSEN.kaart) TUSSEN.kaart.invalidateSize(false); }
+  function soortenTerug() { if (SOORT.open) soortenToon(); else soortenDicht(); }
+  function tussenZoekt() {
+    var veld = $('#tussenZoek'), s = veld.disabled || !RIT ? null : VZ.soortVan(veld.value, RIT.vervoer);
+    if (s) { veld.value = ''; $('#tussenUit').textContent = ''; soortenOpen(); soortZoek(s); return; }   // "toilet" typen of inspreken mag ook
+    if (!veld.disabled) zoekIn($('#tussenZoek'), $('#tussenUit'), tussenKies, RIT && RIT.hier ? { lat: RIT.hier.lat, lon: RIT.hier.lon } : null);
+  }
   // De oude tussenstop (als je er nog niet was) gaat uit de rit; de lijn zelf vervangt `nieuweLijn` daarna.
   function tussenUitRit() {
     RIT.stops = RIT.stops.filter(function (s) { return s.id !== TUSSEN_ID; });
@@ -2827,7 +2885,7 @@
   if (leesJson(TREKKER_SLEUTEL)) Object.assign(tr, TR.schoonTrekker(leesJson(TREKKER_SLEUTEL)));
   var SCOOTER_SLEUTEL = 'lrnieuw_scooter';
   try { if (TR.scooter(localStorage.getItem(SCOOTER_SLEUTEL))) tr.scooter = localStorage.getItem(SCOOTER_SLEUTEL); } catch (e) { /* dan de snorfiets */ }
-  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit', '#wijs', '#tussen', '#instel', '#rondjes', '#bewaard', '#deel', '#speur', '#tocht', '#maker', '#krijg', '#veer', '#hier', '#hulp'];
+  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit', '#wijs', '#tussen', '#soorten', '#instel', '#rondjes', '#bewaard', '#deel', '#speur', '#tocht', '#maker', '#krijg', '#veer', '#hier', '#hulp'];
   // De plaatjes komen uit de tabel (vaste tekst van onszelf); het woord staat er altijd bij.
   function metPlaatje(e, v) { e.innerHTML = V.PLAATJE[v.id]; e.appendChild(el('span', v.woord)); return e; }
   function tekenTegels() {
@@ -3260,6 +3318,7 @@
     vnZoekVan: function () { vnZoek('van'); }, vnZoekNaar: function () { vnZoek('naar'); }, vnHier: vnHier,
     vnKaart: vnKaart, trKaart: trKaart, wijsTerug: wijsTerug, wijsDoel: wijsDoel, wijsBegin: wijsBegin, wijsVia: wijsVia,
     wegMag: function () { wegMeld('mag'); }, wegDicht: function () { wegMeld('dicht'); }, wegSmal: function () { wegMeld('smal'); }, volScherm: volScherm, andersom: andersom,
+    soorten: soortenOpen, soortenTerug: soortenTerug,
     tussen: tussenOpen, tussenTerug: tussenDicht, tussenZoekt: tussenZoekt, tussenJa: tussenJa, tussenWeg: tussenWeg,
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug, ritStop: stopVraag, ritDoor: ritDoor, ritTochStop: ritTerug, ritKlaar: ritKlaar, vragen: vragenWissel, vraagOpen: vraagOpen, vraagLater: vraagLater, vraagDoor: vraagDoor, vraagAntwoord: function () { if (VRAAG.k) vraagAf('gezien'); },
     speurtocht: speurOpen, speurTerug: speurTerug, tochtOpen: function () { tochtOpen(false); }, tochtNieuw: function () { tochtOpen(true); }, tochtTerug: tochtTerug, maakNieuw: function () { maakOpen(null); }, makerTerug: makerTerug, krijgSpeel: function () { if (MAAK.link) eigenSpeel(MAAK.link, true); }, krijgBewaar: krijgBewaar, krijgTerug: speurOpen, ritLees: leesWissel,
