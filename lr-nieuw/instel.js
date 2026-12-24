@@ -13,6 +13,8 @@
     { id: 'draait', groep: 'rit', naam: 'Kaart draait mee', begin: '', mag: ['', 'aan', 'uit'], sleutel: 'lrnieuw_kaart_draait' },
     { id: 'schuin', groep: 'rit', naam: 'Schuin vooruit kijken', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_schuin' },
     { id: 'zoomt', groep: 'rit', naam: 'Kaart zoomt mee', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_kaart_zoomt' },
+    { id: 'dichtbij', groep: 'rit', naam: 'Hoe dichtbij is de kaart?', begin: 'gewoon', mag: ['verder', 'gewoon', 'dichterbij'], sleutel: 'lrnieuw_dichtbij' },
+    { id: 'stilte', groep: 'rit', naam: 'Zeggen als het lang stil blijft', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_stilte' },
     { id: 'snelheid', groep: 'rit', naam: 'Snelheid op het scherm', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_snelheid' },
     { id: 'flits', groep: 'rit', naam: 'Flitspalen zeggen', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_flits' },
     { id: 'ritten', groep: 'rit', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' },
@@ -21,6 +23,7 @@
     { id: 'laagWandel', groep: 'kaart', naam: 'Wandelpaden en knooppunten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_wandel' },
     { id: 'laagFiets', groep: 'kaart', naam: 'Fietsroutes en knooppunten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_fiets' },
     { id: 'laagMonument', groep: 'kaart', naam: 'Rijksmonumenten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_monument' },
+    { id: 'stand', groep: 'scherm', naam: 'Hoe houd je de telefoon?', begin: 'vanzelf', mag: ['vanzelf', 'staand', 'liggend'], sleutel: 'lrnieuw_stand' },
     { id: 'nacht', groep: 'scherm', naam: 'Donker scherm', begin: 'vanzelf', mag: ['vanzelf', 'aan', 'uit'], sleutel: 'lrnieuw_nacht' }
   ];
   var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }, { id: 'kaart', naam: 'Op de kaart' }, { id: 'scherm', naam: 'Scherm' }];

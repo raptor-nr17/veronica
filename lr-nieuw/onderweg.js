@@ -8,7 +8,19 @@
 
   // Hoe ver de kaart inzoomt zodra hij je volgt. Lopend zie je de straat, in de auto het stuk dat eraan komt.
   var ZOOM = { lopen: 17, fiets: 16, auto: 15, boot: 14, ov: 15, scooter: 16, trekker: 15 };
-  function zoom(voertuig) { return ZOOM[voertuig] || 16; }
+  function zoom(voertuig, dichtbij) { return (ZOOM[voertuig] || 16) + stapje(dichtbij); }
+  // 678/609: wie de kaart liever dichterbij of verder heeft: een hele zoomstap. In procenten zoals de rijzoom het wil: 200 is een stap dichterbij.
+  var DICHT = { verder: 50, gewoon: 100, dichterbij: 200 };
+  function schuif(dichtbij) { return DICHT[dichtbij] || 100; }
+  function stapje(dichtbij) { return Math.round(Math.log(schuif(dichtbij)) / Math.LN2 - Math.log(100) / Math.LN2); }
+  // 678/609: hoe lang het stil blijft tot het volgende verhaal, in hele minuten; 0 = niet de moeite van zeggen. De grens per voertuig is die van de gewone
+  // gids: te voet negen en een halve minuut, op de fiets zes, in de auto vier, op het water zeven.
+  var STIL_MIN = { lopen: 9.5, fiets: 6, auto: 4, boot: 7, ov: 4 };
+  var BOOT_MS = 3.3;   // een motorboot, zo'n twaalf kilometer per uur
+  function stilteMin(meter, snelheidMs, voertuig) {
+    var m = snelheidMs > 0 ? meter / snelheidMs / 60 : 0, grens = STIL_MIN[voertuig];
+    return grens && m >= grens ? Math.round(m) : 0;
+  }
 
   // Draait de kaart mee met je rijrichting? Wie stuurt (fiets, auto, scooter, trekker) wil vooruit boven hebben. Lopend en op
   // het water staat het noorden boven: je staat vaak stil en dan zegt de telefoon niets over je richting.
@@ -94,7 +106,7 @@
     'kan-niet': 'Let op: het scherm aanhouden lukt hier niet. Gaat het scherm uit, dan stopt de gids.'
   };
 
-  var O = { ZOOM: ZOOM, zoom: zoom, DRAAIT: DRAAIT, draait: draait, KOERS_M: KOERS_M, NAUWKEURIG_M: NAUWKEURIG_M, koers: koers, peiling: peiling,
+  var O = { ZOOM: ZOOM, zoom: zoom, schuif: schuif, stilteMin: stilteMin, BOOT_MS: BOOT_MS, STIL_MIN: STIL_MIN, DRAAIT: DRAAIT, draait: draait, KOERS_M: KOERS_M, NAUWKEURIG_M: NAUWKEURIG_M, koers: koers, peiling: peiling,
     draaiNaar: draaiNaar, JIJ_OP: JIJ_OP, vakMaat: vakMaat, KANTEL: KANTEL, KIJK: KIJK, opKaart: opKaart, VRIJ_M: VRIJ_M, VRIJ_VER_M: VRIJ_VER_M, VRIJ_KWIJT_M: VRIJ_KWIJT_M, vrijKijk: vrijKijk, SCHUIF_DEEL: SCHUIF_DEEL, schuifKlaar: schuifKlaar, SCHERM_ZIN: SCHERM_ZIN };
   if (typeof module === 'object' && module.exports) module.exports = O; else wortel.LROnderweg = O;
 })(this);

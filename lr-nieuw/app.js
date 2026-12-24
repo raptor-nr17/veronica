@@ -349,7 +349,7 @@
     if (!RIT.volger) { RIT.volger = RZ.maakVolger(); RIT.volger.volgende(RIT.kaart.getZoom()); }
     var gem = RIT.volger.meting(v), l = RIT.afslagen || (RIT.trekker && RIT.trekker.afslagen) || [], af = null; if (gem === null) return;
     l.forEach(function (a) { var m = a.opMeter - u.voortgang; if (m > 0 && a.soort !== 'kijk' && (af === null || m < af)) af = m; });
-    var h = $('#kaart').clientHeight, z = RIT.volger.volgende(RZ.doelZoom({ voertuig: soort, v: gem, lat: plek.lat, pxVooruit: h * (RIT.gedraaid ? O.JIJ_OP : 0.5), afslagM: u.vanRoute ? null : af, schuif: 100 }), RIT.kaart.getZoom());
+    var h = $('#kaart').clientHeight, z = RIT.volger.volgende(RZ.doelZoom({ voertuig: soort, v: gem, lat: plek.lat, pxVooruit: h * (RIT.gedraaid ? O.JIJ_OP : 0.5), afslagM: u.vanRoute ? null : af, schuif: O.schuif(instel('dichtbij')) }), RIT.kaart.getZoom());
     if (z === null || z === RIT.kaart.getZoom()) return;
     RIT.zelfZoom = true; RIT.kaart.setZoom(z, { animate: false }); RIT.zelfZoom = false;
   }
@@ -449,7 +449,7 @@
         RIT.ik = window.L.circleMarker([plek.lat, plek.lon], { radius: 10, color: '#fff', weight: 3, fillColor: '#1A73E8', fillOpacity: 1 }).addTo(RIT.kaart);
         if (RIT.volg === undefined) RIT.volg = true;
         kaartStand();
-        if (RIT.volg) RIT.kaart.setView([plek.lat, plek.lon], O.zoom(voertuigNu), { animate: false });
+        if (RIT.volg) RIT.kaart.setView([plek.lat, plek.lon], O.zoom(voertuigNu, instel('dichtbij')), { animate: false });
       } else {
         RIT.ik.setLatLng([plek.lat, plek.lon]);
         kaartStand();
@@ -478,12 +478,25 @@
       : !bijEind(u) && !RIT.maat ? 'Dat was de laatste plek. Nog ' + K.afstandTekst(restM(u)).replace('op ', '') + ' tot het eind.'
       : !bijEind(u) ? 'Dat was de laatste plek. De lijn brengt je ' + (RIT.maat.reis && !RIT.maat.reis.terug ? 'naar het eind' : 'terug') + ', nog ' + K.afstandTekst(RIT.cum[RIT.cum.length - 1] - u.voortgang).replace('op ', '') + '.'
       : 'Je bent bij het eind van de route.';
-    flitsStand(u, plek);
+    flitsStand(u, plek); stilteStand(u);
     // is het verhaal uit en ben je de plek al een eind voorbij, dan krijgt de kaart die ruimte terug
     if (u.bereikt.length) RIT.stopM = u.voortgang;
     if (!$('#ritStop').hidden && !$('#ritStop').classList.contains('open') && RIT.stopM != null && u.voortgang - RIT.stopM > PLEK_WEG_M && !bezigMetVerhaal() && !(RIT.wacht && RIT.wacht.length) && !meldtNu() && window.innerWidth < 1000) $('#ritStop').hidden = true;
     klaarToon(!u.vanRoute && !u.volgende && bijEind(u));
     RIT.laatste = u;
+  }
+  // 678/609: blijft het lang stil tot het volgende verhaal, dan zegt de gids dat een keer. Zo weet je dat hij niet stuk is. Alleen in rust: geen verhaal,
+  // geen rij, geen afslag die net klonk of zo komt, en pas als je echt onderweg bent.
+  var STIL_RUST_M = { lopen: 60, fiets: 200, auto: 500, boot: 200, ov: 500 }, STIL_NA_MS = 6000;
+  function stilteStand(u) {
+    var v = voertuigNu, nu = Date.now();
+    if (instel('stilte') !== 'aan' || u.vanRoute || !u.volgende || u.voortgang < 30 || !magKlinken('verhaal') || bezigMetVerhaal() || afslagKlinkt() || (RIT.wacht && RIT.wacht.length) || meldtNu()) { RIT.stilVan = 0; return; }
+    if (!RIT.stilVan) RIT.stilVan = nu; if (nu - RIT.stilVan < STIL_NA_MS) return;
+    if ((RIT.afslagen || []).some(function (a) { var m = a.opMeter - u.voortgang; return m > 0 && m < (STIL_RUST_M[v] || 200); })) return;
+    var s = null, stop = null; RIT.sm.forEach(function (x) { if (RIT.gehad[x.id] || x.meter <= u.voortgang || (s && s.meter <= x.meter)) return; var y = RIT.stops.filter(function (z) { return z.id === x.id; })[0]; if (y && hoorbaar(y)) { s = x; stop = y; } });
+    if (!s || RIT.stilGezegd === s.id) return;
+    var min = O.stilteMin(s.meter - u.voortgang, v === 'boot' ? O.BOOT_MS : A.SNELHEID[rijdtAls()], v); if (!min) return;
+    RIT.stilGezegd = s.id; zeg('De komende ' + min + ' minuten is er geen verhaal. Het volgende is bij ' + schermNaam(stop) + '.');
   }
   // 678/586: "Je bent bij het eind" is pas waar als je er bent: hoogstens vijftig meter ervoor, en niet zolang er nog een afslag komt.
   function restM(u) { return RIT.cum[RIT.cum.length - 1] - u.voortgang; }
@@ -691,7 +704,7 @@
       b.setAttribute('aria-pressed', ja ? 'true' : 'false');
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-nacht]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-nacht') === instel('nacht') ? 'true' : 'false'); });
-    stemmenToon(); luisterToon(); schermToon(); kaartKnoppen(); padStand(); volToon();
+    stemmenToon(); luisterToon(); schermToon(); kaartKnoppen(); padStand(); volToon(); standToon(); dichtbijToon();
   }
   function stemSleutel(taal) { return I.STEM_SLEUTEL + (taal === 'nl' ? '' : '_' + taal); }   // per taal een eigen keuze
   function stemmenToon() {
@@ -810,7 +823,7 @@
   function volgWeer() {
     if (!RIT || !RIT.kaart) return;
     RIT.volg = true;
-    if (RIT.plek) RIT.kaart.setView([RIT.plek.lat, RIT.plek.lon], Math.max(RIT.kaart.getZoom(), O.zoom(voertuigNu) - 1), { animate: false });
+    if (RIT.plek) RIT.kaart.setView([RIT.plek.lat, RIT.plek.lon], Math.max(RIT.kaart.getZoom(), O.zoom(voertuigNu, instel('dichtbij')) - 1), { animate: false });
     kaartStand();
   }
   function draaitWissel() {
@@ -828,6 +841,29 @@
     if (w && w.catch) w.catch(function () { /* de telefoon wil niet: het scherm blijft zoals het was */ });
   }
   document.addEventListener('fullscreenchange', volToon);
+  // 678/609: de telefoon staand of liggend vastzetten. Dat mag een browser alleen op volledig scherm en na een tik; wil de telefoon niet, dan zeggen we dat.
+  var STAND = { zin: '' }, STAND_NIET = 'Dat laat deze telefoon niet toe. Zet het vast met de knop van de telefoon zelf.';
+  function standZet() {
+    var w = instel('stand'), o = window.screen && window.screen.orientation, d = document, r;
+    var mis = function () { STAND.zin = STAND_NIET; standToon(); };
+    STAND.zin = '';
+    if (w === 'vanzelf') { try { if (o && o.unlock) o.unlock(); } catch (e) { /* stond al los */ } standToon(); return; }
+    if (!o || !o.lock || !d.documentElement.requestFullscreen) { mis(); return; }
+    try {
+      r = d.fullscreenElement ? Promise.resolve() : d.documentElement.requestFullscreen();
+      Promise.resolve(r).then(function () { return o.lock(w === 'staand' ? 'portrait' : 'landscape'); }).then(standToon, mis);
+    } catch (e) { mis(); }
+  }
+  function standToon() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-stand]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-stand') === instel('stand') ? 'true' : 'false'); });
+    $('#standZin').textContent = STAND.zin; $('#standZin').hidden = !STAND.zin;
+  }
+  function standKies(w) { bewaar(I.een('stand').sleutel, I.schoon('stand', w)); standZet(); }
+  function dichtbijToon() { Array.prototype.forEach.call(document.querySelectorAll('[data-dichtbij]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-dichtbij') === instel('dichtbij') ? 'true' : 'false'); }); }
+  function dichtbijKies(w) {
+    bewaar(I.een('dichtbij').sleutel, I.schoon('dichtbij', w)); dichtbijToon();
+    if (RIT && RIT.loopt && RIT.kaart && RIT.plek) { RIT.handZoom = false; RIT.volger = null; RIT.zelfZoom = true; RIT.kaart.setView([RIT.plek.lat, RIT.plek.lon], O.zoom(voertuigNu, instel('dichtbij')), { animate: false }); RIT.zelfZoom = false; }
+  }
   function telToon() {
     var alle = {}, n = 0;
     if (RIT && !RIT.trekker && !RIT.vrij) RIT.stops.forEach(function (s) { (s.verhalen || []).forEach(function (v) { if (magVerhaal(s, v)) alle[sleutelVan(s, v)] = 1; }); });
@@ -928,7 +964,7 @@
     $('[data-knop="ritMeer"]').hidden = false; $('[data-knop="geluid"]').hidden = false;
     // de uitleg en de lijst met plekken: onderweg achter Meer
     $('#ritMeer').append($('#ritUitleg'), $('#ritPlekken'));
-    terugVast(); rijdtToon();
+    terugVast(); rijdtToon(); if (instel('stand') !== 'vanzelf') standZet();
     $('[data-knop="tussen"]').hidden = !tussenKan();   // alleen bij een rit die we zelf uitrekenden
     SCHERM.stand = schermWil() ? 'aan' : 'uit';   // tot de telefoon antwoordt
     schermVraag(); schermToon(); kaartKnoppen(); geluidToon();
@@ -3353,6 +3389,8 @@
     if (mc) { micTik(mc); return; }
     if (spulTik(e.target) || speurTik(e.target)) return;
     if (spr) { taalKies(spr.getAttribute('data-taal')); return; }
+    var ds = e.target.closest('[data-stand]'), dd = e.target.closest('[data-dichtbij]');   // 678/609
+    if (ds) { standKies(ds.getAttribute('data-stand')); return; } if (dd) { dichtbijKies(dd.getAttribute('data-dichtbij')); return; }
     var na = e.target.closest('[data-nacht]'); if (na) { nachtKies(na.getAttribute('data-nacht')); return; }
     if (st) { tempoKies(st.getAttribute('data-tempo')); return; }
     if (ss) { stemKies(ss.getAttribute('data-stem')); return; }

@@ -201,6 +201,13 @@
   <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
   <button class="schakel" data-instel="schuin" role="switch" aria-checked="true"><span>Schuin vooruit kijken</span><b></b></button>
   <button class="schakel" data-instel="zoomt" role="switch" aria-checked="true"><span>Kaart zoomt mee</span><b></b></button>
+  <h4 id="instelDichtKop">Hoe dichtbij is de kaart?</h4>
+  <div class="keuzes drie" role="group" aria-labelledby="instelDichtKop">
+    <button data-dichtbij="verder" aria-pressed="false">Verder weg</button>
+    <button data-dichtbij="gewoon" aria-pressed="true">Gewoon</button>
+    <button data-dichtbij="dichterbij" aria-pressed="false">Dichterbij</button>
+  </div>
+  <button class="schakel" data-instel="stilte" role="switch" aria-checked="true"><span>Zeggen als het lang stil blijft</span><b></b></button>
   <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
   <button class="schakel" data-instel="flits" role="switch" aria-checked="true"><span>Flitspalen zeggen</span><b></b></button>
   <p class="klein">Met de auto. Alleen vaste palen die op de open kaart staan: het zijn er vast meer.</p>
@@ -225,6 +232,13 @@
     <button data-nacht="uit" aria-pressed="false">Uit</button>
   </div>
   <p class="klein">Vanzelf = donker zodra de zon onder is.</p>
+  <h4 id="instelStandKop">Hoe houd je de telefoon?</h4>
+  <div class="keuzes drie" role="group" aria-labelledby="instelStandKop">
+    <button data-stand="vanzelf" aria-pressed="true">Vanzelf</button>
+    <button data-stand="staand" aria-pressed="false">Staand</button>
+    <button data-stand="liggend" aria-pressed="false">Liggend</button>
+  </div>
+  <p id="standZin" class="klein" role="status" hidden></p>
   <div id="opScherm">
     <h3>Op je beginscherm</h3>
     <button class="download" data-knop="opScherm">Zet op je beginscherm</button>
