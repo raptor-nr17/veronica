@@ -6,6 +6,10 @@
 <!-- Proefversie: nooit in een zoekmachine, geen advertenties, en geen canonical naar de live gids. -->
 <meta name="robots" content="noindex, nofollow">
 <title>Luisterroute (proefversie)</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icoon-192.png">
+<link rel="apple-touch-icon" href="icoon-180.png">
+<meta name="theme-color" content="#0B3D5C">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="stijl.css">
 </head>
@@ -172,6 +176,11 @@
   <button class="schakel" data-instel="zoomt" role="switch" aria-checked="true"><span>Kaart zoomt mee</span><b></b></button>
   <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
   <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
+  <div id="opScherm">
+    <h3>Op je beginscherm</h3>
+    <button class="download" data-knop="opScherm">Zet op je beginscherm</button>
+    <p id="opSchermZin" class="klein" role="status"></p>
+  </div>
   <div id="padVak" hidden>
     <h3>Wandelpaden</h3>
     <p id="padStand" class="klein"></p>
@@ -301,6 +310,10 @@
   </div>
   <p id="ritStand" role="status" aria-live="polite"></p>
   <p id="ritAan" class="klein" hidden></p>
+  <div id="ritStijl" class="paar" role="group" aria-label="Welke weg?" hidden>
+    <button class="download" data-knop="mooi" aria-pressed="true">Mooi<small></small></button>
+    <button class="download" data-knop="snel" aria-pressed="false">Snel<small></small></button>
+  </div>
   <button class="groot" data-knop="ritStart">Start: volg mijn plek</button>
   <div id="ritVooraf" class="paar">
     <button class="download" data-knop="bewaarRoute" aria-pressed="false"></button>

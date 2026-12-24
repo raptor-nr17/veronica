@@ -510,6 +510,7 @@
     helemaalStil(); telefoonStem(PROEFZIN);
   }
   function instelToon() {
+    opSchermToon();
     I.LIJST.filter(function (x) { return !!$('[data-instel="' + x.id + '"]'); }).forEach(function (x) {
       var b = $('[data-instel="' + x.id + '"]'), aan = instel(x.id) === 'aan';
       b.setAttribute('aria-checked', aan ? 'true' : 'false'); b.querySelector('b').textContent = aan ? '✓ Aan' : '✕ Uit';
@@ -733,7 +734,7 @@
   function onderwegStart() {
     spelerKlaar();
     INST.stil = false;
-    RIT.loopt = true; RIT.begon = RIT.begon || Date.now(); RIT.bewaardT = 0; $('#ritVooraf').hidden = true; vragenBegin();
+    RIT.loopt = true; RIT.begon = RIT.begon || Date.now(); RIT.bewaardT = 0; $('#ritVooraf').hidden = true; $('#ritStijl').hidden = true; vragenBegin();
     $('[data-knop="ritMeer"]').hidden = false; $('[data-knop="geluid"]').hidden = false;
     // de uitleg en de lijst met plekken: onderweg achter Meer
     $('#ritMeer').append($('#ritUitleg'), $('#ritPlekken'));
@@ -1340,10 +1341,28 @@
   }
   function voorafToon() {
     var mag = !!RIT && !RIT.trekker && !RIT.loopt;
-    $('#ritVooraf').hidden = !mag;
+    $('#ritVooraf').hidden = !mag; stijlToon(mag);
     vragenToon();
     if (mag) sterZet($('[data-knop="bewaarRoute"]'), RIT.r && !RIT.bew ? isBewaard('r-' + RIT.r.code) : !!RIT.spul && isBewaard(RIT.spul.id));
   }
+  // 678/592: op je beginscherm. Android vraagt het zelf als het kan (dat venster tonen we pas na een tik); anders zeggen we de stappen.
+  var VENSTER = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); VENSTER = e; });
+  function opSchermToon() { var al = false; try { al = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { /* dan tonen we de knop */ } $('#opScherm').hidden = al; $('#opSchermZin').textContent = ''; }
+  function opSchermDoe() {
+    if (VENSTER) { var v = VENSTER; VENSTER = null; v.prompt(); return; }
+    $('#opSchermZin').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Tik onderaan op het deelteken en kies: Zet op beginscherm.' : 'Tik rechtsboven op de drie puntjes en kies: Toevoegen aan startscherm.';
+  }
+  // 678/592: Mooi of Snel, voor je begint. De keuze wordt onthouden voor een volgende reis.
+  var STIJL_SLEUTEL = 'lrnieuw_stijl', STIJL_VERSCHIL_M = 300;   // tachtig meter verschil is geen keuze
+  function stijlToon(mag) {
+    var s = mag && RIT && RIT.stijl; $('#ritStijl').hidden = !s; if (!s) return;
+    [['mooi', s.mooi, !s.snel], ['snel', s.kort, s.snel]].forEach(function (x) {
+      var b = $('[data-knop="' + x[0] + '"]'); b.setAttribute('aria-pressed', String(x[2]));
+      b.querySelector('small').textContent = (Math.round(x[1].meters / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' km, ' + Math.max(2, x[1].minuten) + ' minuten';
+    });
+  }
+  function stijlKies(snel) { var s = RIT && RIT.stijl; if (!s || RIT.loopt || s.snel === snel) return; bewaar(STIJL_SLEUTEL, snel ? 'snel' : 'mooi'); s.over(); }
   function bewaarRoute() { var x = ritSpul(); if (x) sterZet($('[data-knop="bewaarRoute"]'), sterWissel(x)); }
 
   // Een bewaarde of gedeelde route openen: dezelfde lijn, dezelfde afslagen. Hij wordt niet opnieuw uitgerekend: van de route af =
@@ -2326,14 +2345,18 @@
     if (w.fout) { maatMeld(w.fout); return; }
     var van = w.van, naar = w.naar, wijzers = {};
     wijzers[keuze.vervoer] = w.wijzer;
-    var u = M.vanNaar(wijzers, { van: van, naar: naar, via: w.via, vervoer: keuze.vervoer, terug: keuze.terug });
-    if (u.geweigerd) { maatMeld(u.uitleg); return; }
+    // 678/592: Mooi en Snel allebei uitgerekend, dan kun je kiezen met de getallen erbij. Is er geen verschil, dan is er niets te kiezen.
+    var vraagReis = function (snel) { return M.vanNaar(wijzers, { van: van, naar: naar, via: w.via, vervoer: keuze.vervoer, terug: keuze.terug, snel: snel }); };
+    var mooi = vraagReis(false), kort = mooi.geweigerd ? null : vraagReis(true);
+    if (mooi.geweigerd) { maatMeld(mooi.uitleg); return; }
+    var kiezen = !kort.geweigerd && (Math.abs(mooi.meters - kort.meters) >= STIJL_VERSCHIL_M || Math.abs(mooi.minuten - kort.minuten) >= 2), snel = kiezen && lees(STIJL_SLEUTEL) === 'snel', u = snel ? kort : mooi;
     // 678/568: een punt dat je zelf koos is onderweg een plek met alleen een naam: je hoort "Punt 1" als je er bent
     var pl = plekkenLangs(d, u.lijn, u.cum, keuze.themas.slice(), w.via.map(function (q, i) { return { id: 'via-' + (i + 1), naam: 'Punt ' + (i + 1), lat: q.lat, lon: q.lon, themas: [], verhalen: [], eigen: true, altijd: true }; }));
     var langs = pl.sm, stops = pl.stops;
     maatMeld(''); stopRit();
     RIT = { maat: { reis: u, stukken: u.stukken }, stops: stops, lijn: u.lijn, cum: u.cum, sm: langs, voortgang: 0, gehad: {}, kijk: null, kaart: null, ik: null, laatste: null, namen: K.ritNamen(stops) };
-    metAfslagen(w.wijzer, u.benen);
+    if (kiezen) RIT.stijl = { snel: snel, mooi: mooi, kort: kort, over: function () { reisToon(d, w); } };
+    metAfslagen(snel ? M.snelleWijzer(w.wijzer) : w.wijzer, u.benen);
     if (u.terug) RIT.doel = { m: u.cum[u.keer], naam: naar.naam, lat: u.lijn[u.keer].lat, lon: u.lijn[u.keer].lon };
     $('#maat').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
     kopZet(van.naam + ' naar ' + naar.naam + (keuze.terug ? ' en terug' : ''));
@@ -2341,7 +2364,7 @@
     if (keuze.naarPlek) laatstErbij(keuze.naarPlek);
     $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
     $('#ritStand').textContent = u.uitleg;
-    var zinnen = w.loopnet ? [LOOP.weeg, R.overZin(w.wijzer.net, [].concat.apply([], u.benen.map(function (b) { return b.randen; }))), LOOP.bron] : ['Dit is de toeristische weg: liever ' + (keuze.vervoer === 'auto' ? '' : 'een fietspad, ') + 'een dijk, een smalle weg of een dorpskern dan de drukke weg' + (keuze.vervoer === 'auto' ? ', en nooit de snelweg.' : '.'),
+    var zinnen = snel ? [keuze.vervoer === 'auto' ? 'Dit is de snelste weg. Die kan over de snelweg gaan.' : 'Dit is de kortste weg. Die kan langs een drukke weg gaan.'].concat(w.loopnet ? [R.overZin(w.wijzer.net, [].concat.apply([], u.benen.map(function (b) { return b.randen; }))), LOOP.bron] : []) : w.loopnet ? [LOOP.weeg, R.overZin(w.wijzer.net, [].concat.apply([], u.benen.map(function (b) { return b.randen; }))), LOOP.bron] : ['Dit is de toeristische weg: liever ' + (keuze.vervoer === 'auto' ? '' : 'een fietspad, ') + 'een dijk, een smalle weg of een dorpskern dan de drukke weg' + (keuze.vervoer === 'auto' ? ', en nooit de snelweg.' : '.'),
       'De omweg is hoogstens de helft langer dan de kortste weg' + (keuze.vervoer === 'auto' ? ' zonder snelweg.' : '.'),
       'Of een weg langs het water loopt weet ik niet: dat staat niet in de wegenkaart.'];
     if (keuze.vervoer === 'wandelen' && !w.loopnet) zinnen.push('Wandelen volgt hier de wegen en fietspaden.');
@@ -2960,7 +2983,7 @@
     volg: volgWeer, kaartDraait: draaitWissel, ritMeer: meerWissel, schermAan: schermWissel, zak: zakOpen,
     maatTerug: maatTerug, maatMaak: maatMaak, loopTerug: loopTerug, loopZoek: loopZoek,
     pad: padOpen, padMooi: padMooi, padDicht: padDicht, padTerug: padDichtdoen, padWis: padWis, fout: foutVraag, foutTerug: foutTerug, ander: anderVerhaal, overWis: overWis,
-    bewaard: bewaardOpen, bewaardTerug: bewaardTerug, bewaarRoute: bewaarRoute, deel: function () { deelOpen(); }, deelTerug: deelTerug, deelStuur: deelStuur, deelKopie: deelKopie, deelGpx: deelGpx,
+    opScherm: opSchermDoe, mooi: function () { stijlKies(false); }, snel: function () { stijlKies(true); }, bewaard: bewaardOpen, bewaardTerug: bewaardTerug, bewaarRoute: bewaarRoute, deel: function () { deelOpen(); }, deelTerug: deelTerug, deelStuur: deelStuur, deelKopie: deelKopie, deelGpx: deelGpx,
     foto: fotoMaak, gpxKies: function () { $('#gpxBestand').click(); }, verderJa: verderJa, verderNee: verderNee };
   document.addEventListener('keydown', function (e) {   // Enter in een zoekveld = Zoek
     if (e.key !== 'Enter' || !e.target) return;

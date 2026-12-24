@@ -378,3 +378,4 @@ body.rijdt #ritBalk .schakel { flex: 1.5 1 0; } body.rijdt #ritBalk .schakel b {
 .spul.foto img { grid-column: 1 / -1; width: 100%; max-height: 60vh; object-fit: contain; border-radius: 10px; background: #eef3f7; } #fotoZin:empty, #ritFotoZin:empty { display: none; }
 /* 678/591: hoe ver je bent, een dunne balk boven op de kaart */
 #ritBalkje { position: absolute; left: 0; right: 0; top: 0; height: 8px; background: #fff; z-index: 1100; pointer-events: none; } #ritBalkje[hidden] { display: none; } #ritBalkje i { display: block; height: 100%; width: 0; background: #0B3D5C; }
+#ritStijl { margin: 0 0 10px; } #ritStijl[hidden] { display: none; } #ritStijl button { min-height: 72px; } #ritStijl small { display: block; font-size: 18px; font-weight: 400; } #ritStijl button[aria-pressed="true"] { background: var(--blauw); color: #fff; } #ritStijl button[aria-pressed="true"]::before { content: "\2713\00a0"; }

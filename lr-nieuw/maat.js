@@ -482,11 +482,12 @@
   }
 
   // Een been (heen of terug): de toeristische weg binnen de grens. `pogingen` = [[sterkte, zwaar], ...], de eerste die past telt.
-  function been(wijzer, a, b, pogingen, vermijd) {
+  function been(wijzer, a, b, pogingen, vermijd) {   // `pogingen` null = Snel: de snelste weg, zonder omweg
     // `snelst` is de echte kortste of snelste weg (voor de auto mag die over de snelweg): daarmee vergelijken we op het scherm.
     // `kort` is de kortste weg ZONDER snelweg: daar meten we de grens aan, en die nemen we als niets binnen de grens past.
     var auto = wijzer.vervoer === 'auto', snelst = wijzer.weg(a, b, {}), kort = auto ? wijzer.weg(a, b, { geenSnelweg: true }) : snelst;
     if (!snelst || !kort) return null;
+    if (!pogingen) return { weg: snelst, kort: kort, snelst: snelst, sterkte: 0 };
     var maat = auto ? 'minuten' : 'meters', gekozen = null, sterkte = 0;
     for (var i = 0; i < pogingen.length && !gekozen; i++) {
       var w = wijzer.weg(a, b, { toeristisch: pogingen[i][0], vermijd: vermijd, zwaar: pogingen[i][1], geenSnelweg: true });
@@ -494,6 +495,13 @@
     }
     if (!gekozen) gekozen = kort;
     return { weg: gekozen, kort: kort, snelst: snelst, sterkte: sterkte };
+  }
+  // 678/592: kies je Snel, dan is er geen omweg: de kortste weg (lopen, fiets) of de snelste (auto, ook over de snelweg). Van de
+  // route af hoort daar dezelfde keuze bij: `snelleWijzer` rekent dan ook opnieuw over de kortste weg, ook na een tussenstop.
+  function snelleWijzer(w) {
+    return Object.assign({}, w, { snel: true,
+      opnieuw: function (a, b) { var x = w.weg(a, b, {}); return x ? { lijn: x.lijn, randen: x.randen } : null; },
+      zelfde: function (n2) { var z = w.zelfde(n2); return z && snelleWijzer(z); } });
   }
   var VIA_MAX = 3;             // hoogstens drie punten onderweg
   // Stukken achter elkaar tot een heenweg: de meters, de minuten, de wegvakken en de lijn (`knik` = waar elk stuk ophoudt).
@@ -511,7 +519,7 @@
     return { weg: som('weg'), kort: som('kort'), snelst: som('snelst'), sterkte: Math.min.apply(null, delen.map(function (d) { return d.sterkte; })), delen: delen };
   }
   function geweigerdReis(zin, voorstel) { return { geweigerd: true, uitleg: zin, voorstel: voorstel || [] }; }
-  // invoer: { van: {lat,lon}, naar: {lat,lon}, vervoer, terug: true/false }. Geeft getallen en vaste zinnen, nooit tekst over
+  // invoer: { van: {lat,lon}, naar: {lat,lon}, vervoer, terug: true/false, snel: true/false }. Geeft getallen en vaste zinnen, nooit tekst over
   // een plek. `wijzers` = { wandelen, fietsen, auto } van reiswijzer().
   function vanNaar(wijzers, invoer) {
     if (invoer.vervoer === 'boot') return geweigerdReis('Varen kan hier niet: een vaarroute rekenen we nooit zelf uit.');
@@ -521,10 +529,10 @@
     if (K.afstandM(invoer.van, invoer.naar) < 50) return geweigerdReis('Begin en eind zijn dezelfde plaats. Kies een andere plaats, of kies Een rondje.');
     // 678/568: punten onderweg (`via`, in de volgorde van de reis): de heenweg gaat in stukken van punt naar punt. Terug ga
     // je zonder die punten, over een andere weg als dat kan.
-    var punten = [invoer.van].concat(invoer.via || [], [invoer.naar]), delen = [];
+    var punten = [invoer.van].concat(invoer.via || [], [invoer.naar]), delen = [], sterktes = invoer.snel ? null : STERKTES.map(function (s) { return [s, 1]; });
     if (punten.length - 2 > VIA_MAX) return geweigerdReis('Je kunt hoogstens ' + VIA_MAX + ' punten onderweg kiezen.');
     for (var di = 0; di < punten.length - 1; di++) {
-      var deel = been(wijzer, punten[di], punten[di + 1], STERKTES.map(function (s) { return [s, 1]; }), null);
+      var deel = been(wijzer, punten[di], punten[di + 1], sterktes, null);
       if (!deel) return geweigerdReis(punten.length > 2 ? 'Langs je punten onderweg ken ik met dit vervoer geen weg.' : 'Tussen deze twee plaatsen ken ik met dit vervoer geen weg.');
       delen.push(deel);
     }
@@ -536,7 +544,7 @@
     if (invoer.terug) {
       var gehad = {};
       heen.weg.randen.forEach(function (x) { gehad[x.e] = 1; });
-      terug = been(wijzer, invoer.naar, invoer.van, TERUG, gehad);
+      terug = been(wijzer, invoer.naar, invoer.van, invoer.snel ? null : TERUG, gehad);
       if (!terug) return geweigerdReis('Heen kan ik rekenen, maar terug ken ik met dit vervoer geen weg.');
       var samen = 0;
       terug.weg.randen.forEach(function (x) { if (gehad[x.e]) samen += wijzer.net.randen.m[x.e]; });
@@ -565,6 +573,7 @@
     uit.via = grens.slice(0, -1).map(function (i) { return Math.round(uit.cum[i]); });   // waar je punten langs de lijn liggen
     if (terug) uit.benen.push({ randen: terug.weg.randen, beginM: uit.cum[keer], eindM: uit.cum[uit.cum.length - 1] });
     if (terug) uit.terug.zelfde = Math.round(terug.zelfde * 100) / 100;
+    uit.snel = !!invoer.snel; uit.snelweg = benen.some(function (b) { return b.weg.snelweg; });
     uit.uitleg = reisZin(uit);
     return uit;
   }
@@ -577,10 +586,12 @@
     var extraM = u.meters - u.kortsteMeters, extraMin = u.minuten - u.kortsteMinuten, snelst = u.vervoer === 'auto' ? 'snelste' : 'kortste';
     var langs = u.via && u.via.length ? (u.via.length === 1 ? ' langs je punt' : ' langs je punten') : '';   // 678/568: we vergelijken met de kortste weg langs dezelfde punten
     var z = km(u.meters) + ', ongeveer ' + tijd(u.minuten) + (u.terug ? ' (heen en terug).' : '.');
-    if (extraM >= 100) z += ' Dat is ' + km(extraM) + (extraMin >= 1 ? ' en ' + tijd(extraMin) : '') + ' langer dan de ' + snelst + ' weg' + langs + '.';
+    if (u.snel) { /* dit IS de snelste weg: niets om mee te vergelijken */ }
+    else if (extraM >= 100) z += ' Dat is ' + km(extraM) + (extraMin >= 1 ? ' en ' + tijd(extraMin) : '') + ' langer dan de ' + snelst + ' weg' + langs + '.';
     else if (extraMin >= 1) z += ' Dat is ' + tijd(extraMin) + ' langer dan de ' + snelst + ' weg' + langs + '.';
     else z += ' Dat is ook de ' + snelst + ' weg' + langs + '.';
-    if (u.terug) z += u.terug.zelfde < 0.5 ? ' Terug ga je voor het grootste deel over een andere weg.' : ' Terug ga je grotendeels over dezelfde weg: een andere weg zou te ver om zijn.';
+    if (u.terug && u.snel) z += ' Terug ga je over de ' + snelst + ' weg.';
+    else if (u.terug) z += u.terug.zelfde < 0.5 ? ' Terug ga je voor het grootste deel over een andere weg.' : ' Terug ga je grotendeels over dezelfde weg: een andere weg zou te ver om zijn.';
     return z;
   }
 
@@ -595,7 +606,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG,
+    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);
