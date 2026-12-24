@@ -155,6 +155,7 @@
   // Zonder planner of net, of als er geen weg is: een rechte lijn (`weg: false`), en de app zegt dat eerlijk.
   function wegwijzer(T, net, vervoer) {
     var graf = T && net && VERVOER[vervoer] ? T.grafVanNet(net, {}, VERVOER[vervoer].soort) : null;
+    if (graf && vervoer === 'wandelen') graf.lopen = true;   // 678/623: wie loopt hoort niets over een rotonde
     // Met de laag voor de fiets: liever het fietsnetwerk, liever niet langs een drukke weg. De meters blijven de echte meters.
     if (graf && vervoer === 'fietsen' && net.randen.lf) graf = Object.assign({}, graf, { kost: Float64Array.from(graf.kost, function (x, j) { return x * weegFactor(net, graf.rand[j], vervoer); }) });
     var knopen = {}, benen = {};
@@ -404,7 +405,7 @@
   // een drukke weg telt nog zoveel keer zwaarder) }.
   function reiswijzer(T, net, vervoer) {
     if (!T || !net || !VERVOER[vervoer]) return null;
-    var graf = T.grafVanNet(net, {}, VERVOER[vervoer].soort), r = net.randen, auto = vervoer === 'auto';
+    var graf = T.grafVanNet(net, {}, VERVOER[vervoer].soort), r = net.randen, auto = vervoer === 'auto'; if (vervoer === 'wandelen') graf.lopen = true;
     var m = graf.kost.length, basis = new Float64Array(m), factor = new Float64Array(m);
     // De gewone kosten: voor de auto de minuten van de planner, voor fiets en voet de meters (de snelheid is overal gelijk).
     for (var j = 0; j < m; j++) { basis[j] = auto ? graf.kost[j] : r.m[graf.rand[j]]; factor[j] = weegFactor(net, graf.rand[j], vervoer); }

@@ -1,11 +1,11 @@
 /* --kant: op een breed scherm een middenkolom van 700 px (660 px inhoud); op een telefoon gewoon 20 px. */
-:root { --blauw: #0B3D5C; --licht: #F4F1EA; --rand: #8A7F6A; --vel: #fff; --inkt: #1A1A1A; --op: #fff; --grijs: #5a5a5a; --uit: #ecebe6; --lijn: #D9D2C3; --leeg: #dfe7ea; --kant: max(20px, calc((100vw - 660px) / 2)); }
+:root { --blauw: #0B3D5C; --licht: #F4F1EA; --rand: #8A7F6A; --vel: #fff; --inkt: #1A1A1A; --op: #fff; --grijs: #5a5a5a; --uit: #ecebe6; --lijn: #D9D2C3; --leeg: #dfe7ea; --pad: #6B1E8C; --kant: max(20px, calc((100vw - 660px) / 2)); }
 /* 678/597: donker scherm. Dezelfde regels, andere kleuren: --vel is een vlak, --inkt de tekst, --blauw de knoppen en koppen, --op de tekst op een knop.
    Een nieuwe kleur komt hier in, nooit los in een regel hieronder. De kaart zelf draaien we om (licht wordt donker); de route blijft geel. */
-html.nacht { --blauw: #9CCBEA; --licht: #0F171D; --rand: #7E8C96; --vel: #1A252D; --inkt: #E8EDF0; --op: #0F171D; --grijs: #A9B4BC; --uit: #26323B; --lijn: #33424C; --leeg: #16212A; color-scheme: dark; }
+html.nacht { --pad: #E4BCFF; --blauw: #9CCBEA; --licht: #0F171D; --rand: #7E8C96; --vel: #1A252D; --inkt: #E8EDF0; --op: #0F171D; --grijs: #A9B4BC; --uit: #26323B; --lijn: #33424C; --leeg: #16212A; color-scheme: dark; }
 /* 678/621: op papier altijd zwart op wit, ook 's avonds */
 @media print {
-:root, html.nacht { --blauw: #000; --licht: #fff; --rand: #555; --vel: #fff; --inkt: #000; --op: #fff; --grijs: #333; --uit: #fff; --lijn: #999; --leeg: #fff; color-scheme: light; }
+:root, html.nacht { --pad: #333; --blauw: #000; --licht: #fff; --rand: #555; --vel: #fff; --inkt: #000; --op: #fff; --grijs: #333; --uit: #fff; --lijn: #999; --leeg: #fff; color-scheme: light; }
 }
 html.nacht .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
 html.nacht body { background: var(--licht); }
@@ -180,7 +180,7 @@ ol.lijst span { display: block; }
 
 /* Van ... naar ...: twee grote keuzelijsten en een knop "En terug". */
 label.kies { display: block; margin: 14px 0 6px; font-size: 20px; font-weight: 700; }
-select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit; font-size: 20px; font-weight: 600; color: var(--blauw); background: var(--vel); border: 3px solid var(--rand); border-radius: 12px; }
+select.plaats, input.plaats { box-sizing: border-box; width: 100%; min-height: 64px; padding: 6px 10px; font: inherit; font-size: 20px; font-weight: 600; color: var(--blauw); background: var(--vel); border: 3px solid var(--rand); border-radius: 12px; }
 .keuzes.een { grid-template-columns: 1fr; margin-top: 14px; }
 #weegUitleg { margin-top: 14px; }
 #kies h2, #trekker h2 { margin: 0; }
@@ -415,7 +415,7 @@ body.rijdt #ritBalk .schakel { flex: 1.5 1 0; } body.rijdt #ritBalk .schakel b {
 #hulpStappen { list-style: none; counter-reset: stap; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 #hulpStappen li { counter-increment: stap; display: flex; align-items: center; gap: 14px; padding: 14px; font-size: 22px; background: var(--vel); border: 2px solid var(--rand); border-radius: 14px; }
 #hulpStappen li::before { content: counter(stap); flex: none; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--blauw); color: var(--op); font-size: 26px; font-weight: 700; }
-#ritGeteld { margin: 0; font-weight: 700; }
+#ritGeteld, #ritKlok { margin: 0; font-weight: 700; }
 
 /* Bus of trein: een vraag per scherm, grote knoppen onder elkaar */
 #ovHalte, .ovLijst { display: flex; flex-direction: column; gap: 12px; }
@@ -462,3 +462,49 @@ body:has(#camera:not([hidden]) #camKijk:not([hidden])) header, body:has(#camera:
   #vel.afdruk .opPapier { display: block; }
   #vel.afdruk .verhaal { break-inside: avoid; }
 }
+/* 678/625: het stuk van een vaste route dat je al deed (vol = gedaan, gestreepte rand = nog niet), en de tekens op de eindkaart */
+.gedaan p { margin: 0 0 4px; font-size: 19px; }
+.gedaanBalk { position: relative; height: 18px; border: 2px dashed var(--rand); border-radius: 6px; background: var(--vel); }
+.gedaanBalk i { position: absolute; top: -2px; bottom: -2px; background: var(--blauw); }
+.stippen { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 26px; }
+#klaar h2, #klaar p { margin: 0; }
+#bewaardSterren { display: grid; gap: 10px; }
+#trMaten .keuzes button { min-height: 72px; }
+#bewaardSterren summary { min-height: 48px; padding-top: 12px; box-sizing: border-box; }
+/* 678/623: een andere route. Op een breed scherm staat Mooi / Snel / Andere route op een rij; is er geen Mooi of Snel, dan vult Andere route de regel. */
+@media (min-width: 700px) { #wegKeuze { grid-template-columns: 2fr 1fr; } }
+#wegKeuze { display: grid; gap: 10px; margin: 0 0 10px; } #wegKeuze #ritStijl { margin: 0; } #wegKeuze button[data-knop="anders"] { margin: 0; min-width: 0; min-height: 64px; padding: 6px 8px; font-size: 20px; }
+#wegKeuze #ritStijl[hidden] + button { grid-column: 1 / -1; } #wegKeuze:not(:has(> :not([hidden]))) { display: none; }
+#anders h2 { margin: 12px 0 6px; } #andersZin { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+#andersKaart { height: calc(100vh - 640px); min-height: 220px; max-height: 52vh; margin-top: 12px; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); } #andersLijnen { margin: 6px 0; }
+#andersTabel { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 19px; } #andersTabel th, #andersTabel td { text-align: left; padding: 6px 4px; border-bottom: 2px solid var(--lijn); vertical-align: top; } #andersTabel tr:first-child > * { padding-top: 0; } #andersTabel td, #andersTabel th[scope="col"] { width: 36%; } #andersTabel tr > :first-child { padding-left: 0; } #andersTabel td:nth-child(2) { font-weight: 700; }
+#andersOnder { position: sticky; bottom: 0; z-index: 1200; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--licht); padding: 10px 0; } #andersOnder button { margin: 0; min-height: 72px; min-width: 0; padding: 6px 8px; font-size: 21px; } #andersOnder button[hidden] + button { grid-column: 1 / -1; }
+#andersKaart .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 46px; font-size: 26px; color: var(--blauw); }
+
+/* 678/624: de kaart laadt niet: een regel onderaan op de kaart, je sleept er gewoon doorheen */
+.kaartMis { position: absolute; left: 8px; right: 8px; bottom: 32px; z-index: 1050; margin: 0; padding: 8px 12px; font-size: 18px; line-height: 1.3; font-weight: 600; background: var(--vel); color: var(--inkt); border: 2px dashed var(--blauw); border-radius: 12px; pointer-events: none; }
+.kaartMis[hidden] { display: none; }
+#ritCam:not([hidden]) ~ .kaartMis { bottom: auto; top: 8px; left: 70px; right: 120px; }
+/* 678/624: van de route af: een eigen balk met een pijl, een kop en wat je doet of wat de app doet */
+#afBalk { display: flex; align-items: center; gap: 14px; margin: 0; padding: 10px 14px; border: 3px dashed var(--blauw); border-radius: 14px; background: var(--vel); color: var(--blauw); }
+#afBalk[hidden] { display: none !important; }
+#afBalkTeken { flex: none; line-height: 0; }
+#afBalk p { margin: 0; font-size: 20px; line-height: 1.3; }
+#afBalkKop { display: block; font-size: 24px; }
+#afBalkDoet { color: var(--inkt); } #afBalkDoet span + span::before { content: " "; }
+body.rijdt #afBalk { order: 2; border-width: 0 0 3px; border-radius: 0; padding: 8px 14px; min-height: 100px; }
+/* 678/624: het vorige verhaal, achter Meer, en een eigen zin bij een melding */
+#ritVorig { display: grid; gap: 8px; border-top: 2px solid var(--rand); padding-top: 8px; } #ritVorig[hidden] { display: none; }
+#ritVorig p, .zinVak p { margin: 0; font-size: 18px; } #ritMeer.padOpen > #ritVorig { display: none; }
+.zinVak { display: grid; gap: 8px; margin: 8px 0; } .zinVak label { font-size: 18px; font-weight: 600; } .zinVak p:empty { display: none; }
+.zinVak textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px 12px; font: inherit; font-size: 20px; font-weight: 400; color: var(--inkt); background: var(--vel); border: 3px solid var(--rand); border-radius: 12px; }
+@media (orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) { body.rijdt #afBalk { grid-row: 2; min-height: 0; } }
+@media (orientation: landscape) and (max-height: 560px) { body.rijdt #afBalk { padding: 6px 10px; gap: 8px; } body.rijdt #afBalk p { font-size: 18px; } body.rijdt #afBalkKop { font-size: 20px; } }
+/* 678/624: over deze gids, en zoeken in de eigen lijst */
+.overLijst { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.overLijst a { display: flex; align-items: center; min-height: 60px; padding: 8px 16px; font-size: 22px; font-weight: 600; color: var(--blauw); background: var(--vel); border: 2px solid var(--blauw); border-radius: 12px; }
+.overBronnen { padding-left: 22px; } .overBronnen li { margin: 0 0 8px; } #overGids a { color: var(--blauw); }
+@media (min-width: 700px) { .overLijst { grid-template-columns: 1fr 1fr; } }
+footer p:first-child { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; } footer .fout { width: auto; margin: 0; padding: 6px 18px; } footer p:first-child a { padding: 14px 0; }
+body.onderweg footer p:first-child { display: none; } body:has(#kies:not([hidden])) footer .fout { display: none; } body:has(#overGids:not([hidden])) footer { display: none; }
+.zoekUit button > [data-eigen] { display: block; } .zoekUit p { margin: 0; }

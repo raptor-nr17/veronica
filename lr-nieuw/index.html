@@ -56,19 +56,19 @@
     <p class="uitleg">Van de ene plek naar de andere, over de toeristische weg.</p>
     <label class="kies" for="vnVan">Van</label>
     <select id="vnVan" class="plaats"></select>
-    <div class="zoek"><input id="vnVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een adres"><button data-knop="vnZoekVan">Zoek</button></div>
+    <div class="zoek"><input id="vnVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Naam of adres"><button data-knop="vnZoekVan">Zoek</button></div>
     <button class="plek" data-knop="vnHier">Begin waar ik nu ben</button>
     <div id="vnVanUit" class="zoekUit" role="status" aria-live="polite"></div>
     <div id="vnVanPlek" class="plekBewaar" hidden></div>
     <label class="kies" for="vnNaar">Naar</label>
     <select id="vnNaar" class="plaats"></select>
-    <div class="zoek"><input id="vnNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een adres"><button data-knop="vnZoekNaar">Zoek</button></div>
+    <div class="zoek"><input id="vnNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Naam of adres"><button data-knop="vnZoekNaar">Zoek</button></div>
     <div id="vnNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
     <div id="vnNaarPlek" class="plekBewaar" hidden></div>
     <button class="plek" data-knop="vnKaart">Wijs aan op de kaart</button>
     <div id="vnVia" class="zoekUit"></div>
     <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
-    <p class="klein uitleg">Elk adres in Friesland kan. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon.</p>
+    <p class="klein uitleg">Winkels, eetplekken en monumenten zoekt je telefoon zelf. Een adres in Friesland zoekt PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon.</p>
     <div class="keuzes een" role="group" aria-label="Heen en terug">
       <button data-keuze="heenterug" data-waarde="ja">En terug</button>
     </div>
@@ -106,10 +106,10 @@
   <div data-vorm="rondje">
     <label class="kies" for="loopStart">Of in een ander dorp</label>
     <select id="loopStart" class="plaats"></select>
-    <div class="zoek"><input id="loopZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een adres om te beginnen" placeholder="Of zoek een adres"><button data-knop="loopZoek">Zoek</button></div>
+    <div class="zoek"><input id="loopZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een naam of adres om te beginnen" placeholder="Naam of adres"><button data-knop="loopZoek">Zoek</button></div>
     <div id="loopUit" class="zoekUit" role="status" aria-live="polite"></div>
     <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
-    <p class="klein uitleg">Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen.</p>
+    <p class="klein uitleg">Winkels, eetplekken en monumenten zoekt je telefoon zelf. Een adres in Friesland zoekt PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen.</p>
   </div>
   <div class="keuzes een" role="group" aria-label="Ondergrond" data-vorm="rondje" data-loop>
     <button data-keuze="verhard" data-waarde="ja">Liefst verhard</button>
@@ -225,10 +225,17 @@
   <button class="schakel" data-instel="spoor" role="switch" aria-checked="false"><span>Mijn spoor op de kaart</span><b></b></button>
   <p class="klein">Een dunne stippellijn waar je echt ging. Als de rit stopt is hij weg.</p>
   <button class="schakel" data-instel="stilte" role="switch" aria-checked="true"><span>Zeggen als het lang stil blijft</span><b></b></button>
+  <button class="schakel" data-instel="straks" role="switch" aria-checked="true"><span>Zeggen wat er straks komt</span><b></b></button>
+  <button class="schakel" data-instel="plekken" role="switch" aria-checked="false"><span>Toilet of eetplek noemen</span><b></b></button>
+  <p class="klein">Lopend, op de fiets of met de auto. Hooguit een keer in tien minuten, uit de open kaart: © OpenStreetMap-bijdragers.</p>
   <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
   <button class="schakel" data-instel="flits" role="switch" aria-checked="true"><span>Flitspalen zeggen</span><b></b></button>
   <p class="klein">Met de auto. Alleen vaste palen die op de open kaart staan: het zijn er vast meer.</p>
   <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
+  <div id="klokKeuze" hidden>
+    <button class="schakel" data-instel="klok" role="switch" aria-checked="false"><span>Eigen klok</span><b></b></button>
+    <p class="klein">Zie hoe lang je onderweg bent, ook per stop. Dat blijft op deze telefoon.</p>
+  </div>
   <h3>Op de kaart</h3>
   <button class="schakel" data-instel="laagNatuur" role="switch" aria-checked="false"><span>Natuurgebieden</span><b></b></button>
   <p class="klein">Een groen vlak met streepjes eromheen.</p>
@@ -301,6 +308,8 @@
   <h2>Bewaard</h2>
   <p class="uitleg">Dit staat alleen op dit toestel.</p>
   <p id="bewaardZin" role="status" aria-live="polite"></p>
+  <h3>Onthouden verhalen</h3>
+  <div id="bewaardSterren"></div>
   <h3>Mijn routes</h3>
   <div id="bewaardRoutes"></div>
   <button class="download" data-knop="gpxKies">Open een GPX-bestand</button>
@@ -314,6 +323,14 @@
   <input type="file" id="fotoBestand" accept="image/*" capture="environment" hidden>
   <p id="fotoZin" class="klein" role="status" aria-live="polite"></p>
   <div id="bewaardFotos"></div>
+</section>
+<section id="klaar" hidden>
+  <button class="terug" data-knop="klaarVerder">Terug</button>
+  <h2>Je bent er</h2>
+  <p id="klaarZin" class="uitleg"></p>
+  <button class="groot" data-knop="klaarDeel">Deel deze route</button>
+  <button class="download" data-knop="klaarBewaar" aria-pressed="false"></button>
+  <p class="klein uitleg">Delen doe je zelf. Waar je echt ging en hoe laat gaat niet mee.</p>
 </section>
 <section id="deel" hidden>
   <button class="terug" data-knop="deelTerug">Terug</button>
@@ -331,8 +348,8 @@
 <section id="tussen" hidden>
   <button class="terug" data-knop="tussenTerug">Terug naar de rit</button>
   <h2>Waar wil je stoppen?</h2>
-  <p class="uitleg" id="tussenUitleg">Zoek een plaats of adres, of tik op de kaart.</p>
-  <div class="zoek"><input id="tussenZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een plek om te stoppen" placeholder="Plaats of adres"><button data-knop="tussenZoekt">Zoek</button></div>
+  <p class="uitleg" id="tussenUitleg">Zoek een naam of adres, of tik op de kaart.</p>
+  <div class="zoek"><input id="tussenZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een plek om te stoppen" placeholder="Naam of adres"><button data-knop="tussenZoekt">Zoek</button></div>
   <div id="tussenUit" class="zoekUit" role="status" aria-live="polite"></div>
   <button class="plek" data-knop="soorten">Toilet, eten of winkel</button>
   <div id="tussenKaart"></div>
@@ -343,6 +360,20 @@
       <button data-knop="tussenJa" disabled>Hier wil ik stoppen</button>
       <button data-knop="tussenWeg" hidden>Haal mijn stop weg</button>
     </div>
+  </div>
+</section>
+<section id="anders" hidden>
+  <button class="terug" data-knop="andersNee">Terug</button>
+  <h2 id="andersKop">Welke route wil je?</h2>
+  <p id="andersZin" role="status" aria-live="polite"></p>
+  <div id="andersWel" hidden>
+    <table id="andersTabel"></table>
+    <div id="andersKaart"></div>
+    <p class="klein" id="andersLijnen">Dikke gele lijn: de andere route. Stippellijn: mijn route.</p>
+  </div>
+  <div id="andersOnder">
+    <button class="groot" data-knop="andersJa" hidden>Neem deze</button>
+    <button class="download" data-knop="andersHoud">Houd mijn route</button>
   </div>
 </section>
 <section id="soorten" hidden>
@@ -395,13 +426,20 @@
   <select id="trLengte" class="plaats" data-trmaat="lengte"></select>
   <label class="kies" for="trGewicht">Gewicht</label>
   <select id="trGewicht" class="plaats" data-trmaat="gewicht"></select>
-  <div class="keuzes een" role="group" aria-label="Snelheid en onzekere wegen">
-    <button data-trkeuze="kenteken">Ik heb een kenteken (40 km per uur)</button>
+  <p class="kies">Heb je een kenteken?</p>
+  <div class="keuzes drie" role="group" aria-label="Heb je een kenteken?">
+    <button data-trkeuze="kenteken">Ja, 40 km per uur</button>
+    <button data-kent="nee">Nee</button>
+    <button data-kent="weet">Weet ik niet</button>
+  </div>
+  <p id="trKentZin" class="klein uitleg" hidden>Dan reken ik met 25 km per uur.</p>
+  <div class="keuzes een" role="group" aria-label="Onzekere wegen">
     <button data-trkeuze="onzeker">Ook onzekere wegen</button>
   </div>
   <p class="klein uitleg">Een onzekere weg is een weg waarvan ik de regel voor trekkers niet ken. Die vermijd ik, tenzij je dit aanzet.</p>
   <div id="trAanhangerVak" hidden><label class="kies" for="trAanhanger">Welke plaat heeft je aanhanger?</label>
   <select id="trAanhanger" class="plaats"></select></div>
+  <p id="trNetMaten" class="klein uitleg" hidden></p>
   </details>
   <p id="trNetStand" class="klein" role="status"></p>
   <p id="trMelding" role="status" aria-live="polite"></p>
@@ -443,13 +481,17 @@
     <div id="ritCam" hidden><p id="ritCamZin" role="status"></p><button data-knop="camKijk" hidden>Kijk</button></div>
     <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a><span id="laagBron"></span></p>
   </div>
+  <div id="afBalk" hidden><span id="afBalkTeken" aria-hidden="true"></span><p><b id="afBalkKop"></b><span id="afBalkDoet"></span></p></div>
   <p id="ritStand" role="status" aria-live="polite"></p>
   <div id="ritVer" class="teVer" hidden><span></span><button class="download" data-knop="verAnder"></button></div>
   <p id="ritAan" class="klein" hidden></p>
   <p id="ritLangs" hidden></p>
+  <div id="wegKeuze">
   <div id="ritStijl" class="paar" role="group" aria-label="Welke weg?" hidden>
     <button class="download" data-knop="mooi" aria-pressed="true">Mooi<small></small></button>
     <button class="download" data-knop="snel" aria-pressed="false">Snel<small></small></button>
+  </div>
+  <button class="download" data-knop="anders" hidden>Andere route</button>
   </div>
   <button class="groot" data-knop="ritStart">Start: volg mijn plek</button>
   <div id="ritVooraf" class="paar">
@@ -468,6 +510,7 @@
   </div>
   <div id="ritMeer" hidden>
     <p id="ritGeteld" hidden></p>
+    <p id="ritKlok" hidden></p>
     <button class="download" data-knop="tussen" hidden>Tussenstop</button>
     <button class="download" data-knop="pad" hidden>Over deze weg</button>
     <div id="padKeuze" hidden>
@@ -480,12 +523,14 @@
       <button class="download" data-knop="wegDicht" hidden>De weg is dicht</button>
       <button class="download" data-knop="wegSmal" hidden>Hier pas ik niet door</button>
       <p id="padZin" class="klein" role="status"></p>
+      <button class="download" data-knop="andersRit" hidden>Andere route</button>
       <button class="download" data-knop="padTerug">Terug</button>
     </div>
     <button class="download" data-knop="zak">Telefoon in je zak</button>
     <p id="zakZin" class="klein">In je zak wordt het scherm zwart. De gids praat door.</p>
     <button class="download" data-knop="instel">Instellingen</button>
     <button class="download" data-knop="ritStop">Stop de rit</button>
+    <div id="ritVorig" hidden></div>
     <p id="meerScherm" class="klein"></p>
   </div>
   <div id="stopVraag" hidden role="dialog" aria-modal="true" aria-labelledby="stopZin">
@@ -503,7 +548,9 @@
     <button class="download" data-knop="ritLuister">Luister</button>
     <button class="fout" data-knop="foto" id="ritFoto" hidden>Maak een foto</button>
     <p id="ritFotoZin" class="klein" role="status"></p>
+    <button class="fout" data-knop="ritPagina" hidden></button>
     <button class="fout" data-knop="ander">Ander verhaal</button>
+    <button class="fout" data-knop="onthoud" aria-pressed="false" hidden></button>
     <button class="fout" data-knop="fout">Klopt dit niet?</button>
     <div id="foutKeuze" hidden>
       <p>Wat klopt er niet?</p>
@@ -514,6 +561,7 @@
     <div id="foutKlaar" hidden>
       <p>Dank je. Dit verhaal klinkt hier niet meer.</p>
       <p>In deze proef blijft je melding op dit toestel. <a href="https://luisterroute.com/contact" rel="nofollow">Schrijf ons</a> als je het wilt doorgeven.</p>
+      <div id="foutZin"></div>
       <button class="fout" data-knop="foutTerug">Toch weer laten horen</button>
     </div>
   </div>
@@ -606,7 +654,32 @@
   <p id="zakLet" hidden>Let op: op deze telefoon kan het scherm uitgaan. Dan stopt de gids.</p>
   <div id="zakSpoor"><button id="zakKnop" aria-label="Schuif naar rechts om terug te gaan">&rarr;</button></div>
 </div>
-<footer><p>Kaart: © OpenStreetMap-bijdragers. Wegen: Rijkswaterstaat (NWB, WKD), NDW en Provincie Fryslân. <a href="https://luisterroute.com/app" rel="nofollow">Naar de gewone gids</a></p></footer>
+<section id="overGids" hidden>
+  <button class="terug" data-knop="overTerug">Terug</button>
+  <h2>Over deze gids</h2>
+  <ul class="overLijst">
+    <li><a href="https://luisterroute.com/privacy" rel="nofollow">Privacy</a></li>
+    <li><a href="https://luisterroute.com/veelgestelde-vragen" rel="nofollow">Veelgestelde vragen</a></li>
+    <li><a href="https://luisterroute.com/over" rel="nofollow">Over Luisterroute</a></li>
+    <li><a href="https://luisterroute.com/hoe-gemaakt" rel="nofollow">Zo is de gids gemaakt</a></li>
+    <li><a href="https://luisterroute.com/aanvraag.html" rel="nofollow">Vraag een route aan</a></li>
+    <li><a href="https://luisterroute.com/contact" rel="nofollow">Contact</a></li>
+  </ul>
+  <h3>Rechten</h3>
+  <p>De verhalen en deze app zijn van Luisterroute. Wil je iets overnemen, vraag het dan eerst.</p>
+  <p>Klopt er iets niet of is iets van jou? Laat het weten bij Contact.</p>
+  <h3>Van wie de gegevens zijn</h3>
+  <ul class="overBronnen">
+    <li>Kaart, paden, winkels en eetplekken: <a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">© OpenStreetMap-bijdragers (ODbL)</a></li>
+    <li>Wegen: Rijkswaterstaat, NDW en Provincie Fryslân.</li>
+    <li>Rijksmonumenten: <span data-eigen lang="nl">Rijksdienst voor het Cultureel Erfgoed (CC BY 4.0)</span></li>
+    <li>Adressen zoeken: PDOK, de kaartdienst van de overheid.</li>
+    <li>Het kaartprogramma: Leaflet (BSD-2). De QR-code: qrcode-generator (MIT).</li>
+  </ul>
+  <p>De bron van een verhaal staat bij het verhaal zelf.</p>
+  <p id="overStem">De vaste stem is een computerstem.</p>
+</section>
+<footer><p><button class="fout" data-knop="overGids">Over deze gids</button> <a href="https://luisterroute.com/privacy" rel="nofollow">Privacy</a></p><p>Kaart: © OpenStreetMap-bijdragers. Wegen: Rijkswaterstaat (NWB, WKD), NDW en Provincie Fryslân. <a href="https://luisterroute.com/app" rel="nofollow">Naar de gewone gids</a></p></footer>
 <script src="vendor/leaflet.js"></script>
 <script src="kern.js"></script>
 <script src="taal.js"></script>
@@ -625,8 +698,11 @@
 <script src="camera.js"></script>
 <script src="lagen.js"></script>
 <script src="voorzieningen.js"></script>
+<script src="langsweg.js"></script>
 <script src="ov.js"></script>
 <script src="maat.js"></script>
+<script src="anders.js"></script>
+<script src="klok.js"></script>
 <script src="rondjes.js"></script>
 <script src="looptegels.js"></script>
 <script src="voorladen.js"></script>

@@ -34,13 +34,13 @@
 
   // ---- de groepstocht. De stand: { v, stop, stap: 'intro'|'ga'|'lees'|'vraag'|'goed'|'slot'|'eind', trede, af: { g1: 'goed'|'gezien'|'over' }, klok, sec, naam, zei }
   var STAPPEN = ['intro', 'ga', 'lees', 'vraag', 'goed', 'slot', 'eind'];
-  function verse() { return { v: 1, stop: 0, stap: 'intro', trede: 0, af: {}, per: {}, klok: false, sec: 0, naam: '', zei: '' }; }
+  function verse() { return { v: 1, stop: 0, stap: 'intro', trede: 0, af: {}, per: {}, klok: false, sec: 0, naam: '', zei: '', klaar: 0 }; }
   function schoonTekst(t, n) { return String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
   function schoon(x, stops) {   // wat er in de opslag stond: klopt het niet, dan is er geen tocht
     if (!x || x.v !== 1 || !(x.stop >= 0 && x.stop < stops.length) || x.stop % 1 || STAPPEN.indexOf(x.stap) < 0) return null;
     var uit = verse();
     uit.stop = x.stop; uit.stap = x.stap; uit.trede = Math.max(0, Math.min(9, Math.floor(Number(x.trede) || 0))); uit.klok = x.klok === true;
-    uit.sec = Math.max(0, Math.min(86400, Math.floor(Number(x.sec) || 0))); uit.naam = schoonTekst(x.naam, 40); uit.zei = schoonTekst(x.zei, 200);
+    uit.sec = Math.max(0, Math.min(86400, Math.floor(Number(x.sec) || 0))); uit.naam = schoonTekst(x.naam, 40); uit.zei = schoonTekst(x.zei, 200); uit.klaar = x.klaar > 0 && x.klaar < 1e14 ? Math.floor(x.klaar) : 0;
     stops.forEach(function (s) { var a = x.af && x.af[s.id]; if (a === 'goed' || a === 'gezien' || a === 'over') uit.af[s.id] = a; var p = x.per && x.per[s.id]; if (a && p && p[0] >= 0 && p[1] >= 0) uit.per[s.id] = [Math.min(86400, Math.floor(p[0])), Math.min(9, Math.floor(p[1]))]; });
     if ((uit.stap === 'slot' || uit.stap === 'eind') && stops.some(function (s) { return !uit.af[s.id]; })) return null;
     return uit;
@@ -95,14 +95,14 @@
   }
   function schoonEigen(x, bestaat) {
     if (!x || !Array.isArray(x.stops)) return null;
-    return { id: typeof x.id === 'string' && /^[a-z0-9-]{1,40}$/.test(x.id) ? x.id : '', titel: schoonTekst(x.titel, 60) || 'Mijn speurtocht', woord: schoonWoord(x.woord), stops: x.stops.slice(0, MAX.stops).map(function (o) { return schoonOpdracht(o, bestaat); }).filter(Boolean) };
+    return { id: typeof x.id === 'string' && /^[a-z0-9-]{1,40}$/.test(x.id) ? x.id : '', titel: schoonTekst(x.titel, 60) || 'Mijn speurtocht', woord: schoonWoord(x.woord), slotzin: schoonTekst(x.slotzin, 200), stops: x.stops.slice(0, MAX.stops).map(function (o) { return schoonOpdracht(o, bestaat); }).filter(Boolean) };
   }
   function schoonWoord(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '').slice(0, MAX.stops); }
   // Het woord past alleen als het precies zoveel letters heeft als er opdrachten zijn; anders kiest de app er een van de goede lengte.
   function woordVoor(e, taal) { var n = e.stops.length; return e.woord.length === n ? e.woord : n >= MIN_LETTERS && n <= MAX_LETTERS ? WOORDEN[getaal(taal)][n - MIN_LETTERS] : ''; }
   function naarTocht(e, taal, haal) {   // -> dezelfde vorm als de groepstocht; haal(k) geeft { naam, lat, lon, tekst: [nl, de, en], bron, vraag }
     var d = function (t) { return [t, t, t]; }, w = woordVoor(e, taal), plek = hussel(e.stops.map(function (_, i) { return i; }), 'e' + e.id + w);
-    return { eigen: true, titel: d(e.titel), intro: [], woord: w, slot: null, onthuld: [], stops: e.stops.map(function (o, i) {
+    return { eigen: true, titel: d(e.titel), intro: [], woord: w, slot: null, slotzin: e.slotzin ? d(e.slotzin) : null, onthuld: [], stops: e.stops.map(function (o, i) {
       var id = 'e' + (i + 1), l = w ? w[plek[i]] : '', q = o.k ? haal(o.k) : null;
       if (q) return { id: id, naam: d(q.naam), plek: { lat: q.lat, lon: q.lon }, ga: null, tekst: [q.tekst], bron: q.bron, letter: l, positie: plek[i] + 1, vraag: { soort: 'keuze', v: TALEN.map(function (t) { return q.vraag[t][0]; }), a: TALEN.map(function (t) { return q.vraag[t].slice(1); }) } };
       return { id: id, naam: d(o.n), plek: o.p ? { lat: o.p[0], lon: o.p[1] } : null, ga: null, tekst: o.t ? [d(o.t)] : [], bron: [], letter: l, positie: plek[i] + 1,
@@ -120,15 +120,18 @@
     while (uit.length) { uit.sort(function (a, b) { return meters(nu, a) - meters(nu, b); }); nu = uit.shift(); rij.push(nu); }
     return rij;
   }
-  function pakLink(e) { return btoa(unescape(encodeURIComponent(JSON.stringify({ titel: e.titel, woord: e.woord, stops: e.stops })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function pakLink(e) { return btoa(unescape(encodeURIComponent(JSON.stringify({ titel: e.titel, woord: e.woord, slotzin: e.slotzin || undefined, stops: e.stops })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function leesLink(t, bestaat) {   // null = kapot
     if (!t || t.length > MAX.link || !/^[\w-]+$/.test(t)) return null;
     try { var e = schoonEigen(JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))))), bestaat); return e && e.stops.length ? e : null; } catch (f) { return null; }
   }
+  // 678/625: op de eindkaart een teken per opdracht. De vorm zegt het, niet de kleur.
+  var STIP = { goed: '\u25CF', gezien: '\u25D0', over: '\u25CB' }, STIP_WOORD = { goed: 'zelf opgelost', gezien: 'antwoord bekeken', over: 'overgeslagen' };
+  function stippen(stops, st) { return stops.map(function (s) { var h = st.af[s.id] || 'over'; return { hoe: h, teken: STIP[h], woord: STIP_WOORD[h] }; }); }
   function tijd(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
   var WIND = ['noorden', 'noordoosten', 'oosten', 'zuidoosten', 'zuiden', 'zuidwesten', 'westen', 'noordwesten'];
   function kant(a, b) { var x = (b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), y = b.lat - a.lat; return WIND[Math.round(((Math.atan2(x, y) * 180 / Math.PI + 360) % 360) / 45) % 8]; }
   var api = { WOORDEN: WOORDEN, MIN_LETTERS: MIN_LETTERS, MAX_LETTERS: MAX_LETTERS, WIND: WIND, een: een, begin: begin, gehoord: gehoord, klaar: klaar, aantal: aantal, letters: letters, af: af, keuzes: keuzes, magVraag: magVraag,
-    verse: verse, schoon: schoon, klopt: klopt, hulp: hulp, zonderAntwoord: zonderAntwoord, letterRij: letterRij, volgende: volgende, slotTekst: slotTekst, tijd: tijd, punten: punten, code: code, uitCode: uitCode, schoonBord: schoonBord, MAX: MAX, schoonOpdracht: schoonOpdracht, schoonEigen: schoonEigen, schoonWoord: schoonWoord, woordVoor: woordVoor, naarTocht: naarTocht, zoekPlekken: zoekPlekken, GEEN_ZOEKPLEK: GEEN_ZOEKPLEK, pakLink: pakLink, leesLink: leesLink, kant: kant, schoonTekst: schoonTekst, plat: plat };
+    verse: verse, schoon: schoon, klopt: klopt, hulp: hulp, zonderAntwoord: zonderAntwoord, letterRij: letterRij, volgende: volgende, slotTekst: slotTekst, tijd: tijd, stippen: stippen, punten: punten, code: code, uitCode: uitCode, schoonBord: schoonBord, MAX: MAX, schoonOpdracht: schoonOpdracht, schoonEigen: schoonEigen, schoonWoord: schoonWoord, woordVoor: woordVoor, naarTocht: naarTocht, zoekPlekken: zoekPlekken, GEEN_ZOEKPLEK: GEEN_ZOEKPLEK, pakLink: pakLink, leesLink: leesLink, kant: kant, schoonTekst: schoonTekst, plat: plat };
   if (typeof module === 'object' && module.exports) module.exports = api; else wortel.LRSpeur = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7,7 +7,7 @@
 (function (wortel) {
   'use strict';
   var K = typeof module === 'object' && module.exports ? require('./kern.js') : wortel.LRKern;
-  var VERVOER = ['wandelen', 'fietsen', 'auto', 'varen'], SOORTEN = ['links', 'rechts', 'flauw links', 'flauw rechts', 'rechtdoor', 'keer', 'kijk'];
+  var VERVOER = ['wandelen', 'fietsen', 'auto', 'varen'], SOORTEN = ['links', 'rechts', 'flauw links', 'flauw rechts', 'rechtdoor', 'keer', 'kijk', 'rotonde1', 'rotonde2', 'rotonde3', 'rotonde4', 'rotonde5', 'rotonde6'];
   var MAX = { routes: 30, ritten: 40, plekken: 50, laatst: 3, punten: 4000, naam: 60, km: 400, link: 12000, qr: 1200, gpx: 8e6, plekkenInRoute: 80, afslagen: 400 };
   var EIGEN_RE = /^(via-|tussenstop)/, RIT_MIN_M = 200, HERVAT_S = 4 * 3600;
 
@@ -190,7 +190,7 @@
   function schoonRoutes(l) { return (Array.isArray(l) ? l : []).filter(function (x) { return x && typeof x.id === 'string' && (typeof x.code === 'string' ? /^[A-Z0-9]{2,5}$/.test(x.code) : !!schoonRoute(x)); }).slice(0, MAX.routes); }
   function schoonRitten(l) {
     return (Array.isArray(l) ? l : []).filter(function (x) { return x && x.t > 0 && x.m >= 0 && x.s >= 0 && typeof x.l === 'string' && (pakUit(x.l) || []).length > 1; })
-      .map(function (x) { return { t: x.t, m: x.m, s: x.s, naam: schoonNaam(x.naam), voertuig: String(x.voertuig || ''), l: x.l, h: (Array.isArray(x.h) ? x.h : []).map(schoonNaam).filter(Boolean).slice(0, 40) }; }).slice(0, MAX.ritten);
+      .map(function (x) { return { t: x.t, m: x.m, s: x.s, naam: schoonNaam(x.naam), voertuig: String(x.voertuig || ''), l: x.l, h: (Array.isArray(x.h) ? x.h : []).map(schoonNaam).filter(Boolean).slice(0, 40), k: x.k }; }).slice(0, MAX.ritten);
   }
   function schoonPlekken(l, max) { return (Array.isArray(l) ? l : []).filter(function (x) { return x && plek(x.lat, x.lon) && schoonNaam(x.naam); }).map(function (x) { return { naam: schoonNaam(x.naam), lat: x.lat, lon: x.lon }; }).slice(0, max || MAX.plekken); }
   // 678/621: je laatste plek. Hoogstens zeven dagen geldig; de klok komt van buiten.
@@ -222,10 +222,26 @@
   function hervat(x, nuMs) {
     if (!x || !(x.t > 0) || nuMs - x.t > HERVAT_S * 1000 || nuMs < x.t - 60000 || !(x.voortgang >= 0)) return null;
     if (typeof x.code === 'string' ? !/^[A-Z0-9]{2,5}$/.test(x.code) : !schoonRoute(x.route)) return null;
-    return { t: x.t, code: x.code, route: x.route, voortgang: x.voortgang, begin: x.begin > 0 ? x.begin : x.t, naam: schoonNaam(x.naam), gehad: (Array.isArray(x.gehad) ? x.gehad : []).filter(function (i) { return typeof i === 'string'; }) };
+    return { t: x.t, code: x.code, route: x.route, voortgang: x.voortgang, begin: x.begin > 0 ? x.begin : x.t, naam: schoonNaam(x.naam), gehad: (Array.isArray(x.gehad) ? x.gehad : []).filter(function (i) { return typeof i === 'string'; }), klok: x.klok };   // wat er in `klok` staat kijkt klok.js na
   }
+  // ---- 678/625: onthouden verhalen en het stuk van een vaste route dat je al deed. Alles blijft op dit toestel.
+  var STER_RE = /^[\w-]{1,60}#\d{1,3}$/, STER_MAX = 200, SPRONG_M = 300, STUKKEN_MAX = 60;
+  function schoonSterren(l) { return (Array.isArray(l) ? l : []).filter(function (k, i, a) { return typeof k === 'string' && STER_RE.test(k) && a.indexOf(k) === i; }).slice(0, STER_MAX); }
+  function sterAanUit(l, k) { var s = schoonSterren(l); return s.indexOf(k) >= 0 ? s.filter(function (x) { return x !== k; }) : schoonSterren([k].concat(s)); }
+  // stukken = [[van, tot]] in meters langs de route. Een sprong van meer dan 300 m telt niet als gelopen.
+  function schoonStukken(l, tot) {
+    var max = tot > 0 ? tot : MAX.km * 1000, uit = [];
+    (Array.isArray(l) ? l : []).forEach(function (s) { if (Array.isArray(s) && s[0] >= 0 && s[1] > s[0] && s[0] < max) uit.push([Math.round(s[0]), Math.round(Math.min(max, s[1]))]); });
+    uit.sort(function (a, b) { return a[0] - b[0]; });
+    return uit.reduce(function (n, s) { var v = n[n.length - 1]; if (v && s[0] <= v[1] + 30) v[1] = Math.max(v[1], s[1]); else n.push(s); return n; }, []).slice(0, STUKKEN_MAX);
+  }
+  function stukErbij(l, van, tot) {
+    if (!(van >= 0 && tot >= 0) || Math.abs(tot - van) > SPRONG_M || van === tot) return schoonStukken(l);
+    return schoonStukken((l || []).concat([[Math.min(van, tot), Math.max(van, tot)]]));
+  }
+  function stukkenMeter(l) { return (l || []).reduce(function (n, s) { return n + s[1] - s[0]; }, 0); }
   var S = { leesNaar: leesNaar, laatstePlek: laatstePlek, wanneer: wanneer, PLEK_OUD_MS: PLEK_OUD_MS, pak: pak, pakUit: pakUit, dunner: dunner, krimp: krimp, maak: maak, schoonRoute: schoonRoute, link: link, licht: licht, leesLink: leesLink, gpx: gpx, leesGpx: leesGpx, bestandsnaam: bestandsnaam,
     meet: meet, tempo: tempo, aankomst: aankomst, kmu: kmu, klok: klok, erbij: erbij, schoonRoutes: schoonRoutes, schoonRitten: schoonRitten, schoonPlekken: schoonPlekken, plekLink: plekLink, maakRit: maakRit, duur: duur, hervat: hervat,
-    schoonNaam: schoonNaam, MAX: MAX, GPX_FOUT: GPX_FOUT, VERVOER: VERVOER, SOORTEN: SOORTEN, RIT_MIN_M: RIT_MIN_M };
+    schoonNaam: schoonNaam, schoonSterren: schoonSterren, sterAanUit: sterAanUit, schoonStukken: schoonStukken, stukErbij: stukErbij, stukkenMeter: stukkenMeter, STER_MAX: STER_MAX, MAX: MAX, GPX_FOUT: GPX_FOUT, VERVOER: VERVOER, SOORTEN: SOORTEN, RIT_MIN_M: RIT_MIN_M };
   if (typeof module === 'object' && module.exports) module.exports = S; else wortel.LRSpullen = S;
 })(this);
