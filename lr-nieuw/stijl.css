@@ -184,6 +184,7 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 /* een bron is vaak een lang adres: breek het af in plaats van buiten beeld te lopen */
 #ritStopBron, #velInhoud .bron, #velInhoud .bronnen li { overflow-wrap: anywhere; }
 #ritUitleg { white-space: pre-line; }
+#ritLangs { margin: 6px 0 0; } #ritLangs span { display: block; }
 #trekker .keuzes.een button { min-height: 72px; font-size: 22px; }
 #trekker select.plaats { min-height: 72px; font-size: 22px; }
 #trekker .zoek, #maat .zoek, #tussen .zoek { display: flex; gap: 8px; margin-top: 8px; }

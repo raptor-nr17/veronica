@@ -123,7 +123,8 @@
   <h2>Kies je rondje</h2>
   <p id="rondjesZin" class="uitleg"></p>
   <div id="rondjesLijst"></div>
-  <p class="klein uitleg" id="rondjesBron">De wandelpaden komen van <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a> (ODbL). Een bord of een hek gaat altijd voor.</p>
+  <p class="klein uitleg" id="rondjesLaagMis" hidden>Of een weg druk is weet ik nu niet.</p>
+  <p class="klein uitleg" id="rondjesBron"><span id="rondjesBronWat">De wandelpaden komen van</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a> (ODbL). Een bord of een hek gaat altijd voor.</p>
 </section>
 <section id="hier" hidden>
   <button class="terug" data-knop="hierTerug">Terug</button>
@@ -408,6 +409,7 @@
   </div>
   <p id="ritStand" role="status" aria-live="polite"></p>
   <p id="ritAan" class="klein" hidden></p>
+  <p id="ritLangs" hidden></p>
   <div id="ritStijl" class="paar" role="group" aria-label="Welke weg?" hidden>
     <button class="download" data-knop="mooi" aria-pressed="true">Mooi<small></small></button>
     <button class="download" data-knop="snel" aria-pressed="false">Snel<small></small></button>

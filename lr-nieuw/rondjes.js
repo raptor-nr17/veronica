@@ -32,6 +32,7 @@
   var RONDES = 2;             // zo vaak lopen we alle stukken nog eens na
   var OMTREK_PER_STRAAL = 9;  // een rondje om drie punten op een cirkel is over de weg ongeveer negen keer de straal lang
   var PASSEN = 4;             // zo vaak stellen we de cirkel bij
+  var PASSEN_VAAK = 6, LEEG = 1.5, LEEG_ZWAAR = 3;   // 678/614 en 619: op de fiets en lopend springt het rondje van het ene stuk pad naar het andere: vaker bijstellen, en je tijd vullen telt zwaarder
   var TIJD_VOL = 0.97;        // we mikken net onder je tijd
   var LANGER_MAX = 1.25;      // een langere keuze is hoogstens een kwart langer dan je vroeg
   var LANGER_WINST = 0.15;    // en alleen als hij zoveel minder dubbel is
@@ -54,6 +55,8 @@
   var SNOEI_MIN = 4;          // een lusje van hoogstens zoveel minuten zonder plek erin halen we weg
   var NAAST_M = 30;           // zo dicht naast een ander stuk van het rondje: dat voelt als dezelfde weg
   var AUTO_KMU = 45, HOEK_MIN = 200;
+  var HALF_DUBBEL = 0.5, VOLLER_MIN = 0.1, VOLLER_DRUK_M = 100;   // 678/619: een voorstel komt bovenaan als het zoveel meer van je tijd vult, met hoogstens zoveel meter meer drukke weg
+  var HT_DELEN = [1, 0.85, 0.7, 0.5];         // heen en terug: eerst zo ver als kan, past het niet (de plekken onderweg kosten ook tijd) dan korter
   var STRENG_VUL = 0.4;       // 678/610: vult een rondje ZONDER drukke weg minstens zoveel van je tijd, dan stellen we alleen zulke rondjes voor
   var DRUK_ZEG_M = 300, DRUK_ZEG_DEEL = 0.1;   // vanaf zoveel drukke weg staat de waarschuwing bovenaan
   var BEGIN_ZEG_M = 50, BEKEND_M = 300, BORDJES = 4;
@@ -119,7 +122,7 @@
       if (!(invoer.minuten > 0)) return vast(weiger('Kies eerst hoeveel tijd je hebt.'));
       if (!invoer.start) return vast(weiger('Kies eerst waar je begint.'));
       // 1. Het begin en de plekken hangen we aan het net: het wegvak ernaast wordt daar geknipt, in een kopie.
-      var net = net0, graf0 = T.grafVanNet(net0, {}, soort), mag = new Uint8Array(net0.randen.a.length + (invoer.plekken || []).length + 1), j;
+      var net = net0, graf0 = T.grafVanNet(net0, {}, soort), mag = new Uint8Array(net0.randen.a.length + (invoer.plekken || []).length + (invoer.keer || []).length + 1), j;
       for (j = 0; j < graf0.rand.length; j++) mag[graf0.rand[j]] = 1;
       function hang(p, grens) {
         var h = M.hangAan(net, mag, p);
@@ -139,8 +142,9 @@
         if (k >= 0) plekken.push({ p: p, knoop: k, verhaal: !!M.verhaalVan(p), past: !!(themas.length && M.past(p, themas)),
           blijf: M.reken({ start: p, vervoer: vervoer, afstand: function () { return 0; } }, [p]).minuten });
       });
+      (invoer.keer || []).forEach(function (p) { hang(p, BIJ_PLEK_M); });
       var graf = net === net0 ? graf0 : T.grafVanNet(net, {}, soort), r = net.randen, n = graf.n, nArc = graf.rand.length, nRand = r.a.length;
-      var loopnet = isLoopnet(net) && vervoer === 'wandelen';
+      var loopnet = isLoopnet(net) && vervoer === 'wandelen', laag = !loopnet && vervoer === 'fietsen' && !!r.lf;   // met de laag telt de drukke weg ook voor de fiets mee in de keuze
       var basis = new Float64Array(nArc), fac = new Float64Array(nRand);
       for (var e = 0; e < nRand; e++) fac[e] = factor(net, e, vervoer, keuzes);
       for (j = 0; j < nArc; j++) basis[j] = r.m[graf.rand[j]] * fac[graf.rand[j]];
@@ -173,6 +177,24 @@
         var uit = [], x = b;
         while (x !== a) { var qq = vorig[x]; uit.push(qq); x = graf.terug[qq] ? r.b[graf.rand[qq]] : r.a[graf.rand[qq]]; }
         return uit.reverse();
+      }
+      // Alle kruispunten binnen `maxM` over de weg: [{ k, m (meters), d (kosten) }]. Dezelfde kosten als pad().
+      function vanaf(a, maxM, over) {   // over(q, m): over dit wegvak kom je verder dan maxM; m = hoe ver je was toen je eraan begon
+        ronde++; hk.length = 0; hn.length = 0;
+        var meter = {}, af = {}, uit = [];
+        dist[a] = 0; merk[a] = ronde; meter[a] = 0; duw(0, a);
+        while (hk.length) {
+          var d = hk[0], u = hn[0]; pak();
+          if (af[u]) continue;
+          af[u] = 1; if (u !== a && meter[u] <= maxM) uit.push({ k: u, m: meter[u], d: d });
+          for (var q = graf.begin[u]; q < graf.begin[u + 1]; q++) {
+            var v = graf.naar[q], nd = d + basis[q], m = meter[u] + r.m[graf.rand[q]];
+            if (over && !af[v] && m > maxM && meter[u] < maxM) over(q, meter[u], d);
+            if (af[v] || m > maxM * 2 || (merk[v] === ronde && nd >= dist[v])) continue;
+            merk[v] = ronde; dist[v] = nd; meter[v] = m; duw(nd, v);
+          }
+        }
+        return uit;
       }
       function duw(d, x) { hk.push(d); hn.push(x); var i = hk.length - 1; while (i > 0) { var o = (i - 1) >> 1; if (hk[o] <= hk[i]) break; var t = hk[o]; hk[o] = hk[i]; hk[i] = t; t = hn[o]; hn[o] = hn[i]; hn[i] = t; i = o; } }
       function pak() {
@@ -325,12 +347,15 @@
             if (p & BIT.ROUTE) a.route += m;
             if (p & BIT.NATUUR) a.natuur += m;
             if (p & (BIT.WATER | BIT.DIJK)) a.water += m;
-          } else if (r.f[e] & FP) a.pad += m;
+          } else {
+            if (r.f[e] & FP) a.pad += m;
+            if (laag) { if (M.langsDruk(net, e)) a.druk += m; if (r.lf[e] & M.LAAG.NET) a.route += m; if (r.lf[e] & M.LAAG.NATUUR) a.natuur += m; }
+          }
         });
         var naastM = naastElkaar(g.lijn, g.cum);
         var meterVan = {};
         Object.keys(a).forEach(function (k2) { meterVan[k2] = Math.round(a[k2]); a[k2] = meters > 0 ? Math.round(a[k2] / meters * 1000) / 1000 : 0; });
-        if (!loopnet) { a.rustig = a.onverhard = a.onbekend = a.druk = a.route = a.natuur = a.water = a.ondergrondOnbekend = null; }
+        if (!loopnet) { a.rustig = a.onverhard = a.onbekend = a.water = a.ondergrondOnbekend = null; if (!laag) a.druk = a.route = a.natuur = null; }
         // de plekken: wie op het rondje zit, en wie je onderweg toch tegenkomt
         var sm = [], blijf = 0;
         plekken.forEach(function (x) {
@@ -373,8 +398,9 @@
 
       // ---- de kandidaten: acht richtingen, en twee rondjes die bij de plekken beginnen
       var doelMin = invoer.minuten * TIJD_VOL, kandidaten = [], taken = [], somMeters = 0, somStraal = 0;
-      RICHTINGEN.forEach(function (_, nr) { taken.push({ soort: 'richting', nr: nr }); });
-      taken.push({ soort: 'plekken', deel: 0.85 }, { soort: 'plekken', deel: 0.6 }, { soort: 'heenterug' });
+      if (!invoer.keer) RICHTINGEN.forEach(function (_, nr) { taken.push({ soort: 'richting', nr: nr }); });
+      if (!invoer.keer) taken.push({ soort: 'plekken', deel: 0.85 }, { soort: 'plekken', deel: 0.6 });
+      taken.push({ soort: 'heenterug' });
       function waardevol(x) { return x.verhaal || x.past; }
       function volgorde(punten) {
         // rond het midden van de punten, en dan omdraaien waar dat hemelsbreed korter is
@@ -412,7 +438,7 @@
         var s = plekVan(startK), graden = nr * 45, blijfGok = 0, tempo = mPerMin, straal, pas, kort = null, lang = null, geprobeerd = [];
         var loopM = function () { return Math.max(200, (doelMin - blijfGok) * tempo); };
         straal = loopM() / verhouding();
-        for (pas = 0; pas < PASSEN; pas++) {
+        for (pas = 0; pas < (auto ? PASSEN : PASSEN_VAAK); pas++) {
           if (geprobeerd.some(function (x) { return Math.abs(x - straal) < 15; })) break;
           geprobeerd.push(straal);
           var midden = verschuif(s, graden, straal), hoeken = [graden + 180 - 110, graden, graden + 180 + 110].map(function (h) { return verschuif(midden, h, straal); });
@@ -456,23 +482,46 @@
       }
       // Heen en terug over de prettigste weg, per richting. Alleen voor als er geen rondje is dat je tijd vult.
       var heenTerug = [];
-      function doeHeenTerug() { for (var i = 0; i < 3 && !heenTerug.length; i++) heenTerugOp([1, 0.65, 0.4][i]); }   // ligt er op die afstand niets, dan dichterbij
-      function heenTerugOp(deel) {
-        var s0 = plekVan(startK), ver = doelMin * mPerMin / 2 * deel;
+      // 678/619: het keerpunt is het verste kruispunt dat nog in je tijd past, over de weg gemeten (eerst zochten we het op de kaart; langs een dijk zonder zijpaden vond
+      // dat niets). Per richting een, met de meeste weg erheen; bij bijna gelijk de prettigste weg.
+      function doeHeenTerug() {
+        var s0 = plekVan(startK), boom = vanaf(startK, doelMin * mPerMin / 2), cl = Math.cos(s0.lat * Math.PI / 180);
+        boom.forEach(function (x) { var p = plekVan(x.k); x.nr = (Math.round(Math.atan2((p.lon - s0.lon) * cl, p.lat - s0.lat) / Math.PI * 4) + 8) % 8; });
         RICHTINGEN.forEach(function (naam, nr) {
-          var k = kruispunt(verschuif(s0, nr * 45, ver / 1.25), ver * 0.35, deel < 1);
-          if (k < 0 || k === startK) return;
-          var heen = pad(startK, k, null);
-          if (!heen || !heen.length) return;
-          var terug = heen.slice().reverse().map(function (q) { return tegen[q]; });
-          if (terug.some(function (q) { return q < 0; })) return;
-          var g = lijnenVan([heen, terug]), m = meet(g, []);
-          if (Math.ceil(m.minuten - 1e-9) > invoer.minuten) return;
-          heenTerug.push({ g: g, m: m, richting: naam, label: 'heen en terug', heenTerug: true, punten: m.gewogen + (m.aandelen.druk || 0) * 3 + Math.max(0, 1 - m.minuten / doelMin) * 1.5 });
+          for (var i = 0, klaar = false; i < HT_DELEN.length && !klaar; i++) {   // de plekken onderweg kosten ook tijd: past het niet, dan een korter stuk
+            var vol = doelMin * mPerMin / 2 * HT_DELEN[i], best = null, bw = Infinity;
+            boom.forEach(function (x) { if (x.nr !== nr || x.m > vol) return; var w = (1 - x.m / vol) * 3 + x.d / x.m; if (w < bw) { bw = w; best = x; } });
+            if (!best) return;
+            klaar = heenTerugNaar(best.k, naam);
+          }
         });
       }
+      // Een pad zonder zijpaden is een lang wegvak: dan ligt er geen kruispunt om te keren. Dit geeft de plekken OP zo'n wegvak waar je tijd half om is, per richting
+      // een. Hangen we die aan het net, dan kun je daar omkeren.
+      function keerpunten() {
+        var s0 = plekVan(startK), cl = Math.cos(s0.lat * Math.PI / 180), vol = doelMin * mPerMin / 2 - 10, per = [];
+        vanaf(startK, vol, function (q, m, d) {
+          var l = lijnVan(q), c = K.cumulatief(l), wil = vol - m, i = 1;
+          while (i < l.length - 1 && c[i] < wil) i++;
+          var t = c[i] > c[i - 1] ? Math.max(0, Math.min(1, (wil - c[i - 1]) / (c[i] - c[i - 1]))) : 0, p = { lat: l[i - 1].lat + (l[i].lat - l[i - 1].lat) * t, lon: l[i - 1].lon + (l[i].lon - l[i - 1].lon) * t };
+          var nr = (Math.round(Math.atan2((p.lon - s0.lon) * cl, p.lat - s0.lat) / Math.PI * 4) + 8) % 8, prijs = d + wil * fac[graf.rand[q]];
+          if (!per[nr] || prijs < per[nr].prijs) per[nr] = { prijs: prijs, p: p };
+        });
+        return per.filter(Boolean).map(function (x) { return x.p; });
+      }
+      function heenTerugNaar(k, naam) {
+        var heen = pad(startK, k, null);
+        if (!heen || !heen.length) return true;
+        var terug = heen.slice().reverse().map(function (q) { return tegen[q]; });
+        if (terug.some(function (q) { return q < 0; })) return true;
+        var g = lijnenVan([heen, terug]), m = meet(g, []);
+        if (Math.ceil(m.minuten - 1e-9) > invoer.minuten) return false;
+        heenTerug.push({ g: g, m: m, richting: naam, label: 'heen en terug', heenTerug: true, punten: m.gewogen + (m.aandelen.druk || 0) * 3 + Math.max(0, 1 - m.minuten / doelMin) * 1.5
+          + (loopnet ? Math.max(0, 0.5 - m.aandelen.pad - m.aandelen.rustig) * 2 : 0) });   // liever een weg die voor de helft pad of rustig is
+        return true;
+      }
       var teller = {
-        klaar: false, stappen: taken.length, gedaan: 0,
+        klaar: false, stappen: taken.length, gedaan: 0, keerpunten: keerpunten,
         stap: function () {
           if (teller.klaar) return false;
           var t = taken[teller.gedaan++];
@@ -493,7 +542,7 @@
         var m = u.m, verhalen = 0, past = 0;
         m.sm.forEach(function (s) { if (s.x.verhaal) verhalen++; if (s.x.past) past++; });
         var leeg = Math.max(0, 1 - m.minuten / doelMin);
-        return m.naastDeel * 3 + (m.aandelen.druk || 0) * 3 + m.gewogen + (m.aandelen.onbekend || 0) - Math.min(1.2, verhalen * 0.15 + past * 0.1) + leeg * 1.5;
+        return m.naastDeel * 3 + (m.aandelen.druk || 0) * 3 + m.gewogen + (m.aandelen.onbekend || 0) - Math.min(1.2, verhalen * 0.15 + past * 0.1) + leeg * (auto ? LEEG : LEEG_ZWAAR);
       }
       function gedeeld(a, b) {
         var samen = 0, ma = 0, mb = 0;
@@ -511,6 +560,8 @@
         var op = function (a, b) { return a.punten - b.punten || a.m.meters - b.m.meters; };
         opTijd.sort(op); langer.sort(op);
         var gekozen = [], beste = opTijd[0];
+        // De fiets: een heel kort blokje zonder drukke weg valt straks toch af (TE_KORT_DEEL) en mag de echte rondjes dus niet wegdrukken.
+        if (laag) beste = opTijd.filter(function (u) { return Math.ceil(u.m.minuten - 1e-9) >= invoer.minuten * TE_KORT_DEEL; })[0] || beste;
         // Een tweede of derde rondje moet de moeite waard zijn: niet veel slechter dan het beste, en niet vooral naast zichzelf.
         function goedGenoeg(u) {
           return u === beste || (u.punten <= beste.punten + SLECHTER_MAX && u.m.minuten >= beste.m.minuten * 0.5 && u.m.naastDeel <= Math.max(BIJNA_ROND, beste.m.naastDeel + 0.1)
@@ -530,6 +581,17 @@
           if (gekozen.length >= wil && gekozen.length > 1) gekozen.pop();
           gekozen.push(meeste); meeste.meesteVerhalen = true;
         }
+        // 678/619: vult geen van die rondjes je tijd, dan hoort het volste nette rondje erbij, ook als het op een ander lijkt (dat gaat er dan uit).
+        var volst = gekozen.length ? Math.max.apply(null, gekozen.map(function (g) { return g.m.minuten; })) : 0, voller = null;
+        if (gekozen.length && volst < invoer.minuten * KORT_DEEL) opTijd.forEach(function (u) {
+          if (u.punten > beste.punten + SLECHTER_MAX || u.m.naastDeel > BIJNA_ROND || (u.m.aandelen.druk || 0) > (beste.m.aandelen.druk || 0) + 0.02) return;
+          if (u.m.minuten >= (voller ? voller.m.minuten + 1 : volst + invoer.minuten * VOLLER_MIN)) voller = u;
+        });
+        if (voller) {
+          gekozen = gekozen.filter(function (g) { return gedeeld(g, voller) <= ANDERS_RUIM; });
+          if (gekozen.length >= wil && gekozen.length > 1) gekozen.splice(gekozen[gekozen.length - 1].meesteVerhalen ? gekozen.length - 2 : gekozen.length - 1, 1);
+          gekozen.push(voller);
+        }
         // Een langere keuze: als hij veel minder dubbel is dan het beste rondje dat wel in je tijd past, of als wat past veel
         // korter is dan je vroeg.
         var extra = null, waarom = '';
@@ -544,7 +606,7 @@
           });
         } else if (langer.length) { extra = langer[0]; waarom = 'enige'; }
         // Vult geen rondje je tijd, dan ook: heen en terug over de prettigste weg.
-        var ht = null, vol = gekozen.length ? Math.max.apply(null, gekozen.map(function (g) { return g.m.minuten; })) : 0;
+        var ht = null, echt = gekozen.filter(function (g) { return g.m.naastDeel <= HALF_DUBBEL; }), vol = echt.length ? Math.max.apply(null, echt.map(function (g) { return g.m.minuten; })) : 0;   // een rondje dat meer dan de helft dubbel is telt hier niet
         // (of er is zonder drukke weg maar een rondje: dan heb je toch iets te kiezen)
         var past = vol >= invoer.minuten * HEEN_TERUG_ONDER;
         if ((!past || (invoer.streng && gekozen.length === 1)) && heenTerug.length) {
@@ -558,6 +620,7 @@
         // Een heel kort blokje om is geen antwoord op "een uur", als er iets anders is dat je tijd beter vult.
         var genoeg = uit.filter(function (v) { return v.minuten >= invoer.minuten * TE_KORT_DEEL; });
         if (genoeg.length) uit = genoeg;
+        uit = volste(uit, invoer.minuten);
         if (invoer.terugval) {   // met drukke weg: die met de minste eerst, hoogstens twee, en een rondje dat vooral over de drukke weg gaat alleen als er niets anders is
           uit.sort(function (p1, p2) { return p1.meterVan.druk - p2.meterVan.druk; });
           var minder = uit.filter(function (v) { return v.meterVan.druk <= v.meters / 2; });
@@ -568,6 +631,19 @@
         return { geweigerd: false, voorstellen: uit, net: net, graf: graf, loopnet: loopnet, geprobeerd: kandidaten.length,
           naamsvermelding: net.naamsvermelding || '',
           alle: invoer.alles ? kandidaten.map(function (u) { return { label: u.label, meters: Math.round(u.m.meters), minuten: Math.ceil(u.m.minuten - 1e-9), dubbelDeel: u.m.dubbelDeel, punten: u.punten, pad: u.m.aandelen.pad, rustig: u.m.aandelen.rustig, druk: u.m.aandelen.druk }; }) : undefined };
+      }
+      // 678/619: bovenaan staat wat je tijd het best vult, zolang het niet minder mooi is: niet meer drukke weg, en niet veel meer dubbel. Heen en terug komt alleen
+      // bovenaan als het beste rondje nog geen zestig procent van je tijd vult, of zelf al meer dan de helft dubbel is.
+      function volste(uit, minuten) {
+        var eerst = uit[0], beste = eerst;
+        if (!eerst || eerst.langer) return uit;
+        function vol(v) { return Math.min(1, v.minuten / minuten); }
+        function dubbel(v) { return v.meters > 0 ? (v.dubbelM + v.naastM) / v.meters : 0; }
+        uit.forEach(function (v) {
+          if (v.langer || vol(v) < vol(beste) + VOLLER_MIN || (v.meterVan.druk || 0) > (eerst.meterVan.druk || 0) + VOLLER_DRUK_M) return;
+          if (v.heenTerug ? vol(eerst) < HEEN_TERUG_ONDER || dubbel(eerst) > HALF_DUBBEL : dubbel(v) <= Math.max(BIJNA_ROND, dubbel(eerst) + 0.05)) beste = v;
+        });
+        return [beste].concat(uit.filter(function (v) { return v !== beste; }));
       }
       function voorstel(u, isLanger) {
         var g = u.g, m = u.m, minuten = Math.ceil(m.minuten - 1e-9);
@@ -583,7 +659,7 @@
           dubbelM: Math.round(m.dubbelM), dubbelDeel: Math.round(m.dubbelDeel * 1000) / 1000, dubbelVastM: Math.round(m.dubbelBrugM), naastM: Math.round(m.naastM),
           aandelen: m.aandelen, meterVan: m.meterVan, richting: u.richting || '', langer: !!isLanger, langerOmdat: isLanger || '', extraMinuten: isLanger ? minuten - invoer.minuten : 0,
           korter: !isLanger && minuten < invoer.minuten * KORT_DEEL, heenTerug: !!u.heenTerug, keus: !!u.keus, meesteVerhalen: !!u.meesteVerhalen };
-        var t = zinnen(v, loopnet, vervoer);
+        var t = zinnen(v, loopnet, vervoer, laag);
         v.zin = t.zin; v.let = t.let; v.verhalenZin = t.verhalen; v.waarschuwing = t.waarschuwing; v.bekend = loopnet ? bekend(net, benen) : [];
         return v;
       }
@@ -592,10 +668,15 @@
     // 678/610: lopend eerst zoeken op een net waar elke drukke weg dicht is. Duurder maken alleen hielp niet (gemeten: Laaksum). Levert dat niets op dat je tijd
     // redelijk vult, dan nog een keer met de drukke weg erbij, en dan staat er een waarschuwing bij.
     function streng(invoer) {
-      var zonder = zonderDruk(net0), eerst = zoeker(T, zonder, vervoer).begin(Object.assign({}, invoer, { streng: true })), tweede = null, klaarUit = null;
-      if (!eerst.stappen) return eerst.uit().uitleg === HIER_NIET ? begin(invoer) : eerst;
+      var zonder = zonderDruk(net0), zoekt = zoeker(T, zonder, vervoer), eerst = zoekt.begin(Object.assign({}, invoer, { streng: true })), tweede = null, klaarUit = null;
+      if (!eerst.stappen) return eerst.uit().uitleg === HIER_NIET ? begin(Object.assign({}, invoer, { terugval: true })) : eerst;
       function kijk() {
-        var u = eerst.uit(), goed = u.geweigerd ? [] : u.voorstellen.filter(function (v) { return v.minuten >= invoer.minuten * STRENG_VUL; });
+        var u = eerst.uit(), past = function (x, deel) { return x.geweigerd ? [] : x.voorstellen.filter(function (v) { return v.minuten >= invoer.minuten * deel; }); }, goed = past(u, STRENG_VUL);
+        // 678/619: vult niets je tijd, dan omkeren halverwege een lang pad (Laaksum: het dijkpad heeft de eerste kilometer geen zijpad)
+        if (!past(u, HEEN_TERUG_ONDER).length) {
+          var keer = eerst.keerpunten(), k = keer.length ? zoekt.begin(Object.assign({}, invoer, { streng: true, keer: keer })).uit() : null;
+          if (k && past(k, HEEN_TERUG_ONDER).length) { u = k; goed = past(k, HEEN_TERUG_ONDER); }
+        }
         if (goed.length) { u.voorstellen = goed; u.zonderDruk = true; u.net = weerOpen(u.net); u.beginZin = beginZin(invoer.start, u); klaarUit = u; } else tweede = begin(Object.assign({}, invoer, { terugval: true }));
       }
       var t = { klaar: false, stappen: eerst.stappen * 2, gedaan: 0,
@@ -954,7 +1035,7 @@
   function hoofd(t) { return t.replace(/^./, function (c) { return c.toUpperCase(); }); }
   // Geeft { zin, let, verhalen }: de korte zin (hoe rond, hoe lang, over wat voor wegen), de dingen om op te letten (elk een
   // eigen zin, alleen als ze gelden) en de zin over de plekken.
-  function zinnen(v, loopnet, vervoer) {
+  function zinnen(v, loopnet, vervoer, laag) {
     var a = v.aandelen, d = v.dubbelDeel, werk = vervoer === 'wandelen' ? 'loop' : 'rijd';
     var z = (v.heenTerug ? 'Heen en terug' : d < ROND ? 'Rond' : d < BIJNA_ROND ? 'Bijna rond' : 'Deels heen en terug') + ': ' + M.km(v.meters) + ', ongeveer ' + M.tijd(v.minuten) + '.', lt = [];
     if (loopnet) z += ' ' + overWegen(a);
@@ -968,6 +1049,10 @@
     if (v.naastM >= 150) lt.push(hoofd(meterTekst(v.naastM)) + ' ' + werk + ' je vlak naast een stuk waar je al was.');
     var druk = loopnet ? v.meterVan.druk : 0, erg = druk > DRUK_ZEG_M || (druk >= 100 && druk >= v.meters * DRUK_ZEG_DEEL);
     if (loopnet) lt = lt.concat(letOp(v.meterVan));
+    if (laag) {   // de fiets: eerst wat op de bordjes staat, en eerlijk hoeveel er langs een drukke weg gaat
+      var lz = M.langsZinnen({ meters: v.meters, netM: v.meterVan.route, drukM: v.meterVan.druk, natuurM: 0, dijkM: 0 });
+      z += ' ' + lz[1]; if (/^Je rijdt/.test(lz[0])) z += ' ' + lz[0]; else lt.push(lz[0]);
+    }
     if (druk >= 100 && !erg) lt.push(hoofd(meterTekst(druk)) + ' gaat over een drukke weg.');
     var vh = v.verhalen ? (v.verhalen === 1 ? '1 plek met een verhaal.' : v.verhalen + ' plekken met een verhaal.') : v.plekken.length ? (v.plekken.length === 1 ? '1 plek' : v.plekken.length + ' plekken') + ' onderweg, nog zonder verhaal.' : 'Onderweg geen plek met een verhaal.';
     return { zin: z, let: lt, verhalen: vh, waarschuwing: erg ? 'Let op: ' + meterTekst(druk) + ' gaat over een drukke weg zonder stoep of pad.' : '' };

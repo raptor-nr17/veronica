@@ -153,6 +153,8 @@
   // Zonder planner of net, of als er geen weg is: een rechte lijn (`weg: false`), en de app zegt dat eerlijk.
   function wegwijzer(T, net, vervoer) {
     var graf = T && net && VERVOER[vervoer] ? T.grafVanNet(net, {}, VERVOER[vervoer].soort) : null;
+    // Met de laag voor de fiets: liever het fietsnetwerk, liever niet langs een drukke weg. De meters blijven de echte meters.
+    if (graf && vervoer === 'fietsen' && net.randen.lf) graf = Object.assign({}, graf, { kost: Float64Array.from(graf.kost, function (x, j) { return x * weegFactor(net, graf.rand[j], vervoer); }) });
     var knopen = {}, benen = {};
     function sleutel(p) { return p.lat + ',' + p.lon; }
     function knoop(p) {
@@ -209,12 +211,14 @@
   function rondje(wijzer, start, plekken, opties) {
     var lijn = [], stukken = [], eind = [], begin = [], wegen = [], vorig = start;
     var ruimte = opties && opties.ruimteM > 0 ? opties.ruimteM : 0, gebruikt = {}, extra = 0;
+    // met de laag voor de fiets is de gewone weg niet altijd de kortste: dan kan een andere weg terug ook even lang of korter zijn
+    var met = !!(wijzer.net && wijzer.net.randen.lf), twee = function (w) { return w.randen.reduce(function (m, x) { return m + (gebruikt[x.e] ? wijzer.net.randen.m[x.e] : 0); }, 0); };
     plekken.concat([start]).forEach(function (p) {
       var b = wijzer.been(vorig, p);
       if (ruimte > 0 && b.weg && wijzer.anders && b.randen.some(function (x) { return gebruikt[x.e]; })) {
         for (var z = 0; z < ANDERS.length; z++) {
           var kans = wijzer.anders(vorig, p, gebruikt, ANDERS[z]);
-          if (!kans || kans.meters - b.meters <= 0.5) break;   // geen andere weg, of de straf verandert niets
+          if (!kans || (kans.meters - b.meters <= 0.5 && !(met && twee(kans) < twee(b) - 1))) break;   // geen andere weg, of de straf verandert niets
           if (extra + kans.meters - b.meters <= ruimte) { extra += kans.meters - b.meters; b = kans; break; }
         }
       }
@@ -245,7 +249,7 @@
   function ruimteM(minuten, u, vervoer) { return Math.max(0, minuten - u.minuten) / 60 * VERVOER[vervoer].kmu * 1000; }
   function rondjeTijd(u, r, vervoer) {
     var extra = r && r.extraM > 0 ? r.extraM : 0;
-    return { minuten: u.minuten + Math.ceil(extra / 1000 / VERVOER[vervoer].kmu * 60 - 1e-9), meters: u.meters + Math.round(extra) };
+    return { minuten: u.minuten + Math.ceil(extra / 1000 / VERVOER[vervoer].kmu * 60 - 1e-9), meters: u.meters + Math.round(r && r.extraM < 0 ? r.extraM : extra) };
   }
   var DUBBEL_ZEG = 0.5;
   function dubbelZin(deel) {
@@ -255,13 +259,15 @@
   }
 
   // ---- "Van ... naar ...": de toeristische weg tussen twee plaatsen, met of zonder terugweg. Alles op het toestel.
-  // WAT WE WEGEN staat hier en nergens anders. Het komt alleen uit de open gegevens in het net (Nationaal Wegenbestand,
+  // WAT WE WEGEN staat hier en nergens anders. Zonder de laag voor de fiets komt het alleen uit de open gegevens in het net (Nationaal Wegenbestand,
   // Wegkenmerkendatabase, dorpskernen uit OpenStreetMap): de klasse van de weg, of het een fietspad is, de breedte, of de
   // straatnaam op "dijk" of "dyk" eindigt, en of het wegvak in een dorpskern ligt. Een getal onder 1 = liever, boven 1 =
   // liever niet. Water en uitzicht staan NIET in het net en wegen dus niet mee: we zeggen nergens dat een weg mooi is.
   var WEEG = {
     fiets: { fietspad: 0.8, klasse: [2, 2, 2, 2, 1.4, 1.1, 1, 1], smal: 0.9, dijk: 0.8, dorp: 0.9 },
-    auto: { klasse: [Infinity, 3, 2, 2, 1.2, 1, 1, 1], smal: 1, dijk: 0.8, dorp: 1 }
+    auto: { klasse: [Infinity, 3, 2, 2, 1.2, 1, 1, 1], smal: 1, dijk: 0.8, dorp: 1 },
+    // De fiets op een net MET de laag (metLaag, kolom `lf`): het fietsnetwerk voor, de drukke weg achter. Gekozen door meten op 44 ritten.
+    fietsLaag: { vrij: 0.8, naast: 1.5, op: 3, klasse: [2, 2, 2, 2, 1.4, 1.1, 1, 1], net: 0.6, natuur: 0.9, smal: 0.9, dijk: 0.8, dorp: 0.9 }
   };
   var SMAL_CM = 450;           // een rijbaan tot 4,5 meter breed noemen we smal (een rustige landweg)
   var OMWEG_GRENS = 1.5;       // de toeristische weg is hoogstens de helft langer dan de kortste
@@ -303,12 +309,73 @@
   }
   function weegFactor(net, e, vervoer) {
     if (vervoer === 'wandelen' && isLoopnet(net)) return loopFactor(net, e);
+    if (vervoer === 'fietsen' && net.randen.lf) return laagFactor(net, e);
     var r = net.randen, w = vervoer === 'auto' ? WEEG.auto : WEEG.fiets, pad = !!(r.f[e] & FP);
     var f = pad && w.fietspad ? w.fietspad : w.klasse[Math.max(0, Math.min(7, r.c[e]))];
     if (!pad && r.sm && r.sm[e] > 0 && r.sm[e] <= SMAL_CM) f *= w.smal;
     if (r.d && r.d[e]) f *= w.dijk;
     if (r.k && r.k[e] >= 130) f *= w.dorp;
     return f;
+  }
+  // ---- 678/614: de laag voor de fiets: per wegvak een byte met bits uit OpenStreetMap, in een EIGEN bestand (laag-fiets.json, ODbL; gemaakt door
+  // tools/luisterroute-nieuw/fietslaag.js). Hier leggen we hem in het geheugen naast het net, als kolom `lf` in een kopie.
+  var LAAG = { NET: 1, NAAST: 2, OP: 4, NATUUR: 8, WATER: 16, DIJK: 32 };
+  // De vingerafdruk van een net: de nummers van de wegvakken, of (een uitsnede heeft die niet) hun knooppunten en meters, in volgorde.
+  function netVinger(net) {
+    var r = net.randen, h = 2166136261;
+    function erbij(s) { for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } }
+    for (var e = 0; e < r.a.length; e++) erbij(r.id ? String(r.id[e]) : r.a[e] + ',' + r.b[e] + ',' + r.m[e] + ';');
+    return h;
+  }
+  // Een kopie van het net met de laag erbij, of null als de laag niet bij PRECIES dit net hoort. Dan rekenen we zonder.
+  function metLaag(net, laag) {
+    var n = net && net.randen ? net.randen.a.length : 0, lf = new Uint8Array(n), t;
+    if (!n || !laag || laag.wegvakken !== n || laag.vinger !== netVinger(net)) return null;
+    try { t = atob(laag.b64); } catch (e) { return null; }
+    if (t.length !== n) return null;
+    for (var i = 0; i < n; i++) lf[i] = t.charCodeAt(i);
+    return Object.assign({}, net, { naamsvermelding: laag.naamsvermelding, randen: Object.assign({}, net.randen, { lf: lf }) });
+  }
+  function laagFactor(net, e) {
+    var r = net.randen, b = r.lf[e], w = WEEG.fietsLaag, pad = !!(r.f[e] & FP), f;
+    if (pad) f = b & LAAG.NAAST ? w.naast : w.vrij;
+    else {
+      f = w.klasse[Math.max(0, Math.min(7, r.c[e]))];
+      if (b & LAAG.OP) f = Math.max(f, w.op); else if (r.sm && r.sm[e] > 0 && r.sm[e] <= SMAL_CM) f *= w.smal;
+    }
+    if (b & LAAG.NET) f *= w.net;
+    if (b & LAAG.NATUUR) f *= w.natuur;
+    if ((r.d && r.d[e]) || (b & LAAG.DIJK)) f *= w.dijk;
+    if (r.k && r.k[e] >= 130) f *= w.dorp;
+    return f;
+  }
+  // Langs een drukke weg: een fietspad er pal naast, de rijbaan zelf, of een doorgaande weg van het Rijk of de provincie waar geen fietspad ligt.
+  function langsDruk(net, e) { var r = net.randen; return !!(r.lf[e] & (LAAG.NAAST | LAAG.OP)) || (!(r.f[e] & FP) && r.c[e] <= 3); }
+  // Waar een rit over gaat, in meters. null = de laag is er niet, dan weten we het niet.
+  function langs(net, randen) {
+    if (!net || !net.randen.lf) return null;
+    var r = net.randen, u = { meters: 0, netM: 0, drukM: 0, natuurM: 0, dijkM: 0 };
+    (randen || []).forEach(function (x) {
+      var m = r.m[x.e], b = r.lf[x.e];
+      u.meters += m;
+      if (b & LAAG.NET) u.netM += m;
+      if (langsDruk(net, x.e)) u.drukM += m;
+      if (b & LAAG.NATUUR) u.natuurM += m;
+      if ((r.d && r.d[x.e]) || (b & LAAG.DIJK)) u.dijkM += m;
+    });
+    return u;
+  }
+  // De zinnen daarbij, elk apart. Alleen meters uit de gegevens, nooit een oordeel. `snel` = je koos de kortste weg: dan alleen de drukke weg.
+  var LANGS_ZEG_M = 200;
+  function maatZin(m) { return m >= 950 ? km(m) : Math.max(50, Math.round(m / 50) * 50) + ' meter'; }
+  function langsZinnen(l, snel) {
+    if (!l || !(l.meters > 0)) return [];
+    var z = [l.drukM >= LANGS_ZEG_M ? maatZin(l.drukM) + ' gaat langs een drukke weg.' : l.drukM >= 50 ? 'Je rijdt bijna nergens langs een drukke weg.' : 'Je rijdt nergens langs een drukke weg.'];
+    if (snel) return z;
+    z.push(Math.round(l.netM / l.meters * 100) + ' procent gaat over het fietsnetwerk (de bordjes met knooppunten).');
+    if (l.natuurM >= LANGS_ZEG_M) z.push(maatZin(l.natuurM) + ' gaat door natuur.');
+    if (l.dijkM >= LANGS_ZEG_M) z.push(maatZin(l.dijkM) + ' gaat over een dijk, of over een weg die zo heet.');
+    return z;
   }
   // 678/611: een rondje vanaf elke plek rekent op een UITSNEDE van het grote net: elk wegvak met een eind binnen `km` van het begin, in een kopie met eigen
   // nummers voor de knopen. Het grote net zelf verandert niet.
@@ -323,7 +390,8 @@
   }
   function bereikKm(vervoer, minuten) { return minuten * (vervoer === 'auto' ? 50 : VERVOER[vervoer].kmu) / 60 / 2 + 2; }
   // De wijzer voor een reis: `weg(a, b, opties)` geeft de weg van a naar b, of null als er geen weg is.
-  // opties: { toeristisch: 0..1 (hoe zwaar we wegen), vermijd: { wegvak: 1 }, zwaar: getal, geenSnelweg: true }.
+  // opties: { toeristisch: 0..1 (hoe zwaar we wegen), vermijd: { wegvak: 1 }, zwaar: getal, geenSnelweg: true, druk: getal (alleen fiets met de laag:
+  // een drukke weg telt nog zoveel keer zwaarder) }.
   function reiswijzer(T, net, vervoer) {
     if (!T || !net || !VERVOER[vervoer]) return null;
     var graf = T.grafVanNet(net, {}, VERVOER[vervoer].soort), r = net.randen, auto = vervoer === 'auto';
@@ -336,13 +404,13 @@
       opties = opties || {};
       var ka = knoop(a), kb = knoop(b);
       if (ka < 0 || kb < 0) return null;
-      var st = opties.toeristisch || 0, vermijd = opties.vermijd || null, zwaar = opties.zwaar || 1, g = basisGraf;
+      var st = opties.toeristisch || 0, vermijd = opties.vermijd || null, zwaar = opties.zwaar || 1, druk = opties.druk > 1 && r.lf ? opties.druk : 0, g = basisGraf;
       var dicht = st > 0 || !!opties.geenSnelweg;   // een autosnelweg hoort nooit bij de toeristische weg, hoe licht we ook wegen
       if (dicht || vermijd) {
         var kost = new Float64Array(m);
         for (var j = 0; j < m; j++) {
           var f = factor[j] === Infinity ? (dicht ? Infinity : 1) : 1 + (factor[j] - 1) * st;
-          kost[j] = basis[j] * f * (vermijd && vermijd[graf.rand[j]] ? zwaar : 1);
+          kost[j] = basis[j] * f * (vermijd && vermijd[graf.rand[j]] ? zwaar : 1) * (druk && langsDruk(net, graf.rand[j]) ? druk : 1);
         }
         g = Object.assign({}, graf, { kost: kost });
       }
@@ -493,6 +561,7 @@
     return !!(vak && p && p.lat >= vak.zuid + d && p.lat <= vak.noord - d && p.lon >= vak.west + d && p.lon <= vak.oost - d);
   }
 
+  var DRUKKER = [2, 4, 8];
   // Een been (heen of terug): de toeristische weg binnen de grens. `pogingen` = [[sterkte, zwaar], ...], de eerste die past telt.
   function been(wijzer, a, b, pogingen, vermijd) {   // `pogingen` null = Snel: de snelste weg, zonder omweg
     // `snelst` is de echte kortste of snelste weg (voor de auto mag die over de snelweg): daarmee vergelijken we op het scherm.
@@ -506,6 +575,14 @@
       if (w && w[maat] <= kort[maat] * OMWEG_GRENS + 1e-9) { gekozen = w; sterkte = pogingen[i][0]; }
     }
     if (!gekozen) gekozen = kort;
+    // Met de laag gaat de fiets nooit meer langs een drukke weg dan de kortste weg doet: anders telt die weg nog zwaarder, zolang het binnen de grens past.
+    if (wijzer.vervoer === 'fietsen' && wijzer.net.randen.lf) {
+      var druk = function (x) { return langs(wijzer.net, x.randen).drukM; }, mag = Math.max(LANGS_ZEG_M, druk(snelst)), nu = druk(gekozen);
+      for (var d = 0; d < DRUKKER.length && nu > mag; d++) {
+        var z = wijzer.weg(a, b, { toeristisch: 1, vermijd: vermijd, zwaar: 1.5, druk: DRUKKER[d], geenSnelweg: true });
+        if (z && z.meters <= kort.meters * OMWEG_GRENS + 1e-9 && druk(z) < nu) { gekozen = z; sterkte = 1; nu = druk(z); }
+      }
+    }
     return { weg: gekozen, kort: kort, snelst: snelst, sterkte: sterkte };
   }
   // 678/592: kies je Snel, dan is er geen omweg: de kortste weg (lopen, fiets) of de snelste (auto, ook over de snelweg). Van de
@@ -587,6 +664,7 @@
     if (terug) uit.terug.zelfde = Math.round(terug.zelfde * 100) / 100;
     uit.snel = !!invoer.snel; uit.snelweg = benen.some(function (b) { return b.weg.snelweg; });
     uit.uitleg = reisZin(uit);
+    uit.langs = invoer.vervoer === 'fietsen' ? langs(wijzer.net, [].concat.apply([], benen.map(function (b) { return b.weg.randen; }))) : null;
     return uit;
   }
   function km(m) { return (Math.round(m / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' km'; }
@@ -618,7 +696,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG,
+    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG, LAAG: LAAG, netVinger: netVinger, metLaag: metLaag, langs: langs, langsDruk: langsDruk, langsZinnen: langsZinnen,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);

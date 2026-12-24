@@ -5,7 +5,7 @@
 importScripts('./kern.js', './voorladen.js');
 var OPSLAG = self.LRKern.OPSLAG, VL = self.LRVoorladen;
 var BESTANDEN = ['./index.html', './kern.js', './taal.js', './taal-scherm.js', './taal.json', './luisterkeuze.js', './spullen.js', './fotos.js', './rijzoom.js', './speurtocht.js', './vragen.json', './groep.json', './veer.js', './veerpont.json', './voertuig.js', './afslag.js', './onderweg.js', './lagen.js', './lagen.json', './wandelroutes.json', './fietsroutes.json', './voorzieningen.js', './ov.js', './voorzieningen.json', './instel.js', './maat.js', './rondjes.js', './trekker.js', './planner.js', './app.js', './stijl.css', './data.json', './ovlijnen.json',
-  './maat-stavoren.json', './net-stavoren.json', './net-ver.json', './looptegels.js', './voorladen.js', './maat-streek.json', './net-trekker.json', './vendor/leaflet.js', './vendor/leaflet.css', './vendor/qrcode.js', './manifest.json', './icoon-192.png']
+  './maat-stavoren.json', './net-stavoren.json', './net-ver.json', './laag-stavoren.json', './laag-ver.json', './looptegels.js', './voorladen.js', './maat-streek.json', './net-trekker.json', './vendor/leaflet.js', './vendor/leaflet.css', './vendor/qrcode.js', './manifest.json', './icoon-192.png']
   // 678/616: het wegennet (de lijst staat in voorladen.js)
   .concat(VL.netBestanden().map(function (b) { return './' + b; }));
 // 678/616: de vakken van het wandelnet die de pagina noemt. Zes tegelijk; wat er al ligt halen we niet opnieuw (de dag zit in de naam).
