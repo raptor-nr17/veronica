@@ -82,7 +82,7 @@ main, section { padding: 12px var(--kant); display: flex; flex-direction: column
 button { font: inherit; cursor: pointer; border-radius: 14px; }
 .groot { min-height: 96px; font-size: 26px; font-weight: 600; background: var(--blauw); color: var(--op); border: 0; }
 .download { min-height: 64px; background: var(--vel); color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; }
-.terug { align-self: flex-start; min-height: 56px; min-width: 120px; background: var(--vel); border: 2px solid var(--rand); }
+.terug { align-self: flex-start; min-height: 56px; min-width: 120px; padding: 0 18px; background: var(--vel); border: 2px solid var(--rand); }
 .lijst { list-style: none; margin: 0; padding: 0; }
 .lijst li { padding: 12px 0; border-bottom: 1px solid var(--lijn); }
 .lijst a { color: var(--blauw); font-weight: 600; }
@@ -98,6 +98,8 @@ footer a { color: var(--blauw); display: inline-block; padding: 14px 0; font-wei
 #kaartBinnen.draait { transition: transform 0.4s linear; }
 #kaartKnoppen { position: absolute; left: 8px; top: 8px; z-index: 1100; display: flex; flex-direction: column; gap: 8px; }
 .kaartKnop { width: 52px; height: 52px; min-height: 52px; padding: 0; font-size: 30px; line-height: 1; font-weight: 700; background: var(--vel); color: var(--blauw); border: 2px solid var(--blauw); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+/* 678/629: met Lees mee open is de kaart laag: de knoppen naast elkaar, anders valt het kompas eraf */
+@media (max-width: 999px) and (orientation: portrait) { body.rijdt #rit:has(#ritStop.open) #kaartKnoppen { flex-direction: row; } }
 .kaartKnop[hidden], #volgKnop[hidden], #ritMeer[hidden], #zak[hidden], [data-knop="ritMeer"][hidden] { display: none !important; }
 #kompas svg { transition: transform 0.4s linear; }
 #volgKnop { position: absolute; right: 8px; top: 8px; z-index: 1100; min-height: 52px; padding: 0 16px; font-size: 20px; font-weight: 700; background: var(--blauw); color: var(--op); border: 2px solid #fff; border-radius: 12px; }
@@ -377,7 +379,7 @@ body.rijdt #ritBalk [data-knop="vraagOpen"] { order: -1; flex: 1 0 100%; }
 #veer h2, #veer p { margin: 0; }
 #veer .paar button { background: var(--vel); color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; min-height: 64px; }
 .overtocht { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 8px 0; }
-.overtocht div { flex: 1; height: 10px; border-radius: 6px; background: var(--lijn); position: relative; }
+.overtocht div { flex: 1; margin: 0 24px; height: 10px; border-radius: 6px; background: var(--lijn); position: relative; }
 .overtocht i { position: absolute; top: -13px; left: 0; width: 44px; height: 36px; margin-left: -22px; }
 .overtocht i svg { width: 44px; height: 36px; display: block; }
 #veerVerhaal { background: var(--vel); border: 2px solid var(--rand); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -508,3 +510,14 @@ body.rijdt #afBalk { order: 2; border-width: 0 0 3px; border-radius: 0; padding:
 footer p:first-child { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; } footer .fout { width: auto; margin: 0; padding: 6px 18px; } footer p:first-child a { padding: 14px 0; }
 body.onderweg footer p:first-child { display: none; } body:has(#kies:not([hidden])) footer .fout { display: none; } body:has(#overGids:not([hidden])) footer { display: none; }
 .zoekUit button > [data-eigen] { display: block; } .zoekUit p { margin: 0; }
+/* 678/629: op een breed scherm staat de kaart van de tussenstop naast de keuzes; op een telefoon is hij minstens een duim of zes hoog */
+#tussenKaart { min-height: 300px; }
+@media (min-width: 1000px) {
+  #tussen:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: 20px; align-content: start; }
+  #tussen > * { grid-column: 1; } #tussen > .terug { justify-self: start; }
+  #tussen > #tussenKaart, #tussen.gekozen > #tussenKaart { grid-column: 2; grid-row: 1 / span 9; height: calc(100vh - 150px); max-height: none; min-height: 300px; }
+}
+/* een stuk zonder afslagen: een smalle regel, geen groot vak */
+#ritAfslag[data-soort="kijk"] #afPijl { display: none; } body.rijdt #ritAfslag[data-soort="kijk"] { min-height: 0; } #ritAfslag[data-soort="kijk"] p { font-size: 20px; }
+#speur details summary { min-height: 56px; display: flex; align-items: center; font-size: 20px; font-weight: 700; color: var(--blauw); cursor: pointer; }
+#klaar .groot { margin-top: 12px; }

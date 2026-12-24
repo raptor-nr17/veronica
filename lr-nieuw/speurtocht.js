@@ -131,7 +131,21 @@
   function tijd(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
   var WIND = ['noorden', 'noordoosten', 'oosten', 'zuidoosten', 'zuiden', 'zuidwesten', 'westen', 'noordwesten'];
   function kant(a, b) { var x = (b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), y = b.lat - a.lat; return WIND[Math.round(((Math.atan2(x, y) * 180 / Math.PI + 360) % 360) / 45) % 8]; }
-  var api = { WOORDEN: WOORDEN, MIN_LETTERS: MIN_LETTERS, MAX_LETTERS: MAX_LETTERS, WIND: WIND, een: een, begin: begin, gehoord: gehoord, klaar: klaar, aantal: aantal, letters: letters, af: af, keuzes: keuzes, magVraag: magVraag,
+  // 678/629: tien zinnen achter elkaar leest niemand hardop voor: stukjes van hoogstens drie zinnen. Er verandert geen letter.
+  function alineas(t) {
+    var z = [], nu = '';   // geen (?<=...): dat kent een oudere iPhone niet, en dan laadt het hele bestand niet
+    String(t || '').split(' ').forEach(function (w, i, alle) {
+      nu += (nu ? ' ' : '') + w;
+      if (/[a-z0-9)][.!?]["'\u201d]?$/.test(w) && (i === alle.length - 1 || /^["'\u201c]?[A-Z]/.test(alle[i + 1]))) { z.push(nu); nu = ''; }
+    });
+    if (nu) z.push(nu);
+    var uit = [];
+    if (z.length <= 4) return [String(t || '')];
+    for (var i = 0; i < z.length; i += 3) uit.push(z.slice(i, i + 3).join(' '));
+    if (uit.length > 1 && z.length % 3 === 1) { var l = uit.pop(); uit[uit.length - 1] += ' ' + l; }
+    return uit;
+  }
+  var api = { alineas: alineas, WOORDEN: WOORDEN, MIN_LETTERS: MIN_LETTERS, MAX_LETTERS: MAX_LETTERS, WIND: WIND, een: een, begin: begin, gehoord: gehoord, klaar: klaar, aantal: aantal, letters: letters, af: af, keuzes: keuzes, magVraag: magVraag,
     verse: verse, schoon: schoon, klopt: klopt, hulp: hulp, zonderAntwoord: zonderAntwoord, letterRij: letterRij, volgende: volgende, slotTekst: slotTekst, tijd: tijd, stippen: stippen, punten: punten, code: code, uitCode: uitCode, schoonBord: schoonBord, MAX: MAX, schoonOpdracht: schoonOpdracht, schoonEigen: schoonEigen, schoonWoord: schoonWoord, woordVoor: woordVoor, naarTocht: naarTocht, zoekPlekken: zoekPlekken, GEEN_ZOEKPLEK: GEEN_ZOEKPLEK, pakLink: pakLink, leesLink: leesLink, kant: kant, schoonTekst: schoonTekst, plat: plat };
   if (typeof module === 'object' && module.exports) module.exports = api; else wortel.LRSpeur = api;
 })(typeof window !== 'undefined' ? window : globalThis);

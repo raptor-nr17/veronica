@@ -9,10 +9,11 @@
   function kaartMis(st) { return !st.lukt && (st.mis > 0 || st.bezigMs >= KAART_WACHT_MS); }
 
   // ---- De balk als je van de route af bent. weg = 'zoekt' (de app rekent een nieuwe route uit), 'mis' (dat lukte niet), 'terug' (een vaste route:
-  // die verandert nooit) of 'nieuw' (de nieuwe route is er). `zin` = waar de route ligt (LRAfslag.terug).
+  // die verandert nooit), 'nieuw' (de nieuwe route is er) of 'keer' (678/629: de route ligt achter je). `zin` = waar de route ligt (LRAfslag.terug).
   var AF_NA = 2;   // pas na twee plekken achter elkaar: een plek kan een keer verspringen
   function afBalk(weg, zin) {
     if (weg === 'nieuw') return { teken: 'goed', kop: 'Nieuwe route', doet: ['Je gaat verder vanaf waar je bent.'] };
+    if (weg === 'keer') return { teken: 'keer', kop: 'Keer om als het kan', doet: ['De route ligt achter je.', zin] };
     if (weg === 'zoekt') return { teken: 'zoekt', kop: 'Je bent van de route af', doet: ['Ik zoek een nieuwe route.'] };
     return { teken: 'pijl', kop: 'Je bent van de route af', doet: [weg === 'mis' ? 'Een nieuwe route lukt hier niet.' : 'Ga terug naar de route.', zin] };
   }

@@ -51,7 +51,6 @@
   <h2 id="maatKop">Een rondje</h2>
   <p class="uitleg" data-vorm="rondje" data-rijd hidden>Jij kiest, de gids zoekt een paar rondjes. Je begint waar je wilt in Friesland.</p>
   <p class="uitleg" data-vorm="rondje" data-loop hidden>Jij kiest, de gids zoekt een paar rondjes over paden en rustige wegen.</p>
-  <p class="uitleg" data-vorm="rondje" data-rijden>Een rondje bij Stavoren. Jij kiest, de gids zoekt de plekken erbij. <span id="maatZin"></span></p>
   <div data-vorm="vannaar" hidden>
     <p class="uitleg">Van de ene plek naar de andere, over de toeristische weg.</p>
     <label class="kies" for="vnVan">Van</label>
@@ -133,6 +132,7 @@
   <p class="uitleg">Dit blijft op je telefoon. Niets kiezen mag ook.</p>
   <div id="duimLijst"></div>
   <p id="duimZin" class="klein" role="status"></p>
+  <button class="download" data-knop="duimMeer" hidden></button>
   <button class="groot" data-knop="duimKlaar">Klaar</button>
 </section>
 <section id="hier" hidden>
@@ -328,8 +328,9 @@
   <button class="terug" data-knop="klaarVerder">Terug</button>
   <h2>Je bent er</h2>
   <p id="klaarZin" class="uitleg"></p>
-  <button class="groot" data-knop="klaarDeel">Deel deze route</button>
+  <button class="download" data-knop="klaarDeel">Deel deze route</button>
   <button class="download" data-knop="klaarBewaar" aria-pressed="false"></button>
+  <button class="groot" data-knop="klaarVerder">Verder</button>
   <p class="klein uitleg">Delen doe je zelf. Waar je echt ging en hoe laat gaat niet mee.</p>
 </section>
 <section id="deel" hidden>
@@ -586,7 +587,7 @@
   <button class="fout" data-knop="tochtNieuw" hidden>Begin opnieuw</button>
   <h3>Vragen op een wandelroute</h3>
   <p>Na een verhaal komt er een vraag. Elke vraag geeft een letter. Samen maken de letters een woord.</p>
-  <div id="speurRoutes"></div>
+  <details><summary>Kies een wandelroute</summary><div id="speurRoutes"></div></details>
   <h3>Zelf een speurtocht maken</h3>
   <p>Voor een verjaardag of een uitje. Je bedenkt de opdrachten zelf, of je laat de gids plekken zoeken.</p>
   <button class="download" data-knop="maakNieuw">Maak een speurtocht</button>

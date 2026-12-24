@@ -368,6 +368,18 @@
     u.uitleg = 'Nieuwe route vanaf waar je nu bent: nog ' + km(u.meters) + ', ongeveer ' + tijd(u.minuten) + '.';
     return u;
   }
+  // 678/629: hetzelfde, maar vanaf je EIGEN plek op de weg en liever vooruit dan omkeren. `M` = LRMaat (die hangt een plek aan een weg). Geeft
+  // { u, net, keer }: de wegvaknummers van `u` horen bij DIT net. Lukt het ophangen niet, dan de oude weg (vanaf het volgende kruispunt).
+  function vanHier(T, M, net, oud, plek, voortgang, koers) {
+    var i = oud && oud.invoer, soort = i && i.keuze && scooter(i.keuze.soort) ? i.keuze.soort : 'trekker', p = i && profiel(i.keuze);
+    var h = i && plek ? M.netVanHier(T, net, p, soort, plek) : null, a = h && h.meter <= HANG_MAX_M ? opnieuw(T, h.net, oud, h.plek, voortgang) : null;
+    if (!a || a.geweigerd) return { u: opnieuw(T, net, oud, plek, voortgang), net: net, keer: false };
+    if (typeof koers !== 'number' || !M.tegen(a.lijn, koers)) return { u: a, net: h.net, keer: false };
+    var dicht = M.achterJouOp(T, h.net, p, soort, h.plek, koers), b = dicht.length ? opnieuw(T, M.metDicht(h.net, dicht), oud, h.plek, voortgang) : null;
+    if (b && !b.geweigerd && !M.tegen(b.lijn, koers) && b.meters <= a.meters + M.KEER_LIEVER_M[soort === 'trekker' ? 'trekker' : 'fietsen']) return { u: b, net: h.net, keer: false };
+    return { u: a, net: h.net, keer: true };
+  }
+  var HANG_MAX_M = 60;   // verder van een weg waar je mag komen: dan sta je er niet op
   // ---- 678/603: HIER KAN IK NIET DOOR. De chauffeur zegt het zelf; dat wegvak gaat uit een KOPIE van het wegennet (nooit iets erbij), voor zo lang
   // als de gewone trekkerroute dat ook doet (dicht: drie dagen; niet mogen of niet passen: negentig dagen). Alleen op dit toestel.
   var WEG_WAT = { mag: { trekker: 'trekker-verboden', scooter: 'scooter-verboden' }, dicht: { trekker: 'weg-dicht', scooter: 'weg-dicht' }, smal: { trekker: 'te-smal' } }, VOOR_STAAN_M = 15, WEG_MAX = 200;
@@ -426,6 +438,6 @@
     return null;
   }
 
-  var U = { wegMelding: wegMelding, schoonWegen: schoonWegen, zonderWegen: zonderWegen, wegBij: wegBij, andersom: andersom, meldNu: meldNu, meldVanaf: meldVanaf, COMBIS: COMBIS, COMBI_VELDEN: COMBI_VELDEN, AANHANGERS: AANHANGERS, combi: combi, combiMaten: combiMaten, schoonTrekker: schoonTrekker, SCOOTERS: SCOOTERS, scooter: scooter, grensBij: grensBij, teHard: teHard, wisselZin: wisselZin, reis: reis, matenZin: matenZin, datumZin: datumZin, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, zin: zin, opDeLijn: opDeLijn, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200, NU_OP_M: 40 };
+  var U = { vanHier: vanHier, wegMelding: wegMelding, schoonWegen: schoonWegen, zonderWegen: zonderWegen, wegBij: wegBij, andersom: andersom, meldNu: meldNu, meldVanaf: meldVanaf, COMBIS: COMBIS, COMBI_VELDEN: COMBI_VELDEN, AANHANGERS: AANHANGERS, combi: combi, combiMaten: combiMaten, schoonTrekker: schoonTrekker, SCOOTERS: SCOOTERS, scooter: scooter, grensBij: grensBij, teHard: teHard, wisselZin: wisselZin, reis: reis, matenZin: matenZin, datumZin: datumZin, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, zin: zin, opDeLijn: opDeLijn, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200, NU_OP_M: 40 };
   if (typeof module === 'object' && module.exports) module.exports = U; else wortel.LRTrekker = U;
 })(this);

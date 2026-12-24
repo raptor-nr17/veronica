@@ -33,7 +33,8 @@
         if (!m) { re += d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); kaal += d.length; return; }
         namen.push({ soort: m[1], naam: m[2] }); re += m[1] === '#' ? GETAL : '(.+?)';
       });
-      vormen.push({ re: new RegExp('^' + re + '$'), namen: namen, uit: r[kol], kaal: kaal, getallen: namen.filter(function (n) { return n.soort === '#'; }).length });
+      // 678/629: een regel als "{a}. Verder op het brommerpad." is voor een straatnaam vooraan, niet voor een hele zin
+      vormen.push({ kop: /^\{\??\w+\}\. /.test(r[0]), re: new RegExp('^' + re + '$'), namen: namen, uit: r[kol], kaal: kaal, getallen: namen.filter(function (n) { return n.soort === '#'; }).length });
     });
     // de regel met de meeste vaste letters eerst; bij gelijk de regel met de meeste getallen: die zegt het meest precies wat hij is
     vormen.sort(function (a, b) { return b.kaal - a.kaal || b.getallen - a.getallen; });
@@ -50,7 +51,8 @@
         for (var j = 0; j < v.namen.length && goed; j++) {
           var n = v.namen[j], x = m[j + 1];
           // een naam loopt nooit over het eind van een zin heen ("... verhalen in. Je hoort ze"): dan is het een andere regel
-          if (n.soort !== '#' && /(?:[a-z]{2}|\))[.!?:]\s/.test(x.replace(AFKORT, ''))) { goed = false; break; }
+          if (n.soort !== '#' && /(?:[A-Za-z][a-z]|\))[.!?:]\s/.test(x.replace(AFKORT, ''))) { goed = false; break; }
+          if (v.kop && !j && past(x + '.', (diep || 0) + 1) !== null) { goed = false; break; }
           if (n.soort === '#') w[n.naam] = taal === 'en' ? x.replace(/,/g, '.') : x;
           else if (n.soort === '') w[n.naam] = x;
           else { var y = past(x, (diep || 0) + 1); if (y === null && n.soort === '!') goed = false; else w[n.naam] = y === null ? x : y; }

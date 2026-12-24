@@ -146,8 +146,8 @@
   // `eersteM` (alleen voor een route op maat, die vaak heen en terug over DEZELFDE weg gaat): is de lijn op meer plaatsen
   // bijna even dichtbij (binnen eersteM), dan telt de eerste. Anders springt een paar meter ruis je naar de terugweg en
   // worden de plekken daartussen stil afgevinkt.
-  var DICHTER_M = 0.01, ACHTER_M = 25;
-  function opLijn(lijn, cum, plek, vanaf, eersteM, hoogstensM) {
+  var DICHTER_M = 0.01, ACHTER_M = 25, LOS_OP_M = 20;
+  function opLijn(lijn, cum, plek, vanaf, eersteM, hoogstensM, los) {
     function zoek(van, tot) {
       var beste = null, alle = [];
       for (var i = 0; i < lijn.length - 1; i++) {
@@ -187,8 +187,12 @@
     if (raak && raak.afstand <= VAN_DE_ROUTE_M) return raak;
     // Op maat liggen begin en eind vlak bij elkaar: wie bij het begin even naast de lijn staat, mag niet naar het eind springen
     // (dan is alles in een keer voorbij). Pas als je echt ergens anders bent zoeken we over de hele lijn.
-    if (eersteM > 0 && raak && raak.afstand <= SPRING_M) return raak;
+    // 678/629: `los` = een rit die we niet opnieuw kunnen uitrekenen (na herladen). Loop je dan op een later stuk, dan is dat waar je bent. Niet naar het
+    // eind vanaf het begin.
+    var mag = los && (v > SPRING_M || !(raak && raak.afstand <= SPRING_M)), dicht = eersteM > 0 && raak && raak.afstand <= SPRING_M;
+    if (dicht && !mag) return raak;
     var overal = zoek(-Infinity, Infinity);
+    if (dicht) return overal.afstand <= LOS_OP_M ? overal : raak;
     return raak && raak.afstand <= overal.afstand ? raak : overal;
   }
   // Waar elke stop langs de lijn ligt. De volgorde in de gids is NIET precies de looprichting (op W4 staat de bunker na de
@@ -236,8 +240,8 @@
     return VER_VAST_M + (nauwkeurig > 0 ? Math.min(nauwkeurig, 50) : 0) + 2 * v * Math.max(0, seconden || 0);
   }
   // Geeft { o (de plaats op de lijn), sprong (hoeveel plekken achter elkaar op een sprong wijzen), wacht (nog niet geloofd) }.
-  function volgLijn(lijn, cum, plek, voortgang, eersteM, verM, sprong) {
-    var o = opLijn(lijn, cum, plek, voortgang, eersteM);
+  function volgLijn(lijn, cum, plek, voortgang, eersteM, verM, sprong, los) {
+    var o = opLijn(lijn, cum, plek, voortgang, eersteM, 0, los);
     if (!(verM > 0) || o.afstand > VAN_DE_ROUTE_M || o.meter <= voortgang + verM) return { o: o, sprong: 0, wacht: false };
     var hier = opLijn(lijn, cum, plek, voortgang, eersteM, verM), ruis = Math.max(RUIS_M, plek.nauwkeurig > 0 ? plek.nauwkeurig : 0);
     if (hier && hier.afstand <= VAN_DE_ROUTE_M && hier.afstand <= o.afstand + ruis) return { o: hier, sprong: 0, wacht: false };
@@ -256,8 +260,8 @@
   // Een stap verder: geeft { voortgang, afstand, vanRoute, bereikt: [id], voorbij: [id], volgende: {id, meter} | null }.
   // `gehad` is een object { id: true } dat de app bewaart; de kern verandert het niet.
   // `verM` en `sprong` (678/573): zie volgLijn(). Zonder verM geldt er geen grens.
-  function stap(lijn, cum, sm, stops, plek, voortgang, gehad, eersteM, verM, sprong, voor) {
-    var w = volgLijn(lijn, cum, plek, voortgang, eersteM, verM, sprong), o = w.o;
+  function stap(lijn, cum, sm, stops, plek, voortgang, gehad, eersteM, verM, sprong, voor, los) {
+    var w = volgLijn(lijn, cum, plek, voortgang, eersteM, verM, sprong, los), o = w.o;
     var vanRoute = o.afstand > VAN_DE_ROUTE_M;
     // Van de route af schuift de voortgang niet op (anders vinkt een uitstapje stops af die je niet zag).
     var nieuw = vanRoute ? voortgang : Math.max(voortgang, o.meter);
@@ -405,7 +409,7 @@
       stem: vasteStem ? stemRegel(stem) : '' };
   }
   // 678/616: de naam van de opslag, op EEN plek: de pagina (voorladen) en de service worker (Download voor onderweg).
-  var OPSLAG = 'lr-nieuw-39';
+  var OPSLAG = 'lr-nieuw-40';
   var LR = { OPSLAG: OPSLAG, kaartPunten: kaartPunten, zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
     afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, perBezoek: perBezoek, PER_BEZOEK: PER_BEZOEK, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, voorM: voorM, verVan: verVan, volgLijn: volgLijn, SPRONG_KEREN: SPRONG_KEREN, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };

@@ -550,6 +550,52 @@
     return { wijzer: knips.length ? wijzer.zelfde(net) : wijzer, punten: punten, geknipt: knips.length,
       benen: function (benen) { return (benen || []).map(function (b) { return b.randen && knips.length ? Object.assign({}, b, { randen: om(b.randen) }) : b; }); } };
   }
+  // ---- 678/629: VERDER VANAF WAAR JE BENT, IN JE RIJRICHTING. Een nieuwe route begon op het volgende kruispunt en liep vaak terug, zonder dat te zeggen.
+  // Nu hangt je eigen plek aan de weg, en gaat de route liever vooruit: omkeren alleen als vooruit niet kan, of zoveel meter langer is.
+  var KEER_LIEVER_M = { wandelen: 150, fietsen: 600, auto: 3000, trekker: 4000 }, ACHTER_GRADEN = 100;
+  // De wegvakken aan het knooppunt op plek `p` die tegen je rijrichting in weglopen.
+  function achterJou(T, graf, p, koers) {
+    var net = graf.net, k = net.knopen, x = Math.round(p.lon * 1e5), y = Math.round(p.lat * 1e5), uit = [], n = -1, i;
+    for (i = graf.n - 1; i >= 0 && n < 0; i--) if (k.x[i] === x && k.y[i] === y) n = i;
+    if (n < 0) return uit;
+    for (i = graf.begin[n]; i < graf.begin[n + 1]; i++) {
+      var l = T.lijnVan(net, graf.rand[i], graf.terug[i] ? 't' : 'h').map(function (q) { return { lat: q[1], lon: q[0] }; });
+      if (tegen(l, koers)) uit.push(graf.rand[i]);
+    }
+    return uit;
+  }
+  function achterJouOp(T, net, profiel, soort, p, koers) { return achterJou(T, T.grafVanNet(net, profiel, soort), p, koers); }
+  // Loopt deze lijn in het begin (de eerste twintig meter) tegen je richting in?
+  function tegen(lijn, koers) {
+    var a = lijn[0], m = 0, i = 1;
+    for (; i < lijn.length; i++) { m += K.afstandM(lijn[i - 1], lijn[i]); if (m >= 20) break; }
+    var b = lijn[Math.min(i, lijn.length - 1)];
+    if (!b || K.afstandM(a, b) < 3) return false;
+    var d = Math.abs(Math.atan2((b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat) * 180 / Math.PI - koers) % 360;
+    return (d > 180 ? 360 - d : d) > ACHTER_GRADEN;
+  }
+  function langM(lijn) { var m = 0; for (var i = 1; i < lijn.length; i++) m += K.afstandM(lijn[i - 1], lijn[i]); return m; }
+  // Een kopie van het net waarin die wegvakken dicht zijn. De nummers van de wegvakken blijven gelijk.
+  function metDicht(net, dicht) {
+    var f = Array.prototype.slice.call(net.randen.f); dicht.forEach(function (e) { f[e] = 0; });
+    return Object.assign({}, net, { randen: Object.assign({}, net.randen, { f: f }) });
+  }
+  // `h` = metPlekken(wijzer, [je plek]). Geeft { lijn, randen, keer } of null. keer = de route begint achter je.
+  function verderVan(T, h, koers, naar, vervoer) {
+    var w = h.wijzer, van = h.punten[0], a = w.opnieuw(van, naar);
+    if (!a) return null;
+    if (typeof koers !== 'number' || !tegen(a.lijn, koers)) return { lijn: a.lijn, randen: a.randen, keer: false };
+    var dicht = achterJou(T, w.graf, van, koers), w2 = dicht.length ? w.zelfde(metDicht(w.net, dicht)) : null, b = w2 && w2.opnieuw(van, naar);
+    if (b && !tegen(b.lijn, koers) && langM(b.lijn) <= langM(a.lijn) + KEER_LIEVER_M[vervoer]) return { lijn: b.lijn, randen: b.randen, keer: false };
+    return { lijn: a.lijn, randen: a.randen, keer: true };
+  }
+  // Hetzelfde voor de trekker en de scooter: het net met jouw plek als knooppunt erin. null = te ver van een weg waar je mag komen.
+  function netVanHier(T, net, profiel, soort, p) {
+    var graf = T.grafVanNet(net, profiel, soort), mag = new Uint8Array(net.randen.a.length);
+    for (var j = 0; j < graf.rand.length; j++) mag[graf.rand[j]] = 1;
+    var h = hangAan(net, mag, p);
+    return h ? { net: h.net, plek: { lat: h.net.knopen.y[h.knoop] / 1e5, lon: h.net.knopen.x[h.knoop] / 1e5 }, meter: h.meter } : null;
+  }
   // De weg langs een tussenstop: van waar je bent naar de stop, en van de stop naar het punt waar je de route weer oppakt.
   // Twee stukken die op elkaar aansluiten; `stopM` is waar de stop langs die lijn ligt. null = er is geen weg.
   function viaStop(wijzer, vervoer, hier, stop, verder) {
@@ -709,7 +755,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG, LAAG: LAAG, netVinger: netVinger, metLaag: metLaag, langs: langs, langsDruk: langsDruk, langsZinnen: langsZinnen, teVer: teVer,
+    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, KEER_LIEVER_M: KEER_LIEVER_M, achterJou: achterJou, achterJouOp: achterJouOp, tegen: tegen, langM: langM, metDicht: metDicht, verderVan: verderVan, netVanHier: netVanHier, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG, LAAG: LAAG, netVinger: netVinger, metLaag: metLaag, langs: langs, langsDruk: langsDruk, langsZinnen: langsZinnen, teVer: teVer,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);

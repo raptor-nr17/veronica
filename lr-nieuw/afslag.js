@@ -3,7 +3,7 @@
  * Twee dingen:
  *  1. WAAR de afslagen zijn, voor een weg die de planner uitrekende (een rondje, van-naar). Een afslag is er alleen op een
  *     ECHTE kruising: een punt waar voor dit vervoer drie of meer wegvakken samenkomen. Een bocht in de weg zonder zijweg is
- *     geen keuze en wordt niet gezegd. Rechtdoor zeggen we alleen als de straat daar een andere naam krijgt.
+ *     geen keuze en wordt niet gezegd. Rechtdoor zeggen we alleen als de straat daar een andere naam krijgt en je je kunt vergissen.
  *  2. WANNEER een afslag gezegd wordt. Dat rekenen we in TIJD, niet in meters: wie fietst hoort hem eerder dan wie loopt.
  *     De seconden en de ondergrens in meters zijn die van de gewone gids (92). De afstand schaalt alleen OMHOOG met je
  *     snelheid, nooit omlaag: wie stilstaat voor een kruising hoort hem toch op tijd.
@@ -101,7 +101,9 @@
     return b;
   }
   var PAD_RE = /^(fiets|voet|wandel)pad$/i;   // zo heet in het wegenbestand een pad zonder eigen naam
-  function naamVan(net, e) { return (net.randen.n && net.namen && net.namen[net.randen.n[e]]) || ''; }
+  var TWIJFEL_GRADEN = 55;
+  var GEEN_NAAM = { Nr: 1, D: 1 };   // 678/629: zo staat het in het wegenbestand, maar het is geen straatnaam
+  function naamVan(net, e) { var s = (net.randen.n && net.namen && net.namen[net.randen.n[e]]) || ''; return GEEN_NAAM[s] ? '' : s; }
 
   // ---- 678/623: ROTONDES. Welk wegvak een rotonde is staat in de gegevens: `ro` in het net (het Nationaal Wegenbestand, soort baan NRB, alleen kringen die
   // echt rond en in een richting zijn; tools/luisterroute-nieuw/rotondes.js). Zonder die kolom, of als het tellen niet zeker is, blijven het gewone
@@ -183,6 +185,15 @@
       }
       return lijst;
     }
+    // 678/629: rechtdoor met een andere straatnaam zeggen we alleen als je je kunt vergissen: er loopt daar nog een weg bijna dezelfde kant op.
+    function twijfel(kn, voor, e) {
+      var kop = richtingBij(voor.lijn, true);
+      return (buren(graf)[kn] || []).some(function (x) {
+        if (x === e || x === voor.e) return false;
+        var weg = T.lijnVan(net, x, net.randen.a[x] === kn ? 'h' : 't').map(punt);
+        return Math.abs(((richtingBij(weg, false) - kop) + 540) % 360 - 180) < TWIJFEL_GRADEN;
+      });
+    }
     benen.forEach(function (b) {
       if (!b.randen || !b.randen.length) { vorig = null; rij = []; return; }
       var m = b.beginM || 0, kringen = graf.lopen ? [] : rotondes(T, net, b.randen, graf.soort), kring = null;
@@ -198,7 +209,7 @@
           var knoop = s.r === 'h' ? net.randen.a[s.e] : net.randen.b[s.e];
           var d = ((richtingBij(lijn, false) - richtingBij(vorig.lijn, true)) + 540) % 360 - 180, soort = soortVan(d);
           var naamV = naamVan(net, vorig.e), naamN = naamVan(net, s.e);
-          var zeg = soort === 'keer' || (gr[knoop] >= 3 && (soort !== 'rechtdoor' || (!!naamN && !!naamV && naamN !== naamV)));
+          var zeg = soort === 'keer' || (gr[knoop] >= 3 && (soort !== 'rechtdoor' || (!!naamN && !!naamV && naamN !== naamV && twijfel(knoop, vorig, s.e))));
           // de naam alleen als hij NIEUW is: wie op de Stationsweg blijft hoort niet nog eens "de Stationsweg"
           var nieuw = soort !== 'keer' && !!naamN && naamN !== naamV;
           // 678/565: omkeren aan het eind van een stuk (bij een plek, of op de bestemming) en over DEZELFDE weg terug: dat
