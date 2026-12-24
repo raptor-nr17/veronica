@@ -353,3 +353,25 @@ body.rijdt #ritBalk [data-knop="vraagOpen"] { order: -1; flex: 1 0 100%; }
 .plekBewaar input { flex: 1 1 200px; min-width: 0; min-height: 56px; font-size: 19px; padding: 6px 12px; border: 3px solid var(--rand); border-radius: 12px; }
 #trBreedVak { border-left: 6px solid var(--blauw); padding-left: 12px; margin: 8px 0; }
 #kiesZin { margin: 0; font-weight: 700; } #kiesZin:empty { display: none; }
+/* 678/585: de veerpont */
+#veer > div { display: flex; flex-direction: column; gap: 14px; }
+#veer h2, #veer p { margin: 0; }
+#veer .paar button { background: #fff; color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; min-height: 64px; }
+.overtocht { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 8px 0; }
+.overtocht div { flex: 1; height: 10px; border-radius: 6px; background: #C9D6DE; position: relative; }
+.overtocht i { position: absolute; top: -13px; left: 0; width: 44px; height: 36px; margin-left: -22px; }
+.overtocht i svg { width: 44px; height: 36px; display: block; }
+#veerVerhaal { background: #fff; border: 2px solid var(--rand); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+#veerVerhaal h3 { margin: 0; } #veerTekst { font-size: 21px; line-height: 1.5; }
+#veerVraag { border: 3px solid var(--blauw); border-radius: 14px; padding: 12px; background: #fff; }
+/* 678/586: reparatieronde van de testrijder */
+#maatMeer { display: flex; flex-direction: column; gap: 14px; }
+body.rijdt #ritStand.dubbel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body.rijdt #ritBalk [data-knop="ritKlaar"] { order: -1; flex: 1 0 100%; }
+body.rijdt #ritBalk .schakel { flex: 1.5 1 0; } body.rijdt #ritBalk .schakel b { min-width: 0; }
+#instel .keuzes.drie button { min-width: 0; }
+@media (max-width: 380px) { #instel .keuzes.drie button, .keuzes.taal button { font-size: 16px; padding: 6px 2px; } body.rijdt #ritBalk .schakel { padding: 4px 8px; gap: 6px; font-size: 18px; } body.rijdt #ritBalk .schakel b { padding: 4px 8px; font-size: 18px; } }
+@media (orientation: landscape) and (max-height: 500px) { body:not(.rijdt) #rit [data-knop="ritStart"] { order: -1; } }
+#maat { display: flex; flex-direction: column; } #maat > * { order: 1; }
+#maat > #maatNu, #maat > [data-knop="maatMeer"] { order: 3; } #maat > #maatMeer { order: 4; } #maat > #maatMelding { order: 1; } #maat > [data-knop="maatMaak"] { order: 2; }
+#maat.open > #maatMelding { order: 5; } #maat.open > [data-knop="maatMaak"] { order: 6; }

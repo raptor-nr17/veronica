@@ -234,7 +234,7 @@
   // De afstand zoals je hem zegt: afgerond, en onder de dertig meter "nu".
   function afstandWoord(m) {
     if (m < NU_M) return 'Nu';
-    if (m >= 1000) return 'Over ' + String(Math.round(m / 100) / 10).replace('.', ',') + ' kilometer';
+    if (m >= 975) return 'Over ' + String(Math.round(m / 100) / 10).replace('.', ',') + ' kilometer';
     return 'Over ' + (m >= 200 ? Math.round(m / 50) * 50 : Math.round(m / 10) * 10) + ' meter';
   }
   // De hele zin voor de stem: "Over 200 meter rechtsaf, Voorstraat." Geen lidwoord voor de naam: "de De Knekkeren" en

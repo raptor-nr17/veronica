@@ -82,6 +82,9 @@
     <button data-keuze="minuten" data-waarde="90">anderhalf uur</button>
     <button data-keuze="minuten" data-waarde="120">2 uur</button>
   </div>
+  <p id="maatNu" class="uitleg"></p>
+  <button class="download" data-knop="maatMeer" aria-expanded="false" aria-controls="maatMeer">Meer keuzes</button>
+  <div id="maatMeer" hidden>
   <h3>Wat vind je leuk?</h3>
   <p class="klein uitleg">Meer dan een mag. Niets kiezen = alles.</p>
   <div class="keuzes" role="group" aria-label="Onderwerp">
@@ -105,6 +108,7 @@
   </div>
   <div class="keuzes een" role="group" aria-label="Ondergrond" data-vorm="rondje" data-loop>
     <button data-keuze="verhard" data-waarde="ja">Liefst verhard</button>
+  </div>
   </div>
   <p id="maatMelding" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="maatMaak">Maak mijn route</button>
@@ -378,6 +382,40 @@
   <h2 id="makerKop"></h2>
   <div id="makerInhoud"></div>
 </section>
+<section id="veer" hidden>
+  <button class="terug" data-knop="veerTerug" id="veerTerug">Terug</button>
+  <div id="veerKies">
+    <h2>De veerpont</h2>
+    <p>Waar vaar je heen?</p>
+    <button class="groot" data-veer="enkhuizen">Naar Enkhuizen</button>
+    <button class="groot" data-veer="stavoren">Naar Stavoren</button>
+    <p class="klein">De overtocht duurt ongeveer 80 minuten. De vaartijden staan bij de rederij.</p>
+  </div>
+  <div id="veerKlaar" hidden>
+    <h2 id="veerKop"></h2>
+    <p id="veerStand" role="status"></p>
+    <button class="groot" data-knop="veerStart">Start de overtocht</button>
+    <button class="download" data-knop="veerProef">Laat de stem horen</button>
+    <p class="klein">Onderweg heb je geen internet nodig. Zit je binnen, dan vindt je telefoon je plek misschien niet. Dan ga ik verder op de tijd.</p>
+  </div>
+  <div id="veerVaart" hidden>
+    <h2 id="veerVaartKop"></h2>
+    <div class="overtocht" aria-hidden="true"><span id="veerBegin"></span><div><i id="veerBoot"></i></div><span id="veerEind"></span></div>
+    <p id="veerNog" class="kort"></p>
+    <article id="veerVerhaal" hidden>
+      <h3 id="veerNaam"></h3>
+      <p id="veerKant" class="kort"></p>
+      <p id="veerTekst"></p>
+      <p id="veerBron" class="klein"></p>
+      <div class="paar"><button data-knop="veerNogEens">Nog eens</button><button data-knop="veerAnder">Ander verhaal</button></div>
+      <button class="fout" data-knop="veerFout">Klopt dit niet?</button>
+    </article>
+    <p id="veerZin" role="status" aria-live="polite"></p>
+    <button class="schakel" role="switch" data-knop="veerGeluid" aria-checked="true"><span>Geluid</span><b>✓ Aan</b></button>
+    <button class="download" data-knop="veerStop">Overtocht afsluiten</button>
+    <div id="veerVraag" hidden><p>Wil je de overtocht afsluiten?</p><div class="paar"><button data-knop="veerStopJa">Ja, afsluiten</button><button data-knop="veerStopNee">Nee, ga door</button></div></div>
+  </div>
+</section>
 <section id="krijg" hidden>
   <button class="terug" data-knop="krijgTerug">Terug</button>
   <h2>Je kreeg een speurtocht</h2>
@@ -417,6 +455,7 @@
 <script src="maat.js"></script>
 <script src="rondjes.js"></script>
 <script src="trekker.js"></script>
+<script src="veer.js"></script>
 <script src="planner.js"></script>
 <script src="app.js"></script>
 </body>

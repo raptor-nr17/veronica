@@ -201,7 +201,7 @@
         invoer: { van: pt(inv.van), naar: pt(inv.naar), terug: !!inv.terug, terugNaar: pt(inv.terugNaar), keuze: Object.assign({}, inv.keuze || {}) } }, extra);
     }
     var zeker = T.zekerProcent(net, randen);
-    var meld = [PROEF_ZIN, 'Van deze route is ' + zeker + ' procent zeker: daar is de regel bekend.'];
+    var meld = [PROEF_ZIN, 'Van ' + zeker + ' procent van deze route ken ik de regels. Dat is geen belofte: een bord gaat altijd voor.'];
     var boot = veren(net, randen);
     // 678/584: hoeveel verder dan de auto, alleen voor de heenweg. Rekent de planner geen autoroute, dan zeggen we niets.
     var auto = T.plan(net, {}, 'auto', [invoer.van.lat, invoer.van.lon], [invoer.naar.lat, invoer.naar.lon]), extraM = auto && auto.route ? T.vergelijking(net, benen[0].route, auto.route).extraKm * 1000 : 0;

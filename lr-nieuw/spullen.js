@@ -109,7 +109,7 @@
     // Zo kort als het kan, dan past hij in een QR-code: een plek uit de gids is alleen zijn nummer en zijn meter; alleen een punt
     // dat je zelf koos draagt een naam. Een afslag is meter, soort (een cijfer) en straat.
     var r = wat.route, los = function (t) { return String(t).replace(/[,;]/g, ' '); };
-    return basis + '#rit=' + b64([1, los(r.naam), VERVOER.indexOf(r.vervoer), r.p.map(function (p) { return [p[0], p[1]].concat(EIGEN_RE.test(p[0]) ? [los(p[2])] : []).join(','); }).join(';'),
+    return basis + '#rit=' + b64([1, schoonNaam(r.naam), VERVOER.indexOf(r.vervoer), r.p.map(function (p) { return [p[0], p[1]].concat(EIGEN_RE.test(p[0]) ? [los(p[2])] : []).join(','); }).join(';'),
       r.a.map(function (a) { return [a[0], SOORTEN.indexOf(a[1])].concat(a[3] != null ? [a[3]] : a[2] ? [los(a[2])] : []).join(','); }).join(';'), r.l].join('\n'));
   }
   // -> { slug } | { route } | { stuk: true } (een link die niet klopt) | null (geen deellink)
