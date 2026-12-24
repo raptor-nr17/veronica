@@ -28,6 +28,11 @@
 </main>
 <main id="start" hidden>
   <p id="proefZin" hidden></p>
+  <div id="verderVak" hidden>
+    <p id="verderZin"></p>
+    <button class="groot" data-knop="verderJa">Ga verder met je rit</button>
+    <button class="download" data-knop="verderNee">Niet meer</button>
+  </div>
   <div id="startKnoppen"></div>
   <p id="melding" role="status" aria-live="polite"></p>
   <button class="download" id="hierKnop" data-knop="pagina" data-soort="d" hidden></button>
@@ -49,10 +54,12 @@
     <div class="zoek"><input id="vnVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een adres"><button data-knop="vnZoekVan">Zoek</button></div>
     <button class="plek" data-knop="vnHier">Begin waar ik nu ben</button>
     <div id="vnVanUit" class="zoekUit" role="status" aria-live="polite"></div>
+    <div id="vnVanPlek" class="plekBewaar" hidden></div>
     <label class="kies" for="vnNaar">Naar</label>
     <select id="vnNaar" class="plaats"></select>
     <div class="zoek"><input id="vnNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een adres"><button data-knop="vnZoekNaar">Zoek</button></div>
     <div id="vnNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
+    <div id="vnNaarPlek" class="plekBewaar" hidden></div>
     <button class="plek" data-knop="vnKaart">Wijs aan op de kaart</button>
     <div id="vnVia" class="zoekUit"></div>
     <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
@@ -157,11 +164,40 @@
   <h3>Onderweg</h3>
   <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
   <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
+  <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
+  <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
   <div id="padVak" hidden>
     <h3>Wandelpaden</h3>
     <p id="padStand" class="klein"></p>
     <button class="download" data-knop="padWis">Wis wat ik over paden zei</button>
   </div>
+</section>
+<section id="bewaard" hidden>
+  <button class="terug" data-knop="bewaardTerug">Terug</button>
+  <h2>Bewaard</h2>
+  <p class="uitleg">Dit staat alleen op dit toestel.</p>
+  <p id="bewaardZin" role="status" aria-live="polite"></p>
+  <h3>Mijn routes</h3>
+  <div id="bewaardRoutes"></div>
+  <button class="download" data-knop="gpxKies">Open een GPX-bestand</button>
+  <input type="file" id="gpxBestand" accept=".gpx,application/gpx+xml" hidden>
+  <h3>Mijn ritten</h3>
+  <div id="bewaardRitten"></div>
+  <h3>Mijn plekken</h3>
+  <div id="bewaardPlekken"></div>
+</section>
+<section id="deel" hidden>
+  <button class="terug" data-knop="deelTerug">Terug</button>
+  <h2>Deel deze route</h2>
+  <p id="deelNaam" class="uitleg"></p>
+  <div id="deelQr" role="img" aria-label="QR-code van deze route"></div>
+  <p id="deelUitleg" class="klein uitleg"></p>
+  <button class="groot" data-knop="deelStuur">Stuur de link</button>
+  <div class="paar">
+    <button class="download" data-knop="deelKopie">Kopieer de link</button>
+    <button class="download" data-knop="deelGpx">Bewaar als GPX-bestand</button>
+  </div>
+  <p id="deelZin" role="status" aria-live="polite"></p>
 </section>
 <section id="tussen" hidden>
   <button class="terug" data-knop="tussenTerug">Terug naar de rit</button>
@@ -233,7 +269,12 @@
     <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a></p>
   </div>
   <p id="ritStand" role="status" aria-live="polite"></p>
+  <p id="ritAan" class="klein" hidden></p>
   <button class="groot" data-knop="ritStart">Start: volg mijn plek</button>
+  <div id="ritVooraf" class="paar">
+    <button class="download" data-knop="bewaarRoute" aria-pressed="false"></button>
+    <button class="download" data-knop="deel">Deel</button>
+  </div>
   <p id="ritScherm" class="klein" role="status" hidden></p>
   <p id="ritStil" role="status" hidden>Het geluid staat uit. Lees mee op het scherm.</p>
   <div id="ritBalk">
@@ -298,6 +339,8 @@
 <script src="taal.js"></script>
 <script src="taal-scherm.js"></script>
 <script src="luisterkeuze.js"></script>
+<script src="spullen.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="voertuig.js"></script>
 <script src="afslag.js"></script>
 <script src="onderweg.js"></script>

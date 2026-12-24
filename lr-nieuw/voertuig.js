@@ -19,7 +19,7 @@
     { id: 'lopen', woord: 'Lopen', vervoer: 'wandelen', routes: ['W', 'VEER'], routesKnop: 'Wandelroutes', werkt: true },
     { id: 'fiets', woord: 'Fiets', vervoer: 'fietsen', routes: ['F', 'VEER'], routesKnop: 'Fietsroutes', werkt: true },
     { id: 'auto', woord: 'Auto', vervoer: 'auto', routes: ['A'], routesKnop: 'Autoroutes', werkt: true },
-    { id: 'boot', woord: 'Boot', vervoer: null, routes: ['B'], routesKnop: 'Vaarroutes', werkt: true },
+    { id: 'boot', woord: 'Boot', vervoer: null, bewaar: 'varen', routes: ['B'], routesKnop: 'Vaarroutes', werkt: true },
     { id: 'ov', woord: 'Bus of trein', vervoer: null, routes: [], werkt: false, wacht: 'Haltes en lijnen komen van een server. Die heeft de proef niet.' },
     { id: 'scooter', woord: 'Scooter', vervoer: null, routes: [], werkt: false, wacht: 'De scooter is in de proef nog niet gebouwd.' },
     { id: 'trekker', woord: 'Trekker', vervoer: null, routes: [], werkt: true }
@@ -33,6 +33,7 @@
     { id: 'routes', knop: '', onder: 'Kant en klaar, met verhalen', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'hier', knop: 'Wat is hier?', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'plaatsen', knop: 'Plaatsen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
+    { id: 'bewaard', knop: 'Bewaard', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'download', knop: 'Download voor onderweg', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'instel', knop: 'Instellingen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'trekkerroute', knop: 'Trekkerroute', onder: '', bij: ['trekker'], groot: true, klaar: true },
@@ -57,11 +58,14 @@
   function mag(id, keuze) { return keuzes(id).some(function (k) { return k.id === keuze; }); }
   // Hoort deze vaste route bij dit voertuig? De letter voor het cijfer zegt het (W, F, A, B); de veerpont heet VEER.
   function routeSoort(code) { return /^[A-Z]\d+$/.test(code) ? code.charAt(0) : code; }
+  // Een bewaarde of gedeelde route draagt zijn vervoer ('wandelen', 'fietsen', 'auto', 'varen'): dit is het voertuig erbij.
+  function vanVervoer(vervoer) { var v = VOERTUIGEN.filter(function (x) { return x.werkt && (x.vervoer === vervoer || x.bewaar === vervoer); })[0]; return v ? v.id : ''; }
+  function vanRoute(code) { var v = VOERTUIGEN.filter(function (x) { return x.werkt && x.routes.indexOf(routeSoort(code)) >= 0; })[0]; return v ? v.id : ''; }
   function routeBij(id, code) { var v = voertuig(id); return !!v && v.routes.indexOf(routeSoort(code)) >= 0; }
   // Een oude keuze (678/553: "zien" of "trekker") omzetten: de trekker blijft de trekker, de rest kiest opnieuw.
   function vanOud(ingang) { return ingang === 'trekker' ? 'trekker' : ''; }
   var api = { VOERTUIGEN: VOERTUIGEN, KEUZES: KEUZES, PLAATJE: PLAATJE, MAX_GROOT: MAX_GROOT, voertuig: voertuig, tegels: tegels, keuzes: keuzes,
-    mag: mag, routeSoort: routeSoort, routeBij: routeBij, vanOud: vanOud };
+    mag: mag, routeSoort: routeSoort, routeBij: routeBij, vanVervoer: vanVervoer, vanRoute: vanRoute, vanOud: vanOud };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LRVoertuig = api;
 })(typeof window !== 'undefined' ? window : globalThis);

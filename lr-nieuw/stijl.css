@@ -278,3 +278,36 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 .zoek:has(.mic) button { min-width: 82px !important; padding: 0 8px !important; }
 .zoek button.mic { flex: none; min-width: 60px !important; width: 60px; padding: 0 !important; display: flex; align-items: center; justify-content: center; }
 .zoek button.mic[aria-pressed="true"] { background: var(--blauw) !important; color: #fff !important; outline: 4px solid var(--blauw); outline-offset: 2px; }
+/* 678/580: jouw spullen: bewaren, delen, ritten, plekken */
+.paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.paar button { min-width: 0; min-height: 64px; margin: 0; padding: 6px 8px; font-size: 20px; }
+.paar button:only-child { grid-column: 1 / -1; }
+#bewaard > p, #deel > p, #bewaard > h2, #deel > h2, #bewaard p, #ritAan { margin: 0; }
+#bewaard h3 { margin: 14px 0 0; font-size: 24px; color: var(--blauw); }
+#bewaard > div { display: grid; gap: 12px; }
+.spul { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; padding: 14px; background: #fff; border: 2px solid var(--rand); border-radius: 14px; }
+.spul .schets svg { width: 76px; height: 76px; display: block; }
+.spul .tekst { display: grid; gap: 4px; align-content: center; min-width: 0; font-size: 19px; overflow-wrap: anywhere; }
+.spul .tekst:first-child { grid-column: 1 / -1; }
+.spul b { font-size: 22px; color: var(--blauw); }
+.spul .tekst b::first-letter { text-transform: uppercase; }
+.spul .paar { grid-column: 1 / -1; }
+.spul summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.spul ul { margin: 0; padding-left: 22px; }
+.fout.zeker { border: 3px solid var(--blauw); font-weight: 700; text-decoration: underline; }
+#bewaardZin:empty, #deelZin:empty { display: none; }
+#bewaardZin, #deelZin { font-weight: 600; }
+#deelQr { background: #fff; border: 2px solid var(--rand); border-radius: 14px; padding: 6px; max-width: 420px; width: 100%; align-self: center; }
+#deelQr svg { display: block; width: 100%; height: auto; }
+#verderVak { display: grid; gap: 10px; padding: 14px; background: #fff; border: 3px solid var(--blauw); border-radius: 14px; margin-bottom: 6px; }
+#verderZin { margin: 0; font-weight: 600; }
+.plekBewaar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.plekBewaar span { flex: 1 1 100%; font-size: 18px; }
+.plekBewaar button { min-height: 56px; padding: 6px 16px; background: #fff; color: var(--blauw); border: 2px solid var(--blauw); font-weight: 600; }
+body.rijdt #ritAan { order: 2; padding: 0 14px 5px; font-size: 18px; background: #fff; border-bottom: 2px solid var(--rand); }
+body.rijdt #ritStand:has(+ #ritAan:not([hidden])) { border-bottom: 0; padding-bottom: 0; }
+@media (orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) {
+  body.rijdt #rit { grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto; }
+  body.rijdt #ritAan { grid-row: 3; } body.rijdt #ritScherm.vers { grid-row: 4; } body.rijdt #ritStil { grid-row: 5; }
+  body.rijdt #ritStop, body.rijdt #ritStop.open { grid-row: 6; } body.rijdt #ritBalk { grid-row: 7; }
+}
