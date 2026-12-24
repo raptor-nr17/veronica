@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 24-12-2026 12:31 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 24-12-2026 12:32 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -13,7 +13,7 @@ Gemaakt 24-12-2026 12:31 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 24-12 12:31)
+- geen kaartje te zien: ARTEMIS werkt in het Linux-hokje (5781 MB vrij); grote modellen wachten op een kaartje (nagekeken 24-12 12:32)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 5780 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
@@ -178,4 +178,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 12:31:44 Wachter: het was stil: Linux was uit en is opnieuw opgestart (de Chromebook herstartte, of ChromeOS zette Linux uit). Ik ga verder.
+- laatste regel in het logboek: 12:32:42 Kaartje: er is geen kaartje te zien vanuit Linux; ARTEMIS werkt nu in het Linux-hokje (5781 MB vrij). Zit er een kaartje in, deel het dan met Linux: Bestanden, rechtermuisknop op het kaartje, Delen met Linux.
