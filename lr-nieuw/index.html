@@ -275,11 +275,13 @@
     <button class="download" data-knop="bewaarRoute" aria-pressed="false"></button>
     <button class="download" data-knop="deel">Deel</button>
   </div>
+  <button class="schakel" data-knop="vragen" role="switch" aria-checked="false" hidden><span>Vragen onderweg<small>Na een verhaal een vraag.</small></span><b></b></button>
   <p id="ritScherm" class="klein" role="status" hidden></p>
   <p id="ritStil" role="status" hidden>Het geluid staat uit. Lees mee op het scherm.</p>
   <div id="ritBalk">
     <button class="schakel" data-knop="geluid" role="switch" aria-checked="true" hidden><span>Geluid</span><b></b></button>
     <button class="groot" data-knop="ritKlaar" hidden>Klaar</button>
+    <button class="groot" data-knop="vraagOpen" hidden>Vraag</button>
     <button class="download" data-knop="ritMeer" aria-expanded="false" aria-controls="ritMeer" hidden>Meer</button>
   </div>
   <div id="ritMeer" hidden>
@@ -327,6 +329,34 @@
   <p id="ritUitleg" hidden></p>
   <ol id="ritPlekken" class="lijst" hidden></ol>
 </section>
+<div id="vraagVak" hidden role="dialog" aria-modal="true" aria-labelledby="vraagKop">
+  <p id="vraagKop" class="klein"></p>
+  <p id="vraagZin"></p>
+  <div id="vraagKeuzes"></div>
+  <p id="vraagUit" role="status" aria-live="polite"></p>
+  <div id="vraagLetters" class="letters"></div>
+  <div id="vraagPaar" class="paar"><button class="download" data-knop="vraagAntwoord">Toon het antwoord</button><button class="download" data-knop="vraagLater">Later</button></div>
+  <button class="groot" data-knop="vraagDoor" hidden>Verder</button>
+</div>
+<section id="speur" hidden>
+  <button class="terug" data-knop="speurTerug">Terug</button>
+  <h2>Speurtocht</h2>
+  <h3 id="speurTitel"></h3>
+  <p>Een speurtocht door Stavoren voor een groep. Acht opdrachten, ongeveer anderhalf uur lopen en puzzelen. Een telefoon is genoeg.</p>
+  <button class="groot" data-knop="tochtOpen"></button>
+  <button class="fout" data-knop="tochtNieuw" hidden>Begin opnieuw</button>
+  <h3>Vragen op een wandelroute</h3>
+  <p>Na een verhaal komt er een vraag. Elke vraag geeft een letter. Samen maken de letters een woord.</p>
+  <div id="speurRoutes"></div>
+</section>
+<section id="tocht" hidden>
+  <button class="terug" data-knop="tochtTerug">Terug</button>
+  <h2 id="tochtKop"></h2>
+  <p id="tochtWaar"></p>
+  <div id="tochtLetters" class="letters"></div>
+  <p id="tochtKlok" class="klein" hidden></p>
+  <div id="tochtInhoud"></div>
+</section>
 <div id="zak" hidden role="dialog" aria-modal="true" aria-labelledby="zakKop">
   <p id="zakKop">Telefoon in je zak</p>
   <p id="zakTekst">De gids praat door. Straks is het scherm helemaal zwart. Tik dan een keer, en schuif het rondje naar rechts om terug te gaan.</p>
@@ -341,6 +371,7 @@
 <script src="luisterkeuze.js"></script>
 <script src="spullen.js"></script>
 <script src="vendor/qrcode.js"></script>
+<script src="speurtocht.js"></script>
 <script src="voertuig.js"></script>
 <script src="afslag.js"></script>
 <script src="onderweg.js"></script>
