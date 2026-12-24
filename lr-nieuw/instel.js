@@ -23,10 +23,11 @@
     { id: 'laagWandel', groep: 'kaart', naam: 'Wandelpaden en knooppunten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_wandel' },
     { id: 'laagFiets', groep: 'kaart', naam: 'Fietsroutes en knooppunten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_fiets' },
     { id: 'laagMonument', groep: 'kaart', naam: 'Rijksmonumenten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_monument' },
+    { id: 'vooraf', groep: 'bereik', naam: 'Kaart vooraf laden', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_vooraf' },   // 678/616
     { id: 'stand', groep: 'scherm', naam: 'Hoe houd je de telefoon?', begin: 'vanzelf', mag: ['vanzelf', 'staand', 'liggend'], sleutel: 'lrnieuw_stand' },
     { id: 'nacht', groep: 'scherm', naam: 'Donker scherm', begin: 'vanzelf', mag: ['vanzelf', 'aan', 'uit'], sleutel: 'lrnieuw_nacht' }
   ];
-  var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }, { id: 'kaart', naam: 'Op de kaart' }, { id: 'scherm', naam: 'Scherm' }];
+  var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }, { id: 'kaart', naam: 'Op de kaart' }, { id: 'bereik', naam: 'Zonder bereik' }, { id: 'scherm', naam: 'Scherm' }];
   // Hoe snel: het getal gaat naar de stem van de telefoon en naar een opgenomen stem. Onder 0,8 klinkt een stem traag en
   // hapert hij op oude telefoons; boven 1,25 mis je woorden terwijl je rijdt.
   var TEMPO = { rustig: 0.85, gewoon: 1, vlot: 1.2 };

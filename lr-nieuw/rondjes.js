@@ -973,7 +973,7 @@
     return { zin: z, let: lt, verhalen: vh, waarschuwing: erg ? 'Let op: ' + meterTekst(druk) + ' gaat over een drukke weg zonder stoep of pad.' : '' };
   }
   var R = { zoeker: zoeker, voorstellen: function (T, net, invoer) { var z = zoeker(T, net, invoer && invoer.vervoer); return z ? z.voorstellen(invoer) : weiger(invoer && invoer.vervoer === 'boot' ? 'Varen kan hier niet: een vaarroute rekenen we nooit zelf uit.' : 'Voor dit vervoer maak ik geen rondje.'); },
-    factor: factor, metEigen: metEigen, sleutelVan: sleutelVan, vakken: vakken, wegvakOp: wegvakOp, grenzen: grenzen, pakOp: pakOp, lusTerug: lusTerug, lusStop: lusStop, zelfdePad: zelfdePad, omDicht: omDicht, overZin: overZin, zonderDruk: zonderDruk, bekend: bekend, STRENG_VUL: STRENG_VUL, bruggen: bruggen, eersteKeer: eersteKeer, zinnen: zinnen, isLoopnet: isLoopnet, KOSTEN: KOSTEN, RICHTINGEN: RICHTINGEN, SOORT: SOORT, BIT: BIT,
+    factor: factor, metEigen: metEigen, sleutelVan: sleutelVan, vakken: vakken, wegvakOp: wegvakOp, grenzen: grenzen, pakOp: pakOp, lusTerug: lusTerug, lusStop: lusStop, dichtst: dichtst, zelfdePad: zelfdePad, omDicht: omDicht, overZin: overZin, zonderDruk: zonderDruk, bekend: bekend, STRENG_VUL: STRENG_VUL, bruggen: bruggen, eersteKeer: eersteKeer, zinnen: zinnen, isLoopnet: isLoopnet, KOSTEN: KOSTEN, RICHTINGEN: RICHTINGEN, SOORT: SOORT, BIT: BIT,
     DUBBEL_ZWAAR: DUBBEL_ZWAAR, LANGER_MAX: LANGER_MAX, TEGENKOMEN_M: TEGENKOMEN_M, ANDERS_RUIM: ANDERS_RUIM };
   if (node) module.exports = R; else wortel.LRRondjes = R;
 })(this);

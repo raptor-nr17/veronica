@@ -335,13 +335,42 @@
     return { lijn: lijn, cum: cum, sm: sm, benen: benen, stukken: stukken };
   }
 
+  // ---- 678/615: een tussenstop op een VASTE route. De route zelf verandert niet: op meter `m` ga je er even af, en over dezelfde plek kom je er weer op.
+  // `heen` en `terug` = [{ lat, lon }] van de route naar de stop en weer naar de route; `erbij` = de afslagen daarop (meters vanaf `m`). Alles na `m`
+  // schuift op. Geeft { lijn, cum, sm, afslagen, langerM, stopM }.
+  function uitstap(rit, m, heen, terug, erbij) {
+    var i = 0; while (i < rit.cum.length - 2 && rit.cum[i + 1] <= m) i++;
+    var d = rit.cum[i + 1] - rit.cum[i], t = d > 0 ? Math.max(0, Math.min(1, (m - rit.cum[i]) / d)) : 0, a = rit.lijn[i], b = rit.lijn[i + 1];
+    var p = { lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t };
+    var los = [p].concat(heen, terug, [p]), c = K.cumulatief(los), langer = c[c.length - 1], stop = c[heen.length];
+    var lijn = rit.lijn.slice(0, i + 1).concat(los, rit.lijn.slice(i + 1)), cum = K.cumulatief(lijn);
+    function schuif(x) { return x > m ? x + langer : x; }
+    var af = [];
+    (rit.afslagen || []).forEach(function (x) {
+      if (x.totMeter > m && x.opMeter < m) { af.push(Object.assign({}, x, { totMeter: Math.round(m) }), Object.assign({}, x, { opMeter: Math.round(m + langer), totMeter: x.totMeter + langer })); return; }
+      af.push(Object.assign({}, x, { opMeter: schuif(x.opMeter) }, x.totMeter == null ? {} : { totMeter: schuif(x.totMeter) }));
+    });
+    (erbij || []).forEach(function (x) { af.push(Object.assign({}, x, { opMeter: Math.round(x.opMeter + m) })); });
+    // van de route af, en er weer op: die twee afslagen kent het wegennet niet, want de route is getekend
+    var voor = rit.lijn.slice(0, i + 1).concat([p]), na = [p].concat(rit.lijn.slice(i + 1));
+    function knik(x, y, op) {
+      if (x.length < 2 || y.length < 2) return;
+      var s = soortVan(((richtingBij(y, false) - richtingBij(x, true)) + 540) % 360 - 180);
+      if (s !== 'rechtdoor') af.push({ opMeter: Math.round(op), soort: s, straat: '', pad: '' });
+    }
+    var uitdun = function (l) { return l.filter(function (q, nr) { return !nr || K.afstandM(l[nr - 1], q) > 0.5; }); };
+    knik(uitdun(voor), uitdun([p].concat(heen)), m); knik(uitdun(heen.slice(-1).concat(terug, [p])), uitdun(na), m + langer);
+    af.sort(function (x, y) { return x.opMeter - y.opMeter; });
+    return { lijn: lijn, cum: cum, afslagen: af, langerM: langer, stopM: m + stop, sm: rit.sm.map(function (x) { return Object.assign({}, x, { meter: schuif(x.meter) }); }) };
+  }
+
   // Het eind van het stuk waar je op bent. Ben je daar al vlakbij (binnen `dichtM`), dan het eind van het stuk erna.
   function doelVan(benen, voortgang, dichtM) {
     for (var i = 0; i < (benen || []).length; i++) if (benen[i].eindM > voortgang + (dichtM || 0)) return benen[i].eindM;
     return null;
   }
 
-  var A = { doelVan: doelVan, SNELHEID: SNELHEID, FASES: FASES, VOORBIJ_M: VOORBIJ_M, vanBenen: vanBenen, metAankomst: metAankomst, graden: graden, drempel: drempel, kies: kies,
+  var A = { doelVan: doelVan, uitstap: uitstap, SNELHEID: SNELHEID, FASES: FASES, VOORBIJ_M: VOORBIJ_M, vanBenen: vanBenen, metAankomst: metAankomst, graden: graden, drempel: drempel, kies: kies,
     zin: zin, scherm: scherm, pijl: pijl, afstandWoord: afstandWoord, soortVan: soortVan, peiling: peiling, omleiden: omleiden, WOORD: WOORD,
     vast: vast, inGat: inGat, terug: terug, windrichting: windrichting, KIJK_ZIN: KIJK_ZIN, KIJK_AUTO_ZIN: KIJK_AUTO_ZIN, rustS: rustS, onderbreekt: onderbreekt, ervoor: ervoor, TERUG_FASE: TERUG_FASE,
     ZIJ: { zoek: ZIJ_ZOEK_M, voor: ZIJ_VOOR_M, na: ZIJ_NA_M, min: ZIJ_MIN_M }, NU_M: NU_M };
