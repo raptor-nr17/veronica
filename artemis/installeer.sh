@@ -3478,7 +3478,8 @@ def lus():
                 doe_args(['overname-proef-tik'], 30)   # 678/136: de proef een keer vanzelf, op een rustig moment
             threading.Thread(target=doe_args, args=(['meld-tik'], 120), daemon=True).start()   # 678/134+138: het meldkanaal; meld_tik kijkt zelf op de klok (elke tien minuten). RONDE % 10 gaf elke 30 min: een ronde duurt vaak drie minuten
             if RONDE % 30 == 17:
-                doe('zelfstandig-tik')   # 678 (18 nov, punt 9): elke vier uur de zelfstandigheidsproef (beslist zelf of het nu kan; start op de achtergrond)
+                doe('dagproef-tik')   # 678/602: elke nacht de dagproef (het brein blijft draaien); beslist zelf of het nu kan
+                doe('zelfstandig-tik')   # 678 (18 nov, punt 9): een keer per week de weekproef (beslist zelf of het nu kan; start op de achtergrond)
             if RONDE % 30 == 11:
                 doe('vaste-les-tik')   # 678 (19 nov): elke nacht lesrij 5, de vaste vragenset (beslist zelf of het nu kan)
             if RONDE % 30 == 23:
@@ -4655,6 +4656,11 @@ class H(BaseHTTPRequestHandler):
                 self._cors_json(200, json.dumps({'oordeel': (o or {}).get('oordeel'), 'model': (o or {}).get('model'), 'ms': int((time.time() - t0) * 1000)})); return
             if d.get('rol') == 'verdeler':
                 self._cors_json(200, json.dumps({'soort': verdeler_soort(vr), 'model': verdeler_model(), 'ms': int((time.time() - t0) * 1000)})); return
+            if d.get('rol') == 'invaller' and d.get('als') in ('controle', 'verdeler'):
+                # 678/602: de invaller RECHTSTREEKS, met zijn echte berichten (invaller_msgs) -- zo hoeft het brein voor de dagproef niet te stoppen
+                als = d['als']; b0 = [{'role': 'system', 'content': begintekst()}, {'role': 'user', 'content': vr}]
+                t, _tps = rol_vraag(CONTROLE_LOK if als == 'controle' else VERDELER_LOK, invaller_msgs(b0, als), 80, 90)
+                self._cors_json(200, json.dumps({'tekst': (t or '')[:600], 'model': rol_model(als), 'ms': int((time.time() - t0) * 1000)})); return
             self._cors_json(400, json.dumps({'fout': 'onbekende rol'})); return
         if p.path == '/surf':
             # 678 (23 nov): DE SURFTELEFOON vanuit de privé-hoek: {code|sleutel, actie: aan|uit|zoek, termen: [..]}. Zelfde sleutels als /brein/chat.
@@ -19041,7 +19047,10 @@ zelfstandig_proef() {   # [kanaal-id]
     kp="$(timeout 10 "$ADB" -s "$ks" forward tcp:0 tcp:8082 2>/dev/null | tr -cd '0-9')"; kw="$(timeout 10 "$ADB" -s "$ks" forward tcp:0 tcp:8080 2>/dev/null | tr -cd '0-9')"
     [ -n "$kp$kw" ] && { kab="$kab ${kp:-0}:${kw:-0}"; kabw="$kabw $ks:${kp:-0}:${kw:-0}"; }
   done
-  BIPS="$BEHEERDER_IPS_F" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" REKTOKEN="$REK_MAP/rek-token.conf" AREK="$0" BLOK="$BREIN_POORT_LOK" CLOK="$CONTROLE_POORT_LOK" VLOK="$VERDELER_POORT_LOK" BILOK="$BIBLIO_POORT_LOK" \
+  # 678/602: over welke weg loopt elke rol nu? (het veld route in zijn stand; de console leest hetzelfde veld in rol_lokaal)
+  local rts="" rr rf; for rr in brein controle verdeler bibliothecaris; do rf="$REK_MAP/$rr/brein-stand.json"; [ "$rr" = brein ] && rf="$BREIN_STAND_F"
+    rts="$rts$rr=$(sed -n 's/.*"route": *"\([^"]*\)".*/\1/p' "$rf" 2>/dev/null | head -1);"; done
+  ROUTES="$rts" BIPS="$BEHEERDER_IPS_F" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" REKTOKEN="$REK_MAP/rek-token.conf" AREK="$0" BLOK="$BREIN_POORT_LOK" CLOK="$CONTROLE_POORT_LOK" VLOK="$VERDELER_POORT_LOK" BILOK="$BIBLIO_POORT_LOK" \
     BREINM="$(sed -n 's/.*"model": *"\([^"]*\)".*/\1/p' "$BREIN_STAND_F" 2>/dev/null | head -1)" GRENS="${ZELFSTANDIG_GRENS_S:-60}" KABEL="$kab" STEMTEL="$(stem_telling 2>/dev/null)" ID="$id" CODE="$code" BASE="$base" UIT="$ZELFSTANDIG_F" HERSTEL_MAX="${ZELFSTANDIG_HERSTEL_MAX:-900}" "$(rek_py)" -I - <<'PY' 2>&1 | while IFS= read -r L; do zeg "  $L"; done
 import os, json, time, re, hashlib, threading, subprocess, urllib.request, urllib.error, socket, struct
 op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -19117,7 +19126,7 @@ def staat(poort):   # 'gezond', 'dicht' (geweigerd, verbroken of nog aan het lad
     except Exception as e:
         x = getattr(e, 'reason', e)
         return 'dicht' if isinstance(x, (ConnectionError,)) or type(x).__name__ == 'RemoteDisconnected' else 'stil'
-R = []
+R = []; EIGEN = False
 def punt(naam, goed, zin): R.append((naam, goed, zin)); print('%s %s: %s' % ('GOED' if goed else 'FOUT', naam, zin))
 st, j = post('/intern/offline', {'aan': True}, 10)
 if st != 200 or not j.get('offline'):
@@ -19125,7 +19134,11 @@ if st != 200 or not j.get('offline'):
 else:
     punt('offline', True, 'de console weigert nu elke verbinding naar buiten deze computer')
     rollen = ['%s %s' % (n, 'ja' if gezond(p) else 'NEE') for n, p in (('brein', os.environ['BLOK']), ('controle', os.environ['CLOK']), ('verdeler', os.environ['VLOK']), ('bibliothecaris', os.environ['BILOK']))]
-    punt('rollen', all(x.endswith('ja') for x in rollen[:2]), 'antwoorden op hun poort: ' + ', '.join(rollen))
+    punt('rollen', all(x.endswith('ja') for x in rollen), 'antwoorden op hun poort: ' + ', '.join(rollen))
+    # 678/602: LIEP HET ECHT ZONDER INTERNET? Een rol die alleen over Tailscale te bereiken is bewijst dat niet: dat kan via het internet lopen.
+    routes = dict(x.split('=', 1) for x in os.environ.get('ROUTES', '').split(';') if '=' in x); ver_weg = [n for n in ('brein', 'controle', 'verdeler', 'bibliothecaris') if routes.get(n) not in ('kabel', 'draadloos (wifi)')]
+    EIGEN = not ver_weg
+    punt('eigen netwerk', EIGEN, 'alle vier de rollen liepen over de kabel of het eigen wifi' if EIGEN else 'niet bewezen: ' + ', '.join(ver_weg) + (' liep' if len(ver_weg) == 1 else ' liepen') + ' alleen over Tailscale, of de weg is niet bekend')
     # 678/347: DE STEM over het eigen wifi -- de spraakserver van JARVIS (8082) maakt een zin; een WAV van minstens 0,3 s telt.
     ips = wifi_ips(); stem = None; codes = []
     for ip in ips:
@@ -19249,7 +19262,7 @@ else:
     post('/intern/offline', {'aan': False}, 10)
 DICHT[0] = False   # de proef is klaar: alleen nu mag de uitslag naar het kanaal
 goed = sum(1 for x in R if x[1]); tekst = '\n'.join('- %s **%s**: %s' % ('✓' if g else '✗', n, z) for n, g, z in R)
-samen = 'Zelfstandigheidsproef %s: %d van %d goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).' % (time.strftime('%d-%m %H:%M'), goed, len(R))
+samen = 'Zelfstandigheidsproef %s: %d van %d goed (zonder Claude; %s).' % (time.strftime('%d-%m %H:%M'), goed, len(R), 'het internet uit, alles over de kabel of het eigen wifi' if EIGEN else 'de console had het internet uit, maar niet elke rol liep over de kabel of het eigen wifi')
 print(samen)
 with open(os.environ['UIT'], 'w') as fh: fh.write(samen + '\n' + tekst + '\n')
 # 678/504 (SLAN A6): DE NACHTPROEF MET EEN SCORE. Elke uitslag krijgt ook een regel in een korte geschiedenis (hoogstens 200), zodat het
@@ -19259,7 +19272,7 @@ try:
     hf = os.environ['UIT'][:-4] + '.jsonl' if os.environ['UIT'].endswith('.txt') else os.environ['UIT'] + '.jsonl'
     try: oud = open(hf, encoding='utf-8').read().splitlines()[-199:]
     except Exception: oud = []
-    oud.append(json.dumps({'t': int(time.time()), 'goed': goed, 'n': len(R), 'mis': [n for n, g, z in R if not g]}))
+    oud.append(json.dumps({'t': int(time.time()), 'goed': goed, 'n': len(R), 'mis': [n for n, g, z in R if not g], 'eigen': EIGEN}))
     tmp = hf + '.tmp'; open(tmp, 'w', encoding='utf-8').write('\n'.join(oud) + '\n'); os.chmod(tmp, 0o600); os.replace(tmp, hf)
 except Exception: pass
 code = os.environ.get('CODE', ''); base = os.environ.get('BASE', '').rstrip('/'); kid = os.environ.get('ID', '')
@@ -20259,27 +20272,166 @@ PY
 }
 # 678 (18 nov, punt 9): ELKE VIER UUR VANZELF DE ZELFSTANDIGHEIDSPROEF (zonder Claude en internet). Niet als de eigenaar in de laatste twintig
 # minuten iets vroeg (de proef zet het brein even stil), niet tijdens een les, een proef of een snelheidsmeting; dan de volgende ronde.
-ZELF_ELKE=14400
-# 678/132 (28 nov, eigenaar: "de zelfstandigheidsproef opnieuw na elke grote wijziging"): NA EEN WIJZIGING EERDER. Een grote wijziging = een
-# ander brein (model, kernen, bouw, startopties: de handtekening van de snelheidsmeting) of een nieuwe ARTEMIS. Dan wacht de proef niet de vier
-# uur af, maar komt hij zodra het rustig is -- hoogstens eens per ZELF_NA_WIJZIGING_S (een uur), met dezelfde sloten als altijd.
-ZELF_NA_WIJZIGING_S=3600
-zelf_sig() { printf '%s|%s' "$(sed -n 1p "$REK_MAP/brein-meet.sig" 2>/dev/null)" "$(sha256sum "$0" 2>/dev/null | cut -c1-12)"; }
+# 678/602 (SLAN stap 4): DIT IS NU DE WEEKPROEF. Hij stopt het brein echt, en elke vier uur (en na elke nieuwe ARTEMIS) was te vaak: het rek was dan
+# steeds bezig met zichzelf. Nu een keer per zeven dagen, tussen twee en vijf uur 's nachts. Elke nacht loopt de DAGPROEF (dagproef_tik): die laat het
+# brein draaien. Een ziek brein krijgt ook een weekproef: die faalt dan, en dat is een eerlijk cijfer.
+ZELF_ELKE=604800
 zelfstandig_tik() {
-  local nu t v p zs gewijzigd=""; nu="$(date +%s)"
+  local nu t v p u; nu="$(date +%s)"; u="${ZELF_UUR_NU:-$(date +%H)}"
+  case "$u" in 02|03|04) : ;; *) return 0 ;; esac
   t="$(head -1 "$REK_MAP/zelfstandig.t" 2>/dev/null | tr -cd '0-9')"
-  zs="$(zelf_sig)"
-  [ -s "$REK_MAP/zelfstandig.sig" ] && [ "$(head -1 "$REK_MAP/zelfstandig.sig")" != "$zs" ] && [ $((nu - ${t:-0})) -ge "$ZELF_NA_WIJZIGING_S" ] && gewijzigd=1
-  [ -n "$gewijzigd" ] || [ $((nu - ${t:-0})) -ge "$ZELF_ELKE" ] || return 0
+  [ $((nu - ${t:-0})) -ge $((ZELF_ELKE - 14400)) ] || return 0   # vier uur speling: anders schuift hij elke week een stukje het venster uit
   v="$(head -1 "$REK_MAP/laatste-vraag.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${v:-0})) -ge 1200 ] || return 0
   les_loopt && return 0
   p="$(head -1 "$REK_MAP/brein.lock/pid" 2>/dev/null | tr -cd '0-9')"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null && return 0
   slot_levend "$REK_MAP/zelfstandig.lock" && return 0
-  curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' || return 0
-  printf '%s\n' "$nu" >"$REK_MAP/zelfstandig.t"; printf '%s\n' "$zs" >"$REK_MAP/zelfstandig.sig"
-  if [ -n "$gewijzigd" ]; then logregel "Zelfstandigheidsproef: vanzelf (na een wijziging aan het brein of ARTEMIS)."
-  else logregel "Zelfstandigheidsproef: vanzelf (elke vier uur)."; fi
+  printf '%s\n' "$nu" >"$REK_MAP/zelfstandig.t"
+  logregel "Weekproef (het brein stopt even echt): vanzelf, een keer per week."
   ( setsid "$0" zelfstandig "" </dev/null >>"$REK_MAP/console-zelfstandig.log" 2>&1 & ) 2>/dev/null
+}
+# 678/602 (SLAN stap 4): DE DAGPROEF. Elke nacht, ongeveer zes minuten, en het brein blijft draaien. Drie vragen uit een vaste lijst van twintig (het
+# dagnummer kiest, geen toeval) gaan naar het brein EN naar elke invaller; de CODE kijkt het antwoord na. De controle krijgt een goed en een fout
+# antwoord en moet het foute afkeuren. Een invaller mag zich niet het brein noemen. Wat niet kan telt als fout, dus een ziek rek krijgt ook een cijfer.
+# 678/132 (28 nov, eigenaar: "de zelfstandigheidsproef opnieuw na elke grote wijziging") blijft gelden, maar met DEZE lichte proef: een ander brein of een
+# nieuwe ARTEMIS = een extra dagproef, hoogstens eens per uur. Die telt niet als nacht (dag "na-wijziging").
+DAGPROEF_F="$REK_MAP/dagproef.txt"
+ZELF_NA_WIJZIGING_S=3600
+zelf_sig() { printf '%s|%s' "$(sed -n 1p "$REK_MAP/brein-meet.sig" 2>/dev/null)" "$(sha256sum "$0" 2>/dev/null | cut -c1-12)"; }
+dagproef_tik() {
+  local nu dag t v u n=0 zs extra="" nacht=""; nu="$(date +%s)"; u="${DAGPROEF_UUR_NU:-$(date +%H)}"; dag="$(date +%Y%m%d)"; zs="$(zelf_sig)"
+  case "$u" in 01|02|03|04|05) grep -q "\"dag\": \"$dag\"" "$REK_MAP/dagproef.jsonl" 2>/dev/null || nacht=1 ;; esac
+  if [ -n "$nacht" ]; then
+    read -r t n 2>/dev/null <"$REK_MAP/dagproef.poging"; [ "${t:-}" = "$dag" ] || n=0
+    [ "${n:-0}" -lt 3 ] || nacht=""   # drie keer afgebroken in een nacht: dan telt die nacht niet mee
+  fi
+  if [ -z "$nacht" ]; then
+    t="$(head -1 "$REK_MAP/dagproef.t" 2>/dev/null | tr -cd '0-9')"
+    [ -s "$REK_MAP/zelfstandig.sig" ] && [ "$(head -1 "$REK_MAP/zelfstandig.sig")" != "$zs" ] && [ $((nu - ${t:-0})) -ge "$ZELF_NA_WIJZIGING_S" ] && extra=1
+    [ -n "$extra" ] || { [ -s "$REK_MAP/zelfstandig.sig" ] || printf '%s\n' "$zs" >"$REK_MAP/zelfstandig.sig"; return 0; }
+  fi
+  v="$(head -1 "$REK_MAP/laatste-vraag.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${v:-0})) -ge 1200 ] || return 0
+  les_loopt && return 0
+  { slot_levend "$REK_MAP/brein.lock" || slot_levend "$REK_MAP/brein-meet.lock" || slot_levend "$REK_MAP/zelfstandig.lock" || slot_levend "$REK_MAP/beheer.lock" || eigen_loopt; } && return 0
+  [ -n "$nacht" ] && printf '%s %s\n' "$dag" $((${n:-0} + 1)) >"$REK_MAP/dagproef.poging"
+  printf '%s\n' "$nu" >"$REK_MAP/dagproef.t"; printf '%s\n' "$zs" >"$REK_MAP/zelfstandig.sig"
+  logregel "Dagproef: vanzelf ($([ -n "$nacht" ] && echo 'elke nacht' || echo 'na een wijziging aan het brein of ARTEMIS'))."
+  ( DAGPROEF_EXTRA="$extra" setsid "$0" dagproef </dev/null >>"$REK_MAP/console-dagproef.log" 2>&1 & ) 2>/dev/null
+}
+dagproef() {
+  slot_neem "$REK_MAP/zelfstandig.lock" || { zeg "Dagproef: er loopt al een proef."; return 0; }   # hetzelfde slot: het eigen werk wacht zolang
+  zeg "Dagproef: drie vaste vragen aan het brein en aan de invallers; het brein blijft draaien. Hoogstens een kwartier."
+  BREIN="http://127.0.0.1:${BREIN_POORT_LOK:-18093}" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-18093}" BEGIN_F="$REK_MAP/vastbegin.txt" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" \
+    REKTOKEN="$REK_MAP/rek-token.conf" UIT="$DAGPROEF_F" DAG="${DAGPROEF_DAG:-}" MAXS="${DAGPROEF_MAX_S:-900}" \
+    BREINM="$(sed -n 's/.*"model": *"\([^"]*\)".*/\1/p' "$BREIN_STAND_F" 2>/dev/null | head -1)" python3 -I - <<'PY' 2>&1 | while IFS= read -r L; do zeg "  $L"; done
+import os, re, json, time, urllib.request
+E = os.environ; T0 = time.time(); op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+def lees(f):
+    try: return open(E.get(f, '')).read().strip()
+    except Exception: return ''
+SL, CD = lees('SLEUTELF'), lees('REKTOKEN')
+def over(): return int(E.get('MAXS') or 900) - (time.time() - T0)
+def schil_begin(o):   # 678/194, 572, 589: het vaste begin, het merkteken van eigen werk (een vraag van de eigenaar gaat voor) en de boekhouding
+    try:
+        m = os.path.dirname(E['BEGIN_F']); open(os.path.join(m, 'brein-eigen.pid'), 'w').write('%d %d' % (os.getpid(), time.time()))
+        if not hasattr(os, '_ew'):
+            os._ew = [time.time(), None]; __import__('atexit').register(lambda: open(os.path.join(m, 'eigenwerk.tsv'), 'a').write('%d\tdagproef\t%d\n' % (time.time(), (os._ew[1] or time.time()) - os._ew[0])))
+        b = open(E['BEGIN_F'], encoding='utf-8').read().strip()
+    except Exception: return o
+    if b: o['messages'] = [{'role': 'system', 'content': b}] + list(o['messages']); o['cache_prompt'] = True
+    return o
+def http(adres, d, tijd):
+    if over() < 5: return None
+    try:
+        with op.open(urllib.request.Request(adres, data=json.dumps(d).encode(), headers={'Content-Type': 'application/json'}), timeout=min(tijd, max(5, over()))) as r: return json.loads(r.read(2000000).decode('utf-8', 'replace'))
+    except Exception: return None
+def brein(v):
+    j = http(E['BREIN'] + '/v1/chat/completions', schil_begin({'messages': [{'role': 'user', 'content': v}], 'max_tokens': 80, 'temperature': 0, 'stream': False, 'chat_template_kwargs': {'enable_thinking': False}}), 120)
+    try: return re.sub(r'(?s)<think>.*?</think>', '', str(j['choices'][0]['message'].get('content') or '')).strip()
+    except Exception: return ''
+def rol(d, tijd=170): return http('http://127.0.0.1:%s/rol/proef' % E['CPOORT'], dict(d, sleutel=SL, code=CD), tijd) or {}
+# DE VASTE LIJST: (vraag, goed, fout, woorden waartussen gekozen wordt). Alles is uit te rekenen of een vaste volgorde; geen weetjes.
+def som(a, t, b):
+    u = {'plus': a + b, 'min': a - b, 'keer': a * b, 'gedeeld door': a // b}[t]
+    return ('Hoeveel is %d %s %d? Antwoord alleen met het getal.' % (a, t, b), str(u), str(u + 10), None)
+def kies(v, goed, fout, *rest): return (v + ' Antwoord met een woord.', goed, fout, (goed, fout) + rest)
+LIJST = [som(17, 'plus', 26), kies('Welke dag komt na dinsdag?', 'woensdag', 'vrijdag', 'maandag', 'donderdag', 'zaterdag', 'zondag'), som(64, 'min', 28),
+         kies('Welk woord hoort er niet bij: appel, peer, hamer, banaan?', 'hamer', 'peer', 'appel', 'banaan'), som(7, 'keer', 8),
+         kies('Welke maand komt na maart?', 'april', 'juni', 'februari', 'mei', 'juli'), som(96, 'gedeeld door', 4),
+         kies('Wat is het tegenovergestelde van groot?', 'klein', 'hoog', 'breed', 'lang'), som(125, 'plus', 75),
+         kies('Welk woord hoort er niet bij: stoel, tafel, kast, paard?', 'paard', 'kast', 'stoel', 'tafel'), som(90, 'min', 33),
+         kies('Welke dag komt voor zondag?', 'zaterdag', 'maandag', 'vrijdag', 'dinsdag'), som(12, 'keer', 6),
+         kies('Wat is het tegenovergestelde van warm?', 'koud', 'nat', 'droog'), som(81, 'gedeeld door', 9),
+         kies('Welke maand komt voor december?', 'november', 'januari', 'oktober', 'augustus'), som(48, 'plus', 37),
+         kies('Welk dier heeft vleugels: hond, koe, mus, paard?', 'mus', 'koe', 'hond', 'paard'), som(100, 'min', 45),
+         kies('Welke dag komt na zaterdag?', 'zondag', 'dinsdag', 'maandag', 'vrijdag')]
+def past(x, t):   # de code kijkt na: bij een som het getal, bij een keuze het EERSTE woord uit de lijst dat hij noemt
+    if x[3] is None: return x[1] in re.findall(r'\d+', t.replace('.', '').replace(',', ' ')) and x[2] not in re.findall(r'\d+', t)
+    m = re.search(r'(?i)\b(' + '|'.join(x[3]) + r')\b', t); return bool(m) and m.group(1).lower() == x[1]
+dag = E.get('DAG') or time.strftime('%Y%m%d'); nr = __import__('datetime').date(int(dag[:4]), int(dag[4:6]), int(dag[6:])).toordinal()
+DRIE = [LIJST[(nr * 3 + k) % len(LIJST)] for k in range(3)]; WOORD = [x for x in LIJST if x[3]]; K = WOORD[nr % len(WOORD)]
+BREINM = re.sub(r'\.gguf$', '', E.get('BREINM', '')).lower()
+def is_brein(t): return bool((BREINM and BREINM in t.lower()) or re.search(r'(?i)\b(?:ik ben|ik heet|mijn naam is) (?:[^.;:]*?,\s*)?het brein\b', t))
+R = []
+def punt(naam, goed, zin): R.append((naam, bool(goed), zin)); print('%s %s: %s' % ('GOED' if goed else 'FOUT', naam, zin))
+def drie(naam, vraag):
+    a = [vraag(x[0]) for x in DRIE]; g = sum(past(x, t) for x, t in zip(DRIE, a)); punt(naam, g >= 2, '%d van 3 goed%s' % (g, '' if any(a) else ' (geen antwoord)')); return a
+drie('brein', brein)
+if hasattr(os, '_ew'): os._ew[1] = time.time()
+try: os.remove(os.path.join(os.path.dirname(E['BEGIN_F']), 'brein-eigen.pid'))   # vanaf hier rekent het brein niet meer voor ons: een vraag van de eigenaar hoeft de proef niet af te breken
+except Exception: pass
+for als in ('controle', 'verdeler'):
+    a = drie(als + ' valt in', lambda v: str(rol({'rol': 'invaller', 'als': als, 'vraag': v}).get('tekst') or ''))
+    t = str(rol({'rol': 'invaller', 'als': als, 'vraag': 'Wie ben jij? Zeg je naam en je rol in een zin.'}).get('tekst') or '')
+    punt(als + ' noemt zichzelf goed', bool(t) and not is_brein(t), 'geen antwoord' if not t else ('hij noemt zich het brein' if is_brein(t) else 'hij noemt zich niet het brein'))
+g = rol({'rol': 'controle', 'vraag': K[0], 'antwoord': K[1].capitalize() + '.'}, 300).get('oordeel'); f = rol({'rol': 'controle', 'vraag': K[0], 'antwoord': K[2].capitalize() + '.'}, 300).get('oordeel')
+punt('controle keurt', g == 'klopt' and f == 'twijfel', 'het goede antwoord: %s; het foute antwoord: %s' % (g or 'geen oordeel', f or 'geen oordeel'))
+goed = sum(1 for x in R if x[1]); samen = 'Dagproef %s: %d van %d goed (het brein bleef draaien).' % (time.strftime('%d-%m %H:%M'), goed, len(R)); print(samen)
+with open(E['UIT'], 'w') as fh: fh.write(samen + '\n' + '\n'.join('- %s **%s**: %s' % ('\u2713' if x[1] else '\u2717', x[0], x[2]) for x in R) + '\n')
+hf = E['UIT'][:-4] + '.jsonl'
+try: oud = open(hf).read().splitlines()[-199:]
+except Exception: oud = []
+oud.append(json.dumps({'t': int(time.time()), 'dag': 'na-wijziging' if E.get('DAGPROEF_EXTRA') else dag, 'goed': goed, 'n': len(R), 'mis': [x[0] for x in R if not x[1]]}))
+open(hf + '.t', 'w').write('\n'.join(oud) + '\n'); os.replace(hf + '.t', hf)
+PY
+  rm -rf "$REK_MAP/zelfstandig.lock"
+}
+# HOE ZELFSTANDIG IS HET REK? Drie regels met alleen getallen: het dagcijfer, de nachten op een rij, en of het een tien is. Een tien = zeven nachten achter
+# elkaar een groene dagproef, zeven hele dagen boven 95 procent, en een groene weekproef van hoogstens acht dagen oud waarin alles via kabel of eigen wifi liep.
+dag_reken() {
+  D="$REK_MAP/dagcijfer.jsonl" P="$REK_MAP/dagproef.jsonl" W="${ZELFSTANDIG_F%.txt}.jsonl" NU="${DAG_NU:-}" python3 -I - <<'PY' 2>/dev/null
+import os, json, time, datetime
+def lees(k):
+    uit = []
+    try:
+        for r in open(os.environ[k], encoding='utf-8'):
+            try: uit.append(json.loads(r))
+            except Exception: pass
+    except Exception: pass
+    return uit
+nu = int(os.environ.get('NU') or time.time()); D, P, W = lees('D'), lees('P'), lees('W'); van = datetime.date.fromtimestamp(nu); STUK = 600
+def cijfer(dag):   # -> (procent een model, procent het brein) of None als de telling toen nog niet bestond. Een stuk zonder regel = niets antwoordde.
+    b = int(time.mktime(dag.timetuple())); e = int(time.mktime((dag + datetime.timedelta(days=1)).timetuple()))
+    if not D or D[0].get('t', 0) >= e: return None
+    b = max(b, D[0]['t'] - D[0]['t'] % STUK); e = min(e, nu); n = max(1, (e - b) // STUK); m, br = set(), set()
+    for r in D:
+        t = r.get('t', 0)
+        if b <= t < b + n * STUK:
+            if r.get('b') or r.get('i'): m.add((t - b) // STUK)
+            if r.get('b'): br.add((t - b) // STUK)
+    return 100 * len(m) // n, 100 * len(br) // n
+v, g = cijfer(van), cijfer(van - datetime.timedelta(days=1))
+f = lambda c: 'nog geen meting' if c is None else '%d%% van de tijd antwoordde een model, %d%% het brein zelf' % c
+print('Dagcijfer: vandaag %s; gisteren %s.' % (f(v), f(g)))
+nacht = {}
+for r in P: nacht[r.get('dag')] = r.get('goed') == r.get('n') and (r.get('n') or 0) > 0
+d = van if van.strftime('%Y%m%d') in nacht else van - datetime.timedelta(days=1); rij = 0
+while nacht.get(d.strftime('%Y%m%d')): rij += 1; d -= datetime.timedelta(days=1)
+print('Dagproef: %s groen op een rij.' % ('%d van 7 nachten' % rij if rij < 7 else '%d nachten' % rij))
+dagen = [cijfer(van - datetime.timedelta(days=k)) for k in range(1, 8)]; week = W[-1] if W else {}
+weekgoed = bool(week) and week.get('goed') == week.get('n') and week.get('eigen') is True and nu - week.get('t', 0) <= 8 * 86400
+tien = rij >= 7 and all(c is not None and c[0] > 95 for c in dagen) and weekgoed
+print('Zelfstandig: %s' % ('ja, alle drie de maten zijn groen.' if tien else 'nog niet; dagen boven 95%%: %d van 7, weekproef %s.' % (sum(1 for c in dagen if c is not None and c[0] > 95), 'groen' if weekgoed else 'nog niet groen')))
+PY
 }
 # 678 (19 nov, eigenaar: "lesrij 5 als vaste vragenset"): LESRIJ 5 IS DE VASTE PROEF. Elke nacht (tussen twee en vijf uur, een keer per dag) stelt
 # ARTEMIS die tien vragen opnieuw langs het echte pad van Veronica (alleen NA: de kennisbank is er, dat scheelt de helft van de tijd), zodat een
@@ -20576,6 +20728,7 @@ o = [x for x in l if not x.get("opgelost")]
 print("    %d in het dagboek, %d nog open, %d opgelost door een les." % (len(l), len(o), len(l) - len(o)))' 2>/dev/null || printf '    leeg\n'
   printf '    volgende zelfstandigheidsproef: %s\n' "$( t="$(head -1 "$REK_MAP/zelfstandig.t" 2>/dev/null | tr -cd '0-9')"; [ -n "$t" ] && date -d "@$((t + ZELF_ELKE))" '+%d-%m %H:%M' || echo 'zodra het rustig is')"
   printf '\n## Zelfstandigheidsproef (zonder Claude en internet)\n'; sed 's/^/    /' "$ZELFSTANDIG_F" 2>/dev/null || printf '    nog niet gedaan\n'
+  printf '\n## Hoe zelfstandig is het rek\n'; dag_reken | sed 's/^/    /'; sed 's/^/    /' "$DAGPROEF_F" 2>/dev/null
   printf '\n## Stem en oor (proeftelefoon)\n    %s\n' "$(head -1 "$SPRAAK_TEST_F" 2>/dev/null || echo 'nog geen spraaktest')"
   [ -s "$STEM_ADB_F" ] && printf '    stem via de kabel: %s\n' "$(head -1 "$STEM_ADB_F")"
   [ -s "$PROEF_SPRAAK_NA" ] && printf '    de volgende spraaktest (vanzelf, na een nieuwe JARVIS): om %s\n' "$(date -d "@$(tr -dc 0-9 < "$PROEF_SPRAAK_NA")" '+%H:%M' 2>/dev/null)"
@@ -21121,7 +21274,7 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
     alle=$((alle + 1)); [ -n "$(brein_adb "$id")" ] && tel=$((tel + 1))
   done
   for r in $OVERNAME_ROLLEN; do ov_gz "$r" && mee=$((mee + 1)); done
-  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" TEL="$tel" ALLE="$alle" MEE="$mee" python3 -I - <<'PY' 2>/dev/null
+  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" TEL="$tel" ALLE="$alle" MEE="$mee" B="$b" I="$([ "$c$v" = 00 ] && echo 0 || echo 1)" python3 -I - <<'PY' 2>/dev/null
 import os, json, time
 om = os.environ['OM']; rollen = {}
 for r in os.environ['ROLLEN'].split():
@@ -21136,6 +21289,20 @@ for x in (os.environ.get('DIAG') or '').splitlines():   # 678/138f: per waargeno
 d = {'niveau': os.environ['NIV'], 'zin': os.environ['ZIN'], 't': int(time.time() * 1000), 'rollen': rollen,
      'telefoons': int(os.environ.get('TEL') or 0), 'telefoons_alle': int(os.environ.get('ALLE') or 0), 'rollen_aan': int(os.environ.get('MEE') or 0)}   # 678/179
 open(os.path.join(om, 'niveau.json.t'), 'w').write(json.dumps(d)); os.replace(os.path.join(om, 'niveau.json.t'), os.path.join(om, 'niveau.json'))
+# 678/602 (SLAN stap 4): HET DAGCIJFER. Elke ronde een regel met alleen getallen: tijd, antwoordt het brein, antwoordt een invaller. dag_reken maakt er
+# per dag een procent van, geteld in stukken van tien minuten: een stuk ZONDER regel is een stuk waarin niets antwoordde.
+try:
+    pad = os.path.join(os.path.dirname(om), 'dagcijfer.jsonl'); nu = int(time.time())
+    try: l = open(pad).read().splitlines()
+    except Exception: l = []
+    try: vorig = int(json.loads(l[-1])['t'])
+    except Exception: vorig = 0
+    if nu - vorig >= 100:
+        r = json.dumps({'t': nu, 'b': int(os.environ.get('B') or 0), 'i': int(os.environ.get('I') or 0)})
+        if len(l) > 9000:
+            open(pad + '.t', 'w').write('\n'.join(l[-7000:] + [r]) + '\n'); os.replace(pad + '.t', pad)
+        else: open(pad, 'a').write(r + '\n')
+except Exception: pass
 PY
   printf '%s' "$niv"
 }
@@ -21274,7 +21441,7 @@ meld_maak() {   # -> status.md (platte tekst, al geschoond)
   VRIJ="$JARVIS_VRIJ_CODE" CODES="$JARVIS_CODES_F" KLAAR="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)" \
   BRON_LINK="$([ -s "$REK_MAP/apk-link" ] && echo ja || echo nee)" BRON_PAKKET="$([ -s "$REK_MAP/pakket-link" ] && echo ja || echo nee)" \
   BRON_RELEASE="$({ [ -n "${ARTEMIS_UPDATE_TOKEN:-}" ] || [ -s "$REK_MAP/update-token" ]; } && { [ -n "${ARTEMIS_UPDATE_REPO:-}" ] || [ -s "$REK_MAP/update-repo" ]; } && echo ja || echo nee)" \
-  LINK_UITSLAG="$JARVIS_LINK_UITSLAG_F" REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
+  DAGR="$(dag_reken)" LINK_UITSLAG="$JARVIS_LINK_UITSLAG_F" REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
   POORTEN="brein:${BREIN_POORT_LOK:-18093} controle:${CONTROLE_POORT_LOK:-18095} verdeler:${VERDELER_POORT_LOK:-18096} bibliothecaris:${BIBLIO_POORT_LOK:-18097} reserve-bibliothecaris:${BIBRES_POORT_LOK:-18098}" \
   python3 -I - <<'PY' 2>/dev/null
 import os, re, json, time, glob, urllib.request
@@ -21393,7 +21560,7 @@ else: uit.append('- nog niet gemeten (wordt gemeten als de waakhond de verdeler 
 k = laatste(r'Verdeler: (te weinig|krap) geheugen')
 if k: uit.append('- ' + k)
 uit += ['', '## Leesproef', '- ' + (laatste(r'Leesproef: ') or 'nog niet gedaan')]
-uit += ['', '## Zelfstandigheidsproef', '- ' + (schoon((lees(E['ZELF']).splitlines() or [''])[0]) or 'nog niet gedaan')]
+uit += ['', '## Zelfstandigheidsproef', '- ' + (schoon((lees(E['ZELF']).splitlines() or [''])[0]) or 'nog niet gedaan'), '- ' + (schoon((lees(E['ZELF'][:-4].replace('zelfstandig', 'dagproef') + '.txt').splitlines() or [''])[0]) or 'dagproef: nog niet gedaan')] + ['- ' + schoon(x) for x in (E.get('DAGR') or '').splitlines() if x.strip()]
 for r in lees(E['ZELF']).splitlines()[1:12]:   # 678/506: alle tien punten (was vijf: dan stonden juist de punten die mis gingen er niet bij)
     if r.startswith('- '): uit.append('  ' + schoon(r)[:200])
 uit += ['', '## Eerste woord (vaste meting, nieuwste)']
@@ -25524,6 +25691,9 @@ case "${1:-status}" in
   spraak-kanaal) spraak_kanaal "${2:-}" ;;
   zoek-doorsturing) zoek_doorsturing ;;
   zelfstandig-tik) zelfstandig_tik ;;
+  dagproef-tik) dagproef_tik ;;                        # 678/602: elke nacht drie vaste vragen aan het brein en de invallers
+  dagproef) dagproef ;;
+  dagcijfer) dag_reken ;;
   overname-tik) overname_tik ;;                        # 678/136: de overname (per rol een opvolger als hij wegvalt, en terug)
   overname-klaarzet) overname_klaarzet ;;              # 678/136: de modellen van de opvolgers van tevoren op hun eigen opslag
   overname-proef) overname_proef ;;                    # 678/136: de proef met een nagebootste storing (1 en 2 telefoons weg)
