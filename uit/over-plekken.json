@@ -1,0 +1,29 @@
+{
+ "bron": "OpenStreetMap",
+ "licentie": "ODbL 1.0",
+ "stand": "2026-12-23T21:21:27Z",
+ "tellingen": {
+  "fietsknoop": 962,
+  "v:eten": 1441,
+  "v:supermarkt": 318,
+  "halte": 3061,
+  "v:tankstation": 274,
+  "v:toilet": 277,
+  "v:speeltuin": 1172,
+  "v:apotheek": 49,
+  "v:fietsmaker": 107,
+  "v:water": 70,
+  "v:kringloop": 56,
+  "v:laden": 289,
+  "v:pomp": 17,
+  "v:visstek": 17,
+  "v:aed": 151,
+  "camera": 9,
+  "lijnweg": 23551,
+  "perron": 1126,
+  "lijn:bicycle": 1432,
+  "lijn:bus": 242,
+  "lijn:ferry": 20,
+  "lijn:train": 20
+ }
+}
