@@ -169,6 +169,7 @@
   <h3>Onderweg</h3>
   <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
   <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
+  <button class="schakel" data-instel="zoomt" role="switch" aria-checked="true"><span>Kaart zoomt mee</span><b></b></button>
   <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
   <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
   <div id="padVak" hidden>
@@ -190,6 +191,11 @@
   <div id="bewaardRitten"></div>
   <h3>Mijn plekken</h3>
   <div id="bewaardPlekken"></div>
+  <h3>Mijn foto's</h3>
+  <button class="download" data-knop="foto">Maak een foto</button>
+  <input type="file" id="fotoBestand" accept="image/*" capture="environment" hidden>
+  <p id="fotoZin" class="klein" role="status" aria-live="polite"></p>
+  <div id="bewaardFotos"></div>
 </section>
 <section id="deel" hidden>
   <button class="terug" data-knop="deelTerug">Terug</button>
@@ -282,6 +288,7 @@
   <h2 id="ritKop"></h2>
   <div id="ritAfslag" hidden><span id="afPijl"></span><p><b id="afAfstand"></b> <span id="afWoord"></span><span id="afStraat"></span></p></div>
   <div id="kaart" aria-label="Kaart van de route">
+      <div id="ritBalkje" aria-hidden="true" hidden><i></i></div>
     <div id="kaartBinnen"></div>
     <div id="kaartKnoppen">
       <button class="kaartKnop" data-knop="zoomIn" aria-label="Dichterbij">+</button>
@@ -336,6 +343,8 @@
     <p id="ritStopOok" class="klein"></p>
     <p id="ritWacht" class="klein" role="status"></p>
     <button class="download" data-knop="ritLuister">Luister</button>
+    <button class="fout" data-knop="foto" id="ritFoto" hidden>Maak een foto</button>
+    <p id="ritFotoZin" class="klein" role="status"></p>
     <button class="fout" data-knop="ander">Ander verhaal</button>
     <button class="fout" data-knop="fout">Klopt dit niet?</button>
     <div id="foutKeuze" hidden>
@@ -446,10 +455,12 @@
 <script src="taal-scherm.js"></script>
 <script src="luisterkeuze.js"></script>
 <script src="spullen.js"></script>
+<script src="fotos.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="speurtocht.js"></script>
 <script src="voertuig.js"></script>
 <script src="afslag.js"></script>
+<script src="rijzoom.js"></script>
 <script src="onderweg.js"></script>
 <script src="instel.js"></script>
 <script src="maat.js"></script>

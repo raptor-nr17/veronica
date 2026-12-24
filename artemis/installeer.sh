@@ -2919,9 +2919,8 @@ def brein_stroom(lijf, schrijf, timeout=180):
 # STOND ERVOOR. De nakijkronde, de taken, het korte verslag en de snelheidsmeting vragen het brein rechtstreeks (150 s en langer), en het brein doet
 # een vraag tegelijk. BREIN_BEZIG telt alleen vragen die via /brein/chat lopen; van de rest wist niemand iets. Nu zet elke eigen vraag een
 # merkteken (brein-eigen.pid, door schil_begin), en leest /brein/chat dat:
-#   - een gewone vraag gaat dan naar een INVALLER (zoals bij "bezig");
-#   - is er geen invaller, of is het een denkvraag, dan breekt de console het eigen werk AF (alleen dat ene python-stukje, herkend aan zijn
-#     omgeving) en krijgt de vraag het brein. Een les, een proef of een modelwissel (brein.lock) wordt nooit afgebroken;
+#   - de console breekt het eigen werk AF (alleen dat ene python-stukje, herkend aan zijn omgeving) en de vraag krijgt het brein (678/589: ook een
+#     korte vraag; die ging eerst naar een invaller). Een les, een proef of een modelwissel (brein.lock) wordt nooit afgebroken: dan een INVALLER;
 #   - het eigen werk zelf begint niet vlak na een vraag, en niet tijdens de zelfstandigheidsproef (eigen_vrij in de schil).
 def eigen_pid():
     try:
@@ -2953,6 +2952,16 @@ def vraag_tijden(r, duur_ms, denk=False):   # waar de tijd bleef: wachten (op he
     if g('prompt_ms') is None or g('predicted_ms') is None: return None
     return {'wacht_ms': max(0, int(duur_ms - g('prompt_ms') - g('predicted_ms'))), 'lees_n': int(g('prompt_n') or 0), 'lees_ms': int(g('prompt_ms')),
             'schrijf_n': int(g('predicted_n') or 0), 'schrijf_ms': int(g('predicted_ms')), 'nagedacht': bool(denk)}
+def brein_echt_noteer(goed):   # 678/589: maakte het brein een echte vraag af? {mis: aantal op rij, sinds: tijd van de eerste misser, goed: tijd}
+    pad = os.path.join(REK, 'brein-echt.json'); nu = int(time.time())
+    try: j = json.load(open(pad))
+    except Exception: j = {}
+    if goed: j = {'mis': 0, 'sinds': 0, 'goed': nu}
+    else: j = {'mis': int(j.get('mis') or 0) + 1, 'sinds': int(j.get('sinds') or 0) or nu, 'goed': int(j.get('goed') or 0)}
+    try:
+        with open(pad + '.t', 'w') as fh: json.dump(j, fh)
+        os.replace(pad + '.t', pad)
+    except Exception: pass
 def traag_noteer(ms, tijden, bron):   # een vraag van meer dan een halve minuut: alleen getallen, nooit de vraag; de laatste vijftig, alleen op deze computer
     if ms < 30000: return
     t = tijden or {}; pad = os.path.join(REK, 'trage-vragen.log')
@@ -3112,10 +3121,22 @@ def knop_vorige(f):   # de vorige volledige uitslag van dezelfde knop, met hoe o
     except Exception: return ''
 def doe_args(args, timeout=20):
     # 602: artemis-rek met ARGUMENTEN draaien (de schermenwand: schermenwand/schermfoto/wand-tik/...). Alleen tekst terug.
+    # 678/587: in een EIGEN procesgroep, en bij een tijdslimiet de hele groep stoppen. subprocess.run stopte alleen het bash-proces: het kind dat
+    # het brein iets vroeg liep door, hield het ene vak bezet en liet het merkteken "eigen werk" staan (een verweesd slot, twee keer in een nacht).
+    p = None
     try:
-        r = subprocess.run([AREK] + list(args), capture_output=True, text=True, timeout=timeout)
-        return (r.stdout + r.stderr).strip()
+        p = subprocess.Popen([AREK] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        uit, mis = p.communicate(timeout=timeout)
+        return (uit + mis).strip()
     except subprocess.TimeoutExpired:
+        try: os.killpg(p.pid, 15)
+        except Exception: pass
+        try: p.communicate(timeout=3)
+        except Exception:
+            try: os.killpg(p.pid, 9)
+            except Exception: pass
+            try: p.communicate(timeout=3)
+            except Exception: pass
         return 'GEWEIGERD duurde te lang'
     except Exception as e:
         return 'GEWEIGERD ' + str(e)
@@ -4786,9 +4807,10 @@ class H(BaseHTTPRequestHandler):
             if denk_les: denk = d['denk']
             t0 = time.time(); r = None
             # 678 (17 nov): DE INVALLER -- het brein is weg, of bezig met een andere vraag en dit is geen denkvraag: dan antwoordt een ander
-            # 678/572: "bezig" is ook het eigen werk van ARTEMIS op het ene vak; een denkvraag wacht daar niet op maar breekt het af
+            # 678/572: "bezig" is ook het eigen werk van ARTEMIS op het ene vak. 678/589: dat eigen werk wijkt nu ALTIJD voor een vraag van de
+            # eigenaar (het kan opnieuw, zijn vraag niet); alleen een les of proef niet, dan antwoordt de invaller.
             eigen = '' if les else eigen_bezig()
-            waarom = '' if les else ('weg' if not brein_gezond() else ('bezig' if (BREIN_BEZIG[0] > 0 or eigen) and not denk else ''))
+            waarom = '' if les else ('weg' if not brein_gezond() else ('bezig' if (BREIN_BEZIG[0] > 0 or eigen == 'proef') and not denk else ''))
             if waarom:
                 t, tps_i, bron_i, model_i = invaller_vraag(msgs, mt, prive)
                 if t:
@@ -4797,7 +4819,7 @@ class H(BaseHTTPRequestHandler):
                                                      'bron': bron_i, 'model': model_i, 'invaller': waarom, 'controle_id': None})); return
                 if waarom == 'weg':
                     self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': geheugen_antwoord(laatste) if prive else geheugen_of_la(laatste)})); return
-            afgebroken = eigen == 'eigen' and eigen_afbreken()   # 678/572: geen invaller, of een denkvraag: de vraag gaat voor
+            afgebroken = eigen == 'eigen' and eigen_afbreken()   # 678/572, 678/589: de vraag gaat voor
             tb = time.time()
             with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] += 1
             try:
@@ -4822,6 +4844,7 @@ class H(BaseHTTPRequestHandler):
             finally:
                 with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] -= 1
             tijden = vraag_tijden(r, (time.time() - tb) * 1000, denk)   # 678/572
+            if not les: brein_echt_noteer(r is not None)
             if r is None and not les:   # 678 (17 nov): het brein viel onderweg weg -- dan alsnog een invaller
                 t, tps_i, bron_i, model_i = invaller_vraag(msgs, mt, prive)
                 if t:
@@ -13104,7 +13127,7 @@ slot_neem() {
 OPPAS_MAX="${OPPAS_MAX:-3}"; OPPAS_VENSTER_S="${OPPAS_VENSTER_S:-600}"
 oppas_mag() {   # $1 rol: 0 = herstarten mag (en telt mee), 1 = te vaak, de rol gaat naar de vervanger
   local rol="$1" f nu t n=0 nieuw=""; nu="$(date +%s)"; mkdir -p "$OVERNAME_MAP" 2>/dev/null; f="$OVERNAME_MAP/oppas.$rol"
-  { les_loopt || [ -d "$REK_MAP/brein-meet.lock" ] || [ -d "$REK_MAP/zelfstandig.lock" ]; } && return 0
+  { les_loopt || slot_levend "$REK_MAP/brein-meet.lock" || slot_levend "$REK_MAP/zelfstandig.lock"; } && return 0   # 678/587: alleen een slot dat leeft
   for t in $(cat "$f" 2>/dev/null | tr -cd '0-9\n'); do [ $((nu - t)) -lt "$OPPAS_VENSTER_S" ] && { n=$((n + 1)); nieuw="$nieuw$t
 "; }; done
   if [ "$n" -ge "$OPPAS_MAX" ]; then printf '%s' "$nieuw" >"$f"; oppas_op "$rol" "$n"; return 1; fi
@@ -13132,6 +13155,14 @@ waak_rol_opnieuw() {   # de rol helemaal opnieuw opzetten (zoekt de telefoon, ze
 }
 # DE NOODWEG: staat de rol op aan, antwoordt hij WAAK_NOOD_S (20 minuten) niet, houdt geen les of proef hem bezet en ligt hij niet met opzet stil,
 # dan wordt hij helemaal opnieuw opgezet -- wat de reden van de waakhond ook was. Hoogstens eens per WAAK_NOOD_RUST_S (drie kwartier).
+# 678/589: "gezond" was alleen /health. Een server die ok zegt maar geen vraag afmaakt telde als gezond (ongeveer 300 keer "antwoordde niet op tijd"
+# terwijl de rol op ja stond). De console houdt bij of een ECHTE vraag lukte: drie op rij mis en de eerste misser twintig minuten geleden = ziek.
+brein_echt_ziek() {   # 0 = ziek; zonder vragen weten we niets, en dan is hij niet ziek
+  [ -s "$REK_MAP/brein-echt.json" ] || return 1
+  F="$REK_MAP/brein-echt.json" S="$WAAK_NOOD_S" python3 -I -c 'import json,os,sys,time
+j = json.load(open(os.environ["F"]))
+sys.exit(0 if int(j.get("mis") or 0) >= 3 and int(j.get("sinds") or 0) > 0 and time.time() - int(j["sinds"]) >= int(os.environ["S"]) else 1)' 2>/dev/null
+}
 waak_nood() {   # 0 = de noodweg is nu ingezet
   local nu t; nu="$(date +%s)"
   [ -s "$REK_MAP/waak-weg.t" ] || { printf '%s\n' "$nu" >"$REK_MAP/waak-weg.t" 2>/dev/null; return 1; }
@@ -13139,13 +13170,13 @@ waak_nood() {   # 0 = de noodweg is nu ingezet
   t="$(head -1 "$REK_MAP/waak-nood.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "$WAAK_NOOD_RUST_S" ] || return 1
   { les_loopt || slot_levend "$REK_MAP/brein.lock" || slot_levend "$REK_MAP/brein-meet.lock" || slot_levend "$REK_MAP/zelfstandig.lock"; } && return 1
   [ -z "$(find "$REK_MAP/brein-rol.lock" "$REK_MAP/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ] || return 1   # de rol wordt al opgezet
-  printf '%s\n' "$nu" >"$REK_MAP/waak-nood.t"
+  printf '%s\n' "$nu" >"$REK_MAP/waak-nood.t"; rm -f "$REK_MAP/brein-echt.json"
   logregel "${BREIN_LABEL:-Brein}: al meer dan $((WAAK_NOOD_S / 60)) minuten geen antwoord (laatste reden: $(cut -f2 "$REK_MAP/waak-reden" 2>/dev/null | head -1 | grep . || echo onbekend)); de rol wordt helemaal opnieuw opgezet."
   waak_rol_opnieuw; waak_reden "de rol wordt helemaal opnieuw opgezet (hij bleef te lang weg)"
 }
 brein_waak() {
-  waak_reden "de telefoon doet nu een hogere rol, deze rol ligt met opzet stil"
-  ov_gepauzeerd && return 0   # 678/136: deze telefoon neemt een hogere rol waar (of de overname-proef zette hem uit)
+  # 678/587: de reden pas opschrijven als het zo IS; hij werd elke ronde vooraf gezet en wiste dan de echte reden van de vorige ronde
+  ov_gepauzeerd && { waak_reden "de telefoon doet nu een hogere rol, deze rol ligt met opzet stil"; return 0; }   # 678/136: deze telefoon neemt een hogere rol waar (of de overname-proef zette hem uit)
   [ -s "$REK_MAP/brein-jarvis" ] && { brein_waak_jarvis; return 0; }   # 678/143: JARVIS draagt de rol zelf: geen adb
   # 678 (17 nov): EENMALIG HERSTEL VAN DE MODELNAAM-FOUT (16 nov): heet het model van deze rol alleen een getal ("4096", "2048", "1024"), dan
   # was het bestand door die fout misschien het model van een ANDERE rol (ze overschreven elkaar). Dan de rol EEN keer opnieuw opzetten:
@@ -13189,6 +13220,11 @@ except Exception: print("")' 2>/dev/null | tr -d '\r\n ')"
     waak_reden "de rol staat niet op aan"; return 0
   fi
   if curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"'; then
+    if brein_echt_ziek; then
+      waak_reden "de server zegt ok maar maakt geen vraag af"
+      [ -s "$REK_MAP/waak-weg.t" ] || printf '%s\n' "$(( $(date +%s) - WAAK_NOOD_S ))" >"$REK_MAP/waak-weg.t"   # de twintig minuten zijn hier al om
+      waak_nood || true; return 0
+    fi
     rm -f "$REK_MAP/brein-stil.t" "$REK_MAP/waak-weg.t" "$REK_MAP/waak-reden"
     # 678 (16 nov): EEN VAK. Zonder -np 1 verdeelt llama-server de context over meerdere vakken (4096 = 4 x 1024 tokens: de kennisbank + vraag +
     # antwoord passen dan net niet) en delen gelijktijdige vragen de rekenkracht. Draait er nog een oude server met meer vakken, dan EEN keer
@@ -13211,6 +13247,27 @@ except Exception: print(0)' 2>/dev/null)"
         "$ADB" -s "$s1" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true
         logregel "${BREIN_LABEL:-Brein}: er draaiden $np servers tegelijk (een oude die vroeger niet te stoppen was); allemaal gestopt, de waakhond start er een."
         return 0
+      fi
+    fi
+    # 678/587: DRAAIT HET VASTE MODEL? Een modelproef die halverwege afbrak (de console startte opnieuw) liet een kandidaat draaien, en niets zag
+    # het. Nu alleen MELDEN (hoogstens eens per dag): welke naam een server op de telefoon echt geeft is nog niet gezien. Pas met het bestand
+    # model-wacht-doen in de rek-map zet hij de rol opnieuw op (hoogstens eens per uur). Alleen de bestandsnaam telt, niet het pad of hoofdletters.
+    if ! slot_levend "$REK_MAP/brein.lock" && ! les_loopt; then
+      local mv md mt; mv="$(head -1 "$REK_MAP/brein-model" 2>/dev/null | tr -d '\r\n ' | tr 'A-Z' 'a-z')"
+      md="$(curl -fsS -m 5 "http://127.0.0.1:$BREIN_POORT_LOK/props" 2>/dev/null | python3 -I -c 'import json,re,sys
+try: print(re.sub(r"[^a-z0-9._-]", "", str(json.load(sys.stdin).get("model_path") or "").replace("\\", "/").split("/")[-1].lower())[:120])
+except Exception: print("")' 2>/dev/null)"
+      if [ -n "$mv" ] && [ -n "$md" ] && [ "$mv" != "$md" ]; then
+        mt="$(head -1 "$REK_MAP/model-anders.t" 2>/dev/null | tr -cd '0-9')"
+        if [ -f "${REK_MAP_BASIS:-$REK_MAP}/model-wacht-doen" ]; then
+          if [ $((nu1 - ${mt:-0})) -ge 3600 ]; then
+            printf '%s\n' "$nu1" >"$REK_MAP/model-anders.t"; waak_reden "er draait een ander model dan het vaste"
+            logregel "${BREIN_LABEL:-Brein}: er draait $md, maar het vaste model is $mv; de rol wordt opnieuw opgezet."; waak_rol_opnieuw; return 0
+          fi
+        elif [ $((nu1 - ${mt:-0})) -ge 86400 ]; then
+          printf '%s\n' "$nu1" >"$REK_MAP/model-anders.t"
+          logregel "${BREIN_LABEL:-Brein}: er draait $md, maar het vaste model is $mv (alleen gemeld, niets veranderd)."
+        fi
       fi
     fi
     # 678 (16 nov): een server van voor het vastzetten op de grote kernen (geen kernen.txt) ook een keer opnieuw
@@ -13251,6 +13308,8 @@ except Exception: print(0)' 2>/dev/null)"
   [ -n "$m" ] || { waak_reden "het is niet bekend welk model bij deze rol hoort"; return 0; }
   is_f8 "$s" && { waak_reden "de telefoon zei niet op tijd welk toestel hij is"; return 0; }
   printf '%s\n' "$s" >"$REK_MAP/brein-serial"
+  # 678/587: zet een rolstart deze rol net op, dan start de waakhond er geen server doorheen (de rolstart neemt brein.lock niet)
+  [ -z "$(find "$REK_MAP/brein-rol.lock" "$REK_MAP/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ] || { waak_reden "de rol wordt al opnieuw opgezet"; return 0; }
   vorig="$(cat "$REK_MAP/brein-herstart" 2>/dev/null || echo 0)"; case "$vorig" in ''|*[!0-9]*) vorig=0 ;; esac
   [ $(( $(date +%s) - vorig )) -ge 300 ] || return 0   # de reden van de vorige poging blijft staan
   waak_reden "een proef of modelwissel houdt de rol nu bezet"
@@ -13553,6 +13612,20 @@ eigen_vrij() {
   slot_levend "$REK_MAP/zelfstandig.lock" && return 1
   eigen_loopt && return 1
   return 0
+}
+# 678/589: HET BUDGET. Alles wat het rek zichzelf vraagt gaat van de tijd van de eigenaar af (er is een vak). Boven op eigen_vrij: hoogstens een
+# kwartier in het laatste uur en vier uur in het laatste etmaal, uit eigenwerk.tsv (tijd, soort, seconden). De nakijkronde telt mee maar wordt
+# niet geweigerd (die zoekt storingen). Is het budget op, dan beslist de vaste regel, en dat telt niet als "geen antwoord".
+EIGEN_UUR_S="${EIGEN_UUR_S:-900}"; EIGEN_DAG_S="${EIGEN_DAG_S:-14400}"
+eigen_verbruik() {   # -> "<seconden laatste uur> <seconden laatste etmaal>"
+  awk -F'\t' -v nu="$(date +%s)" '$1 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $3 < 7200 { if (nu - $1 < 3600) u += $3; if (nu - $1 < 86400) d += $3 } END { printf "%d %d", u, d }' "$REK_MAP/eigenwerk.tsv" 2>/dev/null || echo "0 0"
+}
+werk_mag() {
+  eigen_vrij || return 1
+  [ -s "$REK_MAP/eigenwerk.tsv" ] || return 0
+  local u d; read -r u d <<<"$(eigen_verbruik)"
+  [ "$(wc -l <"$REK_MAP/eigenwerk.tsv")" -gt 4000 ] && { tail -n 2000 "$REK_MAP/eigenwerk.tsv" >"$REK_MAP/eigenwerk.t" && mv -f "$REK_MAP/eigenwerk.t" "$REK_MAP/eigenwerk.tsv"; }
+  [ "${u:-0}" -lt "${EIGEN_UUR_S:-900}" ] && [ "${d:-0}" -lt "${EIGEN_DAG_S:-14400}" ]
 }
 BEHEER_FYSIEK_RUST_S="${BEHEER_FYSIEK_RUST_S:-21600}"
 brein_beheer_tijd() {   # de lus roept dit elke ronde; hoogstens eens per BEHEER_ELKE_S en nooit twee tegelijk
@@ -15497,12 +15570,19 @@ brein_beheer_tik() {
   [ "$denk" = aan ] && [ $((dnu - ${drust:-0})) -lt "${BEHEER_DENK_RUST_S:-86400}" ] && denk=uit
   local burl; [ -n "${BEHEER_ANTWOORD:-}" ] && burl="http://127.0.0.1:$BREIN_POORT_LOK" || burl="$(beheer_model_url)"   # 678/138: wie er antwoordt
   local wijkt=""; [ -z "${BEHEER_ANTWOORD:-}" ] && [ "$burl" = "http://127.0.0.1:$BREIN_POORT_LOK" ] && ! eigen_vrij && { wijkt=1; burl=""; }   # 678/572: een gewone vraag gaat voor
+  # 678/589: zijn de feiten dezelfde als bij de vorige vraag (de rondetellers tellen niet mee) en is dat minder dan een uur geleden, dan weet het
+  # brein niets nieuws: de vaste regel beslist, zonder het ene vak een paar minuten vast te houden (dat was tot een kwart van de tijd).
+  local zelfde="" fsig; fsig="$(printf '%s|%s' "$verw" "$fe" | sed 's/[0-9][0-9]*//g' | sha256sum | cut -c1-16)"
+  if [ -z "${BEHEER_ANTWOORD:-}" ] && [ -n "$burl" ] && [ "$(sed -n 1p "$REK_MAP/beheer-feiten.sig" 2>/dev/null)" = "$fsig" ] \
+     && [ $((dnu - $(sed -n 2p "$REK_MAP/beheer-feiten.sig" 2>/dev/null | tr -cd '0-9' | sed 's/^$/0/'))) -lt "${BEHEER_ZELFDE_S:-3600}" ]; then zelfde=1; burl=""; fi
   keus="$(DENK="$denk" OVER="$(beheer_over)" FEITEN="$fe" FYS_R="${BEHEER_FYSIEK_RONDES:-6}" ACTIES="$BEHEER_ACTIES" BREIN="$burl" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" ANTW="${BEHEER_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
 import os, json, re, time, urllib.request
 def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de console (vast_begin), zodat het ene vak zijn cache houdt
     try:
         if (os.environ.get('BREIN') or '').rstrip('/') != (os.environ.get('EIGEN') or '-'): return o
         open(os.path.join(os.path.dirname(os.environ['BEGIN_F']), 'brein-eigen.pid'), 'w').write('%d %d' % (os.getpid(), time.time()))   # 678/572: eigen werk; een gewone vraag gaat voor
+        if not hasattr(os, '_ew'):   # 678/589: de boekhouding van het eigen werk: soort en seconden, nooit de vraag
+            os._ew = time.time(); __import__('atexit').register(lambda m=os.path.dirname(os.environ['BEGIN_F']): open(os.path.join(m, 'eigenwerk.tsv'), 'a').write('%d\tnakijken\t%d\n' % (time.time(), time.time() - os._ew)))
         b = open(os.environ.get('BEGIN_F') or '', encoding='utf-8').read().strip()
     except Exception: return o
     if b: o['messages'] = [{'role': 'system', 'content': b}] + list(o['messages']); o['cache_prompt'] = True
@@ -15619,6 +15699,9 @@ PY
   # "RemoteDisconnected" meldden -- geen trage vraag dus, maar een brein dat net opnieuw gestart werd). Twee dingen. (1) Begon een proef of
   # meting TERWIJL de vraag liep, dan is het brein met opzet weg: geen herstelronde en geen taak, net als bovenaan. (2) De logregel zei bij
   # elke terugval "niet op tijd", ook bij een geweigerde of afgebroken verbinding of een leeg antwoord. Nu staat erbij wat het was (vaste zinnen).
+  # alleen een keuze uit de lijst telt als "gevraagd en beantwoord": zweeg het brein, dan vraagt de volgende ronde het gewoon weer
+  if [ -z "$zelfde" ] && [ -z "${BEHEER_ANTWOORD:-}" ]; then case " $BEHEER_ACTIES " in *" $actie "*) printf '%s\n%s\n' "$fsig" "$dnu" >"$REK_MAP/beheer-feiten.sig" ;; esac; fi
+  if [ -n "$zelfde" ]; then actie="$verw"; terug=1; waarom="de feiten zijn niet veranderd"; reden="de feiten zijn niet veranderd; de vaste regel beslist"; fi   # 678/589
   case "$actie:$reden" in "geen-antwoord:fout: "*)
     bezig=""; les_loopt && bezig="een les"
     slot_levend "$REK_MAP/brein.lock" && bezig="een proef of modelwissel"
@@ -15673,6 +15756,7 @@ PY
   elif [ "$actie" != "$verw" ]; then
     logregel "Beheerder (het brein) koos $actie, de vaste regel zegt $verw; niets gedaan."
   fi
+  [ -n "$zelfde" ] ||   # niet gevraagd = geen ronde in het cijfer van het brein
   ACTIE="$( [ -n "$terug" ] && printf 'geen-antwoord' || printf '%s' "$actie")" TERUG="$terug" VERW="$verw" REDEN="$reden" UITV="$uitv" F="$BEHEER_F" python3 -I - <<'PY' 2>/dev/null
 import os, json, time
 try: st = json.load(open(os.environ['F']))
@@ -15699,13 +15783,15 @@ lt_vraag() {   # $1 taak, $2 vraag, $3 keuzes (spaties), $4 de vaste regel -> "k
   # 678/144: 150 s (was 90): een verse vraag kost het brein ~60-85 s alleen om te lezen (status 30 nov: 6-40% beantwoord), dan kwam het antwoord net te laat
   local burl=""; [ -n "${LT_ANTWOORD:-}" ] || burl="$(beheer_model_url)"
   # 678/572: een gewone vraag gaat voor (en telt niet mee in het cijfer van de taak); wordt deze vraag onderweg afgebroken, dan geldt hetzelfde
-  [ "$burl" = "http://127.0.0.1:${BREIN_POORT_LOK:-0}" ] && ! eigen_vrij && { printf 'geen-antwoord\t\tnee\n'; return 0; }
+  [ "$burl" = "http://127.0.0.1:${BREIN_POORT_LOK:-0}" ] && ! werk_mag && { printf 'geen-antwoord\t\tnee\n'; return 0; }
   TAAK="$1" VRAAG="$2" KEUZES="$3" VERW="$4" BREIN="$burl" ANTW="${LT_ANTWOORD:-}" F="$LT_F" N="$LT_OVER_N" PCT="$LT_OVER_PCT" TIJD="${LT_TIJD:-150}" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" python3 -I - <<'PY' 2>/dev/null || printf 'geen-antwoord\t\tnee\n'
 import os, json, re, time, urllib.request
 def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de console (vast_begin), zodat het ene vak zijn cache houdt
     try:
         if (os.environ.get('BREIN') or '').rstrip('/') != (os.environ.get('EIGEN') or '-'): return o
         open(os.path.join(os.path.dirname(os.environ['BEGIN_F']), 'brein-eigen.pid'), 'w').write('%d %d' % (os.getpid(), time.time()))   # 678/572: eigen werk; een gewone vraag gaat voor
+        if not hasattr(os, '_ew'):   # 678/589: de boekhouding van het eigen werk: soort en seconden, nooit de vraag
+            os._ew = time.time(); __import__('atexit').register(lambda m=os.path.dirname(os.environ['BEGIN_F']): open(os.path.join(m, 'eigenwerk.tsv'), 'a').write('%d\ttaak\t%d\n' % (time.time(), time.time() - os._ew)))
         b = open(os.environ.get('BEGIN_F') or '', encoding='utf-8').read().strip()
     except Exception: return o
     if b: o['messages'] = [{'role': 'system', 'content': b}] + list(o['messages']); o['cache_prompt'] = True
@@ -16046,6 +16132,9 @@ def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de con
     try:
         if (os.environ.get("BREIN") or "").rstrip("/") != (os.environ.get("EIGEN") or "-"): return o
         open(os.path.join(os.path.dirname(os.environ["BEGIN_F"]), "brein-eigen.pid"), "w").write("%d %d" % (os.getpid(), __import__("time").time()))   # 678/572
+        if not hasattr(os, "_ew"):   # 678/589: de boekhouding van het eigen werk
+            import time, atexit
+            os._ew = time.time(); atexit.register(lambda m=os.path.dirname(os.environ["BEGIN_F"]): open(os.path.join(m, "eigenwerk.tsv"), "a").write("%d\twingman\t%d\n" % (time.time(), time.time() - os._ew)))
         b = open(os.environ.get("BEGIN_F") or "", encoding="utf-8").read().strip()
     except Exception: return o
     if b: o["messages"] = [{"role": "system", "content": b}] + list(o["messages"]); o["cache_prompt"] = True
@@ -16223,6 +16312,8 @@ print(json.dumps(n))')"
   w="$(printf '{"plan":%s,"nacht":%s}' "$plan" "$nacht" | wingman_js volgende)"
   [ -n "$w" ] || { wingman_waarom "het werk van de nacht was af"; wingman_uitslag "$dag"; return 1; }
   soort="$(printf '%s' "$w" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["soort"])')"
+  # 678/589: het eigen brein alleen binnen het budget van het eigen werk
+  [ "$burl" = "http://127.0.0.1:${BREIN_POORT_LOK:-0}" ] && ! werk_mag && { wingman_waarom "het brein had al genoeg eigen werk dit uur"; return 1; }
   klus_zet "wingman $soort" bezig   # 678/464: de klussenlijst
   vrk="$(printf '%s' "$w" | wingman_js vraag)"   # 678/487: de KALE vraag, voor de controle-telefoon
   vr="$(printf '%s' "$vrk" | wingman_vraag "$soort")"   # 678/448: eerst wie hij is en wat hij de vorige keren leerde
@@ -17636,13 +17727,15 @@ PY
 # zin uit de code. Komt bovenaan het standverslag en in Veronica (via /besluiten.json). Zonder internet: het brein draait op het rek.
 KORT_F="$REK_MAP/kort-verslag.json"
 kort_verslag() {
-  local kb="http://127.0.0.1:$BREIN_POORT_LOK"; [ -n "${KORT_ANTWOORD:-}" ] || eigen_vrij || kb=""   # 678/572: een gewone vraag gaat voor; dan de zin van de code
+  local kb="http://127.0.0.1:$BREIN_POORT_LOK"; [ -n "${KORT_ANTWOORD:-}" ] || werk_mag || kb=""   # 678/572: een gewone vraag gaat voor; dan de zin van de code
   REK="$REK_MAP" LES="$BREIN_LES_F" BEH="$BEHEER_F" NR="$NIEUWSREM_F" BES="$BESLUIT_F" UIT="$KORT_F" BREIN="$kb" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-0}" BEGIN_F="$REK_MAP/vastbegin.txt" ANTW="${KORT_ANTWOORD:-}" python3 -I - <<'PY' 2>/dev/null
 import os, json, re, glob, time, urllib.request
 def schil_begin(o):   # 678/194: hetzelfde vaste begin als elke vraag van de console (vast_begin), zodat het ene vak zijn cache houdt
     try:
         if (os.environ.get('BREIN') or '').rstrip('/') != (os.environ.get('EIGEN') or '-'): return o
         open(os.path.join(os.path.dirname(os.environ['BEGIN_F']), 'brein-eigen.pid'), 'w').write('%d %d' % (os.getpid(), time.time()))   # 678/572: eigen werk; een gewone vraag gaat voor
+        if not hasattr(os, '_ew'):   # 678/589: de boekhouding van het eigen werk: soort en seconden, nooit de vraag
+            os._ew = time.time(); __import__('atexit').register(lambda m=os.path.dirname(os.environ['BEGIN_F']): open(os.path.join(m, 'eigenwerk.tsv'), 'a').write('%d\tverslag\t%d\n' % (time.time(), time.time() - os._ew)))
         b = open(os.environ.get('BEGIN_F') or '', encoding='utf-8').read().strip()
     except Exception: return o
     if b: o['messages'] = [{'role': 'system', 'content': b}] + list(o['messages']); o['cache_prompt'] = True
@@ -20222,6 +20315,9 @@ print(n)' 2>/dev/null)"
   v="$(head -1 "$REK_MAP/laatste-vraag.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${v:-0})) -ge 600 ] || return 0
   les_loopt && return 0
   p="$(head -1 "$REK_MAP/brein.lock/pid" 2>/dev/null | tr -cd '0-9')"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null && return 0
+  slot_levend "$REK_MAP/zelfstandig.lock" && return 0
+  # 678/587: geen les tegen een brein dat niet antwoordt (die zette uren een slot neer); de vraag blijft in het dagboek staan
+  curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' || return 0
   printf '%s\n' "$nu" >"$REK_MAP/dagboekles.t"
   logregel "Fout-dagboek: $nieuw nieuwe vraag/vragen; de dagboekles vanzelf."
   ( setsid "$0" brein-les "" 9 </dev/null >>"$REK_MAP/console-brein-les.log" 2>&1 & ) 2>/dev/null
@@ -20845,7 +20941,7 @@ ov_tik_rol() {   # $1 rol
   local rol="$1" map nu w t a eigen waar kand id s
   map="$(ov_map "$rol")"; nu="$(date +%s)"; a="$OVERNAME_MAP/$rol.actief"
   [ -n "$(ov_eigen "$rol")" ] || return 0                               # nog geen telefoon voor deze rol
-  if ov_slot_bezig; then ov_weg "$rol.weg"; ov_stil "$rol" "een les, proef of meting houdt het brein bezet"; return 0; fi                 # een les, proef of meting zet het brein met opzet even stil
+  if [ "$rol" = brein ] && ov_slot_bezig; then ov_weg "$rol.weg"; ov_stil "$rol" "een les, proef of meting houdt het brein bezet"; return 0; fi   # 678/587: alleen voor het brein; de andere rollen gaan door                 # een les, proef of meting zet het brein met opzet even stil
   if [ ! -s "$a" ] && grep -q '"stand":"uit"' "$map/brein-stand.json" 2>/dev/null; then ov_weg "$rol.weg"; ov_stil "$rol" "de rol staat op uit"; return 0; fi   # een mens drukte op Stoppen
   waar="$(ov_nu_tel "$rol")"
   # deze telefoon (de EIGEN telefoon van de rol) neemt een hogere rol waar: zijn eigen rol ligt met opzet stil. 678/138f: NIET als deze rol zelf
@@ -21262,6 +21358,16 @@ for r, rn in (('brein', 'brein'), ('controle', 'controle'), ('verdeler', 'verdel
         uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
 VRAAG_SINDS = {'stand': 1796688994, 'por': 1796781688}   # 678/275: wanneer de vraag van die taak het laatst veranderde (678/266, 678/285)
+# 678/589: hoeveel van de tijd van het brein het rek zelf gebruikte, in minuten, per vaste soort (alles wat niet nakijken, taak of verslag is heet overig)
+try:
+    _nu = time.time(); _so = {'nakijken': 0, 'taak': 0, 'verslag': 0, 'overig': 0}; _uur = 0
+    for _r in lees(os.path.join(REK, 'eigenwerk.tsv')).splitlines():
+        _d = _r.split('\t')
+        if len(_d) != 3 or not _d[0].isdigit() or not _d[2].isdigit() or int(_d[2]) >= 7200 or _nu - int(_d[0]) >= 86400: continue
+        _so[_d[1] if _d[1] in _so else 'overig'] += int(_d[2])
+        if _nu - int(_d[0]) < 3600: _uur += int(_d[2])
+    if sum(_so.values()): uit.append('- eigen werk van het brein, laatste etmaal: %d min (nakijken %d, taken %d, verslag %d, overig %d); laatste uur %d min' % (tuple([sum(_so.values()) // 60] + [_so[k] // 60 for k in ('nakijken', 'taak', 'verslag', 'overig')] + [_uur // 60])))
+except Exception: pass
 # 678/546: heette NAMEN en overschreef zo de lijst met telefoonnamen van de zeef (daarna geen naam meer weg, en klus werd 'een telefoon')
 TAAK_NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)', 'lab': 'het leerlab: wisselt de trading bot van instelling', 'labgrid': 'het gridlab: wisselt de gridbot van lijnen of afstand', 'wissel': 'de wisselbot: ja of nee tegen een kans', 'labwissel': 'het wissellab: wisselt de wisselbot van drempel of stop', 'bieb': 'de bibliotheek keuren (reclame, bouwdetails, toerist)'}
 try:
