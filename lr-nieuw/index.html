@@ -16,6 +16,12 @@
   <div id="balk" hidden><span id="balkVoertuig"></span><button class="wissel" data-knop="wissel">Wissel</button></div>
 </header>
 <main id="kies" hidden>
+  <div class="keuzes drie taal" role="group" aria-label="Taal">
+    <button data-taal="nl" data-eigen lang="nl" aria-pressed="true">Nederlands</button>
+    <button data-taal="de" data-eigen lang="de" aria-pressed="false">Deutsch</button>
+    <button data-taal="en" data-eigen lang="en" aria-pressed="false">English</button>
+  </div>
+  <p class="klein taalZin" role="status"></p>
   <h2>Hoe ga je op pad?</h2>
   <div id="tegels" class="tegels"></div>
   <p class="klein uitleg">Je keuze blijft bewaard op dit toestel. Met Wissel kies je opnieuw.</p>
@@ -115,6 +121,13 @@
   <button class="terug" data-knop="instelTerug">Terug</button>
   <h2>Instellingen</h2>
   <p class="uitleg">Je keuze blijft bewaard op dit toestel.</p>
+  <h3>Taal</h3>
+  <div class="keuzes drie taal" role="group" aria-label="Taal">
+    <button data-taal="nl" data-eigen lang="nl" aria-pressed="true">Nederlands</button>
+    <button data-taal="de" data-eigen lang="de" aria-pressed="false">Deutsch</button>
+    <button data-taal="en" data-eigen lang="en" aria-pressed="false">English</button>
+  </div>
+  <p class="klein taalZin" role="status"></p>
   <h3>Stem</h3>
   <button class="schakel" data-instel="verhalen" role="switch" aria-checked="true"><span>Verhalen voorlezen</span><b></b></button>
   <button class="schakel" data-instel="afslagen" role="switch" aria-checked="true"><span>Afslagen voorlezen</span><b></b></button>
@@ -268,6 +281,8 @@
 <footer><p>Kaart: © OpenStreetMap-bijdragers. Wegen: Rijkswaterstaat (NWB, WKD), NDW en Provincie Fryslân. <a href="https://luisterroute.com/app" rel="nofollow">Naar de gewone gids</a></p></footer>
 <script src="vendor/leaflet.js"></script>
 <script src="kern.js"></script>
+<script src="taal.js"></script>
+<script src="taal-scherm.js"></script>
 <script src="voertuig.js"></script>
 <script src="afslag.js"></script>
 <script src="onderweg.js"></script>

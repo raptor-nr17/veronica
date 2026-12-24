@@ -17,6 +17,11 @@
   }
   // velTerug: waar Terug heen gaat. Leeg = het startscherm; een pagina zet hier de lijst waar je vandaan kwam.
   var velTerug = null;
+  // 678/578: de taal. De app maakt Nederlandse zinnen; taal-scherm.js zet ze om. Een verhaal heeft zijn eigen vertaling (of niet): we
+  // onthouden van elke tekst in welke taal hij staat, want de stem moet diezelfde taal spreken.
+  var TL = window.LRTaalScherm, TEKSTTAAL = {}, ALLEEN_NL = 'Dit verhaal is er nog alleen in het Nederlands.';
+  function inTaal(v) { var x = window.LRTaal.verhaal(v, TL.taal()); TEKSTTAAL[x.tekst] = x.taal; return x; }
+  function eigenTekst(e, x) { e.setAttribute('data-eigen', ''); e.setAttribute('lang', x.taal); e.textContent = x.tekst; return e; }
   function toonVel(kop, kinderen, terugNaar, blijf) {
     $('#velKop').textContent = kop;
     var v = $('#velInhoud'); v.replaceChildren.apply(v, kinderen);
@@ -106,7 +111,7 @@
       PAG = { soort: soort, slug: slug, model: m, open: PAG && PAG.slug === slug && PAG.soort === soort ? PAG.open : -1 };
       var uit = [];
       if (m.foto) { var fig = el('figure', null, { class: 'foto' }); fig.appendChild(el('img', null, { src: m.foto.bestand, alt: m.foto.alt })); uit.push(fig); }
-      if (m.tip) { var tip = el('div', null, { class: 'tip' }); tip.appendChild(el('h3', 'Tip van de maker')); tip.appendChild(el('p', m.tip)); uit.push(tip); }
+      if (m.tip) { var tip = el('div', null, { class: 'tip' }); tip.appendChild(el('h3', 'Tip van de maker')); tip.appendChild(el('p', m.tip, { 'data-eigen': '', lang: 'nl' })); uit.push(tip); }
       if (m.maker) uit.push(el('p', m.maker, { class: 'klein meta' }));
       if (soort === 'r') {
         uit.push(el('p', ding.km + ' km' + (ding.duur ? ' · ' + ding.duur : '') + (ding.via ? ' · via ' + ding.via : ''), { class: 'feit' }));
@@ -122,7 +127,9 @@
           a.appendChild(el('p', 'Dit verhaal klinkt hier niet meer: jij meldde een fout.'));
           a.appendChild(el('button', 'Toch weer laten horen', { class: 'fout', 'data-knop': 'pagFoutTerug', 'data-i': String(i) }));
         } else {
-          a.appendChild(el('p', v.tekst, { class: 'tekst' }));
+          var x = inTaal(v);
+          a.appendChild(eigenTekst(el('p', null, { class: 'tekst' }), x));
+          if (x.taal !== TL.taal()) a.appendChild(el('p', ALLEEN_NL, { class: 'klein alleenNl' }));
           a.appendChild(el('p', 'Bron: ' + v.bron.join(', '), { class: 'klein bron' }));
           a.appendChild(el('button', 'Luister', { class: 'download', 'data-knop': 'pagLuister', 'data-i': String(i) }));
           a.appendChild(el('button', 'Klopt dit niet?', { class: 'fout', 'data-knop': 'pagFout', 'data-i': String(i) }));
@@ -164,7 +171,7 @@
   }
   function pagVerhaal(i) { return PAG && PAG.model.verhalen[Number(i)]; }
   function pagOpnieuw() { if (PAG) toonPagina(PAG.soort, PAG.slug, true); }
-  function pagLuister(i) { var v = pagVerhaal(i); if (v && !v.gemeld) speel(K.verhaalSleutel(v.stop, v.nr), v.tekst); }
+  function pagLuister(i) { var v = pagVerhaal(i); if (v && !v.gemeld) speel(K.verhaalSleutel(v.stop, v.nr), inTaal(v).tekst); }
   function pagFout(i) { if (!PAG) return; PAG.open = PAG.open === Number(i) ? -1 : Number(i); pagOpnieuw(); }
   function pagFoutMeld(i, keuze) {
     var v = pagVerhaal(i); if (!v) return;
@@ -380,8 +387,7 @@
     RIT.stop = s; RIT.verhaalVan = v;
     $('#ritStop').hidden = false;
     $('#ritStopNaam').textContent = schermNaam(s);
-    $('#ritStopTekst').textContent = v ? v.tekst : s.plaats ? 'Een plaats op je weg. Verhalen over deze plaats vind je onder Plaatsen.' : 'Bij deze stop staat nog geen verhaal met een bron.';
-    $('#ritStopBron').textContent = v ? 'Bron: ' + v.bron.join(', ') : '';
+    stopTekst(s, v);
     $('#ritStopOok').textContent = '';
     $('[data-knop="ritLuister"]').hidden = !v;
     $('[data-knop="fout"]').hidden = !v;
@@ -390,7 +396,7 @@
     // niet hardop: dan staat de tekst meteen open. En las je al mee bij deze plek, dan blijft het open voor het volgende verhaal.
     leesZet((!!v && !magKlinken('verhaal')) || (RIT.leesBij === s.id && $('#ritStop').classList.contains('open')));
     RIT.leesBij = s.id;
-    RIT.verhaal = v ? v.tekst : '';
+    RIT.verhaal = v ? inTaal(v).tekst : '';
     if (v) telGehoord(s, v);
     RIT.leesTot = 0;
     if (v && magKlinken('verhaal')) luister();
@@ -434,6 +440,26 @@
     $('#zakZin').textContent = 'In je zak wordt het scherm zwart. ' + (INST.stil ? 'Het geluid staat uit: je hoort dan niets.' : 'De gids praat door.');
     $('#ritStil').hidden = !(INST.stil && RIT && RIT.loopt);
   }
+  // De tekst bij een stop: een verhaal in zijn eigen taal, of een zin van de app.
+  function stopTekst(s, v) {
+    var t = $('#ritStopTekst'), x = v && inTaal(v);
+    if (v) eigenTekst(t, x);
+    else { t.removeAttribute('data-eigen'); t.removeAttribute('lang'); t.textContent = s.plaats ? 'Een plaats op je weg. Verhalen over deze plaats vind je onder Plaatsen.' : 'Bij deze stop staat nog geen verhaal met een bron.'; }
+    $('#ritStopBron').textContent = v ? (x.taal !== TL.taal() ? ALLEEN_NL + ' ' : '') + 'Bron: ' + v.bron.join(', ') : '';
+  }
+  // Een andere taal gekozen: wat er staat gaat mee, en een verhaal dat nog klinkt stopt (het zou in de oude taal verder praten).
+  function taalWissel() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-taal]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-taal') === TL.taal() ? 'true' : 'false'); });
+    if (STEM.verhaal) helemaalStil();
+    if (PAG && !$('#vel').hidden) toonPagina(PAG.soort, PAG.slug, true);
+    if (RIT && RIT.stop) { stopTekst(RIT.stop, RIT.verhaalVan); RIT.verhaal = RIT.verhaalVan ? inTaal(RIT.verhaalVan).tekst : ''; }
+    if (!$('#instel').hidden) stemmenToon();
+  }
+  function taalKies(id) {
+    taalMeld('');
+    TL.kies(id).then(function (goed) { if (!goed) taalMeld('Deze taal is nu niet te laden. Probeer het zo nog eens.'); });
+  }
+  function taalMeld(z) { Array.prototype.forEach.call(document.querySelectorAll('.taalZin'), function (p) { p.textContent = z; }); }
   function geluidWissel() { INST.stil = !INST.stil; if (INST.stil) helemaalStil(); geluidToon(); }
   var PROEFZIN = 'Dit is mijn stem. Welkom in Stavoren.';
   function proefzin() {
@@ -453,8 +479,9 @@
     });
     stemmenToon(); schermToon(); kaartKnoppen(); padStand();
   }
+  function stemSleutel(taal) { return I.STEM_SLEUTEL + (taal === 'nl' ? '' : '_' + taal); }   // per taal een eigen keuze
   function stemmenToon() {
-    var alle = alleStemmen(), lijst = I.stemmen(alle, 'nl'), uri = lees(I.STEM_SLEUTEL), nu = I.kiesStem(alle, 'nl', uri), vak = $('#instelStemmen');
+    var alle = alleStemmen(), lijst = I.stemmen(alle, TL.taal()), uri = lees(stemSleutel(TL.taal())), nu = I.kiesStem(alle, TL.taal(), uri), vak = $('#instelStemmen');
     var knop = function (naam, u, ja) { return el('button', (ja ? '✓ ' : '') + naam, { type: 'button', 'data-stem': u, 'aria-pressed': ja ? 'true' : 'false' }); };
     vak.replaceChildren.apply(vak, [knop('De telefoon kiest', '', !nu)].concat(lijst.map(function (v, i) { return knop(I.stemNaam(v, i + 1), v.voiceURI, nu === v); })));
     $('#instelStemZin').textContent = !window.speechSynthesis ? 'Deze telefoon kan niet voorlezen.'
@@ -481,7 +508,7 @@
     instelToon();
   }
   function tempoKies(t) { bewaar(I.een('tempo').sleutel, I.schoon('tempo', t)); instelToon(); }
-  function stemKies(uri) { bewaar(I.STEM_SLEUTEL, uri); stemmenToon(); proefzin(); }
+  function stemKies(uri) { bewaar(stemSleutel(TL.taal()), uri); stemmenToon(); proefzin(); }
   if (window.speechSynthesis && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', function () { if (!$('#instel').hidden) stemmenToon(); });
   function draaitNu() { return O.draait(voertuigNu, lees(DRAAIT_SLEUTEL)); }
   // Waarmee je de kaart zelf beweegt (Leaflet). De naam van het dubbel tikken staat hier in twee stukken: de poort van de bouw
@@ -1006,8 +1033,13 @@
   function telefoonStem(tekst, verhaal) {
     STEM.bron = 'telefoon';
     if (!window.speechSynthesis) return;
-    var u = new SpeechSynthesisUtterance(tekst), kies = I.kiesStem(alleStemmen(), 'nl', lees(I.STEM_SLEUTEL));
-    u.lang = 'nl-NL'; u.rate = tempoNu();
+    // Een verhaal klinkt in de taal waarin het geschreven is, een zin van de app in de gekozen taal. Een plaatsnaam klinkt het best in het
+    // Nederlands; heeft dit toestel geen Nederlandse stem, dan zegt de gekozen taal hem.
+    var alle = alleStemmen(), nl = TL.zin(tekst), taal = TL.taal();
+    if (verhaal && !verhaal.naam) taal = TEKSTTAAL[verhaal.tekst] || 'nl';
+    else { if (verhaal && nl === tekst && I.stemmen(alle, 'nl').length) taal = 'nl'; tekst = nl; }
+    var u = new SpeechSynthesisUtterance(tekst), kies = I.kiesStem(alle, taal, lees(stemSleutel(taal)));
+    u.lang = window.LRTaal.een(taal).stem; u.rate = tempoNu();
     if (kies) { try { u.voice = kies; u.lang = kies.lang; } catch (e) { /* een stem die de browser weigert: dan kiest de telefoon */ } }
     if (verhaal) {
       verhaal.deel = tekst; verhaal.begin = null; verhaal.teken = null;
@@ -1038,7 +1070,8 @@
   // seconden terug.
   function startVerhaal(sleutel, tekst, opties) {
     var naAfslag = (opties && opties.naAfslag) || 0, vanafS = (opties && opties.vanafS) || 0, eerst = opties && opties.hervat ? Date.now() + 500 : 0;
-    var plan = K.stemPlan(data && data.stem, sleutel, tekst), beurt = STEM.beurt, gestart = false, opgegeven = false, wacht = null;
+    // de vaste stem en zijn uitspraak-tekst zijn Nederlands: een vertaald verhaal leest de telefoon voor
+    var plan = (TEKSTTAAL[tekst] || 'nl') !== 'nl' ? { vast: null, tekst: tekst } : K.stemPlan(data && data.stem, sleutel, tekst), beurt = STEM.beurt, gestart = false, opgegeven = false, wacht = null;
     var heel = function () { telefoonStem(plan.tekst, { sleutel: sleutel, tekst: tekst, vol: plan.tekst, basis: 0 }); };
     if (!plan.vast || !window.Audio || !window.fetch) { heel(); return; }
     var v = { sleutel: sleutel, tekst: tekst, vast: true, gestart: false };
@@ -1826,6 +1859,8 @@
     var q = e.target.closest('[data-keuze]'), f = e.target.closest('[data-fout]'), pf = e.target.closest('[data-pagfout]'), tk = e.target.closest('[data-trkeuze]');
     var vt = e.target.closest('[data-voertuig]'), si = e.target.closest('[data-instel]'), st = e.target.closest('[data-tempo]'), ss = e.target.closest('[data-stem]');
     if (si) { instelWissel(si.getAttribute('data-instel')); return; }
+    var spr = e.target.closest('[data-taal]');
+    if (spr) { taalKies(spr.getAttribute('data-taal')); return; }
     if (st) { tempoKies(st.getAttribute('data-tempo')); return; }
     if (ss) { stemKies(ss.getAttribute('data-stem')); return; }
     if (vt) { kiesVoertuig(vt.dataset.voertuig); return; }
@@ -1852,6 +1887,7 @@
   var bewaard = '';
   try { bewaard = localStorage.getItem(VOERTUIG_SLEUTEL) || V.vanOud(localStorage.getItem(INGANG_OUD) || ''); } catch (e) { bewaard = ''; }
   toonVoertuig(bewaard);
+  TL.begin(!!bewaard, taalWissel);
   schermToon(); kaartKnoppen(); geluidToon();   // de schakelaars tonen hun stand vanaf het begin
   window.__lrNieuw = { laad: laad, loop: loop, wijs: function () { return { punt: WIJS.punt, via: keuze.via.slice(), kaart: !!WIJS.kaart }; },
     wijsTik: function (q) { if (WIJS.kaart) WIJS.kaart.fire('click', { latlng: window.L.latLng(q.lat, q.lon) }); },
@@ -1861,6 +1897,6 @@
     onderweg: function () { return { loopt: !!(RIT && RIT.loopt), volg: RIT ? RIT.volg : null, draait: draaitNu(), gedraaid: !!(RIT && RIT.gedraaid), hoek: RIT ? RIT.hoek : null, koers: RIT && RIT.koers ? RIT.koers.koers : null, scherm: SCHERM.stand, slot: !!SCHERM.slot, zak: !$('#zak').hidden, zakRust: $('#zak').classList.contains('rust'), zoom: RIT && RIT.kaart ? RIT.kaart.getZoom() : null, midden: RIT && RIT.kaart ? RIT.kaart.getCenter() : null }; }, voertuig: function () { return voertuigNu; }, afslag: function () { return { piep: PIEP.keren, dubbel: PIEP.dubbel, hervat: STEM.hervat, afslagen: RIT && RIT.afslagen, opnieuw: RIT && RIT.opnieuw, lijn: RIT && RIT.lijn, cum: RIT && RIT.cum, stops: RIT && RIT.stops.map(function (x) { return x.id; }), sm: RIT && RIT.sm, gehad: RIT && RIT.gehad, voortgang: RIT && RIT.voortgang,
       plekken: RIT && RIT.stops.map(function (x) { return { id: x.id, lat: x.lat, lon: x.lon, naam: schermNaam(x) }; }),
       benen: RIT && RIT.benen && RIT.benen.map(function (b) { return { beginM: b.beginM, eindM: b.eindM }; }) }; }, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
-    instel: function () { return Object.assign(klinkStand(), { tempo: tempoNu(), stem: lees(I.STEM_SLEUTEL), leesTot: RIT ? RIT.leesTot || 0 : 0 }); },
+    instel: function () { return Object.assign(klinkStand(), { tempo: tempoNu(), stem: lees(stemSleutel(TL.taal())), leesTot: RIT ? RIT.leesTot || 0 : 0 }); },
     stem: function () { return { bron: STEM.bron, bezig: STEM.bezig, klinkt: klinkt() }; }, stemRust: function () { return { wacht: !!STEM.houd, perS: STEM.perS }; }, zetPerS: function (n) { STEM.perS = n; }, houdTik: houdTik, stil: stil, zegAfslag: zegAfslag };
 })();

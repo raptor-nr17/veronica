@@ -265,3 +265,8 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #padKeuze[hidden], #padVak[hidden] { display: none; }
 #ritMeer.padOpen > :not(#padKeuze) { display: none; }
 #padVak { display: grid; gap: 10px; }
+/* 678/578: de taal kiezen, elke taal in haar eigen woord; klein genoeg om rustig te blijven, groot genoeg om te raken */
+.keuzes.taal { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.keuzes.taal button { min-height: 56px; font-size: 19px; padding: 6px 4px; }
+.keuzes.taal button[aria-pressed="true"]::before { content: "\2713\00a0"; }
+.taalZin:empty { display: none; }

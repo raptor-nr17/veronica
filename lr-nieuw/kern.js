@@ -363,7 +363,7 @@
         var weg = !!gemeld[sleutel];
         var vast = !!stemPlan(stem, sleutel, v.tekst).vast;
         if (vast && !weg) vasteStem = true;
-        verhalen.push({ stop: v.stop || s.id, nr: v.nr, naam: naam, label: v.label || '', tekst: v.tekst, bron: v.bron.slice(), gemeld: weg, vast: vast });
+        verhalen.push({ stop: v.stop || s.id, nr: v.nr, naam: naam, label: v.label || '', tekst: v.tekst, talen: v.talen, bron: v.bron.slice(), gemeld: weg, vast: vast });
         if (!weg) v.bron.forEach(bron);
       });
     });
