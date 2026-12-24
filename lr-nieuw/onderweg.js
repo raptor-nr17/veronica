@@ -71,6 +71,22 @@
   var SCHUIF_DEEL = 0.85;
   function schuifKlaar(x, ruimte) { return ruimte > 0 && x / ruimte >= SCHUIF_DEEL; }
 
+  // ---- 678/596: VERTEL ONDERWEG, zonder route. Hoe dichtbij een plek moet zijn voor zijn verhaal: te voet sta je erbij, in de auto ben je er in een
+  // paar tellen voorbij, op het water ligt het aan de wal.
+  var VRIJ_M = { lopen: 100, fiets: 200, auto: 300, boot: 500 };
+  var VRIJ_NAUW_M = 100;      // is de plek van de telefoon vager dan dit, dan zeggen we niets over "hier"
+  var VRIJ_VER_M = 15000;     // verder weg: hier in de buurt is nog niets
+  var VRIJ_KWIJT_M = 1500;    // een verhaal dat nog wacht terwijl je al zo ver weg bent, laten we los (en het mag later weer)
+  // plekken: [{ id, lat, lon }] met een verhaal; gehad: { id: ... }; meter en kant komen van buiten (kern.js en afslag.js).
+  // -> { hier: [ids, de dichtste eerst], dichtst: { id, meter } of null, over: aantal dat je nog niet hoorde }
+  function vrijKijk(plekken, plek, gehad, voertuig, meter) {
+    var l = plekken.filter(function (p) { return !gehad[p.id]; }).map(function (p) { return { id: p.id, meter: meter(plek, p) }; })
+      .sort(function (a, b) { return a.meter - b.meter; });
+    var goed = !(plek.nauwkeurig > VRIJ_NAUW_M), m = VRIJ_M[voertuig] || VRIJ_M.lopen;
+    var hier = goed ? l.filter(function (x) { return x.meter <= m; }).map(function (x) { return x.id; }) : [];
+    return { hier: hier, dichtst: l.filter(function (x) { return hier.indexOf(x.id) < 0; })[0] || null, over: l.length };
+  }
+
   // Wat we eerlijk over het scherm zeggen. `stand`: 'aan' (blijft aan), 'uit' (zelf uitgezet), 'kan-niet' (deze browser kan het niet).
   var SCHERM_ZIN = {
     aan: 'Het scherm blijft aan.',
@@ -79,6 +95,6 @@
   };
 
   var O = { ZOOM: ZOOM, zoom: zoom, DRAAIT: DRAAIT, draait: draait, KOERS_M: KOERS_M, NAUWKEURIG_M: NAUWKEURIG_M, koers: koers, peiling: peiling,
-    draaiNaar: draaiNaar, JIJ_OP: JIJ_OP, vakMaat: vakMaat, KANTEL: KANTEL, KIJK: KIJK, opKaart: opKaart, SCHUIF_DEEL: SCHUIF_DEEL, schuifKlaar: schuifKlaar, SCHERM_ZIN: SCHERM_ZIN };
+    draaiNaar: draaiNaar, JIJ_OP: JIJ_OP, vakMaat: vakMaat, KANTEL: KANTEL, KIJK: KIJK, opKaart: opKaart, VRIJ_M: VRIJ_M, VRIJ_VER_M: VRIJ_VER_M, VRIJ_KWIJT_M: VRIJ_KWIJT_M, vrijKijk: vrijKijk, SCHUIF_DEEL: SCHUIF_DEEL, schuifKlaar: schuifKlaar, SCHERM_ZIN: SCHERM_ZIN };
   if (typeof module === 'object' && module.exports) module.exports = O; else wortel.LROnderweg = O;
 })(this);

@@ -499,7 +499,7 @@
   // 678/592: kies je Snel, dan is er geen omweg: de kortste weg (lopen, fiets) of de snelste (auto, ook over de snelweg). Van de
   // route af hoort daar dezelfde keuze bij: `snelleWijzer` rekent dan ook opnieuw over de kortste weg, ook na een tussenstop.
   function snelleWijzer(w) {
-    return Object.assign({}, w, { snel: true,
+    return Object.assign({}, w, { snel: true, gewoon: w,
       opnieuw: function (a, b) { var x = w.weg(a, b, {}); return x ? { lijn: x.lijn, randen: x.randen } : null; },
       zelfde: function (n2) { var z = w.zelfde(n2); return z && snelleWijzer(z); } });
   }

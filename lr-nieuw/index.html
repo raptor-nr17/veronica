@@ -177,6 +177,13 @@
   <button class="schakel" data-instel="zoomt" role="switch" aria-checked="true"><span>Kaart zoomt mee</span><b></b></button>
   <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
   <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
+  <h4 id="instelNachtKop">Donker scherm</h4>
+  <div class="keuzes drie" role="group" aria-labelledby="instelNachtKop">
+    <button data-nacht="vanzelf" aria-pressed="true">Vanzelf</button>
+    <button data-nacht="aan" aria-pressed="false">Aan</button>
+    <button data-nacht="uit" aria-pressed="false">Uit</button>
+  </div>
+  <p class="klein">Vanzelf = donker zodra de zon onder is.</p>
   <div id="opScherm">
     <h3>Op je beginscherm</h3>
     <button class="download" data-knop="opScherm">Zet op je beginscherm</button>
@@ -331,8 +338,9 @@
   </div>
   <div id="ritMeer" hidden>
     <button class="download" data-knop="tussen" hidden>Tussenstop</button>
-    <button class="download" data-knop="pad" hidden>Over dit pad</button>
+    <button class="download" data-knop="pad" hidden>Over deze weg</button>
     <div id="padKeuze" hidden>
+      <button class="download" data-knop="andereWeg" hidden></button>
       <button class="download" data-knop="padMooi">Mooi pad</button>
       <button class="download" data-knop="padDicht">Hier kon ik niet door</button>
       <p id="padZin" class="klein" role="status"></p>

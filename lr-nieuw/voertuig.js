@@ -30,10 +30,11 @@
   var KEUZES = [
     { id: 'rondje', knop: 'Een rondje', onder: 'Jij kiest hoe lang', bij: ['lopen', 'fiets'], groot: true, klaar: true },
     { id: 'vannaar', knop: 'Van … naar …', onder: 'Naar een plaats of een adres', bij: ['lopen', 'fiets', 'auto'], groot: true, klaar: true },
+    { id: 'vrij', knop: 'Vertel onderweg', onder: 'Zonder route, gewoon op pad', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'routes', knop: '', onder: 'Kant en klaar, met verhalen', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'veerpont', knop: 'De veerpont', onder: 'Stavoren en Enkhuizen, met verhalen', bij: ['boot'], groot: true, klaar: true },
     { id: 'speurtocht', knop: 'Speurtocht', onder: 'Met een groep, of alleen', bij: ['lopen'], groot: true, klaar: true },
-    { id: 'hier', knop: 'Wat is hier?', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
+    { id: 'hier', knop: 'Wat is hier?', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'plaatsen', knop: 'Plaatsen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'bewaard', knop: 'Bewaard', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'download', knop: 'Download voor onderweg', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },

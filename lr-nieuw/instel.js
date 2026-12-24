@@ -14,9 +14,10 @@
     { id: 'schuin', groep: 'rit', naam: 'Schuin vooruit kijken', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_schuin' },
     { id: 'zoomt', groep: 'rit', naam: 'Kaart zoomt mee', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_kaart_zoomt' },
     { id: 'snelheid', groep: 'rit', naam: 'Snelheid op het scherm', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_snelheid' },
-    { id: 'ritten', groep: 'rit', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' }
+    { id: 'ritten', groep: 'rit', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' },
+    { id: 'nacht', groep: 'scherm', naam: 'Donker scherm', begin: 'vanzelf', mag: ['vanzelf', 'aan', 'uit'], sleutel: 'lrnieuw_nacht' }
   ];
-  var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }];
+  var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }, { id: 'scherm', naam: 'Scherm' }];
   // Hoe snel: het getal gaat naar de stem van de telefoon en naar een opgenomen stem. Onder 0,8 klinkt een stem traag en
   // hapert hij op oude telefoons; boven 1,25 mis je woorden terwijl je rijdt.
   var TEMPO = { rustig: 0.85, gewoon: 1, vlot: 1.2 };
@@ -44,6 +45,8 @@
   // Staat het geluid uit, dan lees je mee. Zo lang blijft een verhaal minstens staan voor het volgende komt.
   var LEES_PER_MINUUT = 160, LEES_MIN_MS = 6000;
   function leesMs(tekst) { return Math.max(LEES_MIN_MS, Math.round(String(tekst || '').split(/\s+/).filter(Boolean).length / LEES_PER_MINUUT * 60000)); }
+  // Donker scherm: aan, uit, of vanzelf zodra de zon onder is (`dag` komt van de zonnestand, zonder dienst).
+  function donker(waarde, dag) { var w = schoon('nacht', waarde); return w === 'aan' || (w === 'vanzelf' && !dag); }
   // Mag dit nu klinken? soort = 'verhaal', 'afslag', 'piep' of 'proef' (de proefzin: je vraagt er zelf om).
   function magKlinken(soort, stand) {
     if (soort === 'proef') return true;
@@ -54,7 +57,7 @@
     return true;
   }
   var api = { LIJST: LIJST, GROEPEN: GROEPEN, TEMPO: TEMPO, STEM_SLEUTEL: STEM_SLEUTEL, een: een, schoon: schoon, tempo: tempo,
-    stemmen: stemmen, kiesStem: kiesStem, stemNaam: stemNaam, leesMs: leesMs, magKlinken: magKlinken, LEES_MIN_MS: LEES_MIN_MS };
+    stemmen: stemmen, kiesStem: kiesStem, stemNaam: stemNaam, leesMs: leesMs, magKlinken: magKlinken, donker: donker, LEES_MIN_MS: LEES_MIN_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LRInstel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
