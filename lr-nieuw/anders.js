@@ -17,8 +17,13 @@
 
   // ---- ligt een punt naast een lijn? De lijn in stapjes, in hokjes van een graad-duizendste.
   function maakVak(lijnen) {
-    var vak = {}, C = 1000, eerst = lijnen[0] && lijnen[0][0], cl = Math.cos(((eerst && eerst.lat) || 53) * Math.PI / 180), B = 110540, L = 111320 * cl;
-    function zet(la, lo) { var s = Math.floor(la * C) + ',' + Math.floor(lo * C); (vak[s] = vak[s] || []).push(la, lo); }
+    var vak = new Map(), C = 1000, eerst = lijnen[0] && lijnen[0][0], cl = Math.cos(((eerst && eerst.lat) || 53) * Math.PI / 180), B = 110540, L = 111320 * cl;
+    // 678/632: een getal per vakje in plaats van een tekst, en een rand om alles heen: wat daar buiten ligt hoeven we niet op te zoeken
+    var rand = [Infinity, -Infinity, Infinity, -Infinity];
+    function zet(la, lo) {
+      var x = Math.floor(la * C), y = Math.floor(lo * C), s = x * 1e6 + y, v = vak.get(s); if (v) v.push(la, lo); else vak.set(s, [la, lo]);
+      if (x < rand[0]) rand[0] = x; if (x > rand[1]) rand[1] = x; if (y < rand[2]) rand[2] = y; if (y > rand[3]) rand[3] = y;
+    }
     lijnen.forEach(function (l) {
       for (var i = 1; i < l.length; i++) {
         var a = l[i - 1], b = l[i], n = Math.max(1, Math.ceil(K.afstandM(a, b) / STAP_M));
@@ -27,8 +32,9 @@
     });
     return function (la, lo) {
       var x = Math.floor(la * C), y = Math.floor(lo * C);
+      if (x < rand[0] - 1 || x > rand[1] + 1 || y < rand[2] - 1 || y > rand[3] + 1) return false;
       for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
-        var v = vak[(x + dx) + ',' + (y + dy)]; if (!v) continue;
+        var v = vak.get((x + dx) * 1e6 + y + dy); if (!v) continue;
         for (var i = 0; i < v.length; i += 2) { var p = (v[i] - la) * B, q = (v[i + 1] - lo) * L; if (p * p + q * q <= NAAST_M * NAAST_M) return true; }
       }
       return false;
@@ -46,9 +52,10 @@
   function meters(lijn) { return lijn.length > 1 ? K.cumulatief(lijn).pop() : 0; }
   // Alle wegvakken die helemaal naast de lijn liggen: de weg zelf, het fietspad ernaast, de rijbaan aan de overkant.
   function vakkenNaast(T, net, bij) {
-    var r = net.randen, k = net.knopen, uit = {}, n = r.a.length;
+    var r = net.randen, k = net.knopen, uit = {}, n = r.a.length, weet = new Uint8Array(k.x.length);   // 678/632: een kruispunt een keer opzoeken, niet voor elke weg die er uitkomt
+    function naast(q) { return (weet[q] || (weet[q] = bij(k.y[q] / 1e5, k.x[q] / 1e5) ? 1 : 2)) === 1; }
     for (var e = 0; e < n; e++) {
-      if (!bij(k.y[r.a[e]] / 1e5, k.x[r.a[e]] / 1e5) || !bij(k.y[r.b[e]] / 1e5, k.x[r.b[e]] / 1e5)) continue;
+      if (!naast(r.a[e]) || !naast(r.b[e])) continue;
       var l = T.lijnVan(net, e, 'h').map(function (q) { return { lat: q[1], lon: q[0] }; });
       if (andersM(l, bij) < 1) uit[e] = 1;
     }
@@ -153,7 +160,7 @@
   function metStraf(w, straf) {
     return Object.assign({}, w, { straf: straf,
       opnieuw: function (a, b) { var x = w.weg(a, b, { toeristisch: w.snel ? 0 : 1, vermijd: straf, zwaar: 2, geenSnelweg: !w.snel }) || w.weg(a, b, {}); return x ? { lijn: x.lijn, randen: x.randen } : null; },
-      zelfde: function (net) { var z = w.zelfde(net); return z && metStraf(z, straf); } });
+      zelfde: function (net, graf) { var z = w.zelfde(net, graf); return z && metStraf(z, straf); } });
   }
 
   // ---- de trekker en de scooter. De regels zijn van de planner en die verandert hier niet: we halen in een KOPIE van het net het middenstuk van je

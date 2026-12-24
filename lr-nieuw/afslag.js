@@ -88,15 +88,19 @@
     try { Object.defineProperty(graf, '_lrGraden', { value: g, enumerable: false }); } catch (x) { /* dan rekenen we het de volgende keer opnieuw */ }
     return g;
   }
-  // Welke wegvakken er voor DIT vervoer op elk punt samenkomen.
+  // Welke wegvakken er voor DIT vervoer op een punt samenkomen: buren(graf)(knoop).
   function buren(graf) {
     if (graf._lrBuren) return graf._lrBuren;
-    var r = graf.net.randen, b = {}, gezien = new Uint8Array(r.a.length);
-    for (var j = 0; j < graf.rand.length; j++) {
-      var e = graf.rand[j];
+    // 678/632: alle rijtjes achter elkaar in een lange rij getallen, een lijstje maken we pas als er om gevraagd wordt
+    var r = graf.net.randen, gezien = new Uint8Array(r.a.length), begin = new Int32Array(graf.n + 1), g = graden(graf), i, j, e, klaar = {};
+    for (i = 0; i < graf.n; i++) begin[i + 1] = begin[i] + g[i];
+    var vul = begin.slice(), lijst = new Int32Array(begin[graf.n]);
+    for (j = 0; j < graf.rand.length; j++) {
+      e = graf.rand[j];
       if (gezien[e]) continue;
-      gezien[e] = 1; (b[r.a[e]] = b[r.a[e]] || []).push(e); (b[r.b[e]] = b[r.b[e]] || []).push(e);
+      gezien[e] = 1; lijst[vul[r.a[e]]++] = e; lijst[vul[r.b[e]]++] = e;
     }
+    var b = function (knoop) { return klaar[knoop] || (klaar[knoop] = Array.prototype.slice.call(lijst, begin[knoop], begin[knoop + 1])); };
     try { Object.defineProperty(graf, '_lrBuren', { value: b, enumerable: false }); } catch (x) { /* dan rekenen we het de volgende keer opnieuw */ }
     return b;
   }
@@ -121,9 +125,9 @@
   }
   function bijKring(net) {   // per punt van een rotonde: welke wegvakken er samenkomen
     if (net._lrKring) return net._lrKring;
-    var r = net.randen, op = {}, e;
-    for (e = 0; e < r.a.length; e++) if (r.ro[e]) { op[r.a[e]] = []; op[r.b[e]] = []; }
-    for (e = 0; e < r.a.length; e++) { if (op[r.a[e]]) op[r.a[e]].push(e); if (op[r.b[e]] && r.b[e] !== r.a[e]) op[r.b[e]].push(e); }
+    var r = net.randen, op = {}, e, n = r.a.length, ja = new Uint8Array(net.knopen.x.length);
+    for (e = 0; e < n; e++) if (r.ro[e]) { op[r.a[e]] = []; op[r.b[e]] = []; ja[r.a[e]] = ja[r.b[e]] = 1; }
+    for (e = 0; e < n; e++) { if (ja[r.a[e]]) op[r.a[e]].push(e); if (ja[r.b[e]] && r.b[e] !== r.a[e]) op[r.b[e]].push(e); }
     try { Object.defineProperty(net, '_lrKring', { value: op, enumerable: false }); } catch (x) { /* dan rekenen we het de volgende keer opnieuw */ }
     return op;
   }
@@ -175,7 +179,7 @@
       for (var j = i - 1; j >= 1 && terug < ZIJ_ZOEK_M; j--) {
         terug += rij[j].lang;
         if (terug >= ZIJ_ZOEK_M || rij[j].begin || (net.randen.ro && net.randen.ro[rij[j].e])) break;   // niet verder terug dan het begin van dit stuk (daar kan gekeerd zijn)
-        var kn = rij[j].knoop, kop = richtingBij(rij[j - 1].lijn, true), l = bu[kn] || [];
+        var kn = rij[j].knoop, kop = richtingBij(rij[j - 1].lijn, true), l = bu(kn);
         for (var q = 0; q < l.length; q++) {
           if (l[q] === rij[j].e || l[q] === rij[j - 1].e) continue;
           var weg = T.lijnVan(net, l[q], net.randen.a[l[q]] === kn ? 'h' : 't').map(punt);
@@ -188,7 +192,7 @@
     // 678/629: rechtdoor met een andere straatnaam zeggen we alleen als je je kunt vergissen: er loopt daar nog een weg bijna dezelfde kant op.
     function twijfel(kn, voor, e) {
       var kop = richtingBij(voor.lijn, true);
-      return (buren(graf)[kn] || []).some(function (x) {
+      return buren(graf)(kn).some(function (x) {
         if (x === e || x === voor.e) return false;
         var weg = T.lijnVan(net, x, net.randen.a[x] === kn ? 'h' : 't').map(punt);
         return Math.abs(((richtingBij(weg, false) - kop) + 540) % 360 - 180) < TWIJFEL_GRADEN;

@@ -4,10 +4,10 @@
   'use strict';
   // Het wegennet per voertuig. DE ENE PLEK: komt er een bestand bij (een laag voor de fiets), dan alleen hier een regel.
   var NETTEN = {
-    fiets: ['net-fryslan.json.gz', 'laag-fiets.json', 'rotondes.json'],
-    auto: ['net-fryslan.json.gz', 'rotondes.json'],
-    trekker: ['net-fryslan.json.gz', 'rotondes.json'],
-    scooter: ['net-fryslan.json.gz', 'rotondes.json']
+    fiets: ['rij/net-fryslan.bin.gz', 'laag-fiets.json', 'rotondes.json'],
+    auto: ['rij/net-fryslan.bin.gz', 'rotondes.json'],
+    trekker: ['rij/net-fryslan.bin.gz', 'rotondes.json'],
+    scooter: ['rij/net-fryslan.bin.gz', 'rotondes.json']
   };
   // Alle bestanden van hierboven, elk een keer: die gaan mee met "Download voor onderweg".
   function netBestanden() {
