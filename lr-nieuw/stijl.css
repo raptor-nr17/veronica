@@ -201,7 +201,7 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #trekker .zoekUit, #maat .zoekUit, #tussen .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
 #trekker .zoekUit:empty, #maat .zoekUit:empty, #tussen .zoekUit:empty, #trNetStand:empty { display: none; }
 #trekker .zoekUit button, #maat .zoekUit button, #tussen .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
-#wijsKaart .leaflet-control-zoom a, #tussenKaart .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 46px; font-size: 26px; color: var(--blauw); }
+#wijsKaart .leaflet-control-zoom a, #tussenKaart .leaflet-control-zoom a, #hierKaart .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 46px; font-size: 26px; color: var(--blauw); }
 #wijsKaart { height: calc(100vh - 600px); min-height: 220px; max-height: 62vh; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); }
 #wijsStand { font-size: 18px; font-weight: 600; min-height: 26px; margin: 10px 0; }
 #tussenKaart { height: calc(100vh - 660px); min-height: 220px; max-height: 56vh; margin-top: 10px; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); }
@@ -242,7 +242,7 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #instel .schakel:disabled { color: var(--grijs); border-style: dashed; }
 #instel .keuzes.drie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #instel .keuzes.drie button, .stemmen button { min-height: 64px; font-size: 20px; padding: 6px 8px; background: var(--vel); color: var(--blauw); border: 3px solid var(--rand); font-weight: 600; }
-#trekker [data-knop="instel"] { min-height: 72px; }
+#trekker [data-knop="instel"], #trekker [data-knop="hulp"] { min-height: 72px; }
 #instel .keuzes.drie button[aria-pressed="true"]::before { content: "\2713\00a0"; }
 .stemmen { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
 #instel button[aria-pressed="true"], #instel .keuzes.drie button[aria-pressed="true"], .stemmen button[aria-pressed="true"] { background: var(--blauw); color: var(--op); border-color: var(--blauw); font-weight: 700; }
@@ -390,3 +390,15 @@ body.rijdt #ritBalk .schakel { flex: 1.5 1 0; } body.rijdt #ritBalk .schakel b {
 #hierMeer ul { list-style: none; margin: 0; padding: 0; } #hierMeer li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--lijn); }
 #hierMeer a { display: flex; align-items: center; min-height: 52px; flex: 1; color: var(--blauw); font-weight: 600; } #hierMeer li span { flex: none; }
 #laagBron { color: #1c1c1c; }
+/* 678/599: het scherm Wat is hier? */
+#hierKaart { height: 46vh; min-height: 260px; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); }
+.hierStip span { position: absolute; left: 9px; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid #0B3D5C; box-shadow: 0 0 0 2px #EEFF00; box-sizing: content-box; }
+.hierStip { background: none; border: 0; cursor: pointer; } .hierStip.gekozen span { background: #0B3D5C; border-color: #fff; box-shadow: 0 0 0 4px #0B3D5C; }
+#hierVerhaal { display: flex; flex-direction: column; gap: 10px; } #hierVerhaal[hidden] { display: none; } #hierVerhaal h3, #hierVerhaal p { margin: 0; }
+#hier [data-laag][aria-pressed="true"]::before { content: "\2713\00a0"; }
+#hierVerhaal .bron, #hierMeer { overflow-wrap: anywhere; }
+/* 678/600: hulp in vier stappen, met een groot nummer */
+#hulpStappen { list-style: none; counter-reset: stap; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+#hulpStappen li { counter-increment: stap; display: flex; align-items: center; gap: 14px; padding: 14px; font-size: 22px; background: var(--vel); border: 2px solid var(--rand); border-radius: 14px; }
+#hulpStappen li::before { content: counter(stap); flex: none; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--blauw); color: var(--op); font-size: 26px; font-weight: 700; }
+#ritGeteld { margin: 0; font-weight: 700; }

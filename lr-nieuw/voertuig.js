@@ -39,6 +39,7 @@
     { id: 'bewaard', knop: 'Bewaard', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'download', knop: 'Download voor onderweg', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'instel', knop: 'Instellingen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
+    { id: 'hulp', knop: 'Hulp', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
     { id: 'trekkerroute', knop: 'Trekkerroute', onder: '', bij: ['trekker'], groot: true, klaar: true },
     // Wat er nog bij komt. Het staat hier, zodat er niets uit de oude app stil verdwijnt.
     { id: 'flitsers', knop: 'Flitsers en wegwerk', onder: '', bij: ['auto'], groot: false, klaar: false },

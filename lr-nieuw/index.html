@@ -40,8 +40,6 @@
   </div>
   <div id="startKnoppen"></div>
   <p id="melding" role="status" aria-live="polite"></p>
-  <button class="download" id="hierKnop" data-knop="pagina" data-soort="d" hidden></button>
-  <div id="hierMeer" hidden></div>
 </main>
 <section id="vel" hidden>
   <button class="terug" data-knop="terug">Terug</button>
@@ -125,6 +123,31 @@
   <div id="rondjesLijst"></div>
   <p class="klein uitleg">De wandelpaden komen van <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a> (ODbL). Een bord of een hek gaat altijd voor.</p>
 </section>
+<section id="hier" hidden>
+  <button class="terug" data-knop="hierTerug">Terug</button>
+  <h2>Wat is hier?</h2>
+  <p id="hierZin" role="status" aria-live="polite"></p>
+  <div id="hierKaart"></div>
+  <p id="hierUitleg" class="klein">Een stip is een plek met een verhaal. Tik erop.</p>
+  <div id="hierVerhaal" class="verhaal" hidden></div>
+  <button class="download" id="hierKnop" data-knop="pagina" data-soort="d" hidden></button>
+  <div id="hierMeer" hidden></div>
+  <h3 id="hierLaagKop">Ook op de kaart</h3>
+  <div class="keuzes een" role="group" aria-labelledby="hierLaagKop">
+    <button data-laag="laagNatuur" aria-pressed="false">Natuurgebieden</button>
+    <button data-laag="laagWater" aria-pressed="false">Vaarwegen en boeien</button>
+    <button data-laag="laagWandel" aria-pressed="false">Wandelpaden en knooppunten</button>
+    <button data-laag="laagMonument" aria-pressed="false">Rijksmonumenten</button>
+  </div>
+</section>
+<section id="hulp" hidden>
+  <button class="terug" data-knop="hulpTerug">Terug</button>
+  <h2>Hulp</h2>
+  <ol id="hulpStappen"></ol>
+  <h3>Hoor je niets?</h3>
+  <p>Zet het geluid van je telefoon harder, en probeer de stem.</p>
+  <button class="download" data-knop="hulpStem">Laat de stem horen</button>
+</section>
 <section id="wijs" hidden>
   <button class="terug" data-knop="wijsTerug">Terug</button>
   <h2>Tik op de kaart</h2>
@@ -183,6 +206,8 @@
   <p class="klein">Een groen vlak met streepjes eromheen.</p>
   <button class="schakel" data-instel="laagWater" role="switch" aria-checked="false"><span>Vaarwegen en boeien</span><b></b></button>
   <p class="klein">Blauwe streepjes. Een boei is een vierkant, een driehoek of een stokje.</p>
+  <button class="schakel" data-instel="laagWandel" role="switch" aria-checked="false"><span>Wandelpaden en knooppunten</span><b></b></button>
+  <p class="klein">Bekende paden als het Zuiderzeepad, en de nummers van de wandelknooppunten.</p>
   <button class="schakel" data-instel="laagMonument" role="switch" aria-checked="false"><span>Rijksmonumenten</span><b></b></button>
   <p class="klein">Kleine blauwe ruitjes, als je dichtbij kijkt.</p>
   <p class="klein">Dit is geen zeekaart: vaar op je eigen kaart en op de borden.</p>
@@ -308,6 +333,7 @@
   <button class="groot" id="trMaakKnop" data-knop="trMaak">Maak mijn trekkerroute</button>
   <p class="klein uitleg">Je kunt in heel Friesland rijden. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon. Rijd je van de route af, dan rekent je telefoon zelf een nieuwe route.</p>
   <button class="download" data-knop="bewaard">Mijn plekken</button>
+  <button class="download" data-knop="hulp">Hulp</button>
   <button class="download" data-knop="instel">Instellingen</button>
 </section>
 <section id="rit" hidden>
@@ -347,6 +373,7 @@
     <button class="download" data-knop="ritMeer" aria-expanded="false" aria-controls="ritMeer" hidden>Meer</button>
   </div>
   <div id="ritMeer" hidden>
+    <p id="ritGeteld" hidden></p>
     <button class="download" data-knop="tussen" hidden>Tussenstop</button>
     <button class="download" data-knop="pad" hidden>Over deze weg</button>
     <div id="padKeuze" hidden>

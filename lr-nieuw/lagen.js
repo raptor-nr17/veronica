@@ -5,8 +5,8 @@
   'use strict';
   var E5 = 1e5, MAAT = 256;
   // Vanaf welke zoom je iets ziet: eerder is het een vlek.
-  var VANAF = { natuur: 8, water: 11, boeien: 13, monumenten: 14 };
-  var LAGEN = ['natuur', 'water', 'monumenten'];
+  var VANAF = { natuur: 8, water: 11, boeien: 13, monumenten: 14, paden: 9, net: 12, knopen: 13 };
+  var LAGEN = ['natuur', 'water', 'wandel', 'monumenten'];
   function uitpakken(l) { var x = 0, y = 0, uit = new Int32Array(l.length); for (var i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; uit[i] = x; uit[i + 1] = y; } return uit; }
   function doos(ringen) {
     var d = [1e9, 1e9, -1e9, -1e9];
@@ -17,6 +17,25 @@
   function open(d) {
     var vorm = function (rij) { var l = rij[1].map(uitpakken); return { naam: rij[0], lijnen: l, doos: doos(l) }; };
     return { natuur: d.natuur.map(vorm), water: d.water.map(vorm), boeien: d.boeien, monumenten: d.monumenten, bronnen: d.bronnen };
+  }
+  // 678/601: de wandelroutes, uit een eigen bestand (wandelroutes.json, OpenStreetMap, ODbL): de bekende paden, het netwerk en de knooppunten.
+  function wandelOpen(d) {
+    var lijn = function (l) { var u = uitpakken(l); return { l: u, doos: doos([u]) }; };
+    return { paden: d.paden.map(function (p) { return { naam: p[0], lijnen: p[1].map(lijn) }; }), net: d.net.map(lijn), knopen: d.knopen };
+  }
+  // Welke bekende wandelpaden lopen binnen `meter` van dit punt?
+  function padenBij(w, p, meter) {
+    var cl = Math.cos(p.lat * Math.PI / 180), x = p.lon * E5, y = p.lat * E5, r = meter / 1.1132, v = [x - r / cl, y - r, x + r / cl, y + r];
+    return w.paden.filter(function (pad) {
+      return pad.lijnen.some(function (q) {
+        if (!raakt(q.doos, v)) return false;
+        for (var i = 2; i < q.l.length; i += 2) {
+          var ax = (q.l[i - 2] - x) * cl, ay = q.l[i - 1] - y, dx = (q.l[i] - q.l[i - 2]) * cl, dy = q.l[i + 1] - q.l[i - 1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+          if (Math.sqrt(Math.pow(ax + t * dx, 2) + Math.pow(ay + t * dy, 2)) <= r) return true;
+        }
+        return false;
+      });
+    }).map(function (pad) { return pad.naam; });
   }
   function raakt(d, v) { return d[0] <= v[2] && d[2] >= v[0] && d[1] <= v[3] && d[3] >= v[1]; }
   // In welk natuurgebied ligt dit punt? Oneven aantal randen links van je = erin (zo tellen gaten vanzelf goed).
@@ -57,8 +76,8 @@
     return [lon(tx - r), lat(ty + 1 + r), lon(tx + 1 + r), lat(ty - r)];
   }
   var KLEUR = {
-    dag: { natuur: '#1B6B34', vlak: 'rgba(27, 107, 52, 0.16)', water: '#0B5FA5', rand: '#fff', r: '#C62828', g: '#1B7F3B', y: '#F2C200', z: '#F2C200', a: '#777', mon: '#0B3D5C' },
-    nacht: { natuur: '#8FE3A8', vlak: 'rgba(143, 227, 168, 0.14)', water: '#8CC8FF', rand: '#0F171D', r: '#FF8A80', g: '#8FE3A8', y: '#FFE066', z: '#FFE066', a: '#ccc', mon: '#9CCBEA' }
+    dag: { natuur: '#1B6B34', vlak: 'rgba(27, 107, 52, 0.16)', water: '#0B5FA5', rand: '#fff', r: '#C62828', g: '#1B7F3B', y: '#F2C200', z: '#F2C200', a: '#777', mon: '#0B3D5C', pad: '#6A1B9A', op: '#fff' },
+    nacht: { natuur: '#8FE3A8', vlak: 'rgba(143, 227, 168, 0.14)', water: '#8CC8FF', rand: '#0F171D', r: '#FF8A80', g: '#8FE3A8', y: '#FFE066', z: '#FFE066', a: '#ccc', mon: '#9CCBEA', pad: '#E1B3FF', op: '#0F171D' }
   };
   function streep(g, l, t) { g.beginPath(); for (var i = 0; i < l.length; i += 2) { var x = t.x(l[i]), y = t.y(l[i + 1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } }
   function boei(g, x, y, soort, k, m) {
@@ -82,6 +101,16 @@
       if (!raakt(q.doos, v)) return;
       n++; q.lijnen.forEach(function (l) { streep(g, l, t); g.setLineDash([4, 5]); g.lineWidth = 3; g.strokeStyle = k.water; g.stroke(); g.setLineDash([]); });
     });
+    if (aan.wandel && lagen.wandel) {   // rondjes op een rij: groot voor een bekend pad, klein voor het netwerk; een knooppunt is een cirkel met zijn nummer
+      var stip = function (q, dik, gat) { if (!raakt(q.doos, v)) return; n++; streep(g, q.l, t); g.setLineDash([0.1, gat]); g.lineCap = 'round'; g.lineWidth = dik; g.strokeStyle = k.pad; g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; };
+      if (z >= VANAF.net) lagen.wandel.net.forEach(function (q) { stip(q, 3.5, 8); });
+      if (z >= VANAF.paden) lagen.wandel.paden.forEach(function (p) { p.lijnen.forEach(function (q) { stip(q, z >= 12 ? 6 : 4, z >= 12 ? 11 : 8); }); });
+      if (z >= VANAF.knopen) for (i = eersteVanaf(lagen.wandel.knopen, v[0]); i < lagen.wandel.knopen.length && lagen.wandel.knopen[i][0] <= v[2]; i++) {
+        var h = lagen.wandel.knopen[i]; if (h[1] < v[1] || h[1] > v[3]) continue;
+        var hx = t.x(h[0]), hy = t.y(h[1]); n++; g.beginPath(); g.arc(hx, hy, 11, 0, 7); g.fillStyle = k.op; g.fill(); g.lineWidth = 2.5; g.strokeStyle = k.pad; g.stroke();
+        g.fillStyle = k.pad; g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(h[2]), hx, hy + 0.5);
+      }
+    }
     if (aan.water && z >= VANAF.boeien) for (i = eersteVanaf(lagen.boeien, v[0]); i < lagen.boeien.length && lagen.boeien[i][0] <= v[2]; i++) {
       var b = lagen.boeien[i]; if (b[1] >= v[1] && b[1] <= v[3]) { n++; boei(g, t.x(b[0]), t.y(b[1]), b[2], k, z >= 15 ? 6 : 4.5); }
     }
@@ -98,7 +127,7 @@
     for (i = 1; i <= 1440; i++) if (isDag(p.lat, p.lon, ms + i * stap) !== dag) return { onder: dag, ms: ms + i * stap };
     return null;
   }
-  var api = { VANAF: VANAF, LAGEN: LAGEN, open: open, natuurBij: natuurBij, monumentenBij: monumentenBij, teken: teken, tegelVak: tegelVak, zon: zon, uitpakken: uitpakken };
+  var api = { VANAF: VANAF, LAGEN: LAGEN, open: open, wandelOpen: wandelOpen, padenBij: padenBij, natuurBij: natuurBij, monumentenBij: monumentenBij, teken: teken, tegelVak: tegelVak, zon: zon, uitpakken: uitpakken };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LRLagen = api;
 })(typeof window !== 'undefined' ? window : globalThis);

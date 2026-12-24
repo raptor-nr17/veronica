@@ -32,6 +32,15 @@
     if (beste.meter < 1000) return 'Je bent in of bij ' + beste.plaats.naam + '.';
     return 'Het dichtstbij is ' + beste.plaats.naam + ', ' + afstandTekst(beste.meter) + '.';
   }
+  // 678/599: de stippen op de kaart van "Wat is hier?". Een plek per groep verhalen: hoort hetzelfde verhaal bij een tweede stop op dezelfde plek
+  // (678/557), dan staat er een stip. `mag(s, v)` zegt of je dat verhaal nog wilt horen.
+  function kaartPunten(stops, mag) {
+    var gezien = {};
+    return stops.map(function (s) {
+      var l = (s.verhalen || []).filter(function (v) { var k = sleutelBij(s, v); if (gezien[k] || !mag(s, v)) return false; gezien[k] = 1; return true; });
+      return { stop: s, verhalen: l };
+    }).filter(function (p) { return p.verhalen.length && p.stop.lat != null && p.stop.lon != null; });
+  }
   function verhalenTekst(n) { return n === 1 ? '1 verhaal' : n + ' verhalen'; }
 
   // De namen van de plekken in EEN rit, voor het scherm. De streep met spaties is een schermetiket ("Noorderdijk —
@@ -380,7 +389,7 @@
       telling: tellingZin(n, zonder.length), verhalen: verhalen, zonder: zonder, praktisch: praktisch, bronnen: bronnen,
       stem: vasteStem ? stemRegel(stem) : '' };
   }
-  var LR = { zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
+  var LR = { kaartPunten: kaartPunten, zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
     afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, perBezoek: perBezoek, PER_BEZOEK: PER_BEZOEK, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, verVan: verVan, volgLijn: volgLijn, SPRONG_KEREN: SPRONG_KEREN, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;

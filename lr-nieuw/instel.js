@@ -17,6 +17,7 @@
     { id: 'ritten', groep: 'rit', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' },
     { id: 'laagNatuur', groep: 'kaart', naam: 'Natuurgebieden', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_natuur' },
     { id: 'laagWater', groep: 'kaart', naam: 'Vaarwegen en boeien', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_water' },
+    { id: 'laagWandel', groep: 'kaart', naam: 'Wandelpaden en knooppunten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_wandel' },
     { id: 'laagMonument', groep: 'kaart', naam: 'Rijksmonumenten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_monument' },
     { id: 'nacht', groep: 'scherm', naam: 'Donker scherm', begin: 'vanzelf', mag: ['vanzelf', 'aan', 'uit'], sleutel: 'lrnieuw_nacht' }
   ];

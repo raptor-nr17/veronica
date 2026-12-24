@@ -8,7 +8,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var data = null;
   var GIDS = 'https://luisterroute.com';
-  function meld(t) { $('#melding').textContent = t; $('#hierKnop').hidden = true; }   // de knop hoort alleen bij het antwoord op Wat is hier?
+  function meld(t) { $('#melding').textContent = t; }
   function el(tag, tekst, attrs) {
     var e = document.createElement(tag);
     if (tekst != null) e.textContent = tekst;
@@ -26,7 +26,8 @@
     $('#velKop').textContent = kop;
     var v = $('#velInhoud'); v.replaceChildren.apply(v, kinderen);
     velTerug = terugNaar || null;
-    $('#start').hidden = true; $('#vel').hidden = false;
+    if (HIER.kaart) hierWeg();
+    $('#start').hidden = true; $('#hier').hidden = true; $('#vel').hidden = false;
     if (!blijf) window.scrollTo(0, 0);
   }
   function terug() {
@@ -67,7 +68,7 @@
     }, function () { meld('De lijst met plaatsen is nu niet te laden. Probeer het zo nog eens.'); });
   }
   // 678/598: wat er verder over je plek te zeggen is: het natuurgebied, de rijksmonumenten dichtbij en de zon. Alleen velden uit open registers.
-  var HIER_MONUMENT_M = 300, HIER_MONUMENTEN = 3;
+  var HIER_MONUMENT_M = 300, HIER_MONUMENTEN = 3, HIER_PAD_M = 150;
   function hierMeer(p) {
     laagData().then(function (d) {
       var v = $('#hierMeer'); v.textContent = '';
@@ -88,26 +89,88 @@
         v.appendChild(el('p', z.onder ? 'De zon gaat hier onder om ' + tijd + '.' : 'De zon komt hier op om ' + tijd + '.'));
       }
       v.hidden = false;
+      if (voertuigNu === 'lopen') wandelData().then(function (d) {   // 678/601: te voet ook de bekende wandelpaden
+        var n = LA.padenBij(d.wandel, p, HIER_PAD_M); if (!n.length) return;
+        var e = el('p', n.length > 1 ? 'Bekende wandelpaden hier: ' : 'Bekend wandelpad hier: '); e.appendChild(el('b', n.join(', '), { 'data-eigen': '', lang: 'nl' })); v.insertBefore(e, v.firstChild);
+      }, function () { /* zonder dat bestand noemen we ze niet */ });
     }, function () { /* zonder het bestand blijft het bij de plaats */ });
   }
+  // 678/599: "Wat is hier?" is een eigen scherm met een kaart. De stippen zijn de plekken met een verhaal; je plek vragen we pas na de tik op de knop, en
+  // zonder je plek werkt de kaart ook.
+  var HIER = { kaart: null, punten: [], stop: null, stippen: [] };
+  function hierMeld(t) { $('#hierZin').textContent = t; $('#hierKnop').hidden = true; }
   function hier() {
-    if (!navigator.geolocation) { meld('Deze telefoon kan zijn plek niet doorgeven.'); return; }
-    meld('Even kijken waar je bent...'); $('#hierMeer').hidden = true;
+    naarScherm('#hier'); $('#hierMeer').hidden = true; $('#hierVerhaal').hidden = true; HIER.stop = null; laagKnoppen();
+    laad().then(hierTeken, function () { hierMeld('De plaatsen zijn nu niet te laden.'); });
+    if (!navigator.geolocation) { hierMeld('Deze telefoon kan zijn plek niet doorgeven.'); return; }
+    hierMeld('Even kijken waar je bent...');
     navigator.geolocation.getCurrentPosition(function (pos) {
-      hierMeer({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      var p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      hierMeer(p);
       laad().then(function (d) {
-        var beste = K.dichtstbij({ lat: pos.coords.latitude, lon: pos.coords.longitude }, d.plaatsen);
-        meld(K.hierZin(beste));
+        var beste = K.dichtstbij(p, d.plaatsen);
+        hierMeld(K.hierZin(beste)); hierIk(p, beste);
         // Een antwoord zonder vervolg is een dood eind: is de plaats in de buurt, dan staat er een knop naar zijn pagina.
         if (beste && beste.meter <= K.VER_WEG_M && beste.plaats.slug) {
           var k = $('#hierKnop'); k.textContent = 'Bekijk ' + beste.plaats.naam; k.setAttribute('data-slug', beste.plaats.slug); k.hidden = false;
-          if (k.scrollIntoView) k.scrollIntoView({ block: 'nearest' });   // op een telefoon staat hij anders net onder de rand
         }
-      }, function () { meld('De plaatsen zijn nu niet te laden.'); });
+      }, function () { /* gemeld door de kaart hierboven */ });
     }, function () {
-      meld('Zonder je plek kan ik niet zeggen wat hier is. Je kunt het toestaan in de instellingen van je browser.');
+      hierMeld('Zonder je plek kan ik niet zeggen wat hier is. Je kunt het toestaan in de instellingen van je browser.');
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
   }
+  function hierTeken(d) {
+    HIER.punten = K.kaartPunten(d.stops, magVerhaal); HIER.stippen = [];
+    $('#hierUitleg').hidden = !window.L; $('#hierKaart').hidden = !window.L;
+    if (!window.L) return;
+    if (HIER.kaart) HIER.kaart.remove();
+    var L = window.L, k = L.map('hierKaart', { zoomSnap: 0.5 }), m = d.plaatsen.filter(function (q) { return q.slug === 'stavoren'; })[0] || d.plaatsen[0];
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-bijdragers' }).addTo(k); laagOp(k);
+    k.attributionControl.setPrefix(false); k.setView([m.lat, m.lon], 13);
+    HIER.punten.forEach(function (p, i) {
+      var s = L.marker([p.stop.lat, p.stop.lon], { icon: L.divIcon({ className: 'hierStip', html: '<span></span>', iconSize: [44, 44], iconAnchor: [22, 22] }), title: naamVan(p.stop), alt: naamVan(p.stop), keyboard: true });
+      s.on('click', function () { hierKies(i); }); s.addTo(k); HIER.stippen.push(s);
+    });
+    HIER.kaart = k;
+  }
+  // Jouw plek op de kaart. Ben je ver van alles, dan blijft de kaart bij Stavoren staan: een lege kaart zegt niets.
+  function hierIk(p, beste) {
+    if (!HIER.kaart) return;
+    window.L.circleMarker([p.lat, p.lon], { radius: 10, color: '#fff', weight: 3, fillColor: '#1A73E8', fillOpacity: 1, interactive: false }).addTo(HIER.kaart);
+    if (beste && beste.meter <= K.VER_WEG_M) HIER.kaart.setView([p.lat, p.lon], 14, { animate: false });
+  }
+  function hierKies(i) {
+    var p = HIER.punten[i], v = $('#hierVerhaal'); if (!p) return;
+    stil(); HIER.stop = p;
+    // Stippen die op elkaar liggen zijn met een vinger niet los te raken: dan kijkt de kaart dichterbij, met deze stip in het midden.
+    var k = HIER.kaart, hier = k && k.latLngToContainerPoint([p.stop.lat, p.stop.lon]);
+    if (k && k.getZoom() < 18 && HIER.punten.some(function (q, n) { return n !== i && k.latLngToContainerPoint([q.stop.lat, q.stop.lon]).distanceTo(hier) < 32; })) k.setView([p.stop.lat, p.stop.lon], Math.min(18, Math.round(k.getZoom()) + 2), { animate: false });
+    HIER.stippen.forEach(function (s, n) { if (s.getElement()) s.getElement().classList.toggle('gekozen', n === i); });
+    var uit = [el('h3', naamVan(p.stop))];
+    p.verhalen.forEach(function (x, n) {
+      var t = inTaal(x);
+      uit.push(eigenTekst(el('p', null, { class: 'tekst' }), t));
+      if (t.taal !== TL.taal()) uit.push(el('p', ALLEEN_NL, { class: 'klein alleenNl' }));
+      uit.push(el('p', 'Bron: ' + x.bron.join(', '), { class: 'klein bron' }));
+      uit.push(el('button', 'Luister', { class: 'download', 'data-hierluister': String(n) }));
+    });
+    if (V.mag(voertuigNu, 'vannaar')) uit.push(el('button', 'Breng me hierheen', { class: 'download', 'data-knop': 'hierHeen' }));
+    v.replaceChildren.apply(v, uit); v.hidden = false;
+    v.scrollIntoView({ block: 'nearest' });
+  }
+  function hierLuister(n) { var p = HIER.stop, x = p && p.verhalen[Number(n)]; if (x) speel(K.sleutelBij(p.stop, x), inTaal(x).tekst); }
+  function hierHeen() { var p = HIER.stop; if (!p) return; hierWeg(); KREEG = { naam: naamVan(p.stop), lat: p.stop.lat, lon: p.stop.lon }; $('#hier').hidden = true; kreegZet(); }
+  function hierWeg() { stil(); if (HIER.kaart) { HIER.kaart.remove(); HIER.kaart = null; } HIER.stippen = []; }
+  // 678/600: hulp in vier stappen, voor het voertuig dat je koos.
+  function hulpOpen() {
+    var bord = voertuigNu === 'trekker' || voertuigNu === 'scooter', boot = voertuigNu === 'boot';
+    var l = bord ? ['Kies waar je heen gaat.', 'Kijk of je maten kloppen.', 'Tik op Start. Je hoort elke afslag.', 'Let zelf op de borden. Borden gaan altijd voor.']
+      : [boot ? 'Kies een vaarroute, of tik op Vertel onderweg.' : 'Kies een route, of waar je heen wilt.', 'Tik op Start. Je plek blijft op je telefoon.', 'Ga op pad. Bij een plek met een verhaal begint het vanzelf.', 'Telefoon in je zak? Die knop staat achter Meer.'];
+    $('#hulpStappen').replaceChildren.apply($('#hulpStappen'), l.map(function (z) { return el('li', z); }));
+    naarScherm('#hulp');
+  }
+  function hierTerug() { hierWeg(); naarScherm('#start'); }
+  function laagKnoppen() { Array.prototype.forEach.call(document.querySelectorAll('[data-laag]'), function (b) { b.setAttribute('aria-pressed', instel(b.getAttribute('data-laag')) === 'aan' ? 'true' : 'false'); }); }
   function download() {
     if (!('serviceWorker' in navigator)) { meld('Deze browser kan niets bewaren voor onderweg.'); return; }
     var mb = data && data.stem && data.stem.kb ? Math.max(1, Math.round(data.stem.kb / 1024)) : 0;
@@ -581,7 +644,9 @@
   // 678/598: de kaartlagen. Het bestand halen we pas op als er een laag aan staat (of bij "Wat is hier?"); het hoort bij de app zelf, dus je plek gaat nergens heen.
   var LA = window.LRLagen, LAAG = { klaar: null, kaarten: [] };
   function laagData() { return LAAG.klaar ? Promise.resolve(LAAG.klaar) : haal('lagen.json').then(function (d) { LAAG.klaar = LA.open(d); return LAAG.klaar; }); }
-  function laagAan() { return { natuur: instel('laagNatuur') === 'aan', water: instel('laagWater') === 'aan', monumenten: instel('laagMonument') === 'aan' }; }
+  // De wandelroutes staan in een eigen bestand (OpenStreetMap, ODbL): dat komt er pas bij als je ze wilt zien.
+  function wandelData() { return laagData().then(function (d) { return d.wandel ? d : haal('wandelroutes.json').then(function (w) { d.wandel = LA.wandelOpen(w); return d; }); }); }
+  function laagAan() { return { wandel: instel('laagWandel') === 'aan', natuur: instel('laagNatuur') === 'aan', water: instel('laagWater') === 'aan', monumenten: instel('laagMonument') === 'aan' }; }
   function laagOp(k) {
     var L = window.L;
     k.createPane('lagen'); k.getPane('lagen').style.zIndex = 350; k.getPane('lagen').style.pointerEvents = 'none';   // boven de kaart, onder je route
@@ -590,11 +655,11 @@
     laagZet(rij, L);
   }
   function laagZet(rij, L) {
-    var aan = laagAan(), iets = aan.natuur || aan.water || aan.monumenten;
+    var aan = laagAan(), iets = aan.natuur || aan.water || aan.monumenten || aan.wandel;
     if (rij.laag) { rij.laag.remove(); rij.laag = null; }
     $('#laagBron').textContent = aan.monumenten ? ' · RCE' : '';
     if (!iets) return;
-    laagData().then(function (d) {
+    (aan.wandel ? wandelData().catch(laagData) : laagData()).then(function (d) {
       if (LAAG.kaarten.indexOf(rij) < 0 || rij.laag) return;
       var Tegels = L.GridLayer.extend({ createTile: function (c) {
         var e = document.createElement('canvas'), m = Math.min(2, window.devicePixelRatio || 1), g; e.width = e.height = 256 * m; g = e.getContext('2d'); g.scale(m, m);
@@ -746,8 +811,16 @@
     kaartStand(); kaartKnoppen();
     if (RIT && RIT.plek && RIT.volg && RIT.kaart) RIT.kaart.panTo([RIT.plek.lat, RIT.plek.lon], { animate: false });
   }
+  // 678/600: hoeveel verhalen van deze rit je al hoorde. Alleen als er iets te horen valt; bij de trekker en de scooter dus niet.
+  function telToon() {
+    var alle = {}, n = 0;
+    if (RIT && !RIT.trekker && !RIT.vrij) RIT.stops.forEach(function (s) { (s.verhalen || []).forEach(function (v) { if (magVerhaal(s, v)) alle[sleutelVan(s, v)] = 1; }); });
+    var van = Object.keys(alle).length; Object.keys(alle).forEach(function (k) { if (RIT.geteld && RIT.geteld[k]) n++; });
+    $('#ritGeteld').textContent = van ? 'Gehoord: ' + n + ' van ' + van + '.' : ''; $('#ritGeteld').hidden = !van;
+  }
   function meerWissel() {
     var open = $('#ritMeer').hidden;
+    telToon();
     $('#ritMeer').hidden = !open;
     padDichtdoen(); $('[data-knop="pad"]').hidden = !padKan() && !andereWegKan();
     $('[data-knop="ritMeer"]').setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -943,7 +1016,7 @@
     if (!magKlinken('afslag')) return;
     STEM.afslagTot = 0;   // een nieuwere afslag gaat voor een oudere
     if (!punt) { zeg(tekst, 'afslag'); STEM.bron = 'afslag'; STEM.afslagTot = Date.now() + Math.max(2500, tekst.length * 90 / tempoNu()); return; }
-    if (!STEM.houd) piep(false);
+    if (!STEM.houd) piep(!!dubbel);   // 678/600: twee tonen = nu, een toon = straks
     stil();   // ook een afslag die nog klinkt gaat weg als er een stuk verhaal achter in de rij staat: zie stil()
     telefoonStem(tekst);
     var tot = Date.now() + Math.max(2500, tekst.length * 90 / tempoNu()), sinds = houd;
@@ -2710,7 +2783,7 @@
   if (leesJson(TREKKER_SLEUTEL)) Object.assign(tr, TR.schoonTrekker(leesJson(TREKKER_SLEUTEL)));
   var SCOOTER_SLEUTEL = 'lrnieuw_scooter';
   try { if (TR.scooter(localStorage.getItem(SCOOTER_SLEUTEL))) tr.scooter = localStorage.getItem(SCOOTER_SLEUTEL); } catch (e) { /* dan de snorfiets */ }
-  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit', '#wijs', '#tussen', '#instel', '#rondjes', '#bewaard', '#deel', '#speur', '#tocht', '#maker', '#krijg', '#veer'];
+  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit', '#wijs', '#tussen', '#instel', '#rondjes', '#bewaard', '#deel', '#speur', '#tocht', '#maker', '#krijg', '#veer', '#hier', '#hulp'];
   // De plaatjes komen uit de tabel (vaste tekst van onszelf); het woord staat er altijd bij.
   function metPlaatje(e, v) { e.innerHTML = V.PLAATJE[v.id]; e.appendChild(el('span', v.woord)); return e; }
   function tekenTegels() {
@@ -3108,12 +3181,14 @@
       // de eerste aanwijzing komt ACHTER de proefzin, niet erdoorheen
       var eerste = !Object.keys(RIT.gezegd).length;
       RIT.gezegd[v.nr] = keer;
+      // 678/600: in een trekker en op een scooter is het lawaaiig: eerst een toontje, dan de zin. Twee tonen = nu.
+      if (!eerste) piep(keer === 2);
       if (eerste && magKlinken('afslag')) telefoonStem(TR.zin(T, v.aanwijzing, v.meter));
       else if (!eerste) zeg(TR.zin(T, v.aanwijzing, v.meter), 'afslag');
       wegMeld(true);
     } else wegMeld(false);
   }
-  var DOEN = { vrij: vrij, andereWeg: andereWeg, routes: routes, plaatsen: plaatsen, hier: hier, download: download, terug: terug,
+  var DOEN = { vrij: vrij, andereWeg: andereWeg, routes: routes, plaatsen: plaatsen, hulp: hulpOpen, hulpTerug: function () { naarScherm('#start'); if (voertuigNu === 'trekker' || voertuigNu === 'scooter') toonVoertuig(voertuigNu); }, hier: hier, hierTerug: hierTerug, hierHeen: hierHeen, download: download, terug: terug,
     wissel: wissel, rondje: function () { maatOpen('rondje'); }, vannaar: function () { maatOpen('vannaar'); }, trMaak: trMaak,
     trZoekVan: function () { trZoek('van'); }, trZoekNaar: function () { trZoek('naar'); }, trHier: trHier, trVorige: trVorige,
     maatMeer: maatMeer, veerpont: veerOpen, veerTerug: veerTerug, veerStart: veerStart, veerProef: proefzin, veerNogEens: veerZeg, veerAnder: veerAnder, veerFout: veerFout, veerGeluid: veerGeluid,
@@ -3124,7 +3199,7 @@
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug, ritStop: stopVraag, ritDoor: ritDoor, ritTochStop: ritTerug, ritKlaar: ritKlaar, vragen: vragenWissel, vraagOpen: vraagOpen, vraagLater: vraagLater, vraagDoor: vraagDoor, vraagAntwoord: function () { if (VRAAG.k) vraagAf('gezien'); },
     speurtocht: speurOpen, speurTerug: speurTerug, tochtOpen: function () { tochtOpen(false); }, tochtNieuw: function () { tochtOpen(true); }, tochtTerug: tochtTerug, maakNieuw: function () { maakOpen(null); }, makerTerug: makerTerug, krijgSpeel: function () { if (MAAK.link) eigenSpeel(MAAK.link, true); }, krijgBewaar: krijgBewaar, krijgTerug: speurOpen, ritLees: leesWissel,
     zoomIn: function () { if (RIT && RIT.kaart) RIT.kaart.zoomIn(); }, zoomUit: function () { if (RIT && RIT.kaart) RIT.kaart.zoomOut(); },
-    instel: instelOpen, instelTerug: instelTerug, proefzin: proefzin, geluid: geluidWissel,
+    instel: instelOpen, instelTerug: instelTerug, proefzin: proefzin, hulpStem: proefzin, geluid: geluidWissel,
     volg: volgWeer, kaartDraait: draaitWissel, ritMeer: meerWissel, schermAan: schermWissel, zak: zakOpen,
     maatTerug: maatTerug, maatMaak: maatMaak, loopTerug: loopTerug, loopZoek: loopZoek,
     pad: padOpen, padMooi: padMooi, padDicht: padDicht, padTerug: padDichtdoen, padWis: padWis, fout: foutVraag, foutTerug: foutTerug, ander: anderVerhaal, overWis: overWis,
@@ -3141,6 +3216,9 @@
     var q = e.target.closest('[data-keuze]'), f = e.target.closest('[data-fout]'), pf = e.target.closest('[data-pagfout]'), tk = e.target.closest('[data-trkeuze]');
     var vt = e.target.closest('[data-voertuig]'), si = e.target.closest('[data-instel]'), st = e.target.closest('[data-tempo]'), ss = e.target.closest('[data-stem]');
     if (si) { instelWissel(si.getAttribute('data-instel')); return; }
+    var lg = e.target.closest('[data-laag]'), hl = e.target.closest('[data-hierluister]');
+    if (lg) { instelWissel(lg.getAttribute('data-laag')); laagKnoppen(); return; }
+    if (hl) { hierLuister(hl.getAttribute('data-hierluister')); return; }
     var spr = e.target.closest('[data-taal]');
     var lk = e.target.closest('[data-luister]'), mc = e.target.closest('[data-mic]');
     if (lk) { luisterZet(lk.getAttribute('data-luister'), lk.getAttribute('data-id')); return; }
