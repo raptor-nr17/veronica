@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 24-12-2026 14:56 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 24-12-2026 15:05 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -13,9 +13,9 @@ Gemaakt 24-12-2026 14:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 24-12 14:56)
+- kaartje gedeeld met Linux: 477 GB, 444 GB vrij (nagekeken 24-12 15:05)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5774 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
+- Linux-schijf: 5776 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -33,7 +33,7 @@ Gemaakt 24-12-2026 14:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 24-12 00:21: 9 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
 - dagproef: nog niet gedaan
-- Dagcijfer: vandaag 100% van de tijd antwoordde een model, 92% het brein zelf; gisteren nog geen meting.
+- Dagcijfer: vandaag 100% van de tijd antwoordde een model, 93% het brein zelf; gisteren nog geen meting.
 - Dagproef: 0 van 7 nachten groen op een rij.
 - Zelfstandig: nog niet; dagen boven 95%: 0 van 7, weekproef nog niet groen.
   - ✓ **offline**: de console weigert nu elke verbinding naar buiten deze computer
@@ -63,11 +63,11 @@ Gemaakt 24-12-2026 14:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 12:56:32 Fout-dagboek: 1 nieuwe vraag/vragen; de dagboekles vanzelf.
 
 ## Laatste regels over de rollen
-- 14:27:06 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: beheer.
 - 14:27:28 Brein: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (1 keer sinds de vorige melding).
 - 14:28:51 Beheerder (vaste regel, de feiten zijn niet veranderd): rek-herstel.
 - 14:39:50 Beheerder (vaste regel, de feiten zijn niet veranderd): rek-herstel.
 - 14:50:32 Beheerder (vaste regel, de feiten zijn niet veranderd): rek-herstel.
+- 15:03:31 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 
 ## Laatste start van het brein
 - 24-12 02:12, klaar: Het brein draait op een telefoon (vanzelf herstart).
@@ -79,7 +79,7 @@ Gemaakt 24-12-2026 14:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart reserve-bibliothecaris (log van 24-12 12:53):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- eigen werk van het brein, laatste etmaal: 12 min (nakijken 6, taken 4, verslag 1, overig 0); laatste uur 5 min
+- eigen werk van het brein, laatste etmaal: 12 min (nakijken 6, taken 4, verslag 1, overig 0); laatste uur 4 min
 - besluiten of Claude gepord wordt: laatste 20 keer 85% beantwoord, 85% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 22-12 09:14 brein geen-antwoord, regel ja; 22-12 09:25 brein geen-antwoord, regel ja; 22-12 09:36 brein geen-antwoord, regel ja
   - sinds de vraag aangepast werd (09-12 03:01): 20 keer, 85% beantwoord, 85% eens
@@ -111,11 +111,11 @@ Gemaakt 24-12-2026 14:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 24-12 14:55: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 24-12 15:05: 64 van 64 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (97 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 24-12 14:48
+- stand gemeten: 24-12 14:59
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 6,4% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -164,10 +164,11 @@ Gemaakt 24-12-2026 14:56 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - vandaag (2026-12-24): 0 video ingepland voor het tijdstip uit de lijst, 0 mislukt, 0 onzeker; nog 0 vrijgegeven en wachtend
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 24-12 14:56
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 24-12 15:05
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op een telefoon (vanzelf herstart).; poort: geen antwoord op de eigen poort binnen 8 s (vastgelopen of traag)
-  - de overname (24-12 14:56): net weggevallen, de overname wacht nog even
+  - de waakhond (24-12 15:03): een proef of modelwissel houdt de rol nu bezet
+  - de overname (24-12 15:05): een les, proef of meting houdt het brein bezet
 - 24-12 13:45:28 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
 - 24-12 13:45:47 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 24-12 13:46:01 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
@@ -179,5 +180,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- niets bijzonders (de gewone ronde)
-- laatste regel in het logboek: 14:56:31 Bijgewerkt vanaf de site (http 200).
+- een proef of modelwissel
+- laatste regel in het logboek: 15:03:31 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
