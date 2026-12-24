@@ -2135,9 +2135,24 @@ def veronica_adres():
 # exact uit (alleen + - * / en haakjes, via ast; nooit eval, nooit machten). Al het andere gaat naar het brein. Later eventueel een klein model op
 # een rektelefoon om vragen in te delen; deze regel blijft dan de eerste.
 def verdeler_som(vraag):
-    import ast, operator
+    import ast, operator, re
+    # 678/622: getalwoorden van nul tot en met honderd. Alleen als de HELE vraag daarna een kale som is (de strenge regel hieronder); anders niets.
+    _EENH = ['nul', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien',
+             'zestien', 'zeventien', 'achttien', 'negentien']
+    _TIEN = ['twintig', 'dertig', 'veertig', 'vijftig', 'zestig', 'zeventig', 'tachtig', 'negentig']
+    GETALWOORD = dict((w, i) for i, w in enumerate(_EENH))
+    GETALWOORD.update({'één': 1, 'honderd': 100})
+    for _i, _t in enumerate(_TIEN):
+        GETALWOORD[_t] = 20 + 10 * _i
+        for _e in range(1, 10): GETALWOORD[_EENH[_e] + ('ën' if _EENH[_e].endswith('e') else 'en') + _t] = 20 + 10 * _i + _e
+    def som_woorden(t):
+        t = re.sub(r'\bgedeeld door\b', '/', t)
+        t = re.sub(r'\bplus\b', '+', t); t = re.sub(r'\bmin\b', '-', t); t = re.sub(r'\b(?:keer|maal)\b', '*', t)
+        return re.sub(r'[a-zé]+(?:ë[a-z]+)?', lambda m: str(GETALWOORD.get(m.group(0), m.group(0))), t)
+
     t = str(vraag or '').strip().lower()
     t = re.sub(r'^(hoeveel is|wat is|reken uit|bereken|what is|how much is)[:\s]+', '', t).rstrip(' ?.!=')
+    t = som_woorden(t)   # 678/622: "zeven plus acht"
     t = re.sub(r'(\d+(?:[.,]\d+)?)\s*(?:%|procent|percent)\s+(?:van|of)\s+(\d+(?:[.,]\d+)?)', r'\1 * \2 / 100', t)   # 678 (18 nov): "15 procent van 240"
     t = t.replace('×', '*').replace('÷', '/').replace(':', '/')
     t = re.sub(r'(?<=[\d)])\s*x\s*(?=[\d(])', '*', t)   # 678 (22 nov): ook "(9 - 6) x 100" -- een x na een haakje
@@ -2443,6 +2458,42 @@ def herhaling_knip(t):   # -> de tekst tot en met de eerste keer, met een eerlij
     p = herhaling(t)
     if p < 0: return t
     return str(t)[:p].rstrip(' ,;:') + ' … (hier raakte ik in een herhaling; ik heb het afgekapt. Stel de vraag gerust anders.)'
+# 678/622 (24 dec: de vraag van 13:11 kwam midden in een dagboekles die ARTEMIS zelf om 12:56 begon). EEN LES DIE VANZELF LOOPT WIJKT: zijn
+# vragen aan het brein gaan over een eigen verbinding die de console dicht kan gooien zodra de eigenaar iets vraagt (llama-server stopt dan met die
+# vraag), en zolang hij pas iets vroeg krijgt de les 409 en wacht hij. Metingen en proeven (LES_UIT) wijken niet: die meten het brein zelf.
+import os, time, threading
+LES_STIL_S = int(os.environ.get('LES_STIL_S') or 600)
+WIJK = threading.local(); WIJK_OPEN = {}; WIJK_SLOT = threading.Lock()
+def eigenaar_bezig():
+    try: return time.time() - int(open(os.path.join(REK, 'laatste-vraag.t')).read().strip()) < LES_STIL_S
+    except Exception: return False
+def les_wijkt(): return _slot_leeft('brein-les.lock') and os.path.exists(os.path.join(REK, 'brein-les.lock', 'wijkt'))
+def wijk_stop():
+    with WIJK_SLOT: open_nu = list(WIJK_OPEN.values())
+    for so, merk in open_nu:
+        merk.append(1)
+        try: so.shutdown(2)
+        except Exception: pass
+    return bool(open_nu)
+def brein_vraag_wijkbaar(data, timeout):
+    if WIJK.gestopt: return None
+    import http.client
+    c = http.client.HTTPConnection('127.0.0.1', BREIN_LOK, timeout=timeout); merk = []; j = None
+    try:
+        c.connect()
+        with WIJK_SLOT: WIJK_OPEN[id(c)] = (c.sock, merk)
+        if not eigenaar_bezig():   # pas NA het aanmelden kijken: zo glipt er geen vraag tussendoor
+            c.request('POST', '/v1/chat/completions', body=data, headers={'Content-Type': 'application/json'})
+            r = c.getresponse(); t = r.read(4000000)
+            if r.status == 200: j = json.loads(t.decode('utf-8', 'replace'))
+        else: merk.append(1)
+    except Exception: pass
+    finally:
+        with WIJK_SLOT: WIJK_OPEN.pop(id(c), None)
+        c.close()
+    if merk: WIJK.gestopt = True; return None
+    if j is not None: BREIN_OK_T[0] = time.time()
+    return j
 def brein_tekst(m):
     # 678 (15 nov): het antwoord zonder denkstappen; bleef het antwoord leeg (alles ging op aan nadenken), dan het nadenken zelf, eerlijk gemarkeerd
     t = re.sub(r'(?s)<think>.*?</think>', '', str((m or {}).get('content') or '')).strip()
@@ -2688,7 +2739,9 @@ def opwarm_brein():
             if b0: _begin_bestand(b0)
         except Exception: pass
     if OPWARM[0] == merk and time.time() - OPWARM[1] < OPWARM_ELKE_S: return False
-    if any(_slot_leeft(n) for n in ('brein-les.lock', 'brein.lock', 'brein-meet.lock', 'zelfstandig.lock')) or eigen_pid(): return False   # 678/572
+    if any(_slot_leeft(n) for n in ('brein-les.lock', 'brein.lock', 'brein-meet.lock', 'zelfstandig.lock')):
+        OPWARM[0] = None; return False   # 678/622: die sturen een ander begin; zodra het slot weg is meteen weer opwarmen (uit het bewaarde bestand)
+    if eigen_pid(): return False   # 678/572
     if not OPWARM_SLOT.acquire(blocking=False): return False
     try:
         if not brein_gezond(): return False
@@ -2837,6 +2890,7 @@ def vast_begin(lijf):
     return dict(lijf, messages=m)
 def brein_vraag(lijf, timeout=180):
     data = json.dumps(vast_begin(lijf)).encode()
+    if getattr(WIJK, 'aan', False): return brein_vraag_wijkbaar(data, timeout)
     for poging in (0, 1):
         try:
             req = urllib.request.Request('http://127.0.0.1:%d/v1/chat/completions' % BREIN_LOK, data=data, headers={'Content-Type': 'application/json'})
@@ -2929,14 +2983,32 @@ def eigen_pid():
         with open('/proc/%d/environ' % pid, 'rb') as fh: return pid if b'BREIN=http://127.0.0.1:' in fh.read(200000) else 0
     except Exception: return 0
 def eigen_bezig():   # '' = het vak is vrij; 'proef' = met opzet bezet (nooit afbreken); 'eigen' = werk dat wijkt
-    if any(_slot_leeft(n) for n in ('brein-les.lock', 'brein.lock')): return 'proef'
-    return 'eigen' if eigen_pid() or _slot_leeft('brein-meet.lock') else ''
+    les = _slot_leeft('brein-les.lock'); wijkt = les and les_wijkt()
+    if _slot_leeft('brein.lock') or (les and not wijkt): return 'proef'
+    return 'eigen' if wijkt or eigen_pid() or _slot_leeft('brein-meet.lock') else ''   # 678/622: een les die vanzelf loopt is werk dat wijkt
 def eigen_afbreken():
     if eigen_bezig() != 'eigen': return False
-    pid = eigen_pid()
-    if not pid: return False
+    gestopt = wijk_stop(); pid = eigen_pid()
+    if not pid: return gestopt
     try: os.kill(pid, signal.SIGTERM); return True
-    except Exception: return False
+    except Exception: return gestopt
+def bezig_tel(d):   # 678/622: een les die wijkt houdt het vak niet bezet voor de eigenaar
+    if getattr(WIJK, 'aan', False): return
+    with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] += d
+# 678/622: WAAROM GING EEN VRAAG NIET (VLOT) DOOR HET BREIN? Alleen vaste zinnen en een tijd, nooit de vraag; het standverslag toont de laatste vijf.
+def niet_brein(waarom, wie):
+    pad = os.path.join(REK, 'vraag-niet-brein.log')
+    try:
+        try: oud = open(pad, encoding='utf-8').read().splitlines()[-19:]
+        except Exception: oud = []
+        oud.append('%s | %s | %s' % (time.strftime('%d-%m %H:%M'), waarom, wie))
+        with open(pad + '.t', 'w', encoding='utf-8') as fh: fh.write('\n'.join(oud) + '\n')
+        os.replace(pad + '.t', pad)
+    except Exception: pass
+def waarom_zin(waarom, eigen):
+    if waarom == 'weg': return 'het brein antwoordde niet op de gezondheidsvraag'
+    if eigen == 'proef': return 'er liep een les' if _slot_leeft('brein-les.lock') else 'er liep een proef of modelwissel'
+    return 'het brein was bezig met een andere vraag'
 class BreinBezig:   # een vraag die de console zelf op de achtergrond stelt (opwarmen, een antwoord verbeteren) telt ook als bezig
     def __enter__(self):
         with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] += 1
@@ -3015,7 +3087,8 @@ def invaller_msgs(msgs, rol):
     # het de controle-telefoon was. Die regel wordt hier vervangen door zijn eigen naam en rol; de rest (kennisbank, Veronica) blijft.
     wie = brein_wie(); m = rol_model(rol)
     eigen = ('Jij bent het taalmodel %s op de %s-telefoon van het rek. Het brein antwoordt nu niet; jij valt voor hem in. '
-             'Noem jezelf zo als ernaar gevraagd wordt, niet het brein.' % (m or 'onbekend', rol))
+             'Noem jezelf zo als ernaar gevraagd wordt, niet het brein. Weet je het antwoord niet of kun je de vraag niet aan, zeg dan '
+             '"Dat weet ik niet." en verzin niets.' % (m or 'onbekend', rol))
     uit = [dict(x) for x in msgs]
     if uit and uit[0].get('role') == 'system':
         c = uit[0]['content']
@@ -3380,6 +3453,7 @@ def lus():
             waak_zorg()   # 678: de bewaker van de console in leven houden (die houdt op zijn beurt de console in leven)
             if RONDE % 2 == 0:
                 threading.Thread(target=doe_args, args=(['brein-waak'], 330), daemon=True).start()   # 678 (15 nov): het brein in leven houden (eigen slot), ook zonder internet
+                threading.Thread(target=doe_args, args=(['brein-motor-tik'], 60), daemon=True).start()   # 678/622: de eigen motor van JARVIS uit op de brein-telefoon
                 threading.Thread(target=doe_args, args=(['controle-waak'], 330), daemon=True).start()   # 678 (15 nov): en de controle-telefoon
                 threading.Thread(target=doe_args, args=(['verdeler-waak'], 330), daemon=True).start()   # 678 (16 nov): en de verdeler
                 threading.Thread(target=doe_args, args=(['bibliothecaris-waak'], 330), daemon=True).start()   # 678 (17 nov, stap 5): en de bibliothecaris op de Cat
@@ -4738,6 +4812,7 @@ class H(BaseHTTPRequestHandler):
                 self._cors_json(409, json.dumps({'fout': 'Het brein hangt nu niet aan de kabel of je eigen wifi (maar bijvoorbeeld via Tailscale). Privé praat ik er dan niet mee.'})); return
             laatste0 = next((m['content'] for m in reversed(msgs) if m.get('role') == 'user'), '')
             if d.get('les') is not True: laatste_vraag_nu()   # 678/572
+            WIJK.aan = d.get('les') is True and les_wijkt(); WIJK.gestopt = False   # 678/622
             if d.get('mens') is True and d.get('les') is not True:   # 678/487: een gesprek van de eigenaar met Veronica = hij is er (de aanwezig-teller)
                 try:
                     with open(os.path.join(REK, 'mens-veronica'), 'w') as fh: fh.write(str(int(time.time())))
@@ -4767,10 +4842,15 @@ class H(BaseHTTPRequestHandler):
             som = verdeler_som(laatste)
             if som:
                 self._cors_json(200, json.dumps({'tekst': som, 'tps': None, 'ms': 0, 'bron': 'verdeler', 'controle_id': None})); return
-            stroom = d.get('stroom') is True and d.get('les') is not True   # 678/153: het gesprekscherm wil het antwoord woord voor woord (een les nooit)
             les = d.get('les') is True   # 678: de lesmeting meet het ECHTE pad, maar zonder de controle-telefoon erbij en met een vaste temperatuur
             # 678 (22 nov): de rekenhulp denkt mee bij een probleem van meer stappen (eigenaar: "slimmer redeneren, zelfstandig problemen oplossen");
             # een les mag dat vastzetten (de meting met en zonder nadenken).
+            stroom = d.get('stroom') is True and d.get('les') is not True   # 678/153: het gesprekscherm wil het antwoord woord voor woord (een les nooit)
+            if stroom:
+                # 678/622 (24 dec, "de ene keer wel, de andere keer niet"): Veronica geeft het brein twintig seconden om te BEGINNEN, maar een
+                # invaller, nadenken, rekenen of een koud begin stuurt tot het einde niets -- dat antwoord werd dan weggegooid. Daarom meteen
+                # een eerste, leeg stukje: er wordt aan gewerkt.
+                self._stroom_open(); self._stroom_stuk({'d': ' '})
             denk_rh = d['denk'] if (les and isinstance(d.get('denk'), bool)) else meerstaps(laatste)
             t0r = time.time(); som = reken_hulp(laatste, brein_vraag, kv0, denk=denk_rh)
             if som:
@@ -4816,18 +4896,20 @@ class H(BaseHTTPRequestHandler):
             # 678/572: "bezig" is ook het eigen werk van ARTEMIS op het ene vak. 678/589: dat eigen werk wijkt nu ALTIJD voor een vraag van de
             # eigenaar (het kan opnieuw, zijn vraag niet); alleen een les of proef niet, dan antwoordt de invaller.
             eigen = '' if les else eigen_bezig()
-            waarom = '' if les else ('weg' if not brein_gezond() else ('bezig' if (BREIN_BEZIG[0] > 0 or eigen == 'proef') and not denk else ''))
+            waarom = '' if les else ('weg' if not brein_gezond() else ('bezig' if eigen == 'proef' or (BREIN_BEZIG[0] > 0 and not denk) else ''))
             if waarom:
                 t, tps_i, bron_i, model_i = invaller_vraag(msgs, mt, prive)
                 if t:
                     if not prive: traag_noteer((time.time() - t0) * 1000, None, 'invaller, het brein was ' + waarom)
+                    niet_brein(waarom_zin(waarom, eigen), 'invaller: ' + bron_i.split('-')[0])
                     self._cors_json(200, json.dumps({'tekst': t, 'tps': round(tps_i, 2) if isinstance(tps_i, (int, float)) else None, 'ms': int((time.time() - t0) * 1000),
                                                      'bron': bron_i, 'model': model_i, 'invaller': waarom, 'controle_id': None})); return
                 if waarom == 'weg':
+                    niet_brein(waarom_zin(waarom, eigen), 'geen enkel model antwoordde')
                     self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': geheugen_antwoord(laatste) if prive else geheugen_of_la(laatste)})); return
             afgebroken = eigen == 'eigen' and eigen_afbreken()   # 678/572, 678/589: de vraag gaat voor
             tb = time.time()
-            with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] += 1
+            bezig_tel(1)
             try:
               if denk:   # 678 (17 nov): eerst nadenken, met een tijdslimiet; leeg of te laat = alsnog direct
                 # 678 (22 nov, eigenaar, punt 8): EEN DENKGRENS van 256 tot 512 tokens (denk_budget). Was het denken op voor er een antwoord
@@ -4848,15 +4930,19 @@ class H(BaseHTTPRequestHandler):
               if r is None:
                 r = brein_vraag({'messages': msgs, 'max_tokens': mt, 'stream': False, 'cache_prompt': True, 'temperature': 0.2 if les else 0.7, 'chat_template_kwargs': {'enable_thinking': False}})   # 678: Qwen3 denkt anders eerst honderden tokens hardop
             finally:
-                with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] -= 1
+                bezig_tel(-1)
+            if r is None and WIJK.gestopt:   # 678/622: de les is opzij gezet voor een vraag van de eigenaar; hij vraagt het later opnieuw
+                self._cors_json(409, json.dumps({'wijkt': True, 'fout': 'De les is opzij gezet voor een vraag van de eigenaar.'})); return
             tijden = vraag_tijden(r, (time.time() - tb) * 1000, denk)   # 678/572
             if not les: brein_echt_noteer(r is not None)
             if r is None and not les:   # 678 (17 nov): het brein viel onderweg weg -- dan alsnog een invaller
                 t, tps_i, bron_i, model_i = invaller_vraag(msgs, mt, prive)
                 if t:
+                    niet_brein('het brein viel tijdens de vraag weg', 'invaller: ' + bron_i.split('-')[0])
                     self._cors_json(200, json.dumps({'tekst': t, 'tps': round(tps_i, 2) if isinstance(tps_i, (int, float)) else None, 'ms': int((time.time() - t0) * 1000),
                                                      'bron': bron_i, 'model': model_i, 'invaller': 'weg', 'controle_id': None})); return
             if r is None:
+                if not les: niet_brein('het brein viel tijdens de vraag weg', 'geen enkel model antwoordde')
                 self._cors_json(503, json.dumps({'fout': 'Het brein antwoordt niet, en de controle en de verdeler ook niet. ARTEMIS probeert het brein vanzelf opnieuw te starten.', 'geheugen': '' if les else (geheugen_antwoord(laatste) if prive else geheugen_of_la(laatste))})); return
             try:
                 tekst = brein_tekst(r['choices'][0]['message'])
@@ -4875,12 +4961,12 @@ class H(BaseHTTPRequestHandler):
                             'denk_tekens': len(str(m0.get('reasoning_content') or '')), 'ruw_tekens': len(str(m0.get('content') or ''))}
                 except Exception:
                     leeg = {}
-                with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] += 1
+                bezig_tel(1)
                 try:
                     r2 = brein_vraag({'messages': msgs, 'max_tokens': max(mt, 400), 'stream': False, 'cache_prompt': False, 'temperature': 0.7,
                                       'chat_template_kwargs': {'enable_thinking': False}})
                 finally:
-                    with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] -= 1
+                    bezig_tel(-1)
                 try:
                     tekst = brein_tekst(r2['choices'][0]['message'])
                     tps = (r2.get('timings') or {}).get('predicted_per_second') or tps
@@ -4889,12 +4975,12 @@ class H(BaseHTTPRequestHandler):
                     leeg['opnieuw'] = 'geen antwoord'
             herh = None
             if tekst and herhaling(tekst) >= 0:   # 678 (20 nov): een lus -- een keer opnieuw met een rem op herhalen (alleen dan), anders afkappen
-                with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] += 1
+                bezig_tel(1)
                 try:
                     r3 = brein_vraag({'messages': msgs, 'max_tokens': mt, 'stream': False, 'cache_prompt': False, 'temperature': 0.7, 'repeat_penalty': 1.3, 'repeat_last_n': 256,
                                       'chat_template_kwargs': {'enable_thinking': False}})
                 finally:
-                    with BREIN_BEZIG_SLOT: BREIN_BEZIG[0] -= 1
+                    bezig_tel(-1)
                 try: t3 = brein_tekst(r3['choices'][0]['message'])
                 except Exception: t3 = ''
                 if t3 and herhaling(t3) < 0: tekst = t3; herh = 'opnieuw gevraagd'
@@ -4932,6 +5018,7 @@ class H(BaseHTTPRequestHandler):
                 if not tekst and not prive: fout_dagboek(laatste0, 'leeg antwoord')
                 laatste_vraag_nu()
                 if not prive: traag_noteer(ms, tijden, 'brein')
+                if tijden and tijden['lees_ms'] >= 20000: niet_brein('het brein las eerst alles opnieuw (%d s)' % (tijden['lees_ms'] // 1000), 'het brein antwoordde zelf')
             cid = (controle_start(vraag_tekst, tekst, brein_kennis_voor(vraag_tekst, prive=prive), dagboek=not prive, la=los_vraag and not prive and not herkans)
                    if tekst and not les and (not prive or rol_lokaal('controle')) else None)
             kc = None
@@ -12566,6 +12653,34 @@ brein_vrijmaken() {   # $1 serienummer -> zegt wat er gebeurde; het vrije geheug
   zeg "  vrij geheugen: $((voor / 1024)) MB -> $((na / 1024)) MB." >&2
   printf '%s' "$na"
 }
+# 678/622 (24 dec): DE EIGEN MOTOR VAN JARVIS REKENT NOOIT NAAST HET BREIN -- en dit is de plek die dat bewaakt. Hij ging alleen bij het
+# STARTEN van het brein uit (brein_vrijmaken); daarna kon hij weer aan (Veronica: motorherstel, "Pantser aan", Avengers) en bleef dan aan.
+# Nu kijkt de console elke twee minuten op de telefoon die het brein draagt, en zet hem uit als hij aan staat. Niet als JARVIS zelf een rol
+# draagt op die telefoon (dan IS de motor het brein). JARVIS wordt er niet voor gestart of gewekt; nooit de F8.
+BREIN_MOTOR_POORT="${BREIN_MOTOR_POORT:-18102}"
+brein_motor_tik() {
+  local s tok st aan c r nu t
+  [ -f "$BREIN_AAN_F" ] && [ ! -f "$REK_MAP/brein-jarvis" ] || return 0
+  s="$(brein_nu)"; [ -n "$s" ] && ! is_f8 "$s" || return 0
+  for r in controle verdeler; do [ -f "$REK_MAP/$r/brein-jarvis" ] && [ "$(head -1 "$REK_MAP/$r/brein-serial" 2>/dev/null)" = "$s" ] && return 0; done
+  timeout 6 "$ADB" -s "$s" forward "tcp:$BREIN_MOTOR_POORT" tcp:8080 >/dev/null 2>&1 || return 0
+  st="$(curl -fsS -m 8 --noproxy '*' "http://127.0.0.1:$BREIN_MOTOR_POORT/jarvis/status" 2>/dev/null)"
+  aan="$(ST="$st" python3 -I -c 'import os,json
+try: m = json.loads(os.environ["ST"]).get("motor")
+except Exception: m = None
+print("onbekend" if not isinstance(m, dict) else "aan" if m.get("aan") is True else "uit")' 2>/dev/null)"
+  nu="$(date +%s)"
+  if [ "$aan" = aan ]; then
+    tok="$(head -1 "$REK_MAP/rek-token.conf" 2>/dev/null | tr -d '\r\n ')"
+    c="$(curl -sS -m 8 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data '{"soort":"motor-uit","van":"veronica"}' "http://127.0.0.1:$BREIN_MOTOR_POORT/jarvis/roep" 2>/dev/null)"
+    case "$c" in
+      2??) aan=uitgezet; t="$(head -1 "$REK_MAP/brein-motor-log.t" 2>/dev/null | tr -cd '0-9')"
+        [ $((nu - ${t:-0})) -lt 3600 ] || { printf '%s\n' "$nu" >"$REK_MAP/brein-motor-log.t"; logregel "Brein: de eigen motor van JARVIS stond aan op de brein-telefoon; uitgezet (hij rekent niet naast het brein)."; } ;;
+    esac
+  fi
+  "$ADB" -s "$s" forward --remove "tcp:$BREIN_MOTOR_POORT" >/dev/null 2>&1 || true
+  printf '%s\t%s\n' "$nu" "${aan:-onbekend}" >"$REK_MAP/brein-motor-stand"
+}
 # 678 (15 nov, eigenaar: "je mag de brein-telefoon helemaal schoonvegen; alles behalve JARVIS, Tailscale en wat adb nodig heeft; GEEN fabrieksreset"):
 # HET SCHOONVEGEN van de VASTE brein-telefoon (brein-vast, gezet met de knop "Brein op de telefoon aan de USB-kabel"), als stap in het brein-starten.
 #  (1) elke zelf geinstalleerde app (pm list packages -3) eraf, met zijn gegevens -- BEHALVE BREIN_HOUDEN en de GEVOELIGE apps uit verboden-apps.txt
@@ -18518,6 +18633,7 @@ brein_les() {
   printf '%s\n' "$$" >"$REK_MAP/brein-les.lock/pid"   # 678 (17 nov): het slot draagt het procesnummer (les_loopt)
   # 678 (20 nov): wat deze les is (kanaal-id, rij, alleen-na) staat in het slot, zodat na_slaap hem na een slaap van de computer opnieuw kan beginnen
   printf '%s %s %s\n' "${id:--}" "$rij" "${LES_ALLEEN_NA:--}" >"$REK_MAP/brein-les.lock/args"
+  [ -z "${LES_UIT:-}" ] && : >"$REK_MAP/brein-les.lock/wijkt"   # 678/622: een les wijkt voor de eigenaar; een meting of proef (LES_UIT) niet
   # een les die vooral "geen antwoord" kreeg (het rek haperde) mag EEN keer opnieuw -- niet de proeven met een eigen uitvoerbestand
   local herh=""; [ -z "${LES_HERHAALD:-}" ] && [ -z "${LES_UIT:-}" ] && herh=1
   rm -f "$REK_MAP/les-wacht"
@@ -18732,6 +18848,10 @@ def vraag_echt(tekst):
         r = op.open(urllib.request.Request('http://127.0.0.1:%s/brein/chat' % os.environ['CPOORT'], data=lijf, headers={'Content-Type': 'application/json'}), timeout=420)
         j = json.loads(r.read(2000000).decode('utf-8', 'replace'))
     except urllib.error.HTTPError as e:
+        if e.code == 409:
+            try: w = json.loads(e.read(100000).decode('utf-8', 'replace')).get('wijkt') is True
+            except Exception: w = False
+            if w: return WIJKT
         ECHT_FOUT[0] = 'HTTP %d' % e.code; return None
     except Exception as e:
         ECHT_FOUT[0] = type(e).__name__; return None
@@ -18741,6 +18861,15 @@ def vraag_echt(tekst):
     KEUR[0] = j.get('keur') if j.get('keur') in ('klopt', 'twijfel', 'onduidelijk') else None   # 678 (18 nov): waarom het antwoord leeg was, en of opnieuw vragen hielp
     if DIAG[0] and DIAG[0].get('opnieuw') == 'gelukt': bron += '+opnieuw'
     return str(j.get('tekst') or '').strip(), j.get('tps'), round(time.time() - t0, 1), bron
+# 678/622: de eigenaar gaat voor. Zegt de console "wacht" (409), dan later opnieuw; alles samen hoogstens WIJK_MAX seconden (de les houdt
+# intussen ook de waakhond tegen), daarna worden de overige vragen niet meer gesteld (dat is geen "geen antwoord").
+WIJKT = 'wijkt'; GEWACHT = [0.0]; WIJK_MAX = float(os.environ.get('LES_WIJK_MAX_S') or 1800); WIJK_STAP = float(os.environ.get('LES_WIJK_STAP_S') or 20)
+def vraag_beleefd(tekst):
+    e = vraag_echt(tekst)
+    if e == WIJKT and GEWACHT[0] < WIJK_MAX: print('De les wacht: de eigenaar vraagt iets.')
+    while e == WIJKT and GEWACHT[0] < WIJK_MAX:
+        time.sleep(WIJK_STAP); GEWACHT[0] += WIJK_STAP; e = vraag_echt(tekst)
+    return e
 def kijk(les, a):
     if not a: return False, 'geen antwoord'
     if HERH_RE.search(a): return False, 'herhaalt zichzelf'   # 678 (20 nov): een lus is nooit een goed antwoord
@@ -18792,7 +18921,9 @@ for ronde, met in (('voor', False), ('na', True)):
         DIAG[0] = None; KEUR[0] = None
         if not met and les.get('dagboek'):   # het dagboek: alleen het echte pad
             rij.append({'id': les['id'], 'goed': False, 'waarom': 'niet gevraagd (alleen het echte pad)', 'antwoord': '', 'tps': None, 's': 0, 'bron': '-'}); continue
-        e = vraag_echt(les['vraag']) if met else None
+        e = vraag_beleefd(les['vraag']) if met else None
+        if e == WIJKT:
+            rij.append({'id': les['id'], 'goed': False, 'waarom': 'niet gevraagd: de eigenaar was bezig', 'antwoord': '', 'tps': None, 's': 0, 'bron': '-'}); continue
         if e: a, tps, s, bron = e
         else: (a, tps, s), bron = vraag(les['vraag'], met), ('kennisbank (echt pad: %s)' % (ECHT_FOUT[0] or '?') if met else 'kaal')
         goed, waarom = kijk(les, a)
@@ -21606,6 +21737,14 @@ m = [schoon(r) for r in lees(E['MEET'], 2) if r.strip()]
 uit += ['- ' + r for r in m] or ['- nog geen meting']
 o = [schoon(r) for r in lees(os.path.join(REK, 'opwarm.log'), 2) if r.strip()]
 if o: uit += ['- opwarmen: ' + r for r in o]
+# 678/622: waarom een vraag niet (vlot) door het brein ging, en of de eigen motor van JARVIS op de brein-telefoon uit is. Alleen vaste zinnen:
+# een regel die er niet precies zo uitziet komt er niet in.
+_nb_re = re.compile(r'^\d\d-\d\d \d\d:\d\d \| (het brein antwoordde niet op de gezondheidsvraag|er liep een les|er liep een proef of modelwissel|het brein was bezig met een andere vraag|het brein viel tijdens de vraag weg|het brein las eerst alles opnieuw \(\d{1,4} s\)) \| (invaller: (controle|verdeler)|geen enkel model antwoordde|het brein antwoordde zelf)$')
+uit += ['', '## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)']
+uit += ['- ' + r for r in lees(os.path.join(REK, 'vraag-niet-brein.log'), 5) if _nb_re.match(r)] or ['- geen sinds dit geteld wordt']
+_mo = lees(os.path.join(REK, 'brein-motor-stand')).strip().split('\t')
+if len(_mo) == 2 and _mo[0].isdigit() and _mo[1] in ('aan', 'uit', 'uitgezet', 'onbekend'):
+    uit.append('- eigen motor van JARVIS op de brein-telefoon: %s (nagekeken %s)' % ({'aan': 'AAN en niet uit te zetten', 'uit': 'uit', 'uitgezet': 'stond aan, uitgezet', 'onbekend': 'niet te lezen'}[_mo[1]], time.strftime('%d-%m %H:%M', time.localtime(int(_mo[0])))))
 uit += ['', '## Lesrij 9 (het fout-dagboek)']
 try:
     d = json.load(open(E['LES']))
@@ -25787,6 +25926,7 @@ case "${1:-status}" in
   spraak-tik) spraak_tik ;;                          # 678/388: Spraak voor Claude klaarzetten in ~/spraak-voor-claude
   versie-kijk) versie_kijk ;;                       # 678 (16 nov): elke minuut naar artemis/versie.txt kijken; anders meteen bijwerken                  # 678 (16 nov): het standverslag (zelf, zonder Cowork)
   stand-na-update) sleep 60; brein_waak; als_controle brein_waak; sleep 120; stand_tik --nu ;;   # 678: na een nieuwe versie: rollen nalopen, dan het verslag                 # 678 (15 nov): de lokale AI leren: kennisbank op de Cat + lesrij voor/na, nagekeken door code                          # 678 (15 nov): het brein op de telefoon met de rol brein, ook draadloos (Tailscale/wifi-adb)                      # 678 (15 nov): het brein op de rektelefoon aan de USB-kabel (vast), dan starten
+  brein-motor-tik) brein_motor_tik ;;              # 678/622
   brein-waak) brein_waak ;;                        # intern (de console-lus): het brein in leven houden, zonder internet                      # 678 (15 nov): het brein (llama-server + Gemma 4 E2B) op de brein-telefoon
   brein-stop) brein_stop ;;
   brein-doorsturing) brein_doorsturing ;;

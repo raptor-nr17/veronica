@@ -4669,6 +4669,7 @@
   }
   async function herstelMotor(h) {
     if (!motorHerstelNodig(h)) return false;
+    if (breinHoudtMotorUit(h.id)) return false;   // 678/622: op de brein-telefoon rekent de eigen motor niet naast het brein
     MotorHerstelV.per[h.id] = nu();
     const ok = await roepNaarId(h.id, { soort: 'motor-aan', van: 'veronica' });
     logRegel(ok ? `${h.naam || 'Een telefoon'}: de eigen motor liep vast; ik heb hem opnieuw aangezet (via de brievenbus).`
