@@ -20,7 +20,7 @@
     { id: 'fiets', woord: 'Fiets', vervoer: 'fietsen', routes: ['F', 'VEER'], routesKnop: 'Fietsroutes', werkt: true },
     { id: 'auto', woord: 'Auto', vervoer: 'auto', routes: ['A'], routesKnop: 'Autoroutes', werkt: true },
     { id: 'boot', woord: 'Boot', vervoer: null, bewaar: 'varen', routes: ['B'], routesKnop: 'Vaarroutes', werkt: true },
-    { id: 'ov', woord: 'Bus of trein', vervoer: null, routes: [], werkt: false, wacht: 'Haltes en lijnen komen van een server. Die heeft de proef niet.' },
+    { id: 'ov', woord: 'Bus of trein', vervoer: null, routes: [], werkt: true },
     { id: 'scooter', woord: 'Scooter', vervoer: null, routes: [], werkt: true },
     { id: 'trekker', woord: 'Trekker', vervoer: null, routes: [], werkt: true }
   ];
@@ -28,23 +28,23 @@
   // gebouwd: dan staat er GEEN knop. `groot` = een grote knop; hooguit vijf per voertuig.
   // Varen wordt nooit uitgerekend (81): de boot heeft alleen de vaste vaarroutes, geen rondje en geen van-naar.
   var KEUZES = [
-    { id: 'rondje', knop: 'Een rondje', onder: 'Jij kiest hoe lang', bij: ['lopen', 'fiets'], groot: true, klaar: true },
+    { id: 'rondje', knop: 'Een rondje', onder: 'Jij kiest hoe lang', bij: ['lopen', 'fiets', 'auto'], groot: true, klaar: true },
     { id: 'vannaar', knop: 'Van … naar …', onder: 'Naar een plaats of een adres', bij: ['lopen', 'fiets', 'auto'], groot: true, klaar: true },
     { id: 'vrij', knop: 'Vertel onderweg', onder: 'Zonder route, gewoon op pad', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'routes', knop: '', onder: 'Kant en klaar, met verhalen', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: true, klaar: true },
     { id: 'veerpont', knop: 'De veerpont', onder: 'Stavoren en Enkhuizen, met verhalen', bij: ['boot'], groot: true, klaar: true },
     { id: 'speurtocht', knop: 'Speurtocht', onder: 'Met een groep, of alleen', bij: ['lopen'], groot: true, klaar: true },
-    { id: 'hier', knop: 'Wat is hier?', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
-    { id: 'plaatsen', knop: 'Plaatsen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
+    { id: 'halte', knop: 'Kies je bus of trein', onder: 'Met verhalen langs de lijn', bij: ['ov'], groot: true, klaar: true },
+    { id: 'hier', knop: 'Wat is hier?', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
+    { id: 'plaatsen', knop: 'Plaatsen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
     { id: 'bewaard', knop: 'Bewaard', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
-    { id: 'download', knop: 'Download voor onderweg', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
-    { id: 'instel', knop: 'Instellingen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
-    { id: 'hulp', knop: 'Hulp', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
+    { id: 'download', knop: 'Download voor onderweg', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
+    { id: 'instel', knop: 'Instellingen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
+    { id: 'hulp', knop: 'Hulp', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
     { id: 'trekkerroute', knop: 'Trekkerroute', onder: '', bij: ['trekker'], groot: true, klaar: true },
     // Wat er nog bij komt. Het staat hier, zodat er niets uit de oude app stil verdwijnt.
     { id: 'flitsers', knop: 'Flitsers en wegwerk', onder: '', bij: ['auto'], groot: false, klaar: false },
     { id: 'bruggen', knop: 'Bruggen en sluizen', onder: '', bij: ['boot'], groot: false, klaar: false },
-    { id: 'halte', knop: 'Halte en lijn', onder: '', bij: ['ov'], groot: true, klaar: false },
     { id: 'scooterroute', knop: 'Scooterroute', onder: '', bij: ['scooter'], groot: true, klaar: true }
   ];
   var MAX_GROOT = 5;

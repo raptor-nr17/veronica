@@ -3,8 +3,8 @@
 // Stap 5: ook de VASTE STEM gaat mee (de audiobestanden die data.json noemt), elk bestand apart: lukt er een niet, dan
 // leest de telefoon dat verhaal voor en gaat de rest gewoon door. De kern zegt welke bestanden (alleen eenvoudige .m4a in audio/).
 importScripts('./kern.js');
-var OPSLAG = 'lr-nieuw-31';
-var BESTANDEN = ['./index.html', './kern.js', './taal.js', './taal-scherm.js', './taal.json', './luisterkeuze.js', './spullen.js', './fotos.js', './rijzoom.js', './speurtocht.js', './vragen.json', './groep.json', './veer.js', './veerpont.json', './voertuig.js', './afslag.js', './onderweg.js', './lagen.js', './lagen.json', './wandelroutes.json', './fietsroutes.json', './voorzieningen.js', './voorzieningen.json', './instel.js', './maat.js', './rondjes.js', './trekker.js', './planner.js', './app.js', './stijl.css', './data.json',
+var OPSLAG = 'lr-nieuw-32';
+var BESTANDEN = ['./index.html', './kern.js', './taal.js', './taal-scherm.js', './taal.json', './luisterkeuze.js', './spullen.js', './fotos.js', './rijzoom.js', './speurtocht.js', './vragen.json', './groep.json', './veer.js', './veerpont.json', './voertuig.js', './afslag.js', './onderweg.js', './lagen.js', './lagen.json', './wandelroutes.json', './fietsroutes.json', './voorzieningen.js', './ov.js', './voorzieningen.json', './instel.js', './maat.js', './rondjes.js', './trekker.js', './planner.js', './app.js', './stijl.css', './data.json', './ovlijnen.json',
   './maat-stavoren.json', './net-stavoren.json', './net-ver.json', './looptegels.js', './maat-streek.json', './net-trekker.json', './vendor/leaflet.js', './vendor/leaflet.css', './vendor/qrcode.js', './manifest.json', './icoon-192.png'];
 function eigen(url) {
   var u = new URL(url);

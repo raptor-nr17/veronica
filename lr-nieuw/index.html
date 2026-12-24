@@ -49,6 +49,7 @@
 <section id="maat" hidden>
   <button class="terug" data-knop="maatTerug">Terug</button>
   <h2 id="maatKop">Een rondje</h2>
+  <p class="uitleg" data-vorm="rondje" data-rijd hidden>Jij kiest, de gids zoekt een paar rondjes. Je begint waar je wilt in Friesland.</p>
   <p class="uitleg" data-vorm="rondje" data-loop hidden>Jij kiest, de gids zoekt een paar rondjes over paden en rustige wegen.</p>
   <p class="uitleg" data-vorm="rondje" data-rijden>Een rondje bij Stavoren. Jij kiest, de gids zoekt de plekken erbij. <span id="maatZin"></span></p>
   <div data-vorm="vannaar" hidden>
@@ -102,7 +103,7 @@
     <button data-keuze="start" data-waarde="haven">Stavoren haven</button>
     <button data-keuze="start" data-waarde="hier">Waar ik nu ben</button>
   </div>
-  <div data-vorm="rondje" data-loop>
+  <div data-vorm="rondje">
     <label class="kies" for="loopStart">Of in een ander dorp</label>
     <select id="loopStart" class="plaats"></select>
     <div class="zoek"><input id="loopZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een adres om te beginnen" placeholder="Of zoek een adres"><button data-knop="loopZoek">Zoek</button></div>
@@ -122,7 +123,7 @@
   <h2>Kies je rondje</h2>
   <p id="rondjesZin" class="uitleg"></p>
   <div id="rondjesLijst"></div>
-  <p class="klein uitleg">De wandelpaden komen van <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a> (ODbL). Een bord of een hek gaat altijd voor.</p>
+  <p class="klein uitleg" id="rondjesBron">De wandelpaden komen van <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a> (ODbL). Een bord of een hek gaat altijd voor.</p>
 </section>
 <section id="hier" hidden>
   <button class="terug" data-knop="hierTerug">Terug</button>
@@ -368,6 +369,21 @@
   <button class="download" data-knop="hulp">Hulp</button>
   <button class="download" data-knop="instel">Instellingen</button>
 </section>
+<section id="ov" hidden>
+  <button class="terug" data-knop="ovTerug">Terug</button>
+  <h2 id="ovKop"></h2>
+  <p id="ovUitleg" class="uitleg"></p>
+  <div id="ovHalte">
+    <button class="groot" data-knop="ovBuurt">Zoek haltes bij mij</button>
+    <label class="kies" for="ovZoek">Of typ de naam</label>
+    <div class="zoek"><input id="ovZoek" type="search" enterkeyhint="search" autocomplete="off"><button data-knop="ovZoekt">Zoek</button></div>
+  </div>
+  <p id="ovStand" role="status" aria-live="polite"></p>
+  <div id="ovLijst" class="ovLijst"></div>
+  <button class="groot" data-knop="ovStart" hidden>Start de rit</button>
+  <p id="ovEerlijk" class="klein uitleg">Ik weet geen vertrektijden en geen omleidingen. Ik weet ook niet of een lijn vandaag rijdt. Kijk bij de halte.</p>
+  <p class="klein uitleg">De haltes en lijnen komen van <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a> <span data-eigen>(ODbL).</span></p>
+</section>
 <section id="rit" hidden>
   <button class="terug" data-knop="ritTerug">Terug</button>
   <h2 id="ritKop"></h2>
@@ -560,6 +576,7 @@
 <script src="instel.js"></script>
 <script src="lagen.js"></script>
 <script src="voorzieningen.js"></script>
+<script src="ov.js"></script>
 <script src="maat.js"></script>
 <script src="rondjes.js"></script>
 <script src="looptegels.js"></script>

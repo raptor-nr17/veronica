@@ -403,9 +403,22 @@ body.rijdt #ritBalk .schakel { flex: 1.5 1 0; } body.rijdt #ritBalk .schakel b {
 .hierStip { background: none; border: 0; cursor: pointer; } .hierStip.gekozen span { background: #0B3D5C; border-color: #fff; box-shadow: 0 0 0 4px #0B3D5C; }
 #hierVerhaal { display: flex; flex-direction: column; gap: 10px; } #hierVerhaal[hidden] { display: none; } #hierVerhaal h3, #hierVerhaal p { margin: 0; }
 #hier [data-laag][aria-pressed="true"]::before { content: "\2713\00a0"; }
-#hierVerhaal .bron, #hierMeer { overflow-wrap: anywhere; }
+#hierVerhaal .bron, #hierMeer { overflow-wrap: anywhere; } #hierMeer li a { overflow-wrap: break-word; }
 /* 678/600: hulp in vier stappen, met een groot nummer */
 #hulpStappen { list-style: none; counter-reset: stap; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 #hulpStappen li { counter-increment: stap; display: flex; align-items: center; gap: 14px; padding: 14px; font-size: 22px; background: var(--vel); border: 2px solid var(--rand); border-radius: 14px; }
 #hulpStappen li::before { content: counter(stap); flex: none; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--blauw); color: var(--op); font-size: 26px; font-weight: 700; }
 #ritGeteld { margin: 0; font-weight: 700; }
+
+/* Bus of trein: een vraag per scherm, grote knoppen onder elkaar */
+#ovHalte, .ovLijst { display: flex; flex-direction: column; gap: 12px; }
+.ovLijst:empty, #ovStand:empty, #ovUitleg:empty { display: none; }
+#ov .zoek { display: flex; gap: 8px; }
+#ov .zoek input { flex: 1; min-width: 0; min-height: 72px; padding: 6px 12px; font: inherit; color: var(--inkt); background: var(--vel); border: 3px solid var(--rand); border-radius: 12px; }
+#ov .zoek button { min-height: 72px; min-width: 96px; background: var(--vel); color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; }
+.ovLijst button { min-height: 72px; padding: 8px 14px; text-align: left; overflow-wrap: anywhere; }
+.ovLijst button > span { display: block; }
+.ovLijst button .ver { font-size: 18px; font-weight: 400; }
+@media (min-width: 700px) { .tegels { grid-template-columns: repeat(4, 1fr); } .tegel:last-child:nth-child(odd) { grid-column: auto; } }
+#ovVat { background: var(--vel); border: 2px solid var(--rand); border-radius: 14px; padding: 8px 16px; }
+#ovVat p { margin: 6px 0; font-size: 22px; }

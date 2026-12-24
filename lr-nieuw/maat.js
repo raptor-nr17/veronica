@@ -310,6 +310,18 @@
     if (r.k && r.k[e] >= 130) f *= w.dorp;
     return f;
   }
+  // 678/611: een rondje vanaf elke plek rekent op een UITSNEDE van het grote net: elk wegvak met een eind binnen `km` van het begin, in een kopie met eigen
+  // nummers voor de knopen. Het grote net zelf verandert niet.
+  function uitsnede(net, p, km) {
+    var r = net.randen, k = net.knopen, dy = km / 111.32 * 1e5, dx = dy / Math.cos(p.lat * Math.PI / 180), x0 = p.lon * 1e5, y0 = p.lat * 1e5, kol = Object.keys(r), kies = [], e, i;
+    var om = new Int32Array(k.x.length).fill(-1), kn = { x: [], y: [] }, rn = {};
+    function binnen(q) { return Math.abs(k.x[q] - x0) <= dx && Math.abs(k.y[q] - y0) <= dy; }
+    function knoop(q) { if (om[q] < 0) { om[q] = kn.x.length; kn.x.push(k.x[q]); kn.y.push(k.y[q]); } return om[q]; }
+    for (e = 0; e < r.a.length; e++) if (binnen(r.a[e]) || binnen(r.b[e])) kies.push(e);
+    kol.forEach(function (c) { var s = r[c], d = rn[c] = new Array(kies.length); for (i = 0; i < kies.length; i++) d[i] = c === 'a' || c === 'b' ? knoop(s[kies[i]]) : s[kies[i]]; });
+    return Object.assign({}, net, { knopen: kn, randen: rn });
+  }
+  function bereikKm(vervoer, minuten) { return minuten * (vervoer === 'auto' ? 50 : VERVOER[vervoer].kmu) / 60 / 2 + 2; }
   // De wijzer voor een reis: `weg(a, b, opties)` geeft de weg van a naar b, of null als er geen weg is.
   // opties: { toeristisch: 0..1 (hoe zwaar we wegen), vermijd: { wegvak: 1 }, zwaar: getal, geenSnelweg: true }.
   function reiswijzer(T, net, vervoer) {
@@ -606,7 +618,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG,
+    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);
