@@ -315,8 +315,8 @@ body.rijdt #ritStand:has(+ #ritAan:not([hidden])) { border-bottom: 0; padding-bo
 #vraagVak { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8100; max-height: 100%; overflow-y: auto; padding: 16px 20px 20px; background: #fff; border-top: 4px solid var(--blauw); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.4); }
 #vraagVak p { margin: 0; } #vraagVak p:empty { display: none; }
 #vraagZin, .tochtVraag { font-size: 26px; font-weight: 700; line-height: 1.3; color: var(--blauw); }
-#vraagUit, #tochtZin { font-size: 22px; font-weight: 700; } #tochtZin:empty, #tochtVer:empty { display: none; }
-#vraagKeuzes, #speurRoutes, #tochtInhoud { display: flex; flex-direction: column; gap: 12px; }
+#vraagUit, #tochtZin { font-size: 22px; font-weight: 700; } #tochtZin:empty, #tochtVer:empty, #bordZin:empty, #mkZin:empty { display: none; }
+#vraagKeuzes, #speurRoutes, #speurEigen, #tochtInhoud, #makerInhoud { display: flex; flex-direction: column; gap: 12px; }
 #vraagKeuzes button, #tochtInhoud .download { width: 100%; font-size: 22px; padding: 8px 12px; }
 #vraagKeuzes button:disabled, #tochtInhoud button:disabled { color: #5a5a5a; border-style: dashed; border-color: var(--rand); }
 #vraagKeuzes button.raak { background: var(--blauw); color: #fff; border: 3px solid var(--blauw); }
@@ -324,17 +324,24 @@ body.rijdt #ritStand:has(+ #ritAan:not([hidden])) { border-bottom: 0; padding-bo
 .letter { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 48px; border-radius: 8px; background: var(--blauw); color: #fff; border: 3px solid var(--blauw); font-size: 26px; font-weight: 700; }
 .letter.leeg { background: #fff; color: #5a5a5a; border: 3px dashed var(--rand); }
 .groteLetter { width: 88px; height: 100px; font-size: 60px; }
-#speur h3, #tocht h3 { margin: 10px 0 0; font-size: 24px; color: var(--blauw); }
-#speur p, #tocht p { margin: 0; }
+#speur h3, #tocht h3, #maker h3 { margin: 10px 0 0; font-size: 24px; color: var(--blauw); }
+#speur p, #tocht p, #maker p, #krijg p { margin: 0; }
 .tochtTekst { font-size: 22px; line-height: 1.5; }
 .tochtHint { background: #fff; border-left: 6px solid var(--blauw); border-radius: 8px; padding: 10px 14px; }
-#tocht input { width: 100%; min-height: 72px; padding: 6px 12px; font: inherit; font-size: 24px; color: #1c1c1c; background: #fff; border: 3px solid var(--blauw); border-radius: 12px; box-sizing: border-box; }
+#tocht input, #maker input, #maker textarea { width: 100%; min-height: 72px; padding: 6px 12px; font: inherit; font-size: 24px; color: #1c1c1c; background: #fff; border: 3px solid var(--blauw); border-radius: 12px; box-sizing: border-box; }
 #tochtKaart { display: flex; flex-direction: column; gap: 4px; padding: 20px; text-align: center; background: var(--blauw); color: #fff; border-radius: 14px; }
 #tochtKaart b { font-size: 32px; overflow-wrap: anywhere; }
 body.rijdt [data-knop="vragen"] { display: none; }
 @media (min-width: 1000px) { #vraagVak { left: auto; right: 0; width: 430px; } }
 #tocht .bron { overflow-wrap: anywhere; }
-#speur h2, #tocht h2 { margin: 0; } #tocht h2 { font-size: 24px; }
+#speur h2, #tocht h2, #maker h2, #krijg h2 { margin: 0; } #tocht h2 { font-size: 24px; }
 /* de vraag krijgt onderweg een eigen regel boven Geluid en Meer: drie knoppen naast elkaar past niet op een telefoon */
 body.rijdt #ritBalk { flex-wrap: wrap; }
 body.rijdt #ritBalk [data-knop="vraagOpen"] { order: -1; flex: 1 0 100%; }
+/* 678/582: zelf een speurtocht maken, en het scorebord */
+.veld { display: flex; flex-direction: column; gap: 6px; } .veld label { font-size: 20px; font-weight: 700; }
+#maker textarea { resize: vertical; line-height: 1.4; } #maker input, #maker textarea { font-size: 20px; }
+#maker .keuzes.drie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } #maker .keuzes.drie button { min-width: 0; font-size: 19px; }
+#krijgNaam { font-size: 28px; font-weight: 700; color: var(--blauw); overflow-wrap: anywhere; } #mkZin, #bordZin { font-weight: 700; } .spul b { overflow-wrap: anywhere; }
+#tochtCode { font-size: 28px; font-weight: 700; } #bord { margin: 0; padding-left: 32px; } #bord li { font-size: 22px; padding: 6px 0; border-bottom: 2px solid var(--rand); } #bord li b { float: right; }
+#maker .spul b, #speurEigen .spul b { display: block; }

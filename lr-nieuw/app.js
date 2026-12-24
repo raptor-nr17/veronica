@@ -1418,7 +1418,7 @@
     $('#deelQr').hidden = !past;
     if (past) { var q = window.qrcode(0, qr.length > 500 ? 'L' : 'M'); q.addData(qr); q.make(); $('#deelQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); }
     $('#deelUitleg').textContent = (past ? 'Laat de ander deze code scannen met de camera.' + (kort ? ' In de code zitten geen straatnamen, in de link wel.' : '') : 'Deze route is te lang voor een QR-code. Stuur de link.') + (wat.route ? ' Wie de link heeft, ziet waar deze route begint en eindigt.' : '');
-    $('[data-knop="deelStuur"]').hidden = !navigator.share;
+    $('[data-knop="deelStuur"]').hidden = !navigator.share; $('[data-knop="deelGpx"]').hidden = false;
     SCHERMEN.forEach(function (s) { $(s).hidden = s !== '#deel'; }); window.scrollTo(0, 0);
   }
   function deelTerug() { $('#deel').hidden = true; $(DEEL.terug || '#start').hidden = false; window.scrollTo(0, 0); if (DEEL.terug === '#rit' && RIT && RIT.kaart) RIT.kaart.invalidateSize(false); }
@@ -1444,6 +1444,8 @@
   }
   // Binnen met een gedeelde link: het hekje gaat meteen uit het adres, zodat herladen hem niet nog eens opent.
   function linkOpen() {
+    var et = /^#tocht=(.*)$/.exec(location.hash);
+    if (et && !(RIT && RIT.loopt)) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ } tochtLink(et[1]); return; }
     if (location.hash === '#speurtocht') {
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ }
       if (!(RIT && RIT.loopt)) { if (voertuigNu !== 'lopen') toonVoertuig('lopen'); speurOpen(); }
@@ -1596,13 +1598,14 @@
   function ritKlaar() { if (RIT && RIT.sp && (RIT.sp.open.length || SP.aantal(RIT.sp))) vraagEind(false); else ritTerug(); }
 
   // ---- het scherm Speurtocht: de groepstocht, of vragen op een wandelroute
-  var TOCHT = { g: null, st: null, klok: null, terug: null };
+  var BORD_SLEUTEL = 'lrnieuw_bord', EIGEN_TOCHT = 'lrnieuw_tochten', TOCHT = { g: null, nu: null, sleutel: '', begon: 0, st: null, klok: null, terug: null };
   function tochtLaad() { return TOCHT.g ? Promise.resolve(TOCHT.g) : haal('groep.json').then(function (g) { TOCHT.g = g; return g; }); }
   function naarScherm(id) { SCHERMEN.forEach(function (q) { $(q).hidden = q !== id; }); window.scrollTo(0, 0); }
   function driet(d) { return { tekst: SP.een(d, TL.taal()), taal: TL.taal() }; }
   function eigen(tag, d, attrs) { return eigenTekst(el(tag, null, attrs), driet(d)); }
   function speurOpen() {
-    Promise.all([laad(), tochtLaad()]).then(function (d) {
+    Promise.all([laad(), tochtLaad(), vragenLaad()]).then(function (d) {
+      eigenToon();
       var st = SP.schoon(leesJson(TOCHT_SLEUTEL), d[1].stops), bezig = !!st && st.stap !== 'intro';
       eigenTekst($('#speurTitel'), driet(d[1].titel));
       $('[data-knop="tochtOpen"]').textContent = bezig ? 'Ga verder' : 'Begin de speurtocht';
@@ -1613,12 +1616,13 @@
   }
   function speurTerug() { naarScherm('#start'); verderToon(); }
   function vraagRoute(code) { loop(code, speurOpen).then(function (goed) { if (goed && RIT) { RIT.vragen = true; vragenToon(); } }); }
-  function tochtBewaar() { bewaarJson(TOCHT_SLEUTEL, TOCHT.st); }
+  function tochtBewaar() { bewaarJson(TOCHT.sleutel, TOCHT.st); }
   function tochtOpen(nieuw) {
-    tochtLaad().then(function (g) {
-      TOCHT.st = (!nieuw && SP.schoon(leesJson(TOCHT_SLEUTEL), g.stops)) || SP.verse();
-      naarScherm('#tocht'); tochtToon();
-    }, function () { meld('De speurtocht is nu niet te laden. Probeer het zo nog eens.'); });
+    tochtLaad().then(function (g) { tochtSpeel(g, TOCHT_SLEUTEL, nieuw); }, function () { meld('De speurtocht is nu niet te laden. Probeer het zo nog eens.'); });
+  }
+  function tochtSpeel(g, sleutel, nieuw) {   // de groepstocht en je eigen speurtocht lopen door dezelfde schermen
+    TOCHT.nu = g; TOCHT.sleutel = sleutel; TOCHT.st = (!nieuw && SP.schoon(leesJson(sleutel), g.stops)) || SP.verse(); TOCHT.begon = TOCHT.st.sec;
+    naarScherm('#tocht'); tochtToon();
   }
   function tochtTerug() { stil(); clearInterval(TOCHT.klok); TOCHT.klok = null; speurOpen(); }
   function tochtKlokToon() { var k = $('#tochtKlok'); k.hidden = !TOCHT.st.klok; k.textContent = 'Klok: ' + SP.tijd(TOCHT.st.sec); }
@@ -1626,31 +1630,32 @@
     if (document.hidden || $('#tocht').hidden) return;
     TOCHT.st.sec++; tochtKlokToon(); if (TOCHT.st.sec % 5 === 0) tochtBewaar();
   }
+  function tochtMaat(g) { return g.eigen ? (g.stops.length === 1 ? '1 opdracht.' : g.stops.length + ' opdrachten.') : 'Acht opdrachten, ongeveer ' + g.km + ' km.'; }
   function knop(tekst, wat, soort) { return el('button', tekst, { class: soort || 'groot', 'data-tocht': wat }); }
   function luisterKnop() { return knop('Luister', 'luister', 'download'); }
   function tochtToon() {
-    var g = TOCHT.g, st = TOCHT.st, s = g.stops[st.stop], uit = [], q = s.vraag, h = SP.hulp(q, st.trede), vraag = st.stap === 'vraag';
+    var g = TOCHT.nu, st = TOCHT.st, s = g.stops[st.stop], uit = [], q = s.vraag, h = SP.hulp(q, st.trede), vraag = st.stap === 'vraag';
     TOCHT.lees = [];
     clearInterval(TOCHT.klok); TOCHT.klok = vraag && st.klok ? setInterval(tochtTik, 1000) : null;
     var tekst = function (d, attrs) { TOCHT.lees.push(driet(d).tekst); uit.push(eigen('p', d, attrs || { class: 'tochtTekst' })); };
     var bron = function (b) { if (b.length) uit.push(el('p', 'Bron: ' + b.join(', '), { class: 'klein bron' })); };
     var over = function () { uit.push(knop('Sla deze opdracht over', 'over', 'fout')); };
     eigenTekst($('#tochtKop'), driet(g.titel));
-    $('#tochtWaar').textContent = st.stap === 'intro' ? 'Acht opdrachten, ongeveer ' + g.km + ' km.' : st.stap === 'slot' || st.stap === 'eind' ? 'Alle opdrachten zijn klaar.' : 'Opdracht ' + (st.stop + 1) + ' van ' + g.stops.length;
+    $('#tochtWaar').textContent = st.stap === 'intro' ? tochtMaat(g) : st.stap === 'slot' || st.stap === 'eind' ? 'Alle opdrachten zijn klaar.' : 'Opdracht ' + (st.stop + 1) + ' van ' + g.stops.length;
     lettersToon($('#tochtLetters'), st.stap === 'intro' ? [] : SP.letterRij(g, st)); tochtKlokToon();
     if (st.stap === 'intro') {
-      uit.push(el('p', 'Dit is een oud volksverhaal. Lees het hardop voor aan de groep.', { class: 'klein' }));
-      g.intro.forEach(function (d) { tekst(d); }); uit.push(luisterKnop());
+      uit.push(el('p', g.eigen ? 'Zelf gemaakt. Lees alles hardop voor aan de groep.' : 'Dit is een oud volksverhaal. Lees het hardop voor aan de groep.', { class: 'klein' }));
+      g.intro.forEach(function (d) { tekst(d); }); if (g.intro.length) uit.push(luisterKnop());
       var sch = el('button', null, { class: 'schakel', 'data-tocht': 'klok', role: 'switch', 'aria-checked': st.klok ? 'true' : 'false' }); sch.appendChild(el('span', 'Met tijdklok')); sch.appendChild(el('b', st.klok ? '✓ Aan' : '✕ Uit')); uit.push(sch);
       uit.push(el('p', 'De klok loopt alleen bij een opdracht. Lopen en rondkijken telt niet mee.', { class: 'klein' }));
       uit.push(knop('Naar opdracht 1', 'begin'));
     } else if (st.stap === 'ga') {
-      uit.push(eigen('h3', s.naam)); tekst(s.ga);
+      uit.push(eigen('h3', s.naam)); if (s.ga) tekst(s.ga); else uit.push(el('p', s.plek ? 'Ga naar deze plek.' : 'Deze opdracht kan overal.'));
       if (s.plek) { uit.push(knop('Hoe ver nog?', 'ver', 'download')); uit.push(el('p', '', { id: 'tochtVer', role: 'status' })); }
       uit.push(knop('We zijn er', 'er')); over();
     } else if (st.stap === 'lees') {
       uit.push(eigen('h3', s.naam)); s.tekst.forEach(function (d) { tekst(d); }); bron(s.bron);
-      uit.push(luisterKnop()); uit.push(knop('Naar de opdracht', 'vraag'));
+      if (s.tekst.length) uit.push(luisterKnop()); uit.push(knop('Naar de opdracht', 'vraag'));
     } else if (vraag) {
       uit.push(eigen('h3', s.naam)); tekst(q.v, { class: 'tochtVraag' });
       h.hints.forEach(function (d) { uit.push(eigen('p', d, { class: 'tochtHint' })); });
@@ -1664,32 +1669,34 @@
       var hoe = st.af[s.id];
       uit.push(el('h3', hoe === 'goed' ? 'Goed zo!' : hoe === 'over' ? 'Overgeslagen.' : 'Dit is het antwoord.'));
       if (hoe !== 'over' && q.opl) uit.push(eigen('p', q.opl)); else if (hoe === 'gezien') uit.push(eigen('p', q.a.map(function (a) { return a[0]; })));
-      var p = el('p', 'De letter is van jullie:'); uit.push(p); uit.push(el('span', s.letter, { class: 'letter groteLetter', 'data-eigen': '' }));
+      if (s.letter) uit.push(el('p', 'De letter is van jullie:'), el('span', s.letter, { class: 'letter groteLetter', 'data-eigen': '' }));
       uit.push(knop(Object.keys(st.af).length === g.stops.length ? 'Naar het einde' : 'Verder', 'verder'));
     } else if (st.stap === 'slot') {
       tekst(g.slot.vraag, { class: 'tochtVraag' }); uit.push(eigen('p', g.slot.uitleg, { class: 'klein' }));
       uit.push(el('input', null, { id: 'tochtVeld', type: 'text', maxlength: '200', autocomplete: 'off', enterkeyhint: 'done', 'aria-label': 'Jullie antwoord', placeholder: 'Jullie antwoord' }));
       uit.push(knop('Klaar', 'slot'));
     } else {
-      tekst(SP.slotTekst(g.slot, st.zei));
-      uit.push(el('h3', 'En nu het echte verhaal')); uit.push(el('p', 'De letters maken het woord ' + g.woord + '.'));
+      if (g.slot) { tekst(SP.slotTekst(g.slot, st.zei)); uit.push(el('h3', 'En nu het echte verhaal')); }
+      if (g.woord) uit.push(el('p', 'De letters maken het woord ' + g.woord + '.'));
       g.onthuld.forEach(function (o) { tekst(o.tekst); bron(o.bron); });
-      uit.push(luisterKnop()); uit.push(eigen('p', g.foto, { class: 'tochtVraag' }));
+      if (g.slot) { uit.push(luisterKnop()); uit.push(eigen('p', g.foto, { class: 'tochtVraag' })); }
       var kaart = el('div', null, { id: 'tochtKaart' }), nu = new Date();
-      kaart.appendChild(el('b', st.naam || g.woord, { id: 'tochtNaamToon', 'data-eigen': '' }));
+      kaart.appendChild(el('b', st.naam || g.woord || '★', { id: 'tochtNaamToon', 'data-eigen': '' }));
       kaart.appendChild(eigen('span', g.titel)); kaart.appendChild(el('span', K.maandTekst(nu.getFullYear() + '-' + ('0' + (nu.getMonth() + 1)).slice(-2))));
-      kaart.appendChild(el('span', 'Acht opdrachten, ongeveer ' + g.km + ' km.')); if (st.klok) kaart.appendChild(el('span', 'Klok: ' + SP.tijd(st.sec)));
+      kaart.appendChild(el('span', tochtMaat(g))); if (st.klok) kaart.appendChild(el('span', 'Klok: ' + SP.tijd(st.sec)));
       uit.push(kaart);
       var veld = el('input', null, { id: 'tochtNaam', type: 'text', maxlength: '40', autocomplete: 'off', 'aria-label': 'Naam van jullie groep', placeholder: 'Naam van jullie groep' }); veld.value = st.naam; uit.push(veld);
-      uit.push(knop('Deel dit', 'deel', 'download')); uit.push(el('p', '', { id: 'tochtZin', role: 'status' })); uit.push(knop('Nog een keer', 'opnieuw', 'fout'));
+      if (st.klok) bordToon(uit, g, st);
+      var pr = el('div', null, { class: 'paar' }); pr.appendChild(knop('Oorkonde', 'oorkonde', 'download')); pr.appendChild(knop('Deel dit', 'deel', 'download')); uit.push(pr);
+      uit.push(el('p', '', { id: 'tochtZin', role: 'status' })); uit.push(knop('Nog een keer', 'opnieuw', 'fout'));
     }
     TOCHT.zin = '';
     $('#tochtInhoud').replaceChildren.apply($('#tochtInhoud'), uit);
   }
   function tochtNaar(stap) { stil(); TOCHT.st.stap = stap; TOCHT.zin = ''; tochtBewaar(); tochtToon(); window.scrollTo(0, 0); }
-  function tochtAf(hoe) { var s = TOCHT.g.stops[TOCHT.st.stop]; TOCHT.st.af[s.id] = hoe; tochtNaar('goed'); }
+  function tochtAf(hoe) { var st = TOCHT.st, s = TOCHT.nu.stops[st.stop]; st.af[s.id] = hoe; st.per[s.id] = [Math.max(0, st.sec - TOCHT.begon), st.trede]; tochtNaar('goed'); }
   function tochtVer() {
-    var p = $('#tochtVer'), s = TOCHT.g.stops[TOCHT.st.stop];
+    var p = $('#tochtVer'), s = TOCHT.nu.stops[TOCHT.st.stop];
     if (!navigator.geolocation) { p.textContent = 'Deze telefoon kan zijn plek niet doorgeven.'; return; }
     p.textContent = 'Even kijken waar je bent...';
     navigator.geolocation.getCurrentPosition(function (pos) {
@@ -1698,13 +1705,13 @@
     }, function () { p.textContent = 'Zonder je plek kan ik dat niet zeggen. Lees de aanwijzing.'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
   }
   function tochtKlik(wat, b) {
-    var st = TOCHT.st, s = TOCHT.g.stops[st.stop], q = s.vraag;
+    var st = TOCHT.st, s = TOCHT.nu.stops[st.stop], q = s.vraag;
     if (wat === 'luister') { stil(); var t = TOCHT.lees.join(' '); TEKSTTAAL[t] = TL.taal(); speel('tocht-' + st.stap + '-' + s.id, t); return; }
     if (wat === 'klok') { st.klok = !st.klok; tochtBewaar(); tochtToon(); return; }
     if (wat === 'begin') { tochtNaar('ga'); return; }
     if (wat === 'ver') { tochtVer(); return; }
     if (wat === 'er') { tochtNaar('lees'); return; }
-    if (wat === 'vraag') { st.trede = 0; tochtNaar('vraag'); return; }
+    if (wat === 'vraag') { st.trede = 0; TOCHT.begon = st.sec; tochtNaar('vraag'); return; }
     if (wat === 'over') { tochtAf('over'); return; }
     if (wat === 'raak') { tochtAf('goed'); return; }
     if (wat === 'mis') { b.disabled = true; b.textContent = '✕ ' + b.textContent; $('#tochtZin').textContent = 'Dat is het niet. Probeer een ander antwoord.'; return; }
@@ -1715,21 +1722,176 @@
       st.trede = Math.min(q.hints.length, st.trede + 1); TOCHT.zin = 'Dat is het niet. Probeer het nog eens.'; tochtBewaar(); tochtToon(); $('#tochtVeld').value = a; return;
     }
     if (wat === 'hulp') { st.trede++; if (SP.hulp(q, st.trede).antwoord) { tochtAf('gezien'); return; } tochtBewaar(); tochtToon(); return; }
-    if (wat === 'verder') { stil(); SP.volgende(st, TOCHT.g.stops); tochtNaar(st.stap); return; }
+    if (wat === 'verder') { stil(); SP.volgende(st, TOCHT.nu.stops); tochtNaar(st.stap === 'slot' && !TOCHT.nu.slot ? 'eind' : st.stap); return; }
     if (wat === 'slot') { st.zei = SP.schoonTekst($('#tochtVeld').value, 200); tochtNaar('eind'); return; }
-    if (wat === 'opnieuw') { tochtOpen(true); return; }
+    if (wat === 'opnieuw') { tochtSpeel(TOCHT.nu, TOCHT.sleutel, true); return; }
+    if (wat === 'oorkonde') { oorkonde(); return; }
+    if (wat === 'bord') { bordErbij(); return; }
+    if (wat === 'bordWis') { bewaarJson(BORD_SLEUTEL, []); tochtToon(); return; }
     if (wat === 'deel') tochtDeel();
   }
   function tochtDeel() {   // alleen de naam, het woord en de maand: geen plek en geen tijdstip
-    var st = TOCHT.st, tekst = (st.naam ? st.naam + ': ' : '') + driet(TOCHT.g.titel).tekst + ' (Stavoren). ' + TOCHT.g.woord, link = basisAdres() + '#speurtocht';
+    var st = TOCHT.st, tekst = (st.naam ? st.naam + ': ' : '') + driet(TOCHT.nu.titel).tekst + (TOCHT.nu.eigen ? '. ' : ' (Stavoren). ') + TOCHT.nu.woord, link = basisAdres() + (TOCHT.nu.link || '#speurtocht');
     var zin = function (z) { $('#tochtZin').textContent = z; };
     if (navigator.share) { navigator.share({ title: 'Luisterroute', text: tekst, url: link }).then(function () {}, function (e) { if (e && e.name !== 'AbortError') zin('Sturen lukte niet. Kopieer de link.'); }); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tekst + ' ' + link).then(function () { zin('De tekst met de link is gekopieerd.'); }, function () { zin('Kopieren lukte niet in deze browser.'); }); else zin('Kopieren lukte niet in deze browser.');
   }
   document.addEventListener('input', function (e) {
-    if (e.target && e.target.id === 'tochtNaam') { TOCHT.st.naam = SP.schoonTekst(e.target.value, 40); $('#tochtNaamToon').textContent = TOCHT.st.naam || TOCHT.g.woord; tochtBewaar(); }
+    if (e.target && e.target.id === 'tochtNaam') { TOCHT.st.naam = SP.schoonTekst(e.target.value, 40); $('#tochtNaamToon').textContent = TOCHT.st.naam || TOCHT.nu.woord || '★'; tochtBewaar(); }
   });
+  // ---- 678/582: punten en een scorebord (alleen met de klok aan), en de oorkonde
+  function bordToon(uit, g, st) {
+    var p = SP.punten(st), l = SP.schoonBord(leesJson(BORD_SLEUTEL));
+    uit.push(el('h3', 'Punten: ' + p));
+    uit.push(el('p', 'Anderhalve minuut per opdracht geeft de meeste punten. Haasten helpt niet.', { class: 'klein' }));
+    uit.push(el('p', 'Jullie code: ' + SP.code(p, g.stops.length), { id: 'tochtCode' }));
+    uit.push(el('h3', 'Scorebord')); uit.push(el('p', 'Speelt er nog een groep? Typ hun naam en hun code.', { class: 'klein' }));
+    var ol = el('ol', null, { id: 'bord' }); l.forEach(function (x) { var li = el('li'); li.appendChild(el('span', x.naam, { 'data-eigen': '' })); li.appendChild(el('b', String(x.punten))); ol.appendChild(li); }); if (l.length) uit.push(ol);
+    uit.push(el('input', null, { id: 'bordNaam', type: 'text', maxlength: '40', autocomplete: 'off', 'aria-label': 'Naam van de groep', placeholder: 'Naam van de groep' }));
+    uit.push(el('input', null, { id: 'bordCode', type: 'text', maxlength: '8', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': 'Code van vijf tekens', placeholder: 'Code van vijf tekens' }));
+    uit.push(knop('Zet op het bord', 'bord', 'download')); uit.push(el('p', TOCHT.bordZin || '', { id: 'bordZin', role: 'status' })); TOCHT.bordZin = '';
+    if (l.length) uit.push(knop('Maak het bord leeg', 'bordWis', 'fout'));
+  }
+  function bordErbij() {
+    var naam = SP.schoonTekst($('#bordNaam').value, 40), p = SP.uitCode($('#bordCode').value, TOCHT.nu.stops.length);
+    if (!naam || p == null) { $('#bordZin').textContent = !naam ? 'Typ eerst een naam.' : 'Deze code klopt niet. Kijk hem nog eens na.'; return; }
+    var l = SP.schoonBord(leesJson(BORD_SLEUTEL)).filter(function (x) { return x.naam !== naam; }); l.push({ naam: naam, punten: p });
+    bewaarJson(BORD_SLEUTEL, SP.schoonBord(l)); TOCHT.bordZin = 'Staat erop.'; tochtToon(); $('#bordZin').scrollIntoView({ block: 'center' });
+  }
+  function oorkonde() {   // een plaatje, gemaakt op het toestel: de naam, het woord en de maand; geen plek en geen tijdstip
+    var g = TOCHT.nu, st = TOCHT.st, c = document.createElement('canvas'), x = c.getContext('2d'), nu = new Date();
+    c.width = 1200; c.height = 850;
+    x.fillStyle = '#F4F1EA'; x.fillRect(0, 0, 1200, 850); x.strokeStyle = '#0B3D5C'; x.lineWidth = 14; x.strokeRect(30, 30, 1140, 790); x.lineWidth = 3; x.strokeRect(54, 54, 1092, 742);
+    x.fillStyle = '#0B3D5C'; x.textAlign = 'center';
+    var regel = function (t, y, maat, vet) { do { x.font = (vet ? '700 ' : '400 ') + maat + 'px system-ui, sans-serif'; maat -= 2; } while (maat > 18 && x.measureText(t).width > 1040); x.fillText(t, 600, y); };
+    regel(TL.zin('Oorkonde'), 170, 84, true); regel(st.naam || TL.zin('Onze groep'), 320, 76, true);
+    regel(TL.zin('heeft deze speurtocht uitgelopen:'), 410, 36); regel(driet(g.titel).tekst, 490, 50, true); if (g.woord) regel(g.woord.split('').join(' '), 610, 64, true);
+    regel(TL.zin(K.maandTekst(nu.getFullYear() + '-' + ('0' + (nu.getMonth() + 1)).slice(-2))), 700, 34); regel('Luisterroute', 760, 28);
+    c.toBlob(function (b) {
+      var f = null; try { f = new File([b], 'oorkonde.png', { type: 'image/png' }); } catch (e) { /* dan opslaan */ }
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Luisterroute' }).then(function () {}, function (e) { if (e && e.name !== 'AbortError') bewaarBestand(b, 'oorkonde.png'); }); return; }
+      bewaarBestand(b, 'oorkonde.png');
+    }, 'image/png');
+  }
+  function bewaarBestand(b, naam) { var a = el('a', null, { download: naam }), url = URL.createObjectURL(b); a.href = url; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 10000); $('#tochtZin').textContent = 'Het plaatje staat bij je downloads.'; }
+
+  // ---- 678/582: zelf een speurtocht maken, spelen, delen en weghalen. Alles staat op het toestel; een link draagt de hele speurtocht
+  // achter het hekje. Er gaat niets naar een server.
+  var MAAK = { e: null, i: -1, o: null, zin: '', wis: '' };
+  function verhaalPlek(k) { var d = data.stops, n = k.split('#'), s = d.filter(function (q) { return q.id === n[0]; })[0], v = s && s.verhalen.filter(function (q) { return String(q.nr) === n[1] && !q.stop; })[0]; return v && VRAGEN && VRAGEN[k] ? { naam: naamVan(s), lat: s.lat, lon: s.lon, tekst: [v.tekst, v.talen ? v.talen.de : v.tekst, v.talen ? v.talen.en : v.tekst], bron: v.bron, vraag: VRAGEN[k] } : null; }
+  function bestaat(k) { return !!verhaalPlek(k); }
+  function mijnTochten() { return (Array.isArray(leesJson(EIGEN_TOCHT)) ? leesJson(EIGEN_TOCHT) : []).map(function (x) { return SP.schoonEigen(x, bestaat); }).filter(function (x) { return x && x.id; }).slice(0, SP.MAX.tochten); }
+  function bewaarTocht(e) { var l = mijnTochten().filter(function (x) { return x.id !== e.id; }); l.unshift(e); bewaarJson(EIGEN_TOCHT, l.slice(0, SP.MAX.tochten)); }
+  function eigenToon() {
+    $('#speurEigen').replaceChildren.apply($('#speurEigen'), mijnTochten().map(function (e) {
+      var v = el('div', null, { class: 'spul' }), t = el('div'), p = el('div', null, { class: 'paar' }); t.appendChild(el('b', e.titel, { 'data-eigen': '' })); t.appendChild(el('span', ' ' + tochtMaat({ eigen: true, stops: e.stops })));
+      var k = function (woord, wat, soort) { var b = el('button', woord, { class: soort || 'download', 'data-eigentocht': wat, 'data-id': e.id }); p.appendChild(b); return b; };
+      k('Speel', 'speel').disabled = !e.stops.length; k('Aanpassen', 'pas'); k('Deel', 'deel').disabled = !e.stops.length; k(MAAK.wis === e.id ? 'Ja, haal weg' : 'Haal weg', 'weg', 'fout' + (MAAK.wis === e.id ? ' zeker' : ''));
+      v.append(el('span', '★', { 'aria-hidden': 'true' }), t, p); return v;
+    }));
+    $('[data-knop="maakNieuw"]').disabled = mijnTochten().length >= SP.MAX.tochten;
+  }
+  function eigenSpeel(e, nieuw) { var g = SP.naarTocht(e, TL.taal(), verhaalPlek); g.link = '#tocht=' + SP.pakLink(e); tochtSpeel(g, TOCHT_SLEUTEL + '_' + (e.id || 'link'), nieuw); }
+  function eigenKlik(wat, id) {
+    var e = mijnTochten().filter(function (x) { return x.id === id; })[0]; if (!e) return;
+    if (wat !== 'weg') MAAK.wis = '';
+    if (wat === 'speel') eigenSpeel(e); else if (wat === 'pas') maakOpen(e); else if (wat === 'deel') eigenDeel(e, '#speur');
+    else if (MAAK.wis !== id) { MAAK.wis = id; eigenToon(); }
+    else { MAAK.wis = ''; bewaarJson(EIGEN_TOCHT, mijnTochten().filter(function (x) { return x.id !== id; })); try { localStorage.removeItem(TOCHT_SLEUTEL + '_' + id); } catch (f) { /* niets te wissen */ } eigenToon(); }
+  }
+  function eigenDeel(e, terug) {
+    DEEL.wat = { tocht: 1 }; DEEL.r = null; DEEL.naam = e.titel; DEEL.link = basisAdres() + '#tocht=' + SP.pakLink(e); DEEL.terug = terug; $('#deelZin').textContent = ''; $('#deelNaam').textContent = e.titel;
+    var past = DEEL.link.length <= S.MAX.qr && window.qrcode; DEEL.qr = past ? DEEL.link : ''; $('#deelQr').hidden = !past;
+    if (past) { var q = window.qrcode(0, DEEL.link.length > 500 ? 'L' : 'M'); q.addData(DEEL.link); q.make(); $('#deelQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); }
+    $('#deelUitleg').textContent = (past ? 'Laat de ander deze code scannen met de camera.' : 'Deze speurtocht is te lang voor een QR-code. Stuur de link.') + ' De hele speurtocht zit in de link, ook de antwoorden.' + (DEEL.link.length > SP.MAX.lang ? ' De link is lang. Lukt het sturen niet, maak de verhalen dan korter.' : '');
+    $('[data-knop="deelStuur"]').hidden = !navigator.share; $('[data-knop="deelGpx"]').hidden = true; naarScherm('#deel');
+  }
+  function maakOpen(e) {
+    MAAK.e = e ? JSON.parse(JSON.stringify(e)) : { id: 't-' + Date.now().toString(36), titel: '', woord: '', stops: [] }; MAAK.i = -1; MAAK.o = null; MAAK.zin = '';
+    naarScherm('#maker'); maakToon();
+  }
+  function maakVeld(id, label, waarde, max, lang) { var l = el('label', label, { for: id }), i = el(lang ? 'textarea' : 'input', null, { id: id, maxlength: String(max), autocomplete: 'off' }); if (lang) i.rows = 4; else i.type = 'text'; i.value = waarde; var d = el('div', null, { class: 'veld' }); d.append(l, i); return d; }
+  function maakKnop(tekst, wat, soort, i) { var a = { class: soort || 'download', 'data-maak': wat }; if (i != null) a['data-i'] = String(i); return el('button', tekst, a); }
+  function maakLees() {   // wat er in de velden staat, voor we het scherm opnieuw tekenen
+    var w = function (id) { var x = document.getElementById(id); return x ? x.value : null; };
+    if (MAAK.o) { MAAK.o.n = w('mkNaam'); MAAK.o.t = w('mkTekst'); MAAK.o.v = w('mkVraag'); if (w('mkAntwoord') != null) { MAAK.o.a = w('mkAntwoord'); MAAK.o.h = w('mkHint'); } return; }
+    if (w('mkTitel') != null) { MAAK.e.titel = w('mkTitel'); MAAK.e.woord = w('mkWoord'); MAAK.waar = w('mkWaar'); }
+  }
+  function maakToon() {
+    var e = MAAK.e, uit = [], o = MAAK.o;
+    if (o) {
+      uit.push(maakVeld('mkNaam', 'Naam van de plek', o.n, 60)); uit.push(maakKnop(o.p ? 'Plek weghalen' : 'Neem de plek waar ik nu ben', 'plek')); uit.push(el('p', o.p ? 'De plek staat erbij.' : 'Zonder plek kan de opdracht overal.', { class: 'klein', id: 'mkPlekZin' }));
+      uit.push(maakVeld('mkTekst', 'Verhaal (mag leeg blijven)', o.t, 600, true)); uit.push(el('h3', 'Wat moeten ze doen?'));
+      var r = el('div', null, { class: 'keuzes drie', role: 'group', 'aria-label': 'Wat moeten ze doen?' }); [['vraag', 'Een vraag'], ['doe', 'Iets doen'], ['foto', 'Een foto']].forEach(function (x) { r.appendChild(el('button', x[1], { 'data-maak': 'soort', 'data-soort': x[0], 'aria-pressed': o.s === x[0] ? 'true' : 'false' })); }); uit.push(r);
+      uit.push(maakVeld('mkVraag', o.s === 'vraag' ? 'De vraag' : 'De opdracht', o.v, 240, true));
+      if (o.s === 'vraag') { uit.push(maakVeld('mkAntwoord', 'Het antwoord (meer antwoorden: zet er een komma tussen)', o.a, 120)); uit.push(maakVeld('mkHint', 'Een hint (mag leeg blijven)', o.h, 160)); }
+      uit.push(el('p', MAAK.zin, { id: 'mkZin', role: 'status' })); uit.push(maakKnop('Klaar met deze opdracht', 'oKlaar', 'groot')); uit.push(maakKnop('Niet bewaren', 'oWeg', 'fout'));
+    } else {
+      uit.push(maakVeld('mkTitel', 'Naam van de speurtocht', e.titel, 60));
+      uit.push(el('h3', 'Opdrachten'));
+      if (!e.stops.length) uit.push(el('p', 'Nog geen opdrachten.'));
+      e.stops.forEach(function (q, i) {
+        var v = el('div', null, { class: 'spul' }), t = el('div'), p = el('div', null, { class: 'paar' }); t.appendChild(el('b', q.k ? verhaalPlek(q.k).naam : q.n, { 'data-eigen': '' })); t.appendChild(el('span', q.k ? 'Uit de gids, met een vraag' : 'Zelf gemaakt'));
+        if (i) p.appendChild(maakKnop('Eerder', 'eerder', 'download', i)); if (!q.k) p.appendChild(maakKnop('Aanpassen', 'pas', 'download', i)); p.appendChild(maakKnop('Haal weg', 'weg', 'fout', i)); v.append(el('span', String(i + 1) + '.'), t, p); uit.push(v);
+      });
+      var vol = e.stops.length >= SP.MAX.stops;
+      uit.push(maakKnop('Eigen opdracht erbij', 'nieuw')); uit[uit.length - 1].disabled = vol;
+      uit.push(el('h3', 'Laat de gids plekken zoeken')); var sel = el('select', null, { id: 'mkWaar', class: 'plaats', 'aria-label': 'Waar' }); data.plaatsen.slice().sort(function (a, b) { return a.naam.localeCompare(b.naam, 'nl'); }).forEach(function (p) { sel.appendChild(el('option', p.naam, { value: p.slug })); }); sel.value = MAAK.waar || 'stavoren'; uit.push(sel);
+      var n = el('div', null, { class: 'keuzes drie', role: 'group', 'aria-label': 'Hoeveel plekken?' }); [3, 5, 8].forEach(function (x) { var b = el('button', x + ' plekken', { 'data-maak': 'zoek', 'data-n': String(x) }); b.disabled = vol; n.appendChild(b); }); uit.push(n);
+      uit.push(el('p', MAAK.zin, { id: 'mkZin', role: 'status' }));
+      uit.push(maakVeld('mkWoord', 'Het geheime woord (mag leeg blijven)', e.woord, 12)); uit.push(el('p', 'Een letter per opdracht: ' + e.stops.length + '. Past je woord niet, dan kiest de gids er een.', { class: 'klein' }));
+      uit.push(maakKnop('Bewaar', 'klaar', 'groot'));
+    }
+    MAAK.zin = ''; $('#makerKop').textContent = o ? 'Opdracht' : 'Maak een speurtocht';
+    $('#makerInhoud').replaceChildren.apply($('#makerInhoud'), uit);
+  }
+  function maakKlik(b) {
+    var wat = b.getAttribute('data-maak'), i = Number(b.getAttribute('data-i')), e = MAAK.e, o = MAAK.o;
+    maakLees();
+    if (wat === 'nieuw') { MAAK.i = -1; MAAK.o = { n: '', p: null, t: '', s: 'vraag', v: '', a: '', h: '' }; }
+    else if (wat === 'pas') { MAAK.i = i; MAAK.o = JSON.parse(JSON.stringify(e.stops[i])); }
+    else if (wat === 'weg') e.stops.splice(i, 1);
+    else if (wat === 'eerder') e.stops.splice(i - 1, 0, e.stops.splice(i, 1)[0]);
+    else if (wat === 'soort') o.s = b.getAttribute('data-soort');
+    else if (wat === 'plek') { if (o.p) o.p = null; else { maakPlek(o); return; } }
+    else if (wat === 'oWeg') MAAK.o = null;
+    else if (wat === 'oKlaar') {
+      var goed = SP.schoonOpdracht(o, bestaat); if (!goed) { MAAK.zin = !SP.schoonTekst(o.n, 60) ? 'Geef de plek een naam.' : !SP.schoonTekst(o.v, 240) ? 'Schrijf op wat ze moeten doen.' : 'Schrijf het antwoord erbij.'; $('#mkZin').textContent = MAAK.zin; MAAK.zin = ''; return; }
+      if (MAAK.i >= 0) e.stops[MAAK.i] = goed; else e.stops.push(goed); MAAK.o = null;
+    } else if (wat === 'zoek') maakZoek(Number(b.getAttribute('data-n')));
+    else if (wat === 'klaar') { bewaarTocht(SP.schoonEigen(e, bestaat)); speurOpen(); return; }
+    maakToon(); if (['nieuw', 'pas', 'oKlaar', 'oWeg'].indexOf(wat) >= 0) window.scrollTo(0, 0); else if (wat === 'zoek') $('#mkZin').scrollIntoView({ block: 'center' });
+  }
+  function maakZoek(n) {
+    var e = MAAK.e, waar = data.plaatsen.filter(function (p) { return p.slug === (MAAK.waar || 'stavoren'); })[0], al = e.stops.map(function (q) { return q.k; }), lijst = [];
+    data.stops.forEach(function (s) { s.verhalen.forEach(function (v) { var k = s.id + '#' + v.nr; if (!v.stop && VRAGEN[k] && al.indexOf(k) < 0) lijst.push({ k: k, lat: s.lat, lon: s.lon, naam: naamVan(s) }); }); });
+    var ruimte = Math.min(n, SP.MAX.stops - e.stops.length), uit = SP.zoekPlekken(lijst, waar, ruimte, 4000);
+    uit.forEach(function (p) { e.stops.push({ k: p.k }); });
+    MAAK.zin = uit.length === ruimte ? 'De plekken staan erbij.' : uit.length ? 'Meer plekken met een vraag zijn hier niet: ' + uit.length + ' erbij.' : 'Hier zijn geen plekken met een vraag. Kies een andere plaats.';
+  }
+  function maakPlek(o) {
+    var mis = function () { $('#mkPlekZin').textContent = HIER_MIS_KORT; };
+    if (!navigator.geolocation) { mis(); return; }
+    $('#mkPlekZin').textContent = 'Even kijken waar je bent...';
+    navigator.geolocation.getCurrentPosition(function (pos) { if (MAAK.o !== o) return; maakLees(); o.p = [pos.coords.latitude, pos.coords.longitude]; maakToon(); }, mis, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+  }
+  var HIER_MIS_KORT = 'Ik krijg je plek niet. De opdracht kan ook zonder plek.';
+  function makerTerug() { if (MAAK.o) { MAAK.o = null; maakToon(); window.scrollTo(0, 0); } else speurOpen(); }
+  // Binnen met een gedeelde speurtocht: eerst kijken, dan zelf kiezen: spelen of bewaren.
+  function tochtLink(t) {
+    Promise.all([laad(), vragenLaad()]).then(function () {
+      if (voertuigNu !== 'lopen') toonVoertuig('lopen');
+      var e = SP.leesLink(t, bestaat); if (!e) { naarScherm('#start'); meld('Deze link klopt niet meer. Vraag de ander om hem opnieuw te sturen.'); return; }
+      MAAK.link = e; $('#krijgNaam').textContent = e.titel; $('#krijgMaat').textContent = tochtMaat({ eigen: true, stops: e.stops }); naarScherm('#krijg');
+    }, function () { meld('De speurtocht is nu niet te laden. Probeer het zo nog eens.'); });
+  }
+  function krijgBewaar() { var e = MAAK.link; if (!e) return; e.id = 't-' + Date.now().toString(36); bewaarTocht(e); speurOpen(); }
+
   function speurTik(t) {   // -> true als de tik hier hoorde
+    var et = t.closest('[data-eigentocht]'), mk = t.closest('[data-maak]');
+    if (et) { if (!et.disabled) eigenKlik(et.getAttribute('data-eigentocht'), et.getAttribute('data-id')); return true; }
+    if (mk) { if (!mk.disabled) maakKlik(mk); return true; }
+    if (MAAK.wis && !$('#speur').hidden) { MAAK.wis = ''; eigenToon(); }
     var a = t.closest('[data-antwoord]'), k = t.closest('[data-tocht]'), r = t.closest('[data-vraagroute]');
     if (a) { vraagKies(a); return true; }
     if (k) { if (!k.disabled && TOCHT.st) tochtKlik(k.getAttribute('data-tocht'), k); return true; }
@@ -2151,7 +2313,7 @@
   var VOERTUIG_SLEUTEL = 'lrnieuw_voertuig', INGANG_OUD = 'lrnieuw_ingang', TR = window.LRTrekker, trNetKlaar = null, trNetGroot = false;
   var EIGEN_PLEK = '__plek';   // de keuze in de lijst voor een plek die je zocht
   var tr = { van: 'stavoren', naar: '', vanPlek: null, naarPlek: null, terug: false, breedte: TR.STANDAARD.breedte, hoogte: TR.STANDAARD.hoogte, lengte: TR.STANDAARD.lengte, gewicht: TR.STANDAARD.gewicht, kenteken: false, onzeker: false };
-  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit', '#wijs', '#tussen', '#instel', '#rondjes', '#bewaard', '#deel', '#speur', '#tocht'];
+  var SCHERMEN = ['#kies', '#start', '#trekker', '#vel', '#maat', '#rit', '#wijs', '#tussen', '#instel', '#rondjes', '#bewaard', '#deel', '#speur', '#tocht', '#maker', '#krijg'];
   // De plaatjes komen uit de tabel (vaste tekst van onszelf); het woord staat er altijd bij.
   function metPlaatje(e, v) { e.innerHTML = V.PLAATJE[v.id]; e.appendChild(el('span', v.woord)); return e; }
   function tekenTegels() {
@@ -2451,7 +2613,7 @@
     vnKaart: vnKaart, wijsTerug: wijsTerug, wijsDoel: wijsDoel, wijsVia: wijsVia,
     tussen: tussenOpen, tussenTerug: tussenDicht, tussenZoekt: tussenZoekt, tussenJa: tussenJa, tussenWeg: tussenWeg,
     ritStart: ritStart, ritLuister: luister, ritTerug: ritTerug, ritStop: stopVraag, ritDoor: ritDoor, ritTochStop: ritTerug, ritKlaar: ritKlaar, vragen: vragenWissel, vraagOpen: vraagOpen, vraagLater: vraagLater, vraagDoor: vraagDoor, vraagAntwoord: function () { if (VRAAG.k) vraagAf('gezien'); },
-    speurtocht: speurOpen, speurTerug: speurTerug, tochtOpen: function () { tochtOpen(false); }, tochtNieuw: function () { tochtOpen(true); }, tochtTerug: tochtTerug, ritLees: leesWissel,
+    speurtocht: speurOpen, speurTerug: speurTerug, tochtOpen: function () { tochtOpen(false); }, tochtNieuw: function () { tochtOpen(true); }, tochtTerug: tochtTerug, maakNieuw: function () { maakOpen(null); }, makerTerug: makerTerug, krijgSpeel: function () { if (MAAK.link) eigenSpeel(MAAK.link, true); }, krijgBewaar: krijgBewaar, krijgTerug: speurOpen, ritLees: leesWissel,
     zoomIn: function () { if (RIT && RIT.kaart) RIT.kaart.zoomIn(); }, zoomUit: function () { if (RIT && RIT.kaart) RIT.kaart.zoomOut(); },
     instel: instelOpen, instelTerug: instelTerug, proefzin: proefzin, geluid: geluidWissel,
     volg: volgWeer, kaartDraait: draaitWissel, ritMeer: meerWissel, schermAan: schermWissel, zak: zakOpen,

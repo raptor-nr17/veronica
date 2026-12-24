@@ -3,7 +3,7 @@
 // Stap 5: ook de VASTE STEM gaat mee (de audiobestanden die data.json noemt), elk bestand apart: lukt er een niet, dan
 // leest de telefoon dat verhaal voor en gaat de rest gewoon door. De kern zegt welke bestanden (alleen eenvoudige .m4a in audio/).
 importScripts('./kern.js');
-var OPSLAG = 'lr-nieuw-14';
+var OPSLAG = 'lr-nieuw-15';
 var BESTANDEN = ['./index.html', './kern.js', './taal.js', './taal-scherm.js', './taal.json', './luisterkeuze.js', './spullen.js', './speurtocht.js', './vragen.json', './groep.json', './voertuig.js', './afslag.js', './onderweg.js', './instel.js', './maat.js', './rondjes.js', './trekker.js', './planner.js', './app.js', './stijl.css', './data.json',
   './maat-stavoren.json', './net-stavoren.json', './net-ver.json', './loopnet.json', './maat-streek.json', './net-trekker.json', './vendor/leaflet.js', './vendor/leaflet.css', './vendor/qrcode.js'];
 function eigen(url) {
