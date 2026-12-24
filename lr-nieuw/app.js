@@ -418,6 +418,7 @@
     $('[data-knop="ritStart"]').hidden = true;   // eenmaal gestart is de knop klaar; de kaart krijgt de ruimte
     piepKlaar();   // het geluid mag alleen na een tik beginnen: dit is die tik
     onderwegStart();   // ook het scherm aanhouden mag alleen na een tik
+    if (RIT.waarschuwing && magKlinken('afslag')) { zegAfslag(RIT.waarschuwing); RIT.waarschuwTot = STEM.afslagTot; }   // 678/610: over een drukke weg: nog een keer, voor de eerste afslag
     RIT.kijk = navigator.geolocation.watchPosition(function (pos) {
       ritPlek({ lat: pos.coords.latitude, lon: pos.coords.longitude, nauwkeurig: pos.coords.accuracy, snelheid: pos.coords.speed });
     }, function () {
@@ -1067,6 +1068,8 @@
   function zegAfslag(tekst, dubbel, rust) {
     var punt = verhaalPunt(), houd = STEM.houd ? STEM.houd.sinds : 0;
     if (!magKlinken('afslag')) return;
+    // de waarschuwing over een drukke weg wordt uitgepraat: de eerste afslag sluit erachter aan
+    if (RIT && Date.now() < (RIT.waarschuwTot || 0)) { telefoonStem(tekst); STEM.afslagTot = RIT.waarschuwTot + Math.max(2500, tekst.length * 90 / tempoNu()); RIT.waarschuwTot = 0; return; }
     STEM.afslagTot = 0;   // een nieuwere afslag gaat voor een oudere
     if (!punt) { zeg(tekst, 'afslag'); STEM.bron = 'afslag'; STEM.afslagTot = Date.now() + Math.max(2500, tekst.length * 90 / tempoNu()); return; }
     if (!STEM.houd) piep(!!dubbel);   // 678/600: twee tonen = nu, een toon = straks
@@ -2007,7 +2010,8 @@
     var x = VEER.verhaal; if (!x) return;
     var t = SP.een(x.tekst, TL.taal()), k = VR.kant(x.kant, VEER.doel); TEKSTTAAL[t] = TL.taal();
     if (!magKlinken('verhaal')) { VEER.leesTot = Date.now() + (window.__lrLeesMs || I.leesMs(t)); return; }
-    VEER.leesTot = 0; stil(); if (k) { telefoonStem(k); } startVerhaal('veer-' + x.id + '#0', t);
+    VEER.leesTot = 0; stil(); if (k) telefoonStem(k);
+    startVerhaal('veer-' + x.id + '#0', t, k ? { naAfslag: Date.now() + Math.max(2500, k.length * 90 / tempoNu()), hervat: true } : null);   // de opname wacht tot de kant gezegd is: nooit twee stemmen tegelijk
   }
   function veerAnder() {
     var x = VEER.verhaal; if (!x) return;
@@ -2509,6 +2513,7 @@
       var aan = s === 'thema' ? keuze.themas.indexOf(w) >= 0 : s === 'heenterug' ? keuze.terug : s === 'verhard' ? keuze.verhard : String(keuze[s]) === w;
       b.setAttribute('aria-pressed', aan ? 'true' : 'false');
     });
+    $('#weegFiets').hidden = keuze.vervoer === 'auto'; $('#weegAuto').hidden = keuze.vervoer !== 'auto';
     maatNuToon();
     document.querySelectorAll('[data-vorm]').forEach(function (e) { e.hidden = e.dataset.vorm !== keuze.vorm || (e.hasAttribute('data-loop') && keuze.vervoer !== 'wandelen') || (e.hasAttribute('data-rijden') && keuze.vervoer === 'wandelen'); });
   }
@@ -2575,7 +2580,7 @@
       Promise.all([maatLaad(), laad()]).then(function (g) {
         var l = g[0];
         if (keuze.start !== 'hier') return;   // intussen toch de haven gekozen
-        if (keuze.vervoer === 'wandelen' ? !M.inVak(g[1].loopVak, p, M.LOOP_RAND) : K.afstandM(p, haven(l)) > VER_M) { terugNaarHaven('Je bent te ver van Stavoren voor deze proef. Je begint bij de haven.'); return; }
+        if (keuze.vervoer === 'wandelen' ? !LT.dekt(g[1].loop, p) : K.afstandM(p, haven(l)) > VER_M) { terugNaarHaven(keuze.vervoer === 'wandelen' ? 'Hier ken ik de wandelpaden niet. Ik ken ze in Friesland. Je begint bij de haven van Stavoren.' : 'Je bent te ver van Stavoren voor deze proef. Je begint bij de haven.'); return; }
         keuze.plek = p; maatMeld('Ik weet waar je bent. Je begint en eindigt hier.');
       }, function () { terugNaarHaven('De plekken zijn nu niet te laden.'); });
     }, function () { terugNaarHaven('Ik krijg je plek niet. Je begint bij de haven.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
@@ -2609,8 +2614,8 @@
   function reisVoor(van, naar, zonderPaden) {
     var via = keuze.via.slice(), punten = [van].concat(via, [naar]);
     // lopen, en alles ligt op de wandelkaart: dan over de paden
-    if (keuze.vervoer === 'wandelen' && !zonderPaden && punten.every(function (q) { return M.inVak(data && data.loopVak, q, M.LOOP_RAND); })) {
-      return loopNet().then(function (net) {
+    if (keuze.vervoer === 'wandelen' && !zonderPaden && punten.every(function (q) { return LT.dekt(data && data.loop, q); })) {
+      return loopNet(punten, REIS_RUIM_KM).then(function (net) {
         var u = M.reisMet(window.Trekkerroute, R.metEigen(net, eigenPaden), 'wandelen', punten), n = punten.length - 1;
         if (!u || u.geweigerd != null) return reisVoor(van, naar, true);
         return { wijzer: u.wijzer, loopnet: true, van: Object.assign({}, van, u.plekken[0]), naar: Object.assign({}, naar, u.plekken[n]), via: u.plekken.slice(1, n), meter: [u.plekken[0].meter, u.plekken[n].meter] };
@@ -2736,15 +2741,21 @@
     }, function () { maatMeld('De plekken zijn nu niet te laden. Probeer het zo nog eens.'); });
   }
   // ---- 678/576: een WANDELRONDJE over paden. De wandelkaart (open gegevens van OpenStreetMap, bij het bouwen gemaakt) kent
-  // Stavoren, Molkwerum, Warns, Hindeloopen, Hemelum en Laaksum. De app zoekt een paar rondjes en jij kiest. Alles rekent je
+  // heel Friesland, in vakken (678/610). De app zoekt een paar rondjes en jij kiest. Alles rekent je
   // telefoon zelf. De wandelkaart komt pas als je hem nodig hebt; ligt hij klaar in "Download voor onderweg", dan van daar.
-  var R = window.LRRondjes, EIGEN_SLEUTEL = 'lrnieuw_paden', eigenPaden = {}, loopNetKlaar = null, LOOPZOEK = { nr: 0, plekken: [], uit: null, naam: '' };
+  var R = window.LRRondjes, LT = window.LRLoop, REIS_RUIM_KM = 2, EIGEN_SLEUTEL = 'lrnieuw_paden', eigenPaden = {}, loopNetten = {}, loopVakken = {}, LOOPZOEK = { nr: 0, plekken: [], uit: null, naam: '' };
   var LOOP = { bron: 'De wandelpaden komen van © OpenStreetMap-bijdragers (ODbL).', weeg: 'Ik koos liever een pad of een rustige weg dan een drukke weg.',
-    mis: 'De wandelkaart was niet te laden. Dit rondje gaat over wegen en fietspaden.', buiten: 'Daar ken ik de wandelpaden nog niet. Kies een plek bij Stavoren of een dorp uit de lijst.',
+    mis: 'De wandelkaart was niet te laden. Dit rondje gaat over wegen en fietspaden.', buiten: 'Daar ken ik de wandelpaden niet. Ik ken ze in Friesland.',
     let: 'Kijk zelf goed. Staat er een bord of een hek, dan gaat dat voor.' };
   try { eigenPaden = JSON.parse(localStorage.getItem(EIGEN_SLEUTEL)) || {}; } catch (e) { eigenPaden = {}; }
   function bewaarPaden() { try { localStorage.setItem(EIGEN_SLEUTEL, JSON.stringify(eigenPaden)); } catch (e) { /* dan geldt het tot je de pagina sluit */ } }
-  function loopNet() { return loopNetKlaar ? Promise.resolve(loopNetKlaar) : haal('loopnet.json').then(function (net) { loopNetKlaar = net; return net; }); }
+  // 678/610: de vakken van het wandelnet rond deze plekken, aan elkaar gelegd. Een vak halen we een keer; hetzelfde stel vakken leggen we een keer aan elkaar.
+  function loopNet(plekken, km) {
+    return laad().then(function (d) {
+      var l = LT.nodig(d.loop, plekken, km), s = l.join(' '); if (!l.length) throw new Error('geen vak'); if (loopNetten[s]) return loopNetten[s];
+      return Promise.all(l.map(function (k) { return loopVakken[k] || (loopVakken[k] = haal(LT.pad(d.loop, k)).catch(function (e) { delete loopVakken[k]; throw e; })); })).then(function (v) { return (loopNetten[s] = LT.voegSamen(v)); });
+    });
+  }
   // Een ander begin: een dorp uit de lijst, of een adres. De lijst komt uit de gegevens, op naam.
   function vulLoopStart() {
     laad().then(function (d) {
@@ -2770,7 +2781,7 @@
   function loopZoek() {
     zoekIn($('#loopZoek'), $('#loopUit'), function (p) {
       laad().then(function (d) {
-        if (!M.inVak(d.loopVak, p, M.LOOP_RAND)) { $('#loopUit').textContent = LOOP.buiten; return; }
+        if (!LT.dekt(d.loop, p)) { $('#loopUit').textContent = LOOP.buiten; return; }
         loopStartWeg(); loopBegin(p);
         var sel = $('#loopStart');
         sel.appendChild(el('option', p.naam, { value: EIGEN_PLEK })); sel.value = EIGEN_PLEK;
@@ -2781,9 +2792,12 @@
     maatMeld('Ik zoek een paar rondjes...');
     var nr = ++LOOPZOEK.nr;
     function stopt() { return nr !== LOOPZOEK.nr || $('#maat').hidden || keuze.vorm !== 'rondje'; }
-    Promise.all([maatLaad(), haal('maat-streek.json').catch(function () { return { plekken: [] }; }), loopNet().catch(function () { return null; })]).then(function (d) {
+    var h, start;
+    Promise.all([maatLaad(), haal('maat-streek.json').catch(function () { return { plekken: [] }; })]).then(function (d) {
+      h = haven(d[0]); start = keuze.start === 'hier' ? keuze.plek : keuze.start === 'plek' ? keuze.loopPlek : { lat: h.lat, lon: h.lon };
+      return loopNet([start], LT.bereikKm(keuze.minuten)).catch(function () { return null; }).then(function (net) { return d.concat(net); });
+    }).then(function (d) {
       if (stopt()) return;
-      var h = haven(d[0]), start = keuze.start === 'hier' ? keuze.plek : keuze.start === 'plek' ? keuze.loopPlek : { lat: h.lat, lon: h.lon };
       if (!d[2]) {   // geen wandelkaart: bij Stavoren het rondje over wegen en fietspaden, elders kunnen we niets
         if (K.afstandM(start, h) <= VER_M) maatGewoon(); else maatMeld('De wandelkaart is nu niet te laden. Probeer het zo nog eens.');
         return;
@@ -2814,14 +2828,16 @@
   }
   function loopToon() {
     var u = LOOPZOEK.uit;
-    $('#rondjesZin').textContent = 'Je begint en eindigt bij ' + LOOPZOEK.naam + '.';
+    $('#rondjesZin').textContent = 'Je begint en eindigt bij ' + LOOPZOEK.naam + '.' + (u.beginZin ? ' ' + u.beginZin : '');
     $('#rondjesLijst').replaceChildren.apply($('#rondjesLijst'), u.voorstellen.map(function (v, i) {
       var b = el('button', null, { class: 'rondje', 'data-rondje': String(i) });
       b.innerHTML = loopSchets(v.lijn);
       var t = el('span', null, { class: 'tekst' });
       t.appendChild(el('b', v.heenTerug ? 'Heen en terug' : 'Rondje ' + (i + 1)));
+      if (v.waarschuwing) t.appendChild(el('span', v.waarschuwing, { class: 'letOp' }));   // bovenaan, met een eigen vorm
       t.appendChild(el('span', v.zin.replace(/^Heen en terug: /, '').replace(/^./, function (c) { return c.toUpperCase(); })));
       t.appendChild(el('span', v.verhalenZin));
+      v.bekend.forEach(function (z) { t.appendChild(el('span', z, { class: 'klein' })); });
       // op de knop alleen het korte deel; de uitleg erbij lees je als je het rondje kiest
       v.let.forEach(function (z) { t.appendChild(el('span', /^[^.]*(?:\.|: )/.exec(z)[0].replace(/: $/, '.'), { class: 'klein let' })); });
       b.appendChild(t);
@@ -2841,7 +2857,8 @@
     $('#rondjes').hidden = true; $('#rit').hidden = false; window.scrollTo(0, 0);
     kopZet('Jouw route'); $('#ritStop').hidden = true; $('[data-knop="ritStart"]').hidden = false;
     $('#ritStand').textContent = v.zin;
-    $('#ritUitleg').textContent = v.let.concat([v.verhalenZin, 'Je eindigt waar je begint.', LOOP.let, LOOP.bron]).join(' ');
+    RIT.waarschuwing = v.waarschuwing;
+    $('#ritUitleg').textContent = (v.waarschuwing ? [v.waarschuwing] : []).concat(v.let, v.bekend, [v.verhalenZin, 'Je eindigt waar je begint.', LOOP.let, LOOP.bron]).join(' ');
     $('#ritUitleg').hidden = false; $('#ritPlekken').hidden = false;
     maatLijst(); tekenKaart();
   }
@@ -2856,7 +2873,7 @@
     $('#ritMeer').classList.add('padOpen');
   }
   function padDichtdoen() { $('#padKeuze').hidden = true; $('#ritMeer').classList.remove('padOpen'); }
-  function padBewaar(ids, wat) { ids.forEach(function (id) { eigenPaden[R.sleutelVan(loopNetKlaar, id)] = wat; }); bewaarPaden(); }
+  function padBewaar(ids, wat) { ids.forEach(function (id) { eigenPaden[R.sleutelVan(RIT.wijzer.net.bron, id)] = wat; }); bewaarPaden(); }
   function padMooi() {
     if (!padKan()) return;
     padBewaar(R.zelfdePad(RIT.wijzer.net, RIT.benen, RIT.voortgang, 250), 'mooi');

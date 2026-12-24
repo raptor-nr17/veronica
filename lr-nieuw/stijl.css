@@ -271,6 +271,7 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 .rondje { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px; text-align: left; background: var(--vel); color: var(--inkt); border: 3px solid var(--blauw); border-radius: 14px; font-size: 20px; line-height: 1.35; }
 .rondje svg { flex: none; width: 92px; height: 92px; }
 .rondje .tekst { display: grid; gap: 4px; min-width: 0; }
+.letOp { border: 3px solid var(--inkt); border-left-width: 12px; border-radius: 6px; padding: 6px 10px; font-weight: 700; }
 .rondje b { font-size: 24px; color: var(--blauw); }
 #padKeuze { display: grid; gap: 10px; }
 #padKeuze[hidden], #padVak[hidden] { display: none; }

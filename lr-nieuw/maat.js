@@ -279,8 +279,8 @@
     fietspad: 1.1,         // mag, maar je deelt het met fietsers
     fietspadNatuur: 0.9,
     doorgaand: 1.3,        // een doorgaande weg met een stoep, of in het dorp
-    druk: 4.0,             // een weg van 60 of harder zonder pad ernaast
-    routeDruk: 2.0,        // een wandelroute die over zo'n weg gaat blijft een drukke weg
+    druk: 8.0,             // (was 4 tot 678/610) een weg van 60 of harder zonder pad ernaast
+    routeDruk: 8.0,        // (was 2) een wandelroute die over zo'n weg gaat blijft een drukke weg
     onbekend: 2.0,         // keer zoveel: we weten niet of je er mag komen
     eigenKeuze: 0.6,       // keer zoveel voor een pad dat jij zelf aanwees
     liefstVerhard: 2.0     // keer zoveel voor een onverhard stuk, als je om verhard vroeg
