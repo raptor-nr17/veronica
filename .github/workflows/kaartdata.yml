@@ -28,6 +28,7 @@ jobs:
           goed || { echo "geen bron bereikbaar"; exit 1; }
           ls -la gebied.osm.pbf
           python3 bouw/uittreksel.py gebied.osm.pbf uit
+          python3 bouw/plekken.py gebied.osm.pbf uit
           rm gebied.osm.pbf
           ls -la uit
       - name: Bewaren
