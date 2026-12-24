@@ -15,9 +15,12 @@
     { id: 'zoomt', groep: 'rit', naam: 'Kaart zoomt mee', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_kaart_zoomt' },
     { id: 'snelheid', groep: 'rit', naam: 'Snelheid op het scherm', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_snelheid' },
     { id: 'ritten', groep: 'rit', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' },
+    { id: 'laagNatuur', groep: 'kaart', naam: 'Natuurgebieden', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_natuur' },
+    { id: 'laagWater', groep: 'kaart', naam: 'Vaarwegen en boeien', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_water' },
+    { id: 'laagMonument', groep: 'kaart', naam: 'Rijksmonumenten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_monument' },
     { id: 'nacht', groep: 'scherm', naam: 'Donker scherm', begin: 'vanzelf', mag: ['vanzelf', 'aan', 'uit'], sleutel: 'lrnieuw_nacht' }
   ];
-  var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }, { id: 'scherm', naam: 'Scherm' }];
+  var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }, { id: 'kaart', naam: 'Op de kaart' }, { id: 'scherm', naam: 'Scherm' }];
   // Hoe snel: het getal gaat naar de stem van de telefoon en naar een opgenomen stem. Onder 0,8 klinkt een stem traag en
   // hapert hij op oude telefoons; boven 1,25 mis je woorden terwijl je rijdt.
   var TEMPO = { rustig: 0.85, gewoon: 1, vlot: 1.2 };

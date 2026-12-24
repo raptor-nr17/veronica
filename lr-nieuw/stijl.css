@@ -385,3 +385,8 @@ body.rijdt #ritBalk .schakel { flex: 1.5 1 0; } body.rijdt #ritBalk .schakel b {
 /* 678/591: hoe ver je bent, een dunne balk boven op de kaart */
 #ritBalkje { position: absolute; left: 0; right: 0; top: 0; height: 8px; background: var(--vel); z-index: 1100; pointer-events: none; } #ritBalkje[hidden] { display: none; } #ritBalkje i { display: block; height: 100%; width: 0; background: var(--blauw); }
 #ritStijl { margin: 0 0 10px; } #ritStijl[hidden] { display: none; } #ritStijl button { min-height: 72px; } #ritStijl small { display: block; font-size: 18px; font-weight: 400; } #ritStijl button[aria-pressed="true"] { background: var(--blauw); color: var(--op); } #ritStijl button[aria-pressed="true"]::before { content: "\2713\00a0"; }
+/* 678/598: wat er verder over je plek te zeggen is (Wat is hier?) */
+#hierMeer { padding: 12px 16px; background: var(--vel); border: 2px solid var(--rand); border-radius: 14px; } #hierMeer p { margin: 6px 0; } #hierMeer h3 { margin: 10px 0 4px; }
+#hierMeer ul { list-style: none; margin: 0; padding: 0; } #hierMeer li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--lijn); }
+#hierMeer a { display: flex; align-items: center; min-height: 52px; flex: 1; color: var(--blauw); font-weight: 600; } #hierMeer li span { flex: none; }
+#laagBron { color: #1c1c1c; }

@@ -66,10 +66,35 @@
       toonVel('Plaatsen', [lijst]);
     }, function () { meld('De lijst met plaatsen is nu niet te laden. Probeer het zo nog eens.'); });
   }
+  // 678/598: wat er verder over je plek te zeggen is: het natuurgebied, de rijksmonumenten dichtbij en de zon. Alleen velden uit open registers.
+  var HIER_MONUMENT_M = 300, HIER_MONUMENTEN = 3;
+  function hierMeer(p) {
+    laagData().then(function (d) {
+      var v = $('#hierMeer'); v.textContent = '';
+      LA.natuurBij(d, p).forEach(function (n) { var e = el('p', 'Je bent in natuurgebied '); e.appendChild(el('b', n, { 'data-eigen': '', lang: 'nl' })); v.appendChild(e); });
+      var m = LA.monumentenBij(d, p, HIER_MONUMENT_M, HIER_MONUMENTEN);
+      if (m.length) {
+        v.appendChild(el('h3', 'Rijksmonumenten dichtbij')); var l = el('ul');
+        m.forEach(function (x) {
+          var li = el('li'), a = el('a', x.naam || 'Rijksmonument ' + x.nummer, { href: 'https://monumentenregister.cultureelerfgoed.nl/monumenten/' + x.nummer, target: '_blank', rel: 'noopener nofollow' });
+          if (x.naam) { a.setAttribute('data-eigen', ''); a.setAttribute('lang', 'nl'); }
+          li.appendChild(a); li.appendChild(el('span', K.afstandTekst(x.meter))); l.appendChild(li);
+        });
+        v.appendChild(l); v.appendChild(el('p', d.bronnen.monumenten, { class: 'klein', 'data-eigen': '', lang: 'nl' }));
+      }
+      var z = LA.zon(window.Trekkerroute.isDag, p, Date.now());
+      if (z) {
+        var u = new Date(z.ms), tijd = u.getHours() + ':' + ('0' + u.getMinutes()).slice(-2);
+        v.appendChild(el('p', z.onder ? 'De zon gaat hier onder om ' + tijd + '.' : 'De zon komt hier op om ' + tijd + '.'));
+      }
+      v.hidden = false;
+    }, function () { /* zonder het bestand blijft het bij de plaats */ });
+  }
   function hier() {
     if (!navigator.geolocation) { meld('Deze telefoon kan zijn plek niet doorgeven.'); return; }
-    meld('Even kijken waar je bent...');
+    meld('Even kijken waar je bent...'); $('#hierMeer').hidden = true;
     navigator.geolocation.getCurrentPosition(function (pos) {
+      hierMeer({ lat: pos.coords.latitude, lon: pos.coords.longitude });
       laad().then(function (d) {
         var beste = K.dichtstbij({ lat: pos.coords.latitude, lon: pos.coords.longitude }, d.plaatsen);
         meld(K.hierZin(beste));
@@ -278,6 +303,7 @@
     kaartRecht();
     var L = window.L, k = L.map('kaartBinnen', { zoomControl: false, attributionControl: false, zoomSnap: 0.25 });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(k);
+    laagOp(k);
     k.on('dragstart', function () { if (RIT && RIT.loopt) { RIT.volg = false; kaartKnoppen(); } });
     var punten = RIT.lijn.map(function (p) { return [p.lat, p.lon]; });
     // Op maat: per stuk een lijn, en een stippellijn waar de planner geen weg vond.
@@ -543,14 +569,41 @@
     helemaalStil(); telefoonStem(PROEFZIN);
   }
   // 678/597: een donker scherm als het buiten donker is. De zonnestand rekent de telefoon zelf uit (trekkerroute.js), bij jou in de buurt als er een rit loopt.
-  var HIER_DAG = { lat: 52.885, lon: 5.36 };
+  var NACHT = null, HIER_DAG = { lat: 52.885, lon: 5.36 };
   function nachtZet() {
     var p = (RIT && RIT.hier) || HIER_DAG, ja = I.donker(lees(I.een('nacht').sleutel), window.Trekkerroute.isDag(p.lat, p.lon, Date.now()));
     document.documentElement.classList.toggle('nacht', ja);
+    var om = NACHT !== null && NACHT !== ja; NACHT = ja; if (om) laagWissel();   // de lagen hebben hun eigen nachtkleuren
     $('meta[name="theme-color"]').setAttribute('content', ja ? '#0F171D' : '#0B3D5C');
   }
   nachtZet(); setInterval(nachtZet, 60000);
   document.addEventListener('visibilitychange', nachtZet);
+  // 678/598: de kaartlagen. Het bestand halen we pas op als er een laag aan staat (of bij "Wat is hier?"); het hoort bij de app zelf, dus je plek gaat nergens heen.
+  var LA = window.LRLagen, LAAG = { klaar: null, kaarten: [] };
+  function laagData() { return LAAG.klaar ? Promise.resolve(LAAG.klaar) : haal('lagen.json').then(function (d) { LAAG.klaar = LA.open(d); return LAAG.klaar; }); }
+  function laagAan() { return { natuur: instel('laagNatuur') === 'aan', water: instel('laagWater') === 'aan', monumenten: instel('laagMonument') === 'aan' }; }
+  function laagOp(k) {
+    var L = window.L;
+    k.createPane('lagen'); k.getPane('lagen').style.zIndex = 350; k.getPane('lagen').style.pointerEvents = 'none';   // boven de kaart, onder je route
+    var rij = { k: k, laag: null }; LAAG.kaarten.push(rij);
+    k.on('unload', function () { LAAG.kaarten = LAAG.kaarten.filter(function (x) { return x !== rij; }); });
+    laagZet(rij, L);
+  }
+  function laagZet(rij, L) {
+    var aan = laagAan(), iets = aan.natuur || aan.water || aan.monumenten;
+    if (rij.laag) { rij.laag.remove(); rij.laag = null; }
+    $('#laagBron').textContent = aan.monumenten ? ' · RCE' : '';
+    if (!iets) return;
+    laagData().then(function (d) {
+      if (LAAG.kaarten.indexOf(rij) < 0 || rij.laag) return;
+      var Tegels = L.GridLayer.extend({ createTile: function (c) {
+        var e = document.createElement('canvas'), m = Math.min(2, window.devicePixelRatio || 1), g; e.width = e.height = 256 * m; g = e.getContext('2d'); g.scale(m, m);
+        e.setAttribute('data-n', LA.teken(g, d, c.z, c.x, c.y, laagAan(), document.documentElement.classList.contains('nacht'))); return e;
+      } });
+      rij.laag = new Tegels({ pane: 'lagen', maxZoom: 19 }); rij.laag.addTo(rij.k);
+    }, function () { /* zonder bestand is er gewoon geen laag */ });
+  }
+  function laagWissel() { LAAG.kaarten.slice().forEach(function (r) { laagZet(r, window.L); }); }
   function nachtKies(w) { bewaar(I.een('nacht').sleutel, I.schoon('nacht', w)); nachtZet(); instelToon(); }
   function instelToon() {
     opSchermToon();
@@ -604,6 +657,7 @@
     // wat nu klinkt en uit gaat stopt meteen
     if (uit && id === 'verhalen' && STEM.verhaal) helemaalStil();
     if (uit && id === 'afslagen' && afslagKlinkt()) helemaalStil();
+    if (/^laag/.test(id)) laagWissel();
     instelToon();
   }
   function tempoKies(t) { bewaar(I.een('tempo').sleutel, I.schoon('tempo', t)); instelToon(); }
@@ -1119,7 +1173,7 @@
     if (!window.L) { $('#tussenKaart').hidden = true; return; }
     $('#tussenKaart').hidden = false;
     var L = window.L, m = RIT.hier || RIT.lijn[0], k = L.map('tussenKaart', { zoomSnap: 0.5 });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-bijdragers' }).addTo(k);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-bijdragers' }).addTo(k); laagOp(k);
     k.attributionControl.setPrefix(false);
     k.setView([m.lat, m.lon], 14);
     L.polyline(RIT.lijn.map(function (p) { return [p.lat, p.lon]; }), { color: 'var(--blauw)', weight: 4, opacity: 1 }).addTo(k);
@@ -2902,7 +2956,7 @@
       var L = window.L, begin = keuze.vanPlek || d.plaatsen.filter(function (q) { return q.slug === keuze.van; })[0] || d.plaatsen[0];
       if (WIJS.kaart) WIJS.kaart.remove();
       var k = L.map('wijsKaart', { zoomSnap: 0.5 });
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-bijdragers' }).addTo(k);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-bijdragers' }).addTo(k); laagOp(k);
       k.attributionControl.setPrefix(false);
       k.setView([begin.lat, begin.lon], 12);
       L.circleMarker([begin.lat, begin.lon], { radius: 9, color: '#0B3D5C', weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip('Begin').addTo(k);

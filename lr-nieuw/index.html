@@ -41,6 +41,7 @@
   <div id="startKnoppen"></div>
   <p id="melding" role="status" aria-live="polite"></p>
   <button class="download" id="hierKnop" data-knop="pagina" data-soort="d" hidden></button>
+  <div id="hierMeer" hidden></div>
 </main>
 <section id="vel" hidden>
   <button class="terug" data-knop="terug">Terug</button>
@@ -177,6 +178,15 @@
   <button class="schakel" data-instel="zoomt" role="switch" aria-checked="true"><span>Kaart zoomt mee</span><b></b></button>
   <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
   <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
+  <h3>Op de kaart</h3>
+  <button class="schakel" data-instel="laagNatuur" role="switch" aria-checked="false"><span>Natuurgebieden</span><b></b></button>
+  <p class="klein">Een groen vlak met streepjes eromheen.</p>
+  <button class="schakel" data-instel="laagWater" role="switch" aria-checked="false"><span>Vaarwegen en boeien</span><b></b></button>
+  <p class="klein">Blauwe streepjes. Een boei is een vierkant, een driehoek of een stokje.</p>
+  <button class="schakel" data-instel="laagMonument" role="switch" aria-checked="false"><span>Rijksmonumenten</span><b></b></button>
+  <p class="klein">Kleine blauwe ruitjes, als je dichtbij kijkt.</p>
+  <p class="klein">Dit is geen zeekaart: vaar op je eigen kaart en op de borden.</p>
+  <p class="klein" data-eigen lang="nl">Rijkswaterstaat · RVO · Rijksdienst voor het Cultureel Erfgoed (CC BY 4.0)</p>
   <h4 id="instelNachtKop">Donker scherm</h4>
   <div class="keuzes drie" role="group" aria-labelledby="instelNachtKop">
     <button data-nacht="vanzelf" aria-pressed="true">Vanzelf</button>
@@ -314,7 +324,7 @@
     </div>
     <b id="maxBord" role="img" hidden></b>
     <button id="volgKnop" data-knop="volg" hidden>Volg mij</button>
-    <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a></p>
+    <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a><span id="laagBron"></span></p>
   </div>
   <p id="ritStand" role="status" aria-live="polite"></p>
   <p id="ritAan" class="klein" hidden></p>
@@ -485,6 +495,7 @@
 <script src="rijzoom.js"></script>
 <script src="onderweg.js"></script>
 <script src="instel.js"></script>
+<script src="lagen.js"></script>
 <script src="maat.js"></script>
 <script src="rondjes.js"></script>
 <script src="trekker.js"></script>
