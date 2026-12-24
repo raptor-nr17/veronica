@@ -21,7 +21,7 @@
     { id: 'auto', woord: 'Auto', vervoer: 'auto', routes: ['A'], routesKnop: 'Autoroutes', werkt: true },
     { id: 'boot', woord: 'Boot', vervoer: null, bewaar: 'varen', routes: ['B'], routesKnop: 'Vaarroutes', werkt: true },
     { id: 'ov', woord: 'Bus of trein', vervoer: null, routes: [], werkt: false, wacht: 'Haltes en lijnen komen van een server. Die heeft de proef niet.' },
-    { id: 'scooter', woord: 'Scooter', vervoer: null, routes: [], werkt: false, wacht: 'De scooter is in de proef nog niet gebouwd.' },
+    { id: 'scooter', woord: 'Scooter', vervoer: null, routes: [], werkt: true },
     { id: 'trekker', woord: 'Trekker', vervoer: null, routes: [], werkt: true }
   ];
   // Een keuze op het startscherm. `bij` = de voertuigen waar hij bij hoort. `klaar: false` = hoort erbij, maar is nog niet
@@ -42,7 +42,7 @@
     { id: 'flitsers', knop: 'Flitsers en wegwerk', onder: '', bij: ['auto'], groot: false, klaar: false },
     { id: 'bruggen', knop: 'Bruggen en sluizen', onder: '', bij: ['boot'], groot: false, klaar: false },
     { id: 'halte', knop: 'Halte en lijn', onder: '', bij: ['ov'], groot: true, klaar: false },
-    { id: 'scooterroute', knop: 'Van … naar …', onder: '', bij: ['scooter'], groot: true, klaar: false }
+    { id: 'scooterroute', knop: 'Scooterroute', onder: '', bij: ['scooter'], groot: true, klaar: true }
   ];
   var MAX_GROOT = 5;
   function voertuig(id) { return VOERTUIGEN.filter(function (v) { return v.id === id; })[0] || null; }

@@ -8,7 +8,7 @@
   'use strict';
   var K = typeof module === 'object' && module.exports ? require('./kern.js') : wortel.LRKern;
   var VERVOER = ['wandelen', 'fietsen', 'auto', 'varen'], SOORTEN = ['links', 'rechts', 'flauw links', 'flauw rechts', 'rechtdoor', 'keer', 'kijk'];
-  var MAX = { routes: 30, ritten: 40, plekken: 12, laatst: 3, punten: 4000, naam: 60, km: 400, link: 12000, qr: 1200, gpx: 8e6, plekkenInRoute: 80, afslagen: 400 };
+  var MAX = { routes: 30, ritten: 40, plekken: 50, laatst: 3, punten: 4000, naam: 60, km: 400, link: 12000, qr: 1200, gpx: 8e6, plekkenInRoute: 80, afslagen: 400 };
   var EIGEN_RE = /^(via-|tussenstop)/, RIT_MIN_M = 200, HERVAT_S = 4 * 3600;
 
   // ---- de lijn inpakken: het bekende "polyline"-formaat, vijf cijfers achter de komma (een meter)
@@ -186,6 +186,7 @@
 
   // ---- lijsten in de opslag: het nieuwste voorop, dezelfde een keer, en nooit meer dan het maximum
   function erbij(lijst, x, sleutel, max) { return [x].concat((lijst || []).filter(function (y) { return y[sleutel] !== x[sleutel]; })).slice(0, max); }
+  function plekLink(basis, p) { return basis + '#pin=' + p.lat.toFixed(5) + ',' + p.lon.toFixed(5) + '&naam=' + encodeURIComponent(schoonNaam(p.naam)); }   // dezelfde vorm als de gewone trekkerroute
   function schoonRoutes(l) { return (Array.isArray(l) ? l : []).filter(function (x) { return x && typeof x.id === 'string' && (typeof x.code === 'string' ? /^[A-Z0-9]{2,5}$/.test(x.code) : !!schoonRoute(x)); }).slice(0, MAX.routes); }
   function schoonRitten(l) {
     return (Array.isArray(l) ? l : []).filter(function (x) { return x && x.t > 0 && x.m >= 0 && x.s >= 0 && typeof x.l === 'string' && (pakUit(x.l) || []).length > 1; })
@@ -205,7 +206,7 @@
     return { t: x.t, code: x.code, route: x.route, voortgang: x.voortgang, begin: x.begin > 0 ? x.begin : x.t, naam: schoonNaam(x.naam), gehad: (Array.isArray(x.gehad) ? x.gehad : []).filter(function (i) { return typeof i === 'string'; }) };
   }
   var S = { pak: pak, pakUit: pakUit, dunner: dunner, krimp: krimp, maak: maak, schoonRoute: schoonRoute, link: link, licht: licht, leesLink: leesLink, gpx: gpx, leesGpx: leesGpx, bestandsnaam: bestandsnaam,
-    meet: meet, tempo: tempo, aankomst: aankomst, kmu: kmu, klok: klok, erbij: erbij, schoonRoutes: schoonRoutes, schoonRitten: schoonRitten, schoonPlekken: schoonPlekken, maakRit: maakRit, duur: duur, hervat: hervat,
+    meet: meet, tempo: tempo, aankomst: aankomst, kmu: kmu, klok: klok, erbij: erbij, schoonRoutes: schoonRoutes, schoonRitten: schoonRitten, schoonPlekken: schoonPlekken, plekLink: plekLink, maakRit: maakRit, duur: duur, hervat: hervat,
     schoonNaam: schoonNaam, MAX: MAX, GPX_FOUT: GPX_FOUT, VERVOER: VERVOER, SOORTEN: SOORTEN, RIT_MIN_M: RIT_MIN_M };
   if (typeof module === 'object' && module.exports) module.exports = S; else wortel.LRSpullen = S;
 })(this);

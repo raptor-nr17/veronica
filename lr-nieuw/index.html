@@ -22,6 +22,7 @@
     <button data-taal="en" data-eigen lang="en" aria-pressed="false">English</button>
   </div>
   <p class="klein taalZin" role="status"></p>
+  <p id="kiesZin" role="status"></p>
   <h2>Hoe ga je op pad?</h2>
   <div id="tegels" class="tegels"></div>
   <p class="klein uitleg">Je keuze blijft bewaard op dit toestel. Met Wissel kies je opnieuw.</p>
@@ -188,7 +189,7 @@
 </section>
 <section id="deel" hidden>
   <button class="terug" data-knop="deelTerug">Terug</button>
-  <h2>Deel deze route</h2>
+  <h2 id="deelKop">Deel deze route</h2>
   <p id="deelNaam" class="uitleg"></p>
   <div id="deelQr" role="img" aria-label="QR-code van deze route"></div>
   <p id="deelUitleg" class="klein uitleg"></p>
@@ -216,26 +217,41 @@
   </div>
 </section>
 <section id="trekker" hidden>
-  <h2>Trekkerroute</h2>
+  <h2 id="trKop">Trekkerroute</h2>
   <p class="uitleg" id="trProef">Proefversie. Let zelf op de borden. Borden gaan altijd voor.</p>
+  <button class="groot" id="trVorige" data-knop="trVorige" hidden></button>
   <label class="kies" for="trVan">Van</label>
   <select id="trVan" class="plaats"></select>
   <div class="zoek"><input id="trVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een adres"><button data-knop="trZoekVan">Zoek</button></div>
   <button class="plek" data-knop="trHier">Begin waar ik nu ben</button>
   <div id="trVanUit" class="zoekUit" role="status" aria-live="polite"></div>
+  <div id="trVanPlek" class="plekBewaar" hidden></div>
   <label class="kies" for="trNaar">Naar</label>
   <select id="trNaar" class="plaats"></select>
   <div class="zoek"><input id="trNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een adres"><button data-knop="trZoekNaar">Zoek</button></div>
   <div id="trNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
+  <div id="trNaarPlek" class="plekBewaar" hidden></div>
     <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
   <div class="keuzes een" role="group" aria-label="Heen en terug">
     <button data-trkeuze="terug">En terug</button>
   </div>
+  <div id="trScooter" hidden>
+    <h3>Waarmee rijd je?</h3>
+    <div id="trScooterKeuze" class="keuzes" role="group" aria-label="Waarmee rijd je?"></div>
+  </div>
   <details id="trMaten">
   <summary><span>Mijn trekker</span><b id="trMaatZin"></b><i>Aanpassen</i></summary>
-  <p class="klein uitleg">Met alles erbij: werktuig, aanhanger en lading. Breder dan 3 meter kan in deze proef nog niet.</p>
+  <p class="klein uitleg">Met alles erbij: werktuig, aanhanger en lading. Dit blijft op je toestel staan.</p>
+  <label class="kies" for="trCombi">Wat hangt eraan?</label>
+  <select id="trCombi" class="plaats"></select>
   <label class="kies" for="trBreedte">Breedte</label>
   <select id="trBreedte" class="plaats" data-trmaat="breedte"></select>
+  <div id="trBreedVak" hidden>
+    <p class="klein uitleg">Breder dan 3 meter mag alleen met een ontheffing, en dan zonder lading.</p>
+    <div class="keuzes een" role="group" aria-label="Ontheffing"><button data-trkeuze="ontheffing">Ik heb een ontheffing</button></div>
+    <p class="kies">Rijd je met lading?</p>
+    <div class="keuzes" role="group" aria-label="Rijd je met lading?"><button data-lading="true">Ja</button><button data-lading="false">Nee</button></div>
+  </div>
   <label class="kies" for="trHoogte">Hoogte</label>
   <select id="trHoogte" class="plaats" data-trmaat="hoogte"></select>
   <label class="kies" for="trLengte">Lengte</label>
@@ -247,11 +263,14 @@
     <button data-trkeuze="onzeker">Ook onzekere wegen</button>
   </div>
   <p class="klein uitleg">Een onzekere weg is een weg waarvan ik de regel voor trekkers niet ken. Die vermijd ik, tenzij je dit aanzet.</p>
+  <div id="trAanhangerVak" hidden><label class="kies" for="trAanhanger">Welke plaat heeft je aanhanger?</label>
+  <select id="trAanhanger" class="plaats"></select></div>
   </details>
   <p id="trNetStand" class="klein" role="status"></p>
   <p id="trMelding" role="status" aria-live="polite"></p>
-  <button class="groot" data-knop="trMaak">Maak mijn trekkerroute</button>
+  <button class="groot" id="trMaakKnop" data-knop="trMaak">Maak mijn trekkerroute</button>
   <p class="klein uitleg">Je kunt in heel Friesland rijden. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon. Rijd je van de route af, dan rekent je telefoon zelf een nieuwe route.</p>
+  <button class="download" data-knop="bewaard">Mijn plekken</button>
   <button class="download" data-knop="instel">Instellingen</button>
 </section>
 <section id="rit" hidden>
@@ -265,6 +284,7 @@
       <button class="kaartKnop" data-knop="zoomUit" aria-label="Verder weg">&minus;</button>
       <button class="kaartKnop" id="kompas" data-knop="kaartDraait" aria-label="Kaart draait mee" hidden></button>
     </div>
+    <b id="maxBord" role="img" hidden></b>
     <button id="volgKnop" data-knop="volg" hidden>Volg mij</button>
     <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a></p>
   </div>

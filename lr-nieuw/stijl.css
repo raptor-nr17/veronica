@@ -345,3 +345,11 @@ body.rijdt #ritBalk [data-knop="vraagOpen"] { order: -1; flex: 1 0 100%; }
 #krijgNaam { font-size: 28px; font-weight: 700; color: var(--blauw); overflow-wrap: anywhere; } #mkZin, #bordZin { font-weight: 700; } .spul b { overflow-wrap: anywhere; }
 #tochtCode { font-size: 28px; font-weight: 700; } #bord { margin: 0; padding-left: 32px; } #bord li { font-size: 22px; padding: 6px 0; border-bottom: 2px solid var(--rand); } #bord li b { float: right; }
 #maker .spul b, #speurEigen .spul b { display: block; }
+/* 678/583: de scooter. Het bord met de hoogste snelheid: rode rand EN het getal; te hard = ook een dikke zwarte rand eromheen. */
+#trScooter h3 { margin: 6px 0; } #trScooterKeuze button small { display: block; font-size: 18px; font-weight: 400; }
+#maxBord { position: absolute; right: 14px; top: 74px; z-index: 1100; width: 68px; height: 68px; border-radius: 50%; border: 8px solid #C62828; background: #fff; color: #111; font-size: 28px; line-height: 52px; text-align: center; box-sizing: border-box; }
+#maxBord[hidden] { display: none; } #maxBord.hard { box-shadow: 0 0 0 6px #111; }
+/* 678/584 */
+.plekBewaar input { flex: 1 1 200px; min-width: 0; min-height: 56px; font-size: 19px; padding: 6px 12px; border: 3px solid var(--rand); border-radius: 12px; }
+#trBreedVak { border-left: 6px solid var(--blauw); padding-left: 12px; margin: 8px 0; }
+#kiesZin { margin: 0; font-weight: 700; } #kiesZin:empty { display: none; }
