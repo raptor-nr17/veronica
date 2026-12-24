@@ -112,11 +112,36 @@
     return uit.sort(function (a, b) { return b.vol - a.vol || (a.ver !== null && b.ver !== null ? a.ver - b.ver : a.lang - b.lang) || a.naam.localeCompare(b.naam); }).slice(0, ZOEK_MAX);
   }
 
+  // ---- 678/627: suggesties terwijl je typt, uit dezelfde lijsten. Vanaf twee letters, hooguit vijf. Elk woord dat je typt is het begin van een woord in de
+  // naam; staat de plaats erbij ("poiesz sn"), dan telt die mee. Begint de naam met wat je typt, dan gaat hij voor; daarna een eigen plek, een plaats, en de rest
+  // op afstand. lijst = [{ naam, soort, lat, lon, eigen?, plaats?, slug? }].
+  var RAAD_VANAF = 2;
+  function raad(lijst, dorpen, term, bij) {
+    var w = woorden(term), uit = [], gezien = {};
+    if (w.join('').length < RAAD_VANAF) return [];
+    var in1 = function (n, x) { return n.some(function (y) { return y.indexOf(x) === 0; }); };
+    var dicht = function (p) { var u = null, dm = BIJ_DORP_M; dorpen.forEach(function (d) { var m = meter(p, d); if (m <= dm) { dm = m; u = d; } }); return u; };
+    lijst.forEach(function (p) {
+      var n = woorden(p.naam), kaal = n.filter(function (x) { return VUL.indexOf(x) < 0; }), over = w.filter(function (x) { return !in1(n, x); }), d = null;
+      if (over.length === w.length) return;
+      if (over.length) { if (p.plaats || !(d = dicht(p))) return; var dw = woorden(d.naam); if (!over.every(function (x) { return in1(dw, x); })) return; }
+      uit.push({ p: p, d: d, voor: n[0].indexOf(w[0]) === 0 || (kaal[0] || '').indexOf(w[0]) === 0 ? 0 : 1, rang: p.eigen ? 0 : p.plaats ? 1 : 2, ver: bij ? meter(bij, p) : 0, lang: n.length });
+    });
+    uit.sort(function (a, b) { return a.voor - b.voor || a.rang - b.rang || a.ver - b.ver || a.lang - b.lang || a.p.naam.localeCompare(b.p.naam); });
+    return uit.filter(function (x) {   // dezelfde plek uit twee lijsten: een keer; een plaats telt op zijn naam
+      var k = woorden(x.p.naam).join(' '), k2 = k + Math.round(x.p.lat * 500) + ',' + Math.round(x.p.lon * 300), dubbel = gezien[k2] || (x.p.plaats && gezien['p' + k]);
+      gezien[k2] = 1; if (x.p.plaats) gezien['p' + k] = 1; return !dubbel;
+    }).slice(0, ZOEK_MAX).map(function (x) {
+      var d = x.p.plaats || x.p.eigen ? null : x.d || dicht(x.p);
+      return { naam: x.p.naam, soort: x.p.soort, lat: x.p.lat, lon: x.p.lon, slug: x.p.slug, dorp: d ? d.naam : '' };
+    });
+  }
+
   // ---- Een eigen zin bij "Klopt dit niet?": gewone tekst, een regel, niet te lang.
   var ZIN_MAX = 300;
   function schoonZin(t) { return String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, ZIN_MAX); }
 
   var api = { KAART_WACHT_MS: KAART_WACHT_MS, kaartMis: kaartMis, AF_NA: AF_NA, afBalk: afBalk, STRAKS_M: STRAKS_M, straks: straks, DICHTBIJ: DICHTBIJ, PLEK_ELKE_MS: PLEK_ELKE_MS, langs: langs, rondom: rondom, plekNu: plekNu,
-    plekZin: plekZin, ZOEK_MAX: ZOEK_MAX, zoek: zoek, ZIN_MAX: ZIN_MAX, schoonZin: schoonZin };
+    plekZin: plekZin, ZOEK_MAX: ZOEK_MAX, zoek: zoek, RAAD_VANAF: RAAD_VANAF, raad: raad, ZIN_MAX: ZIN_MAX, schoonZin: schoonZin };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LRLangs = api;
 })(typeof window !== 'undefined' ? window : this);

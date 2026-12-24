@@ -9,29 +9,30 @@
     { id: 'afslagen', groep: 'stem', naam: 'Afslagen voorlezen', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_afslagen' },
     { id: 'piep', groep: 'stem', naam: 'Piepje voor een afslag', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_piep' },
     { id: 'tempo', groep: 'stem', naam: 'Hoe snel de stem praat', begin: 'gewoon', mag: ['rustig', 'gewoon', 'vlot'], sleutel: 'lrnieuw_tempo' },
-    { id: 'scherm', groep: 'rit', naam: 'Scherm blijft aan', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_scherm' },
-    { id: 'draait', groep: 'rit', naam: 'Kaart draait mee', begin: '', mag: ['', 'aan', 'uit'], sleutel: 'lrnieuw_kaart_draait' },
-    { id: 'schuin', groep: 'rit', naam: 'Schuin vooruit kijken', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_schuin' },
-    { id: 'zoomt', groep: 'rit', naam: 'Kaart zoomt mee', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_kaart_zoomt' },
-    { id: 'dichtbij', groep: 'rit', naam: 'Hoe dichtbij is de kaart?', begin: 'gewoon', mag: ['verder', 'gewoon', 'dichterbij'], sleutel: 'lrnieuw_dichtbij' },
-    { id: 'spoor', groep: 'rit', naam: 'Mijn spoor op de kaart', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_spoor' },   // 678/621
+    { id: 'scherm', groep: 'scherm', naam: 'Scherm blijft aan', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_scherm' },
+    { id: 'draait', groep: 'kaart', naam: 'Kaart draait mee', begin: '', mag: ['', 'aan', 'uit'], sleutel: 'lrnieuw_kaart_draait' },
+    { id: 'schuin', groep: 'kaart', naam: 'Schuin vooruit kijken', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_schuin' },
+    { id: 'zoomt', groep: 'kaart', naam: 'Kaart zoomt mee', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_kaart_zoomt' },
+    { id: 'dichtbij', groep: 'kaart', naam: 'Hoe dichtbij is de kaart?', begin: 'gewoon', mag: ['verder', 'gewoon', 'dichterbij'], sleutel: 'lrnieuw_dichtbij' },
+    { id: 'spoor', groep: 'kaart', naam: 'Mijn spoor op de kaart', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_spoor' },   // 678/621
     { id: 'stilte', groep: 'rit', naam: 'Zeggen als het lang stil blijft', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_stilte' },
     { id: 'straks', groep: 'rit', naam: 'Zeggen wat er straks komt', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_straks' },   // 678/624
     { id: 'plekken', groep: 'rit', naam: 'Toilet of eetplek noemen', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_plek_noemen' },
     { id: 'snelheid', groep: 'rit', naam: 'Snelheid op het scherm', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_snelheid' },
     { id: 'flits', groep: 'rit', naam: 'Flitspalen zeggen', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_flits' },
-    { id: 'ritten', groep: 'rit', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' },
+    { id: 'ritten', groep: 'bewaard', naam: 'Mijn ritten bewaren', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_ritten_aan' },
     { id: 'klok', groep: 'rit', naam: 'Eigen klok', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_klok' },   // 678/623: alleen lopen en fietsen
     { id: 'laagNatuur', groep: 'kaart', naam: 'Natuurgebieden', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_natuur' },
     { id: 'laagWater', groep: 'kaart', naam: 'Vaarwegen en boeien', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_water' },
     { id: 'laagWandel', groep: 'kaart', naam: 'Wandelpaden en knooppunten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_wandel' },
     { id: 'laagFiets', groep: 'kaart', naam: 'Fietsroutes en knooppunten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_fiets' },
     { id: 'laagMonument', groep: 'kaart', naam: 'Rijksmonumenten', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_laag_monument' },
-    { id: 'vooraf', groep: 'bereik', naam: 'Kaart vooraf laden', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_vooraf' },   // 678/616
+    { id: 'vooraf', groep: 'bewaard', naam: 'Kaart vooraf laden', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_vooraf' },   // 678/616
     { id: 'stand', groep: 'scherm', naam: 'Hoe houd je de telefoon?', begin: 'vanzelf', mag: ['vanzelf', 'staand', 'liggend'], sleutel: 'lrnieuw_stand' },
     { id: 'nacht', groep: 'scherm', naam: 'Donker scherm', begin: 'vanzelf', mag: ['vanzelf', 'aan', 'uit'], sleutel: 'lrnieuw_nacht' }
   ];
-  var GROEPEN = [{ id: 'stem', naam: 'Stem' }, { id: 'rit', naam: 'Onderweg' }, { id: 'kaart', naam: 'Op de kaart' }, { id: 'bereik', naam: 'Zonder bereik' }, { id: 'scherm', naam: 'Scherm' }];
+  // 678/630: dezelfde vijf groepen als op het scherm (index.html, details.instelGroep)
+  var GROEPEN = [{ id: 'stem', naam: 'Stem en verhalen' }, { id: 'rit', naam: 'Onderweg' }, { id: 'kaart', naam: 'De kaart' }, { id: 'scherm', naam: 'Scherm' }, { id: 'bewaard', naam: 'Bewaren en wissen' }];
   // Hoe snel: het getal gaat naar de stem van de telefoon en naar een opgenomen stem. Onder 0,8 klinkt een stem traag en
   // hapert hij op oude telefoons; boven 1,25 mis je woorden terwijl je rijdt.
   var TEMPO = { rustig: 0.85, gewoon: 1, vlot: 1.2 };

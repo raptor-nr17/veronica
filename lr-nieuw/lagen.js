@@ -63,6 +63,14 @@
     // Een naam gaat voor een nummer: daar heb je iets aan. Dan de dichtste.
     return uit.sort(function (a, b) { return (b.naam ? 1 : 0) - (a.naam ? 1 : 0) || a.meter - b.meter || a.nummer - b.nummer; }).slice(0, hoogstens);
   }
+  // 678/627: alle rijksmonumenten in een stuk kaart (graden: west, zuid, oost, noord), voor een tik op een ruitje.
+  function monumentenIn(lagen, w, z, o, n) {
+    var uit = [];
+    for (var i = eersteVanaf(lagen.monumenten, w * E5); i < lagen.monumenten.length && lagen.monumenten[i][0] <= o * E5; i++) {
+      var m = lagen.monumenten[i]; if (m[1] >= z * E5 && m[1] <= n * E5) uit.push({ nummer: m[2], naam: m[3] || '', lat: m[1] / E5, lon: m[0] / E5 });
+    }
+    return uit;
+  }
   // Van graden naar punten op de tegel (de gewone webkaart).
   function opTegel(z, tx, ty) {
     var n = Math.pow(2, z) * MAAT, ox = tx * MAAT, oy = ty * MAAT;
@@ -131,7 +139,7 @@
     for (i = 1; i <= 1440; i++) if (isDag(p.lat, p.lon, ms + i * stap) !== dag) return { onder: dag, ms: ms + i * stap };
     return null;
   }
-  var api = { VANAF: VANAF, LAGEN: LAGEN, open: open, wandelOpen: wandelOpen, padenBij: padenBij, natuurBij: natuurBij, monumentenBij: monumentenBij, teken: teken, tegelVak: tegelVak, zon: zon, uitpakken: uitpakken };
+  var api = { VANAF: VANAF, LAGEN: LAGEN, open: open, wandelOpen: wandelOpen, padenBij: padenBij, natuurBij: natuurBij, monumentenBij: monumentenBij, monumentenIn: monumentenIn, teken: teken, tegelVak: tegelVak, zon: zon, uitpakken: uitpakken };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LRLagen = api;
 })(typeof window !== 'undefined' ? window : globalThis);

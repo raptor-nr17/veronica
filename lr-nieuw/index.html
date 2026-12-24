@@ -110,6 +110,14 @@
     <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
     <p class="klein uitleg">Winkels, eetplekken en monumenten zoekt je telefoon zelf. Een adres in Friesland zoekt PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen.</p>
   </div>
+  <h3 data-vorm="rondje">Wil je ergens langs?</h3>
+  <div data-vorm="rondje">
+    <p class="klein uitleg">Wijs hoogstens drie punten aan. Ze blijven op je telefoon.</p>
+    <button class="plek" data-knop="vnKaart">Wijs aan op de kaart</button>
+    <div id="rondVia" class="zoekUit"></div>
+  </div>
+  <h3 data-vorm="rondje">Liever een lengte dan een tijd?</h3>
+  <div id="kmKnoppen" class="keuzes" role="group" aria-label="Lengte" data-vorm="rondje"></div>
   <div class="keuzes een" role="group" aria-label="Ondergrond" data-vorm="rondje" data-loop>
     <button data-keuze="verhard" data-waarde="ja">Liefst verhard</button>
   </div>
@@ -184,110 +192,123 @@
     <button data-taal="en" data-eigen lang="en" aria-pressed="false">English</button>
   </div>
   <p class="klein taalZin" role="status"></p>
-  <h3>Stem</h3>
-  <button class="schakel" data-instel="verhalen" role="switch" aria-checked="true"><span>Verhalen voorlezen</span><b></b></button>
-  <button class="schakel" data-instel="afslagen" role="switch" aria-checked="true"><span>Afslagen voorlezen</span><b></b></button>
-  <button class="schakel" data-instel="piep" role="switch" aria-checked="true"><span>Piepje voor een afslag</span><b></b></button>
-  <h4 id="instelTempoKop">Hoe snel praat de stem?</h4>
-  <div class="keuzes drie" role="group" aria-labelledby="instelTempoKop">
-    <button data-tempo="rustig" aria-pressed="false">Rustig</button>
-    <button data-tempo="gewoon" aria-pressed="true">Gewoon</button>
-    <button data-tempo="vlot" aria-pressed="false">Vlot</button>
-  </div>
-  <h4 id="instelStemKop">Welke stem?</h4>
-  <div id="instelStemmen" class="stemmen" role="group" aria-labelledby="instelStemKop"></div>
-  <p id="instelStemZin" class="klein" role="status"></p>
-  <button class="download" data-knop="proefzin">Laat de stem horen</button>
-  <h3>Verhalen</h3>
-  <details id="luisterVak">
-    <summary><span>Waar wil je over horen?</span><b id="luisterStand"></b><i>Aanpassen</i></summary>
-    <p class="klein">Wat je uitzet klinkt onderweg niet. Een verhaal klinkt zolang een van zijn onderwerpen aan staat. Op de pagina's lees je altijd alles.</p>
-    <p id="luisterZin" role="status"></p>
-    <div id="luisterOnderwerpen"></div>
-    <h4>Uit welke bronnen?</h4>
-    <div id="luisterBronnen"></div>
+  <details class="instelGroep" id="instelStem">
+    <summary><span>Stem en verhalen</span><b>Voorlezen, hoe snel, en waar je over wilt horen.</b></summary>
+    <button class="schakel" data-instel="verhalen" role="switch" aria-checked="true"><span>Verhalen voorlezen</span><b></b></button>
+    <button class="schakel" data-instel="afslagen" role="switch" aria-checked="true"><span>Afslagen voorlezen</span><b></b></button>
+    <button class="schakel" data-instel="piep" role="switch" aria-checked="true"><span>Piepje voor een afslag</span><b></b></button>
+    <h4 id="instelTempoKop">Hoe snel praat de stem?</h4>
+    <div class="keuzes drie" role="group" aria-labelledby="instelTempoKop">
+      <button data-tempo="rustig" aria-pressed="false">Rustig</button>
+      <button data-tempo="gewoon" aria-pressed="true">Gewoon</button>
+      <button data-tempo="vlot" aria-pressed="false">Vlot</button>
+    </div>
+    <h4 id="instelStemKop">Welke stem?</h4>
+    <div id="instelStemmen" class="stemmen" role="group" aria-labelledby="instelStemKop"></div>
+    <p id="instelStemZin" class="klein" role="status"></p>
+    <button class="download" data-knop="proefzin">Laat de stem horen</button>
+    <details id="luisterVak">
+      <summary><span>Waar wil je over horen?</span><b id="luisterStand"></b><i>Aanpassen</i></summary>
+      <p class="klein">Wat je uitzet klinkt onderweg niet. Een verhaal klinkt zolang een van zijn onderwerpen aan staat. Op de pagina's lees je altijd alles.</p>
+      <p id="luisterZin" role="status"></p>
+      <div id="luisterOnderwerpen"></div>
+      <h4>Uit welke bronnen?</h4>
+      <div id="luisterBronnen"></div>
+    </details>
+    <button class="download" data-knop="overWis" hidden></button>
   </details>
-  <button class="download" data-knop="overWis" hidden></button>
-  <h3>Onderweg</h3>
-  <button class="schakel" data-knop="camera" role="switch" aria-checked="false"><span>Camera-ogen</span><b></b></button>
-  <p class="klein">Sta je stil, dan zie je het beeld van de camera, met de namen van de kaart erbij. Rijd je, dan staat de camera uit.</p>
-  <p id="camStand" class="klein" role="status"></p>
-  <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
-  <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
-  <button class="schakel" data-instel="schuin" role="switch" aria-checked="true"><span>Schuin vooruit kijken</span><b></b></button>
-  <button class="schakel" data-instel="zoomt" role="switch" aria-checked="true"><span>Kaart zoomt mee</span><b></b></button>
-  <h4 id="instelDichtKop">Hoe dichtbij is de kaart?</h4>
-  <div class="keuzes drie" role="group" aria-labelledby="instelDichtKop">
-    <button data-dichtbij="verder" aria-pressed="false">Verder weg</button>
-    <button data-dichtbij="gewoon" aria-pressed="true">Gewoon</button>
-    <button data-dichtbij="dichterbij" aria-pressed="false">Dichterbij</button>
-  </div>
-  <button class="schakel" data-instel="spoor" role="switch" aria-checked="false"><span>Mijn spoor op de kaart</span><b></b></button>
-  <p class="klein">Een dunne stippellijn waar je echt ging. Als de rit stopt is hij weg.</p>
-  <button class="schakel" data-instel="stilte" role="switch" aria-checked="true"><span>Zeggen als het lang stil blijft</span><b></b></button>
-  <button class="schakel" data-instel="straks" role="switch" aria-checked="true"><span>Zeggen wat er straks komt</span><b></b></button>
-  <button class="schakel" data-instel="plekken" role="switch" aria-checked="false"><span>Toilet of eetplek noemen</span><b></b></button>
-  <p class="klein">Lopend, op de fiets of met de auto. Hooguit een keer in tien minuten, uit de open kaart: © OpenStreetMap-bijdragers.</p>
-  <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
-  <button class="schakel" data-instel="flits" role="switch" aria-checked="true"><span>Flitspalen zeggen</span><b></b></button>
-  <p class="klein">Met de auto. Alleen vaste palen die op de open kaart staan: het zijn er vast meer.</p>
-  <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
-  <div id="klokKeuze" hidden>
-    <button class="schakel" data-instel="klok" role="switch" aria-checked="false"><span>Eigen klok</span><b></b></button>
-    <p class="klein">Zie hoe lang je onderweg bent, ook per stop. Dat blijft op deze telefoon.</p>
-  </div>
-  <h3>Op de kaart</h3>
-  <button class="schakel" data-instel="laagNatuur" role="switch" aria-checked="false"><span>Natuurgebieden</span><b></b></button>
-  <p class="klein">Een groen vlak met streepjes eromheen.</p>
-  <button class="schakel" data-instel="laagWater" role="switch" aria-checked="false"><span>Vaarwegen en boeien</span><b></b></button>
-  <p class="klein">Blauwe streepjes. Een boei is een vierkant, een driehoek of een stokje.</p>
-  <button class="schakel" data-instel="laagWandel" role="switch" aria-checked="false"><span>Wandelpaden en knooppunten</span><b></b></button>
-  <p class="klein">Bekende paden als het Zuiderzeepad, en de nummers van de wandelknooppunten.</p>
-  <button class="schakel" data-instel="laagFiets" role="switch" aria-checked="false"><span>Fietsroutes en knooppunten</span><b></b></button>
-  <p class="klein">Lange strepen. Een knooppunt is een vierkant met een nummer.</p>
-  <button class="schakel" data-instel="laagMonument" role="switch" aria-checked="false"><span>Rijksmonumenten</span><b></b></button>
-  <p class="klein">Kleine blauwe ruitjes, als je dichtbij kijkt.</p>
-  <p class="klein">Dit is geen zeekaart: vaar op je eigen kaart en op de borden.</p>
-  <p class="klein" data-eigen lang="nl">Rijkswaterstaat · RVO · Rijksdienst voor het Cultureel Erfgoed (CC BY 4.0)</p>
-  <h4 id="instelNachtKop">Donker scherm</h4>
-  <div class="keuzes drie" role="group" aria-labelledby="instelNachtKop">
-    <button data-nacht="vanzelf" aria-pressed="true">Vanzelf</button>
-    <button data-nacht="aan" aria-pressed="false">Aan</button>
-    <button data-nacht="uit" aria-pressed="false">Uit</button>
-  </div>
-  <p class="klein">Vanzelf = donker zodra de zon onder is.</p>
-  <h4 id="instelStandKop">Hoe houd je de telefoon?</h4>
-  <div class="keuzes drie" role="group" aria-labelledby="instelStandKop">
-    <button data-stand="vanzelf" aria-pressed="true">Vanzelf</button>
-    <button data-stand="staand" aria-pressed="false">Staand</button>
-    <button data-stand="liggend" aria-pressed="false">Liggend</button>
-  </div>
-  <p id="standZin" class="klein" role="status" hidden></p>
-  <h3>Zonder bereik</h3>
-  <button class="schakel" data-instel="vooraf" role="switch" aria-checked="true"><span>Kaart vooraf laden</span><b></b></button>
-  <p id="voorafZin" class="klein" role="status"></p>
-  <button class="download" data-knop="alleVakken">Alle wandelpaden van Friesland (2,5 MB)</button>
-  <p class="klein">Dit bewaart ook alles van Download voor onderweg.</p>
-  <p id="alleStand" class="klein" role="status" aria-live="polite"></p>
-  <div id="opScherm">
-    <h3>Op je beginscherm</h3>
-    <button class="download" data-knop="opScherm">Zet op je beginscherm</button>
-    <p id="opSchermZin" class="klein" role="status"></p>
-  </div>
-  <button class="download" id="volKnop" data-knop="volScherm" hidden>Volledig scherm</button>
-  <button class="download" data-knop="plekWis" hidden>Wis mijn laatste plek</button>
-  <p id="plekWisZin" class="klein" role="status"></p>
-  <div id="padVak" hidden>
-    <h3>Paden en wegen</h3>
-    <p id="padStand" class="klein"></p>
-    <p id="wegStand" class="klein" hidden></p>
-    <button class="download" data-knop="padWis">Wis wat ik over paden en wegen zei</button>
-  </div>
+  <details class="instelGroep" id="instelRit">
+    <summary><span>Onderweg</span><b>Wat de gids zegt, de camera en de snelheid.</b></summary>
+    <button class="schakel" data-knop="camera" role="switch" aria-checked="false"><span>Camera-ogen</span><b></b></button>
+    <p class="klein">Sta je stil, dan zie je het beeld van de camera, met de namen van de kaart erbij. Rijd je, dan staat de camera uit.</p>
+    <p id="camStand" class="klein" role="status"></p>
+    <button class="schakel" data-instel="stilte" role="switch" aria-checked="true"><span>Zeggen als het lang stil blijft</span><b></b></button>
+    <button class="schakel" data-instel="straks" role="switch" aria-checked="true"><span>Zeggen wat er straks komt</span><b></b></button>
+    <button class="schakel" data-instel="plekken" role="switch" aria-checked="false"><span>Toilet of eetplek noemen</span><b></b></button>
+    <p class="klein">Lopend, op de fiets of met de auto. Hooguit een keer in tien minuten, uit de open kaart: © OpenStreetMap-bijdragers.</p>
+    <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
+    <button class="schakel" data-instel="flits" role="switch" aria-checked="true"><span>Flitspalen zeggen</span><b></b></button>
+    <p class="klein">Met de auto. Alleen vaste palen die op de open kaart staan: het zijn er vast meer.</p>
+    <div id="klokKeuze" hidden>
+      <button class="schakel" data-instel="klok" role="switch" aria-checked="false"><span>Eigen klok</span><b></b></button>
+      <p class="klein">Zie hoe lang je onderweg bent, ook per stop. Dat blijft op deze telefoon.</p>
+    </div>
+  </details>
+  <details class="instelGroep" id="instelKaart">
+    <summary><span>De kaart</span><b>Meedraaien, dichterbij, paden en natuur.</b></summary>
+    <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
+    <button class="schakel" data-instel="schuin" role="switch" aria-checked="true"><span>Schuin vooruit kijken</span><b></b></button>
+    <button class="schakel" data-instel="zoomt" role="switch" aria-checked="true"><span>Kaart zoomt mee</span><b></b></button>
+    <h4 id="instelDichtKop">Hoe dichtbij is de kaart?</h4>
+    <div class="keuzes drie" role="group" aria-labelledby="instelDichtKop">
+      <button data-dichtbij="verder" aria-pressed="false">Verder weg</button>
+      <button data-dichtbij="gewoon" aria-pressed="true">Gewoon</button>
+      <button data-dichtbij="dichterbij" aria-pressed="false">Dichterbij</button>
+    </div>
+    <button class="schakel" data-instel="spoor" role="switch" aria-checked="false"><span>Mijn spoor op de kaart</span><b></b></button>
+    <p class="klein">Een dunne stippellijn waar je echt ging. Als de rit stopt is hij weg.</p>
+    <h4>Wat staat er op de kaart?</h4>
+    <button class="schakel" data-instel="laagNatuur" role="switch" aria-checked="false"><span>Natuurgebieden</span><b></b></button>
+    <p class="klein">Een groen vlak met streepjes eromheen.</p>
+    <button class="schakel" data-instel="laagWater" role="switch" aria-checked="false"><span>Vaarwegen en boeien</span><b></b></button>
+    <p class="klein">Blauwe streepjes. Een boei is een vierkant, een driehoek of een stokje.</p>
+    <button class="schakel" data-instel="laagWandel" role="switch" aria-checked="false"><span>Wandelpaden en knooppunten</span><b></b></button>
+    <p class="klein">Bekende paden als het Zuiderzeepad, en de nummers van de wandelknooppunten.</p>
+    <button class="schakel" data-instel="laagFiets" role="switch" aria-checked="false"><span>Fietsroutes en knooppunten</span><b></b></button>
+    <p class="klein">Lange strepen. Een knooppunt is een vierkant met een nummer.</p>
+    <button class="schakel" data-instel="laagMonument" role="switch" aria-checked="false"><span>Rijksmonumenten</span><b></b></button>
+    <p class="klein">Kleine blauwe ruitjes, als je dichtbij kijkt.</p>
+    <p class="klein">Dit is geen zeekaart: vaar op je eigen kaart en op de borden.</p>
+    <p class="klein" data-eigen lang="nl">Rijkswaterstaat · RVO · Rijksdienst voor het Cultureel Erfgoed (CC BY 4.0)</p>
+  </details>
+  <details class="instelGroep" id="instelScherm">
+    <summary><span>Scherm</span><b>Donker, blijft aan, en op je beginscherm.</b></summary>
+    <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
+    <h4 id="instelNachtKop">Donker scherm</h4>
+    <div class="keuzes drie" role="group" aria-labelledby="instelNachtKop">
+      <button data-nacht="vanzelf" aria-pressed="true">Vanzelf</button>
+      <button data-nacht="aan" aria-pressed="false">Aan</button>
+      <button data-nacht="uit" aria-pressed="false">Uit</button>
+    </div>
+    <p class="klein">Vanzelf = donker zodra de zon onder is.</p>
+    <h4 id="instelStandKop">Hoe houd je de telefoon?</h4>
+    <div class="keuzes drie" role="group" aria-labelledby="instelStandKop">
+      <button data-stand="vanzelf" aria-pressed="true">Vanzelf</button>
+      <button data-stand="staand" aria-pressed="false">Staand</button>
+      <button data-stand="liggend" aria-pressed="false">Liggend</button>
+    </div>
+    <p id="standZin" class="klein" role="status" hidden></p>
+    <div id="opScherm">
+      <h4>Op je beginscherm</h4>
+      <button class="download" data-knop="opScherm">Zet op je beginscherm</button>
+      <p id="opSchermZin" class="klein" role="status"></p>
+    </div>
+    <button class="download" id="volKnop" data-knop="volScherm" hidden>Volledig scherm</button>
+  </details>
+  <details class="instelGroep" id="instelBewaard">
+    <summary><span>Bewaren en wissen</span><b>Kaarten zonder bereik, je ritten, en wat je wilt wissen.</b></summary>
+    <h4>Zonder bereik</h4>
+    <button class="schakel" data-instel="vooraf" role="switch" aria-checked="true"><span>Kaart vooraf laden</span><b></b></button>
+    <p id="voorafZin" class="klein" role="status"></p>
+    <button class="download" data-knop="alleVakken">Alle wandelpaden van Friesland (2,5 MB)</button>
+    <p class="klein">Dit bewaart ook alles van Download voor onderweg.</p>
+    <p id="alleStand" class="klein" role="status" aria-live="polite"></p>
+    <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
+    <button class="download" data-knop="plekWis" hidden>Wis mijn laatste plek</button>
+    <p id="plekWisZin" class="klein" role="status"></p>
+    <div id="padVak" hidden>
+      <h4>Paden en wegen</h4>
+      <p id="padStand" class="klein"></p>
+      <p id="wegStand" class="klein" hidden></p>
+      <button class="download" data-knop="padWis">Wis wat ik over paden en wegen zei</button>
+    </div>
+  </details>
 </section>
 <section id="camera" hidden>
   <button class="terug" data-knop="camTerug">Terug</button>
   <h2>Camera-ogen</h2>
   <div id="camVraag">
+    <p id="camNietZin" role="status" hidden></p>
     <p id="camHouder">Zit de telefoon vast in een houder?</p>
     <button class="groot" data-knop="camJa">Ja, zet aan</button>
     <button class="download" data-knop="camNee">Nee</button>
@@ -300,6 +321,7 @@
     <button class="groot" data-knop="camKlaar">Klaar</button>
     <button class="download" data-knop="camUit">Zet uit</button>
     <p class="klein">De camera herkent zelf niets. De namen komen van de kaart. <span id="camBorden"></span></p>
+    <p class="klein" id="camBron">De namen: deze gids en het <a href="https://monumentenregister.cultureelerfgoed.nl" target="_blank" rel="noopener nofollow" data-eigen lang="nl">Rijksmonumentenregister.</a></p>
     <p class="klein">Ga je rijden, dan gaat het beeld vanzelf weg.</p>
   </div>
 </section>
@@ -477,7 +499,7 @@
       <button class="kaartKnop" data-knop="zoomUit" aria-label="Verder weg">&minus;</button>
       <button class="kaartKnop" id="kompas" data-knop="kaartDraait" aria-label="Kaart draait mee" hidden></button>
     </div>
-    <b id="maxBord" role="img" hidden></b>
+    <div id="maxVak" hidden><b id="maxBord" role="img"></b><span id="maxZin" aria-hidden="true" hidden>ongeveer</span></div>
     <button id="volgKnop" data-knop="volg" hidden>Volg mij</button>
     <div id="ritCam" hidden><p id="ritCamZin" role="status"></p><button data-knop="camKijk" hidden>Kijk</button></div>
     <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a><span id="laagBron"></span></p>
@@ -510,7 +532,8 @@
     <button class="download" data-knop="ritMeer" aria-expanded="false" aria-controls="ritMeer" hidden>Meer</button>
   </div>
   <div id="ritMeer" hidden>
-    <p id="ritGeteld" hidden></p>
+    <div id="ritZeg" hidden><p id="zegZin" role="status" aria-live="polite"></p></div>
+    <details id="ritHoorde" hidden><summary id="ritGeteld"></summary><ol id="hoordeLijst"></ol></details>
     <p id="ritKlok" hidden></p>
     <button class="download" data-knop="tussen" hidden>Tussenstop</button>
     <button class="download" data-knop="pad" hidden>Over deze weg</button>
@@ -567,6 +590,7 @@
     </div>
   </div>
   <p id="ritUitleg" hidden></p>
+  <details id="ritBron" class="uitleg" hidden><summary>Waar komt dit vandaan?</summary><ul id="ritBronLijst"></ul></details>
   <ol id="ritPlekken" class="lijst" hidden></ol>
 </section>
 <div id="vraagVak" hidden role="dialog" aria-modal="true" aria-labelledby="vraagKop">
@@ -700,12 +724,16 @@
 <script src="lagen.js"></script>
 <script src="voorzieningen.js"></script>
 <script src="langsweg.js"></script>
+<script src="maxbord.js"></script>
+<script src="toestemming.js"></script>
+<script src="opdracht.js"></script>
 <script src="ov.js"></script>
 <script src="maat.js"></script>
 <script src="anders.js"></script>
 <script src="klok.js"></script>
 <script src="rondjes.js"></script>
 <script src="looptegels.js"></script>
+<script src="rijtegels.js"></script>
 <script src="voorladen.js"></script>
 <script src="trekker.js"></script>
 <script src="veer.js"></script>

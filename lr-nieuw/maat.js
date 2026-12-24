@@ -39,7 +39,7 @@
   // De tijd en de meters van een rondje start -> plekken -> start. Heen en terug kan verschillen (eenrichting).
   function reken(invoer, volgorde) {
     var af = invoer.afstand || hemelsbreed, m = 0, blijf = 0, vorig = invoer.start;
-    volgorde.forEach(function (p) { m += af(vorig, p); blijf += blijfMinuten(p); vorig = p; });
+    volgorde.forEach(function (p) { m += af(vorig, p); blijf += invoer.blijf ? invoer.blijf(p) : blijfMinuten(p); vorig = p; });
     if (volgorde.length) m += af(vorig, invoer.start);
     return { meters: m, minuten: m / 1000 / VERVOER[invoer.vervoer].kmu * 60 + blijf };
   }
@@ -100,11 +100,18 @@
     if (n && n === invoer.plekken.length) zin += ' Meer plekken zijn er nu niet.';
     return { plekken: volgorde.map(function (p) { return p.id; }), minuten: Math.ceil(r.minuten - 1e-9), meters: Math.round(r.meters), uitleg: zin };
   }
+  // 678/631: tijdens het kiezen vragen we steeds dezelfde afstanden en blijftijden: elke reken we een keer uit.
+  function onthoud(invoer) {
+    var af = invoer.afstand || hemelsbreed, van = new Map(), bl = new Map();
+    invoer.afstand = function (a, b) { var l = van.get(a), d; if (!l) van.set(a, l = new Map()); d = l.get(b); if (d === undefined) l.set(b, d = af(a, b)); return d; };
+    invoer.blijf = function (p) { var d = bl.get(p); if (d === undefined) bl.set(p, d = blijfMinuten(p)); return d; };
+  }
   function kies(invoer) {
     var fout = mis(invoer);
     if (fout) return weiger(fout);
     // 678/617b: een plek met `geenDoel` klinkt als je er langs komt, maar we kiezen er geen route om
     invoer = Object.assign({}, invoer, { plekken: invoer.plekken.filter(function (p) { return !p.geenDoel; }) });
+    onthoud(invoer);
     var zwaar = invoer.plekken.filter(function (p) { return score(p, invoer.themas) > SCORE_LICHT; });
     var licht = invoer.plekken.filter(function (p) { return zwaar.indexOf(p) < 0; });
     var v = vulAan(invoer, [], zwaar, Infinity);
@@ -335,8 +342,13 @@
   function netVinger(net) {
     var r = net.randen, h = 2166136261;
     function erbij(s) { for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } }
-    for (var e = 0; e < r.a.length; e++) erbij(r.id ? String(r.id[e]) : r.a[e] + ',' + r.b[e] + ',' + r.m[e] + ';');
-    return h;
+    function getal(g) {   // 678/631: hetzelfde als erbij(String(g)), maar zonder er tekst van te maken
+      if (!(g >= 0) || g > 2147483647 || g !== (g | 0)) { erbij(String(g)); return; }
+      var d = 1; while (g / d >= 10) d *= 10;
+      for (; d >= 1; d /= 10) h = Math.imul(h ^ (48 + ((g / d) | 0) % 10), 16777619);
+    }
+    for (var e = 0; e < r.a.length; e++) if (r.id) getal(r.id[e]); else erbij(r.a[e] + ',' + r.b[e] + ',' + r.m[e] + ';');
+    return h >>> 0;
   }
   // Een kopie van het net met de laag erbij, of null als de laag niet bij PRECIES dit net hoort. Dan rekenen we zonder.
   function metLaag(net, laag) {
@@ -395,8 +407,8 @@
     var om = new Int32Array(k.x.length).fill(-1), kn = { x: [], y: [] }, rn = {};
     function binnen(q) { return Math.abs(k.x[q] - x0) <= dx && Math.abs(k.y[q] - y0) <= dy; }
     function knoop(q) { if (om[q] < 0) { om[q] = kn.x.length; kn.x.push(k.x[q]); kn.y.push(k.y[q]); } return om[q]; }
-    for (e = 0; e < r.a.length; e++) if (binnen(r.a[e]) || binnen(r.b[e])) kies.push(e);
-    kol.forEach(function (c) { var s = r[c], d = rn[c] = new Array(kies.length); for (i = 0; i < kies.length; i++) d[i] = c === 'a' || c === 'b' ? knoop(s[kies[i]]) : s[kies[i]]; });
+    for (e = 0, i = r.a.length; e < i; e++) if (binnen(r.a[e]) || binnen(r.b[e])) kies.push(e);
+    kol.forEach(function (c) { var s = r[c], d = rn[c] = new Array(kies.length), kn2 = c === 'a' || c === 'b'; if (kn2) for (i = 0; i < kies.length; i++) d[i] = knoop(s[kies[i]]); else for (i = 0; i < kies.length; i++) d[i] = s[kies[i]]; });
     return Object.assign({}, net, { knopen: kn, randen: rn });
   }
   function bereikKm(vervoer, minuten) { return minuten * (vervoer === 'auto' ? 50 : VERVOER[vervoer].kmu) / 60 / 2 + 2; }
@@ -451,9 +463,9 @@
   // zelf verandert nooit. `mag[e]` = dit wegvak mag je met dit vervoer gebruiken (uit de graaf van de planner).
   var HANG_KNOOP_M = 12;       // zo dicht bij een eind van het wegvak: dan is dat knooppunt de plek
   var GRAAD5_M = 1.1132;       // een honderdduizendste graad noord-zuid, in meters
-  function dichtsteWegvak(net, mag, p) {
+  function dichtsteWegvak(net, mag, p, ver) {   // `ver` = zo ver kijken we hoogstens (standaard VER_VAN_WEG_M)
     var r = net.randen, k = net.knopen, x0 = p.lon * 1e5, y0 = p.lat * 1e5, cl = Math.cos(p.lat * Math.PI / 180);
-    var beste = null, bd = VER_VAN_WEG_M;
+    var beste = null, bd = ver || VER_VAN_WEG_M;
     for (var e = 0; e < r.a.length; e++) {
       if (mag && !mag[e]) continue;
       var a = r.a[e], ax = (k.x[a] - x0) * cl, ay = k.y[a] - y0;
@@ -472,9 +484,11 @@
   }
   // Geeft { net, knoop, meter, geknipt } of null (geen weg binnen VER_VAN_WEG_M). `net` is het net zelf als de plek bij een
   // knooppunt ligt, anders een kopie met een knooppunt en een wegvak erbij. Het nieuwe wegvak krijgt het hoogste nummer.
-  function hangAan(net, mag, p) {
-    var w = dichtsteWegvak(net, mag, p);
-    if (!w) return null;
+  // `eigen` = dit net is al een kopie van wie het vraagt: dan knippen we erin, in plaats van weer een hele kopie te maken (678/631).
+  // `hoogstens` = verder van een weg dan dit: dan knippen we niet.
+  function hangAan(net, mag, p, eigen, hoogstens) {
+    var w = dichtsteWegvak(net, mag, p, Math.max(hoogstens || 0, VER_VAN_WEG_M));
+    if (!w || w.meter > hoogstens) return null;
     var r = net.randen, k = net.knopen, e = w.e, a = r.a[e], b = r.b[e], cl = Math.cos(p.lat * Math.PI / 180);
     function tot(x, y, x2, y2) { var dx = (x - x2) * cl, dy = y - y2; return Math.sqrt(dx * dx + dy * dy) * GRAAD5_M; }
     if (tot(k.x[a], k.y[a], w.x, w.y) <= HANG_KNOOP_M) return { net: net, knoop: a, meter: w.meter, geknipt: false };
@@ -489,14 +503,14 @@
       if (i === w.i) var kx = qx, ky = qy;   // het punt van het wegvak net na de knip
       px = qx; py = qy;
     }
-    var k2 = { x: Array.prototype.slice.call(k.x), y: Array.prototype.slice.call(k.y) }, r2 = {}, nieuw = k2.x.length, e2 = r.a.length;
+    var k2 = eigen ? k : { x: Array.prototype.slice.call(k.x), y: Array.prototype.slice.call(k.y) }, r2 = eigen ? r : {}, mb = r.m[e], nieuw = k2.x.length, e2 = r.a.length;
     k2.x.push(w.x); k2.y.push(w.y);
-    Object.keys(r).forEach(function (v) { r2[v] = Array.prototype.slice.call(r[v]); r2[v].push(r[v][e]); });
-    var m1 = voor + na > 0 ? Math.round(r.m[e] * voor / (voor + na)) : 0;
+    Object.keys(r).forEach(function (v) { if (!eigen) r2[v] = Array.prototype.slice.call(r[v]); r2[v].push(r[v][e]); });
+    var m1 = voor + na > 0 ? Math.round(mb * voor / (voor + na)) : 0;
     r2.b[e] = nieuw; r2.g[e] = g.slice(0, 2 * (w.i - 1)); r2.m[e] = m1;
-    r2.a[e2] = nieuw; r2.b[e2] = b; r2.m[e2] = r.m[e] - m1;
+    r2.a[e2] = nieuw; r2.b[e2] = b; r2.m[e2] = mb - m1;
     r2.g[e2] = w.i < n ? [kx - w.x, ky - w.y].concat(g.slice(2 * w.i)) : [];
-    return { net: Object.assign({}, net, { knopen: k2, randen: r2 }), knoop: nieuw, meter: w.meter, geknipt: true, wegvak: e, erbij: e2 };
+    return { net: eigen ? net : Object.assign({}, net, { knopen: k2, randen: r2 }), knoop: nieuw, meter: w.meter, geknipt: true, wegvak: e, erbij: e2 };
   }
   // Het hele wegennet van Friesland draagt de dijknaam niet als veld: die leiden we af uit de straatnaam, met dezelfde regel
   // als de uitsnede voor Stavoren tot Sneek. Een kopie; het net zelf blijft zoals het is.
