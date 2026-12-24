@@ -200,6 +200,9 @@
   </details>
   <button class="download" data-knop="overWis" hidden></button>
   <h3>Onderweg</h3>
+  <button class="schakel" data-knop="camera" role="switch" aria-checked="false"><span>Camera-ogen</span><b></b></button>
+  <p class="klein">Sta je stil, dan zie je het beeld van de camera, met de namen van de kaart erbij. Rijd je, dan staat de camera uit.</p>
+  <p id="camStand" class="klein" role="status"></p>
   <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
   <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
   <button class="schakel" data-instel="schuin" role="switch" aria-checked="true"><span>Schuin vooruit kijken</span><b></b></button>
@@ -259,6 +262,25 @@
     <p id="padStand" class="klein"></p>
     <p id="wegStand" class="klein" hidden></p>
     <button class="download" data-knop="padWis">Wis wat ik over paden en wegen zei</button>
+  </div>
+</section>
+<section id="camera" hidden>
+  <button class="terug" data-knop="camTerug">Terug</button>
+  <h2>Camera-ogen</h2>
+  <div id="camVraag">
+    <p id="camHouder">Zit de telefoon vast in een houder?</p>
+    <button class="groot" data-knop="camJa">Ja, zet aan</button>
+    <button class="download" data-knop="camNee">Nee</button>
+    <p>De camera kan oude telefoons warm maken. Let gewoon op.</p>
+    <p>Het beeld blijft op je telefoon. Ik bewaar niets en ik verstuur niets.</p>
+  </div>
+  <div id="camKijk" hidden>
+    <div id="camBeeld"><video id="camVideo" muted playsinline aria-label="Het beeld van de camera"></video><div id="camNamen"></div><p id="camWacht" role="status"></p></div>
+    <p id="camRegel" role="status"></p>
+    <button class="groot" data-knop="camKlaar">Klaar</button>
+    <button class="download" data-knop="camUit">Zet uit</button>
+    <p class="klein">De camera herkent zelf niets. De namen komen van de kaart. <span id="camBorden"></span></p>
+    <p class="klein">Ga je rijden, dan gaat het beeld vanzelf weg.</p>
   </div>
 </section>
 <section id="bewaard" hidden>
@@ -405,6 +427,7 @@
     </div>
     <b id="maxBord" role="img" hidden></b>
     <button id="volgKnop" data-knop="volg" hidden>Volg mij</button>
+    <div id="ritCam" hidden><p id="ritCamZin" role="status"></p><button data-knop="camKijk" hidden>Kijk</button></div>
     <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a><span id="laagBron"></span></p>
   </div>
   <p id="ritStand" role="status" aria-live="polite"></p>
@@ -582,6 +605,8 @@
 <script src="rijzoom.js"></script>
 <script src="onderweg.js"></script>
 <script src="instel.js"></script>
+<script src="radarkern.js"></script>
+<script src="camera.js"></script>
 <script src="lagen.js"></script>
 <script src="voorzieningen.js"></script>
 <script src="ov.js"></script>
