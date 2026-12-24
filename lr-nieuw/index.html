@@ -34,7 +34,8 @@
 <section id="maat" hidden>
   <button class="terug" data-knop="maatTerug">Terug</button>
   <h2 id="maatKop">Een rondje</h2>
-  <p class="uitleg" data-vorm="rondje">Een rondje bij Stavoren. Jij kiest, de gids zoekt de plekken erbij. <span id="maatZin"></span></p>
+  <p class="uitleg" data-vorm="rondje" data-loop hidden>Jij kiest, de gids zoekt een paar rondjes over paden en rustige wegen.</p>
+  <p class="uitleg" data-vorm="rondje" data-rijden>Een rondje bij Stavoren. Jij kiest, de gids zoekt de plekken erbij. <span id="maatZin"></span></p>
   <div data-vorm="vannaar" hidden>
     <p class="uitleg">Van de ene plek naar de andere, over de toeristische weg.</p>
     <label class="kies" for="vnVan">Van</label>
@@ -79,8 +80,25 @@
     <button data-keuze="start" data-waarde="haven">Stavoren haven</button>
     <button data-keuze="start" data-waarde="hier">Waar ik nu ben</button>
   </div>
+  <div data-vorm="rondje" data-loop>
+    <label class="kies" for="loopStart">Of in een ander dorp</label>
+    <select id="loopStart" class="plaats"></select>
+    <div class="zoek"><input id="loopZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een adres om te beginnen" placeholder="Of zoek een adres"><button data-knop="loopZoek">Zoek</button></div>
+    <div id="loopUit" class="zoekUit" role="status" aria-live="polite"></div>
+    <p class="klein uitleg">Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen.</p>
+  </div>
+  <div class="keuzes een" role="group" aria-label="Ondergrond" data-vorm="rondje" data-loop>
+    <button data-keuze="verhard" data-waarde="ja">Liefst verhard</button>
+  </div>
   <p id="maatMelding" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="maatMaak">Maak mijn route</button>
+</section>
+<section id="rondjes" hidden>
+  <button class="terug" data-knop="loopTerug">Terug</button>
+  <h2>Kies je rondje</h2>
+  <p id="rondjesZin" class="uitleg"></p>
+  <div id="rondjesLijst"></div>
+  <p class="klein uitleg">De wandelpaden komen van <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a> (ODbL). Een bord of een hek gaat altijd voor.</p>
 </section>
 <section id="wijs" hidden>
   <button class="terug" data-knop="wijsTerug">Terug</button>
@@ -114,6 +132,11 @@
   <h3>Onderweg</h3>
   <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
   <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
+  <div id="padVak" hidden>
+    <h3>Wandelpaden</h3>
+    <p id="padStand" class="klein"></p>
+    <button class="download" data-knop="padWis">Wis wat ik over paden zei</button>
+  </div>
 </section>
 <section id="tussen" hidden>
   <button class="terug" data-knop="tussenTerug">Terug naar de rit</button>
@@ -194,6 +217,13 @@
   </div>
   <div id="ritMeer" hidden>
     <button class="download" data-knop="tussen" hidden>Tussenstop</button>
+    <button class="download" data-knop="pad" hidden>Over dit pad</button>
+    <div id="padKeuze" hidden>
+      <button class="download" data-knop="padMooi">Mooi pad</button>
+      <button class="download" data-knop="padDicht">Hier kon ik niet door</button>
+      <p id="padZin" class="klein" role="status"></p>
+      <button class="download" data-knop="padTerug">Terug</button>
+    </div>
     <button class="download" data-knop="zak">Telefoon in je zak</button>
     <p id="zakZin" class="klein">In je zak wordt het scherm zwart. De gids praat door.</p>
     <button class="download" data-knop="instel">Instellingen</button>
@@ -243,6 +273,7 @@
 <script src="onderweg.js"></script>
 <script src="instel.js"></script>
 <script src="maat.js"></script>
+<script src="rondjes.js"></script>
 <script src="trekker.js"></script>
 <script src="planner.js"></script>
 <script src="app.js"></script>

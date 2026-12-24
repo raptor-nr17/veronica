@@ -127,7 +127,7 @@ footer a { color: var(--blauw); display: inline-block; padding: 14px 0; font-wei
 /* Route op maat */
 .onder { display: block; font-size: 18px; font-weight: 400; }
 .onder:empty { display: none; }
-#maat h2, #maat h3, .uitleg { margin: 0; }
+#maat h2, #maat h3, #rondjes h2, .uitleg { margin: 0; }
 #maat h3 { margin-top: 8px; font-size: 22px; color: var(--blauw); }
 .keuzes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .keuzes button { min-height: 64px; padding: 6px 10px; background: #fff; color: var(--blauw); border: 3px solid var(--rand); font-weight: 600; }
@@ -255,3 +255,13 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
   body.rijdt #ritMeer { left: auto; right: 10px; width: 410px; }
   #stopVraag { left: auto; right: 0; width: 430px; }
 }
+/* 678/576: kiezen uit een paar wandelrondjes. Vorm, woorden en getallen; de kleur zegt niets. */
+#rondjesLijst { display: grid; gap: 14px; }
+.rondje { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px; text-align: left; background: #fff; color: #1A1A1A; border: 3px solid var(--blauw); border-radius: 14px; font-size: 20px; line-height: 1.35; }
+.rondje svg { flex: none; width: 92px; height: 92px; }
+.rondje .tekst { display: grid; gap: 4px; min-width: 0; }
+.rondje b { font-size: 24px; color: var(--blauw); }
+#padKeuze { display: grid; gap: 10px; }
+#padKeuze[hidden], #padVak[hidden] { display: none; }
+#ritMeer.padOpen > :not(#padKeuze) { display: none; }
+#padVak { display: grid; gap: 10px; }

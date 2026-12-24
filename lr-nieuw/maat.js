@@ -270,7 +270,39 @@
   var LOOP_MAX_KM = 15;        // verder lopen (een kant op) stellen we niet voor
   var FP = 16384;              // de vlag "fiets-/brommerpad" van het net
 
+  // ---- Kosten per meter voor wie loopt. Onder 1 = liever, boven 1 = liever niet. Begin; bijstellen met proefroutes.
+  var LOOPKOSTEN = {
+    route: 0.5,            // hoort bij een wandelroute die op de kaart staat
+    padNatuur: 0.55,       // een pad door natuur of langs water
+    pad: 0.7,              // een ander pad, een karrenspoor of een rustige landweg
+    straat: 1.0,           // een dorpsstraat of een stoep
+    fietspad: 1.1,         // mag, maar je deelt het met fietsers
+    fietspadNatuur: 0.9,
+    doorgaand: 1.3,        // een doorgaande weg met een stoep, of in het dorp
+    druk: 4.0,             // een weg van 60 of harder zonder pad ernaast
+    routeDruk: 2.0,        // een wandelroute die over zo'n weg gaat blijft een drukke weg
+    onbekend: 2.0,         // keer zoveel: we weten niet of je er mag komen
+    eigenKeuze: 0.6,       // keer zoveel voor een pad dat jij zelf aanwees
+    liefstVerhard: 2.0     // keer zoveel voor een onverhard stuk, als je om verhard vroeg
+  };
+  var LSOORT = { PAD: 1, SPOOR: 2, FIETSPAD: 3, LANDWEG: 6, DOORGAAND: 7, TRAP: 8 }, LBIT = { NATUUR: 1, WATER: 2, ROUTE: 4, ONBEKEND: 8, DIJK: 32 };
+  function isLoopnet(net) { return !!(net && net.randen && net.randen.s && net.randen.p && net.randen.dr); }
+  function loopFactor(net, e, keuzes) {
+    var r = net.randen, s = r.s[e], p = r.p[e], pad = s === LSOORT.PAD || s === LSOORT.SPOOR || s === LSOORT.TRAP, groen = !!(p & (LBIT.NATUUR | LBIT.WATER | LBIT.DIJK)), f;
+    if (r.dr[e] === 3) f = p & LBIT.ROUTE ? LOOPKOSTEN.routeDruk : LOOPKOSTEN.druk;
+    else if (p & LBIT.ROUTE) f = LOOPKOSTEN.route;
+    else if (pad) f = groen ? LOOPKOSTEN.padNatuur : LOOPKOSTEN.pad;
+    else if (s === LSOORT.LANDWEG) f = LOOPKOSTEN.pad;
+    else if (s === LSOORT.FIETSPAD) f = groen ? LOOPKOSTEN.fietspadNatuur : LOOPKOSTEN.fietspad;
+    else if (s === LSOORT.DOORGAAND) f = LOOPKOSTEN.doorgaand;
+    else f = LOOPKOSTEN.straat;
+    if (p & LBIT.ONBEKEND) f *= LOOPKOSTEN.onbekend;
+    if (keuzes && keuzes.verhard && r.o && r.o[e] === 2) f *= LOOPKOSTEN.liefstVerhard;
+    if (r.eigen && r.eigen[e]) f *= LOOPKOSTEN.eigenKeuze;
+    return f;
+  }
   function weegFactor(net, e, vervoer) {
+    if (vervoer === 'wandelen' && isLoopnet(net)) return loopFactor(net, e);
     var r = net.randen, w = vervoer === 'auto' ? WEEG.auto : WEEG.fiets, pad = !!(r.f[e] & FP);
     var f = pad && w.fietspad ? w.fietspad : w.klasse[Math.max(0, Math.min(7, r.c[e]))];
     if (!pad && r.sm && r.sm[e] > 0 && r.sm[e] <= SMAL_CM) f *= w.smal;
@@ -442,8 +474,11 @@
   }
   // Ligt een plek ruim binnen het vak van een uitsnede? Dan kan de reis op dat kleine net; anders is het grote net nodig.
   var VAK_RAND = 0.02;   // ruim een kilometer van de rand: dichter bij de rand kan de beste weg het vak verlaten
-  function inVak(vak, p) {
-    return !!(vak && p && p.lat >= vak.zuid + VAK_RAND && p.lat <= vak.noord - VAK_RAND && p.lon >= vak.west + VAK_RAND && p.lon <= vak.oost - VAK_RAND);
+  // `rand`: de wandelkaart heeft een kleinere rand (een halve kilometer): een rondje blijft vanzelf op de kaart.
+  var LOOP_RAND = 0.005;
+  function inVak(vak, p, rand) {
+    var d = rand == null ? VAK_RAND : rand;
+    return !!(vak && p && p.lat >= vak.zuid + d && p.lat <= vak.noord - d && p.lon >= vak.west + d && p.lon <= vak.oost - d);
   }
 
   // Een been (heen of terug): de toeristische weg binnen de grens. `pogingen` = [[sterkte, zwaar], ...], de eerste die past telt.
@@ -560,7 +595,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, WEEG: WEEG,
+    wegwijzer: wegwijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);
