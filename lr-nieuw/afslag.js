@@ -24,8 +24,8 @@
     // dertig meter en de laatste eronder, ook op een snelle fiets (vier seconden bij 25 km/u is 28 meter). In de praktijk
     // komt het "Nu" net onder de dertig meter: zie kies().
     fietsen: [{ naam: 'eerste', seconden: 30, minMeter: 120 }, { naam: 'bevestiging', seconden: 12, minMeter: 45 }, { naam: 'laatste', seconden: 4, minMeter: 15, dubbel: true }],
-    auto: [{ naam: 'vroeg', seconden: 115, minMeter: 800 }, { naam: 'eerste', seconden: 35, minMeter: 300 }, { naam: 'bevestiging', seconden: 15, minMeter: 150 },
-      { naam: 'laatste', seconden: 10, minMeter: 60, dubbel: true }]
+    // 678/573: de auto hoort drie zinnen, geen vier: de laatste twee lagen vijf tellen uit elkaar.
+    auto: [{ naam: 'eerste', seconden: 60, minMeter: 500 }, { naam: 'bevestiging', seconden: 20, minMeter: 150 }, { naam: 'laatste', seconden: 8, minMeter: 60, dubbel: true }]
   };
   var NU_M = 30;          // dichterbij zeggen we "nu" in plaats van een afstand
   var HAAST_S = 3;        // komt de volgende waarschuwing binnen zoveel seconden, dan slaan we deze over
@@ -36,7 +36,10 @@
   var ZIJ_VOOR_M = 10;    // een zijstraat telt als "nog voor je" als hij minstens zoveel meter verder ligt dan jij
   var ZIJ_NA_M = 5;       // "nu" zeggen we pas als je zoveel meter voorbij de laatste zijstraat bent
   var ZIJ_MIN_M = 5;      // maar nooit later dan zoveel meter voor de afslag
-  var VOORBIJ_M = 10;     // zoveel meter voorbij een afslag telt hij niet meer
+  var ZIJ_MIN_S = 2;      // en nooit later dan zoveel tellen rijden ervoor (678/573)
+  // 678/573: twee bochten vlak na elkaar worden EEN zin ("rechtsaf, daarna meteen linksaf"). Los van elkaar was er geen tijd:
+  // de tweede zin kwam na de tweede bocht. Liggen ze heel dicht op elkaar, dan komt er geen tweede "Nu" meer achteraan.
+  var SAMEN_S = 8, SAMEN_MIN_M = 20, SAMEN_STIL_S = 4;  var VOORBIJ_M = 10;     // zoveel meter voorbij een afslag telt hij niet meer
   var TERUGKIJK_M = 20;   // de richting van een weg meten we over de laatste (of eerste) twintig meter
   // De pijl op het scherm: zelf getekend, een vorm per soort (nooit alleen een kleur), in de kleur van de tekst.
   function pijl(soort) {
@@ -177,7 +180,7 @@
     var laatst = fases.length - 1, zij = a.zij && a.zij.length ? a.zij[0] : null;
     for (var f = 0; f < fases.length; f++) {
       var d = drempel(fases[f], vervoer, snelheid);
-      if (f === laatst && zij != null) d = Math.min(d, Math.max(ZIJ_MIN_M, zij - ZIJ_NA_M));
+      if (f === laatst && zij != null) d = Math.min(d, Math.max(ZIJ_MIN_M, ZIJ_MIN_S * Math.max(SNELHEID[vervoer] || SNELHEID.wandelen, snelheid > 0 ? snelheid : 0), zij - ZIJ_NA_M));
       if (meter <= d) past = f;
     }
     // 678/565: komt de VOLGENDE waarschuwing binnen een paar tellen (je begon er vlak voor, bijvoorbeeld omdat de vorige
@@ -194,9 +197,39 @@
       else if (!ervoor(a, meter)) past = -1;
     }
     var zeg = null;
-    if (past >= 0 && !((stand[nr] || 0) > past)) { zeg = { fase: fases[past].naam, dubbel: !!fases[past].dubbel }; stand[nr] = past + 1; }
+    if (past >= 0 && !((stand[nr] || 0) > past)) {
+      zeg = { fase: fases[past].naam, dubbel: !!fases[past].dubbel, nr: past, van: fases.length };
+      stand[nr] = past + 1;
+      var b = afslagen[nr + 1], v = Math.max(SNELHEID[vervoer] || SNELHEID.wandelen, snelheid > 0 ? snelheid : 0);
+      if (b && isBocht(a) && isBocht(b) && b.soort !== 'keer' && b.opMeter - a.opMeter <= Math.max(SAMEN_MIN_M, SAMEN_S * v)) {
+        zeg.erna = b;
+        // de tweede bocht is nu aangekondigd: alleen zijn eigen "Nu" komt nog, en ook die niet als hij er vlak op zit
+        var fb = (FASES[vervoer] || FASES.wandelen).length;
+        stand[nr + 1] = Math.max(stand[nr + 1] || 0, b.opMeter - a.opMeter <= SAMEN_STIL_S * v ? fb : fb - 1);
+      }
+    }
     return { volgende: { aanwijzing: a, meter: meter, nr: nr }, zeg: zeg, gezegd: stand };
   }
+  function isBocht(a) { return a.soort !== 'rechtdoor' && a.soort !== 'kijk' && a.soort !== 'aankomst'; }
+  // Over hoeveel tellen komt de volgende zin die een verhaal ONDERBREEKT (de eerste aankondiging of het "Nu")? 678/573: een
+  // verhaal gaat pas verder als er weer even rust is. Infinity = er komt niets meer.
+  function rustS(afslagen, voortgang, vervoer, snelheid, gezegd) {
+    var v = Math.max(SNELHEID[vervoer] || SNELHEID.wandelen, snelheid > 0 ? snelheid : 0), beste = Infinity;
+    for (var i = 0; i < (afslagen || []).length; i++) {
+      var a = afslagen[i];
+      if (a.opMeter < voortgang - VOORBIJ_M) continue;
+      if (a.opMeter - voortgang > 200 * v) break;
+      var fases = a.terug ? [TERUG_FASE] : a.soort === 'keer' || a.soort === 'kijk' || a.soort === 'rechtdoor' ? (FASES[vervoer] || FASES.wandelen).slice(-1) : FASES[vervoer] || FASES.wandelen;
+      for (var f = (gezegd && gezegd[i]) || 0; f < fases.length; f++) {
+        if (!onderbreekt(f, fases.length)) continue;
+        beste = Math.min(beste, Math.max(0, (a.opMeter - voortgang - drempel(fases[f], vervoer, snelheid)) / v));
+      }
+    }
+    return beste;
+  }
+  // Tijdens een verhaal worden alleen de eerste aankondiging en het "Nu" gezegd; wat ertussen zit is een piepje en staat op
+  // het scherm. `nr` = de hoeveelste fase, `van` = hoeveel fases deze afslag heeft.
+  function onderbreekt(nr, van) { return nr === 0 || nr === van - 1; }
 
   // De afstand zoals je hem zegt: afgerond, en onder de dertig meter "nu".
   function afstandWoord(m) {
@@ -211,12 +244,18 @@
   // rijdt de goede straat voorbij.
   function ervoor(a, meter) { return (a.zij || []).filter(function (z) { return z < meter - ZIJ_VOOR_M; }).length; }
   var RANG = { 1: 'tweede', 2: 'derde' };
-  function zin(a, meter, vervoer) {
+  function zin(a, meter, vervoer, erna) {
     var v = afstandWoord(meter);
+    if (erna) {
+      var eerst = WOORD[a.soort], dan = WOORD[erna.soort];
+      if (a.soort === 'keer') return (a.terug ? 'Keer om en ' + (vervoer === 'wandelen' ? 'loop' : 'rijd') + ' dezelfde weg terug.' : 'Keer hier om.') + ' Daarna meteen ' + dan + '.';
+      // van ver met de straatnamen erbij; vlak ervoor zo kort als het kan
+      return meter < NU_M ? 'Nu ' + eerst + ', daarna meteen ' + dan + '.' : v + ' ' + eerst + (a.straat ? ', ' + a.straat : '') + ', en daarna meteen ' + dan + (erna.straat ? ', ' + erna.straat : '') + '.';
+    }
     if (a.soort === 'aankomst') return meter < NU_M ? 'Je bent bij het eind van de route.' : v + ' ben je bij het eind van de route.';
     if (a.soort === 'keer' && a.terug) return 'Keer om en ' + (vervoer === 'wandelen' ? 'loop' : 'rijd') + ' dezelfde weg terug.';
     if (a.soort === 'keer') return meter < NU_M ? 'Keer hier om.' : v + ' keer je om.';
-    if (a.soort === 'kijk') return KIJK_ZIN;
+    if (a.soort === 'kijk') return vervoer === 'auto' ? KIJK_AUTO_ZIN : KIJK_ZIN;
     var naam = a.straat ? ', ' + a.straat + '.' : a.pad ? ', het ' + a.pad + ' op.' : '.';
     var rang = (a.soort === 'links' || a.soort === 'rechts') ? RANG[ervoor(a, meter)] : null;
     if (rang && meter < NU_M) return WOORD[a.soort].charAt(0).toUpperCase() + WOORD[a.soort].slice(1) + ' bij de ' + rang + ' weg' + naam;
@@ -233,7 +272,7 @@
   // ---- 678/563: de VASTE routes. Hun afslagen zijn bij het bouwen uitgerekend (tools/luisterroute-nieuw/afslagen.js) en
   // staan bij de route: `lijst` = [{ m, s, n, p }], `gaten` = [[van, tot]] = de stukken waar de tekening en het wegenbestand
   // het niet eens zijn. Daar zeggen we geen afslag maar eerlijk "kijk op de kaart".
-  var KIJK_ZIN = 'Kijk op de kaart. Hier weet ik de afslagen niet.';
+  var KIJK_ZIN = 'Kijk op de kaart. Hier weet ik de afslagen niet.', KIJK_AUTO_ZIN = 'Volg hier de borden. Ik weet de afslagen hier niet.';
   function vast(lijst, gaten, totM) {
     var uit = (lijst || []).map(function (a) { return { opMeter: a.m, soort: a.s, straat: a.n || '', pad: a.p || '' }; });
     (gaten || []).forEach(function (g) { uit.push({ opMeter: g[0], totMeter: g[1], soort: 'kijk', straat: '', pad: '' }); });
@@ -304,7 +343,7 @@
 
   var A = { doelVan: doelVan, SNELHEID: SNELHEID, FASES: FASES, VOORBIJ_M: VOORBIJ_M, vanBenen: vanBenen, metAankomst: metAankomst, graden: graden, drempel: drempel, kies: kies,
     zin: zin, scherm: scherm, pijl: pijl, afstandWoord: afstandWoord, soortVan: soortVan, peiling: peiling, omleiden: omleiden, WOORD: WOORD,
-    vast: vast, inGat: inGat, terug: terug, windrichting: windrichting, KIJK_ZIN: KIJK_ZIN, ervoor: ervoor, TERUG_FASE: TERUG_FASE,
+    vast: vast, inGat: inGat, terug: terug, windrichting: windrichting, KIJK_ZIN: KIJK_ZIN, KIJK_AUTO_ZIN: KIJK_AUTO_ZIN, rustS: rustS, onderbreekt: onderbreekt, ervoor: ervoor, TERUG_FASE: TERUG_FASE,
     ZIJ: { zoek: ZIJ_ZOEK_M, voor: ZIJ_VOOR_M, na: ZIJ_NA_M, min: ZIJ_MIN_M }, NU_M: NU_M };
   if (typeof module === 'object' && module.exports) module.exports = A; else wortel.LRAfslag = A;
 })(this);

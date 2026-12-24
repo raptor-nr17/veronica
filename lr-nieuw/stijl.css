@@ -17,6 +17,55 @@ h1 { margin: 0; font-size: 32px; color: var(--blauw); }
 .tegel { min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; font-size: 24px; font-weight: 600; background: #fff; color: var(--blauw); border: 3px solid var(--blauw); }
 .tegel:last-child:nth-child(odd) { grid-column: 1 / -1; }
 #startKnoppen { display: flex; flex-direction: column; gap: 16px; }
+/* 678/573: TIJDENS HET RIJDEN zie je alleen wat je dan nodig hebt: de afslag groot bovenaan, daaronder de kaart, en onderaan
+   Geluid en Meer. De naam van de site, het voertuig, Terug en de lijsten wijken; wat minder nodig is staat achter Meer. */
+#ritBalk { display: contents; }
+#stopVraag { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8000; padding: 18px 20px 24px; background: #fff; border-top: 4px solid var(--blauw); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.35); }
+#stopZin { margin: 0; font-size: 26px; font-weight: 700; color: var(--blauw); }
+[data-knop="ritLees"] { display: none; }
+body.rijdt { overflow: hidden; }
+body.rijdt header, body.rijdt footer, body.rijdt #rit > .terug, body.rijdt #ritKop, body.rijdt #ritScherm:not(.vers) { display: none; }
+body.rijdt #rit { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2000; display: flex; flex-direction: column; gap: 0; padding: 0; margin: 0; background: var(--licht); }
+body.rijdt #rit > * { margin: 0; flex: none; }
+body.rijdt #ritAfslag { order: 1; border-width: 0 0 3px; border-radius: 0; padding: 8px 14px; min-height: 100px; }
+body.rijdt #ritStand { order: 2; padding: 5px 14px; font-size: 18px; line-height: 1.3; min-height: 0; background: #fff; border-bottom: 2px solid var(--rand); }
+body.rijdt #ritScherm.vers, body.rijdt #ritStil { order: 3; padding: 6px 14px; font-size: 18px; border-radius: 0; background: #fff; }
+body.rijdt #ritStil { border-width: 0 0 3px; }
+body.rijdt #kaart { order: 4; flex: 1 1 0; height: auto; min-height: 0; max-height: none; border: 0; border-radius: 0; position: relative; top: auto; }
+body.rijdt #ritStop { order: 5; border-width: 3px 0 0; border-radius: 0; padding: 8px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+body.rijdt #ritStop > * { flex: 1 1 100%; }
+body.rijdt #ritStopNaam { flex: 1 1 0; min-width: 0; margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+body.rijdt #ritStop [data-knop="ritLees"] { display: block; flex: none; width: auto; min-width: 124px; min-height: 56px; }
+body.rijdt #ritStop:not(.open) > *:not(#ritStopNaam):not([data-knop="ritLees"]) { display: none; }
+body.rijdt #ritStop.open { max-height: 50%; overflow-y: auto; }
+body.rijdt #ritStop.open p { margin: 0; }
+body.rijdt #ritBalk { order: 6; display: flex; gap: 10px; padding: 8px 10px; background: var(--licht); border-top: 2px solid var(--rand); }
+body.rijdt #ritBalk > * { flex: 1 1 0; min-height: 60px; min-width: 0; }
+body.rijdt #ritBalk .groot { font-size: 22px; }
+body.rijdt #ritMeer { position: absolute; left: 8px; right: 8px; bottom: 84px; z-index: 1300; max-height: calc(100% - 100px); overflow-y: auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); }
+body.rijdt #ritMeer #ritUitleg, body.rijdt #ritMeer #ritPlekken { font-size: 18px; }
+/* liggend is er geen hoogte: links een smalle kolom met de afslag, rechts de kaart over de volle hoogte */
+@media (orientation: landscape) and (max-height: 560px) {
+  body.rijdt #rit { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; }
+  body.rijdt #rit > * { grid-column: 1; margin: 0; }
+  body.rijdt #rit > #kaart { grid-column: 2; grid-row: 1 / -1; align-self: stretch; height: auto; margin: 0; }
+  body.rijdt #ritAfslag { grid-row: 1; min-height: 0; padding: 6px 10px; }
+  body.rijdt #ritAfslag p { font-size: 20px; }
+  body.rijdt #afAfstand { font-size: 24px; }
+  body.rijdt #ritStand { grid-row: 2; font-size: 18px; }
+  body.rijdt #ritScherm.vers { grid-row: 3; }
+  body.rijdt #ritStil { grid-row: 4; }
+  body.rijdt #ritStop { grid-row: 5; align-self: end; max-height: 100%; overflow-y: auto; }
+  body.rijdt #ritStop [data-knop="ritLees"] { min-width: 0; padding: 0 10px; }
+  body.rijdt #ritStop.open { max-height: 100%; }
+  body.rijdt #ritBalk { grid-row: 6; gap: 6px; padding: 6px; }
+  body.rijdt #ritBalk .schakel { flex: 1.6 1 0; padding: 4px 8px; gap: 6px; font-size: 18px; }
+  body.rijdt #ritBalk .schakel b { min-width: 0; padding: 4px 8px; font-size: 18px; }
+  body.rijdt #ritMeer { right: auto; width: min(440px, 60vw); }
+  #stopVraag { padding: 10px 20px 12px; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  #stopVraag > * { flex: 1 1 200px; min-height: 64px; }
+  #stopZin { flex: 1 1 100%; min-height: 0; font-size: 22px; }
+}
 /* onderweg telt de ruimte: Wissel wijkt, het voertuig blijft staan */
 body.onderweg .wissel { display: none; }
 body.onderweg #balk { padding: 6px 14px; }
@@ -31,7 +80,7 @@ button { font: inherit; cursor: pointer; border-radius: 14px; }
 .klein { font-size: 18px; }
 #melding { min-height: 1.5em; font-size: 20px; }
 footer { padding: 20px var(--kant); font-size: 18px; }
-footer a { color: var(--blauw); }
+footer a { color: var(--blauw); display: inline-block; padding: 14px 0; font-weight: 600; }
 /* de kaart zo hoog dat Start zonder scrollen te raken is (gemeten op 412x860 en 1366x768) */
 /* de kaart houdt de volle breedte, ook op een breed scherm */
 #kaart { margin: 0 calc(20px - var(--kant)); height: calc(100vh - 560px); min-height: 220px; max-height: 60vh; border-radius: 14px; border: 2px solid var(--rand); position: relative; overflow: hidden; background: #dfe7ea; }
@@ -135,6 +184,14 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #trekker .zoek, #maat .zoek, #tussen .zoek { display: flex; gap: 8px; margin-top: 8px; }
 #trekker .zoek input, #maat .zoek input, #tussen .zoek input { flex: 1; min-width: 0; min-height: 72px; padding: 6px 12px; font: inherit; font-size: 20px; color: var(--inkt, #1c1c1c); background: #fff; border: 3px solid var(--rand); border-radius: 12px; }
 #trekker .zoek button, #maat .zoek button, #tussen .zoek button { min-height: 72px; min-width: 96px; font-size: 22px; }
+#trekker .zoek button, #maat .zoek button, #tussen .zoek button, #trekker button.plek, #maat button.plek, .zoekUit button { background: #fff; color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; }
+#trMaten { margin: 14px 0; border: 3px solid var(--rand); border-radius: 14px; background: #fff; padding: 0 14px; }
+#trMaten[open] { padding-bottom: 14px; }
+#trMaten summary { min-height: 72px; padding: 10px 0; cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 20px; }
+#trMaten summary::-webkit-details-marker { display: none; }
+#trMaten summary span { flex: 1; font-size: 22px; font-weight: 700; color: var(--blauw); }
+#trMaten summary i { font-style: normal; font-weight: 700; color: var(--blauw); text-decoration: underline; }
+#trMaten summary b { order: 3; flex: 1 1 100%; font-weight: 400; }
 #trekker button.plek, #maat button.plek { width: 100%; min-height: 72px; margin-top: 8px; font-size: 22px; }
 #trekker .zoekUit, #maat .zoekUit, #tussen .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
 #trekker .zoekUit:empty, #maat .zoekUit:empty, #tussen .zoekUit:empty, #trNetStand:empty { display: none; }
@@ -185,3 +242,16 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 .stemmen { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
 #instel button[aria-pressed="true"] { background: var(--blauw); color: #fff; border-color: var(--blauw); font-weight: 700; }
 #ritStil { font-weight: 700; border: 3px dashed var(--blauw); border-radius: 12px; padding: 8px 12px; margin: 10px 0; }
+/* 678/573: rijdend op een breed scherm: de kaart links over de volle hoogte, rechts de afslag, de volgende plek en het verhaal */
+@media (min-width: 1000px) and (min-height: 561px) {
+  body.rijdt #rit { display: grid; grid-template-columns: minmax(0, 1fr) 430px; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; }
+  body.rijdt #rit > * { grid-column: 2; margin: 0; }
+  body.rijdt #rit > #kaart { grid-column: 1; grid-row: 1 / -1; align-self: stretch; height: auto; min-height: 0; margin: 0; top: auto; position: relative; }
+  body.rijdt #ritAfslag { grid-row: 1; } body.rijdt #ritStand { grid-row: 2; } body.rijdt #ritScherm.vers { grid-row: 3; } body.rijdt #ritStil { grid-row: 4; }
+  body.rijdt #ritStop, body.rijdt #ritStop.open { grid-row: 5; align-self: stretch; max-height: 100%; overflow-y: auto; display: block; padding: 14px 16px; }
+  body.rijdt #ritStop > *:not([hidden]):not([data-knop="ritLees"]):not(:empty) { display: block !important; margin: 0 0 12px !important; }
+  body.rijdt #ritStop [data-knop="ritLees"] { display: none; }
+  body.rijdt #ritBalk { grid-row: 6; }
+  body.rijdt #ritMeer { left: auto; right: 10px; width: 410px; }
+  #stopVraag { left: auto; right: 0; width: 430px; }
+}

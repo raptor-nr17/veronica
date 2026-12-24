@@ -22,6 +22,25 @@
       snelheid: k.kenteken ? 40 : 25, kenteken: k.kenteken ? 'ja' : 'nee', ontheffing: false, metOnzeker: !!k.onzeker };
   }
   function weiger(zin, extra) { return Object.assign({ geweigerd: true, uitleg: zin, meldingen: [PROEF_ZIN] }, extra || {}); }
+  // 678/573: de planner telt de meters uit het wegenbestand, de app meet je voortgang langs de GETEKENDE lijn. Die twee
+  // schelen een halve procent: op een lange rit stond een bocht honderden meters verkeerd en werd "Je bent er" nooit gezegd.
+  // Daarom ligt elke aanwijzing hier op de lijn zelf: per wegvak omgerekend.
+  function opDeLijn(T, net, route, aanw) {
+    var P = [0], L = [0];
+    (route.stukken || []).forEach(function (s) {
+      var l = T.lijnVan(net, s.e, s.r), m = 0;
+      for (var i = 1; i < l.length; i++) m += K.afstandM({ lat: l[i - 1][1], lon: l[i - 1][0] }, { lat: l[i][1], lon: l[i][0] });
+      P.push(P[P.length - 1] + net.randen.m[s.e]); L.push(L[L.length - 1] + m);
+    });
+    return aanw.map(function (a) {
+      var i = 1;
+      while (i < P.length - 1 && P[i] < a.opMeter - 0.5) i++;
+      var d = P[i] - P[i - 1], t = d > 0 ? Math.max(0, Math.min(1, (a.opMeter - P[i - 1]) / d)) : 0;
+      return Object.assign({}, a, { opMeter: Math.round(L[i - 1] + t * (L[i] - L[i - 1])) });
+    });
+  }
+  // De zin voor de stem. De planner zet een lidwoord voor de straat ("de De Munnik op"); welk lidwoord goed is weten we niet.
+  function zin(T, a, meter) { return T.zin(a, meter).replace(/, de ([^.]+?) op\./, ', $1.'); }
   function been(T, net, p, a, b) {
     var u = T.plan(net, p, 'trekker', [a.lat, a.lon], [b.lat, b.lon]);
     if (!u || !u.route) return { fout: (u && u.fout) || 'Rekenen lukte niet. Probeer het nog een keer.', alleenMetOnzeker: !!(u && u.alleenMetOnzeker) };
@@ -30,7 +49,7 @@
     // buiten Friesland begint, kreeg stil een route vanaf de dichtstbijzijnde kade. Dezelfde grens, nu ook voor het vertrek.
     if (lijn.length && K.afstandM(a, lijn[0]) > VERTREK_MAX_M) return { fout: VERTREK_VER };
     return { route: r, meters: r.km * 1000, minuten: r.minuten, controle: r.controle || T.controleerRoute(net, r, p), lijn: lijn,
-      aanwijzingen: T.aanwijzingen(r, net, 'trekker'), gemeenten: T.gemeentenOpRoute(net, r) || [] };
+      aanwijzingen: opDeLijn(T, net, r, T.aanwijzingen(r, net, 'trekker')), gemeenten: T.gemeentenOpRoute(net, r) || [] };
   }
   function km(m) { return (Math.round(m / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' km'; }
   function tijd(min) {
@@ -51,14 +70,30 @@
   // Zoeken naar een plaats of adres: de Locatieserver van PDOK (open, van de overheid), dezelfde vraag als de gewone
   // trekkerroute. Hier staan alleen het adres en het lezen van het antwoord; het netwerk zit in app.js. Alleen de zoekterm
   // gaat erheen: geen plek, geen maten, geen route.
-  var ZOEK = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=5&fq=type:(adres%20OR%20weg%20OR%20woonplaats%20OR%20postcode)&q=';
+  var ZOEK = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=20&fl=weergavenaam,centroide_ll,provinciecode&fq=provinciecode:PV21&fq=type:(adres%20OR%20weg%20OR%20woonplaats%20OR%20postcode)&q=';
   function zoekUrl(term) { var q = String(term || '').trim().slice(0, 80); return q ? ZOEK + encodeURIComponent(q) : null; }
-  function leesZoek(j) {
+  // 678/573: alleen plekken in Friesland (code PV21 bij de adressendienst): het wegennet houdt daar op. De vraag beperkt het
+  // al; hier zeven we nog een keer op de code en op de plek. Wat het best past bij wat je typte staat bovenaan: een adres met
+  // meer van jouw woorden erin gaat voor.
+  var FRIES = { code: 'PV21', zuid: 52.75, noord: 53.6, west: 4.75, oost: 6.5 };
+  function woorden(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(Boolean); }
+  function past(naam, term) {
+    var n = woorden(naam);
+    return woorden(term).filter(function (w) { return n.indexOf(w) >= 0; }).length;
+  }
+  function leesZoek(j, term) {
     var docs = (j && j.response && Array.isArray(j.response.docs) && j.response.docs) || [], uit = [];
+    docs = docs.filter(function (d) { return d && (!d.provinciecode || d.provinciecode === FRIES.code); })
+      .map(function (d, i) { return { d: d, i: i, p: term ? past(d.weergavenaam, term) : 0 }; })
+      .sort(function (a, b) { return b.p - a.p || a.i - b.i; }).map(function (x) { return x.d; });
     docs.forEach(function (d) {
       var m = /^POINT\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\)$/.exec(String((d && d.centroide_ll) || '')), naam = String((d && d.weergavenaam) || '').slice(0, 120);
-      if (!m || !naam || uit.length >= 5) return;
-      uit.push({ naam: naam, lat: Number(m[2]), lon: Number(m[1]) });
+      // "Sneek, Súdwest-Fryslân, Fryslân" is gewoon Sneek; en dezelfde straat staat er per postcode nog een keer in
+      naam = naam.replace(/^([^,]+), [^,]+, Fryslân$/, '$1');
+      var kaal = /^[^,]*\d/.test(naam) ? naam : naam.replace(/, \d{4}[A-Z]{2} /, ', ');
+      if (!m || !naam || uit.length >= 5 || uit.some(function (x) { return x.naam === kaal; })) return;
+      if (Number(m[2]) < FRIES.zuid || Number(m[2]) > FRIES.noord || Number(m[1]) < FRIES.west || Number(m[1]) > FRIES.oost) return;
+      uit.push({ naam: kaal, lat: Number(m[2]), lon: Number(m[1]) });
     });
     return uit;
   }
@@ -75,10 +110,11 @@
     }
     var lijn = [], stukken = [], randen = [], aanw = [], letOp = [], gemeenten = [], meters = 0, minuten = 0, onzekerM = 0, onbekendM = 0, heenPunten = 0;
     benen.forEach(function (b, nr) {
+      var begin = lijn.length ? K.cumulatief(lijn).pop() : 0;   // waar dit stuk op de hele lijn begint
       b.lijn.forEach(function (q) { if (!lijn.length || K.afstandM(lijn[lijn.length - 1], q) > 1) lijn.push(q); });
       if (!nr) heenPunten = lijn.length;
       stukken.push({ weg: true, lijn: b.lijn });
-      b.aanwijzingen.forEach(function (a) { aanw.push(Object.assign({}, a, { opMeter: a.opMeter + meters })); });
+      b.aanwijzingen.forEach(function (a) { aanw.push(Object.assign({}, a, { opMeter: Math.round(a.opMeter + begin) })); });
       b.controle.letOp.forEach(function (x) { letOp.push(x); });
       b.gemeenten.forEach(function (g) { if (gemeenten.indexOf(g) < 0) gemeenten.push(g); });
       b.route.stukken.forEach(function (s) { randen.push({ e: s.e, r: s.r }); });
@@ -150,6 +186,6 @@
     return null;
   }
 
-  var U = { reis: reis, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200 };
+  var U = { reis: reis, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, zin: zin, opDeLijn: opDeLijn, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200, NU_OP_M: 40 };
   if (typeof module === 'object' && module.exports) module.exports = U; else wortel.LRTrekker = U;
 })(this);

@@ -19,7 +19,7 @@
   // Je richting komt uit je VERPLAATSING: pas na KOERS_M meter weten we welke kant je op gaat. Sta je stil of schuifelt de
   // plek een paar meter heen en weer, dan blijft de richting wat hij was (de kaart tolt niet rond op een bankje).
   // Een plek die slechter is dan NAUWKEURIG_M meter zegt niets over je richting.
-  var KOERS_M = 8, NAUWKEURIG_M = 30;
+  var KOERS_M = 8, NAUWKEURIG_M = 30, STIL_MS = 0.5;
   function peiling(a, b) {
     var f1 = a.lat * Math.PI / 180, f2 = b.lat * Math.PI / 180, dl = (b.lon - a.lon) * Math.PI / 180;
     var y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
@@ -31,7 +31,11 @@
     if (!plek || typeof plek.lat !== 'number' || typeof plek.lon !== 'number') return s;
     if (typeof plek.nauwkeurig === 'number' && plek.nauwkeurig > NAUWKEURIG_M) return s;
     if (!s.van) { s.van = { lat: plek.lat, lon: plek.lon }; return s; }
-    if (K.afstandM(s.van, plek) < KOERS_M) return s;
+    // 678/573: wie stilstaat (de telefoon zegt het zelf) draait niet; en een stukje dat kleiner is dan de onzekerheid van de
+    // plek zegt niets. Daarvoor tolde de kaart rond terwijl je op een bankje zat.
+    if (typeof plek.snelheid === 'number' && plek.snelheid < STIL_MS) return s;
+    var genoeg = Math.max(KOERS_M, typeof plek.snelheid === 'number' ? 0 : plek.nauwkeurig > 0 ? plek.nauwkeurig : 0);
+    if (K.afstandM(s.van, plek) < genoeg) return s;
     s.koers = peiling(s.van, plek);
     s.van = { lat: plek.lat, lon: plek.lon };
     return s;

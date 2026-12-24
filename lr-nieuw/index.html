@@ -39,12 +39,12 @@
     <p class="uitleg">Van de ene plek naar de andere, over de toeristische weg.</p>
     <label class="kies" for="vnVan">Van</label>
     <select id="vnVan" class="plaats"></select>
-    <div class="zoek"><input id="vnVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een plaats of adres"><button data-knop="vnZoekVan">Zoek</button></div>
+    <div class="zoek"><input id="vnVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een adres"><button data-knop="vnZoekVan">Zoek</button></div>
     <button class="plek" data-knop="vnHier">Begin waar ik nu ben</button>
     <div id="vnVanUit" class="zoekUit" role="status" aria-live="polite"></div>
     <label class="kies" for="vnNaar">Naar</label>
     <select id="vnNaar" class="plaats"></select>
-    <div class="zoek"><input id="vnNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een plaats of adres"><button data-knop="vnZoekNaar">Zoek</button></div>
+    <div class="zoek"><input id="vnNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een adres"><button data-knop="vnZoekNaar">Zoek</button></div>
     <div id="vnNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
     <button class="plek" data-knop="vnKaart">Wijs aan op de kaart</button>
     <div id="vnVia" class="zoekUit"></div>
@@ -136,18 +136,18 @@
   <p class="uitleg" id="trProef">Proefversie. Let zelf op de borden. Borden gaan altijd voor.</p>
   <label class="kies" for="trVan">Van</label>
   <select id="trVan" class="plaats"></select>
-  <div class="zoek"><input id="trVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een plaats of adres"><button data-knop="trZoekVan">Zoek</button></div>
+  <div class="zoek"><input id="trVanZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om te beginnen" placeholder="Of zoek een adres"><button data-knop="trZoekVan">Zoek</button></div>
   <button class="plek" data-knop="trHier">Begin waar ik nu ben</button>
   <div id="trVanUit" class="zoekUit" role="status" aria-live="polite"></div>
   <label class="kies" for="trNaar">Naar</label>
   <select id="trNaar" class="plaats"></select>
-  <div class="zoek"><input id="trNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een plaats of adres"><button data-knop="trZoekNaar">Zoek</button></div>
+  <div class="zoek"><input id="trNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een adres"><button data-knop="trZoekNaar">Zoek</button></div>
   <div id="trNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
-  <p class="klein uitleg">Je kunt in heel Friesland rijden. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon. Rijd je van de route af, dan rekent je telefoon zelf een nieuwe route.</p>
   <div class="keuzes een" role="group" aria-label="Heen en terug">
     <button data-trkeuze="terug">En terug</button>
   </div>
-  <h3>Hoe groot is je trekker?</h3>
+  <details id="trMaten">
+  <summary><span>Mijn trekker</span><b id="trMaatZin"></b><i>Aanpassen</i></summary>
   <p class="klein uitleg">Met alles erbij: werktuig, aanhanger en lading. Breder dan 3 meter kan in deze proef nog niet.</p>
   <label class="kies" for="trBreedte">Breedte</label>
   <select id="trBreedte" class="plaats" data-trmaat="breedte"></select>
@@ -162,9 +162,11 @@
     <button data-trkeuze="onzeker">Ook onzekere wegen</button>
   </div>
   <p class="klein uitleg">Een onzekere weg is een weg waarvan ik de regel voor trekkers niet ken. Die vermijd ik, tenzij je dit aanzet.</p>
+  </details>
   <p id="trNetStand" class="klein" role="status"></p>
   <p id="trMelding" role="status" aria-live="polite"></p>
   <button class="groot" data-knop="trMaak">Maak mijn trekkerroute</button>
+  <p class="klein uitleg">Je kunt in heel Friesland rijden. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon. Rijd je van de route af, dan rekent je telefoon zelf een nieuwe route.</p>
   <button class="download" data-knop="instel">Instellingen</button>
 </section>
 <section id="rit" hidden>
@@ -185,16 +187,27 @@
   <button class="groot" data-knop="ritStart">Start: volg mijn plek</button>
   <p id="ritScherm" class="klein" role="status" hidden></p>
   <p id="ritStil" role="status" hidden>Het geluid staat uit. Lees mee op het scherm.</p>
-  <button class="download" data-knop="ritMeer" aria-expanded="false" aria-controls="ritMeer" hidden>Meer</button>
+  <div id="ritBalk">
+    <button class="schakel" data-knop="geluid" role="switch" aria-checked="true" hidden><span>Geluid</span><b></b></button>
+    <button class="groot" data-knop="ritKlaar" hidden>Klaar</button>
+    <button class="download" data-knop="ritMeer" aria-expanded="false" aria-controls="ritMeer" hidden>Meer</button>
+  </div>
   <div id="ritMeer" hidden>
     <button class="download" data-knop="tussen" hidden>Tussenstop</button>
-    <button class="schakel" data-knop="geluid" role="switch" aria-checked="true"><span>Geluid</span><b></b></button>
     <button class="download" data-knop="zak">Telefoon in je zak</button>
     <p id="zakZin" class="klein">In je zak wordt het scherm zwart. De gids praat door.</p>
     <button class="download" data-knop="instel">Instellingen</button>
+    <button class="download" data-knop="ritStop">Stop de rit</button>
+    <p id="meerScherm" class="klein"></p>
+  </div>
+  <div id="stopVraag" hidden role="dialog" aria-modal="true" aria-labelledby="stopZin">
+    <p id="stopZin">Wil je de rit stoppen?</p>
+    <button class="groot" data-knop="ritDoor">Nee, ga door</button>
+    <button class="download" data-knop="ritTochStop">Ja, stop de rit</button>
   </div>
   <div id="ritStop" hidden>
     <h3 id="ritStopNaam"></h3>
+    <button class="download" data-knop="ritLees" aria-expanded="false">Lees mee</button>
     <p id="ritStopTekst"></p>
     <p id="ritStopBron" class="klein"></p>
     <p id="ritStopOok" class="klein"></p>
