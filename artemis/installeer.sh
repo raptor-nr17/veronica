@@ -12782,11 +12782,49 @@ brein_jarvis_rol_weg() {   # 678/190: $1 serie -- deze rol gaat hier de oude weg
   fi
   rol_roep "$ts" '{"soort":"rol","van":"veronica","rol":null}' "$s" >/dev/null 2>&1 || true
 }
+# 678/604 (SLAN stap 5a): WAAROM KOMT DE ROL IN JARVIS NIET OP? JARVIS weet het zelf (zijn motor in /jarvis/status, zonder code te lezen). Hier wordt dat
+# EEN zin uit een VASTE lijst: de tekst van JARVIS zelf komt nooit in een logboek of verslag. Alleen lezen; Tailscale, dan het eigen wifi. Geen adb.
+rol_jarvis_waarom() {   # $1 Tailscale-adres, $2 serie, $3 wat /health van de rol zei -> de vaste zin
+  local st="" a lan=""
+  [ -n "${2:-}" ] && ! is_f8 "$2" && lan="$(head -1 "$REK_MAP/lan-$(printf '%s' "$2" | tr -c 'A-Za-z0-9' '_')" 2>/dev/null | tr -cd '0-9.')"
+  for a in "$1" "$lan"; do
+    [ -n "$a" ] && st="$(curl -fsS -m 6 --noproxy '*' "http://$a:$ROL_WEB_POORT/jarvis/status" 2>/dev/null)" && [ -n "$st" ] && break
+  done
+  ST="$st" H="${3:-}" python3 -I - <<'PY' 2>/dev/null || printf 'onbekend'
+import os, json, re
+E = os.environ
+def uit(z): print(z, end=''); raise SystemExit
+if not E['ST']: uit('JARVIS antwoordt niet')
+try: m = json.loads(E['ST']).get('motor')
+except Exception: uit('JARVIS antwoordt, maar niet leesbaar')
+if not isinstance(m, dict): uit('JARVIS meldt geen motor')
+f = str(m.get('fase') or ''); z = str(m.get('zin') or '').lower()
+try: pr = max(0, min(100, int(m.get('procent') or 0)))
+except Exception: pr = 0
+if f == 'klaar':
+    uit('JARVIS draagt een andere rol' if '"rol":"' in E['H'].replace(' ', '') else 'de motor is klaar, maar antwoordt niet op zijn poort')
+if f == 'downloaden': uit('het model wordt nog opgehaald (%d%%)' % pr)
+if f == 'laden': uit('het model wordt nog geladen')
+if f == 'zoeken': uit('JARVIS zoekt het model nog op')
+if f == 'uit': uit('de motor staat uit')
+if f == 'gepauzeerd': uit('de motor is gepauzeerd')
+if f == 'te-oud': uit('JARVIS vindt deze telefoon te oud voor een model')
+if f == 'wacht': uit('JARVIS wacht op wifi voor het model' if 'wifi' in z else 'JARVIS wacht op de lader' if 'lader' in z else 'JARVIS wacht om het model op te halen')
+if f == 'fout':
+    for patroon, zin in ((r'llama-server', 'deze JARVIS mist de llama-server'), (r'te weinig (?:opslag|ruimte)', 'te weinig opslag op de telefoon'), (r'te weinig geheugen', 'te weinig geheugen'),
+                         (r'kon niet (?:starten|geladen)', 'het model kon niet starten'), (r'keer', 'het model startte een paar keer niet'), (r'controlesom|klopt niet', 'het modelbestand klopte niet')):
+        if re.search(patroon, z): uit(zin)
+    uit('de motor meldt een fout')
+uit('onbekend')
+PY
+}
 brein_waak_jarvis() {   # de waakhond als JARVIS de rol draagt: alleen de brug, en de rol opnieuw doorgeven als hij lang zwijgt -- geen adb
   rol_brug_zorg
   local h; h="$(curl -fsS -m 8 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null)"
   # gezond EN de goede rol (een telefoon die net een andere rol waarnam kan nog die andere rol dragen: dan opnieuw doorgeven)
   if printf '%s' "$h" | grep -q '"ok"' && printf '%s' "$h" | grep -q "\"rol\":\"${BREIN_ROLNAAM:-brein}\""; then rm -f "$REK_MAP/brein-stil.t" "$REK_MAP/brein-jarvis-stil" "$REK_MAP/rol-jarvis-mis"; return 0; fi
+  local waarom; waarom="$(rol_jarvis_waarom "$(head -1 "$REK_MAP/brein-jarvis" 2>/dev/null | tr -d '\r\n ')" "$(brein_nu 2>/dev/null)" "$h")"
+  waak_reden "de rol in JARVIS antwoordt nog niet: ${waarom:-onbekend}"; printf '%s\n' "${waarom:-onbekend}" >"$REK_MAP/rol-jarvis-waarom" 2>/dev/null
   local nu t ts keus repo bestand sha groot ctx dr; nu="$(date +%s)"; t="$(head -1 "$REK_MAP/brein-poging.t" 2>/dev/null | tr -cd '0-9')"
   # 678/162 (eigenaar, 2 dec: "ik heb niks aan een brein dat constant uitvalt"): GEDULD, EN DAN TERUG. Zwijgt de rol in JARVIS langer dan
   # ROL_JARVIS_GEDULD_S (20 min: model downloaden of laden), dan de rol daar weghalen en terug naar de oude weg (adb), en hier 6 uur niet
@@ -12803,7 +12841,7 @@ brein_waak_jarvis() {   # de waakhond als JARVIS de rol draagt: alleen de brug, 
     [ -n "$mc0" ] && [ -n "$cn0" ] && [ "$cn0" != "$mc0" ] && mn0=0
     printf '%s %s %s\n' "$nu" "$(( ${mn0:-0} + 1 ))" "$cn0" >"$REK_MAP/rol-jarvis-mis"
     rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-jarvis-stil" "$REK_MAP/brein-keus" "$REK_MAP/brein-jarvis-lokaal"
-    logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS kwam in $(( (nu - st0) / 60 )) minuten niet op gang; terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS."
+    logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS kwam in $(( (nu - st0) / 60 )) minuten niet op gang (reden volgens JARVIS: ${waarom:-onbekend}); terug naar de oude weg (adb), en de komende 6 uur niet opnieuw via JARVIS."
     ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" "${BREIN_CMD_ROL:-brein-rol}" </dev/null >>"${REK_MAP_BASIS:-$REK_MAP}/console-${BREIN_CMD_ROL:-brein-rol}.log" 2>&1 & ) 2>/dev/null
     return 0
   fi
@@ -12813,7 +12851,7 @@ brein_waak_jarvis() {   # de waakhond als JARVIS de rol draagt: alleen de brug, 
   read -r repo bestand sha groot _ <<<"$keus"; [ -n "$groot" ] && [ -n "$ts" ] || return 0
   dr="$BREIN_DRADEN"; case "$dr" in ''|*[!0-9]*) dr=4 ;; esac; [ "$dr" -gt 4 ] && dr=4
   if rol_roep "$ts" "$(printf '{"soort":"rol","van":"veronica","rol":{"rol":"%s","repo":"%s","bestand":"%s","sha":"%s","bytes":%s,"ctx":%s,"draden":%s}}' "${BREIN_ROLNAAM:-brein}" "$repo" "$bestand" "$sha" "$groot" "${ctx:-2048}" "$dr")" "$(brein_nu 2>/dev/null)"; then
-    logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS antwoordt niet; de rol opnieuw doorgegeven over Tailscale (JARVIS start hem zelf)."
+    logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS antwoordt niet (${waarom:-onbekend}); de rol opnieuw doorgegeven over Tailscale (JARVIS start hem zelf)."
   else
     logregel "${BREIN_LABEL:-Brein}: de rol in JARVIS antwoordt niet, en JARVIS is over Tailscale niet te bereiken (telefoon uit, Tailscale uit, of op slot na een herstart)."
   fi
