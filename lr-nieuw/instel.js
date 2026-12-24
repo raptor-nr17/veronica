@@ -14,6 +14,7 @@
     { id: 'schuin', groep: 'rit', naam: 'Schuin vooruit kijken', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_schuin' },
     { id: 'zoomt', groep: 'rit', naam: 'Kaart zoomt mee', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_kaart_zoomt' },
     { id: 'dichtbij', groep: 'rit', naam: 'Hoe dichtbij is de kaart?', begin: 'gewoon', mag: ['verder', 'gewoon', 'dichterbij'], sleutel: 'lrnieuw_dichtbij' },
+    { id: 'spoor', groep: 'rit', naam: 'Mijn spoor op de kaart', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_spoor' },   // 678/621
     { id: 'stilte', groep: 'rit', naam: 'Zeggen als het lang stil blijft', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_stilte' },
     { id: 'snelheid', groep: 'rit', naam: 'Snelheid op het scherm', begin: 'uit', mag: ['aan', 'uit'], sleutel: 'lrnieuw_snelheid' },
     { id: 'flits', groep: 'rit', naam: 'Flitspalen zeggen', begin: 'aan', mag: ['aan', 'uit'], sleutel: 'lrnieuw_flits' },

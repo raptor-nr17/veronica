@@ -3,6 +3,10 @@
 /* 678/597: donker scherm. Dezelfde regels, andere kleuren: --vel is een vlak, --inkt de tekst, --blauw de knoppen en koppen, --op de tekst op een knop.
    Een nieuwe kleur komt hier in, nooit los in een regel hieronder. De kaart zelf draaien we om (licht wordt donker); de route blijft geel. */
 html.nacht { --blauw: #9CCBEA; --licht: #0F171D; --rand: #7E8C96; --vel: #1A252D; --inkt: #E8EDF0; --op: #0F171D; --grijs: #A9B4BC; --uit: #26323B; --lijn: #33424C; --leeg: #16212A; color-scheme: dark; }
+/* 678/621: op papier altijd zwart op wit, ook 's avonds */
+@media print {
+:root, html.nacht { --blauw: #000; --licht: #fff; --rand: #555; --vel: #fff; --inkt: #000; --op: #fff; --grijs: #333; --uit: #fff; --lijn: #999; --leeg: #fff; color-scheme: light; }
+}
 html.nacht .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
 html.nacht body { background: var(--licht); }
 * { box-sizing: border-box; }
@@ -211,6 +215,8 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #wijsStand { font-size: 18px; font-weight: 600; min-height: 26px; margin: 10px 0; }
 #tussenKaart { height: calc(100vh - 660px); min-height: 220px; max-height: 56vh; margin-top: 10px; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); }
 /* wat je koos en de knop blijven onderaan in beeld, ook op een laag scherm: de kaart schuift eronder door */
+#tussen.gekozen .uitleg, #tussen.gekozen button.plek { display: none; }
+#tussen.gekozen #tussenKaart { height: calc(100vh - 560px); min-height: 260px; }
 #tussenOnder { position: sticky; bottom: 0; z-index: 1200; background: var(--licht); padding: 2px 0 10px; }
 #soorten .keuzes { margin-top: 12px; } #soorten .zoekUit { display: grid; gap: 10px; margin-top: 12px; font-size: 20px; } @media (min-width: 800px) { #soorten .keuzes { grid-template-columns: repeat(3, 1fr); } } #soorten .zoekUit:empty { display: none; }   /* 678/606 */
 #soorten .zoekUit button { min-height: 84px; font-size: 22px; text-align: left; overflow-wrap: anywhere; padding: 10px 14px; } #soorten .nood { margin: 0; padding: 10px 14px; font-weight: 700; border: 3px solid var(--inkt); border-radius: 12px; }
@@ -439,4 +445,20 @@ body:has(#camera:not([hidden]) #camKijk:not([hidden])) header, body:has(#camera:
 @media (min-width: 700px) and (orientation: landscape) {
   #camKijk:not([hidden]) { display: grid; grid-template-columns: 3fr 2fr; gap: 12px 16px; align-content: start; } #camKijk > * { grid-column: 2; } #camBeeld { grid-column: 1; grid-row: 1 / span 6; align-self: start; max-width: calc(78vh * 4 / 3); }
   #camKijk .groot { min-height: 72px; } #camRegel { font-size: 20px; }
+}
+/* 678/621: na de rit, per verhaal twee knoppen */
+#duim > p { margin: 0; } #duimLijst { display: grid; gap: 14px; } .duim h3 { margin: 0 0 6px; font-size: 22px; } #duimZin:empty { display: none; }
+#plekWisZin:empty { display: none; }
+/* 678/621: een naam voor de plek die je onderweg bewaart */
+#puntVak { display: flex; gap: 8px; } #puntVak input { flex: 1; min-width: 0; min-height: 56px; padding: 6px 12px; font: inherit; color: var(--inkt); background: var(--vel); border: 3px solid var(--rand); border-radius: 12px; }
+.spoorLijn { stroke: var(--blauw); stroke-width: 3px; stroke-dasharray: 1 7; stroke-linecap: round; fill: none; }
+.teVer { display: flex; flex-direction: column; gap: 8px; } .teVer[hidden] { display: none; }
+/* 678/621: een routepagina afdrukken: titel, lengte, de plekken op volgorde en de verhalen met hun bron. Geen knoppen, geen kaart. */
+.opPapier { display: none; }
+@media print {
+  body:has(#vel.afdruk:not([hidden])) > *:not(#vel) { display: none !important; }
+  #vel.afdruk { padding: 0; font-size: 12pt; }
+  #vel.afdruk button, #vel.afdruk h3:has(+ .praktisch), #vel.afdruk .praktisch, #vel.afdruk .zonder, #vel.afdruk .foutKeuze, #vel.afdruk [data-ander] { display: none !important; }
+  #vel.afdruk .opPapier { display: block; }
+  #vel.afdruk .verhaal { break-inside: avoid; }
 }

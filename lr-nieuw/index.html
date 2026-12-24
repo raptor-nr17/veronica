@@ -116,6 +116,7 @@
   </div>
   </div>
   <p id="maatMelding" role="status" aria-live="polite"></p>
+  <div id="maatVer" class="teVer" hidden><span></span><button class="download" data-knop="verAnder"></button></div>
   <button class="groot" data-knop="maatMaak">Maak mijn route</button>
 </section>
 <section id="rondjes" hidden>
@@ -125,6 +126,14 @@
   <div id="rondjesLijst"></div>
   <p class="klein uitleg" id="rondjesLaagMis" hidden>Of een weg druk is weet ik nu niet.</p>
   <p class="klein uitleg" id="rondjesBron"><span id="rondjesBronWat">De wandelpaden komen van</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a> (ODbL). Een bord of een hek gaat altijd voor.</p>
+</section>
+<section id="duim" hidden>
+  <button class="terug" data-knop="duimKlaar">Terug</button>
+  <h2>Wat vond je van de verhalen?</h2>
+  <p class="uitleg">Dit blijft op je telefoon. Niets kiezen mag ook.</p>
+  <div id="duimLijst"></div>
+  <p id="duimZin" class="klein" role="status"></p>
+  <button class="groot" data-knop="duimKlaar">Klaar</button>
 </section>
 <section id="hier" hidden>
   <button class="terug" data-knop="hierTerug">Terug</button>
@@ -213,6 +222,8 @@
     <button data-dichtbij="gewoon" aria-pressed="true">Gewoon</button>
     <button data-dichtbij="dichterbij" aria-pressed="false">Dichterbij</button>
   </div>
+  <button class="schakel" data-instel="spoor" role="switch" aria-checked="false"><span>Mijn spoor op de kaart</span><b></b></button>
+  <p class="klein">Een dunne stippellijn waar je echt ging. Als de rit stopt is hij weg.</p>
   <button class="schakel" data-instel="stilte" role="switch" aria-checked="true"><span>Zeggen als het lang stil blijft</span><b></b></button>
   <button class="schakel" data-instel="snelheid" role="switch" aria-checked="false"><span>Snelheid op het scherm</span><b></b></button>
   <button class="schakel" data-instel="flits" role="switch" aria-checked="true"><span>Flitspalen zeggen</span><b></b></button>
@@ -257,6 +268,8 @@
     <p id="opSchermZin" class="klein" role="status"></p>
   </div>
   <button class="download" id="volKnop" data-knop="volScherm" hidden>Volledig scherm</button>
+  <button class="download" data-knop="plekWis" hidden>Wis mijn laatste plek</button>
+  <p id="plekWisZin" class="klein" role="status"></p>
   <div id="padVak" hidden>
     <h3>Paden en wegen</h3>
     <p id="padStand" class="klein"></p>
@@ -319,7 +332,7 @@
   <button class="terug" data-knop="tussenTerug">Terug naar de rit</button>
   <h2>Waar wil je stoppen?</h2>
   <p class="uitleg" id="tussenUitleg">Zoek een plaats of adres, of tik op de kaart.</p>
-  <div class="zoek"><input id="tussenZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een plek om te stoppen" placeholder="Zoek een plaats of adres"><button data-knop="tussenZoekt">Zoek</button></div>
+  <div class="zoek"><input id="tussenZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een plek om te stoppen" placeholder="Plaats of adres"><button data-knop="tussenZoekt">Zoek</button></div>
   <div id="tussenUit" class="zoekUit" role="status" aria-live="polite"></div>
   <button class="plek" data-knop="soorten">Toilet, eten of winkel</button>
   <div id="tussenKaart"></div>
@@ -431,6 +444,7 @@
     <p id="kaartBron"><a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow">&copy; OpenStreetMap-bijdragers</a><span id="laagBron"></span></p>
   </div>
   <p id="ritStand" role="status" aria-live="polite"></p>
+  <div id="ritVer" class="teVer" hidden><span></span><button class="download" data-knop="verAnder"></button></div>
   <p id="ritAan" class="klein" hidden></p>
   <p id="ritLangs" hidden></p>
   <div id="ritStijl" class="paar" role="group" aria-label="Welke weg?" hidden>
@@ -457,6 +471,8 @@
     <button class="download" data-knop="tussen" hidden>Tussenstop</button>
     <button class="download" data-knop="pad" hidden>Over deze weg</button>
     <div id="padKeuze" hidden>
+      <button class="download" data-knop="puntBewaar">Bewaar deze plek</button>
+      <span id="puntVak" hidden><input id="puntNaam" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Naam voor deze plek" placeholder="Geef een naam"></span>
       <button class="download" data-knop="andereWeg" hidden></button>
       <button class="download" data-knop="padMooi">Mooi pad</button>
       <button class="download" data-knop="padDicht">Hier kon ik niet door</button>

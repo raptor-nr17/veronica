@@ -103,6 +103,8 @@
   function kies(invoer) {
     var fout = mis(invoer);
     if (fout) return weiger(fout);
+    // 678/617b: een plek met `geenDoel` klinkt als je er langs komt, maar we kiezen er geen route om
+    invoer = Object.assign({}, invoer, { plekken: invoer.plekken.filter(function (p) { return !p.geenDoel; }) });
     var zwaar = invoer.plekken.filter(function (p) { return score(p, invoer.themas) > SCORE_LICHT; });
     var licht = invoer.plekken.filter(function (p) { return zwaar.indexOf(p) < 0; });
     var v = vulAan(invoer, [], zwaar, Infinity);
@@ -273,6 +275,14 @@
   var OMWEG_GRENS = 1.5;       // de toeristische weg is hoogstens de helft langer dan de kortste
   var STERKTES = [1, 0.5, 0.25, 0];                                    // past het niet binnen de grens: minder zwaar wegen
   var TERUG = [[1, 3], [0.5, 3], [0.5, 2], [0.25, 2], [0.25, 1.5], [0, 1.5], [0, 1]];   // [sterkte, hoe zwaar een stuk van de heenweg telt]
+  // 678/621: past dit voertuig bij zo'n afstand? Alleen een zin en een knop; er verandert niets vanzelf.
+  var TE_VER = { wandelen: { m: 15000, kmu: 4.5, naar: 'fietsen', werkwoord: 'lopen' }, fietsen: { m: 60000, kmu: 15, naar: 'auto', werkwoord: 'fietsen' } };
+  function teVer(vervoer, meters, minuten) {
+    var x = TE_VER[vervoer];
+    if (!x || !(meters > x.m)) return null;
+    var uur = Math.max(1, Math.round(minuten > 0 ? minuten / 60 : meters / 1000 / x.kmu));
+    return { naar: x.naar, uur: uur, zin: 'Dat is ' + Math.round(meters / 1000) + ' kilometer ' + x.werkwoord + ', ongeveer ' + uur + ' uur.' };
+  }
   var LOOP_MAX_KM = 15;        // verder lopen (een kant op) stellen we niet voor
   var FP = 16384;              // de vlag "fiets-/brommerpad" van het net
 
@@ -627,7 +637,9 @@
     }
     var heen = delen.length === 1 ? delen[0] : plak(delen);
     if (invoer.vervoer === 'wandelen' && heen.snelst.meters > LOOP_MAX_KM * 1000) {
-      return geweigerdReis('Dat is ongeveer ' + Math.round(heen.snelst.meters / 1000) + ' kilometer lopen, een kant op. Dat is te ver. Neem de fiets of de auto.', ['fietsen', 'auto']);
+      var teVer = geweigerdReis('Dat is ongeveer ' + Math.round(heen.snelst.meters / 1000) + ' kilometer lopen, een kant op. Dat is te ver. Neem de fiets of de auto.', ['fietsen', 'auto']);
+      teVer.verM = heen.snelst.meters;   // 678/621: het scherm zet er een knop bij
+      return teVer;
     }
     var benen = [heen], terug = null;
     if (invoer.terug) {
@@ -696,7 +708,7 @@
   }
 
   var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG, LAAG: LAAG, netVinger: netVinger, metLaag: metLaag, langs: langs, langsDruk: langsDruk, langsZinnen: langsZinnen,
+    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, metPlekken: metPlekken, viaStop: viaStop, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG, LAAG: LAAG, netVinger: netVinger, metLaag: metLaag, langs: langs, langsDruk: langsDruk, langsZinnen: langsZinnen, teVer: teVer,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);

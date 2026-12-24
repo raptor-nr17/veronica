@@ -37,6 +37,8 @@
     });
     // de regel met de meeste vaste letters eerst; bij gelijk de regel met de meeste getallen: die zegt het meest precies wat hij is
     vormen.sort(function (a, b) { return b.kaal - a.kaal || b.getallen - a.getallen; });
+    // 678/626: de punt van "Burg. Kuperusplein" is geen eind van een zin
+    var AFKORT = /\b(?:Burg|Prof|Ing|Ir|Dr|Drs|Ds|Mr|Jhr|Mgr|St|Kon|Chr|Joh|Johs|Jac|Nic|Gen|Gebr|Mej|Past|Pres|Ind|Abr)\.\s(?=[A-Z])/gi;
     // Een hele zin of een los stukje: de vertaling, of null.
     function past(s, diep) {
       if (Object.prototype.hasOwnProperty.call(vast, s)) return vast[s];
@@ -48,7 +50,7 @@
         for (var j = 0; j < v.namen.length && goed; j++) {
           var n = v.namen[j], x = m[j + 1];
           // een naam loopt nooit over het eind van een zin heen ("... verhalen in. Je hoort ze"): dan is het een andere regel
-          if (n.soort !== '#' && /(?:[a-z]{2}|\))[.!?:]\s/.test(x)) { goed = false; break; }
+          if (n.soort !== '#' && /(?:[a-z]{2}|\))[.!?:]\s/.test(x.replace(AFKORT, ''))) { goed = false; break; }
           if (n.soort === '#') w[n.naam] = taal === 'en' ? x.replace(/,/g, '.') : x;
           else if (n.soort === '') w[n.naam] = x;
           else { var y = past(x, (diep || 0) + 1); if (y === null && n.soort === '!') goed = false; else w[n.naam] = y === null ? x : y; }

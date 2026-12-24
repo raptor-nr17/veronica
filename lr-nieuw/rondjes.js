@@ -27,6 +27,7 @@
   var FP = 16384;
 
   var RICHTINGEN = ['noord', 'noordoost', 'oost', 'zuidoost', 'zuid', 'zuidwest', 'west', 'noordwest'];
+  var GOED_VOL = 0.75, MIN_VOL = 0.6;   // 678/626: vult het beste rondje zo veel, dan moeten de andere minstens zo veel vullen
   var TE_KORT_DEEL = 0.4;     // korter dan dit deel van je tijd: alleen als er niets beters is
   var DUBBEL_ZWAAR = 5;       // een wegvak dat het rondje al gebruikt telt zoveel keer zo lang
   var RONDES = 2;             // zo vaak lopen we alle stukken nog eens na
@@ -137,7 +138,7 @@
       if (startK < 0) return vast(weiger(HIER_NIET));
       var bereik = invoer.minuten * mPerMin / 2, plekken = [];
       (invoer.plekken || []).forEach(function (p) {
-        if (K.afstandM(invoer.start, p) > bereik) return;
+        if (p.geenDoel || K.afstandM(invoer.start, p) > bereik) return;   // 678/617b: nooit het doel van een rondje
         var k = hang(p, BIJ_PLEK_M);
         if (k >= 0) plekken.push({ p: p, knoop: k, verhaal: !!M.verhaalVan(p), past: !!(themas.length && M.past(p, themas)),
           blijf: M.reken({ start: p, vervoer: vervoer, afstand: function () { return 0; } }, [p]).minuten });
@@ -643,7 +644,10 @@
           if (v.langer || vol(v) < vol(beste) + VOLLER_MIN || (v.meterVan.druk || 0) > (eerst.meterVan.druk || 0) + VOLLER_DRUK_M) return;
           if (v.heenTerug ? vol(eerst) < HEEN_TERUG_ONDER || dubbel(eerst) > HALF_DUBBEL : dubbel(v) <= Math.max(BIJNA_ROND, dubbel(eerst) + 0.05)) beste = v;
         });
-        return [beste].concat(uit.filter(function (v) { return v !== beste; }));
+        var rest = uit.filter(function (v) { return v !== beste; });
+        // 678/626: vult het eerste je tijd, dan is een rondje van de helft daarvan geen antwoord op je vraag. Er blijft altijd een tweede om uit te kiezen.
+        if (vol(beste) >= GOED_VOL) { var ruim = rest.filter(function (v) { return vol(v) >= MIN_VOL; }); rest = ruim.length ? ruim : rest.slice().sort(function (a, b) { return b.minuten - a.minuten; }).slice(0, 1); }
+        return [beste].concat(rest);
       }
       function voorstel(u, isLanger) {
         var g = u.g, m = u.m, minuten = Math.ceil(m.minuten - 1e-9);
@@ -700,7 +704,7 @@
       var g = T.grafVanNet(net0, {}, soort), mag = new Uint8Array(net0.randen.a.length), w, m = K.afstandM(start, u.voorstellen[0].lijn[0]);
       for (var j = 0; j < g.rand.length; j++) mag[g.rand[j]] = 1;
       w = M.dichtsteWegvak(net0, mag, start);
-      return m <= BEGIN_ZEG_M || !w ? '' : (net0.randen.dr && net0.randen.dr[w.e] === 3 ? 'Je begint aan een drukke weg. Het rondje zelf begint ' + meterTekst(m) : 'Het rondje begint ' + meterTekst(m)) + ' verderop.';
+      return m <= BEGIN_ZEG_M || !w ? '' : net0.randen.dr && net0.randen.dr[w.e] === 3 ? 'Je begint aan een drukke weg. Het rondje zelf begint ' + meterTekst(m) + ' verderop.' : 'Eerst ga je ' + meterTekst(m) + ' naar het begin van het rondje.';
     }
     var doe = vervoer === 'wandelen' && isLoopnet(net0) ? function (invoer) { invoer = invoer || {}; return invoer.streng || invoer.terugval || !(invoer.minuten > 0) || !invoer.start ? begin(invoer) : streng(invoer); } : begin;
     return { begin: doe, voorstellen: function (invoer) { return doe(invoer).uit(); }, vervoer: vervoer };

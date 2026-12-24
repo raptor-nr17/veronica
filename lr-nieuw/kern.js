@@ -48,7 +48,9 @@
   // zou de lijst twee keer hetzelfde zeggen. Dan komt het etiket erbij, en zonder etiket "(tweede plek)". De stem zegt
   // altijd alleen de naam.
   var RANG = ['', '', 'tweede', 'derde', 'vierde', 'vijfde'];
-  function kortNaam(s) { return String(s.naam || s.id).split(' — ')[0]; }
+  // 678/626: "Molkwerum wandel" en "Stavoren (Start W4)" zijn namen voor de maker, niet voor een bezoeker
+  function kortNaam(s) { return String(s.naam || s.id).split(' — ')[0].replace(/ wandel$/, ''); }
+  function gewoonEtiket(e) { return /^start\b/i.test(e) ? 'begin' : /^finish\b/i.test(e) ? 'eind' : /^wandel$/i.test(e) ? '' : e; }
   function ritNamen(stops) {
     var uit = {}, groep = {}, volg = [];
     (stops || []).forEach(function (s) {
@@ -61,7 +63,7 @@
     volg.forEach(function (k) {
       var g = groep[k];
       if (g.length === 1) { uit[g[0].id] = k; return; }
-      var etiket = g.map(function (s) { return s.etiket || String(s.naam || '').split(' — ').slice(1).join(' — ').trim(); });
+      var etiket = g.map(function (s) { return s.etiket || String(s.naam || '').split(' — ').slice(1).join(' — ').trim(); }).map(gewoonEtiket);
       var nr = 0;
       g.forEach(function (s, i) {
         var e = etiket[i];
@@ -243,10 +245,18 @@
     if (n >= SPRONG_KEREN) return { o: o, sprong: 0, wacht: false };
     return { o: hier && hier.afstand <= VAN_DE_ROUTE_M ? hier : { meter: voortgang, afstand: o.afstand, i: o.i }, sprong: n, wacht: true };
   }
+  // 678/621: een verhaal begint iets VOOR de plek, gerekend in tijd: in de auto tien tellen van tevoren, op de fiets en te voet
+  // vijf, met een ondergrens en een bovengrens in meters. Varen, bus, trein en de veerpont: niet vooraf.
+  var VOORAF_VERHAAL = { auto: { s: 10, min: 60, max: 350 }, fietsen: { s: 5, min: 30, max: 80 }, wandelen: { s: 5, min: 30, max: 45 } };
+  function voorM(vervoer, snelheid) {
+    var v = VOORAF_VERHAAL[vervoer];
+    if (!v) return STOP_M;
+    return Math.round(Math.max(v.min, Math.min(v.max, (snelheid > 0 && snelheid < 70 ? snelheid : 0) * v.s)));
+  }
   // Een stap verder: geeft { voortgang, afstand, vanRoute, bereikt: [id], voorbij: [id], volgende: {id, meter} | null }.
   // `gehad` is een object { id: true } dat de app bewaart; de kern verandert het niet.
   // `verM` en `sprong` (678/573): zie volgLijn(). Zonder verM geldt er geen grens.
-  function stap(lijn, cum, sm, stops, plek, voortgang, gehad, eersteM, verM, sprong) {
+  function stap(lijn, cum, sm, stops, plek, voortgang, gehad, eersteM, verM, sprong, voor) {
     var w = volgLijn(lijn, cum, plek, voortgang, eersteM, verM, sprong), o = w.o;
     var vanRoute = o.afstand > VAN_DE_ROUTE_M;
     // Van de route af schuift de voortgang niet op (anders vinkt een uitstapje stops af die je niet zag).
@@ -257,6 +267,11 @@
       if (gehad[id]) continue;
       var d = afstandM(plek, stops[i]), langs = Math.abs(sm[i].meter - nieuw);
       if (d <= STOP_M && langs <= ZOEK_VOORUIT_M) { bereikt.push(id); continue; }
+      // 678/621: alleen een plek met een verhaal gaat eerder af, gemeten LANGS DE LIJN en alleen vooruit. Een eigen punt of
+      // een tussenstop heeft geen verhaal: daar ben je pas als je er bent.
+      var vooruit = sm[i].meter - nieuw;
+      if (voor > STOP_M && !vanRoute && vooruit >= 0 && vooruit <= voor && sm[i].naastLijn <= NAAST_MAX_M && d <= sm[i].naastLijn + voor + STOP_M
+        && stops[i].verhalen && stops[i].verhalen.length) { bereikt.push(id); continue; }
       // Een stop NAAST de lijn (de vuurtoren van W4 staat 81 meter van het pad): bereikt op het punt van de lijn waar je er
       // het dichtst langs komt, als hij niet verder dan NAAST_MAX_M van de lijn staat. Verder weg is geen stop van deze route.
       if (!vanRoute && sm[i].naastLijn > STOP_M && sm[i].naastLijn <= NAAST_MAX_M && langs <= STOP_M && d <= sm[i].naastLijn + STOP_M) { bereikt.push(id); continue; }
@@ -390,9 +405,9 @@
       stem: vasteStem ? stemRegel(stem) : '' };
   }
   // 678/616: de naam van de opslag, op EEN plek: de pagina (voorladen) en de service worker (Download voor onderweg).
-  var OPSLAG = 'lr-nieuw-35';
+  var OPSLAG = 'lr-nieuw-37';
   var LR = { OPSLAG: OPSLAG, kaartPunten: kaartPunten, zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
     afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, perBezoek: perBezoek, PER_BEZOEK: PER_BEZOEK, VER_WEG_M: VER_WEG_M,
-    cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, verVan: verVan, volgLijn: volgLijn, SPRONG_KEREN: SPRONG_KEREN, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
+    cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, voorM: voorM, verVan: verVan, volgLijn: volgLijn, SPRONG_KEREN: SPRONG_KEREN, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;
 })(this);

@@ -193,6 +193,25 @@
       .map(function (x) { return { t: x.t, m: x.m, s: x.s, naam: schoonNaam(x.naam), voertuig: String(x.voertuig || ''), l: x.l, h: (Array.isArray(x.h) ? x.h : []).map(schoonNaam).filter(Boolean).slice(0, 40) }; }).slice(0, MAX.ritten);
   }
   function schoonPlekken(l, max) { return (Array.isArray(l) ? l : []).filter(function (x) { return x && plek(x.lat, x.lon) && schoonNaam(x.naam); }).map(function (x) { return { naam: schoonNaam(x.naam), lat: x.lat, lon: x.lon }; }).slice(0, max || MAX.plekken); }
+  // 678/621: je laatste plek. Hoogstens zeven dagen geldig; de klok komt van buiten.
+  var PLEK_OUD_MS = 7 * 86400000;
+  function laatstePlek(x, nuMs) {
+    if (!x || !plek(x.lat, x.lon) || !(x.t > 0) || nuMs - x.t > PLEK_OUD_MS || x.t - nuMs > 60000) return null;
+    return { lat: x.lat, lon: x.lon, t: x.t };
+  }
+  function wanneer(t, nuMs) {
+    var a = new Date(t), b = new Date(nuMs), uur = a.getHours();
+    var dagen = Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+    return (dagen <= 0 ? 'vandaag ' : dagen === 1 ? 'gisteren ' : dagen + ' dagen geleden, ') + uur + ' uur';
+  }
+  // 678/621: "#naar=<tekst>" achter het hekje: de tekst komt alleen in het zoekveld. Schoongemaakt en hoogstens 80 tekens.
+  function leesNaar(hash) {
+    var m = /^#naar=(.*)$/.exec(String(hash || ''));
+    if (!m) return null;
+    var t = m[1].slice(0, 600).replace(/\+/g, ' ');
+    try { t = decodeURIComponent(t); } catch (e) { return ''; }
+    return t.replace(/[\u0000-\u001f\u007f\u2028\u2029<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80).trim();
+  }
   function maakRit(m, beginMs, nuMs, naam, voertuig, gehoord) {
     if (!m || m.meter < RIT_MIN_M || m.lijn.length < 2) return null;
     var l = dunner(m.lijn, 6); if (l.length > 1500) l = dunner(m.lijn, 25);
@@ -205,7 +224,7 @@
     if (typeof x.code === 'string' ? !/^[A-Z0-9]{2,5}$/.test(x.code) : !schoonRoute(x.route)) return null;
     return { t: x.t, code: x.code, route: x.route, voortgang: x.voortgang, begin: x.begin > 0 ? x.begin : x.t, naam: schoonNaam(x.naam), gehad: (Array.isArray(x.gehad) ? x.gehad : []).filter(function (i) { return typeof i === 'string'; }) };
   }
-  var S = { pak: pak, pakUit: pakUit, dunner: dunner, krimp: krimp, maak: maak, schoonRoute: schoonRoute, link: link, licht: licht, leesLink: leesLink, gpx: gpx, leesGpx: leesGpx, bestandsnaam: bestandsnaam,
+  var S = { leesNaar: leesNaar, laatstePlek: laatstePlek, wanneer: wanneer, PLEK_OUD_MS: PLEK_OUD_MS, pak: pak, pakUit: pakUit, dunner: dunner, krimp: krimp, maak: maak, schoonRoute: schoonRoute, link: link, licht: licht, leesLink: leesLink, gpx: gpx, leesGpx: leesGpx, bestandsnaam: bestandsnaam,
     meet: meet, tempo: tempo, aankomst: aankomst, kmu: kmu, klok: klok, erbij: erbij, schoonRoutes: schoonRoutes, schoonRitten: schoonRitten, schoonPlekken: schoonPlekken, plekLink: plekLink, maakRit: maakRit, duur: duur, hervat: hervat,
     schoonNaam: schoonNaam, MAX: MAX, GPX_FOUT: GPX_FOUT, VERVOER: VERVOER, SOORTEN: SOORTEN, RIT_MIN_M: RIT_MIN_M };
   if (typeof module === 'object' && module.exports) module.exports = S; else wortel.LRSpullen = S;
