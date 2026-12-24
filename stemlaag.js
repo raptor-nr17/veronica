@@ -4,9 +4,9 @@
 // apparaat, dan kiest de lokale AI een actie UIT DEZE TABEL (JSON). Wat niet in de tabel staat wordt weggegooid. De AI voert nooit zelf
 // iets uit: dat doet de app met een knop die er al was. Puur rekenen: geen netwerk, geen opslag, geen klok.
 (function (wortel, maak) {
-  if (typeof module === 'object' && module.exports) module.exports = maak();
-  else wortel.Stemlaag = maak();
-}(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = maak(require('./stopalles.js'));
+  else wortel.Stemlaag = maak(wortel.StopAlles);
+}(typeof self !== 'undefined' ? self : this, function (SA) {
   'use strict';
   const ROLLEN = ['brein', 'bibliothecaris', 'verdeler', 'controle'];
   const STEKKERS = ['lader', 'ventilator'];
@@ -17,7 +17,7 @@
   // args: per parameter de toegestane waarden (een lijst) of 'tekst' / 'telefoon' (vrij, maar wel gecontroleerd).
   const ACTIES = [
     { id: 'stop-alles', apparaat: 'alles', uitleg: 'alles meteen pauzeren', testzin: 'Stop alles.', vraag: 'nee', args: {},
-      vast: /^(stop alles|alles stop(pen)?|stop alle telefoons|stop met alles|alles uit nu)$/ },   // het losse woord "noodstop" vraagt eerst ja (de knop van 645)
+      vast: { exec: (t) => (SA.isStopAlles(t) ? [t] : null) } },   // 678/648d: de ene regel van stopalles.js; het losse woord "noodstop" vraagt eerst ja (645)
     { id: 'pantser-aan', apparaat: 'pantser', uitleg: 'het pantser aanzetten (de telefoons gaan werken)', testzin: 'Zet het pantser aan.', vraag: 'nee', args: {},
       vast: /^(zet )?(het )?(pantser|rek) aan( zetten)?$/ },
     { id: 'pantser-uit', apparaat: 'pantser', uitleg: 'het pantser uitzetten (de telefoons rusten)', testzin: 'Zet het pantser uit.', vraag: 'nee', args: {},
@@ -48,9 +48,8 @@
   // NOOIT met de stem: wachtwoorden, codes, betalen, bestellen, bankzaken. Letterlijke regel van de eigenaar.
   const GEVOELIG = /\b(wachtwoord|wachtwoorden|password|pincode|pin code|pin|inlogcode|inloggen|log in|verificatiecode|toegangscode|code van de bank|iban|rekeningnummer|creditcard|bankpas|betaal|betalen|betaling|overmaken|overboeken|tikkie|ideal|koop|kopen|bestel|bestellen|bankzaken|seed ?phrase|herstelzin|api ?sleutel|apisleutel|token|euro|euros|eur|geld)\b|\bmaak\b.*\bover\b(?!.*\b(telefoon|telefoons|pantser|rek|stekker|lader|ventilator)\b)/;
 
-  // Woorden die laten zien dat een zin over een apparaat of een handeling gaat: alleen dan vragen we de AI (anders is het een gewone vraag).
+  // Woorden die laten zien dat een zin over een apparaat gaat: alleen dan vragen we de AI (anders is het een gewone vraag).
   const APPARAATWOORD = /\b(pantser|rek|telefoon|telefoons|stekker|lader|ventilator|artemis|jarvis|veronica|bot|bots|trader|claude|brein|bibliothecaris|verdeler|controle|logboek|console)\b/;
-  const DOEWOORD = /\b(zet|start|stop|herstart|maak|schakel|doe|wek|roep|zeg|(aan|uit)?zetten|starten|stoppen|herstarten|schakelen|wekken|aan|uit)\b/;
 
   function schoon(tekst) {
     return String(tekst || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -68,6 +67,30 @@
       const m = a.vast.exec(t);
       if (m) { const args = a.uit ? a.uit(m) : {}; const k = controleer({ id: a.id, args }); if (k) return Object.assign(k, { bron: 'vast' }); }
     }
+    return null;
+  }
+  // 678/648b: RUIM BEGRIJPEN naast de strenge regels. Vulwoorden eruit; apparaat en stand mogen ergens in een korte zin staan. Alleen voor
+  // acties die niets stuk maken (pantser, stekker, stand, wek, bots, logboek). Een vraag, een ontkenning of een opdracht aan iets anders doet niets.
+  const VULWOORD = /\b(maar|eens|nu|dan|toch|gewoon|even|hoor|mag|kan|moet|wil|kun je|kan je|wil je|ik|graag|alsjeblieft)\b/g;
+  const VRAAGBEGIN = /^(is|staat|staan|ging|gaat|was|waren|doet|doen|werkt|komt|heb|heeft|zijn|waarom|wat|hoe|hoeveel|wanneer|waar|wie|welke)\b/;
+  const NIET_VOOR_ONS = /^(noteer|onthoud|zeg|vraag|zoek|schrijf|stel)\b|\b(niet|geen|nooit|als|claude|waarom|wanneer)\b/;
+  function los(tekst) {
+    const t = schoon(tekst).replace(VULWOORD, ' ').replace(/\s+/g, ' ').trim();
+    if (!t || t.split(' ').length > 9) return null;
+    const doe = (id, args) => ({ id, args: args || {} });
+    // de vragen die we zelf beantwoorden
+    if (/^(hoe (staan|staat|is|zijn|warm zijn|warm is|gaat het met)|wat is de stand van) .*\b(rek|pantser|telefoons)\b( ervoor| erbij)?$/.test(t)) return doe('stand');
+    if (/^(wat doen|hoe staan|hoe gaat het met|status van|stand van) (de )?(bots|trader|handelsbots)( ervoor)?$/.test(t)) return doe('bots-stand');
+    if (NIET_VOOR_ONS.test(t) || VRAAGBEGIN.test(t)) return null;
+    if (/\blees\b.*\blogboek\b/.test(t)) return doe('logboek');
+    if (/\b(wek|wakker|roep)\b/.test(t) && /\btelefoons\b/.test(t)) return doe('wek');
+    // de stand staat achteraan ("... mag aan", "doe het rek uit"): zo is "haal het uit het rek" geen opdracht
+    const m = /\b(aan|uit|automatisch|aanzetten|uitzetten)( zetten| doen)?$/.exec(t);
+    if (!m || (t.match(/\b(aan|uit|automatisch|aanzetten|uitzetten)\b/g) || []).length !== 1) return null;
+    const stand = m[1].replace('zetten', '');
+    const stekkers = STEKKERS.filter((x) => new RegExp(`\\b${x}\\b`).test(t));
+    if (stekkers.length) return stekkers.length === 1 ? doe('stekker', { stekker: stekkers[0], stand }) : null;
+    if (/\b(pantser|rek)\b/.test(t) && stand !== 'automatisch') return doe(`pantser-${stand}`);
     return null;
   }
   // Mag een actie met deze argumenten? -> een schone actie of null. Elke parameter moet in de tabel staan en een toegestane waarde hebben.
@@ -88,7 +111,8 @@
     for (const k of Object.keys(in_)) if (!(k in a.args)) return null;   // een onbekende parameter = verdacht, weg
     return { id: a.id, args };
   }
-  function kandidaat(tekst) { const t = schoon(tekst); return !!t && (APPARAATWOORD.test(t) || (DOEWOORD.test(t) && t.split(' ').length <= 8)); }
+  // 678/648b: de AI alleen nog als er echt een apparaatwoord staat en het geen vraag is (een vraag gaat meteen naar het brein).
+  function kandidaat(tekst) { const t = schoon(tekst); return !!t && APPARAATWOORD.test(t) && !VRAAGBEGIN.test(t); }
 
   // De vraag aan de lokale AI: alleen de tabel, alleen JSON terug.
   function aiVraagTekst(tekst) {
@@ -154,11 +178,12 @@
   // Het hele besluit, zonder de AI: -> { soort: 'weiger' | 'stop' | 'actie' | 'ai' | 'vraag-gewoon', actie? }
   function plan(tekst) {
     if (gevoelig(tekst)) return { soort: 'weiger' };
-    const v = vast(tekst);
+    const l = vast(tekst) ? null : los(tekst);
+    const v = vast(tekst) || (l && Object.assign(controleer(l), { bron: 'vast' }));
     if (v && v.id === 'stop-alles') return { soort: 'stop', actie: v };
     if (v) return { soort: 'actie', actie: v };
     if (kandidaat(tekst)) return { soort: 'ai' };
     return { soort: 'vraag-gewoon' };
   }
-  return { ACTIES, PER_ID, ROLLEN, GEVOELIG, schoon, gevoelig, vast, controleer, kandidaat, aiVraagTekst, uitAI, moetVragen, omschrijf, vraagZin, WEIGER_ZIN, logRegel, logZin, plan };
+  return { ACTIES, PER_ID, ROLLEN, GEVOELIG, schoon, gevoelig, vast, los, controleer, kandidaat, aiVraagTekst, uitAI, moetVragen, omschrijf, vraagZin, WEIGER_ZIN, logRegel, logZin, plan };
 }));

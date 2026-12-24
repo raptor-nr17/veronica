@@ -89,6 +89,7 @@
     return true;
   }
   function Fn() { return (typeof window !== 'undefined' && window.Fenna) || null; }
+  const MIC_BEZIG = 'Ik luister... (tik als je klaar bent)';
   function rijBlok() {
     const Fenna = Fn();
     const k = el('section', 'phBlok'); k.id = 'phRijBlok'; k.append(kop('Praat met de rij'));
@@ -137,16 +138,18 @@
     const geen = el('option', '', 'Gewone vraag'); geen.value = ''; kies.append(geen);
     if (Fenna) for (const [sleutel, gx] of Object.entries(Fenna.GEREEDSCHAP)) { const o = el('option', '', gx.naam); o.value = sleutel; if (U.gereedschap === sleutel) o.selected = true; kies.append(o); }
     kies.addEventListener('change', () => { U.gereedschap = kies.value; });
-    const mic = el('button', '', 'Praat (microfoon)'); mic.type = 'button'; mic.id = 'phRijPraat';
+    const mic = el('button', '', U.luistert ? MIC_BEZIG : 'Praat (microfoon)'); mic.type = 'button'; mic.id = 'phRijPraat';
     mic.addEventListener('click', async () => {
       if (typeof d.luister !== 'function') { meld('Praten kan in deze browser niet.'); return; }
-      U.praten = true; mic.disabled = true; mic.textContent = 'Ik luister...';
-      const t = await d.luister();
-      mic.disabled = false; mic.textContent = 'Praat (microfoon)';
-      if (!t) { meld('Ik heb niets verstaan.'); return; }
-      inv.value = t; b.click();
+      if (U.luistert) { if (typeof d.luisterKlaar === 'function') d.luisterKlaar(); return; }   // tweede tik = klaar met praten
+      U.praten = true; U.luistert = true; mic.textContent = MIC_BEZIG;
+      let r = null;
+      try { r = await d.luister(); } catch (e) { r = null; }   // { tekst, via, zin }: alleen verstaan op eigen apparaten (652)
+      U.luistert = false; mic.textContent = 'Praat (microfoon)';
+      if (!r || !r.tekst) { meld((r && r.zin) || 'Het luisteren lukte niet. Er ging niets naar buiten.'); return; }
+      inv.value = r.tekst; b.click();
     });
-    k.append(inv, b, kies, mic);
+    k.append(inv, b, kies, mic, el('p', 'phKlein', 'Praten: je stem wordt alleen verstaan op deze computer of op je eigen rek. Nooit via Chrome of Google. Kan dat niet, dan zeg ik het en luister ik niet.'));
     if (U.rijGesprek.length) {
       const g = el('div', 'phGesprek'); g.id = 'phRijGesprek';
       for (const z of U.rijGesprek) {

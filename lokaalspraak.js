@@ -18,6 +18,8 @@
   const STAND_VERS_MS = 90 * 1000;      // zo lang geldt "hij is er"
   const RUST_NA_FOUT_MS = 60 * 1000;    // na een fout een minuut niet proberen: anders wacht elke zin erop
   const VOL_RUST_MS = 10 * 60 * 1000;   // te weinig geheugen: tien minuten de browser laten luisteren
+  // 678/648c: VERSTA_KOUD_MS als de modellen nog niet geladen zijn (na een kwartier rust duurt dat ongeveer 16 s).
+  const VERSTA_KOUD_MS = 25000;
   const VERSTA_MS = 8000, ZEG_MS = 6000, STAND_MS = 2500;
 
   async function leidCode(sleutel, voor, subtle) {
@@ -84,8 +86,17 @@
     // -> { tekst, ms, wek } of null (dan de volgende weg)
     async function versta(wav, metWek) {
       if (!kanOor()) return null;
+      const geluid = new Blob([wav], { type: 'audio/wav' }); const pad = metWek ? 'versta?wek=1' : 'versta';
+      const koud = o.koudMs || VERSTA_KOUD_MS;
       try {
-        const r = await vraag(St.adres, metWek ? 'versta?wek=1' : 'versta', new Blob([wav], { type: 'audio/wav' }), 'audio/wav', VERSTA_MS);
+        const geladen = !!(St.stand.geladen && St.stand.geladen.verstaan === true);
+        let r;
+        try { r = await vraag(St.adres, pad, geluid, 'audio/wav', geladen ? (o.verstaMs || VERSTA_MS) : koud); }
+        catch (e) {   // 678/648c: afgebroken (hij sliep toch): laden en dezelfde opname EEN keer opnieuw
+          const w = await vraag(St.adres, 'warm', '{}', 'application/json', koud);
+          if (!w || !w.ok) throw e;
+          r = await vraag(St.adres, pad, geluid, 'audio/wav', koud);
+        }
         if (!r) return null;
         if (r.status === 507) { St.volTot = o.nu() + VOL_RUST_MS; St.reden = 'te weinig geheugen'; return null; }
         if (r.status === 400) return { tekst: '', ms: 0, wek: null };
@@ -127,15 +138,23 @@
   }
 
   // De uitslag van de twintig zinnen, in gewone taal. Nooit "klaar" zolang de norm niet gehaald is.
-  function uitslagZinnen(u) {
+  // 678/648i: extra = { begrepen, van, ms_langste } -- wat ze ervan begreep, en de tijd van "uitgepraat" tot "de tekst staat er".
+  function uitslagZinnen(u, extra) {
     if (!u || !u.dienst) return ['Er is nog niets ingesproken.'];
     const s = (ms) => `${(Number(ms) / 1000).toFixed(1).replace('.', ',')} s`;
     const d = u.dienst; const uit = [];
     uit.push(`Deze computer verstond ${d.goed} van de ${u.totaal} zinnen goed (${String(d.woordfouten).replace('.', ',')}% van de woorden fout), langste wachttijd ${s(d.ms_langste)}.`);
+    let allesGoed = true;
+    if (extra && extra.van) {
+      const begrepen = extra.begrepen >= 18, snel = extra.ms_langste > 0 && extra.ms_langste <= 1500;
+      uit.push(`${begrepen ? '✔' : '✘'} Begrepen: ${extra.begrepen} van de ${extra.van}.`);
+      uit.push(`${snel ? '✔ Snel genoeg: ja' : '✘ Snel genoeg: nee'} (langste ${s(extra.ms_langste)} van uitgepraat tot tekst${extra.koud ? '; de eerste zin telt niet mee, het model moest nog laden' : ''}).`);
+      allesGoed = begrepen && snel;
+    }
     if (u.browser) uit.push(`Het luistermodel in de browser: ${u.browser.goed} van de ${u.browser.zinnen} goed (${String(u.browser.woordfouten).replace('.', ',')}% fout)${u.browser.ms_langste ? `, langste wachttijd ${s(u.browser.ms_langste)}` : ''}.`);
     if (u.wakker && u.wakker.van) uit.push(`Wakker geworden van de naam: ${u.wakker.goed} van de ${u.wakker.van} keer.`);
     if (!u.klaar) uit.push(`Nog niet af: ${d.zinnen} van de ${u.totaal} zinnen zijn ingesproken.`);
-    else uit.push(u.norm ? '✔ De norm is gehaald (minstens 18 van de 20, binnen anderhalve seconde).' : '✘ De norm is nog niet gehaald (minstens 18 van de 20, binnen anderhalve seconde).');
+    else uit.push(u.norm && allesGoed ? '✔ De norm is gehaald (minstens 18 van de 20, binnen anderhalve seconde).' : '✘ De norm is nog niet gehaald (minstens 18 van de 20, binnen anderhalve seconde).');
     const c = u.computer;
     if (c && c.geheugen_mb) uit.push(`Deze computer: ${c.kernen} rekenkernen, ${(c.geheugen_mb / 1024).toFixed(1).replace('.', ',')} GB geheugen voor Linux, nu ${c.vrij_mb} MB vrij; de spraak gebruikt ${c.dienst_mb} MB.`);
     return uit;

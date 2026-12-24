@@ -13,12 +13,19 @@
     const r = Math.round(g * 1e6) / 1e6;
     return String(r).replace('.', ',');
   }
+  // 678/648h: getallen in woorden tot honderd ("zevenentwintig"); de spraakdienst schrijft ze zo.
+  const EEN = ['nul', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien'];
+  const TIEN = ['twintig', 'dertig', 'veertig', 'vijftig', 'zestig', 'zeventig', 'tachtig', 'negentig'];
+  const TELWOORD = new Map(EEN.map((w, i) => [w, i]).concat([['honderd', 100]]));
+  TIEN.forEach((w, i) => { TELWOORD.set(w, 20 + 10 * i); for (let j = 1; j <= 9; j++) TELWOORD.set(`${EEN[j]}en${w}`, 20 + 10 * i + j); });
+  const inCijfers = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[a-z]+/g, (w) => (TELWOORD.has(w) ? String(TELWOORD.get(w)) : w));
   // -> { som, uitkomst, zin } of null
   function reken(tekst) {
     let t = String(tekst || '').toLowerCase().replace(/[?!.]+$/g, '').trim();
     t = t.replace(/^(he|hey|hoi)?\s*(veronica|jarvis)\s*,?\s*/, '');
     t = t.replace(/^(hoeveel is|hoeveel|wat is|wat zijn|reken uit|bereken|wat geeft)\s+/, '').replace(/\s*(is|=)\s*$/, '').trim();
     if (!t || t.length > 80) return null;
+    t = inCijfers(t);
     // tokens: getallen en operatoren (woorden eerst vervangen; "gedeeld door" voor "gedeeld")
     t = t.replace(/gedeeld door|delen door/g, ' / ').replace(/\b(plus|min|minus|keer|maal|gedeeld)\b/g, (w) => ` ${WOORD[w]} `)
       .replace(/(\d)\s*x\s*(\d)/g, '$1 * $2').replace(/[×÷:]/g, (w) => ` ${WOORD[w]} `);

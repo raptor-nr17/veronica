@@ -1250,7 +1250,7 @@
   const GEEN_LNA_ZIN = 'Chrome laat Veronica de telefoon niet bereiken: toegang tot het lokale netwerk staat uit. Klik links van het adres op het slotje, dan Site-instellingen, en zet "Lokaal netwerk" op Toestaan. Laad de pagina daarna opnieuw.';
   const BRIEF_WACHT_MS = 15000, ZOEK_LANG_MS = 30000, BRIEF_FOUTEN = 3;
   // 449: het versienummer van Veronica, zichtbaar op Koppelen (zo is te zien dat de nieuwe er is).
-  const VERONICA_VERSIE = '1.9.159';
+  const VERONICA_VERSIE = '1.9.160';
   // 460: de ENE officiele plek waar OlliteRT vandaan komt (gratis, Apache 2.0). Veronica toont er een QR van; er wordt niets gedownload.
   const OLLITERT_PAGINA = 'https://github.com/NightMean/OlliteRT/releases/latest';
   const WACHT_ZIN = 'Scan deze QR met JARVIS (de knop Koppel met Veronica). De telefoon geeft daarna zelf zijn adres door; ik wacht daarop en raad niets.';
@@ -1820,7 +1820,7 @@
     if (/\b(roep|oproepen|wek)\b.*\b(rij|iedereen|telefoons|ze)\b|\brij oproepen\b/.test(t)) return { soort: 'roep', tekst: t };
     if (/\bwandstand\b.*\b(uit|weg|stop)\b|\b(stop|sluit)\b.*\bwandstand\b/.test(t)) return { soort: 'wand-uit', tekst: t };
     if (/\bwandstand\b|\bvolledig scherm\b/.test(t)) return { soort: 'wand-aan', tekst: t };
-    if (/\b(status|rapport)\b|^(stand|hoe gaat het|hoe staat het( ervoor)?|alles goed|hoe is het)\b/.test(t)) return { soort: 'status', tekst: t };
+    if (!/\b(bouw|bots)\b/.test(t) && /\b(status|rapport)\b|^(stand|hoe gaat het|hoe staat het( ervoor)?|alles goed|hoe is het)\b/.test(t)) return { soort: 'status', tekst: t };
     return { soort: 'vraag', tekst: String(tekst || '').replace(/^\s*(h[eé]y?|hoi|hallo|ok[eé]?)?\s*veronica[\s,!.:]*/i, '').trim() };
   }
   // Mag ze NU hardop praten? Spraak aan, en in de stille uren (dezelfde als ntfy) alleen een

@@ -73,12 +73,19 @@
   }
 
   function nieuw() { return { gesprekTot: 0 }; }
+  // 678/648e: begint de zin met het wekwoord van de extensie ("Claude", ook zoals Whisper het schrijft), dan is hij niet voor haar.
+  function voorClaude(tekst) {
+    const woorden = String(tekst || '').trim().split(/\s+/).filter(Boolean);
+    let i = 0; while (i < 2 && i < woorden.length && AANLOOP.has(klank(woorden[i]))) i++;
+    return /^klo[dt]e?$/.test(klank(woorden[i] || ''));
+  }
   // Wat gebeurt er met een verstane zin? Geeft { doe: 'niets' | 'ja' | 'door', tekst, reden }.
   //  - In een gesprek (groet of antwoord < 30 s geleden): alles gaat door, ook zonder naam.
   //  - Anders alleen met de naam ervoor; alleen de naam = "Ja?" en het gesprek gaat open.
   function besluit(stand, tekst, nu) {
     const t = String(tekst || '').trim();
     if (!t || isSpook(t)) return { doe: 'niets', reden: 'stilte' };
+    if (voorClaude(t)) return { doe: 'niets', reden: 'voor Claude' };
     const rest = naWekwoord(t);
     if (rest !== null) {
       stand.gesprekTot = nu + GESPREK_MS;
@@ -168,7 +175,7 @@
     return uit;
   }
 
-  const api = { SR, GESPREK_MS, WEK, klank, isWek, naWekwoord, isSpook, jaNee, nieuw, besluit, gesprekOpen, gesprekDicht, maakVad, maakOnderbreker, naar16k };
+  const api = { SR, GESPREK_MS, WEK, klank, isWek, naWekwoord, voorClaude, isSpook, jaNee, nieuw, besluit, gesprekOpen, gesprekDicht, maakVad, maakOnderbreker, naar16k };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else wortel.WekLuister = api;
 })(typeof window !== 'undefined' ? window : globalThis);
