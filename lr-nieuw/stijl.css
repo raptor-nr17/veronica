@@ -187,11 +187,11 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #trekker .zoek button, #maat .zoek button, #tussen .zoek button, #trekker button.plek, #maat button.plek, .zoekUit button { background: #fff; color: var(--blauw); border: 3px solid var(--blauw); font-weight: 600; }
 #trMaten { margin: 14px 0; border: 3px solid var(--rand); border-radius: 14px; background: #fff; padding: 0 14px; }
 #trMaten[open] { padding-bottom: 14px; }
-#trMaten summary { min-height: 72px; padding: 10px 0; cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 20px; }
-#trMaten summary::-webkit-details-marker { display: none; }
-#trMaten summary span { flex: 1; font-size: 22px; font-weight: 700; color: var(--blauw); }
-#trMaten summary i { font-style: normal; font-weight: 700; color: var(--blauw); text-decoration: underline; }
-#trMaten summary b { order: 3; flex: 1 1 100%; font-weight: 400; }
+#trMaten summary, #luisterVak summary { min-height: 72px; padding: 10px 0; cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 20px; }
+#trMaten summary::-webkit-details-marker, #luisterVak summary::-webkit-details-marker { display: none; }
+#trMaten summary span, #luisterVak summary span { flex: 1; font-size: 22px; font-weight: 700; color: var(--blauw); }
+#trMaten summary i, #luisterVak summary i { font-style: normal; font-weight: 700; color: var(--blauw); text-decoration: underline; }
+#trMaten summary b, #luisterVak summary b { order: 3; flex: 1 1 100%; font-weight: 400; }
 #trekker button.plek, #maat button.plek { width: 100%; min-height: 72px; margin-top: 8px; font-size: 22px; }
 #trekker .zoekUit, #maat .zoekUit, #tussen .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
 #trekker .zoekUit:empty, #maat .zoekUit:empty, #tussen .zoekUit:empty, #trNetStand:empty { display: none; }
@@ -270,3 +270,11 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 .keuzes.taal button { min-height: 56px; font-size: 19px; padding: 6px 4px; }
 .keuzes.taal button[aria-pressed="true"]::before { content: "\2713\00a0"; }
 .taalZin:empty { display: none; }
+/* 678/579: waar wil je over horen, en de microfoon */
+.schakel small { display: block; font-size: 17px; font-weight: 400; }
+@media (max-width: 480px) { .zoek:has(.mic) { gap: 6px !important; } .zoek:has(.mic) input { padding: 6px 8px !important; } }
+#luisterZin:empty { display: none; }
+#luisterZin { font-weight: 600; }
+.zoek:has(.mic) button { min-width: 82px !important; padding: 0 8px !important; }
+.zoek button.mic { flex: none; min-width: 60px !important; width: 60px; padding: 0 !important; display: flex; align-items: center; justify-content: center; }
+.zoek button.mic[aria-pressed="true"] { background: var(--blauw) !important; color: #fff !important; outline: 4px solid var(--blauw); outline-offset: 2px; }

@@ -55,6 +55,7 @@
     <div id="vnNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
     <button class="plek" data-knop="vnKaart">Wijs aan op de kaart</button>
     <div id="vnVia" class="zoekUit"></div>
+    <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
     <p class="klein uitleg">Elk adres in Friesland kan. Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen. De route rekent je telefoon zelf uit. Begin je waar je nu bent, dan blijft je plek op je telefoon.</p>
     <div class="keuzes een" role="group" aria-label="Heen en terug">
       <button data-keuze="heenterug" data-waarde="ja">En terug</button>
@@ -91,6 +92,7 @@
     <select id="loopStart" class="plaats"></select>
     <div class="zoek"><input id="loopZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een adres om te beginnen" placeholder="Of zoek een adres"><button data-knop="loopZoek">Zoek</button></div>
     <div id="loopUit" class="zoekUit" role="status" aria-live="polite"></div>
+    <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
     <p class="klein uitleg">Zoeken gaat via PDOK, de kaartdienst van de overheid: alleen wat je typt gaat erheen.</p>
   </div>
   <div class="keuzes een" role="group" aria-label="Ondergrond" data-vorm="rondje" data-loop>
@@ -142,6 +144,16 @@
   <div id="instelStemmen" class="stemmen" role="group" aria-labelledby="instelStemKop"></div>
   <p id="instelStemZin" class="klein" role="status"></p>
   <button class="download" data-knop="proefzin">Laat de stem horen</button>
+  <h3>Verhalen</h3>
+  <details id="luisterVak">
+    <summary><span>Waar wil je over horen?</span><b id="luisterStand"></b><i>Aanpassen</i></summary>
+    <p class="klein">Wat je uitzet klinkt onderweg niet. Een verhaal klinkt zolang een van zijn onderwerpen aan staat. Op de pagina's lees je altijd alles.</p>
+    <p id="luisterZin" role="status"></p>
+    <div id="luisterOnderwerpen"></div>
+    <h4>Uit welke bronnen?</h4>
+    <div id="luisterBronnen"></div>
+  </details>
+  <button class="download" data-knop="overWis" hidden></button>
   <h3>Onderweg</h3>
   <button class="schakel" data-knop="schermAan" role="switch" aria-checked="true"><span>Scherm blijft aan</span><b></b></button>
   <button class="schakel" data-knop="kaartDraait" role="switch" aria-checked="false"><span>Kaart draait mee</span><b></b></button>
@@ -179,6 +191,7 @@
   <select id="trNaar" class="plaats"></select>
   <div class="zoek"><input id="trNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een adres"><button data-knop="trZoekNaar">Zoek</button></div>
   <div id="trNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
+    <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
   <div class="keuzes een" role="group" aria-label="Heen en terug">
     <button data-trkeuze="terug">En terug</button>
   </div>
@@ -256,6 +269,7 @@
     <p id="ritStopOok" class="klein"></p>
     <p id="ritWacht" class="klein" role="status"></p>
     <button class="download" data-knop="ritLuister">Luister</button>
+    <button class="fout" data-knop="ander">Ander verhaal</button>
     <button class="fout" data-knop="fout">Klopt dit niet?</button>
     <div id="foutKeuze" hidden>
       <p>Wat klopt er niet?</p>
@@ -283,6 +297,7 @@
 <script src="kern.js"></script>
 <script src="taal.js"></script>
 <script src="taal-scherm.js"></script>
+<script src="luisterkeuze.js"></script>
 <script src="voertuig.js"></script>
 <script src="afslag.js"></script>
 <script src="onderweg.js"></script>

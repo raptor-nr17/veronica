@@ -390,7 +390,7 @@
     stopTekst(s, v);
     $('#ritStopOok').textContent = '';
     $('[data-knop="ritLuister"]').hidden = !v;
-    $('[data-knop="fout"]').hidden = !v;
+    $('[data-knop="fout"]').hidden = !v; $('[data-knop="ander"]').hidden = !v;
     $('#foutKeuze').hidden = true;
     $('#foutKlaar').hidden = !s.verhalen.some(function (x) { return gemeld[sleutelVan(s, x)]; });   // alleen als JIJ hier een verhaal meldde
     // niet hardop: dan staat de tekst meteen open. En las je al mee bij deze plek, dan blijft het open voor het volgende verhaal.
@@ -444,7 +444,7 @@
   function stopTekst(s, v) {
     var t = $('#ritStopTekst'), x = v && inTaal(v);
     if (v) eigenTekst(t, x);
-    else { t.removeAttribute('data-eigen'); t.removeAttribute('lang'); t.textContent = s.plaats ? 'Een plaats op je weg. Verhalen over deze plaats vind je onder Plaatsen.' : 'Bij deze stop staat nog geen verhaal met een bron.'; }
+    else stopZin(s.plaats ? 'Een plaats op je weg. Verhalen over deze plaats vind je onder Plaatsen.' : 'Bij deze stop staat nog geen verhaal met een bron.');
     $('#ritStopBron').textContent = v ? (x.taal !== TL.taal() ? ALLEEN_NL + ' ' : '') + 'Bron: ' + v.bron.join(', ') : '';
   }
   // Een andere taal gekozen: wat er staat gaat mee, en een verhaal dat nog klinkt stopt (het zou in de oude taal verder praten).
@@ -477,7 +477,7 @@
       var ja = b.getAttribute('data-tempo') === instel('tempo');
       b.setAttribute('aria-pressed', ja ? 'true' : 'false');
     });
-    stemmenToon(); schermToon(); kaartKnoppen(); padStand();
+    stemmenToon(); luisterToon(); schermToon(); kaartKnoppen(); padStand();
   }
   function stemSleutel(taal) { return I.STEM_SLEUTEL + (taal === 'nl' ? '' : '_' + taal); }   // per taal een eigen keuze
   function stemmenToon() {
@@ -932,7 +932,7 @@
   }
   function tussenSlot() {
     var rijdt = !!(RIT && RIT.hier && RIT.hier.snelheid > TYP_STIL_MS), veld = $('#tussenZoek');
-    veld.disabled = rijdt; $('[data-knop="tussenZoekt"]').disabled = rijdt;
+    veld.disabled = rijdt; $('[data-knop="tussenZoekt"]').disabled = rijdt; var mk = $('[data-mic="tussenZoek"]'); if (mk) mk.disabled = rijdt;
     $('#tussenUitleg').textContent = rijdt ? TUSSEN_ZIN.rijdt : TUSSEN_ZIN.zoek;
     if (rijdt && document.activeElement === veld) veld.blur();
   }
@@ -1132,8 +1132,86 @@
     RIT.geteld[k] = true; gehoord[k] = (Number(gehoord[k]) || 0) + 1;
     try { localStorage.setItem(GEHOORD_SLEUTEL, JSON.stringify(gehoord)); } catch (e) { /* dan geldt het tot je de pagina sluit */ }
   }
+  // 678/579: waar wil je over horen? Onderwerpen en bronnen die uit staan, en een verhaal dat je oversloeg, klinken onderweg niet. Een
+  // pagina lees je omdat je haar zelf opent: daar staat alles. Blijft op het toestel.
+  var LK = window.LRLuisterkeuze, KEUS_SLEUTEL = 'lrnieuw_luister', OVER_SLEUTEL = 'lrnieuw_over', uitstaand = LK.schoonUit(leesJson(KEUS_SLEUTEL)), over = leesJson(OVER_SLEUTEL) || {};
+  function leesJson(k) { try { return JSON.parse(lees(k)) || null; } catch (e) { return null; } }
+  function magVerhaal(s, v) { var k = sleutelVan(s, v); return !gemeld[k] && !over[k] && LK.hoort(v, uitstaand); }
+  function luisterToon() {
+    var alle = [], gezien = {};
+    if (!data) { laad().then(luisterToon, function () { /* dan blijft de lijst leeg */ }); return; }
+    data.stops.forEach(function (s) { s.verhalen.forEach(function (v) { var k = sleutelVan(s, v); if (!gezien[k]) { gezien[k] = 1; alle.push(v); } }); });
+    var t = LK.tel(alle), rij = function (soort, x) {
+      var aan = uitstaand[soort].indexOf(x.id) < 0, b = el('button', null, { type: 'button', class: 'schakel', role: 'switch', 'data-luister': soort, 'data-id': x.id, 'aria-checked': aan ? 'true' : 'false' });
+      var n = el('span', x.naam); n.appendChild(el('small', x.n === 1 ? '1 verhaal' : x.n + ' verhalen')); b.appendChild(n); b.appendChild(el('b', aan ? '✓ Aan' : '✕ Uit')); return b;
+    };
+    $('#luisterOnderwerpen').replaceChildren.apply($('#luisterOnderwerpen'), t.onderwerpen.map(function (x) { return rij('onderwerpen', x); }));
+    $('#luisterBronnen').replaceChildren.apply($('#luisterBronnen'), t.bronnen.map(function (x) { return rij('bronnen', x); }));
+    var hoor = alle.filter(function (v) { return LK.hoort(v, uitstaand); }).length, n = Object.keys(over).length;
+    $('#luisterStand').textContent = hoor === alle.length ? 'Alles' : hoor ? hoor + ' van de ' + alle.length + ' verhalen' : 'Niets';
+    $('#luisterZin').textContent = hoor ? '' : 'Zo hoor je onderweg geen enkel verhaal. Zet er minstens een aan.';
+    $('[data-knop="overWis"]').hidden = !n; $('[data-knop="overWis"]').textContent = n === 1 ? 'Laat 1 overgeslagen verhaal weer horen' : 'Laat ' + n + ' overgeslagen verhalen weer horen';
+  }
+  function luisterZet(soort, id) {
+    var l = uitstaand[soort], i = l.indexOf(id);
+    if (i >= 0) l.splice(i, 1); else l.push(id);
+    bewaar(KEUS_SLEUTEL, JSON.stringify(uitstaand)); luisterVers(); luisterToon();
+    var b = document.querySelector('[data-luister="' + soort + '"][data-id="' + id + '"]'); if (b) b.focus();
+  }
+  function overWis() { over = {}; bewaar(OVER_SLEUTEL, '{}'); luisterVers(); luisterToon(); }
+  // Midden in een rit: plekken waar je nog niet was kiezen opnieuw; wat al klinkt of klonk blijft zoals het was.
+  function luisterVers() { if (RIT && RIT.keus) { var hier = RIT.stop && RIT.stop.id, k = RIT.keus[hier]; RIT.keus = {}; if (hier && k) RIT.keus[hier] = k; } }
+  // "Ander verhaal": dit verhaal hoef je niet meer te horen (tot je het in Instellingen terugzet). Is er bij deze plek nog een, dan klinkt dat.
+  function anderVerhaal() {
+    if (!RIT || !RIT.verhaalVan) return;
+    var s = RIT.stop;
+    over[sleutelVan(s, RIT.verhaalVan)] = 1; bewaar(OVER_SLEUTEL, JSON.stringify(over));
+    helemaalStil();
+    var volg = s.verhalen.filter(function (v) { return magVerhaal(s, v) && !(RIT.geteld || {})[sleutelVan(s, v)]; })[0];
+    RIT.wacht = (RIT.wacht || []).filter(function (w) { return !(w.s === s && volg && sleutelVan(s, w.v) === sleutelVan(s, volg)); });
+    if (volg) { toonStop(s.id, volg); return; }
+    RIT.verhaal = ''; RIT.verhaalVan = null; RIT.rust = 0;
+    stopZin('Overgeslagen. Over deze plek is er geen ander verhaal.'); $('#ritStopBron').textContent = '';
+    ['ritLuister', 'fout', 'ander'].forEach(function (k) { $('[data-knop="' + k + '"]').hidden = true; }); $('#foutKeuze').hidden = true;
+    toonWacht();
+  }
+  // Een zin van de app op de plek waar anders het verhaal staat.
+  function stopZin(z) { var t = $('#ritStopTekst'); t.removeAttribute('data-eigen'); t.removeAttribute('lang'); t.textContent = z; }
+  // Inspreken (678/579): de browser maakt er tekst van, de zoekknop ernaast zoekt. Alleen na een tik; de knop is er alleen als dit toestel
+  // het kan. Altijd in het Nederlands: het zijn Nederlandse namen.
+  var MIC = { bezig: null };
+  function micKlaar() {
+    var S = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!S) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.zoek'), function (z) {
+      var veld = z.querySelector('input'), b = el('button', null, { type: 'button', class: 'mic', 'data-mic': veld.id, 'aria-label': 'Spreek het in', 'aria-pressed': 'false' });
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+      z.appendChild(b);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.micUitleg'), function (p) { p.hidden = false; });
+  }
+  function micTik(b) {
+    var S = window.SpeechRecognition || window.webkitSpeechRecognition, veld = document.getElementById(b.getAttribute('data-mic')), uit = b.parentNode.parentNode.querySelector('#' + { vnVanZoek: 'vnVanUit', vnNaarZoek: 'vnNaarUit', loopZoek: 'loopUit', tussenZoek: 'tussenUit', trVanZoek: 'trVanUit', trNaarZoek: 'trNaarUit' }[veld.id]);
+    if (MIC.bezig) { var oud = MIC.bezig; MIC.bezig = null; try { oud.r.abort(); } catch (e) { /* al klaar */ } micStand(oud.b, false); oud.uit.textContent = ''; if (oud.b === b) return; }
+    if (veld.disabled) return;
+    var r = new S(), nu = { r: r, b: b, uit: uit, tekst: '' };
+    MIC.bezig = nu; r.lang = 'nl-NL'; r.interimResults = false; r.maxAlternatives = 1;
+    var af = function (zin) { if (MIC.bezig !== nu) return; MIC.bezig = null; micStand(b, false); uit.textContent = zin || ''; };
+    r.onresult = function (e) { try { nu.tekst = e.results[0][0].transcript; } catch (f) { nu.tekst = ''; } };
+    r.onerror = function (e) { af(LK.spraakFout(e && e.error)); };
+    r.onend = function () {
+      if (MIC.bezig !== nu) return;
+      var t = LK.schoonGesproken(nu.tekst);
+      if (!t) { af(LK.spraakFout('no-speech')); return; }
+      af(''); veld.value = t; b.parentNode.querySelector('[data-knop]').click();
+    };
+    helemaalStil();   // anders hoort hij de gids praten
+    micStand(b, true); uit.textContent = 'Ik luister. Zeg een plaats of adres.';
+    try { r.start(); } catch (e) { af(LK.spraakFout('')); }
+  }
+  function micStand(b, ja) { b.setAttribute('aria-pressed', ja ? 'true' : 'false'); b.setAttribute('aria-label', ja ? 'Stop met luisteren' : 'Spreek het in'); }
   function hoorbaarLijst(s) {
-    var weg = function (v) { return !gemeld[sleutelVan(s, v)]; };
+    var weg = function (v) { return magVerhaal(s, v); };
     if (!RIT) return s.verhalen.filter(weg);
     RIT.keus = RIT.keus || {};
     if (!RIT.keus[s.id]) RIT.keus[s.id] = K.perBezoek(s.verhalen.filter(weg), function (v) { return sleutelVan(s, v); }, gehoord);
@@ -1148,9 +1226,9 @@
     RIT.verhaal = ''; RIT.verhaalVan = null;
     var meer = (RIT.wacht || []).some(function (w) { return w.s === RIT.stop; });
     RIT.rust = 0;
-    $('#ritStopTekst').textContent = meer ? 'Dit verhaal klinkt hier niet meer. Er komt nog een verhaal over deze plek.' : 'Van deze plek hoor je nu alleen de naam.';
+    stopZin(meer ? 'Dit verhaal klinkt hier niet meer. Er komt nog een verhaal over deze plek.' : 'Van deze plek hoor je nu alleen de naam.');
     $('#ritStopBron').textContent = '';
-    $('[data-knop="ritLuister"]').hidden = true; $('[data-knop="fout"]').hidden = true;
+    ['ritLuister', 'fout', 'ander'].forEach(function (k) { $('[data-knop="' + k + '"]').hidden = true; });
     $('#foutKeuze').hidden = true; $('#foutKlaar').hidden = false;
     if (RIT.maat) maatLijst();
   }
@@ -1308,7 +1386,7 @@
     var kandidaten = d[0].plaatsen.map(function (p) { return { id: 'plaats-' + p.slug, naam: p.naam, lat: p.lat, lon: p.lon, themas: [], verhalen: [], plaats: true, altijd: true }; })
       .concat(d[1].plekken.concat(d[2].plekken).map(function (p) {
         return Object.assign({}, p, { verhalen: p.verhalen.filter(function (v) { return v.status === 'goedgekeurd'; })
-          .map(function (v) { return gemeld[sleutelVan(p, v)] ? Object.assign({}, v, { status: 'twijfel' }) : v; }) });
+          .map(function (v) { return magVerhaal(p, v) ? v : Object.assign({}, v, { status: 'twijfel' }); }) });
       }));
     // 678/568: een punt dat je zelf koos is onderweg een plek met alleen een naam: je hoort "Punt 1" als je er bent
     kandidaten = kandidaten.concat(w.via.map(function (q, i) { return { id: 'via-' + (i + 1), naam: 'Punt ' + (i + 1), lat: q.lat, lon: q.lon, themas: [], verhalen: [], eigen: true, altijd: true }; }));
@@ -1361,7 +1439,7 @@
       // Een verhaal dat hier gemeld is telt ook voor de kiezer niet meer mee.
       var alle = l.plekken.map(function (p) {
         return Object.assign({}, p, { verhalen: p.verhalen.filter(function (v) { return v.status === 'goedgekeurd'; })
-          .map(function (v) { return gemeld[sleutelVan(p, v)] ? Object.assign({}, v, { status: 'twijfel' }) : v; }) });
+          .map(function (v) { return magVerhaal(p, v) ? v : Object.assign({}, v, { status: 'twijfel' }); }) });
       });
       var kan = w.bereikbaar(start, alle);
       var u = M.kies({ minuten: keuze.minuten, vervoer: keuze.vervoer, themas: keuze.themas.slice(), start: start, plekken: kan, afstand: w.afstand });
@@ -1438,7 +1516,7 @@
         return;
       }
       LOOPZOEK.plekken = d[0].plekken.concat(d[1].plekken).map(function (p) {
-        return Object.assign({}, p, { verhalen: p.verhalen.filter(function (v) { return v.status === 'goedgekeurd' && !gemeld[sleutelVan(p, v)]; }) });
+        return Object.assign({}, p, { verhalen: p.verhalen.filter(function (v) { return v.status === 'goedgekeurd' && magVerhaal(p, v); }) });
       });
       LOOPZOEK.naam = keuze.start === 'plek' ? keuze.loopPlek.naam : keuze.start === 'hier' ? 'waar je nu bent' : 'Stavoren haven';
       var z = R.zoeker(window.Trekkerroute, R.metEigen(d[2], eigenPaden), 'wandelen')
@@ -1848,7 +1926,7 @@
     instel: instelOpen, instelTerug: instelTerug, proefzin: proefzin, geluid: geluidWissel,
     volg: volgWeer, kaartDraait: draaitWissel, ritMeer: meerWissel, schermAan: schermWissel, zak: zakOpen,
     maatTerug: maatTerug, maatMaak: maatMaak, loopTerug: loopTerug, loopZoek: loopZoek,
-    pad: padOpen, padMooi: padMooi, padDicht: padDicht, padTerug: padDichtdoen, padWis: padWis, fout: foutVraag, foutTerug: foutTerug };
+    pad: padOpen, padMooi: padMooi, padDicht: padDicht, padTerug: padDichtdoen, padWis: padWis, fout: foutVraag, foutTerug: foutTerug, ander: anderVerhaal, overWis: overWis };
   document.addEventListener('keydown', function (e) {   // Enter in een zoekveld = Zoek
     if (e.key !== 'Enter' || !e.target) return;
     if (e.target.id === 'trVanZoek') trZoek('van'); else if (e.target.id === 'trNaarZoek') trZoek('naar');
@@ -1860,6 +1938,9 @@
     var vt = e.target.closest('[data-voertuig]'), si = e.target.closest('[data-instel]'), st = e.target.closest('[data-tempo]'), ss = e.target.closest('[data-stem]');
     if (si) { instelWissel(si.getAttribute('data-instel')); return; }
     var spr = e.target.closest('[data-taal]');
+    var lk = e.target.closest('[data-luister]'), mc = e.target.closest('[data-mic]');
+    if (lk) { luisterZet(lk.getAttribute('data-luister'), lk.getAttribute('data-id')); return; }
+    if (mc) { micTik(mc); return; }
     if (spr) { taalKies(spr.getAttribute('data-taal')); return; }
     if (st) { tempoKies(st.getAttribute('data-tempo')); return; }
     if (ss) { stemKies(ss.getAttribute('data-stem')); return; }
@@ -1887,6 +1968,7 @@
   var bewaard = '';
   try { bewaard = localStorage.getItem(VOERTUIG_SLEUTEL) || V.vanOud(localStorage.getItem(INGANG_OUD) || ''); } catch (e) { bewaard = ''; }
   toonVoertuig(bewaard);
+  micKlaar();
   TL.begin(!!bewaard, taalWissel);
   schermToon(); kaartKnoppen(); geluidToon();   // de schakelaars tonen hun stand vanaf het begin
   window.__lrNieuw = { laad: laad, loop: loop, wijs: function () { return { punt: WIJS.punt, via: keuze.via.slice(), kaart: !!WIJS.kaart }; },
