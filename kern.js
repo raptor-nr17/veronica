@@ -27,9 +27,9 @@
     return { waarde, bron, t };
   }
   // 483: VOL LOKAAL. De ENE regel of Veronica iets naar buiten mag sturen. Aan = alleen de eigen telefoons (een lokaal adres:
-  // 127.x, 10.x, 192.168.x, 172.16-31.x, .local) en Veronica's eigen bestanden (zelfde origin). Alles anders (ntfy, GitHub, de
+  // 127.x, 10.x, 192.168.x, 172.16-31.x, .local, en de Linux-omgeving van deze computer) en Veronica's eigen bestanden (zelfde origin). Alles anders (ntfy, GitHub, de
   // postbus, Google) niet. Uit = alles zoals altijd.
-  const LOKAAL_HOST_RE = /^(127\.\d{1,3}\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|localhost|[a-z0-9-]+\.local)$/i;
+  const LOKAAL_HOST_RE = /^(127\.\d{1,3}\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|localhost|penguin\.linux\.test|[a-z0-9-]+\.local)$/i;
   function magNaarBuiten(url, o) {
     const opt = o || {};
     if (!opt.volLokaal) return true;
@@ -1250,7 +1250,7 @@
   const GEEN_LNA_ZIN = 'Chrome laat Veronica de telefoon niet bereiken: toegang tot het lokale netwerk staat uit. Klik links van het adres op het slotje, dan Site-instellingen, en zet "Lokaal netwerk" op Toestaan. Laad de pagina daarna opnieuw.';
   const BRIEF_WACHT_MS = 15000, ZOEK_LANG_MS = 30000, BRIEF_FOUTEN = 3;
   // 449: het versienummer van Veronica, zichtbaar op Koppelen (zo is te zien dat de nieuwe er is).
-  const VERONICA_VERSIE = '1.9.158';
+  const VERONICA_VERSIE = '1.9.159';
   // 460: de ENE officiele plek waar OlliteRT vandaan komt (gratis, Apache 2.0). Veronica toont er een QR van; er wordt niets gedownload.
   const OLLITERT_PAGINA = 'https://github.com/NightMean/OlliteRT/releases/latest';
   const WACHT_ZIN = 'Scan deze QR met JARVIS (de knop Koppel met Veronica). De telefoon geeft daarna zelf zijn adres door; ik wacht daarop en raad niets.';

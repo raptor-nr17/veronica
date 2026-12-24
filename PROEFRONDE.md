@@ -57,6 +57,8 @@ Deze acties raken echte dingen (privé-inhoud wissen, een herstel, geld of beric
 | `zelftest-knoppen` | Meer | klik "Veronica checkt zichzelf" | een verslag verschijnt: hoeveel knoppen er zijn, hoeveel zichtbaar, en welke zichtbare knop onder iets anders ligt (stuk) | geen telefoon nodig; klikt niets echt aan |
 | `luistermodel` | Meer | klik "Haal het luistermodel op" (bij Spraak) | de stand gaat naar "wordt opgehaald"; na afloop "staat klaar" en de knop verdwijnt | 641: haalt eenmalig het Whisper-model op (±75 MB); met internet |
 | `altijd` | Meer | klik "Altijd luisteren" (bij Spraak) | de knop wisselt tussen aan en uit; aan = Veronica luistert naar haar naam zonder dat je een knop indrukt; uit = de microfoon gaat echt dicht | 678/389: standaard aan; verstaan gebeurt op deze computer zelf |
+| `spraak-lokaal` | Meer | kijk bij "Spraak op deze computer" (klik alleen met de eigenaar erbij) | er staat of de spraak klaargezet is; de knop zet hem klaar (na ja) of begint de proef van twintig zinnen | **[veilig-alleen-proefstand]** haalt een half gigabyte op, of neemt de stem van de eigenaar op (blijft op deze computer) |
+| `spraak-wis` | Meer | klik "Wis mijn opnames" (alleen na een proef te zien) | de uitslag en de opnames zijn weg | **[veilig-alleen-proefstand]** wist de opnames van de eigenaar |
 
 ## Nieuwe knop erbij
 

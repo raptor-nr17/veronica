@@ -134,6 +134,32 @@
       wis() { bezig = false; luid = 0; stil = 0; buf = []; voor = []; rest = new Float32Array(0); },
     };
   }
+  // ERDOORHEEN PRATEN. Terwijl ze zelf praat hoort de microfoon ook een restje van haar eigen stem. Dit leert hoe hard dat restje is en
+  // zegt 'stil' zodra iemand duidelijk harder praat, zonder te wachten tot de zin af en verstaan is (dat duurde seconden). Was het vals
+  // (een deur, een hoest), dan wordt de grens hoger; na drie keer vals houdt hij op tot er weer een echte onderbreking was.
+  function maakOnderbreker(opties) {
+    const o = Object.assign({ minMs: 150, factor: 2.5, minRms: 0.02, leerMs: 300, hoogstensVals: 3 }, opties || {});
+    let factor = o.factor, vals = 0, eigen = 0, praatMs = 0, luidMs = 0, gemeld = false;
+    const begin = () => { eigen = 0; praatMs = 0; luidMs = 0; gemeld = false; };
+    return {
+      // samples op 16 kHz; praat = praat ze zelf op dit moment? Geeft true op het moment dat ze moet zwijgen.
+      voeg(samples, praat) {
+        if (!praat) { begin(); return false; }
+        for (let i = 0; i + FRAME <= samples.length; i += FRAME) {
+          let s = 0; for (let j = i; j < i + FRAME; j++) s += samples[j] * samples[j];
+          const e = Math.sqrt(s / FRAME); praatMs += 30;
+          const drempel = Math.max(o.minRms, eigen * factor);
+          if (praatMs > o.leerMs && e > drempel) luidMs += 30;
+          else { luidMs = Math.max(0, luidMs - 30); eigen = Math.max(eigen * 0.99, Math.min(e, praatMs > o.leerMs ? drempel : e)); }
+          if (!gemeld && vals < o.hoogstensVals && luidMs >= o.minMs) { gemeld = true; return true; }
+        }
+        return false;
+      },
+      vals() { vals++; factor *= 1.5; gemeld = false; luidMs = 0; },
+      echt() { vals = 0; factor = o.factor; },
+      get stand() { return { vals, factor, eigen }; },
+    };
+  }
   // Van de rate van de microfoon naar 16 kHz (lineair; voor spraak ruim genoeg).
   function naar16k(inv, rate) {
     if (rate === SR) return Float32Array.from(inv);
@@ -142,7 +168,7 @@
     return uit;
   }
 
-  const api = { SR, GESPREK_MS, WEK, klank, isWek, naWekwoord, isSpook, jaNee, nieuw, besluit, gesprekOpen, gesprekDicht, maakVad, naar16k };
+  const api = { SR, GESPREK_MS, WEK, klank, isWek, naWekwoord, isSpook, jaNee, nieuw, besluit, gesprekOpen, gesprekDicht, maakVad, maakOnderbreker, naar16k };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else wortel.WekLuister = api;
 })(typeof window !== 'undefined' ? window : globalThis);

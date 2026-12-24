@@ -1,0 +1,25 @@
+{
+  "uitleg": "De twintig vaste zinnen van de spraakproef. De eigenaar spreekt ze een keer in; de opnames blijven op deze computer.",
+  "zinnen": [
+    { "nr": 1, "tekst": "Veronica, hoe staat het pantser ervoor?", "soort": "opdracht" },
+    { "nr": 2, "tekst": "Veronica, zet de lader aan.", "soort": "opdracht" },
+    { "nr": 3, "tekst": "Veronica, zet de ventilator uit.", "soort": "opdracht" },
+    { "nr": 4, "tekst": "Veronica, maak de telefoons wakker.", "soort": "opdracht" },
+    { "nr": 5, "tekst": "Veronica, start het brein opnieuw.", "soort": "opdracht" },
+    { "nr": 6, "tekst": "Stop alles.", "soort": "opdracht" },
+    { "nr": 7, "tekst": "Veronica, noteer morgen brood en melk kopen.", "soort": "opdracht" },
+    { "nr": 8, "tekst": "Veronica, lees het logboek voor.", "soort": "opdracht" },
+    { "nr": 9, "tekst": "Veronica, wat kun je allemaal voor me doen?", "soort": "vraag" },
+    { "nr": 10, "tekst": "Veronica, zoek op hoe hoog de Eiffeltoren is.", "soort": "opdracht" },
+    { "nr": 11, "tekst": "Claude, ga door met de volgende stap.", "soort": "dicteren" },
+    { "nr": 12, "tekst": "Claude, lees het antwoord voor.", "soort": "opdracht" },
+    { "nr": 13, "tekst": "Claude, maak een lijst van de open punten en zet de datum erbij.", "soort": "dicteren" },
+    { "nr": 14, "tekst": "Claude, draai alle tests opnieuw en zeg wat er rood is.", "soort": "dicteren" },
+    { "nr": 15, "tekst": "Claude, leg in gewone woorden uit wat je net hebt veranderd.", "soort": "dicteren" },
+    { "nr": 16, "tekst": "Hey Jarvis, hoe warm is de telefoon?", "soort": "vraag" },
+    { "nr": 17, "tekst": "Veronica, welke telefoon is nu aan het rekenen?", "soort": "vraag" },
+    { "nr": 18, "tekst": "Ik heb vandaag weinig tijd, dus houd het antwoord kort.", "soort": "dicteren" },
+    { "nr": 19, "tekst": "Veronica, hoeveel is zevenentwintig keer veertien?", "soort": "vraag" },
+    { "nr": 20, "tekst": "Genoeg, je kunt nu stil zijn.", "soort": "opdracht" }
+  ]
+}

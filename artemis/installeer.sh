@@ -1185,6 +1185,30 @@ PY
   rm -rf "$tmp"
   logregel "Spraak voor Claude klaargezet in Linux-bestanden/spraak-voor-claude (versie $v)."
 }
+# DE SPRAAKDIENST OP DEZE COMPUTER (docs/spraak-lokaal.md): verstaan en praten zonder internet. Alle code staat in eigen bestanden op de
+# site (spraak/, met hun vingerafdruk in spraak/bestanden.txt); hier alleen ophalen, nakijken en aanzetten. "aan" komt van een tik van de
+# eigenaar in Veronica (het haalt een half gigabyte op); "tik" werkt alleen een dienst bij die er al is.
+spraakdienst() {
+  local wat="${1:-aan}" map="$REK_MAP/spraak/dienst" tmp som naam nieuw=0
+  [ "$wat" = tik ] && [ ! -s "$map/spraakdienst.sh" ] && return 0
+  if [ "$wat" = aan ] || [ "$wat" = tik ]; then
+    tmp="$(mktemp -d)" || return 1
+    if [ "$(bron_haal spraak/bestanden.txt "$tmp/bestanden.txt" 20)" != 200 ]; then rm -rf "$tmp"; [ "$wat" = tik ] || zeg "De spraakdienst staat nog niet op de site, of er is geen internet."; [ "$wat" = tik ]; return; fi
+    if ! cmp -s "$tmp/bestanden.txt" "$map/bestanden.txt"; then
+      while read -r som naam; do
+        case "$naam" in ''|.*|*[!a-z0-9_.]*) rm -rf "$tmp"; zeg "De bestandenlijst van de spraakdienst klopt niet; niets veranderd."; return 1 ;; esac
+        bron_haal "spraak/$naam" "$tmp/$naam" 60 >/dev/null
+        if ! printf '%s  %s\n' "$som" "$tmp/$naam" | sha256sum -c --status 2>/dev/null; then rm -rf "$tmp"; zeg "Een bestand van de spraakdienst kwam niet goed binnen; niets veranderd."; return 1; fi
+      done <"$tmp/bestanden.txt"
+      mkdir -p "$map" && cp "$tmp"/* "$map"/ && nieuw=1
+    fi
+    rm -rf "$tmp"
+    if [ "$wat" = tik ]; then [ "$nieuw" = 1 ] || return 0; logregel "De spraakdienst op deze computer is bijgewerkt."; fi
+    wat=aan
+  fi
+  [ -s "$map/spraakdienst.sh" ] || { zeg "De spraak op deze computer is nog niet klaargezet."; return 1; }
+  REK_MAP="$REK_MAP" bash "$map/spraakdienst.sh" "$wat"
+}
 spraak_stand() {   # voor de Status: staat de extensie klaar?
   local v; v="$(head -1 "$SPRAAK_MAP/versie.txt" 2>/dev/null | tr -cd '0-9.')"
   if [ -n "$v" ]; then printf 'Spraak voor Claude: klaar in Linux-bestanden/spraak-voor-claude (versie %s).\n' "$v"
@@ -1569,9 +1593,11 @@ TOEGESTAAN.update({'youtube-uitslag', 'youtube-status', 'youtube-ja', 'youtube-t
 TOEGESTAAN.update({'proef3d'}); LOPEND.update({'proef3d'})   # 678/273: de 3D-proef op de rektelefoons (een paar minuten: op de achtergrond)
 TOEGESTAAN.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'}); LOPEND.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'})   # 678 (20 nov): de rij-code van Veronica op de telefoons (duurt tot twee minuten: op de achtergrond)
 REKDOK_LOPEND = {}
+LOPEND.update({'spraakdienst'})   # het klaarzetten van de spraak op deze computer duurt minuten: op de achtergrond (alleen via /spraak/aan, met de code)
 # 678 (15 nov): het brein -- de llama-server op de brein-telefoon, bereikbaar via een adb-doorsturing op deze computer (BREIN_POORT_LOK).
 # Valt de doorsturing weg (adb opnieuw verbonden), dan zet brein_vraag hem een keer opnieuw op naar het bewaarde serienummer.
 BREIN_LOK = int(os.environ.get('BREIN_POORT_LOK', '18093'))
+SPRAAK_POORT = 8771   # de spraakdienst op deze computer (alleen 127.0.0.1)
 # 678 (17 nov, eigenaar stap 6: "de zelfstandigheidstest zonder Claude en internet"): GEEN INTERNET, AANTOONBAAR. Staat OFFLINE aan (alleen tijdens
 # de zelfstandigheidsproef, hoogstens 30 minuten), dan weigert deze console ELKE verbinding naar iets anders dan deze computer zelf (127.x: de
 # adb-doorsturingen naar de telefoons en de Tailscale-bruggen). Wat dan nog antwoordt, heeft het internet aantoonbaar niet nodig.
@@ -3398,7 +3424,7 @@ def lus():
             if RONDE % 30 == 12:
                 threading.Thread(target=doe_args, args=(['searxng-auto'], 900), daemon=True).start()
             if RONDE % 30 == 19 or RONDE == 1:
-                threading.Thread(target=doe_args, args=(['spraak-tik'], 400), daemon=True).start()   # 678/388: Spraak voor Claude klaarzetten (alleen bij een nieuwe versie)   # 678 (21 nov): SearXNG zelf starten (eigenaar: ja)
+                threading.Thread(target=doe_args, args=(['spraak-tik'], 400), daemon=True).start(); threading.Thread(target=doe_args, args=(['spraakdienst', 'tik'], 900), daemon=True).start()   # 678/388: Spraak voor Claude klaarzetten (alleen bij een nieuwe versie)   # 678 (21 nov): SearXNG zelf starten (eigenaar: ja)
             if RONDE % 5 == 0:
                 threading.Thread(target=doe_args, args=(['youtube-tik'], 1500), daemon=True).start()   # YouTube op het rek: hoogstens een vrijgegeven video per keer (eigen slot)
             if RONDE % 5 == 2:
@@ -3875,7 +3901,50 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Content-Length', str(len(b)))
         self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Cache-Control', 'no-store')
         self.end_headers(); self.wfile.write(b)
+    # /spraak/*: de spraakdienst op deze computer (127.0.0.1:8771, spraak/spraak_dienst.py). Chrome bereikt de Linux-omgeving alleen via dit
+    # adres. We geven het verzoek ongewijzigd door; de dienst zelf kijkt naar de code en de herkomst. Er komt niets van in een logboek.
+    # Alleen zolang hij er nog niet is antwoorden we zelf, met dezelfde twee sloten: "zet hem klaar" en "hoe ver is het".
+    def _spraak(self):
+        import http.client
+        if not self._eigen_herkomst(alleen_host=True): self._schrijf(403, 'niet vanaf hier'); return
+        try: n = int(self.headers.get('Content-Length') or 0)
+        except ValueError: n = -1
+        if n < 0 or n > 3000000: self.close_connection = True; self._schrijf(413, 'te groot'); return
+        lijf = self.rfile.read(n) if n else b''
+        kop = {k: v for k, v in self.headers.items() if k.lower() in ('host', 'origin', 'authorization', 'content-type', 'access-control-request-method', 'access-control-request-headers', 'access-control-request-private-network')}
+        kop['Content-Length'] = str(len(lijf))
+        c = http.client.HTTPConnection('127.0.0.1', SPRAAK_POORT, timeout=60)
+        try:
+            c.request(self.command, self.path, lijf, kop)
+            a = c.getresponse(); b = a.read()
+        except Exception: a = None
+        finally: c.close()
+        if a is not None:
+            self.send_response(a.status)
+            for k, v in a.getheaders():
+                if k.lower() in ('content-type', 'vary', 'cache-control', 'x-content-type-options') or k.lower().startswith('access-control-'): self.send_header(k, v)
+            self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b); return
+        site = re.match(r'https://[^/]+', veronica_adres() or ''); o = self.headers.get('Origin') or ''
+        if not site or o.lower() != site.group(0).lower(): self._schrijf(403, 'niet vanaf hier'); return
+        def af(code, d):
+            b = json.dumps(d).encode(); self.send_response(code); self.send_header('Access-Control-Allow-Origin', o); self.send_header('Vary', 'Origin')
+            if self.command == 'OPTIONS':
+                self.send_header('Access-Control-Allow-Methods', 'POST'); self.send_header('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+                if self.headers.get('Access-Control-Request-Private-Network') == 'true': self.send_header('Access-Control-Allow-Private-Network', 'true')
+            self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Cache-Control', 'no-store'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        if self.command == 'OPTIONS': af(200, {}); return
+        code = hmac.new(brein_sleutel().encode(), b'spraakdienst-1-veronica', hashlib.sha256).hexdigest()[:32]
+        if not hmac.compare_digest((self.headers.get('Authorization') or '').encode(), ('Bearer ' + code).encode()): af(401, {'fout': 'verkeerde code'}); return
+        wat = self.path.split('?')[0]
+        if wat == '/spraak/aan': af(200, {'ok': True, 'zin': doe('spraakdienst')}); return
+        if wat == '/spraak/voortgang':
+            try:
+                with open(os.path.join(REK, 'console-spraakdienst.log'), encoding='utf-8', errors='replace') as fh: r = [x.strip() for x in fh.read()[-4000:].splitlines() if x.strip()]
+            except Exception: r = []
+            af(200, {'zin': (r or [''])[-1][:200]}); return
+        af(404, {'fout': 'nog niet klaargezet'})
     def do_OPTIONS(self):
+        if self.path.startswith('/spraak/'): self._spraak(); return
         self._cors(204, '')
     def _eigen_herkomst(self, alleen_host=False):
         # 678/287: alleen deze console zelf. De host moet die van deze computer zijn (geen DNS-rebinding), en een POST moet van
@@ -4091,6 +4160,7 @@ class H(BaseHTTPRequestHandler):
             self._schrijf(404, 'niet gevonden')
     def do_POST(self):
         p = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(p.query)
+        if p.path.startswith('/spraak/'): self._spraak(); return
         if p.path == '/meet3d-uitslag':
             # 678/313: de uitslag van de wereldmeting (alleen JSON, zoals de proef)
             ln = int(self.headers.get('Content-Length', 0) or 0)
@@ -25315,6 +25385,7 @@ case "${1:-status}" in
   artemis-model-tik) artemis_model_tik ;;            # 678/104: het denkmodel van ARTEMIS = het brein op het rek                    # 678/102: de F8 alleen aan de lader, bij het rek en koel genoeg            # 678/100: de zoekopdracht in de browser van elke telefoon die op de wand mag                # de term komt nooit in een logboek
   brein-tweetegelijk) brein_tweetegelijk ;;      # 678 (23 nov): meten of het brein twee vragen tegelijk sneller doet (alleen meten)
   brein-modelproef) brein_modelproef ;;             # 678 (16 nov): onderzoek stap 3/6, deel 2 punt 3 -- andere breinen gemeten (snelheid + beide lesrijen)               # 678 (16 nov): onderzoek stap 4+5, een voor een gemeten (flash attention + KV q8_0, mlock)                           # 678 (16 nov): phantom process killer en batterijbesparing uit op de rektelefoons (nooit de F8)                   # 678 (16 nov): een nieuwere proef-JARVIS zelf op de proeftelefoon, daarna zelf de spraaktest
+  spraakdienst) spraakdienst "${2:-aan}" ;;          # de spraak op deze computer: aan, tik, herstart, uit, stand
   spraak-tik) spraak_tik ;;                          # 678/388: Spraak voor Claude klaarzetten in ~/spraak-voor-claude
   versie-kijk) versie_kijk ;;                       # 678 (16 nov): elke minuut naar artemis/versie.txt kijken; anders meteen bijwerken                  # 678 (16 nov): het standverslag (zelf, zonder Cowork)
   stand-na-update) sleep 60; brein_waak; als_controle brein_waak; sleep 120; stand_tik --nu ;;   # 678: na een nieuwe versie: rollen nalopen, dan het verslag                 # 678 (15 nov): de lokale AI leren: kennisbank op de Cat + lesrij voor/na, nagekeken door code                          # 678 (15 nov): het brein op de telefoon met de rol brein, ook draadloos (Tailscale/wifi-adb)                      # 678 (15 nov): het brein op de rektelefoon aan de USB-kabel (vast), dan starten

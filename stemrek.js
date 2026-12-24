@@ -1,7 +1,7 @@
 // ===================================================================
 // 678 (14 nov): DE STEM VAN HET REK. Veronica laat een antwoord voorlezen door de telefoon met de rol bibliothecaris, als zijn stem
 // (Piper via sherpa-onnx, JARVIS 1.9.95+, poort 8082) klaarstaat. Zo niet, dan blijft het de lokale stem van deze computer.
-// Alleen over het EIGEN wifi (een privé-adres), met de rij-code; nooit voor de privé-hoek (privé-inhoud gaat niet over wifi).
+// Alleen over het EIGEN wifi of de eigen Tailscale-tunnel, met de rij-code; nooit voor de privé-hoek (privé-inhoud gaat niet over wifi).
 // PUUR: geen netwerk, geen opslag, geen DOM. Het verzoek doet veronica.js.
 // Afspraak: geen merk, persoon of plaats in dit bestand (het gaat mee naar de openbare Veronica-site).
 (function (wortel, fabriek) {
@@ -14,13 +14,16 @@
   const KLAAR_VERS_MS = 3 * 60 * 1000;   // een "klaar" van /health geldt drie minuten
   const MAX_TEKST = 4000;
 
-  // Alleen een adres in een privé-netwerk (10/8, 172.16/12, 192.168/16) -- nooit iets op internet.
+  // Alleen een adres in een privé-netwerk (10/8, 172.16/12, 192.168/16) of de tunnel van de eigenaar (100.64/10) -- nooit iets op internet.
+  // Op het gastnetwerk zien de telefoons elkaar alleen via die tunnel; zonder 100.x bleef de stem van het rek daar altijd stil. Het
+  // adres komt altijd van een telefoon uit de eigen lijst met een toestel-id (kies). 100.115.92/23 is ChromeOS zelf, nooit een telefoon.
   function privéAdres(host) {
     const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(host || ''));
     if (!m) return false;
     const a = m.slice(1).map(Number);
     if (a.some((x) => x > 255)) return false;
-    return a[0] === 10 || (a[0] === 172 && a[1] >= 16 && a[1] <= 31) || (a[0] === 192 && a[1] === 168);
+    return a[0] === 10 || (a[0] === 172 && a[1] >= 16 && a[1] <= 31) || (a[0] === 192 && a[1] === 168)
+      || (a[0] === 100 && a[1] >= 64 && a[1] <= 127 && !(a[1] === 115 && (a[2] === 92 || a[2] === 93)));
   }
 
   // basis(jarvis): van het JARVIS-adres (http://ip:8080) naar de spraakserver op dezelfde telefoon (http://ip:8082), of null.

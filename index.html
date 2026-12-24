@@ -786,6 +786,12 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
   <!-- 556: MEER. Alles wat geen beslissing van een mens is, of wat je zelden nodig hebt, staat hier. Niets is weggegooid. -->
   <section id="scherm-meer" hidden aria-labelledby="meerKop">
     <h2 id="meerKop">Meer</h2>
+    <!-- De spraakdienst op deze computer (docs/spraak-lokaal.md): EEN knop. Eerst zet hij de dienst klaar, daarna doet hij de proef van twintig zinnen. -->
+    <h3>Spraak op deze computer</h3>
+    <p id="lokSpraakZin" class="lokZin" aria-live="polite">Nog niet gekeken.</p>
+    <button type="button" id="lokSpraakKnop" data-proef="spraak-lokaal" hidden>Zet de spraak op deze computer</button>
+    <button type="button" id="lokSpraakWis" data-proef="spraak-wis" hidden>Wis mijn opnames</button>
+    <div id="lokSpraakUit"></div>
     <div id="meerKnoppen" class="tKnoppen">
     <button id="tab-wachtrij" aria-pressed="false">Wachtrij</button>
     <button id="tab-koppel" aria-pressed="false">Koppelen</button>
@@ -1101,6 +1107,7 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
 <script src="betekenis-model.js"></script>
 <script src="stt-model.js"></script>
 <script src="wekluister.js"></script>
+<script src="lokaalspraak.js"></script>
 <script src="stemlaag.js"></script>
 <script src="prive-betekenis.js"></script>
 <script src="prive-hoek.js"></script>

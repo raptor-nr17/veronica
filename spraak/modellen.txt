@@ -1,0 +1,5 @@
+# naam|adres|sha256|bytes|licentie -- alles gratis en vrij, en gecontroleerd voordat het gebruikt wordt
+parakeet|https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2|a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1|488251891|CC-BY-4.0 (NVIDIA parakeet-tdt-0.6b-v3, omgezet door sherpa-onnx)
+stem|https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-nl_BE-nathalie-medium.tar.bz2|c7484313abea395243e872196bc75181c07aad8120b8a61e0f6f4b3863b6a7c8|67226472|CC0 (Piper-stem nathalie)
+wek-mel|https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/melspectrogram.onnx|ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f|1087958|zie docs/spraak-lokaal.md
+wek-kenmerk|https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/embedding_model.onnx|70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f|1326578|naar Google speech_embedding, Apache-2.0
