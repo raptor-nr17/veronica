@@ -21,9 +21,11 @@
   function verhaalVan(p) {
     return (p.verhalen || []).filter(function (v) { return v.status === 'goedgekeurd'; })[0] || null;
   }
-  // Alle goedgekeurde verhalen van een plek klinken na elkaar (678/554): de tijd die je er staat telt ze allemaal.
+  // De verhalen van een plek klinken na elkaar (678/554), hoogstens twee per rit (678/575): de tijd die je er staat telt de
+  // twee langste.
   function blijfMinuten(p) {
-    var w = (p.verhalen || []).filter(function (v) { return v.status === 'goedgekeurd'; }).reduce(function (n, v) { return n + v.woorden; }, 0);
+    var w = (p.verhalen || []).filter(function (v) { return v.status === 'goedgekeurd'; }).map(function (v) { return v.woorden; })
+      .sort(function (a, b) { return b - a; }).slice(0, K.PER_BEZOEK).reduce(function (n, x) { return n + x; }, 0);
     return w ? w / WOORDEN_PER_MINUUT + ERBIJ_MIN : NAAM_MIN;
   }
   function past(p, themas) {

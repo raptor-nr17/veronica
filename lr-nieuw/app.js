@@ -391,6 +391,7 @@
     leesZet((!!v && !magKlinken('verhaal')) || (RIT.leesBij === s.id && $('#ritStop').classList.contains('open')));
     RIT.leesBij = s.id;
     RIT.verhaal = v ? v.tekst : '';
+    if (v) telGehoord(s, v);
     RIT.leesTot = 0;
     if (v && magKlinken('verhaal')) luister();
     else if (v) { if (STEM.verhaal) helemaalStil(); RIT.leesTot = Date.now() + (window.__lrLeesMs || I.leesMs(v.tekst)); }   // niet hardop: dan heb je tijd om te lezen
@@ -1086,7 +1087,24 @@
   try { gemeld = JSON.parse(localStorage.getItem(GEMELD_SLEUTEL)) || {}; } catch (e) { gemeld = {}; }
   function bewaarGemeld() { try { localStorage.setItem(GEMELD_SLEUTEL, JSON.stringify(gemeld)); } catch (e) { /* dan geldt het tot je de pagina sluit */ } }
   function sleutelVan(s, v) { return K.verhaalSleutel(v.stop || s.id, v.nr); }   // dezelfde sleutel als op de pagina's
-  function hoorbaarLijst(s) { return s.verhalen.filter(function (v) { return !gemeld[sleutelVan(s, v)]; }); }
+  // 678/575: wat dit toestel al hoorde ({ "stop#nr": keer }), zodat een plek met veel verhalen de volgende keer iets anders
+  // vertelt. Blijft op het toestel, zonder tijd en zonder plek. Binnen een rit staat de keuze per plek vast.
+  var GEHOORD_SLEUTEL = 'lrnieuw_gehoord', gehoord = {};
+  try { gehoord = JSON.parse(localStorage.getItem(GEHOORD_SLEUTEL)) || {}; } catch (e) { gehoord = {}; }
+  function telGehoord(s, v) {
+    var k = sleutelVan(s, v);
+    RIT.geteld = RIT.geteld || {};
+    if (RIT.geteld[k] || window.__lrTelNiet) return;
+    RIT.geteld[k] = true; gehoord[k] = (Number(gehoord[k]) || 0) + 1;
+    try { localStorage.setItem(GEHOORD_SLEUTEL, JSON.stringify(gehoord)); } catch (e) { /* dan geldt het tot je de pagina sluit */ }
+  }
+  function hoorbaarLijst(s) {
+    var weg = function (v) { return !gemeld[sleutelVan(s, v)]; };
+    if (!RIT) return s.verhalen.filter(weg);
+    RIT.keus = RIT.keus || {};
+    if (!RIT.keus[s.id]) RIT.keus[s.id] = K.perBezoek(s.verhalen.filter(weg), function (v) { return sleutelVan(s, v); }, gehoord);
+    return RIT.keus[s.id].filter(weg);
+  }
   function hoorbaar(s) { return hoorbaarLijst(s)[0] || null; }
   function foutVraag() { $('#foutKeuze').hidden = !$('#foutKeuze').hidden; if (RIT) RIT.foutSinds = 0; }
   function foutMeld(keuze) {
@@ -1106,6 +1124,7 @@
     if (!RIT || !RIT.stop) return;
     RIT.stop.verhalen.forEach(function (v) { delete gemeld[sleutelVan(RIT.stop, v)]; });
     var st = RIT.stop;
+    if (RIT.keus && !(RIT.keus[st.id] || []).length) delete RIT.keus[st.id];   // alles was gemeld toen je hier aankwam: kies opnieuw
     RIT.wacht = (RIT.wacht || []).filter(function (w) { return w.s !== st; });
     bewaarGemeld(); toonStop(st.id); zetInRij(st, 1);
     if (RIT.maat) maatLijst();

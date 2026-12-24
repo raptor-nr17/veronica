@@ -79,6 +79,15 @@
     });
     return n;
   }
+  // 678/575: op een plek met veel verhalen klinken er hoogstens TWEE per rit; de volgende keer komen de andere. Gekozen wordt
+  // wat dit toestel het minst hoorde (`gehoord`: { sleutel: keer }), in de volgorde van de lijst. Geen toeval, geen klok.
+  var PER_BEZOEK = 2;
+  function perBezoek(lijst, sleutel, gehoord) {
+    if (lijst.length <= PER_BEZOEK) return lijst.slice();
+    var tel = lijst.map(function (v, i) { return { i: i, n: Number((gehoord || {})[sleutel(v)]) || 0 }; });
+    tel.sort(function (a, b) { return a.n - b.n || a.i - b.i; });
+    return tel.slice(0, PER_BEZOEK).map(function (x) { return x.i; }).sort(function (a, b) { return a - b; }).map(function (i) { return lijst[i]; });
+  }
   // `hoort(code)` (678/561): met een voertuig gekozen noemt de zin alleen de routes van dat voertuig. Het aantal blijft
   // het hele aantal: de plaatsen, een rondje en van-naar gebruiken alle verhalen. `naam(code)` (678/573): de naam van de
   // route zoals een bezoeker hem in de lijst ziet; een code als "F1" zegt hem niets.
@@ -95,7 +104,8 @@
     if (hoort) {
       routes = routes.filter(hoort);
       return 'Dit is een proefversie: er ' + (n === 1 ? 'zit' : 'zitten') + ' nu ' + verhalenTekst(n) + ' in. '
-        + (routes.length ? 'Je hoort ze op ' + (routes.length === 1 ? 'de vaste route ' : 'de vaste routes ') + opsom(routes.map(function (c) { return '\u201c' + ((naam && naam(c)) || c) + '\u201d'; })) + '.' : 'Op de vaste routes hier nog niet.');
+        + (routes.length > 3 ? 'Je hoort ze op ' + routes.length + ' vaste routes en onderweg bij \u201cVan \u2026 naar \u2026\u201d.'
+          : routes.length ? 'Je hoort ze op ' + (routes.length === 1 ? 'de vaste route ' : 'de vaste routes ') + opsom(routes.map(function (c) { return '\u201c' + ((naam && naam(c)) || c) + '\u201d'; })) + '.' : 'Op de vaste routes hier nog niet.');
     }
     var waar = routes.length === 1 ? 'bij route ' + routes[0]
       : 'bij de routes ' + routes.slice(0, -1).join(', ') + ' en ' + routes[routes.length - 1];
@@ -371,7 +381,7 @@
       stem: vasteStem ? stemRegel(stem) : '' };
   }
   var LR = { zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
-    afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, VER_WEG_M: VER_WEG_M,
+    afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, perBezoek: perBezoek, PER_BEZOEK: PER_BEZOEK, VER_WEG_M: VER_WEG_M,
     cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, verVan: verVan, volgLijn: volgLijn, SPRONG_KEREN: SPRONG_KEREN, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;
 })(this);
