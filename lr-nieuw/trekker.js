@@ -201,7 +201,7 @@
     var n = woorden(naam);
     return woorden(term).filter(function (w) { return n.indexOf(w) >= 0; }).length;
   }
-  function leesZoek(j, term) {
+  function leesZoek(j, term, bij) {
     var docs = (j && j.response && Array.isArray(j.response.docs) && j.response.docs) || [], uit = [];
     docs = docs.filter(function (d) { return d && (!d.provinciecode || d.provinciecode === FRIES.code); })
       .map(function (d, i) { return { d: d, i: i, p: term ? past(d.weergavenaam, term) : 0 }; })
@@ -215,7 +215,11 @@
       if (Number(m[2]) < FRIES.zuid || Number(m[2]) > FRIES.noord || Number(m[1]) < FRIES.west || Number(m[1]) > FRIES.oost) return;
       uit.push({ naam: kaal, lat: Number(m[2]), lon: Number(m[1]) });
     });
-    return uit;
+    if (!bij) return uit;
+    // 678/603: heet er meer dan een zo ("Dorpsstraat 1" in drie dorpen), dan de dichtstbijzijnde eerst; verder blijft de volgorde zoals hij is
+    var kop = function (x) { return x.naam.split(',')[0]; };
+    uit.forEach(function (x) { x.ver = K.afstandM(bij, x); });
+    return uit.map(function (x) { return x; }).sort(function (a, b) { return kop(a) === kop(b) ? a.ver - b.ver : uit.indexOf(a) - uit.indexOf(b); });
   }
   // invoer: { van: {lat,lon}, naar: {lat,lon}, terug: true/false, keuze: { breedte, hoogte, lengte, gewicht, kenteken, onzeker } }
   function reis(T, net, invoer) {
@@ -317,6 +321,56 @@
     u.uitleg = 'Nieuwe route vanaf waar je nu bent: nog ' + km(u.meters) + ', ongeveer ' + tijd(u.minuten) + '.';
     return u;
   }
+  // ---- 678/603: HIER KAN IK NIET DOOR. De chauffeur zegt het zelf; dat wegvak gaat uit een KOPIE van het wegennet (nooit iets erbij), voor zo lang
+  // als de gewone trekkerroute dat ook doet (dicht: drie dagen; niet mogen of niet passen: negentig dagen). Alleen op dit toestel.
+  var WEG_WAT = { mag: { trekker: 'trekker-verboden', scooter: 'scooter-verboden' }, dicht: { trekker: 'weg-dicht', scooter: 'weg-dicht' }, smal: { trekker: 'te-smal' } }, VOOR_STAAN_M = 15, WEG_MAX = 200;
+  function wegMelding(T, wat, soort, id, nu) { var m = WEG_WAT[wat]; m = m && m[scooter(soort) ? 'scooter' : 'trekker']; return m ? T.eigenWaarschuwing(m, id, nu) : null; }
+  // wat er bewaard staat, nagekeken: alleen een nummer en een einddatum die nog komt
+  function schoonWegen(l, nu) {
+    return (Array.isArray(l) ? l : []).filter(function (x) { return x && /^\d{1,15}$/.test(String(x.wvk)) && x.tot > nu && x.tot <= nu + 91 * 86400000; })
+      .map(function (x) { return { wvk: String(x.wvk), tot: x.tot }; }).slice(-WEG_MAX);
+  }
+  function zonderWegen(net, lijst) {
+    var weg = {}, r = net.randen, n = r.a.length, houd = [], uit = {}, i;
+    (lijst || []).forEach(function (x) { weg[x.wvk] = 1; });
+    for (i = 0; i < n; i++) if (!weg[r.id[i]]) houd.push(i);
+    if (houd.length === n) return net;
+    Object.keys(r).forEach(function (k) { uit[k] = r[k] && r[k].length === n ? houd.map(function (j) { return r[k][j]; }) : r[k]; });
+    return Object.assign({}, net, { randen: uit });
+  }
+  // Het wegvak waar je op staat, of het volgende als je er vlak voor staat. `begin` = waar het op je route begint.
+  function wegBij(T, net, u, voortgang) {
+    var m = u.voorM || 0, laatste = null, uit = null;
+    u.randen.some(function (x) {
+      var l = T.lijnVan(net, x.e, x.r).map(function (q) { return { lat: q[1], lon: q[0] }; }), d = K.cumulatief(l).pop();
+      laatste = { e: x.e, id: net.randen.id[x.e], begin: l[0], van: m, vorig: laatste && laatste.id }; m += d;
+      if (m > voortgang + VOOR_STAAN_M) { uit = laatste; return true; }
+      return false;
+    });
+    return uit || laatste;
+  }
+  // Een andere weg vanaf het begin van dat wegvak. `keer` = je moet eerst omdraaien.
+  function andersom(T, net, oud, bij, hier, voortgang) {
+    var n = opnieuw(T, zonderWegen(net, [{ wvk: bij.id }]), oud, bij.begin, voortgang);
+    if (n.geweigerd) return n;
+    n.net = zonderWegen(net, [{ wvk: bij.id }]);
+    n.keer = K.afstandM(hier, bij.begin) > 40 || (n.randen.length > 0 && n.net.randen.id[n.randen[0].e] === bij.vorig);
+    // Sta je al een eind op het dichte stuk, dan hoort de weg terug naar het begin ervan bij de route. Anders ben je "van de route af" terwijl je
+    // doet wat er gezegd is, en rekent de app opnieuw vanaf de verkeerde kant van de afsluiting.
+    var d = voortgang - bij.van, L = oud.cum;
+    if (d > 5) {
+      var weg = [{ lat: hier.lat, lon: hier.lon }];
+      for (var i = L.length - 1; i >= 0; i--) if (L[i] < voortgang - 1 && L[i] > bij.van + 1) weg.push(oud.lijn[i]);
+      weg.push(n.lijn[0]);
+      var v = K.cumulatief(weg).pop(), op = function (x) { return x == null ? x : x + Math.round(v); };
+      n.lijn = weg.slice(0, -1).concat(n.lijn); n.cum = K.cumulatief(n.lijn); n.voorM = v; n.heenM = n.heenM ? n.heenM + v : 0; n.meters += Math.round(v);
+      n.stukken = [{ weg: true, lijn: weg }].concat(n.stukken);
+      n.aanwijzingen = n.aanwijzingen.map(function (a) { return Object.assign({}, a, { opMeter: op(a.opMeter) }); });
+      if (n.grenzen) n.grenzen = n.grenzen.map(function (g) { return { opMeter: op(g.opMeter), kmu: g.kmu }; });
+      n.punten = n.punten.map(function (x) { return Object.assign({}, x, { van: op(x.van), tot: op(x.tot), keuze: op(x.keuze) }); });
+    }
+    return n;
+  }
   // De eerstvolgende aanwijzing na `voortgang` meter langs de lijn: { aanwijzing, meter (afstand ernaartoe), nr } of null.
   function volgende(aanwijzingen, voortgang) {
     for (var i = 0; i < aanwijzingen.length; i++) {
@@ -325,6 +379,6 @@
     return null;
   }
 
-  var U = { meldNu: meldNu, meldVanaf: meldVanaf, COMBIS: COMBIS, COMBI_VELDEN: COMBI_VELDEN, AANHANGERS: AANHANGERS, combi: combi, combiMaten: combiMaten, schoonTrekker: schoonTrekker, SCOOTERS: SCOOTERS, scooter: scooter, grensBij: grensBij, teHard: teHard, wisselZin: wisselZin, reis: reis, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, zin: zin, opDeLijn: opDeLijn, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200, NU_OP_M: 40 };
+  var U = { wegMelding: wegMelding, schoonWegen: schoonWegen, zonderWegen: zonderWegen, wegBij: wegBij, andersom: andersom, meldNu: meldNu, meldVanaf: meldVanaf, COMBIS: COMBIS, COMBI_VELDEN: COMBI_VELDEN, AANHANGERS: AANHANGERS, combi: combi, combiMaten: combiMaten, schoonTrekker: schoonTrekker, SCOOTERS: SCOOTERS, scooter: scooter, grensBij: grensBij, teHard: teHard, wisselZin: wisselZin, reis: reis, profiel: profiel, volgende: volgende, afTel: afTel, naPoging: naPoging, opnieuw: opnieuw, OPNIEUW: OPNIEUW, OPNIEUW_ZIN: OPNIEUW_ZIN, BIJ_DOEL_ZIN: BIJ_DOEL_ZIN, HIER_VER: HIER_VER, veren: veren, zoekUrl: zoekUrl, zin: zin, opDeLijn: opDeLijn, leesZoek: leesZoek, PROEF_ZIN: PROEF_ZIN, VERTREK_MAX_M: VERTREK_MAX_M, VERTREK_VER: VERTREK_VER, KEUZES: KEUZES, STANDAARD: STANDAARD, ZEG_OP_M: 200, NU_OP_M: 40 };
   if (typeof module === 'object' && module.exports) module.exports = U; else wortel.LRTrekker = U;
 })(this);

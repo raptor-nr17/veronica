@@ -201,8 +201,12 @@ select.plaats { width: 100%; min-height: 64px; padding: 6px 10px; font: inherit;
 #trekker .zoekUit, #maat .zoekUit, #tussen .zoekUit { display: grid; gap: 8px; margin-top: 8px; font-size: 20px; }
 #trekker .zoekUit:empty, #maat .zoekUit:empty, #tussen .zoekUit:empty, #trNetStand:empty { display: none; }
 #trekker .zoekUit button, #maat .zoekUit button, #tussen .zoekUit button { min-height: 72px; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
+.zoekUit .ver { display: block; margin-top: 4px; font-size: 18px; font-weight: 400; }
 #wijsKaart .leaflet-control-zoom a, #tussenKaart .leaflet-control-zoom a, #hierKaart .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 46px; font-size: 26px; color: var(--blauw); }
+/* het doel over de hele breedte, "langs" en "begin" naast elkaar: zo blijft alles op een scherm */
+#wijsKnoppen button:first-child, #wijsKnoppen [data-knop="wijsVia"][hidden] + button { grid-column: 1 / -1; }
 #wijsKaart { height: calc(100vh - 600px); min-height: 220px; max-height: 62vh; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); }
+@media (min-width: 700px) { #wijsKnoppen { grid-template-columns: repeat(3, 1fr); } #wijsKnoppen button:first-child, #wijsKnoppen [data-knop="wijsVia"][hidden] + button { grid-column: auto; } }
 #wijsStand { font-size: 18px; font-weight: 600; min-height: 26px; margin: 10px 0; }
 #tussenKaart { height: calc(100vh - 660px); min-height: 220px; max-height: 56vh; margin-top: 10px; border-radius: 14px; border: 2px solid var(--rand); background: var(--leeg); }
 /* wat je koos en de knop blijven onderaan in beeld, ook op een laag scherm: de kaart schuift eronder door */

@@ -40,6 +40,13 @@
     if (u === s) u = s.replace(/^zoek\s+/i, '');
     return u || s;
   }
+  // 678/603: "naar huis" of "naar mijn werk" is een plek die je zelf bewaarde, net als een andere naam uit Mijn plekken. Geeft de plek, of null; `mist` =
+  // je vroeg om Thuis of Werk, maar die staat er nog niet.
+  function eigenPlek(t, plekken) {
+    var k = String(t || '').toLowerCase().replace(/^(?:naar|mijn|m'n|het) /, '').replace(/^(?:mijn|m'n|het) /, ''), naam = /^(?:t?huis|naar huis)$/.test(k) ? 'thuis' : k === 'werk' ? 'werk' : k;
+    var p = (plekken || []).filter(function (x) { return x && String(x.naam).toLowerCase() === naam; })[0];
+    return p ? { plek: p } : naam === 'thuis' || naam === 'werk' ? { mist: naam === 'thuis' ? 'Thuis' : 'Werk' } : null;
+  }
   // Waarom het inspreken niet lukte: de code van de browser wordt een gewone zin.
   function spraakFout(code) {
     return code === 'not-allowed' || code === 'service-not-allowed' ? 'De microfoon mag niet van je telefoon. Je kunt ook typen.'
@@ -47,7 +54,7 @@
         : code === 'network' ? 'Inspreken heeft internet nodig. Je kunt ook typen.'
           : code === 'audio-capture' ? 'Ik vind geen microfoon. Je kunt ook typen.' : 'Ik verstond je niet. Probeer het nog eens, of typ het.';
   }
-  var api = { ONDERWERPEN: ONDERWERPEN, BRONNEN: BRONNEN, bronSoort: bronSoort, bronSoorten: bronSoorten, hoort: hoort, schoonUit: schoonUit, tel: tel, schoonGesproken: schoonGesproken, spraakFout: spraakFout };
+  var api = { ONDERWERPEN: ONDERWERPEN, BRONNEN: BRONNEN, bronSoort: bronSoort, bronSoorten: bronSoorten, hoort: hoort, schoonUit: schoonUit, tel: tel, schoonGesproken: schoonGesproken, eigenPlek: eigenPlek, spraakFout: spraakFout };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LRLuisterkeuze = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -151,12 +151,13 @@
 <section id="wijs" hidden>
   <button class="terug" data-knop="wijsTerug">Terug</button>
   <h2>Tik op de kaart</h2>
-  <p class="uitleg">Tik waar je heen wilt, of waar je langs wilt.</p>
+  <p class="uitleg">Tik op een plek en kies wat het is.</p>
   <div id="wijsKaart"></div>
   <p id="wijsStand" role="status" aria-live="polite"></p>
-  <div class="keuzes een" role="group" aria-label="Wat is deze plek">
+  <div id="wijsKnoppen" class="keuzes" role="group" aria-label="Wat is deze plek">
     <button data-knop="wijsDoel" disabled>Dit is mijn doel</button>
     <button data-knop="wijsVia" disabled>Hier wil ik langs</button>
+    <button data-knop="wijsBegin" disabled>Hier begin ik</button>
   </div>
 </section>
 <section id="instel" hidden>
@@ -224,10 +225,12 @@
     <button class="download" data-knop="opScherm">Zet op je beginscherm</button>
     <p id="opSchermZin" class="klein" role="status"></p>
   </div>
+  <button class="download" id="volKnop" data-knop="volScherm" hidden>Volledig scherm</button>
   <div id="padVak" hidden>
-    <h3>Wandelpaden</h3>
+    <h3>Paden en wegen</h3>
     <p id="padStand" class="klein"></p>
-    <button class="download" data-knop="padWis">Wis wat ik over paden zei</button>
+    <p id="wegStand" class="klein" hidden></p>
+    <button class="download" data-knop="padWis">Wis wat ik over paden en wegen zei</button>
   </div>
 </section>
 <section id="bewaard" hidden>
@@ -291,6 +294,7 @@
   <label class="kies" for="trNaar">Naar</label>
   <select id="trNaar" class="plaats"></select>
   <div class="zoek"><input id="trNaarZoek" type="search" enterkeyhint="search" autocomplete="off" aria-label="Zoek een andere plek om heen te gaan" placeholder="Of zoek een adres"><button data-knop="trZoekNaar">Zoek</button></div>
+  <button class="plek" data-knop="trKaart">Wijs aan op de kaart</button>
   <div id="trNaarUit" class="zoekUit" role="status" aria-live="polite"></div>
   <div id="trNaarPlek" class="plekBewaar" hidden></div>
     <p class="klein uitleg micUitleg" hidden>Met de microfoon kun je het inspreken. De maker van je browser (Google of Apple) maakt er tekst van; wij bewaren niets.</p>
@@ -380,6 +384,9 @@
       <button class="download" data-knop="andereWeg" hidden></button>
       <button class="download" data-knop="padMooi">Mooi pad</button>
       <button class="download" data-knop="padDicht">Hier kon ik niet door</button>
+      <button class="download" data-knop="wegMag" hidden>Hier mag ik niet rijden</button>
+      <button class="download" data-knop="wegDicht" hidden>De weg is dicht</button>
+      <button class="download" data-knop="wegSmal" hidden>Hier pas ik niet door</button>
       <p id="padZin" class="klein" role="status"></p>
       <button class="download" data-knop="padTerug">Terug</button>
     </div>
