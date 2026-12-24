@@ -6,7 +6,7 @@
   var E5 = 1e5, MAAT = 256;
   // Vanaf welke zoom je iets ziet: eerder is het een vlek.
   var VANAF = { natuur: 8, water: 11, boeien: 13, monumenten: 14, paden: 9, net: 12, knopen: 13 };
-  var LAGEN = ['natuur', 'water', 'wandel', 'monumenten'];
+  var LAGEN = ['natuur', 'water', 'wandel', 'fiets', 'monumenten'];
   function uitpakken(l) { var x = 0, y = 0, uit = new Int32Array(l.length); for (var i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; uit[i] = x; uit[i + 1] = y; } return uit; }
   function doos(ringen) {
     var d = [1e9, 1e9, -1e9, -1e9];
@@ -76,8 +76,8 @@
     return [lon(tx - r), lat(ty + 1 + r), lon(tx + 1 + r), lat(ty - r)];
   }
   var KLEUR = {
-    dag: { natuur: '#1B6B34', vlak: 'rgba(27, 107, 52, 0.16)', water: '#0B5FA5', rand: '#fff', r: '#C62828', g: '#1B7F3B', y: '#F2C200', z: '#F2C200', a: '#777', mon: '#0B3D5C', pad: '#6A1B9A', op: '#fff' },
-    nacht: { natuur: '#8FE3A8', vlak: 'rgba(143, 227, 168, 0.14)', water: '#8CC8FF', rand: '#0F171D', r: '#FF8A80', g: '#8FE3A8', y: '#FFE066', z: '#FFE066', a: '#ccc', mon: '#9CCBEA', pad: '#E1B3FF', op: '#0F171D' }
+    dag: { natuur: '#1B6B34', vlak: 'rgba(27, 107, 52, 0.16)', water: '#0B5FA5', rand: '#fff', r: '#C62828', g: '#1B7F3B', y: '#F2C200', z: '#F2C200', a: '#777', mon: '#0B3D5C', pad: '#6A1B9A', fiets: '#A13D00', op: '#fff' },
+    nacht: { natuur: '#8FE3A8', vlak: 'rgba(143, 227, 168, 0.14)', water: '#8CC8FF', rand: '#0F171D', r: '#FF8A80', g: '#8FE3A8', y: '#FFE066', z: '#FFE066', a: '#ccc', mon: '#9CCBEA', pad: '#E1B3FF', fiets: '#FFB27A', op: '#0F171D' }
   };
   function streep(g, l, t) { g.beginPath(); for (var i = 0; i < l.length; i += 2) { var x = t.x(l[i]), y = t.y(l[i + 1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } }
   function boei(g, x, y, soort, k, m) {
@@ -101,16 +101,20 @@
       if (!raakt(q.doos, v)) return;
       n++; q.lijnen.forEach(function (l) { streep(g, l, t); g.setLineDash([4, 5]); g.lineWidth = 3; g.strokeStyle = k.water; g.stroke(); g.setLineDash([]); });
     });
-    if (aan.wandel && lagen.wandel) {   // rondjes op een rij: groot voor een bekend pad, klein voor het netwerk; een knooppunt is een cirkel met zijn nummer
-      var stip = function (q, dik, gat) { if (!raakt(q.doos, v)) return; n++; streep(g, q.l, t); g.setLineDash([0.1, gat]); g.lineCap = 'round'; g.lineWidth = dik; g.strokeStyle = k.pad; g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; };
-      if (z >= VANAF.net) lagen.wandel.net.forEach(function (q) { stip(q, 3.5, 8); });
-      if (z >= VANAF.paden) lagen.wandel.paden.forEach(function (p) { p.lijnen.forEach(function (q) { stip(q, z >= 12 ? 6 : 4, z >= 12 ? 11 : 8); }); });
-      if (z >= VANAF.knopen) for (i = eersteVanaf(lagen.wandel.knopen, v[0]); i < lagen.wandel.knopen.length && lagen.wandel.knopen[i][0] <= v[2]; i++) {
-        var h = lagen.wandel.knopen[i]; if (h[1] < v[1] || h[1] > v[3]) continue;
-        var hx = t.x(h[0]), hy = t.y(h[1]); n++; g.beginPath(); g.arc(hx, hy, 11, 0, 7); g.fillStyle = k.op; g.fill(); g.lineWidth = 2.5; g.strokeStyle = k.pad; g.stroke();
-        g.fillStyle = k.pad; g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(h[2]), hx, hy + 0.5);
+    // Twee netwerken, twee vormen. Wandelen: rondjes op een rij, een knooppunt is een cirkel. Fietsen (678/608): lange strepen, een knooppunt is een vierkant.
+    // Groot voor een bekende route, klein voor het netwerk.
+    function netwerk(w, kleur, vierkant) {
+      var trek = function (q, dik, stap) { if (!raakt(q.doos, v)) return; n++; streep(g, q.l, t); g.setLineDash(vierkant ? [stap * 1.5, stap * 0.7] : [0.1, stap]); g.lineCap = vierkant ? 'butt' : 'round'; g.lineWidth = dik; g.strokeStyle = kleur; g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; };
+      if (z >= VANAF.net) w.net.forEach(function (q) { trek(q, vierkant ? 3 : 3.5, 8); });
+      if (z >= VANAF.paden) w.paden.forEach(function (p) { p.lijnen.forEach(function (q) { trek(q, (z >= 12 ? 6 : 4) - (vierkant ? 0.5 : 0), z >= 12 ? 11 : 8); }); });
+      if (z >= VANAF.knopen) for (var i2 = eersteVanaf(w.knopen, v[0]); i2 < w.knopen.length && w.knopen[i2][0] <= v[2]; i2++) {
+        var h = w.knopen[i2]; if (h[1] < v[1] || h[1] > v[3]) continue;
+        var hx = t.x(h[0]), hy = t.y(h[1]); n++; g.beginPath(); if (vierkant) g.rect(hx - 10.5, hy - 10.5, 21, 21); else g.arc(hx, hy, 11, 0, 7); g.fillStyle = k.op; g.fill(); g.lineWidth = 2.5; g.strokeStyle = kleur; g.stroke();
+        g.fillStyle = kleur; g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(h[2]), hx, hy + 0.5);
       }
     }
+    if (aan.fiets && lagen.fiets) netwerk(lagen.fiets, k.fiets, true);
+    if (aan.wandel && lagen.wandel) netwerk(lagen.wandel, k.pad, false);
     if (aan.water && z >= VANAF.boeien) for (i = eersteVanaf(lagen.boeien, v[0]); i < lagen.boeien.length && lagen.boeien[i][0] <= v[2]; i++) {
       var b = lagen.boeien[i]; if (b[1] >= v[1] && b[1] <= v[3]) { n++; boei(g, t.x(b[0]), t.y(b[1]), b[2], k, z >= 15 ? 6 : 4.5); }
     }

@@ -89,9 +89,10 @@
         v.appendChild(el('p', z.onder ? 'De zon gaat hier onder om ' + tijd + '.' : 'De zon komt hier op om ' + tijd + '.'));
       }
       v.hidden = false;
-      if (voertuigNu === 'lopen') wandelData().then(function (d) {   // 678/601: te voet ook de bekende wandelpaden
-        var n = LA.padenBij(d.wandel, p, HIER_PAD_M); if (!n.length) return;
-        var e = el('p', n.length > 1 ? 'Bekende wandelpaden hier: ' : 'Bekend wandelpad hier: '); e.appendChild(el('b', n.join(', '), { 'data-eigen': '', lang: 'nl' })); v.insertBefore(e, v.firstChild);
+      var fiets = voertuigNu === 'fiets';
+      if (voertuigNu === 'lopen' || fiets) (fiets ? fietsData() : wandelData()).then(function (d) {   // 678/601 en 608: te voet de bekende wandelpaden, op de fiets de fietsroutes
+        var n = LA.padenBij(fiets ? d.fiets : d.wandel, p, HIER_PAD_M); if (!n.length) return;
+        var e = el('p', fiets ? (n.length > 1 ? 'Bekende fietsroutes hier: ' : 'Bekende fietsroute hier: ') : n.length > 1 ? 'Bekende wandelpaden hier: ' : 'Bekend wandelpad hier: '); e.appendChild(el('b', n.join(', '), { 'data-eigen': '', lang: 'nl' })); v.insertBefore(e, v.firstChild);
       }, function () { /* zonder dat bestand noemen we ze niet */ });
     }, function () { /* zonder het bestand blijft het bij de plaats */ });
   }
@@ -649,8 +650,10 @@
   var LA = window.LRLagen, LAAG = { klaar: null, kaarten: [] };
   function laagData() { return LAAG.klaar ? Promise.resolve(LAAG.klaar) : haal('lagen.json').then(function (d) { LAAG.klaar = LA.open(d); return LAAG.klaar; }); }
   // De wandelroutes staan in een eigen bestand (OpenStreetMap, ODbL): dat komt er pas bij als je ze wilt zien.
-  function wandelData() { return laagData().then(function (d) { return d.wandel ? d : haal('wandelroutes.json').then(function (w) { d.wandel = LA.wandelOpen(w); return d; }); }); }
-  function laagAan() { return { wandel: instel('laagWandel') === 'aan', natuur: instel('laagNatuur') === 'aan', water: instel('laagWater') === 'aan', monumenten: instel('laagMonument') === 'aan' }; }
+  function netLaag(naam, bestand) { return laagData().then(function (d) { return d[naam] ? d : haal(bestand).then(function (w) { d[naam] = LA.wandelOpen(w); return d; }); }); }
+  function wandelData() { return netLaag('wandel', 'wandelroutes.json'); }
+  function fietsData() { return netLaag('fiets', 'fietsroutes.json'); }   // 678/608
+  function laagAan() { return { fiets: instel('laagFiets') === 'aan', wandel: instel('laagWandel') === 'aan', natuur: instel('laagNatuur') === 'aan', water: instel('laagWater') === 'aan', monumenten: instel('laagMonument') === 'aan' }; }
   function laagOp(k) {
     var L = window.L;
     k.createPane('lagen'); k.getPane('lagen').style.zIndex = 350; k.getPane('lagen').style.pointerEvents = 'none';   // boven de kaart, onder je route
@@ -659,11 +662,12 @@
     laagZet(rij, L);
   }
   function laagZet(rij, L) {
-    var aan = laagAan(), iets = aan.natuur || aan.water || aan.monumenten || aan.wandel;
+    var aan = laagAan(), iets = aan.natuur || aan.water || aan.monumenten || aan.wandel || aan.fiets;
     if (rij.laag) { rij.laag.remove(); rij.laag = null; }
     $('#laagBron').textContent = aan.monumenten ? ' · RCE' : '';
     if (!iets) return;
-    (aan.wandel ? wandelData().catch(laagData) : laagData()).then(function (d) {
+    // lukt een van de bestanden niet, dan tekenen we de andere lagen gewoon
+    Promise.all([aan.wandel ? wandelData().catch(laagData) : laagData(), aan.fiets ? fietsData().catch(laagData) : null]).then(function (l) { return l[0]; }).then(function (d) {
       if (LAAG.kaarten.indexOf(rij) < 0 || rij.laag) return;
       var Tegels = L.GridLayer.extend({ createTile: function (c) {
         var e = document.createElement('canvas'), m = Math.min(2, window.devicePixelRatio || 1), g; e.width = e.height = 256 * m; g = e.getContext('2d'); g.scale(m, m);
@@ -3389,6 +3393,7 @@
     tussen: function () { var t = TUSSEN.voorstel; return { open: !$('#tussen').hidden, kan: tussenKan(), punt: TUSSEN.punt, kaart: !!TUSSEN.kaart, oud: !!tussenOud(),
       voorstel: t ? { omM: t.omM, omMin: t.omMin, doelM: t.doelM, stopM: t.via.stopM, meters: t.via.meters, punt: t.punt } : null }; },
     tussenTik: function (q) { if (TUSSEN.kaart) TUSSEN.kaart.fire('click', { latlng: window.L.latLng(q.lat, q.lon) }); },
+    lagen: function () { return Object.keys(LAAG.klaar || {}).filter(function (x) { return x === 'wandel' || x === 'fiets'; }); },
     onderweg: function () { return { loopt: !!(RIT && RIT.loopt), volg: RIT ? RIT.volg : null, draait: draaitNu(), gedraaid: !!(RIT && RIT.gedraaid), hoek: RIT ? RIT.hoek : null, koers: RIT && RIT.koers ? RIT.koers.koers : null, scherm: SCHERM.stand, slot: !!SCHERM.slot, zak: !$('#zak').hidden, zakRust: $('#zak').classList.contains('rust'), zoom: RIT && RIT.kaart ? RIT.kaart.getZoom() : null, midden: RIT && RIT.kaart ? RIT.kaart.getCenter() : null }; }, voertuig: function () { return voertuigNu; }, afslag: function () { return { piep: PIEP.keren, dubbel: PIEP.dubbel, hervat: STEM.hervat, afslagen: RIT && RIT.afslagen, opnieuw: RIT && RIT.opnieuw, lijn: RIT && RIT.lijn, cum: RIT && RIT.cum, stops: RIT && RIT.stops.map(function (x) { return x.id; }), sm: RIT && RIT.sm, gehad: RIT && RIT.gehad, voortgang: RIT && RIT.voortgang,
       plekken: RIT && RIT.stops.map(function (x) { return { id: x.id, lat: x.lat, lon: x.lon, naam: schermNaam(x) }; }),
       benen: RIT && RIT.benen && RIT.benen.map(function (b) { return { beginM: b.beginM, eindM: b.eindM }; }) }; }, ritPlek: ritPlek, rit: function () { return RIT; }, pagina: function () { return PAG; },
