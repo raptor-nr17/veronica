@@ -4241,7 +4241,7 @@ button{font-size:18px;padding:12px 16px;border:0;border-radius:10px;background:#
 #grootTyp{flex:1;min-width:0;font-size:16px;padding:10px;border-radius:8px;border:1px solid #334;background:#0a0f1e;color:#e8ecf5}
 </style></head><body>
 <header><h1>Schermenwand &mdash; de rektelefoons</h1>
-<button id=noodstop>NOODSTOP</button><button id=hervat>Hervat besturen</button><button id=ververs>Ververs</button></header>
+<button id=noodstop>NOODSTOP</button><button id=hervat>Hervat</button><button id=ververs>Ververs</button></header>
 <div style="padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
 <input id=zoekveld type=text placeholder="Eén vraag -> elke telefoon een andere zoekmachine" autocomplete=off style="flex:1;min-width:220px;font-size:16px;padding:10px;border-radius:8px;border:1px solid #334">
 <button id=zoekallen>Zoek op alle telefoons</button></div>
@@ -4756,8 +4756,8 @@ class H(BaseHTTPRequestHandler):
             ln = int(self.headers.get('Content-Length', 0) or 0)
             f = urllib.parse.parse_qs(self.rfile.read(ln).decode('utf-8', 'replace') if ln else '')
             wat = (f.get('wat', [''])[0])
-            if wat == 'noodstop': self._cors(200, doe_args(['wand-noodstop'])); return
-            if wat == 'hervat': self._cors(200, doe_args(['wand-hervat'])); return
+            if wat == 'noodstop': self._cors(200, doe_args(['alles-stop'], 30)); return
+            if wat == 'hervat': self._cors(200, doe_args(['alles-hervat'])); return
             if wat == 'zoek-allen': self._cors(200, doe_args(['wand-zoek', f.get('vraag', [''])[0]], timeout=40)); return   # 615: elke telefoon een andere zoekmachine
             if wat == 'tik-allen': self._cors(200, doe_args(['wand-tik-allen', f.get('x', ['0'])[0], f.get('y', ['0'])[0]], timeout=30)); return   # 615: tik naar alle telefoons tegelijk
             if wat == 'doe':   # 678 stap 8: ARTEMIS op tekst -- het lokale model kiest, ARTEMIS tikt (serial optioneel; leeg = de eerste rektelefoon aan de kabel)
@@ -5255,6 +5255,10 @@ class H(BaseHTTPRequestHandler):
             if actie == 'stop':
                 doe_args(['surf-stop'], 20)
                 self._cors_json(200, json.dumps({'ok': True})); return
+            if actie in ('alles-stop', 'alles-hervat'):   # 678/707
+                if actie == 'alles-stop': SURF_LOPEND.clear()
+                t = doe_args([actie], 30)
+                self._cors_json(200, json.dumps({'ok': os.path.exists(os.path.join(REK, 'alles-stop')) == (actie == 'alles-stop'), 'zin': t.strip()[:300]})); return
             self._cors_json(400, json.dumps({'fout': 'Onbekende actie.'})); return
         if p.path == '/brein/chat':
             # 678 (15 nov): TYPEN NAAR HET BREIN. Veronica stuurt {code, messages, max_tokens}; alleen met de rij-code. ARTEMIS stuurt het door
@@ -22994,15 +22998,19 @@ if t and f:
         except Exception: pass
 if la and m:
     print('Deze computer: belasting %s (%d kernen); vrij %d MB%s; drukste: %s' % (la[0].replace('.', ','), os.cpu_count() or 1, int(m.group(1)) // 1024, per, ', '.join(top) or 'niets'))
-# 678/710: WELKE PROGRAMMA'S STARTEN ER STEEDS? Elk nieuw proces en elk nieuw draadje krijgt het volgende nummer; het laatste nummer staat in
-# /proc/loadavg. Een paar seconden lang de nieuwe nummers aflezen en de naam tellen, zonder een programma te starten. Alleen namen uit deze lijst;
+# 678/710: WELKE PROGRAMMA'S STARTEN ER STEEDS? Elk nieuw proces en elk nieuw draadje krijgt het volgende nummer. Dat nummer lazen wij
+# eerst uit /proc/loadavg, maar op de Chromebook hoort dat bij een andere telling: alles heette "gemist" (gezien 25 dec 13:01). Daarom starten wij twee
+# keer per seconde zelf een leeg proces: zijn nummer is zeker van onze telling. Een paar seconden lang de nieuwe nummers aflezen en de naam tellen, zonder een programma te starten. Alleen namen uit deze lijst;
 # de rest heet "ander". Wat al weg is voor wij keken telt als "gemist". Dit moment is het verslag zelf aan het werk; dat staat er dus bij in.
 STARTNAMEN = ('bash', 'sh', 'adb', 'tailscale', 'tailscaled', 'python3', 'python', 'curl', 'socat', 'awk', 'gawk', 'mawk', 'sed', 'grep', 'cat', 'head', 'tail', 'tr', 'cut', 'date', 'find', 'stat', 'timeout', 'sleep', 'git', 'ssh', 'ps', 'node', 'sort', 'df', 'rm', 'mkdir', 'setsid', 'flock', 'searxng')
 def steekproef(duur):
     def laatste():
-        try: return int(lees('loadavg').split()[4])
+        try:
+            n = os.fork()
+            if n == 0: os._exit(0)
+            os.waitpid(n, 0); eigen.add(n); return n
         except Exception: return None
-    oud = laatste(); eind = time.monotonic() + duur; begin = time.monotonic(); telling = {}; gemist = 0; open_ = {}
+    eigen = set(); keek = time.monotonic(); oud = laatste(); eind = time.monotonic() + duur; begin = time.monotonic(); telling = {}; gemist = 0; open_ = {}
     if oud is None: return
     def naam(n):
         s = lees('%d/status' % n); m = re.search(r'(?m)^Name:\s+(\S+)', s); g = re.search(r'(?m)^Tgid:\s+(\d+)', s)
@@ -23012,9 +23020,14 @@ def steekproef(duur):
             return (k if k in STARTNAMEN else 'ander') + ' (draadje)'
         return m.group(1) if m.group(1) in STARTNAMEN else 'ander'
     while time.monotonic() < eind:
-        nieuw = laatste() or oud
-        for n in range(oud + 1, min(nieuw, oud + 400) + 1): open_[n] = [None, 0]
-        oud = max(oud, nieuw) if nieuw >= oud else nieuw
+        nieuw = oud
+        if time.monotonic() - keek >= 0.5: keek = time.monotonic(); nieuw = laatste() or oud
+        else:   # tussendoor gratis: bestaat er al een hoger nummer?
+            for n in range(oud + 1, oud + 81):
+                if os.path.exists('/proc/%d' % n): nieuw = n
+        for n in range(oud + 1, min(nieuw, oud + 2000) + 1):
+            if n not in eigen: open_[n] = [None, 0]
+        oud = nieuw
         for n in list(open_):   # kort blijven kijken: bash wordt pas daarna adb of grep
             k = naam(n); r = open_[n]
             if k: r[0] = k; r[1] += 1
@@ -23310,6 +23323,8 @@ except Exception: pass
 uit += ['- ' + r[:300] for r in _cr[1:2] if r.startswith('Zwaarste blijvende processen ')]   # 678/691
 uit += ['- ' + r[:400] for r in _cr[1:4] if r.startswith('ARTEMIS-werk verdeeld ')]   # 678/697
 uit += ['- ' + r[:400] for r in _cr[1:5] if r.startswith('Nieuwe starts naar naam ')]   # 678/710
+try: uit += ['', '## Stop alles', '- alles staat stil sinds ' + time.strftime('%d-%m %H:%M', time.localtime(int(lees(os.path.join(REK, 'alles-stop'))[0]))) + '; er begint niets nieuws tot Hervat op de schermenwand']   # 678/707
+except Exception: pass
 if E.get('WAND', '').startswith('Schermenwand: '): uit += ['', '## Schermenwand', '- ' + E['WAND'][14:214]]   # 678/666
 _rk = [x[:200] for x in E.get('RUIMTE', '').splitlines() if x.startswith('Te weinig ruimte: ')]
 if _rk: uit += ['', '## Ruimte op het rek'] + ['- ' + x for x in _rk[:5]]   # 678/670
@@ -26209,6 +26224,61 @@ surf_zoek_alle() {   # $1 zoekterm
 #  - Alle telefoons tegelijk, elk met een eigen tijdgrens: een telefoon die wegvalt houdt de andere niet op.
 # Een regel per telefoon: sleutel<TAB>uitslag<TAB>reden.
 SURF_STOP_F="$REK_MAP/surf-stop"
+# 678/707: "STOP ALLES" VOOR HET HELE REK. Eerst stopten alleen de schermenwand en het zoeken; lessen, metingen, de nakijkronde, de wingman, YouTube
+# en vragen aan het brein liepen gewoon door. Nu staat er een merkteken alles-stop. Zolang het er staat begint niets van ALLES_WERK, ook na een
+# herstart. Wat alleen met het brein praat (ALLES_METEEN) stopt meteen. Wat een model wisselt of een bestand zet maakt zijn stap af: halverwege
+# afbreken laat een telefoon kapot achter. De modellen blijven klaarstaan (vraag 64). Het blijft zo tot een mens op Hervat drukt.
+ALLES_STOP_F="${REK_MAP_BASIS:-$REK_MAP}/alles-stop"
+ALLES_METEEN='brein-les brein-les2 brein-les3 brein-probeer brein-redeneer redeneer-tik brein-toets toets-tik brein-snelheid brein-meet brein-leesproef les-hervat-tik vaste-les-tik dagboek-tik rollen-les brein-beheer brein-beheer-nu kanaal-tik wingman-voorman wingman-deel wingman-geld por scherm-doe'
+ALLES_WERK="$ALLES_METEEN brein-proefbank brein-cacheproef brein-tweetegelijk brein-modelproef proef-vanzelf zelfstandig zelfstandig-tik dagproef dagproef-tik overname-proef overname-proef-tik overname-klaarzet controle-proef-tik controle-proef-los nieuwsrem-tik youtube-tik youtube-nu video-tik video-cat spelmeet spelmeet-los proef3d proef3d-los duurtest-tik duurtest-start moe-meet motor-meet lokaal-meet lokaal-auto meet-hervat klaarzetten-auto stem-adb stem-adb-vanzelf opslag-leeg-tik jarvis-proef spraak-proef spraak-tik surf-aan surf-zoek surf-zoek-alle surf-opdracht surf-stuur surf-focus"
+alles_mag() {   # $1 de opdracht: 1 = "stop alles" staat aan en dit is werk
+  [ -f "$ALLES_STOP_F" ] || return 0
+  case " $ALLES_WERK " in *" $1 "*) return 1 ;; esac
+}
+alles_stop() {
+  : >"$WAND_STOP_F"; date +%s >"$ALLES_STOP_F"; surf_stop >/dev/null
+  # Alleen processen van DIT script (hetzelfde bestand), met wat eronder hangt; nooit een ander programma, nooit wij zelf.
+  METEEN="$ALLES_METEEN" WERK="$ALLES_WERK" ZELF="$(readlink -f "$0")" timeout 15 python3 -c '
+import os, signal, time
+def lees(p, w):
+    try: return open("/proc/%s/%s" % (p, w), "rb").read().decode("utf-8", "replace")
+    except Exception: return ""
+def stat(p):   # (ouder, begintijd)
+    s = lees(p, "stat"); v = s[s.rfind(")") + 2:].split()
+    return (int(v[1]), v[19]) if len(v) > 19 and v[0] != "Z" else None
+E = os.environ; meteen = set(E["METEEN"].split()); werk = set(E["WERK"].split()); alle = {}; stop = set(); rest = set()
+for p in os.listdir("/proc"):
+    if p.isdigit():
+        t = stat(p)
+        if t: alle[int(p)] = t
+ik = set(); p = os.getpid()
+while p in alle and p not in ik: ik.add(p); p = alle[p][0]
+for p in alle:
+    a = lees(p, "cmdline").split("\0")
+    for i, x in enumerate(a[:4]):
+        if x.rsplit("/", 1)[-1] == "artemis-rek" and os.path.realpath(x) == E["ZELF"]:
+            op = a[i + 1] if i + 1 < len(a) else ""
+            if op in meteen: stop.add(p)
+            elif op in werk and alle[p][0] not in rest: rest.add(p)
+            break
+kern = len([p for p in stop - ik if alle[p][0] not in stop]); n = 0
+while n != len(stop): n = len(stop); stop |= {p for p, t in alle.items() if t[0] in stop}
+stop -= ik
+for sein in (signal.SIGTERM, signal.SIGKILL):
+    over = [p for p in stop if (stat(p) or (0, ""))[1] == alle[p][1]]
+    if not over: break
+    for p in over:
+        try: os.kill(p, sein)
+        except Exception: pass
+    for _ in range(20):
+        if not any((stat(p) or (0, ""))[1] == alle[p][1] for p in over): break
+        time.sleep(0.1)
+nog = len([p for p in rest - ik if alle[p][0] not in rest])
+print("Alles staat stil. Er begint niets nieuws tot je op Hervat drukt. Meteen gestopt: %d. %s" % (kern, "Nog bezig met de laatste stap: %d." % nog if nog else "Er loopt niets meer."))
+' 2>/dev/null || zeg "Alles staat stil. Er begint niets nieuws tot je op Hervat drukt. Lopend werk nakijken lukte niet."
+  logregel "stop alles: het rek begint niets nieuws tot Hervat" >/dev/null 2>&1 || true
+}
+alles_hervat() { wand_hervat >/dev/null; logregel "hervat: het rek mag weer werken" >/dev/null 2>&1 || true; zeg "Hervat. Het rek mag weer werken."; }
 FOCUS_PKG=org.mozilla.focus
 FOCUS_OPEN="$FOCUS_PKG/.activity.IntentReceiverActivity"
 FOCUS_HOOFD="$FOCUS_PKG/.activity.MainActivity"
@@ -27692,7 +27762,7 @@ wand_besturen() {
   esac
 }
 wand_noodstop() { : >"$WAND_STOP_F"; zeg "Noodstop aan: de schermenwand bestuurt niets meer (kijken mag nog)."; }
-wand_hervat() { rm -f "$WAND_STOP_F" 2>/dev/null || true; zeg "Noodstop uit: de schermenwand mag weer besturen."; }
+wand_hervat() { rm -f "$WAND_STOP_F" "$ALLES_STOP_F" 2>/dev/null || true; zeg "Noodstop uit: de schermenwand mag weer besturen."; }
 
 # 678 stap 8 (de LEZER): de ENE plek die de schermboom van EEN telefoon uitleest en als machinelijst teruggeeft. uiautomator dump
 # -> genummerde tikbare elementen, EEN per regel "N<TAB>cx<TAB>cy<TAB>label" (plek als fractie 0..1). PUUR lezen; de XML gaat naar
@@ -28002,6 +28072,8 @@ if { [ "${1:-}" = start ] || [ "${1:-}" = console ]; } && [ -z "${ARTEMIS_HERSTA
   BIJWERK_POGINGEN=1 BIJWERK_TIMEOUT=25 BIJWERK_RETRY=0 zelf_bijwerken >/dev/null 2>&1 || true
   ARTEMIS_HERSTART=1 exec "$0" "$@"
 fi
+# 678/707: "stop alles" staat aan: werk begint niet
+alles_mag "${1:-status}" || { zeg "Alles staat stil (stop alles). Druk op Hervat op de schermenwand om weer te beginnen."; exit 0; }
 # 678/488: de kaartje-wacht bij elke aanroep (een ander of ontbrekend kaartje vangt ARTEMIS zelf op)
 case "${1:-status}" in kaart-modellen-terug|console) : ;; *) kaart_waak >/dev/null 2>&1 || true ;; esac
 case "${1:-status}" in
@@ -28235,6 +28307,8 @@ case "${1:-status}" in
   wand-tik-allen) wand_tik_allen "${2:-}" "${3:-}" ;;   # 615: één tik naar alle rektelefoons tegelijk (schermprocenten)
   wand-noodstop) wand_noodstop ;;              # 602: alle besturing blokkeren in één keer
   wand-hervat) wand_hervat ;;
+  alles-stop) alles_stop ;;                    # 678/707: "stop alles" voor het hele rek
+  alles-hervat) alles_hervat ;;
   vergeet) vergeet ;;
   bijwerken) bijwerken ;;
   zelf-bijwerken) bijwerken ;;   # 577: de oude console stuurt Bijwerken hierheen -> ook dan venv-rebuild + console-herstart
