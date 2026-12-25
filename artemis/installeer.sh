@@ -1782,7 +1782,7 @@ TOEGESTAAN.update({'claude-app-kijk', 'claude-app-installeer', 'claude-app-open'
 TOEGESTAAN.update({'kaartje-voorbereid', 'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'}); LOPEND.update({'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'})   # 678/455: een nieuw kaartje (voorbereiden, testen, modellen erop)   # 678/444: video's naar de Cat (lang: achtergrond), het kaartje van de Chromebook (kijken, opruimen met twee drukken)
 TOEGESTAAN.update({'stem-waarom'})   # 678/361: "Waarom zwijgt JARVIS?" -- lezen, kort, per telefoon tegelijk
 TOEGESTAAN.update({'proef3d', 'spelmeet', 'speltest-uitslag'}); LOPEND.update({'proef3d', 'spelmeet'})   # 678/439: spelmeet = Linieslag en Havenoorlog meten
-TOEGESTAAN.update({'wingman-ochtend', 'wingman-status', 'wingman-deel', 'youtube-drive', 'wingman-voorman', 'wingman-overname', 'wingman-terug', 'wingman-geld'}); LOPEND.update({'wingman-deel', 'youtube-drive', 'wingman-voorman'})   # 678/448: de wingman met geheugen
+TOEGESTAAN.update({'wingman-ochtend', 'wingman-status', 'wingman-deel', 'youtube-drive', 'wingman-voorman', 'wingman-overname', 'wingman-terug', 'wingman-geld'}); TOEGESTAAN.update({'wingman-uit', 'wingman-aan'}); LOPEND.update({'wingman-deel', 'youtube-drive', 'wingman-voorman'})   # 678/448: de wingman met geheugen
 TOEGESTAAN.update({'youtube-uitslag', 'youtube-status', 'youtube-ja', 'youtube-tik', 'youtube-uit', 'youtube-aan', 'youtube-vanzelf-aan', 'youtube-vanzelf-uit', 'youtube-nu'}); LOPEND.update({'youtube-tik', 'youtube-nu'})   # YouTube op het rek: status, week vrijgeven (twee keer drukken), nu een upload proberen (achtergrond), uit/aan
 TOEGESTAAN.update({'proef3d'}); LOPEND.update({'proef3d'})   # 678/273: de 3D-proef op de rektelefoons (een paar minuten: op de achtergrond)
 TOEGESTAAN.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'}); LOPEND.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'})   # 678 (20 nov): de rij-code van Veronica op de telefoons (duurt tot twee minuten: op de achtergrond)
@@ -3729,6 +3729,7 @@ def verbruik_schrijf():
     if not top: return
     g = lambda x: ('%.1f' % x).replace('.', ',')
     zin = 'Zwaarste lussen (rekentijd en starts per minuut, laatste %d min): %s' % (round(minuten), '; '.join('%s %s s, %sx' % (n, g(c / minuten), g(k / minuten)) for n, (k, c) in top))
+    zin += ' (alle afgelopen opdrachten samen %s s, %sx)' % (g(sum(c for _, c in som.values()) / minuten), g(sum(k for k, _ in som.values()) / minuten))
     with open(os.path.join(REK, 'lus-top.t'), 'w') as fh: fh.write(zin + '\n')
     os.replace(os.path.join(REK, 'lus-top.t'), os.path.join(REK, 'lus-top'))
 SLAAP_STAP = 20      # zo vaak kijkt de slaapwacht op de klok (seconden)
@@ -3953,7 +3954,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=claude-app-kijk>Claude-app: staat hij erop?</button><button data-cmd=claude-app-installeer>Claude-app installeren</button><button data-cmd=claude-app-open>Claude-app openen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=wingman-uit>Wingman: nachtwerk uit</button><button data-cmd=wingman-aan>Wingman: nachtwerk aan</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=claude-app-kijk>Claude-app: staat hij erop?</button><button data-cmd=claude-app-installeer>Claude-app installeren</button><button data-cmd=claude-app-open>Claude-app openen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -4378,7 +4379,8 @@ class H(BaseHTTPRequestHandler):
                 if o: goed = bool(self._veronica_herkomst()) and (pad in self.VERONICA_POST or (pad == '/doe' and self.path in ('/doe?cmd=start', '/doe?cmd=stop')))
                 else: goed = pad in self.SCRIPT_POST and not self.headers.get('Referer')
                 if goed: return True
-            elif not o or self._eigen_herkomst() or self._veronica_herkomst(): return True
+            elif self._eigen_herkomst() or self._veronica_herkomst(): return True
+            elif not o and pad not in ('/wand-lijst', '/wand-foto', '/wand-stroom'): return True   # 678/709: die drie zetten telefoons aan het werk; een plaatje in een andere site stuurt geen Origin
         try: self.rfile.read(min(max(int(self.headers.get('Content-Length') or 0), 0), 65536))   # het lijf weggooien, anders ziet de vrager een afgebroken lijn
         except Exception: pass
         self.close_connection = True; self._schrijf(403, 'niet vanaf hier'); return False
@@ -4462,7 +4464,7 @@ class H(BaseHTTPRequestHandler):
         # 678/287: alleen deze console zelf. De host moet die van deze computer zijn (geen DNS-rebinding), en een POST moet van
         # deze pagina komen (Origin of Referer = dit adres). De console beantwoordt elke voorvraag, dus Content-Type alleen is geen slot.
         h = (self.headers.get('Host') or '').lower()
-        if h.split(':')[0] not in ('penguin.linux.test', 'localhost', '127.0.0.1'): return False
+        if h.split(':')[0] not in ('penguin.linux.test', 'localhost', '127.0.0.1', KB.lower()): return False
         if alleen_host: return True   # lezen zonder CORS: een andere site kan het antwoord toch niet lezen
         eigen = 'http://' + h
         o = (self.headers.get('Origin') or '').lower()
@@ -8651,7 +8653,7 @@ rek_tmp_ruim() {   # $1 adb-serienummer, $2 toestel-id -> zegt welke rolmappen w
   else "$ADB" -s "$s" shell "find /data/local/tmp -maxdepth 1 -type f$los -delete 2>/dev/null" >/dev/null 2>&1 || true; fi
   overdracht_opruimen "$s" "$id" >/dev/null 2>&1 || true
   case "$id" in adb:*) return 0 ;; esac   # geen echt serienummer gelezen: dan weet ik niet welke rol hier draait -- geen rolmap aanraken
-  draait="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$s" shell 'for p in $(pidof llama-server); do readlink /proc/$p/cwd; done; echo gezien' 2>/dev/null | tr -d '\r')"
+  draait="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$s" shell 'for p in $(pidof llama-server); do d=$(readlink /proc/$p/cwd); echo "${d% \(deleted\)}"; done; echo gezien' 2>/dev/null | tr -d '\r')"
   case "$draait" in *gezien) : ;; *) return 0 ;; esac
   for r in $REK_ROLMAPPEN_TEL; do
     [ "$(rek_rol_pin "$r")" = "$id" ] && continue
@@ -9604,8 +9606,8 @@ kaart_waak() {   # bij elke aanroep: (1) koppelingen, (2) ander kaartje, (4) de 
   fi
   # 678/680: KAART_ID_F houdt het laatste ECHTE kaartje (naam en grootte) vast, ook als het even niet te zien is. KAART_WEG_F: leeg = gezien,
   # een tijdstip = een keer gemist, "weg" = nog een keer gemist (minstens KAART_WEG_NA seconden later) en dus gemeld.
-  oud=''; [ -f "$KAART_ID_F" ] && IFS= read -r oud <"$KAART_ID_F"
-  gemist=''; [ -f "$KAART_WEG_F" ] && IFS= read -r gemist <"$KAART_WEG_F"
+  oud=''; [ -f "$KAART_ID_F" ] && IFS= read -r oud <"$KAART_ID_F" || true
+  gemist=''; [ -f "$KAART_WEG_F" ] && IFS= read -r gemist <"$KAART_WEG_F" || true
   if [ "$soort" = hokje ]; then
     if [ "$gemist" != weg ]; then
       if [ "$oud" = hokje ]; then :   # een oud onthouden bestand: dit was al gemeld
@@ -9640,7 +9642,7 @@ kaart_waak() {   # bij elke aanroep: (1) koppelingen, (2) ander kaartje, (4) de 
   [ "$soort" = kaartje ] || return 0
   [ -z "${KAART_GEEN_ACHTERGROND:-}" ] || return 0
   kaart_mod_bezig && return 0
-  local keek=''; [ -f "$KAART_MOD_STAMP" ] && IFS= read -r keek <"$KAART_MOD_STAMP"; keek="${keek//[^0-9]/}"
+  local keek=''; [ -f "$KAART_MOD_STAMP" ] && IFS= read -r keek <"$KAART_MOD_STAMP" || true; keek="${keek//[^0-9]/}"
   [ $(( nu - ${keek:-0} )) -ge "$KAART_MOD_ELKE" ] || return 0
   # 678/697: het stempel VOOR het kijken. Ontbrak er niets, dan bleef het oud en liep deze vraag (een python en vier programma's per model)
   # bij ELKE aanroep van ARTEMIS: tientallen keren per minuut. Na een ander kaartje haalt de regel hierboven het stempel weg: dan meteen.
@@ -12859,7 +12861,8 @@ rek_aanwezig() {
 # volgorde (repo kwantisatie). Per model lezen we naam, sha256 en grootte uit de lijst van Hugging Face; past het niet (grootte + 1 GB boven
 # MemAvailable van de telefoon) of staat het er niet, dan het volgende. Een andere lijst: BREIN_MODELLEN in de omgeving ("repo kwant;repo kwant").
 # 678 (15 nov, 17:46): van slim naar klein; de kleinere zijn de vangnetten als er weinig geheugen vrij is (de brein-telefoon had op 15 nov 3,0-3,7 GB vrij).
-BREIN_MODELLEN="${BREIN_MODELLEN:-ggml-org/gemma-4-E4B-it-GGUF Q4_K_M;Qwen/Qwen3-4B-GGUF Q4_K_M;ggml-org/gemma-4-E2B-it-GGUF Q4_K_M;Qwen/Qwen3-1.7B-GGUF Q8_0;unsloth/Qwen3-1.7B-GGUF Q4_K_M;Qwen/Qwen3-0.6B-GGUF Q8_0}"
+BREIN_MODELLEN_STD="ggml-org/gemma-4-E4B-it-GGUF Q4_K_M;Qwen/Qwen3-4B-GGUF Q4_K_M;ggml-org/gemma-4-E2B-it-GGUF Q4_K_M;Qwen/Qwen3-1.7B-GGUF Q8_0;unsloth/Qwen3-1.7B-GGUF Q4_K_M;Qwen/Qwen3-0.6B-GGUF Q8_0"
+BREIN_MODELLEN="${BREIN_MODELLEN:-$BREIN_MODELLEN_STD}"
 BREIN_MAP_TEL="/data/local/tmp/brein"
 BREIN_POORT_TEL=8093                       # op de telefoon, alleen 127.0.0.1
 BREIN_POORT_LOK="${BREIN_POORT_LOK:-18093}" # de adb-doorsturing op deze computer
@@ -12908,7 +12911,7 @@ les_loopt() {
 # "pkill -f <map>/llama-server" -- dat volledige pad staat niet in zijn opdrachtregel, dus er werd nooit iets gestopt (ook de controle en de
 # verdeler niet). Erger: "pkill -f <pad>" trof de eigen shell (dat pad staat in de opdrachtregel van "sh -c ...") en stopte zichzelf eerst. Nu:
 # starten met het VOLLEDIGE pad, en stoppen/zoeken op de WERKMAP van het proces (pidof + /proc/<pid>/cwd) -- geen pkill -f meer.
-brein_kill_cmd() { printf '%s' "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && kill \$p && date +%s >$BREIN_MAP_TEL/artemis-stop.t; done; true"; }   # 678/685: een eigen stop onthouden
+brein_kill_cmd() { printf '%s' "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && kill \$p && date +%s >$BREIN_MAP_TEL/artemis-stop.t; [ \"\$(readlink /proc/\$p/cwd)\" = \"$BREIN_MAP_TEL (deleted)\" ] && kill \$p && date +%s >/dev/null; done; true"; }   # 678/685: een eigen stop onthouden
 brein_servers() {   # $1 serienummer -> "2759 MB, draait 01:02:03, map brein; ..." voor ELKE llama-server op de telefoon (alleen lezen)
   # 22 nov (gezien op de S10): daar was VmRSS niet te lezen en schoven de velden op. Nu elk veld apart, met "?" als het er niet is.
   "$ADB" -s "$1" shell "for p in \$(pidof llama-server); do r=\$(awk '/VmRSS/{print int(\$2/1024)}' /proc/\$p/status 2>/dev/null); e=\$(ps -o etime= -p \$p 2>/dev/null | tr -d ' '); m=\$(basename \$(readlink /proc/\$p/cwd 2>/dev/null) 2>/dev/null); echo \"\${r:-?} \${e:-?} \${m:-?}\"; done" 2>/dev/null | tr -d '\r' | awk 'NF==3{printf "%s MB, draait %s, map %s; ", $1, $2, $3}'
@@ -12916,7 +12919,7 @@ brein_servers() {   # $1 serienummer -> "2759 MB, draait 01:02:03, map brein; ..
 brein_serverfout() {   # $1 serienummer -> hoogstens twee foutregels uit server.log (alleen regels met een foutwoord), elk hoogstens 160 tekens
   "$ADB" -s "$1" shell "grep -iE 'error|failed|abort|out of memory|signal' $BREIN_MAP_TEL/server.log 2>/dev/null | tail -n 2" 2>/dev/null | tr -d '\r' | grep -iE 'error|failed|abort|out of memory|signal' | cut -c1-160
 }
-brein_pids_cmd() { printf '%s' "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && echo \$p; done; true"; }
+brein_pids_cmd() { printf '%s' "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && echo \$p; [ \"\$(readlink /proc/\$p/cwd)\" = \"$BREIN_MAP_TEL (deleted)\" ] && echo \$p; done; true"; }
 # 678 (17 nov, gezien in de console: Qwen3.5-2B "het model naar de telefoon zetten mislukte" naar de S10 over Tailscale). Een groot bestand over
 # een tunnel breekt soms af, en een half bestand met de echte naam werd daarna voor een model aangezien. Nu: naar <doel>.deel, de grootte
 # nakijken, dan pas hernoemen; hoogstens drie pogingen van elk hoogstens een uur, met de echte melding van adb in de Log. Nooit de F8.
@@ -13709,9 +13712,76 @@ brein_waak_jarvis() {   # de waakhond als JARVIS de rol draagt: alleen de brug, 
   return 0
 }
 brein_start() {
-  : >"$REK_MAP/brein-bezig" 2>/dev/null || true
+  printf '%s\n' "$BASHPID" >"$REK_MAP/brein-bezig" 2>/dev/null || true
   brein_start_kern
   rm -f "$REK_MAP/brein-bezig"
+}
+# 678/697: EEN DRAAIEND BREIN WORDT NIET GESTOPT OM ER EEN KLEINER MODEL VOOR TERUG TE ZETTEN. Antwoordt er op deze telefoon al een server
+# (gevraagd over de hulppoort, dus zonder de gewone doorsturing te raken), dan gaat hij er alleen uit als er een GROTER model past.
+brein_op_tel() {   # $1 serie -> "bestandsnaam bytes ctx" van de server die daar antwoordt; niets (1) = er antwoordt niets of hij zegt niet hoe groot
+  (   # 678/697 (2): een slot, nooit twee tegelijk op TERUG_POORT
+  flock -w 90 9 || exit 1
+  local s="$1" uit=""
+  timeout 8 "$ADB" -s "$s" forward tcp:"$TERUG_POORT" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1 9>&- || exit 1
+  case "$(curl -fsS -m "${BREIN_HOUD_WACHT_S:-20}" "http://127.0.0.1:$TERUG_POORT/health" 2>/dev/null)" in *'"ok"'*)
+    uit="$({ curl -fsS -m 10 "http://127.0.0.1:$TERUG_POORT/v1/models" 2>/dev/null; printf '\n'; curl -fsS -m 10 "http://127.0.0.1:$TERUG_POORT/props" 2>/dev/null; } | python3 -I -c 'import json,re,sys
+r = sys.stdin.read().split("\n", 1)
+try: m = json.loads(r[0])["data"][0]; n = int(m["meta"]["size"])
+except Exception: sys.exit(1)
+try: p = json.loads(r[1])
+except Exception: p = {}
+naam = re.sub(r"[^A-Za-z0-9._+-]", "", str(p.get("model_path") or m.get("id") or "").replace("\\", "/").split("/")[-1])[:120]
+try: ctx = int(p["default_generation_settings"]["n_ctx"])
+except Exception: ctx = 0
+if naam and n > 0: print(naam, n, ctx)' 2>/dev/null)" ;;
+  esac
+  timeout 8 "$ADB" -s "$s" forward --remove tcp:"$TERUG_POORT" >/dev/null 2>&1 9>&- || true
+  [ -n "$uit" ] && printf '%s' "$uit"
+  ) 9>>"${REK_MAP_BASIS:-$REK_MAP}/terug-poort.slot"
+}
+# 678/697 (2): de plek van een model in de lijst (van slim naar klein); $1 = bestandsnaam of repo. Staat hij er niet in: niets.
+model_plek() {
+  local n="${1,,}" p=0 r q b lijst; IFS=';' read -r -a lijst <<<"${BREIN_MODELLEN:-}"
+  for r in "${lijst[@]}"; do
+    p=$((p + 1)); read -r r q <<<"$r"; b="${r##*/}"; b="${b%-GGUF}"
+    if [ "$n" = "${r,,}" ] || [[ "$n" == "${b,,}-${q,,}"* ]]; then printf '%s' "$p"; return 0; fi
+  done
+  return 1
+}
+brein_blijf() {   # $1 serie, $2 'na-stop' = wij stopten net: wat nu nog antwoordt kunnen wij niet stoppen -> 0 = die blijft en de boeken staan goed
+  local s="$1" r naam bytes ctx mem keus groot krepo pn pk
+  # 678/697 (2): draagt JARVIS de rol, of vroeg iemand (een proef) om een andere lijst met modellen, dan beschermen wij niets
+  [ ! -s "$REK_MAP/brein-jarvis" ] || return 1
+  [ "${BREIN_MODELLEN:-}" = "${BREIN_MODELLEN_STD:-}" ] || return 1
+  # de waakhond verklaarde hem ziek (ok, maar maakt geen vraag af): dan geen bescherming
+  if [ -n "$(find "$REK_MAP/brein-ziek" -maxdepth 0 -mmin -40 2>/dev/null)" ]; then [ "${2:-}" != na-stop ] || rm -f "$REK_MAP/brein-ziek"; return 1; fi
+  r="$(brein_op_tel "$s")" || return 1
+  if [ "${2:-}" = na-stop ]; then   # een server die net gestopt wordt mag even uitlopen: pas na een kwart minuut nog antwoorden = hij blijft
+    for _ in 1 2 3 4 5; do sleep 3; r="$(brein_op_tel "$s")" || return 1; done
+  fi
+  # 678/697 (2): alleen een server van ONS (die wij ook weer kunnen stoppen) komt in de boeken
+  if [ -z "$(timeout 20 "$ADB" -s "$s" shell "$(brein_pids_cmd)" 2>/dev/null | tr -d '\r\n ')" ]; then
+    [ "${2:-}" = na-stop ] || return 1
+    brein_stand fout "Op de poort van het brein antwoordt een vreemde server; die is niet van ARTEMIS." "$s" "${r%% *}"
+    logregel "${BREIN_LABEL:-Brein}: op de poort antwoordt een vreemde server (niet van ARTEMIS); er wordt niets naast gezet."
+    return 0
+  fi
+  read -r naam bytes ctx <<<"$r"
+  if [ "${2:-}" != na-stop ]; then
+    mem="$(mem_vrij_kb "$s")"; case "$mem" in ''|*[!0-9]*) mem=0 ;; esac
+    keus="$(brein_model_kies $((mem + bytes / 1024)))" || keus=""   # zo veel is er ongeveer vrij als hij gestopt is
+    read -r krepo _ _ groot _ <<<"$keus"
+    case "$groot" in ''|*[!0-9]*) groot=0 ;; esac
+    # 678/697 (2): hoger in de lijst = beter, ook met minder bytes; kent de lijst een van de twee niet, dan telt de grootte
+    pn="$(model_plek "$naam")"; pk="$(model_plek "${krepo:-}")"
+    if [ -n "$pn" ] && [ -n "$pk" ]; then [ "$pk" -ge "$pn" ] || return 1; else [ "$groot" -le "$bytes" ] || return 1; fi
+  fi
+  [ "${ctx:-0}" -gt 0 ] 2>/dev/null || ctx="$BREIN_CONTEXT"
+  "$ADB" -s "$s" forward tcp:"$BREIN_POORT_LOK" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1 || true
+  rm -f "$REK_MAP/brein-jarvis" "$REK_MAP/brein-keus" "$REK_MAP/brein-jarvis-lokaal" "$REK_MAP/waak-reden" "$REK_MAP/brein-stil.t" "$REK_MAP/waak-weg.t"
+  printf '%s\n' "$s" >"$REK_MAP/brein-serial"; printf '%s\n' "$naam" >"$REK_MAP/brein-model"; printf '%s\n' "$ctx" >"$REK_MAP/brein-ctx"; : >"$BREIN_AAN_F"; toestel_id "$s" >"$REK_MAP/brein-tid"
+  brein_stand klaar "${BREIN_HET:-Het brein} draait al op $(toestel_naam "$s") en bleef staan (niet voor een kleiner model gestopt)." "$s" "$naam" "$(mem_vrij_kb "$s")"
+  logregel "${BREIN_LABEL:-Brein}: er antwoordt al een server met $naam; die blijft staan, er komt geen kleiner of tweede model voor in de plaats."
 }
 brein_start_kern() {
   command -v "$ADB" >/dev/null 2>&1 && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 || { zeg "Brein: adb, curl of python3 ontbreekt."; return 0; }
@@ -13720,7 +13790,9 @@ brein_start_kern() {
   [ -n "$sm" ] || { zeg "Brein: geen rektelefoon met JARVIS verbonden (kabel of Tailscale)."; brein_stand fout "Geen rektelefoon verbonden." ""; return 0; }
   is_f8 "$s" && return 0
   naam="$(toestel_naam "$s")"
+  if [ "${BREIN_ROLNAAM:-brein}" = brein ]; then brein_blijf "$s" && return 0; fi   # 678/697
   "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true   # een eerder brein van ONS telt niet mee in het vrije geheugen
+  if [ "${BREIN_ROLNAAM:-brein}" = brein ]; then sleep 2; brein_blijf "$s" na-stop && return 0; fi
   zeg "${BREIN_LABEL:-Brein} op $naam ($(toestel_id "$s"), route: $(brein_route "$s")). Eerst het geheugen vrijmaken, dan het slimste model dat past."
   local ovw=""; ov_waarnemer_hier "$(toestel_id "$s")" && { ovw=1; BREIN_MINI_OK=1; }   # 678/138: een opvolger in de overname (noodbrein: een klein model mag)
   [ -z "${BREIN_GEEN_VEGEN:-}" ] && [ -z "$ovw" ] && [ "$(toestel_id "$s")" = "$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')" ] && brein_schoonvegen "$s"   # 678/138: NOOIT een opvolger schoonvegen (dat haalde zijn eigen apps weg)   # 678: alleen de VASTE brein-telefoon (de controle nooit)
@@ -13846,8 +13918,9 @@ brein_kabel() {
 # brein-telefoon, bereikbaar over ELKE adb-route (kabel, of draadloos via Tailscale/wifi). Dan starten (met schoonvegen). Geen rol = niets raden.
 brein_rol() {
   local id vast s t tid
-  mkdir "$REK_MAP/brein-rol.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/brein-rol.lock" -maxdepth 0 -mmin +30 2>/dev/null)" ] && rm -rf "$REK_MAP/brein-rol.lock" && mkdir "$REK_MAP/brein-rol.lock" 2>/dev/null; } || { zeg "Brein: er loopt al een poging (zie Brein: status)."; return 0; }
-  printf '%s\n' "$BASHPID" >"$REK_MAP/brein-rol.lock/pid"   # 678/687: verhuist de rol, dan weet ov_start_stop welke start hij moet stoppen
+  # 678/687: het proces-nummer in het slot, zodat ov_start_stop weet welke start hij moet stoppen; 678/706: een dood slot gaat meteen weg
+  [ -z "$(find "$REK_MAP/brein-rol.lock" -maxdepth 0 -mmin +"${ROL_SLOT_MAX_MIN:-120}" 2>/dev/null)" ] || rm -rf "$REK_MAP/brein-rol.lock"
+  BREIN_SLOT_PID="$BASHPID" slot_neem "$REK_MAP/brein-rol.lock" || { zeg "Brein: er loopt al een poging (zie Brein: status)."; return 0; }
   brein_rol_kern; rm -rf "$REK_MAP/brein-rol.lock"
 }
 brein_rol_kern() {
@@ -14025,6 +14098,19 @@ slot_neem() {
   fi
   printf '%s\n' "${BREIN_SLOT_PID:-$$}" >"$l/pid"
 }
+# 678/706: LOOPT DE ROLSTART NOG? Vroeger keek vier plekken alleen naar de leeftijd (40 minuten): na een kill of slaapstand was het brein zo lang van
+# niemand. Nu telt het slot alleen als zijn proces leeft (hoogstens ROL_SLOT_MAX_MIN, voor een vastgelopen start of een hergebruikt nummer), en
+# brein-bezig alleen als het proces erin leeft (zonder nummer: 40 minuten, zoals altijd).
+ROL_SLOT_MAX_MIN="${ROL_SLOT_MAX_MIN:-120}"
+bezig_levend() {   # $1 bestand brein-bezig
+  [ -n "$(find "$1" -maxdepth 0 -mmin -40 2>/dev/null)" ] || return 1
+  local p; p="$(head -1 "$1" 2>/dev/null | tr -cd '0-9')"; [ -z "$p" ] || kill -0 "$p" 2>/dev/null
+}
+rol_wordt_opgezet() {   # $1 rekmap van de rol
+  local l="$1/brein-rol.lock"
+  if slot_levend "$l" && [ -z "$(find "$l" -maxdepth 0 -mmin +"${ROL_SLOT_MAX_MIN:-120}" 2>/dev/null)" ]; then return 0; fi
+  bezig_levend "$1/brein-bezig"
+}
 # A2-OPPASBOOM-BEGIN (21 dec, SLAN-plan A2): DE OPPASBOOM. Elke rol heeft al een waakhond (brein_waak, ook voor de controle, de verdeler en
 # de bibliothecaris). Nieuw: hoogstens OPPAS_MAX (3) herstarts per OPPAS_VENSTER_S (10 minuten) per rol. Valt een rol daarna weer om, dan start
 # de waakhond hem NIET nog eens (een herstartlus helpt niemand en houdt de telefoon warm): de rol telt meteen als weg, zodat de overname
@@ -14075,10 +14161,21 @@ waak_nood() {   # 0 = de noodweg is nu ingezet
   t="$(head -1 "$REK_MAP/waak-weg.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${t:-$nu})) -ge "$WAAK_NOOD_S" ] || return 1
   t="$(head -1 "$REK_MAP/waak-nood.t" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "$WAAK_NOOD_RUST_S" ] || return 1
   { les_loopt || slot_levend "$REK_MAP/brein.lock" || slot_levend "$REK_MAP/brein-meet.lock" || slot_levend "$REK_MAP/zelfstandig.lock"; } && return 1
-  [ -z "$(find "$REK_MAP/brein-rol.lock" "$REK_MAP/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ] || return 1   # de rol wordt al opgezet
+  rol_wordt_opgezet "$REK_MAP" && return 1   # de rol wordt al opgezet
   printf '%s\n' "$nu" >"$REK_MAP/waak-nood.t"; rm -f "$REK_MAP/brein-echt.json"
   logregel "${BREIN_LABEL:-Brein}: al meer dan $((WAAK_NOOD_S / 60)) minuten geen antwoord (laatste reden: $(cut -f2 "$REK_MAP/waak-reden" 2>/dev/null | head -1 | grep . || echo onbekend)); de rol wordt helemaal opnieuw opgezet."
   waak_rol_opnieuw; waak_reden "de rol wordt helemaal opnieuw opgezet (hij bleef te lang weg)"
+}
+# 678/709: is de server die op de telefoon antwoordt van ons, met het model dat bij deze rol hoort? Dan de boeken gelijkzetten (0).
+waak_eigen_server() {
+  local s r naam mod ctx
+  s="$(brein_nu)"; [ -n "$s" ] && ! is_f8 "$s" || return 1
+  r="$(brein_op_tel "$s")" || return 1; read -r naam _ ctx <<<"$r"
+  mod="$(head -1 "$REK_MAP/brein-model" 2>/dev/null | tr -d '\r\n ')"; [ -n "$mod" ] && [ "$naam" = "$mod" ] || return 1
+  [ -n "$(timeout 20 "$ADB" -s "$s" shell "$(brein_pids_cmd)" 2>/dev/null | tr -d '\r\n ')" ] || return 1
+  [ "${ctx:-0}" -gt 0 ] 2>/dev/null && printf '%s\n' "$ctx" >"$REK_MAP/brein-ctx"
+  : >"$BREIN_AAN_F"; brein_stand klaar "${BREIN_HET:-Het brein} draait op $(toestel_naam "$s"); de oude foutmelding klopte niet meer." "$s" "$naam" "$(mem_vrij_kb "$s")"
+  logregel "${BREIN_LABEL:-Brein}: de stand zei fout, maar het eigen model antwoordt; de server blijft staan en de stand is hersteld."
 }
 brein_waak() {
   # 678/587: de reden pas opschrijven als het zo IS; hij werd elke ronde vooraf gezet en wiste dan de echte reden van de vorige ronde
@@ -14105,8 +14202,12 @@ except Exception: print("")' 2>/dev/null | tr -d '\r\n ')"
   # 678 (17 nov, de controle en de verdeler hingen zo de hele dag): de stand zegt FOUT (de laatste opzet mislukte) -- en toch antwoordt er een
   # server op de poort (een oude, met een ander of onbekend model), met of zonder "aan". De waakhond zag "antwoordt" en deed niets, en de rol
   # werd nooit meer opgezet. Nu: dan de rol opnieuw opzetten (die stopt eerst de oude server), hoogstens eens per zes uur, niet tijdens een les.
+  # 678/709 (25 dec 11:40): een oude foutmelding haalde zo een GOED brein weg, midden in een leesproef. Nu: nooit zolang een proef, meting of start
+  # loopt; en is de server die antwoordt het eigen model van deze rol, dan klopt alleen de melding niet: die wordt hersteld en de server blijft.
   if [ -s "$BREIN_VAST_F" ] && grep -q '"stand":"fout"' "$BREIN_STAND_F" 2>/dev/null && ! les_loopt \
+     && ! slot_levend "$REK_MAP/brein.lock" && ! slot_levend "$REK_MAP/brein-meet.lock" && ! rol_wordt_opgezet "$REK_MAP" \
      && curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"'; then
+    if waak_eigen_server; then return 0; fi
     local tz nz; nz="$(date +%s)"; tz="$(head -1 "$REK_MAP/tegenstrijdig.t" 2>/dev/null | tr -cd '0-9')"
     if [ $((nz - ${tz:-0})) -ge 21600 ]; then
       printf '%s\n' "$nz" >"$REK_MAP/tegenstrijdig.t"
@@ -14128,6 +14229,7 @@ except Exception: print("")' 2>/dev/null | tr -d '\r\n ')"
   if curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"'; then
     if brein_echt_ziek; then
       waak_reden "de server zegt ok maar maakt geen vraag af"
+      : >"$REK_MAP/brein-ziek"   # 678/697: een zieke server beschermt brein_blijf niet
       [ -s "$REK_MAP/waak-weg.t" ] || printf '%s\n' "$(( $(date +%s) - WAAK_NOOD_S ))" >"$REK_MAP/waak-weg.t"   # de twintig minuten zijn hier al om
       waak_nood || true; return 0
     fi
@@ -14188,6 +14290,11 @@ except Exception: print("")' 2>/dev/null)"
       # 678 (onderzoek stap 3): draait de basisversie terwijl er een dotprod-server te halen is, dan ook een keer opnieuw (uur-rem, niet tijdens een les)
       case "$bk" in ''|*dotprod*) : ;; *) [ -z "$oud" ] && ! les_loopt && [ $((nu1 - t1)) -ge 3600 ] && brein_dp_beschikbaar "$s1" && oud=dp ;; esac
     fi
+    # 678/697: staat het model niet meer op de telefoon, dan is stoppen hem kwijtraken: dan blijft de draaiende server staan
+    if { [ "${vak:-0}" -gt 1 ] 2>/dev/null || [ -n "$oud" ]; } && [ -n "$s1" ]; then
+      local gm; gm="$(head -1 "$REK_MAP/brein-model" 2>/dev/null | tr -cd 'A-Za-z0-9._+-')"
+      [ -z "$gm" ] || case "$("$ADB" -s "$s1" shell "[ -s $BREIN_MAP_TEL/$gm ] || echo geen-model" 2>/dev/null)" in *geen-model*) vak=0; oud='' ;; esac
+    fi
     if { [ "${vak:-0}" -gt 1 ] 2>/dev/null || [ -n "$oud" ]; } && ! les_loopt && [ $((nu1 - t1)) -ge 3600 ]; then
       if [ -n "$s1" ] && ! is_f8 "$s1"; then
         printf '%s\n' "$nu1" >"$REK_MAP/brein-vakken.t"
@@ -14215,14 +14322,15 @@ except Exception: print("")' 2>/dev/null)"
   is_f8 "$s" && { waak_reden "de telefoon zei niet op tijd welk toestel hij is"; return 0; }
   printf '%s\n' "$s" >"$REK_MAP/brein-serial"
   # 678/587: zet een rolstart deze rol net op, dan start de waakhond er geen server doorheen (de rolstart neemt brein.lock niet)
-  [ -z "$(find "$REK_MAP/brein-rol.lock" "$REK_MAP/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ] || { waak_reden "de rol wordt al opnieuw opgezet"; return 0; }
+  ! rol_wordt_opgezet "$REK_MAP" || { waak_reden "de rol wordt al opnieuw opgezet"; return 0; }
   vorig="$(cat "$REK_MAP/brein-herstart" 2>/dev/null || echo 0)"; case "$vorig" in ''|*[!0-9]*) vorig=0 ;; esac
   [ $(( $(date +%s) - vorig )) -ge 300 ] || return 0   # de reden van de vorige poging blijft staan
   waak_reden "een proef of modelwissel houdt de rol nu bezet"
   brein_slot_neem || return 0
+  : >"$REK_MAP/brein.lock/waak" 2>/dev/null || true   # 678/697: dit slot is een herstart, geen les: de overname-klok loopt door
   date +%s >"$REK_MAP/brein-herstart"
   bin="$BREIN_MAP_TEL/llama-server"
-  if [ -n "$("$ADB" -s "$s" shell "$(brein_pids_cmd)" 2>/dev/null | tr -d '\r\n ')" ]; then
+  if [ -n "$(timeout 20 "$ADB" -s "$s" shell "$(brein_pids_cmd)" 2>/dev/null | tr -d '\r\n ')" ]; then
     # draait nog (laadt misschien): niet dubbel starten. 678 (17 nov): MAAR een server die er wel is en een kwartier lang niet antwoordt
     # (vastgelopen) gaat uit -- anders bleef het brein voor altijd "draait, antwoordt NEE". Niet tijdens een les.
     local stil0; stil0="$(head -1 "$REK_MAP/brein-stil.t" 2>/dev/null | tr -cd '0-9')"
@@ -14239,6 +14347,8 @@ except Exception: print("")' 2>/dev/null)"
     # opzetten (die zet ze terug), hoogstens eens per half uur. Geeft adb helemaal niets terug, dan weten we niets: de volgende ronde weer.
     local wx wt; wx="$(timeout 20 "$ADB" -s "$s" shell "[ -x $bin ] && echo server; [ -s $BREIN_MAP_TEL/$m ] && echo model; echo gelezen" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
     rm -rf "$REK_MAP/brein.lock"
+    # 678/697: antwoordt de server op de telefoon toch (hij was alleen traag), dan is er niets weg om opnieuw op te zetten
+    if [ -n "$(brein_op_tel "$s")" ]; then waak_reden "op de telefoon antwoordt een server; er verandert niets"; return 0; fi
     case "$wx" in
       "server model gelezen "*) waak_reden "adb antwoordde wisselend; de volgende ronde weer" ;;
       *gelezen*)
@@ -14290,8 +14400,12 @@ except Exception: print("")' 2>/dev/null)"
   # 678/188 (status 4 dec: elke ronde "een verweesd slot opgeruimd"): de console breekt de waakhond na 330 s af. Wachtte hij dan nog op de
   # server (80 keer tot 9 s = tot twaalf minuten), dan bleef het slot achter en begon de volgende ronde opnieuw. Nu stopt het wachten zelf
   # na WAAK_WACHT_S, ruim binnen die grens; een server die dan nog laadt blijft staan en de volgende ronde kijkt opnieuw.
-  local w0; w0="$(date +%s)"
+  local w0 vast0; w0="$(date +%s)"; vast0="$(head -1 "$BREIN_VAST_F" 2>/dev/null)"
   for i in $(seq 1 80); do curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' && { ok=1; break; }; [ $(( $(date +%s) - w0 )) -ge "${WAAK_WACHT_S:-200}" ] && break; sleep 3; done
+  # 678/697 waakhond-verhuisd: nam de overname de rol intussen over, dan hoort wat er nu op de poort antwoordt niet bij deze telefoon
+  if [ "$(head -1 "$BREIN_VAST_F" 2>/dev/null)" != "$vast0" ]; then
+    "$ADB" -s "$s" shell "$(brein_kill_cmd)" >/dev/null 2>&1 || true   # 678/697 (2): de server die wij net op de oude telefoon startten
+    rm -rf "$REK_MAP/brein.lock"; return 0; fi
   if [ "$ok" = 1 ]; then brein_stand klaar "${BREIN_HET:-Het brein} draait op $(toestel_naam "$s") (vanzelf herstart)." "$s" "$m" "$mem"; zeg "Brein: vanzelf herstart op $(toestel_naam "$s")."
   elif [ -n "$("$ADB" -s "$s" shell "$(brein_pids_cmd)" 2>/dev/null | tr -d '\r\n ')" ]; then logregel "${BREIN_LABEL:-Brein}: de server is gestart maar antwoordt nog niet (het model laadt); de volgende ronde kijkt opnieuw."
   else brein_stand fout "${BREIN_HET:-Het brein} lag stil en kwam bij het herstarten niet op (zie Log)." "$s" "$m" "$mem"; fi
@@ -17020,8 +17134,11 @@ Antwoord met het zwaarste dat achter een feit staat: probleem als er ergens (pro
 # model kiest uit een kort lijstje, de code oordeelt (keur), en elke uitkomst is advies (bevestigd: null). De uitkomsten blijven LOKAAL:
 # een regel per uitkomst in wingman-uit/<dag>.jsonl, en daarna naar het kennisboek op de Cat (map wingman). Geen GitHub, geen sleutel,
 # niets naar het openbare meldkanaal, nooit de F8. Een uitlegtekst om na te kijken leg je zelf in wingman-in/ (een .txt); hij gaat nergens heen.
-# Uit-knop: het bestand wingman-uit.
+# Uit-knop: het bestand wingman-nachtwerk-uit (opdracht wingman-uit). NIET wingman-uit: zo heet de map met de uitkomsten (678/706).
 WINGMAN_JS="$REK_MAP/wingman-rekwerk.js"; WINGMAN_PY="$REK_MAP/wingman_rekwerk.py"; WINGMAN_UIT_MAP="$REK_MAP/wingman-uit"; WINGMAN_IN="$REK_MAP/wingman-in"; WINGMAN_F="$REK_MAP/wingman-nacht.json"
+wingman_staat_uit() { [ -f "$REK_MAP/wingman-nachtwerk-uit" ] || [ -f "$REK_MAP/wingman-uit" ]; }   # een oud bestand wingman-uit blijft gelden
+wingman_zet_uit() { : >"$REK_MAP/wingman-nachtwerk-uit" && zeg "Het nachtwerk van de wingman staat UIT (YouTube draait apart door)."; }
+wingman_zet_aan() { rm -f "$REK_MAP/wingman-nachtwerk-uit"; [ ! -f "$REK_MAP/wingman-uit" ] || rm -f "$REK_MAP/wingman-uit"; zeg "Het nachtwerk van de wingman staat weer AAN."; }
 wingman_nacht() {   # 0 = binnen het nachtvenster; 678/462: de hele nacht, 23:00 tot 06:30 (was 00:30-02:00: daarna lag hij stil)
   local hm; hm="$(printf '%s' "${WINGMAN_HM:-$(date +%H%M)}" | tr -cd '0-9')"; hm=$((10#${hm:-9999}))
   [ "$hm" -ge 2300 ] || [ "$hm" -lt 630 ]
@@ -17369,7 +17486,7 @@ if v: r += ["", "## Uitslag van de voorman (laatste klussen)", v]
 print("\n".join(r))' 2>/dev/null
 }
 wingman_tik() {   # EEN werkje per keer; 1 = niets gedaan (uit, overdag, een les, geen rekenregels, geen brein, of alles af)
-  [ -f "$REK_MAP/wingman-uit" ] && return 1
+  wingman_staat_uit && return 1
   wingman_naar_tel >/dev/null 2>&1 || true   # wat nog niet op de telefoon stond, gaat er nu heen (ook overdag)
   wingman_beurt || return 1   # 678/465: 's nachts of als de eigenaar een tijd niet reageert
   wingman_waarom ""   # 678/463: een beurt
@@ -17547,9 +17664,11 @@ KLUSLIJST_F="$REK_MAP/klussenlijst.json"; KLUS_MAX_S="${KLUS_MAX_S:-7200}"
 klus_zet() {   # $1 naam, $2 bezig|klaar|mislukt, $3 korte reden (alleen bij mislukt)
   case "$2" in bezig|klaar|mislukt) : ;; *) return 1 ;; esac
   F="${KLUSLIJST_F:-$REK_MAP/klussenlijst.json}" N="$1" S="$2" R="${3:-}" P="${KLUS_PID:-$$}" NU="${KLUS_NU:-$(date +%s)}" python3 -I -c '
-import json, os, re
+import fcntl, json, os, re
 E = os.environ; f = E["F"]; n = re.sub(r"[^a-z0-9 ._-]", "", E["N"].lower())[:40]
 if not n: raise SystemExit(1)
+# 678/706: een slot om lezen en schrijven; het valt vanzelf weg als het proces stopt
+slot = open(f + ".slot", "w"); fcntl.flock(slot, fcntl.LOCK_EX)
 try: d = json.load(open(f))
 except Exception: d = {}
 k = d.setdefault("klussen", {}).setdefault(n, {"keer": 0, "mislukt": 0})
@@ -17566,13 +17685,14 @@ if E["S"] == "mislukt":
         except Exception: al = ""
         if z not in al: open(v, "a", encoding="utf-8").write(z + "\n")
 d["veranderd"] = int(E["NU"])
-open(f + ".t", "w").write(json.dumps(d, ensure_ascii=False)); os.replace(f + ".t", f)' 2>/dev/null
+open(f + ".t%d" % os.getpid(), "w").write(json.dumps(d, ensure_ascii=False)); os.replace(f + ".t%d" % os.getpid(), f)' 2>/dev/null
 }
 klus_opruim() {   # een klus die "bezig" staat zonder levend proces, of te lang, wordt "mislukt (afgebroken)"; zegt hoeveel
   [ -s "${KLUSLIJST_F:-$REK_MAP/klussenlijst.json}" ] || return 0
   F="${KLUSLIJST_F:-$REK_MAP/klussenlijst.json}" NU="${KLUS_NU:-$(date +%s)}" MAX="${KLUS_MAX_S:-7200}" python3 -I -c '
-import json, os
+import fcntl, json, os
 E = os.environ; f = E["F"]; nu = int(E["NU"]); n = 0
+slot = open(f + ".slot", "w"); fcntl.flock(slot, fcntl.LOCK_EX)
 try: d = json.load(open(f))
 except Exception: raise SystemExit(0)
 def leeft(p):
@@ -17587,7 +17707,7 @@ for naam, k in (d.get("klussen") or {}).items():
     else: continue
     k["stand"] = "mislukt"; k["mislukt"] = k.get("mislukt", 0) + 1; k["reden"] = r; k["sinds"] = nu; k.pop("pid", None); n += 1
 if n:
-    d["veranderd"] = nu; open(f + ".t", "w").write(json.dumps(d, ensure_ascii=False)); os.replace(f + ".t", f)
+    d["veranderd"] = nu; open(f + ".t%d" % os.getpid(), "w").write(json.dumps(d, ensure_ascii=False)); os.replace(f + ".t%d" % os.getpid(), f)
 print(n)' 2>/dev/null
 }
 klus_regels() {   # voor de Status: een regel per klus
@@ -17639,7 +17759,7 @@ wingman_status() {   # voor de console: wie hij is, zijn klussen, wat hij leerde
   printf '%s\n' "$b" | while IFS= read -r r; do [ -n "$r" ] && zeg "$r"; done
   op="$(cut -f2 "$WG_F.deel-stand" 2>/dev/null)"
   zeg "Zijn geheugen staat op deze computer en op ${op:-0} rektelefoon(s) (nooit de F8); valt er een weg, dan staat het nog op de rest."
-  [ -f "$REK_MAP/wingman-uit" ] && zeg "Het nachtwerk van de wingman staat UIT (YouTube draait apart door)."
+  wingman_staat_uit && zeg "Het nachtwerk van de wingman staat UIT (YouTube draait apart door)."
   local ct; ct="$(head -1 "$WINGMAN_CLAUDE_F" 2>/dev/null | tr -cd '0-9')"   # 678/468: de vaste regel
   zeg "Vaste regel (hoogste prioriteit): de wingman is altijd de stand-in. Is de eigenaar er niet, dan gaat hij door met de werklijst, maakt af wat begonnen is, port Claude als die stilvalt, en schrijft vragen voor de eigenaar op. Nu: $(wingman_beurt && echo 'aan de beurt (Jarvis-modus)' || { wingman_overgenomen && echo 'de eigenaar heeft het overgenomen; ik wacht' || echo "de eigenaar is er (laatste teken: $(wingman_mens | cut -d' ' -f2))"; }), $(wingman_werk_open) open klus(sen) op de werklijst, Claude laatst gezien: $([ -n "$ct" ] && echo "$(( ($(date +%s) - ct) / 60 )) min geleden" || echo 'nog niet')."
   local tf="${WINGMAN_TERUG_F:-$REK_MAP/wingman-terug.md}"
@@ -17915,12 +18035,12 @@ wingman_ochtend_maak() {   # $1 de nachtdag -> het bericht op stdout (alleen lez
   local stand op; stand="$(NU="${WG_NU:-$(date +%s)}" wingman_g stand </dev/null)"; op="$(cut -f2 "$WG_F.deel-stand" 2>/dev/null)"
   local proj=""; declare -F wingman_projecten_deel >/dev/null && proj="$(wingman_projecten_deel)"   # 678/671
   PROJ="$proj" DAG="$1" UITM="$WINGMAN_UIT_MAP" NF="$WINGMAN_F" WF="${WINGMAN_WAAROM_F:-$REK_MAP/wingman-waarom.json}" KF="$WM_KLUSSEN_F" LF="$WM_LIJST_F" STAND="$stand" OP="${op:-0}" NU="${WG_NU:-$(date +%s)}" \
-    ZF="$(z="${ZELFSTANDIG_F:-$REK_MAP/zelfstandig.txt}"; printf %s "${z%.txt}.jsonl")" UITSTAAT="$([ -f "$REK_MAP/wingman-uit" ] && echo 1)" python3 -I -c '
+    ZF="$(z="${ZELFSTANDIG_F:-$REK_MAP/zelfstandig.txt}"; printf %s "${z%.txt}.jsonl")" UITSTAAT="$(wingman_staat_uit && echo 1)" python3 -I -c '
 import os, json, re
 E = os.environ; dag = E["DAG"]; r = ["# Ochtendbericht van de wingman (nacht van %s)" % dag, ""]
 if E.get("PROJ"): r += [E["PROJ"].strip(), ""]   # 678/671: bovenaan, met wat begonnen is en stil ligt voorop
 def schoon(t): return re.sub(r"\b[A-Za-z0-9]{14,}\b", "<code>", re.sub(r"\b([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?\b", "<adres>", str(t)))[:200]
-if E.get("UITSTAAT"): r.append("Het nachtwerk stond UIT (bestand wingman-uit); er is vannacht niets gedaan."); r.append("")
+if E.get("UITSTAAT"): r.append("Het nachtwerk stond UIT (opdracht wingman-uit); er is vannacht niets gedaan."); r.append("")
 uit = []
 try:
     for x in open(os.path.join(E["UITM"], dag + ".jsonl"), encoding="utf-8"):
@@ -20144,7 +20264,7 @@ brein_onderbreek() {   # de llama-server op de brein-telefoon stoppen ZONDER "st
   local i z h x; for i in 1 2 3 4 5; do
     x=0; h="$(curl -s -m 3 --noproxy '*' "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null)" || x=$?
     case "$h" in *'"ok"'*) : ;; *)
-      z="$(timeout 10 "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && echo draait; done; echo gekeken" 2>/dev/null | tr -d '\r')"
+      z="$(timeout 10 "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); d=\${d% \(deleted\)}; [ \"\${d% \(deleted\)}\" = $BREIN_MAP_TEL ] && echo draait; done; echo gekeken" 2>/dev/null | tr -d '\r')"
       case "$x:$z" in *draait*) : ;; *gekeken*|7:*|52:*|56:*) echo "OK $(date +%s)"; return 0 ;; esac ;;
     esac
     sleep 2
@@ -22051,7 +22171,7 @@ ov_laadt() {   # $1 rol, $2 sinds (epoch van de overname)
   curl -sS -m 6 "http://127.0.0.1:$(ov_poort "$rol")/health" 2>/dev/null | grep -qi 'loading' && return 0
   s="$(brein_adb "$(ov_nu_tel "$rol")")"; [ -n "$s" ] && ! is_f8 "$s" || return 1
   map="/data/local/tmp/$rol"
-  "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $map ] && echo ja; done; true" 2>/dev/null | tr -d '\r' | grep -q ja
+  "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); d=\${d% \(deleted\)}; [ \"\${d% \(deleted\)}\" = $map ] && echo ja; done; true" 2>/dev/null | tr -d '\r' | grep -q ja
 }
 # 678/138g (status 30 nov: "de opvolger van controle kwam niet op: JARVIS staat niet op de brein-telefoon"): een rol draait op de llama-server
 # uit JARVIS. Een opvolger zonder JARVIS (of die op dat moment niet op adb antwoordt) kan de rol dus niet dragen -- niet kiezen.
@@ -22074,7 +22194,7 @@ ov_log_uur() {   # $1 sleutel, $2 zin: hoogstens eens per uur in het overname-lo
 }
 ov_start_loopt() {   # $1 rol: loopt de start van die rol nog (het slot van de rolstart, of het merkteken van brein_start), hoogstens 40 min oud
   local m; m="$(ov_map "$1")"; [ -n "$m" ] || return 1
-  [ -n "$(find "$m/brein-rol.lock" "$m/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ]
+  rol_wordt_opgezet "$m"
 }
 ov_waarnemer_hier() {   # $1 toestel-id: neemt deze telefoon nu de rol van deze context waar (de overname)?
   [ -n "$1" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$1")" = "${BREIN_ROLNAAM:-brein}" ]
@@ -22102,7 +22222,7 @@ ov_start_stop() {   # $1 rol
   ov_log "$1: een start die nog liep is gestopt, zodat de nieuwe meteen kan beginnen."
 }
 ov_stil() { mkdir -p "$OVERNAME_MAP" 2>/dev/null; printf '%s\t%s\n' "$(date +%s)" "$2" >"$OVERNAME_MAP/$1.stil" 2>/dev/null || true; }   # 678/572: waarom de overname nu niets doet (vaste zin)
-ov_slot_bezig() { local n; for n in brein-les.lock brein.lock brein-meet.lock zelfstandig.lock; do slot_levend "$REK_MAP/$n" && return 0; done; return 1; }
+ov_slot_bezig() { local n; for n in brein-les.lock brein.lock brein-meet.lock zelfstandig.lock; do [ "${1:-}" = zonder-waak ] && [ -f "$REK_MAP/$n/waak" ] && continue; slot_levend "$REK_MAP/$n" && return 0; done; return 1; }
 ov_log() { mkdir -p "$OVERNAME_MAP" 2>/dev/null; printf '%s | %s\n' "$(date '+%d-%m %H:%M:%S')" "$*" >>"$OVERNAME_MAP/log"; tail -n 40 "$OVERNAME_MAP/log" >"$OVERNAME_MAP/log.t" 2>/dev/null && mv -f "$OVERNAME_MAP/log.t" "$OVERNAME_MAP/log"; logregel "Overname: $*"; }
 ov_ontpauzeer() {   # $1 toestel-id, $2 de rol die hij loslaat: zijn eigen rol mag weer, en krijgt de starttijd voordat hij als weg telt
   local id="$1" los="${2:-}" r nu nog=""; [ -n "$id" ] || return 0; nu="$(date +%s)"
@@ -22120,8 +22240,8 @@ ov_ontpauzeer() {   # $1 toestel-id, $2 de rol die hij loslaat: zijn eigen rol m
 ov_stop_op() {   # $1 adb-serie, $2 de map op de telefoon die moet blijven (leeg = alles van ARTEMIS stoppen), $3 alleen deze map stoppen
   local s="$1" blijf="$2" alleen="$3"
   is_f8 "$s" && return 0
-  if [ -n "$alleen" ]; then "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); [ \"\$d\" = $alleen ] && kill \$p && date +%s >\"\$d/artemis-stop.t\"; done; true" >/dev/null 2>&1 || true
-  else "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); [ \"\$d\" = $blijf ] || { kill \$p && date +%s >\"\$d/artemis-stop.t\"; }; done; true" >/dev/null 2>&1 || true; fi
+  if [ -n "$alleen" ]; then "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); d=\${d% \(deleted\)}; [ \"\$d\" = $alleen ] && kill \$p && date +%s >\"\$d/artemis-stop.t\"; done; true" >/dev/null 2>&1 || true
+  else "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); d=\${d% \(deleted\)}; [ \"\$d\" = $blijf ] || { kill \$p && date +%s >\"\$d/artemis-stop.t\"; }; done; true" >/dev/null 2>&1 || true; fi
 }
 # 678/142d (status 30 nov, 14:27: de opvolger van controle kwam om 03:25 nooit op, maar hield ELF UUR de pauze op zijn eigen telefoon -- de
 # verdeler weigerde daar ("dat is de controle-telefoon"), en het brein stond stil op een achtergebleven pauze). Drie regels:
@@ -22182,7 +22302,7 @@ ov_wees_vrij() {   # $1 rol, $2 serie, $3 toestel-id, $4 de doorsturingen (adb f
   [ "$id" != "$(ov_lees "$m/brein-vast")" ] && [ "$id" != "$(ov_lees "$OVERNAME_MAP/$r.naast")" ] && [ "$(ov_lees "$OVERNAME_MAP/pauze.$id")" != "$r" ] || return 1
   [ "$r" != brein ] || [ "$id" != "$(ov_lees "$m/brein-tid")" ] || return 1
   [ ! -f "$OVERNAME_MAP/proef-uit.$r.$id" ] && [ ! -f "$OVERNAME_MAP/meet-uit.$r.$id" ] || return 1
-  [ -z "$(find "$m/brein-rol.lock" "$m/brein-bezig" -maxdepth 0 -mmin -40 2>/dev/null)" ] || return 1
+  ! rol_wordt_opgezet "$m" || return 1
   if [ "$r" = bibreserve ]; then p="$(ov_lees "$m/rol.pid")"; [ -z "$p" ] || ! kill -0 "$p" 2>/dev/null || return 1; poort="${BIBRES_POORT_LOK:-18098}"
   else poort="$(ov_poort "$r")"; fi
   [ -n "$poort" ] || return 1
@@ -22209,7 +22329,7 @@ ov_wees_tik() {   # $1 de servers van deze ronde: "serie toestel-id nummer werkm
       case "$t0$t1" in ''|*[!0-9]*) t0="$nu"; t1="$nu" ;; esac
       [ $((nu - ${t1:-0})) -le "${OVERNAME_WEES_GAT_S:-900}" ] || t0="$nu"   # te lang niet gezien: niet "achter elkaar"
       if [ $((nu - t0)) -lt "$OVERNAME_WEES_S" ]; then printf '%s %s\n' "$t0" "$nu" >"$OVERNAME_MAP/$f"; gezien="$gezien$f "; continue; fi
-      uit="$(timeout 20 "$ADB" -s "$s" shell "[ \"\$(readlink /proc/$pid/cwd)\" = $map ] && kill $pid && { date +%s >$map/artemis-stop.t; echo weg; }; true" 2>/dev/null </dev/null | tr -d '\r')" || uit=''
+      uit="$(timeout 20 "$ADB" -s "$s" shell "d=\$(readlink /proc/$pid/cwd); [ \"\${d% \(deleted\)}\" = $map ] && kill $pid && { date +%s >$map/artemis-stop.t; echo weg; }; true" 2>/dev/null </dev/null | tr -d '\r')" || uit=''
       [ "$r" != bibreserve ] || r=reserve-bibliothecaris
       case "$uit" in *weg*) ov_log "$r: een achtergebleven server op een telefoon gestopt (die rol draait daar nu niet)." ;; esac
     done 3<"$1"
@@ -22319,7 +22439,7 @@ ov_bewijs() {   # 678/190: $1 rol, $2 de eigen telefoon -- wat er op het moment 
   local s n m w r d; w="$(cat "$OVERNAME_MAP/$1.health" 2>/dev/null)"; w="${w:-onbekend}"   # 678/687: de reden van de laatste controle (vaste zinnen)
   s="$(brein_adb "$2" 2>/dev/null)"
   [ -n "$s" ] && ! is_f8 "$s" || { ov_log "bij het wegvallen van $1: de eigen telefoon is niet op adb; laatste controle: $w."; return 0; }
-  r="$(timeout 8 "$ADB" -s "$s" shell 'for p in $(pidof llama-server); do readlink /proc/$p/cwd; done' 2>/dev/null | tr -d '\r')"; n=0; m=''
+  r="$(timeout 8 "$ADB" -s "$s" shell 'for p in $(pidof llama-server); do d=$(readlink /proc/$p/cwd); echo "${d% \(deleted\)}"; done' 2>/dev/null | tr -d '\r')"; n=0; m=''
   for d in $r; do n=$((n + 1)); d="${d##*/}"; case "$d" in brein|controle|verdeler|bibliothecaris) m="$m $d" ;; *) m="$m anders" ;; esac; done
   r="${m# }"; [ -n "$r" ] && r=" ($r)"
   m="$(timeout 8 "$ADB" -s "$s" shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | awk '/^MemAvailable:/ {print int($2 / 1024)}' | tr -cd '0-9')"
@@ -22336,7 +22456,7 @@ ov_in_rol() { local r="$1"; shift; case "$r" in brein) "$@" ;; controle) als_con
 ov_terug_hier() {   # in de instellingen van de rol. $1 serie, $2 model, $3 context, $4 'naast' = naast een andere rol mag (als het geheugen klopt)
   # -> "ok" (hij start, of draait daar al) of de reden waarom niet
   local s="$1" m="$2" ctx="$3" x gr vrij
-  x="$(timeout 20 "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && echo eigen || echo ander; done; [ -x $BREIN_MAP_TEL/llama-server ] && echo server; [ -s $BREIN_MAP_TEL/$m ] && echo model; echo gelezen" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
+  x="$(timeout 20 "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); d=\${d% \(deleted\)}; [ \"\${d% \(deleted\)}\" = $BREIN_MAP_TEL ] && echo eigen || echo ander; done; [ -x $BREIN_MAP_TEL/llama-server ] && echo server; [ -s $BREIN_MAP_TEL/$m ] && echo model; echo gelezen" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
   case "$x" in *gelezen*) : ;; *) printf 'die telefoon antwoordt nu niet op adb'; return 0 ;; esac
   case "$x" in *ander*) [ "${4:-}" = naast ] || { printf 'daar draait nog een andere rol'; return 0; } ;; esac
   case "$x" in *eigen*) printf ok; return 0 ;; esac
@@ -22351,16 +22471,19 @@ ov_terug_hier() {   # in de instellingen van de rol. $1 serie, $2 model, $3 cont
   printf ok
 }
 ov_terug_vraag() {   # $1 serie -> 0 als de server op de eigen telefoon gezond is en een echte vraag beantwoordt (over de hulppoort)
+  (   # 678/697 (2): een slot, nooit twee tegelijk op TERUG_POORT
+  flock -w 90 9 || exit 1
   local s="$1" h a goed=1
-  timeout 8 "$ADB" -s "$s" forward tcp:"$TERUG_POORT" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1 || return 1
+  timeout 8 "$ADB" -s "$s" forward tcp:"$TERUG_POORT" tcp:"$BREIN_POORT_TEL" >/dev/null 2>&1 9>&- || exit 1
   h="$(curl -fsS -m 8 "http://127.0.0.1:$TERUG_POORT/health" 2>/dev/null)"
   case "$h" in *'"ok"'*)
     a="$(curl -fsS -m 60 -H 'Content-Type: application/json' -d '{"prompt":"Een, twee, drie,","n_predict":4,"temperature":0}' "http://127.0.0.1:$TERUG_POORT/completion" 2>/dev/null | python3 -I -c 'import json,sys
 try: print("ja" if str(json.load(sys.stdin).get("content") or "").strip() else "nee")
 except Exception: print("nee")' 2>/dev/null)"
     [ "$a" = ja ] && goed=0 ;; esac
-  timeout 8 "$ADB" -s "$s" forward --remove tcp:"$TERUG_POORT" >/dev/null 2>&1 || true
-  return "$goed"
+  timeout 8 "$ADB" -s "$s" forward --remove tcp:"$TERUG_POORT" >/dev/null 2>&1 9>&- || true
+  exit "$goed"
+  ) 9>>"${REK_MAP_BASIS:-$REK_MAP}/terug-poort.slot"
 }
 ov_terug_om() {   # $1 serie, $2 model, $3 context: de poort van de rol naar de eigen telefoon, en de boeken van de rol weer op die telefoon
   local s="$1"
@@ -22536,7 +22659,7 @@ ov_tik_rol() {   # $1 rol
   local rol="$1" map nu w t a eigen waar kand id s
   map="$(ov_map "$rol")"; nu="$(date +%s)"; a="$OVERNAME_MAP/$rol.actief"
   [ -n "$(ov_eigen "$rol")" ] || return 0                               # nog geen telefoon voor deze rol
-  if [ "$rol" = brein ] && ov_slot_bezig; then ov_weg "$rol.weg"; ov_stil "$rol" "een les, proef of meting houdt het brein bezet"; return 0; fi   # 678/587: alleen voor het brein; de andere rollen gaan door                 # een les, proef of meting zet het brein met opzet even stil
+  if [ "$rol" = brein ] && ov_slot_bezig zonder-waak; then ov_weg "$rol.weg"; ov_stil "$rol" "een les, proef of meting houdt het brein bezet"; return 0; fi   # 678/587: alleen voor het brein; de andere rollen gaan door                 # een les, proef of meting zet het brein met opzet even stil
   if [ ! -s "$a" ] && grep -q '"stand":"uit"' "$map/brein-stand.json" 2>/dev/null; then ov_weg "$rol.weg"; ov_stil "$rol" "de rol staat op uit"; return 0; fi   # een mens drukte op Stoppen
   waar="$(ov_nu_tel "$rol")"
   # deze telefoon (de EIGEN telefoon van de rol) neemt een hogere rol waar: zijn eigen rol ligt met opzet stil. 678/138f: NIET als deze rol zelf
@@ -22697,7 +22820,7 @@ ov_kaart_maak() {   # $1 bestand
     case "$n" in *F8*|*25102PCBEG*) continue ;; esac
     [ -n "$n" ] || continue   # antwoordt niet binnen 8 s: deze ronde niet meetellen
     # 678/692: in dezelfde vraag meteen welke llama-servers er draaien; zonder "gelezen" aan het eind telt die lijst niet
-    x="$(timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$s" shell 'getprop ro.serialno; for p in $(pidof llama-server); do echo "S $p $(readlink /proc/$p/cwd)"; done; echo gelezen' 2>/dev/null | tr -d '\r')" || true
+    x="$(timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$s" shell 'getprop ro.serialno; for p in $(pidof llama-server); do d=$(readlink /proc/$p/cwd); echo "S $p ${d% \(deleted\)}"; done; echo gelezen' 2>/dev/null | tr -d '\r')" || true
     i="${x%%$'\n'*}"; i="${i// /}"; [ "$i" != gelezen ] || i=''
     [ -n "$i" ] || i="adb:$s"
     printf '%s %s\n' "$s" "$i" >>"$1"
@@ -22915,7 +23038,7 @@ def stand():
         v = s[j + 2:].split()
         try:
             args = lees(p + '/cmdline').split('\0')
-            ruw[p] = (v[1], sum(int(x) for x in v[11:15]), v[19], eigen_soort(s[i + 1:j], args, v[3]), werk_soort(args))
+            ruw[p] = (v[1], sum(int(x) for x in v[11:15]), v[19], eigen_soort(s[i + 1:j], args, v[3]), werk_soort(args), int(v[11]) + int(v[12]))
         except Exception: pass
     def soort(p):
         for _ in range(12):   # een kind zonder eigen soort hoort bij zijn ouder
@@ -22929,7 +23052,7 @@ def stand():
             if ruw[p][4]: return ruw[p][4] if ruw[p][4] != '-' else ''
             p = ruw[p][0]
         return ''
-    return {p: [r[2], r[1], r[0], soort(p), werk(p)] for p, r in ruw.items()}   # pid: start, tikken, ouder, soort, werk
+    return {p: [r[2], r[1], r[0], soort(p), werk(p), r[5]] for p, r in ruw.items()}   # pid: start, tikken, ouder, soort, werk, eigen tikken
 g = os.environ.get('COMPUTER_TIJDEN') or ''
 if g:
     nu, na = time.time(), stand()
@@ -22957,8 +23080,15 @@ if g:
         def regel(kop, sleutel, top, zinvol=None):
             som, aantal = {}, {}
             for p, r in na.items():
-                k = sleutel(r)
-                if k: som[k] = som.get(k, 0) + tik[p]; aantal[k] = aantal.get(k, 0) + 1
+                k = sleutel(r); c = tik[p]
+                if not k: continue
+                # de python van de console ruimt de afgelopen lussen op: die tijd is niet van de webserver (welke lus: zie 'Zwaarste lussen')
+                if k == 'webserver':
+                    oud_p = voor.get(p)
+                    zelf = r[5] - (oud_p[5] if oud_p and oud_p[0] == r[0] and len(oud_p) > 5 else 0)
+                    klaar = c - max(0, min(c, zelf)); c -= klaar
+                    if klaar > 0: som['klaar werk'] = som.get('klaar werk', 0) + klaar; aantal.setdefault('klaar werk', 0)
+                som[k] = som.get(k, 0) + c; aantal[k] = aantal.get(k, 0) + 1
             zwaar = sorted(((c / hz / (d / 60.0), n) for n, c in som.items()), key=lambda x: (-x[0], x[1]))
             zwaar = ['%s %s s, %d nu' % (n, ('%.1f' % c).replace('.', ','), aantal[n]) for c, n in zwaar[:top] if c >= 0.05]
             if zwaar and (zinvol is None or any(zinvol(k) for k in som)): print('%s: %s' % (kop, '; '.join(zwaar)))
@@ -22986,7 +23116,7 @@ ruimte_regel() {   # 678/670: waar de ruimte krap is (laatste etmaal); alleen ro
     else printf "Te weinig ruimte: het invalmodel voor %s blijft staan, het is de enige reservekopie (%d MB vrij, model %d MB)\n", $2, $3, $4 }' "$REK_MAP/ruimte-krap.tsv" 2>/dev/null
 }
 meld_maak() {   # -> status.md (platte tekst, al geschoond)
-  VORM="$(vorm_regel 2>/dev/null)" RUIMTE="$(ruimte_regel 2>/dev/null)" WAND="$(wand_regel 2>/dev/null)" COMPUTER="$(computer_regel 2>/dev/null)" VRIJ="$JARVIS_VRIJ_CODE" CODES="$JARVIS_CODES_F" LUSSEN_F="$REK_MAP/lus-top" KLAAR="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)" \
+  VORM="$(vorm_regel 2>/dev/null)" RUIMTE="$(ruimte_regel 2>/dev/null)" WAND="$(wand_regel 2>/dev/null)" COMPUTER="$(computer_regel 2>/dev/null)" BREINPOORT="$BREIN_POORT_LOK" VRIJ="$JARVIS_VRIJ_CODE" CODES="$JARVIS_CODES_F" LUSSEN_F="$REK_MAP/lus-top" KLAAR="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)" \
   BRON_LINK="$([ -s "$REK_MAP/apk-link" ] && echo ja || echo nee)" BRON_PAKKET="$([ -s "$REK_MAP/pakket-link" ] && echo ja || echo nee)" \
   BRON_RELEASE="$({ [ -n "${ARTEMIS_UPDATE_TOKEN:-}" ] || [ -s "$REK_MAP/update-token" ]; } && { [ -n "${ARTEMIS_UPDATE_REPO:-}" ] || [ -s "$REK_MAP/update-repo" ]; } && echo ja || echo nee)" \
   DAGR="$(dag_reken)" LINK_UITSLAG="$JARVIS_LINK_UITSLAG_F" REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
@@ -23132,6 +23262,8 @@ try:   # 678/694: hoeveel van het vaste begin kwam bij gewone vragen uit de cach
 except Exception: pass
 _cr = E.get('COMPUTER', '').splitlines()
 if _cr and _cr[0].startswith('Deze computer: '): uit += ['', '## Hoe druk is de computer', '- ' + _cr[0][:200]]   # 678/655
+_vs = lees(os.path.join(REK, 'bron-sha')).strip()[:12]   # 678/709: welke versie er draait, zodat buiten te zien is of een reparatie aankwam
+if re.fullmatch(r'[0-9a-f]{12}', _vs): uit += ['- versie van ARTEMIS: ' + _vs]
 try:   # 678/686: welke lus het meest kost (de console schrijft het; ouder dan een kwartier = niet meer waar)
     f = E.get('LUSSEN_F') or ''; r = open(f, errors='replace').readline().strip() if f and os.path.getmtime(f) > time.time() - 900 else ''
     if r.startswith('Zwaarste lussen ') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:300]]
@@ -23144,6 +23276,16 @@ if _rk: uit += ['', '## Ruimte op het rek'] + ['- ' + x for x in _rk[:5]]   # 67
 _vv = [x[:120] for x in E.get('VORM', '').splitlines() if x.startswith('Venster niet te lezen: ')]
 if _vv: uit += ['', '## Venster niet te lezen (vandaag)'] + ['- ' + x[23:] for x in _vv[:16]]   # 678/669
 # 678/655 (plan brein, verbetering 5a): per rol het model, het vrije geheugen, de snelheid, de draden en de eigen motor. Alleen rollen en getallen.
+def _draait_nu():   # de modelnaam die de server achter de poort van het brein zelf noemt; leeg = er antwoordt niets
+    try:
+        import urllib.request
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:%d/props' % int(E.get('BREINPOORT') or 0), timeout=5) as fh: p = str(json.load(fh).get('model_path') or '')
+        return re.sub(r'[^A-Za-z0-9._+-]', '', re.sub(r'\.gguf$', '', p.replace('\\', '/').split('/')[-1]))[:60]
+    except Exception: return ''
+def lees_actief():   # loopt er een overname van het brein?
+    try: return os.path.getsize(os.path.join(REK, 'overname', 'brein.actief')) > 0
+    except Exception: return False
+nu_zin = []
 def _rol_rij(r):
     m = REK if r == 'brein' else os.path.join(REK, r)
     try:
@@ -23156,12 +23298,19 @@ def _rol_rij(r):
     def getal(x): return x.replace('.', ',') if re.match(r'^\d{1,6}(\.\d{1,2})?$', x) else '-'
     vers = lambda t: t.isdigit() and time.time() - int(t) < 900
     model = re.sub(r'[^A-Za-z0-9._+-]', '', re.sub(r'\.gguf$', '', str(st.get('model') or '')))[:60] if st.get('stand') == 'klaar' else ''
+    if r == 'brein':   # 678/697: wat ECHT antwoordt gaat voor wat de laatste start zei; alleen de modelnaam, nooit een toestel
+        nu = _draait_nu()
+        if nu:
+            model = nu
+            op = 'een opvolger' if lees_actief() else 'zijn eigen telefoon'
+            fout = '' if st.get('stand') == 'klaar' else '; de laatste start staat op %s' % re.sub(r'[^a-z]', '', str(st.get('stand') or 'onbekend'))[:10]
+            nu_zin.append('- brein: draait nu %s op %s%s' % (nu, op, fout))
     v = woorden('vrij-nu'); t = woorden('tok-s'); d = woorden('draden-nu'); mo = woorden('brein-motor-stand')
     motor = {'aan': 'AAN', 'uit': 'uit', 'uitgezet': 'uit (net uitgezet)'}.get(mo[1], '-') if len(mo) > 1 and vers(mo[0]) else '-'
     return '| %s | %s | %s | %s | %s | %s | %s |' % (r, model or '-', getal(v[0]) if len(v) > 1 and vers(v[1]) else '-', getal(t[0]) if len(t) > 1 else '-',
                                                   getal(t[1]) if len(t) > 1 else '-', getal(d[0]) if d else '-', motor)
 _rr = [x for x in (_rol_rij(r) for r in ('brein', 'controle', 'verdeler', 'bibliothecaris')) if x]
-if _rr: uit += ['', '## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)', '| rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |', '|---|---|---|---|---|---|---|'] + _rr
+if _rr: uit += ['', '## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)', '| rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |', '|---|---|---|---|---|---|---|'] + _rr + nu_zin
 # 678/622: waarom een vraag niet (vlot) door het brein ging, en of de eigen motor van JARVIS op de brein-telefoon uit is. Alleen vaste zinnen:
 # een regel die er niet precies zo uitziet komt er niet in.
 _nb_re = re.compile(r'^\d\d-\d\d \d\d:\d\d \| (het brein antwoordde niet op de gezondheidsvraag|er liep een les|er liep een proef of modelwissel|het brein was bezig met een andere vraag|het brein viel tijdens de vraag weg|het brein las eerst alles opnieuw \(\d{1,4} s\)) \| (invaller: (controle|verdeler)|geen enkel model antwoordde|het brein antwoordde zelf)$')
@@ -27869,6 +28018,8 @@ case "${1:-status}" in
   wingman-overname) wingman_overname neem console ;;   # 678/487: de knop 'ik neem het over'
   wingman-terug) wingman_overname terug console ;;
   wingman-geld) wingman_geldronde ;;   # 678/487: wat geld oplevert, nu nalopen
+  wingman-uit) wingman_zet_uit ;;
+  wingman-aan) wingman_zet_aan ;;
   wingman-status) wingman_status ;;   # 678/448: de wingman (persoonlijkheid, klussen, lessen, op hoeveel telefoons)
   wingman-voorman) wingman_voorman ;;   # 678/453: een klus van de werklijst (via het kanaal) doen en de uitslag terugmelden
   wingman-deel) wingman_geheugen_deel && zeg "Wingman: geheugen samengevoegd en op $(cut -f2 "$WG_F.deel-stand" 2>/dev/null) rektelefoon(s) gezet." || zeg "Wingman: geen telefoon of geen node." ;;
