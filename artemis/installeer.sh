@@ -6670,6 +6670,7 @@ artemis_app_dir() {
 # met een oudere versie. NOOIT de F8. Zo hoeft maar EEN telefoon ooit de nieuwe versie te krijgen; de rest volgt vanzelf, zonder dat
 # iemand iets in de terminal doet. (Niet op echte toestellen geprobeerd vanuit de bouwomgeving; best-effort met eerlijke meldingen.)
 jarvis_apk_code() {   # de versionCode van het JARVIS-pakket op EEN telefoon (leeg = onbekend/niet geïnstalleerd)
+  if jarvis_feit "$1" 2>/dev/null && [ -n "${JF_CODE[$1]:-}" ]; then printf '%s\n' "${JF_CODE[$1]}"; return 0; fi   # 678/732
   "$ADB" -s "$1" shell dumpsys package "$JARVIS_PKG" 2>/dev/null | sed -n 's/.*versionCode=\([0-9]\{1,\}\).*/\1/p' | head -1 | tr -d '\r'
 }
 jarvis_apk_versie() {   # 678p: de versionName (1.9.xx) van JARVIS op EEN telefoon (leeg = niet geïnstalleerd)
@@ -7619,7 +7620,9 @@ jarvis_download_bron() {
 }
 jarvis_oogst() {
   command -v "$ADB" >/dev/null 2>&1 || return 0
-  jarvis_download_bron "${1:-0}"   # 598b: eerst een op de Chromebook gedownloade jarvis.apk oppakken (bootstrap zonder dat een telefoon al de nieuwe versie heeft); 678k: toon door naar de bronnen
+  # 678/732: ligt er een apk klaar en loopt niets achter, dan in de lus hoogstens eens per vijf minuten naar de bronnen kijken (een knop: altijd)
+  { [ "${1:-0}" != 1 ] && [ -s "$JAPK_PLEK/jarvis.apk" ] && [ -s "$JAPK_PLEK/jarvis.apk.code" ] && ! jarvis_vrij_nodig && ! jarvis_rem_ok "$REK_MAP/apk-bronnen.t" 300; } \
+    || jarvis_download_bron "${1:-0}"   # 598b: eerst een op de Chromebook gedownloade jarvis.apk oppakken (bootstrap zonder dat een telefoon al de nieuwe versie heeft); 678k: toon door naar de bronnen
   # een verse download (apk zonder bekende code) vertrouwen we als de nieuwste: NIET overschrijven met een (mogelijk oudere) telefoon-apk.
   [ -s "$JAPK_PLEK/jarvis.apk" ] && [ ! -s "$JAPK_PLEK/jarvis.apk.code" ] && return 0
   local s id code pad='' best_code=0 best_s=''
@@ -7654,10 +7657,13 @@ jarvis_oogst() {
 # getallen; het toestel-id gaat nooit naar het meldkanaal (meld_maak telt alleen per code).
 JARVIS_CODES_F="$REK_MAP/jarvis-codes"
 jarvis_code_noteer() {   # $1 serienummer, $2 code
-  local id c="$2" nu; case "$c" in ''|*[!0-9]*) return 0 ;; esac
+  local id c="$2" nu a b t; case "$c" in ''|*[!0-9]*) return 0 ;; esac
   is_f8 "$1" && return 0
   id="$(toestel_id "$1" 2>/dev/null)"; [ -n "$id" ] || return 0
-  nu="$(date +%s 2>/dev/null || echo 0)"
+  printf -v nu '%(%s)T' -1
+  # 678/732: staat dezelfde versie er net in (tien minuten), dan niet opnieuw schrijven
+  if [ -s "$JARVIS_CODES_F" ]; then while IFS=$'\t' read -r a b t; do case "$t" in ''|*[!0-9]*) continue ;; esac
+    [ "$a" = "$id" ] && [ "$b" = "$c" ] && [ "$t" -le "$nu" ] && [ $((nu - t)) -lt 600 ] && return 0; done <"$JARVIS_CODES_F"; fi
   { grep -v "^$id	" "$JARVIS_CODES_F" 2>/dev/null; printf '%s\t%s\t%s\n' "$id" "$c" "$nu"; } > "$JARVIS_CODES_F.n" 2>/dev/null && mv -f "$JARVIS_CODES_F.n" "$JARVIS_CODES_F" 2>/dev/null
   return 0
 }
@@ -7684,6 +7690,7 @@ jarvis_bijwerk_een() {
     jarvis_terugval_bewaar "$s" "$opcode"
   fi
   is_f8_echt "$s" && return 1   # 678/715: vlak voor het installeren altijd echt vragen
+  jarvis_feit_weg "$s"   # 678/732: hierna klopt de versie van daarnet niet meer
   # install -r: gegevens blijven, alleen onze JARVIS (Android weigert een andere handtekening op hetzelfde pakket). 598b: een
   # gedownloade apk heeft nog geen bekende code -- die leiden we hierna van de telefoon af.
   # 678 (21 nov): over Tailscale (draadloos) brak een apk van 42 MB in een keer af -- dan in blokken van 8 MB, elk nagekeken, hervatten waar
@@ -7722,12 +7729,42 @@ jarvis_bijwerk_een() {
 # klaarliggen terwijl 114 al vrijgegeven was. Nu: jarvis-waak staat in LOPEND (achtergrond, geen grens van 120 s), en dit slot zorgt dat er
 # nooit twee tegelijk lopen (de beheerronde roept hem ook aan). Een slot ouder dan 45 minuten is van een afgebroken run en wordt opgeruimd.
 JARVIS_WAAK_SLOT="$REK_MAP/jarvis-waak.lock"
+# 678/732: EEN GEZONDHEIDSVRAAG PER TELEFOON. Draait JARVIS, welke versie, en luistert hij op 8080? Dat waren vijf losse vragen met samen zo'n dertig
+# programma's. De telefoon zoekt het zelf op. Alleen als het hele antwoord er is (EIND) telt het; anders gaat alles de oude weg. Het geldt een minuut,
+# en na een installatie of een herstart nooit.
+declare -A JF_PID=() JF_CODE=() JF_WEB=(); JF_S=-999
+jarvis_feit() { [ $((SECONDS - JF_S)) -lt 60 ] && [ -n "${JF_WEB[$1]:-}" ]; }
+jarvis_feit_weg() { unset "JF_PID[$1]" "JF_CODE[$1]" "JF_WEB[$1]"; }
+jarvis_feiten() {
+  local s l p c w e t; JF_PID=(); JF_CODE=(); JF_WEB=(); JF_S=$SECONDS
+  for s in $(verbonden); do
+    is_f8 "$s" && continue
+    p=''; c=''; w=nee; e=''
+    t="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" -s "$s" shell "echo \"PID=\$(pidof $JARVIS_PKG)\"; echo \"CODE=\$(dumpsys package $JARVIS_PKG | grep -m1 versionCode=)\"; grep -qiE ':1F90 [0-9A-F]+:[0-9A-F]+ 0A' /proc/net/tcp /proc/net/tcp6 2>/dev/null && echo WEB=ja; echo EIND=1" 2>/dev/null </dev/null)" || continue
+    while IFS= read -r l; do l="${l//$'\r'/}"
+      case "$l" in PID=*) p="${l#PID=}"; p="${p%% *}" ;; CODE=*versionCode=*) c="${l#*versionCode=}"; c="${c%%[!0-9]*}" ;; WEB=ja) w=ja ;; EIND=1) e=1 ;; esac
+    done <<<"$t"
+    [ -n "$e" ] || continue
+    JF_PID[$s]="$p"; JF_CODE[$s]="$c"; JF_WEB[$s]="$w"
+  done
+}
+jarvis_gezond() {   # 0 = op elke toegestane rektelefoon draait en luistert JARVIS (de vaste brein-telefoon hoeft niet te luisteren)
+  local s id vast=''; jarvis_feiten
+  [ -f "$BREIN_VAST_F" ] && { IFS= read -r vast <"$BREIN_VAST_F" || true; }; vast="${vast//[$'\r ']/}"
+  for s in $(verbonden); do
+    is_f8 "$s" && continue
+    id="$(toestel_id "$s")"; toegestaan "$id" || continue
+    jarvis_feit "$s" && [ -n "${JF_PID[$s]:-}" ] || return 1
+    [ "${JF_WEB[$s]}" = ja ] || [ "$id" = "$vast" ] || return 1
+  done
+}
 jarvis_waak() {
   if ! mkdir "$JARVIS_WAAK_SLOT" 2>/dev/null; then
     [ -n "$(find "$JARVIS_WAAK_SLOT" -maxdepth 0 -mmin +45 2>/dev/null)" ] || return 0
     rm -rf "${JARVIS_WAAK_SLOT:?}" 2>/dev/null; mkdir "$JARVIS_WAAK_SLOT" 2>/dev/null || return 0
   fi
   local rc=0
+  printf '%(%s)T\n' -1 >"$REK_MAP/jarvis-waak.t" 2>/dev/null || true   # 678/732
   jarvis_waak_kern "$@" || rc=$?
   rmdir "$JARVIS_WAAK_SLOT" 2>/dev/null || true
   return "$rc"
@@ -7736,8 +7773,9 @@ jarvis_waak_kern() {
   command -v "$ADB" >/dev/null 2>&1 || { zeg "adb ontbreekt."; return 0; }
   [ -s "$TOEG" ] || { zeg "Geen rektelefoon op de lijst (sluit er een aan + USB-foutopsporing)."; return 0; }
   ronde_vers || ronde_vraag   # 678/715
+  jarvis_feiten   # 678/732
   jarvis_oogst   # 598: eerst de nieuwste JARVIS oogsten van een telefoon die hem al heeft
-  local s id naam draait any=0 w
+  local s id naam draait any=0 w df dt nu; printf -v nu '%(%s)T' -1
   for s in $(verbonden); do
     id="$(toestel_id "$s")"; [ -n "$id" ] || continue
     toegestaan "$id" || continue
@@ -7747,8 +7785,10 @@ jarvis_waak_kern() {
     if yt_voorrang "$s"; then zeg "$naam: er loopt een YouTube-upload; de JARVIS-waakhond laat deze telefoon nu met rust."; continue; fi
     [ "$(head -1 "$YT_MAP/jarvis-boven" 2>/dev/null | tr -d '\r\n ')" = "$s" ] && yt_jarvis_terug   # een afgebroken upload: het recht terug
     # (1) draait JARVIS? pidof is het betrouwbaarst; leeg = gestart via de LAUNCHER-intent (nooit een ander pakket aanraken).
-    draait="$("$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r\n ')"
+    if jarvis_feit "$s" && [ -n "${JF_PID[$s]:-}" ]; then draait="${JF_PID[$s]}"
+    else draait="$("$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r\n ')"; fi   # niet gezien = altijd opnieuw vragen
     if [ -z "$draait" ]; then
+      jarvis_feit_weg "$s"
       is_f8_echt "$s" && continue
       if "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; then
         zeg "$naam: JARVIS lag stil -> opnieuw gestart."
@@ -7760,8 +7800,13 @@ jarvis_waak_kern() {
       w="$(jarvis_web_herstel "$s" "$naam")"; [ -n "$w" ] && zeg "$w"   # 678 (14 nov): draait, maar luistert 8080? Anders zelf herstellen
     fi
     # (2) batterij op Onbeperkt / vrijstellen van doze -- best-effort, meerdere wegen (per Android-versie verschillend).
-    # 678/715: in een adb-aanroep in plaats van drie
-    "$ADB" -s "$s" shell "dumpsys deviceidle whitelist +$JARVIS_PKG; cmd deviceidle whitelist +$JARVIS_PKG; cmd appops set $JARVIS_PKG RUN_ANY_IN_BACKGROUND allow" >/dev/null 2>&1 </dev/null || true
+    # 678/715: in een adb-aanroep in plaats van drie; 678/732: de telefoon onthoudt dit zelf, dus eens per half uur (en meteen als JARVIS stil lag of een andere versie heeft)
+    df="$REK_MAP/adb-geheugen/doze.${id//[!A-Za-z0-9._-]/_}"; dt=''; [ -f "$df" ] && IFS= read -r dt <"$df"
+    case "$dt" in "${JF_CODE[$s]:-?} "[0-9]*) dt="${dt##* }"; case "$dt" in *[!0-9]*) dt=0 ;; esac ;; *) dt=0 ;; esac
+    if ! jarvis_feit "$s" || [ $((nu - dt)) -ge 1800 ] || [ $((nu - dt)) -lt 0 ]; then
+      "$ADB" -s "$s" shell "dumpsys deviceidle whitelist +$JARVIS_PKG; cmd deviceidle whitelist +$JARVIS_PKG; cmd appops set $JARVIS_PKG RUN_ANY_IN_BACKGROUND allow" >/dev/null 2>&1 </dev/null \
+        && jarvis_feit "$s" && printf '%s %s\n' "${JF_CODE[$s]:-?}" "$nu" >"$df" 2>/dev/null || true
+    fi
     # (3) 598: een nieuwere JARVIS installeren ALS er een klaarligt (geoogst of neergezet). Alleen -r (behoudt gegevens); alleen het
     # JARVIS-pakket; nooit de F8. jarvis_bijwerk_een raadt nooit: zonder apk + .code doet hij niets.
     jarvis_bijwerk_een "$s" "$naam"
@@ -10261,7 +10306,10 @@ beheerder_ronde() {
     fi
   done < "$TOEG"
   # JARVIS draaiend houden + batterij Onbeperkt op de (weer) verbonden rektelefoons (slaat de F8 zelf over)
-  jarvis_waak >/dev/null 2>&1 || true
+  # 678/732: de console doet dit zelf ook al elke drie rondes. Is er net niets teruggekomen en liep de JARVIS-waakhond korter dan 200 s geleden, dan hier
+  # alleen de korte gezondheidsvraag; ligt JARVIS ergens stil of luistert hij niet, dan meteen de hele waakhond. Herstellen gaat dus even snel als eerst.
+  local jt='' jn; printf -v jn '%(%s)T' -1; [ -f "$REK_MAP/jarvis-waak.t" ] && IFS= read -r jt <"$REK_MAP/jarvis-waak.t"; case "$jt" in ''|*[!0-9]*) jt=0 ;; esac
+  if [ "$hersteld" != 0 ] || [ $((jn - jt)) -lt 0 ] || [ $((jn - jt)) -ge "${JARVIS_WAAK_RUST_S:-200}" ] || ! jarvis_gezond; then jarvis_waak >/dev/null 2>&1 || true; fi
   # escaleren naar Veronica ALLEEN als een telefoon al meerdere rondes weg is (kabel/tik nodig), hoogstens eens per uur per telefoon
   local now esc g
   now="$(date +%s 2>/dev/null || echo 0)"
@@ -10863,6 +10911,10 @@ if sl and t:
 PY
 }
 besluit_weg() {   # $1 sleutel (of een begin ervan met een * erachter)
+  # 678/732: staat de sleutel er niet in, dan is er niets te doen en begint er geen programma (dit liep drie keer per telefoon per ronde)
+  local _b='' _k="${1%\*}"; [ -s "$BESLUIT_F" ] || return 0
+  IFS= read -r -d '' _b <"$BESLUIT_F" || true
+  case "$_k" in *[!a-zA-Z0-9._:-]*) ;; *) case "$_b" in *"\"$_k"*) ;; *) return 0 ;; esac ;; esac
   SL="$1" F="$BESLUIT_F" python3 -I - <<'PY' 2>/dev/null || true
 import os, json
 try: b = json.load(open(os.environ['F']))
@@ -12942,6 +12994,11 @@ jarvis_web_herstel() {   # $1 serienummer, $2 naam -> een zin (leeg = niets te d
   # 678 (16 nov, gemeten): op de VASTE brein-telefoon nooit de JARVIS-pagina openen -- die pagina kost het brein ~1 GB en daarmee de snelheid
   # (0,66 in plaats van ~5 tok/s). Het brein heeft de webserver van JARVIS niet nodig.
   [ -n "$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')" ] && [ "$(toestel_id "$s")" = "$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')" ] && return 0
+  # 678/732: net gezien dat hij draait en luistert, en er staat geen besluit over een telefoon open: klaar
+  if jarvis_feit "$s" && [ -n "${JF_PID[$s]:-}" ] && [ "${JF_WEB[$s]}" = ja ]; then
+    local _b=''; [ -s "$BESLUIT_F" ] && { IFS= read -r -d '' _b <"$BESLUIT_F" || true; }
+    case "$_b" in *'"slot-'*|*'"uit-'*|*'"herstart-'*) ;; *) return 0 ;; esac
+  fi
   [ -n "$(timeout 10 "$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r\n ')" ] || return 0
   sl="$(printf '%s' "$(toestel_id "$s")" | sha256sum | cut -c1-8)"
   jarvis_8080_luistert "$s" && { besluit_weg "slot-$sl"; besluit_weg "uit-$sl"; besluit_weg "herstart-$sl"; return 0; }   # 678 (21 nov): opgelost = van het lijstje
