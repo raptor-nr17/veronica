@@ -1105,7 +1105,7 @@ BIN_SELF="$(cd "${_eigen_map:-/}" 2>/dev/null && pwd || echo "$HOME/.local/bin")
 
 zeg() { printf '%s\n' "$*"; }
 logregel() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" >>"$LOG"; zeg "$*"; }
-leeft() { [ -s "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
+leeft() { local p=''; [ -s "$1" ] || return 1; IFS= read -r p <"$1" 2>/dev/null || [ -n "$p" ] || return 1; [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }   # 678/713: met de schil zelf
 
 # Verboden op de voorgrond? $1 = pakketnaam. Echoot de soort en geeft 0 terug:
 #  - "streng" = bank/betalen/crypto/Bitwarden/Authy/DigiD: ARTEMIS meteen stoppen (geen schermfoto, niets naar Gemini);
@@ -1167,7 +1167,11 @@ is_f8() {   # de F8 (de dagelijkse telefoon) blijft ALTIJD uitgesloten -- op naa
   case "$n" in *F8*|*25102PCBEG*) return 0 ;; esac
   return 1
 }
-toegestaan() { [ -n "$1" ] && [ -s "$TOEG" ] && grep -qxF "$1" "$TOEG"; }
+toegestaan() {   # 678/713: met de schil zelf (deze vraag loopt elke paar seconden per telefoon); een hele regel, letterlijk
+  local r; [ -n "$1" ] && [ -s "$TOEG" ] || return 1
+  while IFS= read -r r || [ -n "$r" ]; do [ "$r" = "$1" ] && return 0; done <"$TOEG"
+  return 1
+}
 verbonden() { timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1}'; }
 voorgrond() {
   timeout "${ADB_KORT_S:-10}" "$ADB" -s "$1" shell dumpsys window 2>/dev/null | tr -d '\r' \
@@ -1179,31 +1183,58 @@ voorgrond() {
 # pakketnaam, "null") = de app die eronder de aandacht heeft (mFocusedApp) wordt beoordeeld; is ook die er niet, dan niet te lezen.
 # Uitkomst: 0 = de app; 1 = geantwoord maar niet te lezen (dan staat alleen de VORM van het venster op de uitvoer, nooit een naam);
 # 2 = geen antwoord (te laat of adb-fout). Voor de poorten is 1 en 2 allebei "weigeren".
-voorgrond_poort() {
-  local t p v rc=0
-  # 678/691: de telefoon stuurt alleen de regels waar het om gaat (de hele lijst ging elke paar seconden per telefoon over Tailscale). De kopregel
-  # laat zien dat er echt gelezen is. Komt er niets terug, dan is het antwoord "niet te lezen" = weigeren.
-  t="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$1" shell 'dumpsys window 2>/dev/null | grep -E "mCurrentFocus=|mFocusedApp=|^WINDOW MANAGER"; true' 2>/dev/null)" || rc=$?
+# 678/713: WAT DE TELEFOON TERUGSTUURDE LEZEN, zonder een enkel programma te starten (deze vraag loopt elke paar seconden per telefoon).
+# $1 de vensterregels, $2 de uitslag van adb. Zet VG_P; geeft 0 (pakket of "systeem"), 1 (wel antwoord, niet te lezen: VG_P is de vorm) of 2 (geen antwoord).
+venster_lees() {
+  local l p='' v='' t="${1//$'\r'/}" rc="$2" a='.*mCurrentFocus=Window\{[^ ]* [^ ]* ([A-Za-z0-9_.]*)/' b='mCurrentFocus=Window\{[^ ]+ [^ ]+ (NotificationShade|StatusBar|Keyguard[A-Za-z]*)\}' c='.*mFocusedApp=.*ActivityRecord\{[^ ]* [^ ]* ([A-Za-z0-9_.]*)/'
+  VG_P=''
   [ "$rc" != 124 ] || return 2
-  t="${t//$'\r'/}"
-  # 678/691: de eerste vensterregel, met een programma in plaats van drie (deze vraag loopt elke paar seconden per telefoon)
-  p="$(sed -n '/mCurrentFocus=Window{[^ ]* [^ ]* [A-Za-z0-9_.]*\//{s/.*mCurrentFocus=Window{[^ ]* [^ ]* \([A-Za-z0-9_.]*\)\/.*/\1/p;q}' <<<"$t")"
+  while IFS= read -r l; do [[ $l =~ $a ]] && { p="${BASH_REMATCH[1]}"; break; }; done <<<"$t"   # de eerste vensterregel telt
   if [ -z "$p" ]; then
-    printf '%s\n' "$t" | grep -qE 'mCurrentFocus=Window\{[^ ]+ [^ ]+ (NotificationShade|StatusBar|Keyguard[A-Za-z]*)\}' && p=systeem
-    [ -n "$p" ] || p="$(printf '%s\n' "$t" | sed -n 's/.*mFocusedApp=.*ActivityRecord{[^ ]* [^ ]* \([A-Za-z0-9_.]*\)\/.*/\1/p' | head -1)"
+    [[ $t =~ $b ]] && p=systeem
+    [ -n "$p" ] || while IFS= read -r l; do [[ $l =~ $c ]] && { p="${BASH_REMATCH[1]}"; break; }; done <<<"$t"
   fi
   if [ -z "$p" ]; then
     [ "$rc" = 0 ] || return 2
-    v="$(printf '%s\n' "$t" | sed -n 's/.*mCurrentFocus=//p' | head -1)"
+    while IFS= read -r l; do case "$l" in *mCurrentFocus=*) v="${l##*mCurrentFocus=}"; break ;; esac; done <<<"$t"
     case "$t/$v" in
       /) v='niets terug' ;;
       */) v='geen venster-regel' ;;
       */null*) v='null' ;;
       *) case "$v" in 'Window{'*' '*' PopupWindow:'*) v='pop-up' ;; 'Window{'*' '*' '*' '*) v='naam met spaties' ;; 'Window{'*) v='naam zonder pakket' ;; *) v='andere vorm' ;; esac ;;
     esac
-    printf '%s' "$v"; return 1
+    VG_P="$v"; return 1
   fi
-  printf '%s' "$p"
+  VG_P="$p"
+}
+voorgrond_poort() {
+  local t rc=0
+  # 678/691: de telefoon stuurt alleen de regels waar het om gaat (de hele lijst ging elke paar seconden per telefoon over Tailscale). De kopregel
+  # laat zien dat er echt gelezen is. Komt er niets terug, dan is het antwoord "niet te lezen" = weigeren.
+  t="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$1" shell 'dumpsys window 2>/dev/null | grep -E "mCurrentFocus=|mFocusedApp=|^WINDOW MANAGER"; true' 2>/dev/null)" || rc=$?
+  venster_lees "$t" "$rc"; rc=$?
+  printf '%s' "$VG_P"; return "$rc"
+}
+# 678/713: DE WAAKHOND VRAAGT EEN TELEFOON IN EEN KEER naar zijn model, zijn serienummer en wat er vooraan staat. Dat waren drie losse adb-vragen,
+# elke paar seconden per telefoon. De telefoon kijkt eerst naar zijn eigen model: van de F8 (en van een telefoon zonder model) wordt het venster
+# NIET gelezen, net als altijd. Zet TV_NAAM, TV_ID, TV_VENSTER en TV_RC. Te traag (124): naam en serienummer uit het geheugen, zoals adb_prop.
+TEL_VRAAG='m="$(getprop ro.product.model)"; echo "NAAM=$m"; echo "ID=$(getprop ro.serialno)"; case "$m" in ""|*F8*|*25102PCBEG*) ;; *) dumpsys window 2>/dev/null | grep -E "mCurrentFocus=|mFocusedApp=|^WINDOW MANAGER" ;; esac; true'
+tel_onthoud() {   # $1 naam|id, $2 serie, $3 wat de telefoon zei ('' = niets), $4 uitslag -> TV_UIT, en het geheugen bijgewerkt (zie adb_prop)
+  local oud='' f="${REK_MAP:-/dev/null}/adb-geheugen/$1.${2//[!A-Za-z0-9._-]/_}"
+  TV_UIT="$3"
+  if [ -n "$3" ]; then
+    [ -d "${f%/*}" ] || mkdir -p "${f%/*}" 2>/dev/null
+    [ -f "$f" ] && IFS= read -r oud <"$f"
+    [ "$oud" = "$3" ] || printf '%s\n' "$3" >"$f" 2>/dev/null
+  elif [ "$4" = 124 ] && [ -s "$f" ]; then IFS= read -r TV_UIT <"$f"; fi
+}
+tel_vraag() {
+  local t l n='' i='' w='' rc=0
+  t="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" -s "$1" shell "$TEL_VRAAG" 2>/dev/null)" || rc=$?
+  while IFS= read -r l; do l="${l//$'\r'/}"; case "$l" in NAAM=*) [ -n "$n" ] || n="${l#NAAM=}" ;; ID=*) [ -n "$i" ] || i="${l#ID=}" ;; *) w="$w${w:+$'\n'}$l" ;; esac; done <<<"$t"
+  tel_onthoud naam "$1" "$n" "$rc"; TV_NAAM="$TV_UIT"
+  tel_onthoud id "$1" "$i" "$rc"; TV_ID="${TV_UIT// /}"; [ -n "$TV_ID" ] || TV_ID="adb:$1"
+  TV_VENSTER="$w"; TV_RC="$rc"
 }
 
 # 571: AUTO-SCAN. Zet elk AANGESLOTEN, al toegestane (adb-stand 'device'), niet-F8 toestel vanzelf op de lijst, zonder vraag.
@@ -5698,8 +5729,11 @@ vorm_regel() {   # de vormen van vandaag; alleen vaste woorden en een getal
 }
 waak_ronde() {
   local s id pkg soort via_ts rc wakker bf bp
-  local naam
-  for s in $(verbonden); do
+  local naam rij l S=()
+  # 678/713: de lijst met de schil gelezen, en eerst HELEMAAL (adb shell leest de invoer mee: in een leeslus sloeg hij de rest van de telefoons over)
+  rij="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null)"
+  while read -r s l _; do [ "${l%$'\r'}" = device ] && S+=("$s"); done <<<"$rij"
+  for s in ${S[@]+"${S[@]}"}; do
     # 678 (10 nov): een Tailscale-brug (127.0.0.1:560x uit TS_BRUG_F) is een rektelefoon die rek_via_tailscale verbond (de F8 is
     # daar al uitgesloten + ontdubbeld). Zulke tunnel-toestellen staan NIET op de kabel-lijst (TOEG) en hun adb-shell is tijdens
     # een meting BEZIG (dus soms even geen modelnaam). Geen van beide is een reden voor een STOP of een disconnect -- dat doodde
@@ -5709,10 +5743,10 @@ waak_ronde() {
         [ -f "$bf" ] || continue
         bp=''; while read -r bp _ || [ -n "$bp" ]; do [ "$bp" = "${s##*:}" ] && via_ts=1; bp=''; done <"$bf"
       done ;; esac
-    naam="$(toestel_naam "$s")"
+    tel_vraag "$s"; naam="$TV_NAAM"
     # 678 (20 nov): na de verhuizing vielen de draadloze telefoons steeds weg -- een telefoon die net even niet antwoordde (wifi in slaap, het
     # model rekent) werd meteen losgekoppeld. Eerst nog een keer vragen, pas dan loskoppelen.
-    [ -z "$naam" ] && case "$s" in *:*) sleep 3; naam="$(toestel_naam "$s")" ;; esac
+    [ -z "$naam" ] && case "$s" in *:*) sleep 3; tel_vraag "$s"; naam="$TV_NAAM" ;; esac
     # 675: een toestel dat GEEN modelnaam teruggeeft is half-verbonden/offline (de adb-shell antwoordt niet). Geen veiligheidsrisico
     # (niet te besturen, geen schermfoto) en dus GEEN reden om ARTEMIS te stoppen. Een DOOD draadloos adres ruimen we op; een BEZIGE
     # Tailscale-meettunnel laten we met rust (die moet blijven staan).
@@ -5722,7 +5756,7 @@ waak_ronde() {
       logregel "Overgeslagen: $s antwoordt niet (geen modelnaam) -- geen STOP."
       continue
     fi
-    id="$(toestel_id "$s")"
+    id="$TV_ID"
     if is_f8 "$s" "$naam"; then
       logregel "STOP: de F8 blijft uitgesloten (de dagelijkse telefoon). ARTEMIS is uitgezet."
       case "$s" in *:*) "$ADB" disconnect "$s" >/dev/null 2>&1 || true ;; esac
@@ -5744,7 +5778,7 @@ waak_ronde() {
     fi
     # 678/669: ARTEMIS gaat alleen uit als de telefoon WEL antwoordde, het scherm AAN is en twee keer niet te zien is wat voor staat (hij maakt
     # foto's en tikt; blind doorgaan mag niet). Geen antwoord = overslaan, zoals hierboven. Slapend scherm = overslaan. De poorten zelf blijven dicht.
-    rc=0; pkg="$(voorgrond_poort "$s")" || { sleep 1; pkg="$(voorgrond_poort "$s")" || rc=$?; }
+    rc=0; venster_lees "$TV_VENSTER" "$TV_RC" && pkg="$VG_P" || { sleep 1; pkg="$(voorgrond_poort "$s")" || rc=$?; }
     if [ "$rc" = 2 ]; then
       if [ "$via_ts" -eq 0 ]; then case "$s" in *:*) "$ADB" disconnect "$s" >/dev/null 2>&1 || true ;; esac; fi
       logregel "Overgeslagen: $s antwoordt niet (geen venster) -- geen STOP."
@@ -5757,7 +5791,8 @@ waak_ronde() {
       stop_artemis
       return 1
     fi
-    if soort="$(verboden "$pkg")"; then
+    if verboden "$pkg" >/dev/null; then
+      soort="$(verboden "$pkg")"
       "$ADB" -s "$s" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
       "$ADB" -s "$s" shell am force-stop "$pkg" >/dev/null 2>&1 || true
       if [ "$soort" = streng ]; then
