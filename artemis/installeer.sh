@@ -1294,6 +1294,9 @@ scan() {
   for s in $(verbonden); do
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"
+    # 678/723: op een ADRES zonder leesbaar serienummer (even te traag) komt er geen noodregel meer bij; de volgende keer lezen we hem wel. Zo'n regel
+    # bleef eeuwig als "telefoon weg" staan, terwijl dezelfde telefoon gewoon met zijn echte nummer op de lijst stond.
+    case "$id" in adb:*:*) continue ;; esac
     toegestaan "$id" && continue
     naam="$(toestel_naam "$s")"
     printf '%s\n' "$id" >>"$TOEG"; n=$((n+1))
@@ -10193,12 +10196,34 @@ bh_migreer_adres_ids() {
     zeg "Beheerder: de noodregel $regel is vervangen door het echte serienummer van die telefoon."
   done < "$TOEG"
 }
+# 678/723: SPOOKREGELS. Een noodregel adb:<ip>:<poort> van een adres dat niet meer verbonden is hoort bij geen enkele telefoon die nog te vinden is: de telefoon
+# zelf staat er met zijn echte nummer op, of komt er vanzelf weer op zodra hij verbindt. Na drie rondes weg gaat zo'n regel eraf, met zijn teller, zijn reden
+# en zijn vraag aan de eigenaar. Een echt serienummer gaat er NOOIT vanzelf af.
+bh_spookregels() {
+  [ -s "$TOEG" ] || return 0
+  local regel adres g nu weg='' f; nu=" $(verbonden | tr '\n' ' ') "
+  while read -r regel; do
+    case "$regel" in adb:*:*) ;; *) continue ;; esac
+    adres="${regel#adb:}"; case "$adres" in *[!0-9.:]*) continue ;; esac
+    case "$nu" in *" $adres "*) continue ;; esac
+    g="$(_bh_get "$regel" "$BEHEERDER_GEMIST_F")"; case "$g" in ''|*[!0-9]*) g=0 ;; esac
+    [ "$g" -ge "${BEHEERDER_SPOOK_RONDES:-3}" ] && weg="$weg $regel"
+  done <"$TOEG"
+  for regel in $weg; do
+    grep -vxF -- "$regel" "$TOEG" >"$TOEG.t" 2>/dev/null; [ -f "$TOEG.t" ] && mv -f "$TOEG.t" "$TOEG" && chmod 600 "$TOEG" 2>/dev/null
+    _bh_waarom_set "$regel" ''
+    for f in "$BEHEERDER_GEMIST_F" "$BEHEERDER_ESC_F"; do [ -f "$f" ] && { awk -v k="$regel" '$1!=k' "$f" >"$f.t" 2>/dev/null && mv -f "$f.t" "$f" 2>/dev/null; }; done
+    besluit_weg "fysiek-$(printf '%s' "$regel" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9' | cut -c1-20)"
+    logregel "Beheerder: een oude noodregel van een adres dat niet meer bestaat is van de lijst gehaald (het was geen vermiste telefoon)."
+  done
+}
 beheerder_ronde() {
   command -v "$ADB" >/dev/null 2>&1 || { zeg "adb ontbreekt."; return 0; }
   "$ADB" start-server >/dev/null 2>&1 || true
   if [ ! -s "$TOEG" ]; then zeg "Beheerder: nog geen rektelefoons op de lijst (druk op 'Zoek telefoons' of zet er een klaar aan de kabel)."; return 0; fi
-  local verwacht hersteld=0 weg=0 nodig="" id nu_ids nu_ids2
+  local verwacht hersteld=0 weg=0 nodig="" id nu_ids nu_ids2="" gezocht=0
   bh_migreer_adres_ids
+  bh_spookregels   # 678/723
   verwacht="$(grep -cvE '^\s*$' "$TOEG" 2>/dev/null | tr -d ' ')"; case "$verwacht" in ''|*[!0-9]*) verwacht=0 ;; esac
   ronde_vraag   # 678/715
   nu_ids="$(_bh_verbonden_ids | tr '\n' ' ')"
@@ -10210,11 +10235,13 @@ beheerder_ronde() {
     case " $nu_ids " in *" $id "*) _bh_set "$id" "$BEHEERDER_GEMIST_F" 0; _bh_waarom_set "$id" ""; [ -s "$OP_SLOT_F" ] && _bh_set "$id" "$OP_SLOT_F" 0; continue ;; esac   # gezond: teller terug op 0
     # weg -> zelf draadloos terughalen (nooit de F8; dit raakt alleen 5555/relay-adressen)
     zeg "Beheerder: $id is weg -- ik haal hem draadloos terug."
-    verbind_draadloos >/dev/null 2>&1 || true
-    rek_verbind_lijst >/dev/null 2>&1 || true
-    bh_ts_herstel   # 678 (12 nov): ook de Tailscale-weg (de telefoons die alleen via hun vaste 100.x bereikbaar zijn), met rem
-    ronde_vraag   # 678/715: er kan net een andere telefoon op een adres zitten
-    nu_ids2="$(_bh_verbonden_ids | tr '\n' ' ')"
+    if [ "$gezocht" = 0 ]; then gezocht=1   # 678/723: dit zoekt alle telefoons tegelijk, dus een keer per ronde en niet per vermiste telefoon
+      verbind_draadloos >/dev/null 2>&1 || true
+      rek_verbind_lijst >/dev/null 2>&1 || true
+      bh_ts_herstel   # 678 (12 nov): ook de Tailscale-weg (de telefoons die alleen via hun vaste 100.x bereikbaar zijn), met rem
+      ronde_vraag   # 678/715: er kan net een andere telefoon op een adres zitten
+      nu_ids2="$(_bh_verbonden_ids | tr '\n' ' ')"
+    fi
     if case " $nu_ids2 " in *" $id "*) true ;; *) false ;; esac; then
       hersteld=$((hersteld+1)); _bh_set "$id" "$BEHEERDER_GEMIST_F" 0; _bh_waarom_set "$id" ""
       zeg "Beheerder: $id is weer verbonden."
