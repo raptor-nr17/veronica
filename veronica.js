@@ -7630,6 +7630,37 @@
     }
     return uit;
   }
+  // 678/754: de Surftelefoon en een fotovraag gaan dezelfde weg als elke andere zoekopdracht uit de hoek: per telefoon Firefox Focus (/surf
+  // "opdracht"). Dus noodstop, "stop alles", upload, zeef, vaste lijst en F8 gelden, en bij weggaan uit de hoek wordt er gewist. Nooit de gewone
+  // browser: staat Focus er niet op, dan gaat er niets open.
+  // Een beurt tegelijk met de andere hoek-opdrachten. doe(gestopt) loopt alleen als het mag; anders komt de reden terug als { nee }.
+  async function surfBeurt(doe) {
+    const nr = StopV.n; const h = HoekWegV.n;
+    if (OpdrV.weg) await OpdrV.weg;   // eerst klaar met wissen, anders wist dat de nieuwe zoekopdracht
+    if (nr !== StopV.n || h !== HoekWegV.n) return { nee: 'Gestopt.' };
+    if (OpdrV.bezig) return { nee: 'Er loopt al een ronde.' };
+    if (!artemisGebruikt()) return { nee: NIET_GEKOPPELD_ZIN };
+    if (volLokaal()) return { nee: 'Vol lokaal staat aan: zoeken op internet doe ik nu niet.' };
+    OpdrV.bezig = true;
+    const beurt = OpdrV.beurt;
+    try { return await doe(() => beurt !== OpdrV.beurt || nr !== StopV.n || h !== HoekWegV.n); } finally { wisHoekRonde(); OpdrV.bezig = false; }
+  }
+  // Foto's: elke telefoon uit tels dezelfde woorden, elk bij een andere machine uit de vaste lijst (OpenStreetMap heeft geen foto's).
+  async function surfRonde(tels, woorden, eerste, gestopt) {
+    const V = window.PriveVerdeel; const B = window.PriveBewaker;
+    const machines = window.PriveOpdracht.MACHINES_VERDELEN.filter((x) => x !== 'openstreetmap');
+    const bewaker = { beoordeel: (w) => { const b = B.beoordeel(w, 'foto'); return b && b.toegestaan === true ? b : { toegestaan: false, reden: ZEEF_ZIN }; }, beoordeelResultaat: B.beoordeelResultaat };
+    const lijst = tels.slice(0, 8).map((t, i) => ({ telefoon: t.id, machine: machines[(eerste + i) % machines.length], woorden }));
+    const r = V.verdeel(`zoek foto's van ${woorden}`, tels, { bewaker, lijst });
+    if (!r.ok) return { regels: [`❌ ${r.reden}`], geopend: [], slot: '' };
+    for (const d of r.delen) d.gewoon = false;   // nooit de gewone browser, ook niet als die woorden in de vraag staan
+    OpdrV.ronde = r;
+    const naam = (id) => (tels.find((t) => t.id === id) || {}).naam || 'Een telefoon';
+    // vast: een andere telefoon neemt hier niets over (elke telefoon heeft al zijn eigen deel; de surftelefoon is er maar een)
+    const uit = await hoekZoekRonde(r, { gestopt, naam, hoek: true, vast: true, voortgang: () => {} });
+    if (uit && uit.geopend.length) OpdrV.gezocht = true;   // "wis alles" en "scroll verder" werken daarna ook
+    return uit;
+  }
   async function surfZoek(wens) {
     const B = window.PriveBewaker; const h = HoekWegV.n; const zin = (z) => { if (h === HoekWegV.n && $('surfZin')) $('surfZin').textContent = z; return z; };
     if (!B) return zin('De bewaker is niet geladen; ik zoek niets.');
@@ -7647,18 +7678,28 @@
         const r = await laag.vraag(`Maak van deze wens hoogstens drie korte zoektermen voor een fotozoekmachine, een per regel, en verder niets: ${w}`, {});
         if (r && r.ok) antwoord = r.antwoord;
       }
-      if (nr !== StopV.n) return zin('Gestopt.');
+      if (nr !== StopV.n || h !== HoekWegV.n) return zin('Gestopt.');
       const termen = surfTermen(antwoord, w);
       if (!termen.length) return zin('Geen zoekterm kwam door de bewaker; ik zoek niets.');
-      zin('Op de surftelefoon openen...');
-      const d = await surfPost({ actie: 'zoek', termen });
-      if (nr !== StopV.n) return zin('Gestopt.');
-      if (d.fout) return zin(`Lukte niet: ${d.fout}`);
-      const u = Array.isArray(d.uitslag) ? d.uitslag : [];
-      const open = termen.filter((_, i) => u[i] === 'geopend');
-      const nee = u.filter((x) => x === 'geweigerd').length;
-      return zin(open.length ? `Geopend op de surftelefoon (${open.length}): ${open.join(' · ')}${nee ? ` · ${nee} geweigerd door ARTEMIS` : ''}${antwoord ? '' : ' · zonder AI (het brein deed privé niet mee)'}`
-        : `Niets geopend${nee ? `: ${nee} geweigerd door ARTEMIS` : ''}. Staat de surftelefoon aan?`);
+      const u = await surfBeurt(async (gestopt) => {
+        zin('Op de surftelefoon openen...');
+        RekAanw.t = 0; await artemisRekKijk().catch(() => {});   // net aangezet: de lijst van nu
+        if (gestopt()) return { nee: 'Gestopt.' };
+        const surf = (window.Rekaanwezig.lees(RekAanw.lijst).find((x) => x.surf) || {}).sleutel;
+        const tel = window.Hoek.zonderF8(opdrachtTelefoons()).find((t) => t.id === surf);
+        if (!tel) return { nee: 'De surftelefoon is niet in beeld. Tik Surftelefoon aan. Er is niets gezocht.' };
+        const open = []; let regels = [];
+        for (let i = 0; i < termen.length; i++) {   // na elkaar: het is een telefoon
+          const uit = await surfRonde([tel], termen[i], i, gestopt);
+          if (!uit || gestopt()) return { nee: 'Gestopt.' };
+          if (!uit.geopend.length) { regels = uit.regels; break; }   // Focus mist, noodstop, upload: niet nog eens proberen
+          open.push(termen[i]);
+        }
+        return { open, regels };
+      });
+      if (u.nee) return zin(u.nee);
+      const kop = u.open.length ? `Geopend op de surftelefoon (${u.open.length}): ${u.open.join(' · ')}${antwoord ? '' : ' · zonder AI (het brein deed privé niet mee)'}. ${window.PriveOpdracht.BRON_ZIN}` : '';
+      return zin([kop].concat(u.regels).filter(Boolean).join(' '));
     } finally { SurfV.bezig = false; }
   }
   async function surfSchakel(aan) {
@@ -7667,13 +7708,11 @@
     if ($('surfZin')) $('surfZin').textContent = d.fout ? `Lukte niet: ${d.fout}` : (d.zin || (aan ? 'Surftelefoon aan.' : 'Surftelefoon uit.'));
     return !d.fout;
   }
-  // ---- 678/100 (25 nov, eigenaar: "zoek naar bikini fotos" gaf 0 resultaten; "ik verwacht dat de zoekopdracht de browser van de telefoon
-  // gebruikt, en nog liever op iedere beschikbare telefoon tegelijk: alle telefoonschermen naast elkaar") ----
-  // Een vraag om FOTO'S in de gezamenlijke zoekbalk gaat niet naar de tekstbronnen (Wikipedia, Marginalia hebben geen beelden) maar naar de
-  // browser van ELKE telefoon die op de schermenwand mag (ARTEMIS: nooit de F8, alleen de lijst, geen gevoelige of persoonlijke app op de
-  // voorgrond). Eerst de vaste bewaker hier, dan de zeef van ARTEMIS. De live schermen komen naast elkaar in dit vak, als schermfoto's van de
-  // schermenwand van ARTEMIS op deze computer: alleen in het geheugen (een blob-adres), nooit bewaard, nooit in een logboek, en weg zodra je de
-  // hoek verlaat. Niets van dit alles gaat over de relay of de postbus.
+  // ---- 678/100 (25 nov) en 678/754: een vraag om FOTO'S in de gezamenlijke zoekbalk ----
+  // Die gaat niet naar de tekstbronnen (Wikipedia, Marginalia hebben geen beelden) maar naar Firefox Focus op ELKE telefoon (surfRonde; ARTEMIS:
+  // nooit de F8, alleen de lijst, geen gevoelige of persoonlijke app op de voorgrond). Eerst de vaste bewaker hier, dan de zeef van ARTEMIS. De
+  // live schermen komen naast elkaar in dit vak, als schermfoto's van de schermenwand van ARTEMIS op deze computer: alleen in het geheugen (een
+  // blob-adres), nooit bewaard, nooit in een logboek, en weg zodra je de hoek verlaat. Niets van dit alles gaat over de relay of de postbus.
   const FOTO_WOORDEN = /\b(foto'?s?|fotootjes?|plaatjes?|afbeeldingen?|beelden|images?|pics?|pictures?|photos?|bilder|wallpapers?)\b/i;
   function fotoWens(vraag) {
     const v = String(vraag || '').trim();
@@ -7731,26 +7770,27 @@
     for (const x of [vraag, term]) { const b = B.beoordeel(x, 'foto'); if (!b.toegestaan) { stand.textContent = `Dat zoek ik niet. ${b.reden || ''}`.trim(); return; } }
     if (SurfV.bezig) { stand.textContent = 'Er loopt al een zoekopdracht.'; return; }
     SurfV.bezig = true;
+    const h = HoekWegV.n;
     try {
-      stand.textContent = 'Een vraag om foto\'s: die zoeken de telefoons in hun eigen browser. Bezig...';
-      const nr = StopV.n; const h = HoekWegV.n;
-      const d = await surfPost({ actie: 'zoek-alle', termen: [term] });
+      const u = await surfBeurt(async (gestopt) => {
+        stand.textContent = 'Een vraag om foto\'s: de telefoons zoeken die in Firefox Focus. Bezig...'; uit.replaceChildren();
+        if (!opdrachtTelefoons().length) await artemisRekKijk().catch(() => {});
+        if (gestopt()) return { nee: 'Gestopt.' };
+        const tels = window.Hoek.zonderF8(opdrachtTelefoons());
+        if (!tels.length) return { nee: `${GEEN_TELEFOON_ZIN} Er is niets verstuurd.` };
+        const r = await surfRonde(tels, term, 0, gestopt);
+        return !r || gestopt() ? { nee: 'Gestopt.' } : r;
+      });
       if (h !== HoekWegV.n) return;   // 678/736
       uit.replaceChildren();
-      if (nr !== StopV.n) { stand.textContent = 'Gestopt.'; return; }
-      if (d.fout) { stand.textContent = `Lukte niet: ${d.fout}`; return; }
-      if (d.geweigerd) { stand.textContent = 'ARTEMIS weigerde deze zoekopdracht (de vaste zeef).'; return; }
-      const tels = Array.isArray(d.telefoons) ? d.telefoons : [];
-      const open = tels.filter((t) => t.uitslag === 'geopend');
-      for (const t of tels) {
-        const woord = t.uitslag === 'geopend' ? 'zoekt in zijn eigen browser' : (t.uitslag === 'overgeslagen' ? 'deed niet mee' : 'lukte niet');
-        uit.appendChild(el('div', 'zoekRes', `${t.naam}: ${woord}${t.reden ? ` (${t.reden})` : ''}`));
-      }
-      stand.textContent = open.length
-        ? `Gezocht op ${open.length} ${open.length === 1 ? 'telefoon' : 'telefoons'} tegelijk; hun schermen staan hieronder naast elkaar.${tels.length > open.length ? ` ${tels.length - open.length} deed${tels.length - open.length === 1 ? '' : 'en'} niet mee.` : ''}`
-        : (tels.length ? 'Geen telefoon kon de zoekopdracht openen; per telefoon staat hieronder waarom.' : 'Er staat nu geen rektelefoon op de schermenwand (kabel, wifi of Tailscale).');
+      if (u.nee) { stand.textContent = u.nee; return; }
+      for (const regel of u.regels) uit.appendChild(el('div', 'zoekRes', regel));
+      const n = u.geopend.length;
+      stand.textContent = n
+        ? `Gezocht op ${n} ${n === 1 ? 'telefoon' : 'telefoons'}; hun schermen staan hieronder naast elkaar. ${window.PriveOpdracht.BRON_ZIN}`
+        : 'Er is op geen telefoon iets geopend; hieronder staat waarom.';
       if (!$('surfSchermen')) { const w = el('div', 'surfSchermen'); w.id = 'surfSchermen'; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Live schermen van de telefoons'); uit.after(w); }
-      if (open.length) surfSchermenStart(15);
+      if (n) surfSchermenStart(15);
     } finally { SurfV.bezig = false; }
   }
   function priveBreinLaag() {
