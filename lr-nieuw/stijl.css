@@ -606,3 +606,11 @@ body.rijdt #ritBoot { order: 1; }
 .beginPunt b { padding: 2px 12px; font-size: 18px; line-height: 1.3; background: #0B3D5C; color: #fff; border: 2px solid #fff; border-radius: 10px; }
 .beginPunt i { width: 0; height: 0; margin-top: -2px; border: 9px solid transparent; border-top: 12px solid #0B3D5C; border-bottom: 0; }
 #startZin { margin: 10px 0 0; font-size: 20px; font-weight: 700; } #startZin:empty { display: none; }
+/* 678/682: grote letters op het rijscherm. De naam van de plek en de geluidsknop krijgen een eigen regel als ze niet naast elkaar passen, en is het
+   scherm te vol, dan krimpen en schuiven de teksten: de balk onderaan blijft in beeld. */
+body.rijdt #ritStopNaam { flex: 1 1 7em; }
+@media (orientation: portrait) {
+  body.rijdt #ritBalk .schakel { flex: 1.5 1 8em; }
+  body.rijdt #ritBalk [data-knop="ritMeer"] { flex: 1 1 5em; }
+  body.rijdt #rit > #ritStand:not(.dubbel), body.rijdt #rit > #ritScherm.vers, body.rijdt #rit > #ritStop { flex-shrink: 1; min-height: 0; overflow-y: auto; }
+}

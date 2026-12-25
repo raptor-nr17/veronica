@@ -39,6 +39,9 @@
     // de regel met de meeste vaste letters eerst; bij gelijk de regel met de meeste getallen: die zegt het meest precies wat hij is
     vormen.sort(function (a, b) { return b.kaal - a.kaal || b.getallen - a.getallen; });
     // 678/626: de punt van "Burg. Kuperusplein" is geen eind van een zin
+    var SOORT_VOOR = /^(?:Trekker|Snorfiets|Bromfiets|Speed pedelec|E-step): (?=[A-Z])/;   // 678/682: de dubbele punt in zo'n ritnaam is geen eind van een zin
+    // 678/682: "In 1 Kilometer", niet "In 1 Kilometern" (en niet "1 kilometres"); 1,1 blijft meervoud
+    function enkel(u) { return u.replace(taal === 'de' ? /(^|[^\d.,])1 Kilometern\b/g : /(^|[^\d.,])1 kilometres\b/g, function (_, v) { return v + (taal === 'de' ? '1 Kilometer' : '1 kilometre'); }); }
     var AFKORT = /\b(?:Burg|Prof|Ing|Ir|Dr|Drs|Ds|Mr|Jhr|Mgr|St|Kon|Chr|Joh|Johs|Jac|Nic|Gen|Gebr|Mej|Past|Pres|Ind|Abr)\.\s(?=[A-Z])/gi;
     // Een hele zin of een los stukje: de vertaling, of null.
     function past(s, diep) {
@@ -51,7 +54,7 @@
         for (var j = 0; j < v.namen.length && goed; j++) {
           var n = v.namen[j], x = m[j + 1];
           // een naam loopt nooit over het eind van een zin heen ("... verhalen in. Je hoort ze"): dan is het een andere regel
-          if (n.soort !== '#' && /(?:[A-Za-z][a-z]|\))[.!?:]\s/.test(x.replace(AFKORT, ''))) { goed = false; break; }
+          if (n.soort !== '#' && /(?:[A-Za-z][a-z]|\))[.!?:]\s/.test(x.replace(AFKORT, '').replace(SOORT_VOOR, ''))) { goed = false; break; }
           if (v.kop && !j && past(x + '.', (diep || 0) + 1) !== null) { goed = false; break; }
           if (n.soort === '#') w[n.naam] = taal === 'en' ? x.replace(/,/g, '.') : x;
           else if (n.soort === '') w[n.naam] = x;
@@ -81,6 +84,7 @@
         }
         uit = op.join(' ');
       }
+      uit = enkel(uit);
       if (aantal++ < 4000) klaar[kern] = uit;
       return t.replace(kern, function () { return uit; });
     }
