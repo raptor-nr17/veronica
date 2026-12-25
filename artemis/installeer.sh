@@ -3902,9 +3902,45 @@ def gezondwacht_ronde():
         ROL_WAAK_T[rol] = (nu + w, min(w * 2, 600))
         threading.Thread(target=doe_args, args=([rol + '-waak'], 330), daemon=True).start(); gestart.append(rol)
     return gestart
+# 678/719: WANNEER KOMEN DE NIEUWE PROCESSEN? De lussen samen verklaren het aantal starts niet. Elke vijf seconden (de poortwacht is dan toch wakker):
+# hoeveel telde de computer erbij, en welke opdrachten van de console liepen er? Alleen lezen in /proc, geen enkel extra programma. "niets bezig" is wat
+# er zonder de lussen overblijft (waakhond, bruggen, de wand); "meer tegelijk" is niet aan een opdracht toe te schrijven. Alleen vaste namen, net als hierboven.
+STARTS = []; STARTS_V = [None]
+def starts_nu(P='/proc'):
+    with open(P + '/stat') as fh: n = next(int(r.split()[1]) for r in fh if r.startswith('processes '))
+    wie = set(); ik = P + '/%d/task' % os.getpid()
+    for tid in os.listdir(ik):
+        try:
+            with open('%s/%s/children' % (ik, tid)) as fh: kinderen = fh.read().split()
+        except OSError: continue
+        for k in kinderen:
+            try:
+                with open('%s/%s/cmdline' % (P, k), 'rb') as fh: a = [x.decode('utf-8', 'replace') for x in fh.read().split(b'\0')[:5]]
+            except OSError: continue
+            i = next((i for i, x in enumerate(a) if x == AREK), -1); op = a[i + 1] if 0 <= i < len(a) - 1 else ''
+            if op in ('', 'console', 'waakhond', 'waakbewaker') or not re.match(r'^[a-z0-9-]{2,30}$', op): continue
+            wie.add('overig werk' if re.search(r'wingman|voorman|klus|werklijst|prive|surf|zoek', op) else op)
+    return time.time(), n, wie
+def starts_meet(nu=None):
+    nu = nu or starts_nu(); v, STARTS_V[0] = STARTS_V[0], nu
+    if v and 0 < nu[0] - v[0] < 60 and nu[1] >= v[1]:
+        wie = v[2] | nu[2]; naam = 'niets bezig' if not wie else 'meer tegelijk' if len(wie) > 1 else next(iter(wie))
+        STARTS.append((nu[0], naam, nu[0] - v[0], nu[1] - v[1]))
+    while STARTS and STARTS[0][0] < nu[0] - VERBRUIK_VENSTER: STARTS.pop(0)
+def starts_schrijf():
+    som = {}
+    for _, naam, s, n in list(STARTS): a, b = som.get(naam, (0.0, 0)); som[naam] = (a + s, b + n)
+    alles = sum(s for s, _ in som.values())
+    if alles < 60: return
+    top = sorted(som.items(), key=lambda x: (x[0] != 'niets bezig', -x[1][1], x[0]))[:9]
+    zin = 'Nieuwe processen per minuut, laatste %d min: %d; waarvan %s' % (round(alles / 60), round(sum(n for _, n in som.values()) * 60 / alles), '; '.join('%s %d (%d%% van de tijd)' % (naam, round(n * 60 / alles), round(s * 100 / alles)) for naam, (s, n) in top))
+    with open(os.path.join(REK, 'starts-top.t'), 'w') as fh: fh.write(zin + '\n')
+    os.replace(os.path.join(REK, 'starts-top.t'), os.path.join(REK, 'starts-top'))
 def poortwacht():
     n = 0
     while True:
+        try: starts_meet()
+        except Exception: pass
         try: poortwacht_ronde()
         except Exception: pass
         n += 1
@@ -4040,6 +4076,8 @@ def lus():
                 doe('kennisboek-kopie')   # 165: elke ~3 uur proberen; de kopie zelf gebeurt hoogstens één keer per dag (idempotent)
         except Exception: pass
         try: verbruik_schrijf()
+        except Exception: pass
+        try: starts_schrijf()   # 678/719
         except Exception: pass
         time.sleep(60)
 PAGINA = """<!doctype html><html lang=nl><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
@@ -12773,6 +12811,24 @@ jarvis_aan_kabel() {
   done
   [ "$n" -gt 0 ] || zeg "  Geen rektelefoon met JARVIS op Uit gevonden."
   return 0
+}
+# 678/716: DE DIAGNOSE WAS HET ZWAARSTE DEEL VAN HET VERSLAG (vijftig schilletjes en een stuk of vijftien vragen per telefoon, elke tien minuten, met dikke
+# dumpsys-lijsten over het wifi). Luistert JARVIS en draait hij nog met hetzelfde procesnummer als bij de vorige diagnose, dan is er niets nieuws: die
+# regel blijft hoogstens DIAG_GELDT_S gelden, met de tijd erbij. Draait of luistert hij niet, of is er iets veranderd: altijd helemaal opnieuw kijken.
+DIAG_GELDT_S="${DIAG_GELDT_S:-3600}"
+jarvis_diag_kort() {   # $1 serienummer -> dezelfde regel als jarvis_diag
+  local s="$1" id f t pid='' nu oud='' toen='' regel=''
+  id="$(toestel_id "$s")"; f="$REK_MAP/jarvis-diag/${id//[!A-Za-z0-9._-]/_}"; printf -v nu '%(%s)T' -1
+  t="$(exec timeout 10 "$ADB" -s "$s" shell "echo PID=\$(pidof $JARVIS_PKG); cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | grep -qi ':1F90 [0-9A-F]*:0000 0A ' && echo OPEN" 2>/dev/null </dev/null)"; t="${t//$'\r'/}"
+  case "$t" in PID=[0-9]*OPEN) pid="${t#PID=}"; pid="${pid%%$'\n'*}" ;; esac
+  if [ -n "$pid" ] && [ -f "$f" ]; then
+    { IFS= read -r toen; IFS= read -r oud; IFS= read -r regel; } <"$f"
+    case "$toen" in ''|*[!0-9]*) toen=0 ;; esac
+    [ "$oud" = "$pid" ] && [ -n "$regel" ] && [ $((nu - toen)) -ge 0 ] && [ $((nu - toen)) -lt "$DIAG_GELDT_S" ] && { printf '%s (gekeken om %(%H:%M)T; JARVIS draait en luistert sindsdien gewoon door)' "$regel" "$toen"; return 0; }
+  fi
+  regel="$(jarvis_diag "$s")"; regel="${regel//$'\n'/ }"
+  if [ -n "$pid" ]; then mkdir -p "$REK_MAP/jarvis-diag" 2>/dev/null; printf '%s\n%s\n%s\n' "$nu" "$pid" "$regel" >"$f.t" 2>/dev/null && mv -f "$f.t" "$f"; else rm -f "$f" 2>/dev/null; fi
+  printf '%s' "$regel"
 }
 jarvis_diag() {   # $1 serienummer -> een regel
   local s="$1" pid voor slot luist log
@@ -22020,7 +22076,7 @@ stand_maak() {   # het verslag als platte tekst
   # 678 (17 nov): EERST het pad van de korte adb maken, DAN pas ADB lokaal maken. Andersom (local ADB; ADB="$(adb_kort)") zag adb_kort al de
   # LEGE lokale ADB en schreef "timeout 20 <niets>": het verslag zag geen enkele telefoon ("route: geen" bij alle drie, lege adb-lijst).
   local s kort; kort="$(adb_kort)"; local ADB="$kort"
-  export STAND_MAAK=1
+  export STAND_MAAK=1; ronde_vraag   # 678/716: naam en nummer van elke telefoon een keer
   printf '# Stand van het rek (ARTEMIS)\n\n'
   printf -- '- versie (vingerafdruk van het script): %s\n' "$(head -1 "$REK_MAP/bron-sha" 2>/dev/null | cut -c1-12 || true)"
   printf -- '- laatst zelf bijgewerkt: %s\n' "$( t="$(head -1 "$REK_MAP/laatst-bijgewerkt" 2>/dev/null | tr -cd '0-9')"; [ -n "$t" ] && date -d "@$t" '+%d-%m %H:%M' || echo onbekend)"
@@ -22140,7 +22196,7 @@ print("    %d in het dagboek, %d nog open, %d opgelost door een les." % (len(l),
   printf '\n## JARVIS per telefoon (diagnose)\n'
   local _dt
   for _dt in $(verbonden); do is_f8 "$_dt" && continue; toegestaan "$(toestel_id "$_dt")" || continue; is_brein_tel "$_dt" && continue
-    printf '    %s: %s\n' "$(toestel_naam "$_dt" | tr -cd 'A-Za-z0-9 ._-')" "$(jarvis_diag "$_dt")"; done
+    printf '    %s: %s\n' "$(toestel_naam "$_dt" | tr -cd 'A-Za-z0-9 ._-')" "$(jarvis_diag_kort "$_dt")"; done
   printf '\n## Log (laatste regels)\n'
   tail -n 40 "$LOG" 2>/dev/null | grep -E '^[0-9]{2}:[0-9]{2}:[0-9]{2} ' | grep -viE 'token|sleutel|wachtwoord|password|code=|authkey|https?://' | tail -n 15 | sed 's/^/    /'
 }
@@ -23444,6 +23500,10 @@ if re.fullmatch(r'[0-9a-f]{12}', _vs): uit += ['- versie van ARTEMIS: ' + _vs]
 try:   # 678/686: welke lus het meest kost (de console schrijft het; ouder dan een kwartier = niet meer waar)
     f = E.get('LUSSEN_F') or ''; r = open(f, errors='replace').readline().strip() if f and os.path.getmtime(f) > time.time() - 900 else ''
     if r.startswith('Zwaarste lussen ') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:600]]
+except Exception: pass
+try:   # 678/719: wanneer de nieuwe processen komen
+    f = os.path.join(REK, 'starts-top'); r = open(f, errors='replace').readline().strip() if os.path.getmtime(f) > time.time() - 900 else ''
+    if r.startswith('Nieuwe processen per minuut') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:600]]
 except Exception: pass
 uit += ['- ' + r[:300] for r in _cr[1:2] if r.startswith('Zwaarste blijvende processen ')]   # 678/691
 uit += ['- ' + r[:400] for r in _cr[1:4] if r.startswith('ARTEMIS-werk verdeeld ')]   # 678/697
