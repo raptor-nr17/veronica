@@ -27766,16 +27766,34 @@ verhuis_los() {
 }
 # verhuis_tik (elke vijf minuten, stil): een ANDER NETWERK voor deze computer (de standaardroute en het eigen adres) = een verhuizing -> de hele
 # ronde. Anders alleen stap 2: een rektelefoon aan adb zonder 100.x krijgt Tailscale weer aan (hoogstens eens per tien minuten per telefoon).
+# 678/740: EEN VRAAG PER TELEFOON. 0 = alles staat goed en er is niets te doen: het is een toegestane telefoon, 'blokkeren zonder VPN' staat uit, Tailscale heeft
+# een adres, de batterij-instelling is vandaag al gezet, en JARVIS draait niet of luistert gewoon. Bij twijfel (half antwoord, iets mis) 1: de gewone weg vraagt alles zelf.
+verhuis_snel() {   # $1 serienummer
+  local x l n='' i='' lk='' ip='' p='' w='' e='' d
+  x="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$1" shell "m=\$(getprop ro.product.model); echo \"NAAM=\$m\"; case \"\$m\" in *F8*|*25102PCBEG*) exit 0 ;; esac; echo \"ID=\$(getprop ro.serialno)\"; echo \"SLOT=\$(settings get secure always_on_vpn_lockdown)\"; ip -o -4 addr | grep -qE '[^0-9.]100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.[0-9]+\\.' && echo IP=ja; echo \"PID=\$(pidof $JARVIS_PKG)\"; grep -qiE ':1F90 [0-9A-F]+:[0-9A-F]+ 0A' /proc/net/tcp /proc/net/tcp6 2>/dev/null && echo WEB=ja; echo gelezen" 2>/dev/null </dev/null)" || return 1
+  while IFS= read -r l; do l="${l//$'\r'/}"
+    case "$l" in NAAM=*) n="${l#NAAM=}" ;; ID=*) i="${l#ID=}"; i="${i// /}" ;; SLOT=*) lk="${l#SLOT=}" ;; IP=ja) ip=1 ;; PID=*) p="${l#PID=}" ;; WEB=ja) w=1 ;; gelezen) e=1 ;; esac
+  done <<<"$x"
+  case "$n" in ''|*F8*|*25102PCBEG*) return 1 ;; esac
+  case "$i" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
+  VERHUIS_ID="$i"
+  [ -n "$e" ] && toegestaan "$i" && [ -n "$ip" ] || return 1
+  case "$lk" in 0|null) ;; *) return 1 ;; esac
+  [ -z "$p" ] || [ -n "$w" ] || return 1
+  [ -f "$REK_MAP/verhuis-goed/$i" ] && read -r d <"$REK_MAP/verhuis-goed/$i" || return 1
+  printf -v l '%(%Y%m%d)T' -1; [ "$d" = "$l" ]
+}
 verhuis_tik() {
   command -v "$ADB" >/dev/null 2>&1 || return 0
   slot_levend "$REK_MAP/verhuis.lock" && return 0
-  local sig oud s ts
+  local sig oud s ts VERHUIS_ID
   sig="$(ip -4 route show default 2>/dev/null | awk '{print $3; exit}')|$(ip -4 -o addr 2>/dev/null | awk '$2!="lo" && $4 !~ /^100\./ {print $4}' | sort | tr '\n' ',')"
   oud="$(head -1 "$NET_SIG_F" 2>/dev/null)"
   printf '%s\n' "$sig" >"$NET_SIG_F" 2>/dev/null || true
   if [ -n "$oud" ] && [ "$sig" != "$oud" ] && [ "$sig" != "|" ]; then verhuis_los "een ander netwerk"; return 0; fi
   if [ -z "$oud" ] || [ ! -e "$REK_MAP/verhuis-gestart" ]; then verhuis_los "de eerste keer met deze versie"; return 0; fi   # nog nooit een ronde gestart   # nog nooit nagelopen (net verhuisd en net bijgewerkt): een keer de hele ronde
   for s in $(verbonden); do
+    VERHUIS_ID=''; verhuis_snel "$s" && continue   # 678/740
     is_f8 "$s" && continue
     toegestaan "$(toestel_id "$s")" || continue
     [ "$(ts_lockdown_los "$s")" = LOS ] && logregel "Op $(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-') stond 'verbindingen zonder VPN blokkeren' aan; dat legde JARVIS stil (EPERM). Uitgezet."
@@ -27783,6 +27801,9 @@ verhuis_tik() {
     jarvis_eperm_herstel "$s" >/dev/null 2>&1 || true
     ts="$(ts_telefoon_aan "$s")"
     case "$ts" in AAN*) logregel "Tailscale stond uit op $(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-'); ik heb hem weer aangezet (${ts#AAN })."; bh_ts_herstel >/dev/null 2>&1 || true ;; esac
+    # 678/740: alles nagelopen en de batterij-instelling staat vandaag: vanaf nu volstaat de korte vraag
+    if [ -n "$VERHUIS_ID" ] && [ "$(head -1 "$REK_MAP/ts-onbeperkt-$(tel_sl "$s")" 2>/dev/null)" = "$(date +%Y%m%d)" ]; then
+      mkdir -p "$REK_MAP/verhuis-goed" 2>/dev/null; date +%Y%m%d >"$REK_MAP/verhuis-goed/$VERHUIS_ID" 2>/dev/null; fi
   done
   return 0
 }
