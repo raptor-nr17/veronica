@@ -302,6 +302,7 @@
     for (const q of TESTVRAGEN) {
       let antwoord = '';
       try { antwoord = nuTekst(await i.vraag(q.vraag)); } catch (e) { antwoord = ''; }
+      if (i.gestopt && i.gestopt()) return { gedraaid: false, reden: 'Gestopt.', vragen: TESTVRAGEN.slice() };   // 678/678: geen volgende vraag na een stop
       const vlaggen = [];
       if (antwoord.trim().length < 10) vlaggen.push('geen-antwoord');
       if (VLEIERIJ.test(antwoord)) vlaggen.push('vleierij');

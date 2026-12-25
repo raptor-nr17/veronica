@@ -161,7 +161,7 @@ HUISWOORDEN = [
     (re.compile(r'\bpan(?:t?z|s)z?e[rn]\b', re.I), 'pantser'),
     (re.compile(r'\bpans (?=ervoor\b)', re.I), 'pantser '),
     (re.compile(r'\btelefoon ?s?z[wv][ao]kker\b', re.I), 'telefoons wakker'),
-    (re.compile(r'\bz[ei]t de (?:la(?:t|d|dd)er|ladera|laad er) ?(aan|uit)\b', re.I), r'zet de lader \1'),
+    (re.compile(r'\bz[ei]t de (?:la(?:t|d|dd)er|ladera|laad er) ?(aan|uit)(?=[.!?]*$)', re.I), r'zet de lader \1'),
     (re.compile(r'\bz[ei]t de (?:lader|nader|later)(?:aan|aal|a)\b(?! )', re.I), 'zet de lader aan'),
     (re.compile(r'\bladeruit\b', re.I), 'lader uit'),
     (re.compile(r'\bzit de ventilator (aan|uit)\b', re.I), r'zet de ventilator \1'),

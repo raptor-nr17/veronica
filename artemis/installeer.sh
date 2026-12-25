@@ -998,6 +998,29 @@ kaart_cache_env() { :; }   # 678f: leeg -- GEEN cache-redirect naar de kaart (de
 # kaart_verhuis doet nu twee dingen: (1) REPAREER de schade van 678d -- een cache/app die als symlink naar de kaart wijst wordt
 # teruggedraaid, zodat uv/pip/npm weer een ECHTE map in het hokje maken en niet meer op de kaart proberen te locken; (2) verplaats
 # alleen INERTE, write-once DATA (de kennisboek-kopie, oude traces) naar de kaart. NOOIT caches, venv, node_modules of levende app-state.
+hokje_naar_kaart() {   # 678/680c: $1 map in het hokje -> $2 map op het kaartje. Overschrijft niets; verschilt een bestand, dan komt dat uit
+  # het hokje ernaast (.uit-hokje, .uit-hokje-2, ...). 1 = niet alles staat er: dan mag de map in het hokje niet weg.
+  local lijst f d t i fout=0
+  mkdir -p "$2" 2>/dev/null || return 1
+  lijst="$(mktemp)" || return 1
+  find "$1" -mindepth 1 -print0 >"$lijst" 2>/dev/null || { rm -f "$lijst"; return 1; }
+  while IFS= read -r -d '' f; do
+    d="$2/${f#"$1"/}"
+    [ ! -L "$f" ] || { fout=1; continue; }   # een koppeling kan niet op het kaartje (FAT)
+    if [ -d "$f" ]; then mkdir -p "$d" 2>/dev/null || fout=1; continue; fi
+    [ -f "$f" ] || { fout=1; continue; }
+    t="$d"; i=1
+    while [ -e "$t" ] && ! cmp -s "$f" "$t" && [ "$i" -le 50 ]; do
+      if [ "$i" = 1 ]; then t="$d.uit-hokje"; else t="$d.uit-hokje-$i"; fi
+      i=$((i + 1))
+    done
+    if [ -e "$t" ]; then cmp -s "$f" "$t" || fout=1; continue; fi   # staat er al precies zo
+    # een half geschreven bestand is van ons (het bestond net niet) en gaat weer weg
+    cp "$f" "$t" 2>/dev/null && cmp -s "$f" "$t" || { fout=1; rm -f "$t" 2>/dev/null; }
+  done <"$lijst"
+  rm -f "$lijst"
+  return "$fout"
+}
 kaart_verhuis() {
   # (1) altijd: een cache/app-symlink naar de kaart terugdraaien (ook zonder kaart bruikbaar -- het repareert een eerder kapotgezette telefoon)
   local l
@@ -1016,7 +1039,8 @@ kaart_verhuis() {
     beschermd_pad "$src" && continue                                              # 678g: nooit de eigen (crypto)programma's van de eigenaar
     [ -d "$src" ] && [ ! -L "$src" ] || continue                                  # een echte map, nog geen symlink
     mkdir -p "$(dirname "$dst")" 2>/dev/null || continue
-    if cp -r "$src/." "$dst/" 2>/dev/null && rm -rf "$src" 2>/dev/null; then ln -s "$dst" "$src" 2>/dev/null || true; zeg "  - inerte data naar de kaart (hokje vrijgemaakt): $src"; fi
+    if hokje_naar_kaart "$src" "$dst" && rm -rf "$src" 2>/dev/null; then ln -s "$dst" "$src" 2>/dev/null || true; zeg "  - inerte data naar de kaart (hokje vrijgemaakt): $src"
+    else zeg "  - niet alles kwam op de kaart; de map blijft in het hokje: $src"; fi
   done
 }
 JAPK_PLEK="$(groot_plek)"
@@ -8646,6 +8670,8 @@ kennisboek_kopie() {   # een VERSLEUTELDE nachtkopie; hoogstens één keer per d
   command -v openssl >/dev/null 2>&1 || { zeg "openssl ontbreekt -- geen versleutelde kopie."; return 1; }
   local s; s="$(cat_serial)" || return 1
   mkdir -p "$KENNIS_LOKAAL" "$KENNIS_BACKUP" 2>/dev/null || true
+  # 678/680b: een koppeling die even nergens heen wijst: niet doorgaan, anders komt er een lege kopie
+  [ -d "$KENNIS_LOKAAL" ] || { zeg "De versleutelde kopie lukte niet: de map van het kennisboek is nu niet te zien."; return 1; }
   "$ADB" -s "$s" pull -a "$KENNIS_DIR_CAT/." "$KENNIS_LOKAAL" >/dev/null 2>&1 || true
   kennis_sleutel
   local uit="$KENNIS_BACKUP/kennisboek-$vandaag.tar.enc"
@@ -9281,13 +9307,13 @@ BEHEERDER_VRIJ_MB_GRENS="${BEHEERDER_VRIJ_MB_GRENS:-1500}"   # onder zoveel MB v
 # maakt ARTEMIS bestand tegen een ander of ontbrekend kaartje:
 #  (1) koppelingen in het hokje die naar een weggehaald kaartje wezen (kennisboek, traces: 678c-f) worden weer een echte map in het hokje --
 #      anders schrijft alles wat daar iets neerzet in het niets;
-#  (2) een ANDER kaartje (naam of grootte anders) wordt gezien, gemeld (in het logboek; in het openbare verslag alleen getallen), en de
+#  (2) een ANDER kaartje (naam of grootte anders dan het laatste echte; een keer niet zien is nog niet "weg", 678/680) wordt gezien, gemeld (in het logboek; in het openbare verslag alleen getallen), en de
 #      mappen van ARTEMIS worden er opnieuw op gemaakt;
 #  (3) de modellen die een rol nu gebruikt en die op het kaartje ontbreken haalt ARTEMIS op de achtergrond opnieuw bij Hugging Face, met
 #      controlesom en alleen als er ruimte is -- en NOOIT in het hokje (te klein: dan zou ARTEMIS juist vastlopen);
 #  (4) geen kaartje = alles in het hokje, met een eerlijke zin wat er dan wacht.
 # Nooit iets weghalen van een kaartje, nooit de eigen (crypto)programma's (beschermd_pad), nooit iets op de telefoons.
-KAART_ID_F="$REK_MAP/kaart-id"; KAART_STAND_F="$REK_MAP/kaart-stand"; KAART_MOD_F="$REK_MAP/kaart-modellen.uitslag"
+KAART_ID_F="$REK_MAP/kaart-id"; KAART_WEG_F="$REK_MAP/kaart-weg"; KAART_STAND_F="$REK_MAP/kaart-stand"; KAART_MOD_F="$REK_MAP/kaart-modellen.uitslag"
 KAART_MOD_SLOT="$REK_MAP/kaart-modellen.slot"; KAART_MOD_STAMP="$REK_MAP/kaart-modellen.poging"
 HF_LIJST_HOKJE="$REK_MAP/hf-lijsten"   # de lijsten van Hugging Face (klein) ook in het hokje: die overleven een kaartjeswissel
 KAART_MOD_ELKE="${KAART_MOD_ELKE:-1800}"   # hoogstens elk half uur een nieuwe poging om ontbrekende modellen te halen
@@ -9391,9 +9417,8 @@ EOF_KM2
   rm -f "$KAART_MOD_SLOT"
 }
 kaart_waak() {   # bij elke aanroep: (1) koppelingen, (2) ander kaartje, (4) de stand; start (3) op de achtergrond als er iets ontbreekt
-  local nu herst id oud vrij tot soort
+  local nu herst id oud ot gemist vrij tot soort
   printf -v nu '%(%s)T' -1   # 678/672: dit loopt bij ELKE aanroep, dus zo weinig mogelijk losse programma's
-  herst="$(kaart_koppelingen_herstel)"
   if op_kaart; then
     read -r tot vrij <<<"$(timeout 5 df -Pm "$ARTEMIS_KAART" 2>/dev/null | awk 'NR==2{print $2, $4}')"
     soort=kaartje; printf -v id '%s\t%s' "${ARTEMIS_KAART##*/}" "${tot:-0}"
@@ -9402,17 +9427,40 @@ kaart_waak() {   # bij elke aanroep: (1) koppelingen, (2) ander kaartje, (4) de 
     # de lijsten van Hugging Face van het kaartje ook in het hokje (klein): een volgende wissel neemt ze dan niet mee
     mkdir -p "$HF_LIJST_HOKJE" 2>/dev/null && for oud in "$ARTEMIS_KAART"/artemis-opslag/brein/lijst-*.json; do [ -s "$oud" ] && [ ! "$HF_LIJST_HOKJE/${oud##*/}" -nt "$oud" ] && cp -f "$oud" "$HF_LIJST_HOKJE/" 2>/dev/null; done
   else
-    tot=0; vrij="$(df -Pm "$REK_MAP" 2>/dev/null | awk 'NR==2{print $4}')"; soort=hokje; id=hokje
+    tot=0; vrij="$(df -Pm "$REK_MAP" 2>/dev/null | awk 'NR==2{print $4}')"; soort=hokje
   fi
+  # 678/680: KAART_ID_F houdt het laatste ECHTE kaartje (naam en grootte) vast, ook als het even niet te zien is. KAART_WEG_F: leeg = gezien,
+  # een tijdstip = een keer gemist, "weg" = nog een keer gemist (minstens KAART_WEG_NA seconden later) en dus gemeld.
   oud=''; [ -f "$KAART_ID_F" ] && IFS= read -r oud <"$KAART_ID_F"
-  if [ "$id" != "$oud" ]; then
-    printf '%s' "$id" >"$KAART_ID_F"
-    if [ "$soort" = kaartje ]; then
-      logregel "Kaartje: $([ -n "$oud" ] && echo "een ANDER kaartje" || echo "een kaartje") gezien (${ARTEMIS_KAART##*/}, $(( ${tot:-0} / 1024 )) GB, $(( ${vrij:-0} / 1024 )) GB vrij); de mappen van ARTEMIS staan er weer op."
-      rm -f "$KAART_MOD_STAMP" 2>/dev/null   # meteen kijken welke modellen terug moeten
-    else
-      logregel "Kaartje: er is geen kaartje te zien vanuit Linux; ARTEMIS werkt nu in het Linux-hokje (${vrij:-?} MB vrij). Zit er een kaartje in, deel het dan met Linux: Bestanden, rechtermuisknop op het kaartje, Delen met Linux."
+  gemist=''; [ -f "$KAART_WEG_F" ] && IFS= read -r gemist <"$KAART_WEG_F"
+  if [ "$soort" = hokje ]; then
+    if [ "$gemist" != weg ]; then
+      if [ "$oud" = hokje ]; then :   # een oud onthouden bestand: dit was al gemeld
+      elif [ -n "$oud" ] && { [ -z "$gemist" ] || [ $(( nu - gemist )) -lt "${KAART_WEG_NA:-60}" ]; }; then
+        [ -n "$gemist" ] || printf '%s' "$nu" >"$KAART_WEG_F"
+        return 0   # de vorige stand blijft staan: nog niet weg
+      else
+        logregel "Kaartje: er is geen kaartje te zien vanuit Linux; ARTEMIS werkt nu in het Linux-hokje (${vrij:-?} MB vrij). Zit er een kaartje in, deel het dan met Linux: Bestanden, rechtermuisknop op het kaartje, Delen met Linux."
+      fi
+      printf weg >"$KAART_WEG_F"
     fi
+    herst="$(kaart_koppelingen_herstel)"   # 678/680b: pas na de tweede misser (bij de eerste keerde de functie al terug)
+  else
+    # hetzelfde = dezelfde naam en dezelfde grootte; een grootte 0 betekent dat df niet antwoordde en zegt niets
+    ot="${oud##*$'\t'}"
+    if [ "${oud%$'\t'*}" = "${ARTEMIS_KAART##*/}" ] && { [ "${tot:-0}" = 0 ] || [ "$ot" = 0 ] || [ "$ot" = "${tot:-0}" ]; }; then
+      [ "$ot" != 0 ] || [ "${tot:-0}" = 0 ] || printf '%s' "$id" >"$KAART_ID_F"
+      if [ "$gemist" = weg ]; then
+        logregel "Kaartje: het kaartje is terug ($(( ${tot:-0} / 1024 )) GB, $(( ${vrij:-0} / 1024 )) GB vrij)."
+        rm -f "$KAART_MOD_STAMP" 2>/dev/null
+      fi
+    else
+      printf '%s' "$id" >"$KAART_ID_F"
+      logregel "Kaartje: $([ -n "$oud" ] && [ "$oud" != hokje ] && echo "een ANDER kaartje" || echo "een kaartje") gezien (${ARTEMIS_KAART##*/}, $(( ${tot:-0} / 1024 )) GB, $(( ${vrij:-0} / 1024 )) GB vrij); de mappen van ARTEMIS staan er weer op."
+      rm -f "$KAART_MOD_STAMP" 2>/dev/null   # meteen kijken welke modellen terug moeten
+    fi
+    [ ! -f "$KAART_WEG_F" ] || rm -f "$KAART_WEG_F"
+    herst="$(kaart_koppelingen_herstel)"
   fi
   printf '%s\t%s\t%s\t%s\t%s\n' "$soort" "${vrij:-0}" "${tot:-0}" "$nu" "${herst:-0}" >"$KAART_STAND_F.t" 2>/dev/null && mv -f "$KAART_STAND_F.t" "$KAART_STAND_F"
   # (3) ontbreekt er een model in gebruik op het kaartje? Dan op de achtergrond ophalen (hoogstens elk half uur een poging)

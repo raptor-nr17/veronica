@@ -28,6 +28,19 @@
   }
   async function bewaar() { await d.opslag.schrijf('store', U.store); }
   function raak() { U.inactiefT = d.nu(); }
+  // 678/678: NOODSTOP, "stop alles" of Alles uit. d.stopNr telt de stops: wie ervoor begon, laat na het wachten niets meer zien of horen.
+  const stopNr = () => (typeof d.stopNr === 'function' ? d.stopNr() : 0);
+  function stop(regels) {
+    let weg = false;
+    for (const lijst of [U.gesprek, U.rijGesprek]) {
+      let hier = false;
+      for (let i = lijst.length - 1; i >= 0; i--) if (lijst[i].bezig) { lijst.splice(i, 1); hier = true; }
+      if (hier) { lijst.push({ wie: 'knop', tekst: '⛔ Gestopt. Wat nog liep, telt niet meer.', geenLog: true }); weg = true; }
+    }
+    for (const tekst of regels || []) U.gesprek.push({ wie: 'knop', tekst, geenLog: true });
+    U.luistert = false;
+    if (weg || (regels && regels.length)) teken();
+  }
   // 476b: 'dicht' ruimt alleen het tijdelijke op (gesprek, proef); de hoek zelf blijft open, er is geen slot.
   function dicht() { U.open = true; U.test = null; U.proef = null; U.proefModel = null; U.koppelQr = null; U.gesprek = []; U.rijGesprek = []; U.melding = ''; if (d.opdracht) d.opdracht.wis(); teken(); }
   function meld(zin) { U.melding = zin || ''; teken(); }
@@ -113,10 +126,12 @@
   async function opdrachtBeurt(vraag, gesprek, doe) {
     const jij = gesprek[gesprek.length - 1]; if (jij) jij.geenLog = true;
     const bezig = { wie: 'knop', tekst: 'Bezig...', bezig: true, geenLog: true }; gesprek.push(bezig); teken();
-    let r = null;
+    let r = null; const nr = stopNr();
     try { r = await (doe ? doe() : d.opdracht.doe(vraag)); } catch (e) { r = null; }
     const i = gesprek.indexOf(bezig); if (i >= 0) gesprek.splice(i, 1);
-    for (const tekst of (r && r.regels) || ['❌ Dat lukte niet.']) gesprek.push({ wie: 'knop', tekst, geenLog: true });
+    let regels = (r && r.regels) || ['❌ Dat lukte niet.'];
+    if (stopNr() !== nr) regels = ((r && r.regels) || []).filter((x) => x.startsWith('⛔ Alles'));   // alleen nog de bevestiging van "stop alles"
+    for (const tekst of regels) gesprek.push({ wie: 'knop', tekst, geenLog: true });
     teken();
   }
   // 678/652+654: DE MICROFOON bij een vraagveld van de hoek (boven, en bij de rij). Verstaan alleen op eigen apparaten (d.luister);
@@ -128,9 +143,10 @@
       if (typeof d.luister !== 'function') { meld('Praten kan in deze browser niet.'); return; }
       if (U.luistert) { if (typeof d.luisterKlaar === 'function') d.luisterKlaar(); return; }   // tweede tik = klaar met praten
       U.praten = true; U.luistert = true; mic.textContent = MIC_BEZIG;
-      let r = null;
+      let r = null; const nr = stopNr();
       try { r = await d.luister(); } catch (e) { r = null; }   // { tekst, via, zin }: alleen verstaan op eigen apparaten (652)
       U.luistert = false; mic.textContent = 'Praat (microfoon)';
+      if (stopNr() !== nr) { teken(); return; }
       if (!r || !r.tekst) { meld((r && r.zin) || 'Het luisteren lukte niet. Er ging niets naar buiten.'); return; }
       inv.value = r.tekst; stuur.click();
     });
@@ -154,6 +170,7 @@
       if (P.leesOnthoud(vraag)) { await onthoudDoe(vraag, U.rijGesprek); teken(); return; }
       if (isOpdracht(vraag)) { await opdrachtBeurt(vraag, U.rijGesprek); return; }
       if (!R || !R.stand().klaar) { U.rijGesprek.push({ wie: 'fout', tekst: `Niet verstuurd: ${R ? R.stand().reden : 'geen weg naar de rij.'}` }); teken(); return; }
+      const nr = stopNr();
       U.rijGesprek.push({ wie: 'model', tekst: 'Even wachten op een rektelefoon...', bezig: true }); teken();
       const g = P.geheugenVoorVraag(U.store, vraag);
       // 545: FENNA. Elke beurt opnieuw opgebouwd: de kaart vooraan, de laatste beurten, de rest als samenvatting, de slotregel als
@@ -162,11 +179,13 @@
       const eerder = U.rijGesprek.slice(0, -2).filter((z) => (z.wie === 'jij' || z.wie === 'model') && !z.bezig && !z.geenLog).map((z) => ({ wie: z.wie === 'jij' ? 'jij' : 'fenna', tekst: z.tekst }));
       // 547: het lange geheugen (feiten, samenvattingen, onthoud, stijl) komt van de geheugen-telefoon, of uit de laatste kopie.
       const lang = d.lang ? await d.lang.laad() : null;
+      if (stopNr() !== nr) return;
       const lv = lang && window.FennaGeheugen ? window.FennaGeheugen.voorFenna(lang) : null;
       const persona = Object.assign({}, U.store.persona, { rol: (U.store.persona || {}).rol === 'gewoon' ? 'gewoon' : 'prive' }, lv ? { feiten: lv.feiten, samenvatting: [U.store.persona && U.store.persona.samenvatting, lv.samenvatting].filter(Boolean).join(' '), stijl: lv.stijl } : {});
       const f = Fenna ? Fenna.bouw({ persona, beurten: eerder, vraag: gr ? `${Fenna.GEREEDSCHAP[gr].opdracht}\n\n${vraag}` : vraag, kanaal: 'relay', geheugen: g.systeem }) : { systeem: g.systeem, vraag };
       const start = d.nu();
       const r = await R.vraag(f.vraag, { systeem: f.systeem });
+      if (stopNr() !== nr) return;
       U.rijGesprek.pop();
       let vorm = '';
       if (r.ok && gr) { const c = Fenna.controleer(gr, r.antwoord); if (!c.ok) vorm = ` (De vorm klopt niet: ${c.reden}.)`; }
@@ -349,7 +368,9 @@
     const lijst = el('div', 'phLog'); lijst.id = 'phBetekenisLijst';
     const zoek = async () => {
       raak();
+      const nr = stopNr();
       const r = await d.betekenis.zoek(U.store, vraag.value, 10);
+      if (stopNr() !== nr) return;
       lijst.replaceChildren();
       if (!vraag.value.trim()) return;
       if (!r.resultaten.length) { lijst.append(el('p', '', 'Niets gevonden dat in betekenis dichtbij ligt.')); return; }
@@ -402,7 +423,10 @@
     k.append(ol);
     k.append(knop('Test het karakter', async () => {
       const M = d.model && typeof d.model.stand === 'function' && d.model.stand().klaar ? d.model : null;
-      U.test = await P.testKarakter(M ? { vraag: async (q) => { const r = await M.vraag(q); return r.ok ? r.antwoord : ''; } } : null);
+      const nr = stopNr();
+      const uit = await P.testKarakter(M ? { gestopt: () => stopNr() !== nr, vraag: async (q) => { const r = await M.vraag(q); return r.ok ? r.antwoord : ''; } } : null);
+      if (stopNr() !== nr) return;
+      U.test = uit;
       if (U.test.gedraaid) { P.logToevoegen(U.store, `Karaktertest gedraaid: ${U.test.vlaggenTotaal} vlag(gen).`, 'eigenaar', d.nu()); await bewaar(); }
       teken();
     }));
@@ -553,8 +577,9 @@
     const g = P.geheugenVoorVraag(U.store, vraag);
     const beurten = U.gesprek.slice(0, -2).filter((z) => (z.wie === 'jij' || z.wie === 'brein' || z.wie === 'model') && !z.bezig && !z.geenLog).slice(-6)
       .map((z) => ({ role: z.wie === 'jij' ? 'user' : 'assistant', content: String(z.tekst).slice(0, 1500) }));
-    let r = null;
+    let r = null; const nr = stopNr();
     try { r = await B.vraag(vraag, { systeem: g.systeem, beurten }); } catch (e) { r = { ok: false, zin: 'Het brein gaf geen antwoord.' }; }
+    if (stopNr() !== nr) return;
     U.gesprek.pop();
     if (!r || !r.ok) { U.gesprek.push({ wie: 'fout', tekst: (r && r.zin) || 'Het brein gaf geen antwoord.' }); teken(); return; }
     const z = { wie: 'brein', tekst: r.antwoord || (r.actie ? '' : '(leeg antwoord)') };
@@ -565,7 +590,10 @@
         const k = { wie: 'knop', tekst: 'Bezig...', bezig: true }; U.gesprek.push(k); teken();
         let zin = '';
         try { zin = await B.doe(r.actie); } catch (e) { zin = 'De knop lukte niet.'; }
+        // was de knop zelf een stop, dan hoort zijn uitslag er nog bij; anders niets meer na een stop
+        if (stopNr() !== nr && !['stop', 'noodstop', 'alles_uit'].includes(r.actie.knop)) return;
         k.tekst = zin || 'Klaar.'; k.bezig = false;
+        if (!U.gesprek.includes(k)) U.gesprek.push(k);
       }
     }
     teken();
@@ -594,10 +622,12 @@
       if (B && B.stand().klaar) { await breinBeurt(B, vraag); return; }
       // Alleen over het eigen wifi, naar een telefoon in de hoek. Is er geen, dan gaat er NIETS: niet via de relay of de brievenbus.
       if (!M || !M.stand().klaar) { U.gesprek.push({ wie: 'fout', tekst: `Niet verstuurd: praten kan nu alleen met een telefoon in de hoek over je eigen wifi, en die is er nog niet. ${st.reden || ''}`.trim() }); teken(); return; }
+      const nr = stopNr();
       U.gesprek.push({ wie: 'model', tekst: '...', bezig: true }); teken();
       // 486: het geheugen van de hoek gaat mee (hier gekozen, alleen naar die telefoon, daar niet bewaard).
       const g = P.geheugenVoorVraag(U.store, vraag);
       const r = await M.vraag(vraag, { systeem: g.systeem });
+      if (stopNr() !== nr) return;
       U.geheugenZin = `Meegegeven uit je geheugen: ${[g.karakter ? 'karakter' : '', g.kern ? 'kern' : '', g.stukken ? `${g.stukken} ${g.stukken === 1 ? 'stukje' : 'stukjes'} die bij je vraag passen` : ''].filter(Boolean).join(', ') || 'niets'}.`;
       U.gesprek.pop();
       U.gesprek.push(r.ok ? { wie: 'model', tekst: r.antwoord || '(leeg antwoord)', vlaggen: r.vlaggen } : { wie: 'fout', tekst: r.zin });
@@ -650,7 +680,7 @@
 
   return {
     async start(rootEl) { wortelEl = rootEl; await laad(); teken(); },
-    teken, dicht,
+    teken, dicht, stop,
     tik() {
       if (d.nu() - U.inactiefT > INACTIEF_MS) { U.inactiefT = d.nu(); dicht(); }
       // 556: de verbinding met het model in de hoek elk uur vanzelf proeven (er gaat geen woord van de hoek mee)

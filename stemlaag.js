@@ -147,6 +147,29 @@
   // 678/648b + 666: alleen met een apparaatwoord, als opdracht en niet als vraag.
   function kandidaat(tekst) { const t = schoon(tekst); return !!t && APPARAATWOORD.test(t) && !VRAAGBEGIN.test(t) && isOpdrachtZin(tekst); }
 
+  // 678/678: VERKEERD VERSTANE WOORDEN -- de ene lijst voor alle spraakwegen van Veronica. Alleen als de HELE zin een opdracht of een vraag
+  // over het rek is; "waar ligt mijn ladder" of "zoek een cloud opslag" blijft letterlijk, en in een boodschap (zeg tegen Claude ...) verandert
+  // alleen de naam. Nooit voor getypte, gedicteerde, verstuurde of gezochte tekst. Een nieuw woord = een regel hier.
+  const DING = (w) => `(?:(?:de|het) )?(?:${w})`;
+  const AANUIT = (w) => `^(?:(?:zet|doe|schakel) )?${DING(w)} (?:aan|uit|automatisch|op automatisch|aanzetten|uitzetten)(?: zetten| doen)?$|^(?:is|staat) ${DING(w)} (?:aan|uit)$`;
+  const HOE = (w) => `^(?:hoe (?:staat|is|gaat het met)|wat is de stand van|stand van|status van|status) ${DING(w)}(?: ervoor| erbij)?$`;
+  const PANTSER = 'pans{1,2}er|panzer|pantzer', LADER = 'ladder|laadder', ARTEMIS_FOUT = 'artemus|artemes|artimis|artamis', BREIN = 'brijn', CLAUDE = 'cloud|clout|klaud|klod|glaude|clod';
+  const VERSTAAN = [
+    { fout: PANTSER, goed: 'pantser', als: [AANUIT(PANTSER), HOE(PANTSER)] },
+    { fout: LADER, goed: 'lader', als: [AANUIT(LADER)] },
+    { fout: ARTEMIS_FOUT, goed: 'artemis', als: [AANUIT(ARTEMIS_FOUT), HOE(ARTEMIS_FOUT), `^(?:start|stop) (?:${ARTEMIS_FOUT})$|^(?:${ARTEMIS_FOUT}) (?:starten|stoppen|status)$|^(?:wat doet|is) (?:${ARTEMIS_FOUT})(?: bezig)?$`] },
+    { fout: BREIN, goed: 'brein', als: [`^(?:herstart|start) ${DING(BREIN)}(?: opnieuw)?$|^${DING(BREIN)} (?:opnieuw starten|herstarten)$`] },
+    { fout: CLAUDE, goed: 'Claude', heel: true, als: [`^(?:(?:zeg (?:tegen|aan)|vraag aan) (?:${CLAUDE}) .+|vraag (?:${CLAUDE}) (?:of|om|dat|wat|hoe|waarom) .+|wat doet (?:${CLAUDE})|is (?:${CLAUDE}) (?:bezig|klaar)|hoe ver is (?:${CLAUDE}))$`] },
+  ].map((v) => ({ fout: new RegExp(`\\b(?:${v.fout})\\b`, 'i'), goed: v.goed, heel: !!v.heel, als: v.als.map((r) => new RegExp(r)) }));
+  const TUSSENWOORD = /\b(maar|eens|nu|dan|toch|gewoon|even|hoor|nog|mag|moet|kun je|kan je|wil je|graag|alsjeblieft)\b/g;
+  function verbeter(tekst) {
+    const t = String(tekst || '');
+    const heel = schoon(t);
+    const kort = heel.replace(TUSSENWOORD, ' ').replace(/\s+/g, ' ').trim();
+    const v = VERSTAAN.find((x) => x.fout.test(heel) && x.als.some((r) => r.test(x.heel ? heel : kort)));
+    return v ? t.replace(v.fout, v.goed) : t;
+  }
+
   // 678/668: DE KORTE LIJST VOOR DE VERDELER. Het model antwoordt alleen met een nummer. Staat er niet in, dus nooit door een model te kiezen:
   // stop alles, zoeken, iets doorgeven aan Claude, wachtwoorden, betalen, versturen, een noodrem. Welke telefoon of app leest de CODE uit de zin.
   const KEUZES = [['pantser-aan'], ['pantser-uit'], ['stand'], ['wek'], ...ROLLEN.map((r) => ['herstart-rol', { rol: r }]),
@@ -289,5 +312,5 @@
     if (kandidaat(tekst)) return { soort: 'ai' };
     return { soort: 'vraag-gewoon' };
   }
-  return { ACTIES, PER_ID, ROLLEN, GEVOELIG, schoon, gevoelig, vast, los, controleer, kandidaat, isOpdrachtZin, KEUZES, keuzeLijst, magNaarModel, leesNummer, keuzeActie, KIES_BEGIN, NIET_BEGREPEN, zoekVoorTelefoons, METING, moetVragen, omschrijf, vraagZin, WEIGER_ZIN, logRegel, logZin, plan };
+  return { ACTIES, PER_ID, ROLLEN, GEVOELIG, schoon, verbeter, gevoelig, vast, los, controleer, kandidaat, isOpdrachtZin, KEUZES, keuzeLijst, magNaarModel, leesNummer, keuzeActie, KIES_BEGIN, NIET_BEGREPEN, zoekVoorTelefoons, METING, moetVragen, omschrijf, vraagZin, WEIGER_ZIN, logRegel, logZin, plan };
 }));

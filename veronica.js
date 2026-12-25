@@ -1270,6 +1270,7 @@
       return;
     }
     V.bezig = true; V.stop = false;
+    const nr = StopV.n; V.nr = nr;
     $(p + 'Knop').disabled = true; $(p + 'Stop').hidden = false;
     uit.replaceChildren();
     stand.textContent = `${termen.length} zoekklussen over ${tels.length} ${tels.length === 1 ? 'telefoon' : 'telefoons'}.`;
@@ -1283,6 +1284,7 @@
     } catch (e) { r = { ok: false, zin: 'Het onderzoek lukte niet. Probeer het zo nog eens.' }; }
     V.bezig = false; V.laatste = r;
     $(p + 'Knop').disabled = false; $(p + 'Stop').hidden = true;
+    if (prive && nr !== StopV.n) { voortgang.replaceChildren(); stand.textContent = 'Gestopt.'; return; }   // 678/678: niets privé meer in beeld na een stop
     if (!r || !r.ok) { stand.textContent = (r && r.zin) || 'Het onderzoek lukte niet.'; return; }
     toon({ stapels: r.stapels, klaar: r.uitslagen.length, totaal: termen.length });
     if (r.gestopt) stand.textContent += ' Gestopt.';
@@ -1333,6 +1335,7 @@
   // gewone (zoekstapel, Wachtrij) en de privé (onderzoek, Mijn privé-hoek; alleen eigen wifi). Niets bewaard, geen plaatjes, geen netwerk.
   const ZoekwandV = { gewoon: window.Zoekwand ? window.Zoekwand.maak() : null, prive: window.Zoekwand ? window.Zoekwand.maak({ prive: true }) : null };
   function zoekwandStap(welke, x) {
+    if (welke === 'prive' && OnderzoekV.nr !== undefined && OnderzoekV.nr !== StopV.n) return;   // 678/678: na een stop komt er niets privé meer op de wand
     const w = ZoekwandV[welke];
     if (!w) return;
     w.stap(x, nu());
@@ -1736,7 +1739,7 @@
         StemV.reden = ''; tekenStemReden();
         return { ok: true, rest: '' };
       } finally { BeurtV.bezig = false; BeurtV.pauze = false; PiperV.speler = null; if (vorm) vorm.classList.remove('praat'); AltijdV.stilTot = nu() + 800; }
-    }).catch(() => ({ ok: false, rest: tekst }));
+    }).catch(() => (gen !== BeurtV.gen ? { ok: true, rest: '' } : { ok: false, rest: tekst }));
     BeurtV.rij = werk;
     return werk;
   }
@@ -1814,7 +1817,8 @@
   // 678/648i: WAT ZE ERVAN ZOU DOEN, droog (dezelfde volgorde als verwerkSpraak; er wordt niets uitgevoerd).
   function begrepenAls(gehoord) {
     if (WekLuister.voorClaude(gehoord)) return 'voor Claude';
-    const rest = WekLuister.naWekwoord(gehoord); const tekst = rest === null ? String(gehoord || '') : rest;
+    const goed = window.Stemlaag ? window.Stemlaag.verbeter(gehoord) : gehoord;
+    const rest = WekLuister.naWekwoord(goed); const tekst = rest === null ? String(goed || '') : rest;
     if (window.StopAlles.isStopAlles(tekst)) return 'stop-alles';
     if (window.StopAlles.isStil(tekst)) return 'stil';
     const b = K.begrijp(tekst);
@@ -2072,13 +2076,15 @@
       if (!(navigator.mediaDevices && window.MediaRecorder)) return luisterViaChrome();
       let samples = null;
       Spr.fout = '';
+      const nr = StopV.n;   // 678/678: na een stop wordt de opname weggegooid
       try { SttM.wacht = false; samples = await naarMono16k(await neemOp(8000)); } catch (e) { if (!Spr.fout) Spr.fout = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'geen-toegang' : 'geen-mic'; samples = null; }
+      if (nr !== StopV.n) { micStand('', ''); return null; }
       if (samples !== null) micStand('', '🎤 Even verstaan…');
       if (samples === null) { micStand(Spr.fout === 'geen-toegang' ? 'geen-toegang' : 'geen-mic', Spr.fout === 'geen-toegang' ? MIC_GEEN_TOEGANG : '🚫 Geen microfoon gevonden. Sluit er een aan en tik nog eens.'); return null; }
-      { const l = await lokVersta(samples); if (l) return verwerkSpraak(l.tekst, l.via); }
-      if (oorKan) { const tekst = await oorRekVersta(K.wavVan(samples, 16000)); if (tekst !== null) return verwerkSpraak(tekst, 'het oor van het rek'); }
-      if (t) { const tekst = await transcribeer(t, K.wavVan(samples, 16000)); if (tekst !== null) return verwerkSpraak(tekst, 'Gemma'); }
-      if (lokaalKan) { const tekst = await transcribeerLokaal(samples); if (tekst !== null) return verwerkSpraak(tekst, 'Whisper'); }
+      { const l = await lokVersta(samples); if (nr !== StopV.n) return null; if (l) return verwerkSpraak(l.tekst, l.via); }
+      if (oorKan) { const tekst = await oorRekVersta(K.wavVan(samples, 16000)); if (nr !== StopV.n) return null; if (tekst !== null) return verwerkSpraak(tekst, 'het oor van het rek'); }
+      if (t) { const tekst = await transcribeer(t, K.wavVan(samples, 16000)); if (nr !== StopV.n) return null; if (tekst !== null) return verwerkSpraak(tekst, 'Gemma'); }
+      if (lokaalKan) { const tekst = await transcribeerLokaal(samples); if (nr !== StopV.n) return null; if (tekst !== null) return verwerkSpraak(tekst, 'Whisper'); }
       // Opgenomen, maar telefoon/model gaf niets terug: val door naar de lokaal-eerst-melding hieronder.
     }
     // 641 (op verzoek van de eigenaar): GEEN telefoon vrij (en het model nog niet klaar)? De microfoon valt terug op het LOKALE Whisper-model,
@@ -2109,11 +2115,12 @@
     if (zin) $('spraakZin').textContent = zin;
     if (terugMs) Spr.micKlok = setTimeout(() => { if (!Spr.luistert) micStand('', ''); }, terugMs);
   }
-  async function neemOp(maxMs) {
-    let stroom;
+  async function neemOp(maxMs) {   // -> Blob, of null als er intussen gestopt is
+    let stroom; const nr = StopV.n;
     try { stroom = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) {
       Spr.fout = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'geen-toegang' : 'geen-mic'; throw e;
     }
+    if (nr !== StopV.n) { stroom.getTracks().forEach((x) => x.stop()); return null; }
     const rec = new window.MediaRecorder(stroom);
     const stukken = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) stukken.push(e.data); };
@@ -2127,11 +2134,13 @@
     stroom.getTracks().forEach((x) => x.stop());
     Spr.luistert = false; Spr.opname = null;
     micStand('', '');
+    if (nr !== StopV.n) return null;
     return new Blob(stukken, { type: rec.mimeType || 'audio/webm' });
   }
   // Opname -> 16 kHz mono (Float32). De telefoon-verstaander (OlliteRT) wil een WAV; de lokale Whisper (641) wil juist de
   // Float32-samples. Daarom één plek die de samples maakt, en naarWav bouwt er de WAV omheen.
   async function naarMono16k(blob) {
+    if (!blob) return null;   // 678/678: de opname is weggegooid (stop)
     const Ctx = window.AudioContext || window.webkitAudioContext;
     const ctx = new Ctx();
     const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
@@ -2176,6 +2185,7 @@
       const niets = () => { $('spraakZin').textContent = 'Luisteren lukte niet. Tik nog eens op de microfoon.'; eind(null); };
       const klok = setTimeout(() => { try { h.abort && h.abort(); } catch (e) { /* al klaar */ } niets(); }, 12000);
       const h = new Herken();
+      stopKoppel({ abort: () => { eind(null); try { h.abort(); } catch (e) { /* al dicht */ } } });
       h.lang = 'nl-NL'; h.interimResults = false; h.maxAlternatives = 1;
       h.onresult = (e) => { const tekst = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : ''; if (!klaarAl) { klaarAl = true; clearTimeout(klok); klaar(verwerkSpraak(tekst, 'Google (online)')); } };
       h.onerror = niets;
@@ -2192,9 +2202,10 @@
     await noodstop();
     return 'stem-stop-alles';
   }
-  async function verwerkSpraak(tekst, via) {
+  async function verwerkSpraak(gehoord, via) {
+    const tekst = window.Stemlaag ? window.Stemlaag.verbeter(gehoord) : gehoord;   // 678/678: "panser" en "ladder", alleen in een zin over het rek
     const b = K.begrijp(tekst);
-    $('spraakZin').textContent = `🎤 ${via ? `(${via}) ` : ''}Ik hoorde: "${String(tekst || '').slice(0, 120)}"`;
+    $('spraakZin').textContent = `🎤 ${via ? `(${via}) ` : ''}Ik hoorde: "${String(gehoord || '').slice(0, 120)}"`;
     const zeg = (wat, d, soort) => spreek(K.veronicaZin(S.karakter, wat, Object.assign({ naam: S.eigenaar }, d || {})), soort || wat);
     // 678/648d: "STOP ALLES" GAAT VOOR ALLES: meteen, zonder vraag. Alleen "stop" of "stil" = zwijgen (niet als er op ja of nee gewacht wordt).
     if (window.StopAlles.isStopAlles(tekst)) return stopAllesNu(tekst);
@@ -2591,7 +2602,7 @@
     TelV.bezig = true;
     telPaneel(['⏳ Bezig...']);
     (async () => {
-      let regels = null; let gelezen = false;
+      let regels = null; let gelezen = false; const nr = StopV.n;
       try {
         if (x.id === 'schermen') regels = await telSchermen();
         else if (x.id === 'app-andere') regels = ['⏭️ Die app staat niet op de lijst. Wel: Firefox Focus, Instellingen, klok en rekenmachine.'];
@@ -2601,7 +2612,7 @@
           const r = (await hoekOpdracht(telZin(x, zin), { zonderBrein: true })) || {}; regels = r.regels; gelezen = !!r.lees;
         }
       } catch (e) { regels = null; } finally { TelV.bezig = false; }
-      regels = regels || ['❌ Dat lukte niet.'];
+      regels = nr !== StopV.n ? ['⛔ Gestopt.'] : regels || ['❌ Dat lukte niet.'];
       telPaneel(regels);
       if (!gelezen && !regels.some((r) => r.startsWith('⛔'))) stemZeg(telSamen(regels));
     })();
@@ -2670,6 +2681,7 @@
   // stopZe(): wat er gezegd werd was voor haar; dan gaat ze niet verder met haar oude zin.
   async function altijdBeslis(samples, stopZe) {
     const praatte = stemPraatNu();
+    const nr = StopV.n;
     const hadOor = !['geen', 'laden'].includes(oorNu());
     const r = await verstaSamples(samples);
     if (!r) {   // 678/648c: nooit stil kwijt; hoogstens eens per minuut, anders praat ze tegen de radio
@@ -2686,6 +2698,7 @@
     const wek = WekLuister.naWekwoord(tekst);
     // 678/648d: eerst "stop alles": zonder wekwoord, ook terwijl ze praat, ook als er een vraag openstaat.
     if (window.StopAlles.isStopAlles(wek === null ? tekst : wek)) { stopZe(); AltijdV.gepauzeerd = 0; await stopAllesNu(tekst); return; }
+    if (nr !== StopV.n) return;
     // Staat er een ja/nee-vraag open ("Weet u het zeker?"), dan beantwoordt een gesproken ja of nee hem. Niet terwijl ze de vraag nog
     // voorleest (dan hoort ze zichzelf). Een vraag met een invulveld (code, wachtwoord) gaat NOOIT met de stem.
     if (VraagV.stem && !praatte) {
@@ -6461,6 +6474,37 @@
   // allemaal af. `n` telt de noodstops: wie ervoor begon en erna verder wil, ziet dat en stuurt niets meer.
   const NoodV = { n: 0, open: new Set() };
   function noodKoppel(ctrl) { NoodV.open.add(ctrl); return () => NoodV.open.delete(ctrl); }
+  // 678/678: DE STOP VOOR DE PRIVÉ-HOEK, DE MICROFOON EN HET VOORLEZEN -- bij NOODSTOP, "stop alles" en Alles uit. `n` telt de stops: wie
+  // ervoor begon, ziet dat na elk wachten en doet niets meer met wat terugkomt. `open` = wat meteen af te breken is (iets met abort()).
+  const StopV = { n: 0, open: new Set() };
+  function stopKoppel(iets) { StopV.open.add(iets); return () => StopV.open.delete(iets); }
+  // Een verzoek dat de stop afbreekt, ook terwijl het antwoord nog binnenkomt (daarom wordt het hier helemaal gelezen).
+  async function priveFetch(url, opties) {
+    const ab = new AbortController(); const los = stopKoppel(ab);
+    const buiten = opties && opties.signal; const door = () => ab.abort();
+    if (buiten) { if (buiten.aborted) ab.abort(); else buiten.addEventListener('abort', door, { once: true }); }
+    try {
+      const r = await fetch(url, Object.assign({}, opties, { signal: ab.signal }));
+      const lijf = await r.arrayBuffer();
+      return new Response([204, 205, 304].includes(r.status) ? null : lijf, { status: r.status, headers: r.headers });
+    } finally { los(); if (buiten) buiten.removeEventListener('abort', door); }
+  }
+  function stopAlDatLoopt() {
+    StopV.n += 1;
+    for (const x of [...StopV.open]) { try { x.abort(); } catch (e) { /* al klaar */ } }
+    StopV.open.clear();
+    stilNu();                                      // het voorlezen
+    Spr.wacht = [];                                // zinnen die nog op een eerste tik wachtten
+    if (Spr.opname) { try { Spr.opname.stop(); } catch (e) { /* al dicht */ } }   // de microfoon; neemOp gooit de opname weg
+    if (LokUi.bezig === 'proef') { LokUi.stop = true; if (LokUi.proefAf) LokUi.proefAf(null); }
+    AltijdV.rij = []; if (AltijdV.vad) AltijdV.vad.wis();   // wat al opgevangen was, voert niets meer uit (luisteren zelf blijft: "stop alles")
+    if (Hv.aan) zetHandenvrij(false, true);        // handenvrij zou de microfoon vanzelf weer openen
+    stopHoekRonde();                               // 678/653h: ook een lopende zoekronde over de telefoons
+    if (SurfV.bezig && !OpdrV.bezig) surfPost({ actie: 'stop' }).catch(() => {});
+    const teWissen = OpdrV.nogWissen.size;
+    stopWisNogmaals();
+    if (PriveUi) PriveUi.stop(teWissen ? ['⏭️ Nog niet helemaal gewist. Ik probeer het niet meer vanzelf; zeg nog eens "wis alles".'] : []);
+  }
   async function noodstop() {
     S.aan = false;
     NulS.stop = true;                              // 462: ook een lopende nulmeting stopt
@@ -6468,7 +6512,7 @@
     SlimV.stop = true;                              // 550: ook een lopende slimheidsmeting
     TrapV.stop = true;                              // 553: ook de trap van klein naar groot
     if (ZoekwandV.prive) ZoekwandV.prive.wis();     // 555: de privé-zoekwand is meteen leeg
-    stopHoekRonde();                               // 678/653h: ook een lopende zoekronde over de telefoons
+    stopAlDatLoopt();                              // 678/678: de privé-hoek, de microfoon en het voorlezen
     NoodV.n += 1;
     for (const c of NoodV.open) c.abort();
     NoodV.open.clear();
@@ -7309,7 +7353,7 @@
   function priveModelLaag() {
     if (typeof PriveModel === 'undefined' || typeof PriveHoek === 'undefined') return null;
     return PriveModel.maak({
-      fetch: (u, o) => window.fetch(u, o), nu, isLokaal: PriveHoek.isLokaalAdres,
+      fetch: priveFetch, nu, isLokaal: PriveHoek.isLokaalAdres,
       instellingen: () => (PriveUi && PriveUi.store ? PriveUi.store.instellingen : null),
       inHoek: (adres) => { const r = priveRijen().find((x) => x.adres === adres || x.motorAdres === adres); return r ? r.priveSleutel === true : null; },
       sleutel: () => PriveMotorSleutel.waarde,   // 481: de eigen privé-sleutel van deze Chromebook (nooit de rij-code)
@@ -7334,7 +7378,17 @@
       const st = stand();
       if (!st.klaar) return { ok: false, zin: st.reden };
       if (PrivePostV.van !== PriveMotorSleutel.waarde) { PrivePostV.post = await PrivePost.afleiden(PriveMotorSleutel.waarde); PrivePostV.van = PriveMotorSleutel.waarde; }
-      return PrivePost.stuurVraag({ rp: window.RekenPostbus, http: postbusHttp, basis: RelayV.adres, post: PrivePostV.post, vraag: tekst, systeem: o && o.systeem, wachtMs: 150000, pollMs: 4000 });
+      // 678/678: na een stop niet verder sturen en niet meer kijken (wat al in de relay ligt, is niet terug te halen)
+      const nr = StopV.n; const gestopt = () => new Error('gestopt');
+      const wacht = (ms) => new Promise((klaar, weg) => {
+        if (nr !== StopV.n) { weg(gestopt()); return; }
+        const klok = setTimeout(() => { los(); klaar(); }, ms);
+        const los = stopKoppel({ abort: () => { clearTimeout(klok); weg(gestopt()); } });
+      });
+      const http = (x) => (nr !== StopV.n ? Promise.reject(gestopt()) : postbusHttp(x));
+      try {
+        return await PrivePost.stuurVraag({ rp: window.RekenPostbus, http, basis: RelayV.adres, post: PrivePostV.post, vraag: tekst, systeem: o && o.systeem, wachtMs: 150000, pollMs: 4000, wacht });
+      } catch (e) { if (nr !== StopV.n) return { ok: false, zin: 'Gestopt.' }; throw e; }
     };
     return { stand, vraag };
   }
@@ -7436,7 +7490,7 @@
     const url = ARTEMIS_ADRES + 'surf';
     const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), ms || 120000);
     try {
-      const r = await fetch(url, Object.assign({ method: 'POST', cache: 'no-store', signal: ab.signal, headers: { 'Content-Type': 'text/plain' },
+      const r = await priveFetch(url, Object.assign({ method: 'POST', cache: 'no-store', signal: ab.signal, headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify(Object.assign({ code: S.code || '', sleutel: breinSleutel() }, lijf)) }, K.lnaOpties(url)));
       let d = null; try { d = await r.json(); } catch (e) { d = null; }
       return r.ok ? (d || {}) : { fout: String((d && d.fout) || `HTTP ${r.status}`).slice(0, 200) };
@@ -7460,6 +7514,7 @@
     const b = B.beoordeel(w, 'foto');
     if (!b.toegestaan) return zin(`Dat zoek ik niet. ${b.reden || ''}`.trim());
     SurfV.bezig = true;
+    const nr = StopV.n;
     try {
       let antwoord = '';
       const laag = priveBreinLaag();
@@ -7468,10 +7523,12 @@
         const r = await laag.vraag(`Maak van deze wens hoogstens drie korte zoektermen voor een fotozoekmachine, een per regel, en verder niets: ${w}`, {});
         if (r && r.ok) antwoord = r.antwoord;
       }
+      if (nr !== StopV.n) return zin('Gestopt.');
       const termen = surfTermen(antwoord, w);
       if (!termen.length) return zin('Geen zoekterm kwam door de bewaker; ik zoek niets.');
       zin('Op de surftelefoon openen...');
       const d = await surfPost({ actie: 'zoek', termen });
+      if (nr !== StopV.n) return zin('Gestopt.');
       if (d.fout) return zin(`Lukte niet: ${d.fout}`);
       const u = Array.isArray(d.uitslag) ? d.uitslag : [];
       const open = termen.filter((_, i) => u[i] === 'geopend');
@@ -7552,8 +7609,10 @@
     SurfV.bezig = true;
     try {
       stand.textContent = 'Een vraag om foto\'s: die zoeken de telefoons in hun eigen browser. Bezig...';
+      const nr = StopV.n;
       const d = await surfPost({ actie: 'zoek-alle', termen: [term] });
       uit.replaceChildren();
+      if (nr !== StopV.n) { stand.textContent = 'Gestopt.'; return; }
       if (d.fout) { stand.textContent = `Lukte niet: ${d.fout}`; return; }
       if (d.geweigerd) { stand.textContent = 'ARTEMIS weigerde deze zoekopdracht (de vaste zeef).'; return; }
       const tels = Array.isArray(d.telefoons) ? d.telefoons : [];
@@ -7585,7 +7644,7 @@
       const url = ARTEMIS_ADRES + 'brein/chat';
       const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), 200000);
       try {
-        const r = await fetch(url, Object.assign({ method: 'POST', cache: 'no-store', signal: ab.signal, headers: { 'Content-Type': 'text/plain' },
+        const r = await priveFetch(url, Object.assign({ method: 'POST', cache: 'no-store', signal: ab.signal, headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify({ code: S.code || '', sleutel: breinSleutel(), messages, max_tokens: 400, prive: true }) }, K.lnaOpties(url)));
         let d = null; try { d = await r.json(); } catch (e) { d = null; }
         if (!r.ok) return { ok: false, zin: `Het brein antwoordde niet: ${String((d && d.fout) || `HTTP ${r.status}`).slice(0, 200)}` };
@@ -7597,13 +7656,14 @@
     };
     // het oordeel van de controle-telefoon (alleen als die aan de kabel of op het eigen wifi zit; anders gaf ARTEMIS geen id)
     const controle = async (cid) => {
-      const eind = nu() + 180000;
+      const eind = nu() + 180000; const nr = StopV.n;
       while (cid && nu() < eind) {
         await new Promise((k) => setTimeout(k, 3000));
+        if (nr !== StopV.n) return '';
         let d = null;
         // 678 (19 nov): elk verzoek naar ARTEMIS met een tijdgrens -- een console die niet antwoordt mag niets eeuwig laten wachten
         const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), 8000);
-        try { const url = ARTEMIS_ADRES + 'brein/controle?id=' + cid; const r = await fetch(url, Object.assign({ cache: 'no-store', signal: ab.signal }, K.lnaOpties(url))); d = r.ok ? await r.json() : null; } catch (e) { d = null; } finally { clearTimeout(klok); }
+        try { const url = ARTEMIS_ADRES + 'brein/controle?id=' + cid; const r = await priveFetch(url, Object.assign({ cache: 'no-store', signal: ab.signal }, K.lnaOpties(url))); d = r.ok ? await r.json() : null; } catch (e) { d = null; } finally { clearTimeout(klok); }
         if (d && !d.bekend) return '';
         if (d && d.klaar) { const c = controleUit(d.controle); return c ? controleRegel(c).replace(/^ · /, '') : 'de controle gaf geen oordeel'; }
       }
@@ -7649,7 +7709,7 @@
       const url = ARTEMIS_ADRES + 'brein/chat';
       const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), 90000);
       try {
-        const r = await fetch(url, Object.assign({ method: 'POST', cache: 'no-store', signal: ab.signal, headers: { 'Content-Type': 'text/plain' },
+        const r = await priveFetch(url, Object.assign({ method: 'POST', cache: 'no-store', signal: ab.signal, headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify({ code: S.code || '', sleutel: breinSleutel(), messages: [{ role: 'system', content: String(systeem) }, { role: 'user', content: String(tekst).slice(0, 4000) }], max_tokens: 300, prive: true }) }, K.lnaOpties(url)));
         const d = r.ok ? await r.json() : null;
         return d ? K.zonderDenken(String(d.tekst || '')) : '';
@@ -7738,6 +7798,7 @@
     const beurt = OpdrV.beurt;
     try {
       if (!opdrachtTelefoons().length) await artemisRekKijk().catch(() => {});
+      if (beurt !== OpdrV.beurt) return { regels: ['⛔ Gestopt.'] };
       const tels = window.Hoek.zonderF8(opdrachtTelefoons());
       if (!tels.length) return { regels: ['❌ ARTEMIS ziet nu geen rektelefoon.'] };
       const d = await surfPost({ actie: 'focus', sleutels: tels.map((t) => t.id) }, 910000);
@@ -7787,6 +7848,7 @@
     const gestopt = () => beurt !== OpdrV.beurt;
     try {
       if (!opdrachtTelefoons().length) await artemisRekKijk().catch(() => {});
+      if (gestopt()) return { regels: ['⛔ Gestopt.'] };
       const tels = opdrachtTelefoons();
       if (!tels.length) return { regels: ['❌ ARTEMIS ziet nu geen rektelefoon.'] };
       const naam = (id) => (tels.find((t) => t.id === id) || {}).naam || 'Een telefoon';
@@ -7867,6 +7929,7 @@
   // lokaals klaar, dan gaat de microfoon niet eens open. Geeft { tekst, via, zin }; zin = wat de hoek laat zien als er geen tekst is.
   const HOEK_GEEN_OOR = 'Ik kan je hier nu niet lokaal verstaan. Er is niets opgenomen en er ging niets naar buiten. Typ je vraag, of zet de spraak op deze computer klaar (scherm Meer).';
   async function hoekLuister() {
+    const nr = StopV.n; const gestopt = { tekst: '', zin: 'Gestopt. Wat je zei is weggegooid.' };
     if (Spr.luistert) { if (Spr.opname) Spr.opname.stop(); return { tekst: '', zin: 'De microfoon was al bezig. Tik nog eens.' }; }
     if (!lokOor()) await lokTik().catch(() => {});
     if (!lokOor() && SttM.stand !== 'klaar' && !oorRekKlaar()) {
@@ -7875,10 +7938,11 @@
     if (!(navigator.mediaDevices && window.MediaRecorder)) return { tekst: '', zin: 'Deze browser kan niet zelf opnemen. Typ je vraag. Er ging niets naar buiten.' };
     let samples = null; Spr.fout = '';
     try { samples = await naarMono16k(await neemOp(15000)); } catch (e) { return { tekst: '', zin: Spr.fout === 'geen-toegang' ? MIC_GEEN_TOEGANG : '🚫 De opname lukte niet. Kijk of er een microfoon aangesloten is en tik nog eens.' }; }
-    const uit = (tekst, via) => ({ tekst: String(tekst || '').trim(), via, zin: 'Ik heb niets verstaan. Tik nog eens.' });
-    { const l = await lokVersta(samples); if (l) return uit(l.tekst, l.via); }
-    { const t = await transcribeerLokaal(samples); if (t !== null) return uit(t, 'het luistermodel op deze computer'); }
-    if (oorRekKlaar()) { const t = await oorRekVersta(K.wavVan(samples, 16000)); if (t !== null) return uit(t, 'het oor van het rek'); }
+    const uit = (tekst, via) => ({ tekst: window.Stemlaag.verbeter(String(tekst || '').trim()), via, zin: 'Ik heb niets verstaan. Tik nog eens.' });
+    if (nr !== StopV.n) return gestopt;
+    { const l = await lokVersta(samples); if (nr !== StopV.n) return gestopt; if (l) return uit(l.tekst, l.via); }
+    { const t = await transcribeerLokaal(samples); if (nr !== StopV.n) return gestopt; if (t !== null) return uit(t, 'het luistermodel op deze computer'); }
+    if (oorRekKlaar()) { const t = await oorRekVersta(K.wavVan(samples, 16000)); if (nr !== StopV.n) return gestopt; if (t !== null) return uit(t, 'het oor van het rek'); }
     return { tekst: '', zin: 'Het verstaan lukte niet op je eigen apparaten. Er ging niets naar buiten. Tik nog eens, of typ je vraag.' };
   }
   // start = het moment dat de vraag verstuurd werd; de meting loopt tot het eerste gesproken woord.
@@ -7927,16 +7991,21 @@
   async function stemRekSpreek(tekst, profielIn) {
     const d = StemRekV.doel;
     if (!window.Stemrek || !d || !S.code || !window.Stemrek.mag(profielIn) || !window.Stemrek.klaar(StemRekV.health, StemRekV.t, nu())) return false;
+    const gen = BeurtV.gen;   // 678/678: is er intussen gezwegen, dan speelt dit niet meer (true = niemand anders hoeft het te zeggen)
     try {
       const r = await haal(`${d.basis}/zeg`, { method: 'POST', headers: { Authorization: `Bearer ${S.code}`, 'Content-Type': 'application/json' }, body: window.Stemrek.zegLijf(tekst) }, 15000);
-      if (!r || !r.ok) return false;
-      const url = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'audio/wav' }));
-      const a = new Audio(url);
+      if (!r || !r.ok) return gen !== BeurtV.gen;
+      const geluid = await r.arrayBuffer();
+      if (gen !== BeurtV.gen) return true;
+      const url = URL.createObjectURL(new Blob([geluid], { type: 'audio/wav' }));
+      const a = new Audio(url); PiperV.speler = a;
       if (window.Stemprofiel) { const pf = window.Stemprofiel.profiel(profielIn && profielIn.rol, profielIn && profielIn.stemming); a.playbackRate = (Number(S.spraak.tempo) || 1) * pf.speed; }
-      await new Promise((klaar) => { a.onended = klaar; a.onerror = klaar; a.play().catch(klaar); });
+      await new Promise((klaar) => { a.onended = klaar; a.onerror = klaar; BeurtV.los = klaar; a.play().catch(klaar); });
+      if (PiperV.speler === a) PiperV.speler = null;
+      BeurtV.los = null;
       URL.revokeObjectURL(url);
       return true;
-    } catch (e) { return false; }
+    } catch (e) { return gen !== BeurtV.gen; }
   }
   function fennaSpreek(antwoord, start, telefoon, profielIn) {
     if (telefoon) fennaTel(telefoon, nu());
@@ -8114,7 +8183,7 @@
       doc: document, nu, opslag: PriveOpslag, crypto: window.crypto,
       rijen: priveRijen, verbruik: priveVerbruik,
       noodstopKern: () => { for (const t of S.telefoons) { const a = (meet(t.adres).status || {}).aikern; if (a && a.waarde && nu() - a.t <= K.MAX_LEEFTIJD_MS) return a.waarde.noodstop === true; } return null; },
-      noodstop: () => noodstop(), stop: () => { if (S.aan) $('pantserKnop').click(); }, pantserAan: () => S.aan === true,
+      noodstop: () => noodstop(), stopNr: () => StopV.n, stop: () => { if (S.aan) $('pantserKnop').click(); }, pantserAan: () => S.aan === true,
       bevestig: (zin) => vraagJa(zin, 'Ja, wis alles'),   // 526: in de pagina, nooit window.confirm
       koppelQr: maakPriveKoppelQr,   // 481: de telefoon koppelen aan de hoek (QR met de privé-sleutel)
       nieuweSleutel: nieuwePriveKoppelQr,   // 678/653: apart, met een vraag vooraf
@@ -9397,6 +9466,7 @@
     const messages = [{ role: 'system', content: BreinV.ROL }].concat(gesch, [{ role: 'user', content: String(vraag).slice(0, 4000) }]);
     const url = ARTEMIS_ADRES + 'brein/chat';
     const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), 190000);
+    const los = noodKoppel(ab);
     try {
       const r = await fetch(url, Object.assign({ method: 'POST', cache: 'no-store', signal: ab.signal, headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({ code: S.code || '', sleutel: breinSleutel(), messages, max_tokens: 400 }) }, K.lnaOpties(url)));
@@ -9407,7 +9477,7 @@
       const cid = /^[0-9a-f]{16}$/.test(String(d.controle_id || '')) ? String(d.controle_id) : '';
       return tekst ? { tekst, tps: typeof d.tps === 'number' ? d.tps : null, ms: Number(d.ms) || 0, controle: c, controleId: cid, bron: ['verdeler', 'verdeler-model', 'controle-model'].includes(d.bron) ? d.bron : 'brein', model: String(d.model || '').slice(0, 60),
         invaller: ['weg', 'bezig'].includes(d.invaller) ? d.invaller : '' } : null;
-    } catch (e) { return null; } finally { clearTimeout(klok); }
+    } catch (e) { return null; } finally { clearTimeout(klok); los(); }
   }
   // 678/329 (11 dec, foutrapport: "Ik denk na... (brein op SM-G973F)" bleef staan; die telefoon had geen model). DE WACHTER: het brein krijgt
   // BREIN_EERSTE_MS om te BEGINNEN met schrijven (de stroom van /brein/chat); komt er niets, dan zegt Veronica hardop waarom, slaat ze het brein
@@ -9428,11 +9498,13 @@
     const wachter = setTimeout(() => { if (!begon) { geenBegin = true; ab.abort(); } }, BREIN_EERSTE_MS);
     const klok = setTimeout(() => ab.abort(), BREIN_TOTAAL_MS);
     let r = null, deel = '';
+    const los = noodKoppel(ab); const beurt = NoodV.n;
     try {
       r = await window.Gesprek.vraag({ fetch: (u, o) => fetch(u, o), url, signal: ab.signal, extra: K.lnaOpties(url),
         lijf: { code: S.code || '', sleutel: breinSleutel(), messages: window.Gesprek.berichten(BreinV.ROL, gesch, String(vraag).slice(0, 4000)), max_tokens: 400, mens: true },   // 678/487: de eigenaar praat (de aanwezig-teller van de wingman)
         opStuk: (tot) => { begon = true; deel = tot; } });
-    } catch (e) { r = null; } finally { clearTimeout(wachter); clearTimeout(klok); }
+    } catch (e) { r = null; } finally { clearTimeout(wachter); clearTimeout(klok); los(); }
+    if (beurt !== NoodV.n) return null;
     if (geenBegin) return { geenBegin: true };
     if (!r || !r.tekst) {
       if (r && r.status === 503) { BreinV.antwoordt = false; const g = r.antwoord && typeof r.antwoord.geheugen === 'string' ? r.antwoord.geheugen.trim().slice(0, 1500) : ''; BreinV.geheugen = g ? { tekst: g, t: nu() } : null; }
@@ -9451,8 +9523,10 @@
     const wie = `brein${BreinV.telefoon ? ` op ${BreinV.telefoon}` : ''}`;
     const stopKlok = bezigKlok(wie);
     BreinV.bezig = true;
+    const beurt = NoodV.n;
     try {
       let a = await breinVraagStroom(t);
+      if (beurt !== NoodV.n) { HoofdV.trap = null; vraagStatusTik(); return 'gestopt'; }
       if (a && a.geenBegin) {
         BreinV.overslaanTot = nu() + BREIN_OVERSLAAN_MS;
         const z = `Het ${wie} geeft binnen twintig seconden geen antwoord. Ik vraag het aan een andere telefoon.`;
@@ -9463,6 +9537,7 @@
       if (a && window.Fenna && typeof window.Fenna.taalHerkans === 'function' && window.Fenna.taalHerkans(t, a.tekst)) {
         const b = await breinVraag(window.Fenna.metHerkans(t), true);
         if (b) a = b;
+        if (beurt !== NoodV.n) { HoofdV.trap = null; vraagStatusTik(); return 'gestopt'; }
       }
       if (!a) { HoofdV.trap = null; vraagStatusTik(); return null; }
       BreinV.geschiedenis.push({ role: 'user', content: t.slice(0, 1500) }, { role: 'assistant', content: a.tekst.slice(0, 1500) });
@@ -10015,8 +10090,9 @@
   }
   async function hoekAllesUit() {
     const aan = Object.values(HB.per || {}).filter((h) => h && h.id && h.t && nu() - h.t <= K.HARTSLAG_VERS_MS && h.motor && h.motor.aan);
-    if (!aan.length) { meld('Er staat geen enkele motor aan.'); return 0; }
+    if (!aan.length) { stopAlDatLoopt(); meld('Er staat geen enkele motor aan.'); return 0; }
     if (!(await vraagJa(window.Hoek.allesUitVraag(aan.length), 'Ja, zet ze uit'))) return 0;
+    stopAlDatLoopt();   // 678/678: wat nog liep mag daarna niets meer aanzetten
     let n = 0;
     for (const h of aan) {
       const t = S.telefoons.find((x) => x.id === h.id);
@@ -10067,9 +10143,11 @@
     }
     stand.textContent = 'Bezig...';
     let r = null;
+    const nr = StopV.n; const gestopt = () => nr !== StopV.n;   // 678/678
     // 656: de gezamenlijke zoekbalk VOEGT SAMEN -- elke telefoon doet een deelvraag (RRF per adres, §655) en haalt met zijn eigen model de
     // kern eruit; daarna schrijft de F8 (als die er is) één antwoord met bronnummers. naUitslag laat elke telefoon zijn kern maken.
-    try { r = await zoeker.zoekStapel(vraag, { soort, bronnen, telefoons: tels, naUitslag: onderzoekKern(vraag, () => false), opStap: (x) => zoekwandStap('gewoon', x) }); } catch (e) { r = null; }
+    try { r = await zoeker.zoekStapel(vraag, { soort, bronnen, telefoons: tels, stop: gestopt, naUitslag: onderzoekKern(vraag, gestopt), opStap: (x) => { if (!gestopt()) zoekwandStap('gewoon', x); } }); } catch (e) { r = null; }
+    if (gestopt()) { uit.replaceChildren(); stand.textContent = 'Gestopt.'; return; }
     uit.replaceChildren();
     const sxNa = await searx; if (sxNa) hoekSearxToon(uit, sxNa);
     if (!r || !r.ok) { stand.textContent = (r && r.zin) || 'Zoeken lukte niet.'; return; }
@@ -10095,9 +10173,10 @@
       let tel = window.VeronicaZoek.kiesSamenvoeger(kandidaten) || terugval;
       const tekst = window.VeronicaZoek.samenvoegTekst(vraag, kernen);
       let s = { ok: false, zin: 'Geen telefoon om samen te voegen.' };
-      try { s = tel ? await schrijfSamenvoeging(tel, tekst, () => false) : s; } catch (e) { s = { ok: false, zin: 'Samenvoegen lukte niet.' }; }
-      if ((!s || !s.ok || !s.tekst) && tel && tel.f8 && terugval) { tel = terugval; try { s = await schrijfSamenvoeging(tel, tekst, () => false); } catch (e) { s = { ok: false, zin: 'Samenvoegen lukte niet.' }; } }
-      if (s && s.ok && s.tekst) regel.textContent = `${s.tekst}${s.telefoon ? ` (samengevoegd door ${s.telefoon})` : ''}`;
+      try { s = tel && !gestopt() ? await schrijfSamenvoeging(tel, tekst, gestopt) : s; } catch (e) { s = { ok: false, zin: 'Samenvoegen lukte niet.' }; }
+      if ((!s || !s.ok || !s.tekst) && tel && tel.f8 && terugval && !gestopt()) { tel = terugval; try { s = await schrijfSamenvoeging(tel, tekst, gestopt); } catch (e) { s = { ok: false, zin: 'Samenvoegen lukte niet.' }; } }
+      if (gestopt()) regel.textContent = 'Gestopt.';
+      else if (s && s.ok && s.tekst) regel.textContent = `${s.tekst}${s.telefoon ? ` (samengevoegd door ${s.telefoon})` : ''}`;
       else { regel.className = 'klein'; regel.textContent = `${(s && s.zin) || 'Samenvoegen lukte niet.'} De losse antwoorden staan hieronder.`; }
     }
   }
@@ -10248,7 +10327,9 @@
     const bronnen = hoekAiHelpt() ? window.Hoek.aiBronnenBeschikbaar(hoekAiBeschikbaar) : (gekozen.length ? gekozen : window.Hoek.AI_BRONNEN.filter(hoekAiBeschikbaar));
     stand.textContent = 'Bezig...';
     let r = null;
-    try { r = await zoeker.zoekStapel(vraag, { bronnen, telefoons: tels, naUitslag: onderzoekKern(vraag, () => false), opStap: (x) => zoekwandStap('gewoon', x) }); } catch (e) { r = null; }
+    const nr = StopV.n; const gestopt = () => nr !== StopV.n;   // 678/678
+    try { r = await zoeker.zoekStapel(vraag, { bronnen, telefoons: tels, stop: gestopt, naUitslag: onderzoekKern(vraag, gestopt), opStap: (x) => { if (!gestopt()) zoekwandStap('gewoon', x); } }); } catch (e) { r = null; }
+    if (gestopt()) { uit.replaceChildren(); stand.textContent = 'Gestopt.'; return; }
     uit.replaceChildren();
     if (!r || !r.ok) { stand.textContent = (r && r.zin) || 'Zoeken lukte niet.'; return; }
     stand.textContent = `${r.uitslagen.length} ${r.uitslagen.length === 1 ? 'vraag' : 'vragen'} klaar.`;
@@ -10276,9 +10357,10 @@
       let tel = window.VeronicaZoek.kiesSamenvoeger(kandidaten) || terugval;
       const tekst = window.VeronicaZoek.samenvoegTekst(vraag, kernen);
       let s = { ok: false, zin: 'Geen telefoon om samen te voegen.' };
-      try { s = tel ? await schrijfSamenvoeging(tel, tekst, () => false) : s; } catch (e) { s = { ok: false, zin: 'Samenvoegen lukte niet.' }; }
-      if ((!s || !s.ok || !s.tekst) && tel && tel.f8 && terugval) { tel = terugval; try { s = await schrijfSamenvoeging(tel, tekst, () => false); } catch (e) { s = { ok: false, zin: 'Samenvoegen lukte niet.' }; } }
-      if (s && s.ok && s.tekst) regel.textContent = `${s.tekst}${s.telefoon ? ` (samengevoegd door ${s.telefoon})` : ''}`;
+      try { s = tel && !gestopt() ? await schrijfSamenvoeging(tel, tekst, gestopt) : s; } catch (e) { s = { ok: false, zin: 'Samenvoegen lukte niet.' }; }
+      if ((!s || !s.ok || !s.tekst) && tel && tel.f8 && terugval && !gestopt()) { tel = terugval; try { s = await schrijfSamenvoeging(tel, tekst, gestopt); } catch (e) { s = { ok: false, zin: 'Samenvoegen lukte niet.' }; } }
+      if (gestopt()) regel.textContent = 'Gestopt.';
+      else if (s && s.ok && s.tekst) regel.textContent = `${s.tekst}${s.telefoon ? ` (samengevoegd door ${s.telefoon})` : ''}`;
       else { regel.className = 'klein'; regel.textContent = `${(s && s.zin) || 'Samenvoegen lukte niet.'} De losse antwoorden staan hieronder.`; }
     }
   }
