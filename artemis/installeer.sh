@@ -3946,19 +3946,20 @@ def _popen_telt(self, args, *a, **k):
         op = str(args[1]) if isinstance(args, (list, tuple)) and len(args) > 1 and args[0] == AREK else ''
         if op in ('', 'console', 'waakhond', 'waakbewaker') or not re.match(r'^[a-z0-9-]{2,30}$', op): return
         naam = 'overig werk' if re.search(r'wingman|voorman|klus|werklijst|prive|surf|zoek', op) else op
-        LOOPT.append((self, naam)); BEGON.append(naam)
+        LOOPT.append((self, naam, time.time())); BEGON.append(naam)
     except Exception: pass
 subprocess.Popen.__init__ = _popen_telt
 def starts_nu():
     with open('/proc/stat') as fh: n = next(int(r.split()[1]) for r in fh if r.startswith('processes '))
     LOOPT[:] = [x for x in LOOPT if x[0].returncode is None]
-    wie = set(naam for _, naam in LOOPT)
+    # 678/722: wie al een kwartier loopt (het starten van ARTEMIS blijft als ouder staan) zegt niets over een piek; anders was het altijd 'meer tegelijk'
+    nu = time.time(); wie = set(naam for _, naam, t in LOOPT if nu - t < 900)
     while BEGON: wie.add(BEGON.pop())
     return time.time(), n, wie
 def starts_meet(nu=None):
     nu = nu or starts_nu(); v, STARTS_V[0] = STARTS_V[0], nu
     if v and 0 < nu[0] - v[0] < 60 and nu[1] >= v[1]:
-        wie = v[2] | nu[2]; naam = 'niets bezig' if not wie else 'meer tegelijk' if len(wie) > 1 else next(iter(wie))
+        wie = v[2] | nu[2]; naam = 'niets bezig' if not wie else ' + '.join(sorted(wie)) if len(wie) < 4 else 'vier of meer tegelijk'
         STARTS.append((nu[0], naam, nu[0] - v[0], nu[1] - v[1]))
         ZELF_V.append((nu[0], nu[0] - v[0], ZELF[0], ZELF[1])); ZELF[0] = ZELF[1] = 0
     while STARTS and STARTS[0][0] < nu[0] - VERBRUIK_VENSTER: STARTS.pop(0)
@@ -27007,10 +27008,12 @@ tel_bestandsnaam() { toestel_naam "$1" | tr -cd 'A-Za-z0-9._-' | cut -c1-40; }
 # 2) 'cmd wifi help' van deze telefoon (een keer per model + Android-build); echoot het pad, of faalt als de telefoon geen cmd wifi kent
 wifi_help() {
   local s="$1" fp m f rel
+  # 678/718: de wifi-wachter zoekt hem per telefoon een keer op; de rest van zijn beurt (hoogstens een minuut) vraagt niet nog eens naam en build
+  [ "${WIFI_HELP_VOOR:-}" != "$s" ] || [ $((SECONDS - WIFI_HELP_T)) -ge 60 ] || [ ! -s "$WIFI_HELP_PAD" ] || { printf '%s' "$WIFI_HELP_PAD"; return 0; }
   fp="$(timeout 10 "$ADB" -s "$s" shell getprop ro.build.fingerprint 2>/dev/null | tr -d '\r')"
   m="$(tel_bestandsnaam "$s")"; m="${m:-telefoon}"
   f="$WIFI_HELP_MAP/$m-$(printf '%s' "${fp:-onbekend}" | sha256sum | cut -c1-8).txt"
-  [ -s "$f" ] && { printf '%s' "$f"; return 0; }
+  [ -s "$f" ] && { WIFI_HELP_VOOR="$s"; WIFI_HELP_T=$SECONDS; WIFI_HELP_PAD="$f"; printf '%s' "$f"; return 0; }
   mkdir -p "$WIFI_HELP_MAP" 2>/dev/null || return 1
   timeout 20 "$ADB" -s "$s" shell cmd wifi help 2>/dev/null | tr -d '\r' >"$f.t" 2>/dev/null
   # een echte help-tekst noemt minstens een opdracht met een uitleg eronder; "Can't find service" of leeg = geen cmd wifi op deze telefoon
@@ -27077,12 +27080,14 @@ PY
 # Licht: eerst wat altijd nodig is; dumpsys wifi (groot) alleen gefilterd op de telefoon zelf, en alleen als hij NIET goed op het wifi zit of
 # met "vol" (de knop, en eens per uur).
 wifi_check() {
-  local s="$1" vol="${2:-}" sl d st m rel sdk aan stat lijst scan uitz cp1 cp2 sa w
+  local s="$1" vol="${2:-}" sl d st m rel='' sdk='' aan='' cp1='' cp2='' sa='' w v l
   sl="$(tel_sl "$s")"; d="$(mktemp -d)"; mkdir -p "$WIFI_CHECK_MAP" 2>/dev/null
   m="$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-')"
-  rel="$(timeout 10 "$ADB" -s "$s" shell getprop ro.build.version.release 2>/dev/null | tr -cd '0-9.')"
-  sdk="$(timeout 10 "$ADB" -s "$s" shell getprop ro.build.version.sdk 2>/dev/null | tr -cd '0-9')"
-  aan="$(timeout 10 "$ADB" -s "$s" shell settings get global wifi_on 2>/dev/null | tr -d '\r\n ')"
+  # 678/718: zes losse vragen in een keer
+  v="$(exec timeout 15 "$ADB" -s "$s" shell 'echo "REL=$(getprop ro.build.version.release)"; echo "SDK=$(getprop ro.build.version.sdk)"; for k in wifi_on captive_portal_mode captive_portal_detection_enabled wifi_scan_always_enabled; do echo "$k=$(settings get global $k)"; done' 2>/dev/null </dev/null)"
+  while IFS= read -r l; do l="${l//[$'\r ']/}"; case "$l" in
+    REL=*) rel="${l#*=}"; rel="${rel//[!0-9.]/}" ;; SDK=*) sdk="${l#*=}"; sdk="${sdk//[!0-9]/}" ;; wifi_on=*) aan="${l#*=}" ;;
+    captive_portal_mode=*) cp1="${l#*=}" ;; captive_portal_detection_enabled=*) cp2="${l#*=}" ;; wifi_scan_always_enabled=*) sa="${l#*=}" ;; esac; done <<<"$v"
   wifi_cmd "$s" status >"$d/status" 2>/dev/null || true
   w="$(tel_wifi_stand "$s")"
   st=OK; case "$w" in geen-wifi) st=GEEN-WIFI ;; geen-internet) st=GEEN-INTERNET ;; onbekend) st=VERBONDEN ;; esac
@@ -27095,9 +27100,6 @@ wifi_check() {
   # 678 (23 nov, punt 8, het veilige deel): welke hotspot-functies de telefoon zelf noemt -- ALLEEN LEZEN, en alleen als de opdracht in zijn help
   # staat. Er wordt geen hotspot aangezet; de echte proef (wifi en hotspot tegelijk) komt pas na de toets en de controle-proef.
   [ -n "$vol" ] && { wifi_cmd "$s" get-softap-supported-features >"$d/softap" 2>/dev/null || true; wifi_kan "$s" start-softap && echo ja >"$d/softap-start"; }
-  cp1="$(timeout 10 "$ADB" -s "$s" shell settings get global captive_portal_mode 2>/dev/null | tr -d '\r\n ')"
-  cp2="$(timeout 10 "$ADB" -s "$s" shell settings get global captive_portal_detection_enabled 2>/dev/null | tr -d '\r\n ')"
-  sa="$(timeout 10 "$ADB" -s "$s" shell settings get global wifi_scan_always_enabled 2>/dev/null | tr -d '\r\n ')"
   NAAM="$m" REL="$rel" SDK="$sdk" AAN="$aan" ST="$st" CP1="$cp1" CP2="$cp2" SA="$sa" D="$d" CPWEG="$([ -e "$WIFI_CHECK_MAP/$sl.cp-geweigerd" ] && echo 1)" PLEK="$(sed -n 's/^SSID=//p' "$REK_MAP/wifi.conf" 2>/dev/null | head -1)" \
     python3 -I - >"$WIFI_CHECK_MAP/$sl.txt.t" 2>/dev/null <<'PY'
 import os, re
@@ -27183,6 +27185,8 @@ PY
 wifi_gast_instel() {
   local s="$1" v gezet=""
   is_f8 "$s" && return 0; toegestaan "$(toestel_id "$s")" || return 0
+  v="$(exec timeout 10 "$ADB" -s "$s" shell 'echo "a=$(settings get global captive_portal_mode)"; echo "b=$(settings get global captive_portal_detection_enabled)"' 2>/dev/null </dev/null)"; v="${v//[$'\r\n ']/}"
+  [ "$v" != a=0b=0 ] || return 0   # 678/718: staat al goed (bijna altijd): een vraag, klaar
   v="$(timeout 10 "$ADB" -s "$s" shell settings get global captive_portal_mode 2>/dev/null | tr -d '\r\n ')"
   [ "$v" = 0 ] || { gezet=1; timeout 10 "$ADB" -s "$s" shell settings put global captive_portal_mode 0 >/dev/null 2>&1; }
   v="$(timeout 10 "$ADB" -s "$s" shell settings get global captive_portal_detection_enabled 2>/dev/null | tr -d '\r\n ')"
@@ -27401,9 +27405,9 @@ wifi_wachter_tik() {
   slot_levend "$REK_MAP/wifi-wachter.lock" && return 0
   rm -rf "$REK_MAP/wifi-wachter.lock"; mkdir "$REK_MAP/wifi-wachter.lock" 2>/dev/null || return 0; printf '%s\n' "$$" >"$REK_MAP/wifi-wachter.lock/pid"
   local s sl naam st st2 nu n t rem vol regels="" weg="" terug="" ts zin uitbeeld="" id gezien_nu=" " r
-  nu="$(date +%s)"
+  nu="$(date +%s)"; ronde_vraag   # 678/718: naam en nummer van elke telefoon een keer
   for s in $(verbonden); do
-    is_f8 "$s" && continue
+    is_f8_echt "$s" && continue   # deze ronde zet instellingen: vlak ervoor altijd echt vragen
     id="$(toestel_id "$s")"; toegestaan "$id" || continue
     case "$gezien_nu" in *" $id "*) continue ;; esac; gezien_nu="$gezien_nu$id "
     sl="$(tel_sl "$s")"; naam="$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-')"; naam="${naam:-een telefoon}"
