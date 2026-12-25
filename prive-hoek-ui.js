@@ -127,7 +127,15 @@
     const jij = gesprek[gesprek.length - 1]; if (jij) jij.geenLog = true;
     const bezig = { wie: 'knop', tekst: 'Bezig...', bezig: true, geenLog: true }; gesprek.push(bezig); teken();
     let r = null; const nr = stopNr();
-    try { r = await (doe ? doe() : d.opdracht.doe(vraag)); } catch (e) { r = null; }
+    let stand = null;
+    const voortgang = (z) => {
+      if (stopNr() !== nr || !gesprek.includes(bezig)) return;
+      if (!stand) { stand = { wie: 'knop', tekst: z, geenLog: true }; gesprek.splice(gesprek.indexOf(bezig), 0, stand); teken(); return; }
+      const vak = [...wortelEl.querySelectorAll('.phZin')].find((x) => x.lastChild.textContent === stand.tekst);
+      stand.tekst = z; if (vak) vak.lastChild.textContent = z;
+    };
+    try { r = await (doe ? doe() : d.opdracht.doe(vraag, { voortgang })); } catch (e) { r = null; }
+    if (stand && gesprek.includes(stand)) gesprek.splice(gesprek.indexOf(stand), 1);
     const i = gesprek.indexOf(bezig); if (i >= 0) gesprek.splice(i, 1);
     let regels = (r && r.regels) || ['❌ Dat lukte niet.'];
     if (stopNr() !== nr) regels = ((r && r.regels) || []).filter((x) => x.startsWith('⛔ Alles'));   // alleen nog de bevestiging van "stop alles"

@@ -2609,7 +2609,7 @@
         else {
           // groot maken kan pas als de tegels op de wand staan
           if (x.id === 'scherm-groot') { toonScherm('prive'); for (let i = 0; i < 30 && !PriveSchermV.tegels.size; i++) await new Promise((k) => setTimeout(k, 200)); }
-          const r = (await hoekOpdracht(telZin(x, zin), { zonderBrein: true })) || {}; regels = r.regels; gelezen = !!r.lees;
+          const r = (await hoekOpdracht(telZin(x, zin), { zonderBrein: true, voortgang: (z) => { if (nr === StopV.n) telPaneel([`⏳ ${z}`]); } })) || {}; regels = r.regels; gelezen = !!r.lees;
         }
       } catch (e) { regels = null; } finally { TelV.bezig = false; }
       regels = nr !== StopV.n ? ['⛔ Gestopt.'] : regels || ['❌ Dat lukte niet.'];
@@ -7760,7 +7760,7 @@
   // Netwerkstuk, buiten het blok van de hoek. De zin wordt hier gelezen en nagekeken; alleen als dat niet lukt vraagt hij het lokale
   // brein, met dezelfde nakijk. Daarna gaat per telefoon alleen de naam van de machine en de woorden naar ARTEMIS op deze computer
   // (/surf). Gewone gegevens erin en eruit ({ regels }), zodat het scherm er los van staat. Niets in logRegel, niets bewaard.
-  const OpdrV = { bezig: false, beurt: 0, laatste: '', gezocht: false, nogWissen: new Set(), wisTik: null, meld: null };
+  const OpdrV = { bezig: false, beurt: 0, laatste: '', gezocht: false, nogWissen: new Set(), wisTik: null, meld: null, ronde: null };
   const UITSLAG_TEKEN = { geopend: '✅', gelukt: '✅', klaar: '✅', wacht: '⏳', overgeslagen: '⏭️', mislukt: '❌' };
   const uitslagRegels = (d, naam, erbij) => (Array.isArray(d.telefoons) ? d.telefoons : []).map((x) => `${UITSLAG_TEKEN[x.uitslag] || '❓'} ${naam(x.sleutel)}: ${x.uitslag}${x.reden ? ` (${x.reden})` : ''}${erbij ? erbij(x.sleutel) : ''}`);
   const opdrachtNaam = (id) => (opdrachtTelefoons().find((t) => t.id === id) || {}).naam || 'Een telefoon';
@@ -7834,6 +7834,71 @@
   function stopHoekRonde() {
     OpdrV.beurt += 1;
     if (OpdrV.bezig) surfPost({ actie: 'stop' }).catch(() => {});
+    wisHoekRonde();
+  }
+  // 678/689: de ronde van prive-verdeel.js bestaat alleen zolang er gezocht wordt; daarna (en bij stop) is hij leeg.
+  function wisHoekRonde() { if (OpdrV.ronde) window.PriveVerdeel.stop(OpdrV.ronde); OpdrV.ronde = null; }
+  // Stuurt de delen van de ronde naar ARTEMIS. Komt een telefoon niet verder, dan krijgt een andere dat deel (hooguit een keer). Met een
+  // deel (een telefoon) is er geen overnemen, geen klokje en geen extra regel. Noemde hij de telefoons zelf (of "alle telefoons"), dan
+  // blijft het bij die.
+  async function hoekZoekRonde(ronde, o) {
+    const V = window.PriveVerdeel; const B = window.PriveBewaker; const O = window.PriveOpdracht;
+    const samen = ronde.delen.length > 1;
+    const regels = []; const geopend = []; let delen = ronde.delen.slice(); let gelukt = false;
+    const stand = () => {
+      if (!samen || o.gestopt()) return;
+      const s = V.samenvoegen(ronde); const weg = ronde.delen.filter((d) => d.status === 'wacht').length;
+      o.voortgang(`${ronde.delen.length} telefoons zoeken, ${s.gelukt.length} klaar${weg ? `, ${weg} uit beeld` : ''}.`);
+    };
+    // teken van leven: de reklijst van ARTEMIS, alleen zolang de hoek open is
+    const klok = samen ? setInterval(async () => {
+      if (o.gestopt() || $('scherm-prive').hidden) return;
+      await artemisRekKijk().catch(() => {});
+      if (o.gestopt() || RekAanw.fout) return;
+      const er = new Set(opdrachtTelefoons().map((t) => t.id));
+      let anders = false;
+      for (const d of (ronde.delen || []).filter((x) => x.status === 'bezig')) {
+        if (er.has(d.telefoon)) V.teken(ronde, d.telefoon, Date.now()); else { V.gevallen(ronde, d.telefoon, 'niet meer in beeld'); anders = true; }
+      }
+      if (anders) stand();
+    }, window.__KLOK_MS || 5000) : null;
+    try {
+      while (delen.length) {
+        V.begin(ronde, Date.now()); stand();
+        const stuur = V.opdrachten(ronde, delen);
+        // de gegevens van nu: een deel kan later van telefoon wisselen
+        const info = new Map(delen.map((d) => [d.telefoon, { nr: d.nr, foto: d.foto, machine: d.machine, machineNaam: d.machineNaam, woorden: d.woorden, gewoon: d.gewoon, google: d.google }]));
+        const d = await surfPost({ actie: 'opdracht', opdrachten: stuur });
+        if (o.gestopt()) return null;
+        if (d.fout) {   // niet bekend of de pagina's open gingen: eerst zelf kijken, niet meteen overnemen
+          regels.push(`❌ Niet gelukt: ${d.fout}`);
+          if (samen) regels.push('Kijk op de wand wat er al open is.');
+          break;
+        }
+        gelukt = true;
+        const gezien = new Set();
+        const uit = (Array.isArray(d.telefoons) ? d.telefoons : []).filter((x) => x && !gezien.has(x.sleutel) && gezien.add(x.sleutel));
+        const bij = (id) => { const x = info.get(id); return x ? ` · ${x.foto && x.machine === 'wikipedia' ? 'Wikimedia Commons' : x.machineNaam}${x.foto ? " (foto's)" : ''}: "${x.woorden}"` : ''; };
+        regels.push(...uitslagRegels({ telefoons: uit }, o.naam, bij));
+        for (const x of uit) {
+          const i = info.get(x.sleutel); if (!i) continue;
+          if (x.uitslag === 'geopend') geopend.push(i);
+          // de noodstop, "gestopt", de zeef en de vaste lijst: daar gaat geen andere telefoon omheen
+          V.meld(ronde, i.nr, x.sleutel, { ok: x.uitslag === 'geopend', reden: x.reden, resultaten: x.resultaten,
+            geblokkeerd: /noodstop|^gestopt$|zeef weigert|zoekmachine staat niet/.test(x.reden || '') }, Date.now(), B);
+        }
+        if (!samen || o.vast || uit.some((x) => /noodstop|^gestopt$/.test(x.reden || ''))) break;
+        const was = new Map(ronde.delen.map((x) => [x.nr, { naam: x.naam, reden: x.reden }]));
+        delen = V.overnemen(ronde, opdrachtTelefoons(), Date.now());
+        for (const x of delen) { const w = was.get(x.nr); regels.push(`⏳ ${w.naam}: viel weg (${w.reden || 'te lang stil'}). ${x.naam} neemt dat over.`); }
+      }
+    } finally { if (klok) clearInterval(klok); }
+    let slot = '';
+    if (samen && gelukt) {
+      const s = V.samenvoegen(ronde); const niet = s.mislukt.length;
+      slot = `${ronde.delen.length} telefoons zoeken, ${s.gelukt.length} klaar${niet ? `, ${niet} niet gelukt` : ''}${s.bezig.length ? `, ${s.bezig.length} zonder uitslag: kijk op de wand` : ''}.`;
+    }
+    return { regels, geopend, gelukt, slot };
   }
   function wisHoekOpdracht() { stopHoekRonde(); stopWisNogmaals(); OpdrV.laatste = ''; OpdrV.gezocht = false; }
   async function hoekOpdracht(zin, opties) {
@@ -7886,38 +7951,37 @@
         return { regels: regels.concat(d.fout ? [`❌ Niet gelukt: ${d.fout}`] : uitslag(d)) };
       }
       if (volLokaal()) return { regels: ['⏭️ Vol lokaal staat aan: de telefoons zoeken nu niet op internet.'] };
-      let r = O.lees(zin, tels, { laatste: OpdrV.laatste });
+      // 678/689: prive-verdeel.js leest en kijkt na (ook de vaste bewaker, elke zoekopdracht), en knipt losse delen
+      const V = window.PriveVerdeel;
+      let r = V.verdeel(zin, tels, { bewaker: B, laatste: OpdrV.laatste });
       if (!r.ok && r.snapNiet && !(opties && opties.zonderBrein)) {   // 678/668: een gesproken opdracht wacht niet op het brein
         const laag = priveBreinLaag();
         if (laag && laag.stand().klaar) {
           const tekst = await laag.los(O.breinSysteem(tels), zin);
           if (gestopt()) return { regels: ['⛔ Gestopt.'] };
-          r = O.keur(O.leesBrein(tekst), zin, tels, { laatste: OpdrV.laatste });
+          r = V.verdeel(zin, tels, { bewaker: B, laatste: OpdrV.laatste, lijst: O.leesBrein(tekst) });
         }
       }
       const regels = r.geweigerd.map((x) => `⏭️ ${x.naam ? `${x.naam}: ` : ''}overgeslagen (${x.reden})`);
-      // de vaste bewaker kijkt elke zoekopdracht na (ARTEMIS kijkt daarna nog een keer)
-      const mag = r.opdrachten.filter((x) => {
-        const b = B.beoordeel(x.woorden, 'zoek');
-        if (!b.toegestaan) regels.push(`⏭️ ${x.naam}: overgeslagen (${b.reden})`);
-        return b.toegestaan;
-      });
-      if (!mag.length) return { regels: regels.length ? regels : [`❌ ${r.reden}`] };
-      const d = await surfPost({ actie: 'opdracht', opdrachten: mag.map((x) => ({ sleutel: x.telefoon, machine: x.machine, woorden: x.woorden, foto: x.foto, gewoon: x.gewoon })) });
-      if (gestopt()) return { regels: ['⛔ Gestopt.'] };
-      if (d.fout) return { regels: regels.concat([`❌ Niet gelukt: ${d.fout}`]) };
-      OpdrV.laatste = r.laatste; OpdrV.gezocht = true;
-      const bij = (id) => { const x = mag.find((y) => y.telefoon === id); return x ? ` · ${x.foto && x.machine === 'wikipedia' ? 'Wikimedia Commons' : x.machineNaam}${x.foto ? " (foto's)" : ''}: "${x.woorden}"` : ''; };
-      regels.push(...uitslag(d, bij));
-      const open = (Array.isArray(d.telefoons) ? d.telefoons : []).filter((x) => x.uitslag === 'geopend').map((x) => x.sleutel);
-      if (open.length) {
+      if (!r.ok) return { regels: regels.length ? regels : [`❌ ${r.reden}`] };
+      OpdrV.ronde = r;
+      const laatste = r.laatste;
+      const uit = await hoekZoekRonde(r, { gestopt, naam, // zelf genoemd (bij naam, of "alle telefoons")
+        vast: /\b(alle (rek)?(telefoons|schermen)|allemaal)\b/i.test(zin) || O.noemingen(O.woordenVan(zin), O.namenVan(tels)).length > 0,
+        voortgang: (z) => { if (opties && opties.voortgang) opties.voortgang(z); } });
+      if (!uit || gestopt()) return { regels: ['⛔ Gestopt.'] };
+      if (!uit.gelukt) return { regels: regels.concat(uit.regels) };
+      OpdrV.laatste = laatste; OpdrV.gezocht = true;
+      regels.push(...uit.regels);
+      if (uit.geopend.length) {
         regels.push(O.BRON_ZIN);
-        if (mag.some((x) => x.gewoon && open.includes(x.telefoon))) regels.push(O.BROWSER_ZIN);
-        if (mag.some((x) => x.google && open.includes(x.telefoon))) regels.push(O.GOOGLE_ZIN);
+        if (uit.geopend.some((x) => x.gewoon)) regels.push(O.BROWSER_ZIN);
+        if (uit.geopend.some((x) => x.google)) regels.push(O.GOOGLE_ZIN);
         priveSchermenStart();   // de schermen naast elkaar
       }
+      if (uit.slot) regels.push(uit.slot);
       return { regels };
-    } finally { OpdrV.bezig = false; }
+    } finally { wisHoekRonde(); OpdrV.bezig = false; }
   }
 
   // ---- 545 (Klus C): FENNA PRAAT, en de meting per telefoon ----
