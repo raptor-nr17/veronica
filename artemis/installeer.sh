@@ -1146,6 +1146,26 @@ verboden() {
   return 1
 }
 
+# 678/715: EEN KEER PER RONDE. De beheerder, de JARVIS-waakhond, het zoeken en de overname vroegen dezelfde telefoon tot vijftien keer per ronde naar zijn naam en
+# nummer. `ronde_vraag` vraagt elke verbonden telefoon dat een keer, met een adb-aanroep; adb_prop geeft het antwoord in DEZELFDE aanroep van ARTEMIS nog
+# RONDE_GELDT seconden terug, en daarna vraagt hij weer echt. Elke aanroep begint leeg, dus de F8 wordt elke ronde opnieuw herkend. Wie niet antwoordde
+# staat er niet in (dan vraagt adb_prop zelf). Na opnieuw verbinden hoort ronde_vraag nog een keer: een adres kan dan een andere telefoon zijn.
+declare -A RONDE_NAAM=() RONDE_ID=(); RONDE_S=-999; RONDE_LIJST=''; RONDE_GELDT="${RONDE_GELDT:-30}"
+ronde_vers() { [ $((SECONDS - RONDE_S)) -lt "$RONDE_GELDT" ]; }
+is_f8_echt() { local RONDE_S=-999; is_f8 "$1"; }   # nooit uit het rondegeheugen: vlak voor iets op de telefoon verandert
+ronde_vraag() {
+  local s t l n i
+  RONDE_NAAM=(); RONDE_ID=(); RONDE_S=$SECONDS; RONDE_LIJST="$(verbonden)"
+  for s in $RONDE_LIJST; do
+    n=''; i=''
+    t="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" -s "$s" shell 'echo "NAAM=$(getprop ro.product.model)"; echo "ID=$(getprop ro.serialno)"' 2>/dev/null </dev/null)" || continue
+    while IFS= read -r l; do l="${l//$'\r'/}"; case "$l" in NAAM=*) n="${l#NAAM=}" ;; ID=*) i="${l#ID=}" ;; esac; done <<<"$t"
+    [ -z "$n" ] || { RONDE_NAAM[$s]="$n"; tel_onthoud naam "$s" "$n" 0; }
+    [ -z "$i" ] || { RONDE_ID[$s]="$i"; tel_onthoud id "$s" "$i" 0; }
+  done
+}
+ronde_bij() { ronde_vers && [ "$(verbonden)" = "$RONDE_LIJST" ] || ronde_vraag; }   # na het verbinden: alleen opnieuw vragen als de lijst veranderde
+
 # 678/470 (Cowork, 19 dec 16:18: na het delen van een video verdwenen ALLE telefoons van de schermenwand en hing een scan tien minuten):
 # een telefoonvraag kon eeuwig wachten. Nu heeft elke korte vraag een tijdslimiet (ADB_KORT_S), en onthoudt ARTEMIS het serienummer en
 # de modelnaam per adres (die veranderen niet), zodat een trage telefoon even uit dat geheugen komt in plaats van te verdwijnen.
@@ -1153,8 +1173,10 @@ verboden() {
 adb_geheugen_f() { printf '%s/adb-geheugen/%s.%s' "${REK_MAP:-/dev/null}" "$1" "$(printf '%s' "$2" | tr -c 'A-Za-z0-9._-' _)"; }
 adb_prop() {   # $1 soort (id|naam), $2 serie, $3 prop -> de waarde; 124 = te traag en niets onthouden
   # 678/672: alles hier met de schil zelf. Deze vraag loopt honderden keren per minuut; elke tr, head en mkdir was een proces extra.
-  # De telefoon wordt nog ELKE keer gevraagd (de F8-uitsluiting leunt niet op het geheugen).
-  local v rc oud='' f="${REK_MAP:-/dev/null}/adb-geheugen/$1.${2//[!A-Za-z0-9._-]/_}"
+  # De telefoon wordt nog ELKE keer gevraagd (de F8-uitsluiting leunt niet op het geheugen), behalve vlak na ronde_vraag in dezelfde aanroep.
+  local v=''
+  if [ -n "$2" ] && ronde_vers; then case "$1" in naam) v="${RONDE_NAAM[$2]:-}" ;; id) v="${RONDE_ID[$2]:-}" ;; *) v='' ;; esac; [ -z "$v" ] || { printf '%s' "$v"; return 0; }; fi   # 678/715
+  local rc oud='' f="${REK_MAP:-/dev/null}/adb-geheugen/$1.${2//[!A-Za-z0-9._-]/_}"
   v="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$2" shell getprop "$3" 2>/dev/null)"; rc=$?
   v="${v//[$'\r\n']/}"
   if [ -n "$v" ]; then
@@ -1191,7 +1213,8 @@ toegestaan() {   # 678/713: met de schil zelf (deze vraag loopt elke paar second
   while IFS= read -r r || [ -n "$r" ]; do [ "$r" = "$1" ] && return 0; done <"$TOEG"
   return 1
 }
-verbonden() { timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1}'; }
+# 678/715: gelezen door de schil zelf (was elke keer ook een awk)
+verbonden() { local r s l _; r="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null)"; r="${r//$'\r'/}"; case "$r" in *$'\n'*) while read -r s l _; do [ "$l" != device ] || printf '%s\n' "$s"; done <<<"${r#*$'\n'}" ;; esac; }
 voorgrond() {
   timeout "${ADB_KORT_S:-10}" "$ADB" -s "$1" shell dumpsys window 2>/dev/null | tr -d '\r' \
     | sed -n 's/.*mCurrentFocus=Window{[^ ]* [^ ]* \([A-Za-z0-9_.]*\)\/.*/\1/p' | head -1
@@ -1261,12 +1284,13 @@ tel_vraag() {
 # bewuste mens-stap per rektelefoon. De F8 blijft ALTIJD uitgesloten. Zo is 'toestellen' met de hand niet meer nodig.
 scan() {
   "$ADB" start-server >/dev/null 2>&1 || true
-  linux_herstart_tik || true   # 678/444: Linux opnieuw gestart (adb-server weg)? Dan meteen opnieuw verbinden, ook via Tailscale (niet pas na de rem)
+  linux_herstart_tik || true; ronde_vraag   # 678/444: Linux opnieuw gestart (adb-server weg)? Dan meteen opnieuw verbinden, ook via Tailscale (niet pas na de rem); 678/715: dan naam en nummer een keer
   verbind_draadloos   # 596: onthouden draadloze telefoons weer verbinden (na een herstart van de telefoon)
   rek_verbind_lijst >/dev/null 2>&1 || true   # 620: eerst de telefoons die zichzelf aan de relay melden (ip:5555), nooit de F8; leeg = geen effect
   rek_via_tailscale_rem   # 678: de rektelefoons op hun vaste 100.x via Tailscale (socat/tailscale nc), hoogstens eens per 300 s; best-effort
   touch "$TOEG"; chmod 600 "$TOEG" 2>/dev/null || true
   local s id naam n=0
+  ronde_bij   # 678/715: kwam er net een bij of ging er een weg, dan nog een keer vragen
   for s in $(verbonden); do
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"
@@ -7577,6 +7601,7 @@ jarvis_bijwerk_een() {
   else
     jarvis_terugval_bewaar "$s" "$opcode"
   fi
+  is_f8_echt "$s" && return 1   # 678/715: vlak voor het installeren altijd echt vragen
   # install -r: gegevens blijven, alleen onze JARVIS (Android weigert een andere handtekening op hetzelfde pakket). 598b: een
   # gedownloade apk heeft nog geen bekende code -- die leiden we hierna van de telefoon af.
   # 678 (21 nov): over Tailscale (draadloos) brak een apk van 42 MB in een keer af -- dan in blokken van 8 MB, elk nagekeken, hervatten waar
@@ -7628,6 +7653,7 @@ jarvis_waak() {
 jarvis_waak_kern() {
   command -v "$ADB" >/dev/null 2>&1 || { zeg "adb ontbreekt."; return 0; }
   [ -s "$TOEG" ] || { zeg "Geen rektelefoon op de lijst (sluit er een aan + USB-foutopsporing)."; return 0; }
+  ronde_vers || ronde_vraag   # 678/715
   jarvis_oogst   # 598: eerst de nieuwste JARVIS oogsten van een telefoon die hem al heeft
   local s id naam draait any=0 w
   for s in $(verbonden); do
@@ -7641,6 +7667,7 @@ jarvis_waak_kern() {
     # (1) draait JARVIS? pidof is het betrouwbaarst; leeg = gestart via de LAUNCHER-intent (nooit een ander pakket aanraken).
     draait="$("$ADB" -s "$s" shell pidof "$JARVIS_PKG" 2>/dev/null | tr -d '\r\n ')"
     if [ -z "$draait" ]; then
+      is_f8_echt "$s" && continue
       if "$ADB" -s "$s" shell monkey -p "$JARVIS_PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; then
         zeg "$naam: JARVIS lag stil -> opnieuw gestart."
       else
@@ -7651,9 +7678,8 @@ jarvis_waak_kern() {
       w="$(jarvis_web_herstel "$s" "$naam")"; [ -n "$w" ] && zeg "$w"   # 678 (14 nov): draait, maar luistert 8080? Anders zelf herstellen
     fi
     # (2) batterij op Onbeperkt / vrijstellen van doze -- best-effort, meerdere wegen (per Android-versie verschillend).
-    "$ADB" -s "$s" shell dumpsys deviceidle whitelist +"$JARVIS_PKG" >/dev/null 2>&1 || true
-    "$ADB" -s "$s" shell cmd deviceidle whitelist +"$JARVIS_PKG" >/dev/null 2>&1 || true
-    "$ADB" -s "$s" shell cmd appops set "$JARVIS_PKG" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1 || true
+    # 678/715: in een adb-aanroep in plaats van drie
+    "$ADB" -s "$s" shell "dumpsys deviceidle whitelist +$JARVIS_PKG; cmd deviceidle whitelist +$JARVIS_PKG; cmd appops set $JARVIS_PKG RUN_ANY_IN_BACKGROUND allow" >/dev/null 2>&1 </dev/null || true
     # (3) 598: een nieuwere JARVIS installeren ALS er een klaarligt (geoogst of neergezet). Alleen -r (behoudt gegevens); alleen het
     # JARVIS-pakket; nooit de F8. jarvis_bijwerk_een raadt nooit: zonder apk + .code doet hij niets.
     jarvis_bijwerk_een "$s" "$naam"
@@ -9784,8 +9810,8 @@ beheerder_opslag() {
 # NOOIT de F8 (is_f8 + de lijst bevat hem niet). Geen schermfoto, geen besturing: alleen opnieuw-verbinden en JARVIS starten.
 BEHEERDER_GEMIST_F="$REK_MAP/beheerder-gemist"
 BEHEERDER_ESC_F="$REK_MAP/beheerder-escalatie"
-_bh_get() { awk -v k="$1" '$1==k{print $2; exit}' "$2" 2>/dev/null; }
-_bh_set() { local k="$1" f="$2" v="$3"; touch "$f" 2>/dev/null; chmod 600 "$f" 2>/dev/null || true; awk -v k="$k" '$1!=k' "$f" 2>/dev/null >"$f.t" || true; printf '%s %s\n' "$k" "$v" >>"$f.t"; mv -f "$f.t" "$f" 2>/dev/null || true; }
+_bh_get() { local k v; [ -f "$2" ] || return 0; while read -r k v _; do [ "$k" = "$1" ] && { printf '%s\n' "$v"; return 0; }; done <"$2"; }
+_bh_set() { local k="$1" f="$2" v="$3" a b n=0; [ -f "$f" ] && { while read -r a b; do [ "$a" != "$k" ] || { n=$((n + 1)); [ "$b" = "$v" ] || n=9; }; done <"$f"; [ "$n" != 1 ] || return 0; }; touch "$f" 2>/dev/null; chmod 600 "$f" 2>/dev/null || true; awk -v k="$k" '$1!=k' "$f" 2>/dev/null >"$f.t" || true; printf '%s %s\n' "$k" "$v" >>"$f.t"; mv -f "$f.t" "$f" 2>/dev/null || true; }   # 678/715: staat het er al zo, dan niets schrijven
 # 678/110 (28 nov, eigenaar: "kijk waarom de verdeler wegvalt" -- 114 rondes weg, en de beheerder zei alleen "kabel of tik"). WAAROM IS HIJ WEG.
 # Zolang een telefoon verbonden is onthoudt de beheerder zijn adressen (wifi en Tailscale, uit de telefoon zelf). Valt hij weg, dan kijkt hij op
 # die adressen: klopt JARVIS nog via de relay, en wat zegt poort 5555 (open / geweigerd = adb draadloos uit / stil = niet te bereiken)? Dat geeft
@@ -9795,7 +9821,10 @@ OP_SLOT_F="$REK_MAP/op-slot"   # 678/125: toestel-id -> wanneer de verhuisronde 
 BEHEERDER_WAAROM_F="$REK_MAP/beheerder-waarom"
 _bh_waarom_get() { awk -F'\t' -v k="$1" '$1==k{print $2; exit}' "$BEHEERDER_WAAROM_F" 2>/dev/null; }
 _bh_waarom_set() {
-  local f="$BEHEERDER_WAAROM_F"; touch "$f" 2>/dev/null; chmod 600 "$f" 2>/dev/null || true
+  local f="$BEHEERDER_WAAROM_F" a b n=0
+  # 678/715: staat het er al zo (of is er niets en stond er niets), dan niets schrijven
+  [ -f "$f" ] && { while IFS=$'\t' read -r a b; do [ "$a" != "$1" ] || { n=$((n + 1)); [ "$b" = "$2" ] || n=9; }; done <"$f"; { [ -n "$2" ] && [ "$n" = 1 ]; } || { [ -z "$2" ] && [ "$n" = 0 ]; }; } && return 0
+  touch "$f" 2>/dev/null; chmod 600 "$f" 2>/dev/null || true
   awk -F'\t' -v k="$1" '$1!=k' "$f" 2>/dev/null >"$f.t" || true
   [ -n "$2" ] && printf '%s\t%s\n' "$1" "$2" >>"$f.t"
   mv -f "$f.t" "$f" 2>/dev/null || true
@@ -9819,13 +9848,15 @@ veronica_adressen_zeg() {
   return 0
 }
 bh_onthoud_ips() {
-  local s id ips
+  local s id ips a _
   for s in $(verbonden); do
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"; case "$id" in ''|adb:*) continue ;; esac
     grep -qxF "$id" "$TOEG" 2>/dev/null || continue
-    ips="$("$ADB" -s "$s" shell ip -4 -o addr show 2>/dev/null | tr -d '\r' | awk '{a=$4; sub(/\/.*/, "", a); if (a !~ /^127\./) print a}' \
-          | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | sort -u | tr '\n' ',' | sed 's/,$//')"
+    # 678/715: een sort in plaats van zes programma's
+    ips=''; while read -r _ _ _ a _; do a="${a%$'\r'}"; a="${a%%/*}"; [[ $a =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "${a%%.*}" != 127 ] && ips="$ips$a"$'\n'; done <<<"$("$ADB" -s "$s" shell ip -4 -o addr show 2>/dev/null </dev/null)"
+    case "$ips" in *$'\n'*$'\n'*) ips="$(sort -u <<<"${ips%$'\n'}")" ;; esac
+    ips="${ips%$'\n'}"; ips="${ips//$'\n'/,}"
     [ -n "$ips" ] && _bh_set "$id" "$BEHEERDER_IPS_F" "$ips"
   done
 }
@@ -10092,6 +10123,7 @@ beheerder_ronde() {
   local verwacht hersteld=0 weg=0 nodig="" id nu_ids nu_ids2
   bh_migreer_adres_ids
   verwacht="$(grep -cvE '^\s*$' "$TOEG" 2>/dev/null | tr -d ' ')"; case "$verwacht" in ''|*[!0-9]*) verwacht=0 ;; esac
+  ronde_vraag   # 678/715
   nu_ids="$(_bh_verbonden_ids | tr '\n' ' ')"
   bh_onthoud_ips   # 678/110: de adressen van wie nu verbonden is, voor als hij later wegvalt
   bh_vastzet       # 678/118: elke verbonden rektelefoon herstart-vast (het recht voor JARVIS, draadloze foutopsporing), ook zonder kabel
@@ -10104,6 +10136,7 @@ beheerder_ronde() {
     verbind_draadloos >/dev/null 2>&1 || true
     rek_verbind_lijst >/dev/null 2>&1 || true
     bh_ts_herstel   # 678 (12 nov): ook de Tailscale-weg (de telefoons die alleen via hun vaste 100.x bereikbaar zijn), met rem
+    ronde_vraag   # 678/715: er kan net een andere telefoon op een adres zitten
     nu_ids2="$(_bh_verbonden_ids | tr '\n' ' ')"
     if case " $nu_ids2 " in *" $id "*) true ;; *) false ;; esac; then
       hersteld=$((hersteld+1)); _bh_set "$id" "$BEHEERDER_GEMIST_F" 0; _bh_waarom_set "$id" ""
@@ -12789,6 +12822,7 @@ jarvis_web_herstel() {   # $1 serienummer, $2 naam -> een zin (leeg = niets te d
   [ $((nu - laatst)) -lt "${WEB_HERSTEL_REM_S:-600}" ] && return 0
   printf '%s\n' "$nu" >"$rem" 2>/dev/null; chmod 600 "$rem" 2>/dev/null || true
   leefde=0; jarvis_pagina_leeft "$s" && leefde=1
+  is_f8_echt "$s" && return 0   # 678/715
   if ! tel_ontgrendel "$s"; then
     logregel "$naam: het scherm is vergrendeld met een code; JARVIS kan pas starten na een keer ontgrendelen. Een code typ ik nooit in."
     besluit_zet "slot-$sl" "$naam staat op het vergrendelscherm met een code (waarschijnlijk herstart). Ontgrendel hem een keer; de rest gaat vanzelf."
