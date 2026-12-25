@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 25-12-2026 06:49 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 25-12-2026 06:58 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -13,15 +13,15 @@ Gemaakt 25-12-2026 06:49 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 06:49)
+- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 06:58)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5763 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
+- Linux-schijf: 5765 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
 - vrijgegeven: code 123; klaar op deze computer: code 123
 - bronnen voor een nieuwe JARVIS: serverlink ja, pakket-link ja, release-leestoken nee
-- laatste poging van de serverlink (25-12 00:38): de server heeft niets nieuwers (304)
+- laatste poging van de serverlink (25-12 06:57): de server heeft niets nieuwers (304)
 - gezien (laatste dag): code 123: 4 telefoons
 
 ## Verdeler: geheugen
@@ -33,7 +33,7 @@ Gemaakt 25-12-2026 06:49 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 24-12 00:21: 9 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
 - Dagproef 25-12 01:31: 4 van 6 goed (het brein bleef draaien).
-- Dagcijfer: vandaag 100% van de tijd antwoordde een model, 77% het brein zelf; gisteren 100% van de tijd antwoordde een model, 95% het brein zelf.
+- Dagcijfer: vandaag 100% van de tijd antwoordde een model, 78% het brein zelf; gisteren 100% van de tijd antwoordde een model, 95% het brein zelf.
 - Dagproef: 0 van 7 nachten groen op een rij.
 - Laatste dagproef (25-12): niet goed: verdeler valt in, controle keurt.
 - Zelfstandig: nog niet; dagen boven 95%: 1 van 7, weekproef nog niet groen.
@@ -55,19 +55,19 @@ Gemaakt 25-12-2026 06:49 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - opwarmen: 25-12 05:52 | 10 tokens gelezen in 0.9 s
 
 ## Hoe druk is de computer
-- Deze computer: belasting 4,33 (2 kernen); vrij 5548 MB; gestart 3894 per minuut; drukste: tailscaled, adb, tailscale
+- Deze computer: belasting 11,18 (2 kernen); vrij 5736 MB; gestart 4774 per minuut; drukste: adb, tailscaled, bash
 
 ## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)
 | rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |
 |---|---|---|---|---|---|---|
-| brein | - | 782 | 21,0 | 4,9 | 4 | - |
-| controle | gemma-3-4b-it-Q4_K_M | 2284 | 20,9 | 4,4 | 4 | uit |
-| verdeler | Qwen3.5-0.8B-Q4_0 | 846 | 86,9 | 16,6 | 2 | uit |
-| bibliothecaris | embeddinggemma-300M-Q8_0 | 3001 | - | - | - | - |
+| brein | - | 848 | 16,7 | 5,3 | 4 | - |
+| controle | gemma-3-4b-it-Q4_K_M | 2290 | 21,0 | 5,1 | 4 | uit |
+| verdeler | Qwen3.5-0.8B-Q4_0 | 857 | 86,9 | 16,6 | 2 | uit |
+| bibliothecaris | embeddinggemma-300M-Q8_0 | 2931 | - | - | - | - |
 
 ## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)
 - geen sinds dit geteld wordt
-- eigen motor van JARVIS op de brein-telefoon: niet te lezen (nagekeken 25-12 06:44)
+- eigen motor van JARVIS op de brein-telefoon: niet te lezen (nagekeken 25-12 06:49)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -131,11 +131,11 @@ Gemaakt 25-12-2026 06:49 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 25-12 06:48: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 25-12 06:57: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (113 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 25-12 06:45
+- stand gemeten: 25-12 06:56
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 4% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -164,7 +164,7 @@ Gemaakt 25-12-2026 06:49 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - op ongeziene data: kiezen -5.3% per jaar, val -28.7%, vast blijven 0.2% per jaar, val -21.4%
 
 ## Leerbot 2 minuten (papier)
-- 962.8 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
+- 963.79 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
 
 ## 3D-proef (Vrouwezand)
 - controle-1: WebGL2 ja, chip Mali-G76; scherpte 1: 60 beelden/s, traagste 10% 16.8 ms, scherpte 1.5: 60 beelden/s, traagste 10% 16.8 ms, scherpte 2: 60 beelden/s, traagste 10% 16.8 ms
@@ -186,7 +186,7 @@ Gemaakt 25-12-2026 06:49 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - voorraad: 0 dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video's bij
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 06:48
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 06:58
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 25-12 05:18:22 | de overname-ronde duurde 109 s (een telefoon antwoordt traag op adb).
 - 25-12 05:36:27 | brein: teruggeven met een gat (daar draait nog een andere rol).
