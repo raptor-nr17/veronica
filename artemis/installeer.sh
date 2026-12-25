@@ -1552,13 +1552,27 @@ pids_op_poort() {
 #  (3) een verse console op 8765 starten (onder systemd: restart; anders setsid);
 #  (4) 8000 vrijmaken van wat er van ons nog op luistert, zodat ARTEMIS die kan pakken (de console-lus start ARTEMIS daarna).
 # In een test staat ARTEMIS_GEEN_HERSTART, zodat er geen echte server opstart.
+# 678/721: sinds KillMode=process (678/528) stopt `systemctl restart` alleen de bash-schil. De python-server eronder bleef dan leven en hield de
+# poort vast; juist een VASTGELOPEN console kwam zo nooit terug. Daarom gaat eerst die ene python weg: alleen het nummer uit console.pid, en alleen
+# als het echt de python van DEZE console is (zelfde poort en zelfde map; een hergebruikt nummer wordt nooit geraakt). Bruggen en adb blijven staan.
+console_python_stop() {
+  local p i; p="$(cat "$REK_MAP/console.pid" 2>/dev/null)"; case "$p" in ''|*[!0-9]*) return 0 ;; esac
+  [ -r "/proc/$p/environ" ] || return 0
+  case "$(tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null)" in *python3*) ;; *) return 0 ;; esac
+  tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qxF "POORT=$CONSOLE_POORT" || return 0
+  tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qxF "REK_MAP=$REK_MAP" || return 0
+  kill "$p" 2>/dev/null || return 0
+  for i in 1 2 3 4 5 6; do kill -0 "$p" 2>/dev/null || return 0; sleep 0.5; done
+  kill -9 "$p" 2>/dev/null || true
+}
 herstart_console() {
   [ -n "${ARTEMIS_GEEN_HERSTART:-}" ] && return 0
   local oudpid="" q
   [ -s "$REK_MAP/console.pid" ] && oudpid="$(cat "$REK_MAP/console.pid" 2>/dev/null)"
   autostart_installeren >/dev/null 2>&1 || true   # (1) unit (met ARTEMIS_CONSOLE_POORT in Environment) + .profile + daemon-reload
   if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet artemis-rek.service 2>/dev/null; then
-    # (2+3) onder systemd: schoon herstarten -- de service stopt zijn hele cgroup (python incl.) en start op met de nieuwe poort.
+    # (2+3) onder systemd: eerst de python-server zelf (721: KillMode=process laat hem anders leven), dan de dienst.
+    console_python_stop
     systemctl --user restart artemis-rek.service >/dev/null 2>&1 || true
   else
     # (2) geen systemd (Crostini-geval): het OUDE console-proces ECHT stoppen -- pid-file, naam, EN de poort zelf.
@@ -1806,6 +1820,7 @@ dienst_wacht() {
       systemctl --user start artemis-rek.service >/dev/null 2>&1 || true
       logregel "Wachter: de console stond uit ($(systemctl --user show -p Result --value artemis-rek.service 2>/dev/null | tr -cd 'a-z-' | cut -c1-30)); ik heb hem weer gestart."
     elif command -v curl >/dev/null 2>&1 && ! curl -fsS -m 8 -o /dev/null "http://127.0.0.1:$CONSOLE_POORT/status.json" 2>/dev/null && ! curl -fsS -m 8 -o /dev/null "http://127.0.0.1:$CONSOLE_POORT/status.json" 2>/dev/null; then
+      console_python_stop   # 721: anders houdt de vastgelopen python de poort bezet
       systemctl --user restart artemis-rek.service >/dev/null 2>&1 || true
       logregel "Wachter: de console draaide maar antwoordde niet; ik heb hem opnieuw gestart."
     fi
@@ -3614,6 +3629,17 @@ def tik_rust(cmd):
             if os.path.exists(os.path.join(REK, 'f8-poort-aan')): return False
             p = os.path.join(REK, 'f8-poort.json')
             with open(p) as fh: return json.load(fh).get('mag') is False and 0 <= time.time() - os.path.getmtime(p) < 150
+        if cmd == 'start-stil':   # 678/717: zelfde vraag als start_stil: ARTEMIS leeft, en is er een lokaal model dan luistert ook het vangnet
+            if any(os.path.exists(os.path.join(REK, x)) for x in ('start-pogingen', 'start-gestopt')): return False
+            if not os.path.exists(os.path.join(REK, 'aan')): return True
+            with open(os.path.join(REK, 'artemis.pid')) as fh: n = int(fh.readline().strip())
+            if n <= 1: return False
+            os.kill(n, 0)
+            if os.path.exists(os.path.join(REK, 'lokaal-model.conf')): socket.create_connection(('127.0.0.1', int(os.environ.get('ARTEMIS_PROXY_POORT') or 8792)), 1).close()
+            return True
+        if cmd == 'video-tik':   # 678/717: alles staat er al, of er is geen map, Cat of kaartje: hoogstens vier minuten later weer kijken
+            with open(os.path.join(REK, 'videobieb-tel')) as fh: d = fh.readline().rstrip('\n').split('\t')
+            return len(d) == 7 and d[3] == '0' and d[6] in ('klaar', 'geen-drive', 'geen-cat', 'geen-sd') and 0 <= time.time() - int(d[0]) < 230
     except Exception: pass
     return False
 def doe_args(args, timeout=20):
@@ -3905,28 +3931,38 @@ def gezondwacht_ronde():
 # 678/719: WANNEER KOMEN DE NIEUWE PROCESSEN? De lussen samen verklaren het aantal starts niet. Elke vijf seconden (de poortwacht is dan toch wakker):
 # hoeveel telde de computer erbij, en welke opdrachten van de console liepen er? Alleen lezen in /proc, geen enkel extra programma. "niets bezig" is wat
 # er zonder de lussen overblijft (waakhond, bruggen, de wand); "meer tegelijk" is niet aan een opdracht toe te schrijven. Alleen vaste namen, net als hierboven.
-STARTS = []; STARTS_V = [None]
-def starts_nu(P='/proc'):
-    with open(P + '/stat') as fh: n = next(int(r.split()[1]) for r in fh if r.startswith('processes '))
-    wie = set(); ik = P + '/%d/task' % os.getpid()
-    for tid in os.listdir(ik):
-        try:
-            with open('%s/%s/children' % (ik, tid)) as fh: kinderen = fh.read().split()
-        except OSError: continue
-        for k in kinderen:
-            try:
-                with open('%s/%s/cmdline' % (P, k), 'rb') as fh: a = [x.decode('utf-8', 'replace') for x in fh.read().split(b'\0')[:5]]
-            except OSError: continue
-            i = next((i for i, x in enumerate(a) if x == AREK), -1); op = a[i + 1] if 0 <= i < len(a) - 1 else ''
-            if op in ('', 'console', 'waakhond', 'waakbewaker') or not re.match(r'^[a-z0-9-]{2,30}$', op): continue
-            wie.add('overig werk' if re.search(r'wingman|voorman|klus|werklijst|prive|surf|zoek', op) else op)
+STARTS = []; STARTS_V = [None]; ZELF_V = []
+# 678/720: de console houdt ZELF bij welke opdrachten hij startte. De eerste versie las /proc/<pid>/task/<tid>/children; dat bestand kent niet elke Linux
+# (de Chromebook waarschijnlijk niet), en dan leek er nooit iets te lopen. En wie tussen twee keer kijken begon EN klaar was telt ook mee.
+LOOPT = []; BEGON = []; ZELF = [0, 0]   # ZELF: draadjes en programma's die de console zelf startte (ook een draadje telt in /proc/stat als nieuw proces)
+_draad_begin = threading.Thread.start
+def _draad_telt(self): ZELF[0] += 1; return _draad_begin(self)
+threading.Thread.start = _draad_telt
+_popen_begin = subprocess.Popen.__init__
+def _popen_telt(self, args, *a, **k):
+    ZELF[1] += 1
+    _popen_begin(self, args, *a, **k)
+    try:
+        op = str(args[1]) if isinstance(args, (list, tuple)) and len(args) > 1 and args[0] == AREK else ''
+        if op in ('', 'console', 'waakhond', 'waakbewaker') or not re.match(r'^[a-z0-9-]{2,30}$', op): return
+        naam = 'overig werk' if re.search(r'wingman|voorman|klus|werklijst|prive|surf|zoek', op) else op
+        LOOPT.append((self, naam)); BEGON.append(naam)
+    except Exception: pass
+subprocess.Popen.__init__ = _popen_telt
+def starts_nu():
+    with open('/proc/stat') as fh: n = next(int(r.split()[1]) for r in fh if r.startswith('processes '))
+    LOOPT[:] = [x for x in LOOPT if x[0].returncode is None]
+    wie = set(naam for _, naam in LOOPT)
+    while BEGON: wie.add(BEGON.pop())
     return time.time(), n, wie
 def starts_meet(nu=None):
     nu = nu or starts_nu(); v, STARTS_V[0] = STARTS_V[0], nu
     if v and 0 < nu[0] - v[0] < 60 and nu[1] >= v[1]:
         wie = v[2] | nu[2]; naam = 'niets bezig' if not wie else 'meer tegelijk' if len(wie) > 1 else next(iter(wie))
         STARTS.append((nu[0], naam, nu[0] - v[0], nu[1] - v[1]))
+        ZELF_V.append((nu[0], nu[0] - v[0], ZELF[0], ZELF[1])); ZELF[0] = ZELF[1] = 0
     while STARTS and STARTS[0][0] < nu[0] - VERBRUIK_VENSTER: STARTS.pop(0)
+    while ZELF_V and ZELF_V[0][0] < nu[0] - VERBRUIK_VENSTER: ZELF_V.pop(0)
 def starts_schrijf():
     som = {}
     for _, naam, s, n in list(STARTS): a, b = som.get(naam, (0.0, 0)); som[naam] = (a + s, b + n)
@@ -3934,6 +3970,8 @@ def starts_schrijf():
     if alles < 60: return
     top = sorted(som.items(), key=lambda x: (x[0] != 'niets bezig', -x[1][1], x[0]))[:9]
     zin = 'Nieuwe processen per minuut, laatste %d min: %d; waarvan %s' % (round(alles / 60), round(sum(n for _, n in som.values()) * 60 / alles), '; '.join('%s %d (%d%% van de tijd)' % (naam, round(n * 60 / alles), round(s * 100 / alles)) for naam, (s, n) in top))
+    zs = sum(z[1] for z in ZELF_V) or 1
+    zin += ' (de console zelf: %d draadjes en %d programma\'s per minuut)' % (round(sum(z[2] for z in ZELF_V) * 60 / zs), round(sum(z[3] for z in ZELF_V) * 60 / zs))
     with open(os.path.join(REK, 'starts-top.t'), 'w') as fh: fh.write(zin + '\n')
     os.replace(os.path.join(REK, 'starts-top.t'), os.path.join(REK, 'starts-top'))
 def poortwacht():
@@ -4013,7 +4051,7 @@ def lus():
                 logs_inkorten()   # 678/516: eens per uur de logboeken klein houden
             doe('scan')
             doe('klaarzetten-auto')   # 667d: een nieuwe rektelefoon aan de kabel vanzelf volledig klaarzetten (nooit de F8), geen knop nodig
-            doe('start-stil')
+            if not tik_rust('start-stil'): doe('start-stil')   # 678/717
             if RONDE % 3 == 0:
                 doe('jarvis-waak')   # 590: elke ~3 min JARVIS nakijken op de rektelefoons (nooit de F8)
             if RONDE % 2 == 1:
