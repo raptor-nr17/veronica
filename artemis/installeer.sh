@@ -14491,6 +14491,27 @@ waak_eigen_server() {
   : >"$BREIN_AAN_F"; brein_stand klaar "${BREIN_HET:-Het brein} draait op $(toestel_naam "$s"); de oude foutmelding klopte niet meer." "$s" "$naam" "$(mem_vrij_kb "$s")"
   logregel "${BREIN_LABEL:-Brein}: de stand zei fout, maar het eigen model antwoordt; de server blijft staan en de stand is hersteld."
 }
+# 678/735: DE KORTE WAAKRONDE. Antwoordt de server goed en keek de waakhond korter dan tien minuten geleden alles grondig na (zelfde telefoon, zelfde model,
+# niets vreemds), dan nog een vraag aan de telefoon: is hij het nog, hoeveel geheugen is er vrij, en draait er EEN server. Klopt er iets niet of komt het
+# antwoord niet heel aan, dan loopt meteen de gewone, grondige ronde. Antwoordt de server niet, dan vervalt het merkje en gaat alles zoals altijd.
+waak_model() { WM=''; [ -f "$REK_MAP/brein-model" ] && IFS= read -r WM <"$REK_MAP/brein-model"; WM="${WM//[$'\r ']/}"; }
+waak_tid() { ov_lees_v "$REK_MAP/brein-tid"; [ -n "$OVV" ] || ov_lees_v "$BREIN_VAST_F"; }
+waak_snel() {
+  local tid t0='' s='' ti='' mo='' nu x l n='' i='' m='' p=0 e=''
+  waak_tid; tid="$OVV"; [ -n "$tid" ] || return 1
+  [ -f "$REK_MAP/waak-grondig" ] && read -r t0 s ti mo <"$REK_MAP/waak-grondig"
+  case "$t0" in ''|*[!0-9]*) return 1 ;; esac
+  printf -v nu '%(%s)T' -1; waak_model
+  [ $((nu - t0)) -ge 0 ] && [ $((nu - t0)) -lt "${WAAK_GRONDIG_S:-600}" ] && [ "$ti" = "$tid" ] && [ -n "$mo" ] && [ "$mo" = "$WM" ] || return 1
+  x="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$s" shell "m=\$(getprop ro.product.model); echo \"NAAM=\$m\"; case \"\$m\" in *F8*|*25102PCBEG*) exit 0 ;; esac; echo \"ID=\$(getprop ro.serialno)\"; grep MemAvailable /proc/meminfo; $(brein_pids_cmd); echo gelezen" 2>/dev/null </dev/null)" || return 1
+  while IFS= read -r l; do l="${l//$'\r'/}"
+    case "$l" in NAAM=*) n="${l#NAAM=}" ;; ID=*) i="${l#ID=}"; i="${i// /}" ;; MemAvailable:*) m="${l//[!0-9]/}" ;; gelezen) e=1 ;; ''|*[!0-9]*) ;; *) p=$((p + 1)) ;; esac
+  done <<<"$x"
+  case "$n" in ''|*F8*|*25102PCBEG*) return 1 ;; esac
+  [ -n "$e" ] && [ "$i" = "$tid" ] && [ -n "$m" ] || return 1
+  [ "$p" = 1 ] || [ -d "$REK_MAP/brein.lock" ] || return 1
+  printf '%s %s\n' "$((m / 1024))" "$nu" >"$REK_MAP/vrij-nu"
+}
 brein_waak() {
   # 678/587: de reden pas opschrijven als het zo IS; hij werd elke ronde vooraf gezet en wiste dan de echte reden van de vorige ronde
   ov_gepauzeerd && { waak_reden "de telefoon doet nu een hogere rol, deze rol ligt met opzet stil"; return 0; }   # 678/136: deze telefoon neemt een hogere rol waar (of de overname-proef zette hem uit)
@@ -14498,7 +14519,7 @@ brein_waak() {
   # 678 (17 nov): EENMALIG HERSTEL VAN DE MODELNAAM-FOUT (16 nov): heet het model van deze rol alleen een getal ("4096", "2048", "1024"), dan
   # was het bestand door die fout misschien het model van een ANDERE rol (ze overschreven elkaar). Dan de rol EEN keer opnieuw opzetten:
   # het juiste model, onder zijn eigen naam. Niet tijdens een les; daarna nooit meer.
-  local mm; mm="$(head -1 "$REK_MAP/brein-model" 2>/dev/null | tr -d '\r\n ')"
+  local mm WM mm0; waak_model; mm="$WM"; mm0="$WM"
   # ook de stand: bij de controle en de verdeler mislukte de rol VOOR brein-model geschreven werd; hun foute naam staat alleen in de stand
   [ -n "$mm" ] || mm="$(STAND="$BREIN_STAND_F" python3 -I -c 'import json,os
 try: print(str(json.load(open(os.environ["STAND"])).get("model") or ""))
@@ -14547,7 +14568,8 @@ except Exception: print("")' 2>/dev/null | tr -d '\r\n ')"
       [ -s "$REK_MAP/waak-weg.t" ] || printf '%s\n' "$(( $(date +%s) - WAAK_NOOD_S ))" >"$REK_MAP/waak-weg.t"   # de twintig minuten zijn hier al om
       waak_nood || true; return 0
     fi
-    rm -f "$REK_MAP/brein-stil.t" "$REK_MAP/waak-weg.t" "$REK_MAP/waak-reden"
+    for mm in brein-stil.t waak-weg.t waak-reden; do [ ! -e "$REK_MAP/$mm" ] || rm -f "$REK_MAP/$mm"; done
+    waak_snel && return 0   # 678/735
     # 678 (16 nov): EEN VAK. Zonder -np 1 verdeelt llama-server de context over meerdere vakken (4096 = 4 x 1024 tokens: de kennisbank + vraag +
     # antwoord passen dan net niet) en delen gelijktijdige vragen de rekenkracht. Draait er nog een oude server met meer vakken, dan EEN keer
     # opnieuw starten (alleen als er geen les loopt; hoogstens eens per uur) -- de waakhond start hem daarna met -np 1.
@@ -14624,8 +14646,14 @@ except Exception: print("")' 2>/dev/null)"
         else logregel "${BREIN_LABEL:-Brein}: de server had $vak vakken (de context gedeeld, vragen delen de rekenkracht); opnieuw gestart met een vak."; fi
       fi
     fi
+    # 678/735: alles gelezen en alles goed? Dan tien minuten lang de korte ronde
+    waak_tid
+    if [ -n "$s1" ] && [ -n "$OVV" ] && [ "${vak:-0}" = 1 ] && [ -z "$oud" ] && [ -n "${bk:-}" ] && [ -n "$mm0" ] && { [ "${md:-}" = "${mv:-x}" ] || [ ! -f "${REK_MAP_BASIS:-$REK_MAP}/model-wacht-doen" ]; } && [ ! -d "$REK_MAP/brein.lock" ]; then
+      printf '%s %s %s %s\n' "$(date +%s)" "$s1" "$OVV" "$mm0" >"$REK_MAP/waak-grondig"
+    else rm -f "$REK_MAP/waak-grondig"; fi
     return 0
   fi
+  rm -f "$REK_MAP/waak-grondig"
   brein_doorsturing >/dev/null 2>&1
   curl -fsS -m 6 "http://127.0.0.1:$BREIN_POORT_LOK/health" 2>/dev/null | grep -q '"ok"' && { rm -f "$REK_MAP/brein-stil.t" "$REK_MAP/waak-weg.t" "$REK_MAP/waak-reden"; return 0; }
   waak_nood && return 0   # 678/572
