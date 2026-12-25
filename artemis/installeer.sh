@@ -3947,7 +3947,7 @@ def _popen_telt(self, args, *a, **k):
     _popen_begin(self, args, *a, **k)
     try:
         op = str(args[1]) if isinstance(args, (list, tuple)) and len(args) > 1 and args[0] == AREK else ''
-        if op in ('', 'console', 'waakhond', 'waakbewaker') or not re.match(r'^[a-z0-9-]{2,30}$', op): return
+        if op in ('', 'console', 'waakhond', 'waakbewaker', 'starts-wie') or not re.match(r'^[a-z0-9-]{2,30}$', op): return
         naam = 'overig werk' if re.search(r'wingman|voorman|klus|werklijst|prive|surf|zoek', op) else op
         LOOPT.append((self, naam, time.time())); BEGON.append(naam)
     except Exception: pass
@@ -4015,6 +4015,8 @@ def lus():
             threading.Thread(target=doe_args, args=(['versie-kijk'], 200), daemon=True).start()   # 678 (16 nov): een nieuwe versie binnen een paar minuten
             if RONDE % 5 == 1:
                 threading.Thread(target=doe_args, args=(['proef-vanzelf'], 3600), daemon=True).start()
+            if RONDE % 10 == 2:
+                threading.Thread(target=doe_args, args=(['starts-wie'], 150), daemon=True).start()   # 678/725: een ronde lang tellen welke opdracht de processen start
             if RONDE % 10 == 7:
                 threading.Thread(target=doe_args, args=(['brein-proefbank'], 2400), daemon=True).start()   # 678 (16 nov): de proefbank (eens per opstelling)
             if RONDE % 10 == 3:
@@ -23208,6 +23210,65 @@ meld_repo() {   # de repo van de site, uit de bron (https://<eigenaar>.<pages-do
 }
 # 678/655 (plan brein, verbetering 3a): HOE DRUK IS DEZE COMPUTER? Belasting, vrij geheugen en de drie drukste programma's van DIT moment (een
 # meting van een seconde; alleen de naam van het programma, nooit argumenten). Een naam die op een adres of serienummer lijkt telt niet mee.
+# 678/725: WIE START AL DIE PROCESSEN? De optelsom van de bekende tikken verklaarde nog geen helft. Elke opdracht van de console heeft een eigen sessie, en alles wat
+# eronder start erft dat nummer. Een ronde lang (78 s, eens per tien rondes) elk nieuw nummer aflezen en optellen bij de opdracht van zijn sessie, zonder een programma te
+# starten. Alleen vaste namen gaan naar buiten. Wat al weg was voor wij keken heet "niet gezien".
+starts_wie() {
+  [ -n "${REK_MAP:-}" ] || return 0
+  python3 -I - "$REK_MAP/starts-wie" "${STARTS_WIE_S:-78}" <<'PY' 2>/dev/null
+import os, re, sys, time
+uit, duur = sys.argv[1], float(sys.argv[2])
+def lees(p):
+    try:
+        with open('/proc/' + p, errors='replace') as fh: return fh.read(2000)
+    except OSError: return ''
+def soort(sid):
+    a = lees('%s/cmdline' % sid).split('\0'); c = lees('%s/comm' % sid).strip()
+    if not c: return 'achtergebleven werk'
+    if 'fork-server' in a: return 'adb-server'
+    if c == 'tailscaled': return 'tailscaled'
+    for i, x in enumerate(a[:6]):
+        if x.rsplit('/', 1)[-1] == 'artemis-rek':
+            op = a[i + 1] if i + 1 < len(a) else ''
+            if not re.match(r'^[a-z0-9-]{2,30}$', op): return 'overig werk'
+            return 'overig werk' if re.search(r'wingman|voorman|klus|werklijst|prive|surf|zoek', op) else op
+    return 'andere programma\'s'
+naam, tel, sessies = {}, {}, {}
+def zie(sid):
+    if naam.get(sid, 'console') == 'console': naam[sid] = soort(sid)   # een sessie die net begint heet heel even nog naar de console
+    tel[sid] = tel.get(sid, 0) + 1
+eigen = set()
+def laatste():
+    n = os.fork()
+    if n == 0: os._exit(0)
+    os.waitpid(n, 0); eigen.add(n); return n
+begin = keek = time.monotonic(); oud = laatste(); gemist = gat = 0; vorig = ''
+while time.monotonic() - begin < duur:
+    nieuw = oud
+    if time.monotonic() - keek >= 0.5: keek = time.monotonic(); nieuw = laatste()
+    else:
+        for n in range(oud + 1, oud + 61):
+            if os.path.exists('/proc/%d' % n): nieuw = n
+    if nieuw < oud: oud = nieuw   # de nummers begonnen opnieuw
+    for n in range(oud + 1, min(nieuw, oud + 3000) + 1):
+        if n in eigen: continue
+        s = lees('%d/stat' % n); v = s[s.rfind(')') + 2:].split() if s else []
+        if len(v) > 3:   # wat ertussen viel hoort bij dezelfde opdracht als die er vlak voor EN vlak na startte; anders "niet gezien"
+            zie(v[3])
+            if v[3] == vorig: tel[vorig] += gat
+            else: gemist += gat
+            vorig, gat = v[3], 0
+        else: gat += 1
+    oud = nieuw; time.sleep(0.006)
+gemist += gat; s = max(0.1, time.monotonic() - begin); som = {}; aantal = {}
+for sid, n in tel.items(): som[naam[sid]] = som.get(naam[sid], 0) + n; aantal[naam[sid]] = aantal.get(naam[sid], 0) + 1
+alles = sum(som.values()) + gemist
+if alles:
+    top = sorted(som.items(), key=lambda x: (-x[1], x[0]))[:14]
+    with open(uit + '.t', 'w') as fh: fh.write('Starts per opdracht (gezien in %d s): %s; niet gezien %d; samen %d\n' % (round(s), ', '.join('%s %d in %dx' % (k, n, aantal[k]) for k, n in top), gemist, alles))
+    os.replace(uit + '.t', uit)
+PY
+}
 computer_regel() {
   COMPUTER_TEL="${REK_MAP:+$REK_MAP/proc-telling}" COMPUTER_TIJDEN="${REK_MAP:+$REK_MAP/proc-tijden}" COMPUTER_PIDA="${PIDA:-}" python3 -I - <<'PY' 2>/dev/null
 import json, os, re, time
@@ -23574,6 +23635,10 @@ except Exception: pass
 try:   # 678/719: wanneer de nieuwe processen komen
     f = os.path.join(REK, 'starts-top'); r = open(f, errors='replace').readline().strip() if os.path.getmtime(f) > time.time() - 900 else ''
     if r.startswith('Nieuwe processen per minuut') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:600]]
+except Exception: pass
+try:   # 678/725: welke opdracht ze start
+    f = os.path.join(REK, 'starts-wie'); r = open(f, errors='replace').readline().strip() if os.path.getmtime(f) > time.time() - 1800 else ''
+    if r.startswith('Starts per opdracht (') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:700]]
 except Exception: pass
 uit += ['- ' + r[:300] for r in _cr[1:2] if r.startswith('Zwaarste blijvende processen ')]   # 678/691
 uit += ['- ' + r[:400] for r in _cr[1:4] if r.startswith('ARTEMIS-werk verdeeld ')]   # 678/697
@@ -28456,6 +28521,7 @@ case "${1:-status}" in
   meld-nu) meld_tik --nu; cat "$REK_MAP/meld-uitslag" 2>/dev/null ;;
   meld-proef) meld_maak ;;                             # laat zien wat er op de meldtak zou komen, zonder iets te versturen
   na-slaap) na_slaap "${2:-0}" ;;   # 678 (20 nov): de console merkte dat de computer sliep
+  starts-wie) starts_wie ;;                            # 678/725
   les-hervat-tik) les_hervat_tik ;;
   vaste-les-tik) vaste_les_tik ;;   # 678 (19 nov): lesrij 5 elke nacht
   dagboek-tik) dagboek_tik ;;   # 678 (17 nov): een kandidaat naast het huidige brein (lesrij 2), zonder te wisselen
