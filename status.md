@@ -1,9 +1,9 @@
 # Stand van het rek
 
-Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 25-12-2026 03:16 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
-- brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
+- brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
 - controle: ja -- adb: teruggegeven zonder gat
 - verdeler: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
 - bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
@@ -13,9 +13,9 @@ Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 03:07)
+- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 03:16)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5768 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
+- Linux-schijf: 5770 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -33,7 +33,7 @@ Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 24-12 00:21: 9 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
 - Dagproef 25-12 01:31: 4 van 6 goed (het brein bleef draaien).
-- Dagcijfer: vandaag 100% van de tijd antwoordde een model, 66% het brein zelf; gisteren 100% van de tijd antwoordde een model, 95% het brein zelf.
+- Dagcijfer: vandaag 100% van de tijd antwoordde een model, 63% het brein zelf; gisteren 100% van de tijd antwoordde een model, 95% het brein zelf.
 - Dagproef: 0 van 7 nachten groen op een rij.
 - Laatste dagproef (25-12): niet goed: verdeler valt in, controle keurt.
 - Zelfstandig: nog niet; dagen boven 95%: 1 van 7, weekproef nog niet groen.
@@ -55,19 +55,19 @@ Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - opwarmen: 25-12 03:00 | 0 tokens gelezen in 0.0 s
 
 ## Hoe druk is de computer
-- Deze computer: belasting 6,41 (2 kernen); vrij 5693 MB; drukste: adb, bash, python
+- Deze computer: belasting 9,06 (2 kernen); vrij 5807 MB; drukste: tailscaled, adb, tailscale
 
 ## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)
 | rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |
 |---|---|---|---|---|---|---|
-| brein | Qwen3-1.7B-Q4_K_M | 1047 | 12,7 | 4,0 | 2 | - |
-| controle | gemma-3-4b-it-Q4_K_M | 2064 | 21,8 | 5,1 | 4 | - |
-| verdeler | Qwen3.5-0.8B-Q4_0 | 929 | 86,9 | 16,6 | 2 | - |
+| brein | Qwen3-1.7B-Q4_K_M | 713 | 18,7 | 4,9 | 4 | uit |
+| controle | gemma-3-4b-it-Q4_K_M | 1985 | 22,4 | 5,3 | 4 | uit |
+| verdeler | Qwen3.5-0.8B-Q4_0 | 920 | 86,9 | 16,6 | 2 | uit |
 | bibliothecaris | embeddinggemma-300M-Q8_0 | - | - | - | - | - |
 
 ## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)
 - geen sinds dit geteld wordt
-- eigen motor van JARVIS op de brein-telefoon: uit (nagekeken 25-12 02:47)
+- eigen motor van JARVIS op de brein-telefoon: uit (nagekeken 25-12 03:16)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -79,11 +79,11 @@ Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 01:03:03 Controle: de server was weg op de telefoon. Laatste teken van de server 21 min geleden; telefoon aan sinds 11487 min; adb op de telefoon gestart 67 min geleden; 4832 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
 
 ## Laatste regels over de rollen
-- 02:37:19 Beheerder (het brein): rek-herstel -- De telefoon adb:<toestel> is weg en de eigenaar is al gevraagd om hem te bekijken.. De vaste regel is het eens; ik voer het uit.
 - 02:53:59 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt zoek-telefoons; niets gedaan.
 - 02:54:13 Brein: er draait qwen3-4b-q4_k_m.gguf, maar het vaste model is qwen3-1.7b-q4_k_m.gguf (alleen gemeld, niets veranderd).
 - 02:58:41 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 - 03:04:02 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
+- 03:09:40 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 
 ## Laatste start van het brein
 - 25-12 02:54, klaar: Het brein draait op een telefoon (context 2048; 1806 MB vrij bij het starten).
@@ -127,11 +127,11 @@ Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 25-12 03:06: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 25-12 03:15: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (109 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 25-12 02:57
+- stand gemeten: 25-12 03:08
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 4,4% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -160,7 +160,7 @@ Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - op ongeziene data: kiezen -5.3% per jaar, val -28.7%, vast blijven 0.2% per jaar, val -21.4%
 
 ## Leerbot 2 minuten (papier)
-- 957.99 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
+- 960.2 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
 
 ## 3D-proef (Vrouwezand)
 - controle-1: WebGL2 ja, chip Mali-G76; scherpte 1: 60 beelden/s, traagste 10% 16.8 ms, scherpte 1.5: 60 beelden/s, traagste 10% 16.8 ms, scherpte 2: 60 beelden/s, traagste 10% 16.8 ms
@@ -182,10 +182,10 @@ Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - voorraad: 0 dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video's bij
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 25-12 03:06
-- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
+- niveau: klein (Klein model: een opvolger neemt het brein waar, met een kleiner model.) -- gemeten 25-12 03:16
+- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 25-12 02:25
-  - antwoordt nu: nee; eigen telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op een telefoon (context 2048; 1806 MB vrij bij het starten).
+  - antwoordt nu: ja; eigen telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op een telefoon (context 2048; 1806 MB vrij bij het starten).
 - 25-12 02:33:20 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
 - 25-12 02:34:04 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 25-12 02:50:28 | de overname-ronde duurde 100 s (een telefoon antwoordt traag op adb).
@@ -197,5 +197,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een les, een proef of modelwissel
-- laatste regel in het logboek: 03:05:10 Bijgewerkt vanaf de site (http 200).
+- een les
+- laatste regel in het logboek: 03:16:35 Kaartje: een ANDER kaartje gezien (SD Card, 477 GB, 443 GB vrij); de mappen van ARTEMIS staan er weer op.
