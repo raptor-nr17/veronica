@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 25-12-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 25-12-2026 03:07 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -13,7 +13,7 @@ Gemaakt 25-12-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 02:57)
+- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 03:07)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 5768 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
@@ -33,7 +33,7 @@ Gemaakt 25-12-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Zelfstandigheidsproef
 - Zelfstandigheidsproef 24-12 00:21: 9 van 10 goed (zonder Claude; het internet uit, alleen deze computer en het eigen wifi).
 - Dagproef 25-12 01:31: 4 van 6 goed (het brein bleef draaien).
-- Dagcijfer: vandaag 100% van de tijd antwoordde een model, 64% het brein zelf; gisteren 100% van de tijd antwoordde een model, 95% het brein zelf.
+- Dagcijfer: vandaag 100% van de tijd antwoordde een model, 66% het brein zelf; gisteren 100% van de tijd antwoordde een model, 95% het brein zelf.
 - Dagproef: 0 van 7 nachten groen op een rij.
 - Laatste dagproef (25-12): niet goed: verdeler valt in, controle keurt.
 - Zelfstandig: nog niet; dagen boven 95%: 1 van 7, weekproef nog niet groen.
@@ -49,20 +49,20 @@ Gemaakt 25-12-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
   - ✗ **herstel**: het brein kwam niet binnen 900 s terug
 
 ## Eerste woord (vaste meting, nieuwste)
-- 24-12 19:53 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 17.7 tok/s (1495 tokens) | schrijven 4.67 tok/s (middelste van 3, spreiding 0.51) | eerste woord 84.3 s, met cache 0.2 s | nieuwe vraag 2.0 s (24 tokens gelezen) | belasting 15.65; klok grote kern 
 - 25-12 01:15 | Qwen3-4B-Q4_K_M.gguf, kernen c0 2, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | lezen 9.6 tok/s (1495 tokens) | schrijven 3.73 tok/s (middelste van 3, spreiding 0.03) | eerste woord 155.0 s, met cache 0.3 s | nieuwe vraag 3.5 s (24 tokens gelezen) | belasting 12.13; klok grote kern 
-- opwarmen: 25-12 02:46 | 10 tokens gelezen in 1.1 s
+- 25-12 03:05 | Qwen3-1.7B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 | meting mislukt (TimeoutError)
 - opwarmen: 25-12 02:51 | 1 tokens gelezen in 0.2 s
+- opwarmen: 25-12 03:00 | 0 tokens gelezen in 0.0 s
 
 ## Hoe druk is de computer
-- Deze computer: belasting 16,34 (2 kernen); vrij 5658 MB; drukste: python3, python, adb
+- Deze computer: belasting 6,41 (2 kernen); vrij 5693 MB; drukste: adb, bash, python
 
 ## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)
 | rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |
 |---|---|---|---|---|---|---|
-| brein | Qwen3-1.7B-Q4_K_M | 1047 | 12,7 | 4,0 | 2 | uit |
-| controle | gemma-3-4b-it-Q4_K_M | 2037 | 21,8 | 5,1 | 4 | uit |
-| verdeler | Qwen3.5-0.8B-Q4_0 | 924 | 86,9 | 16,6 | 2 | uit |
+| brein | Qwen3-1.7B-Q4_K_M | 1047 | 12,7 | 4,0 | 2 | - |
+| controle | gemma-3-4b-it-Q4_K_M | 2064 | 21,8 | 5,1 | 4 | - |
+| verdeler | Qwen3.5-0.8B-Q4_0 | 929 | 86,9 | 16,6 | 2 | - |
 | bibliothecaris | embeddinggemma-300M-Q8_0 | - | - | - | - | - |
 
 ## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)
@@ -79,11 +79,11 @@ Gemaakt 25-12-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 01:03:03 Controle: de server was weg op de telefoon. Laatste teken van de server 21 min geleden; telefoon aan sinds 11487 min; adb op de telefoon gestart 67 min geleden; 4832 MB vrij. Oorzaak volgens de telefoon: van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelsta
 
 ## Laatste regels over de rollen
-- 02:34:51 Beheerder (lokale AI): 1 telefoon(s) aan de eigenaar gemeld om fysiek te bekijken.
-- 02:36:59 Bibliothecaris: de bibliothecaris-telefoon antwoordt al 11 minuten niet; de reserve start op de controle-telefoon (eigen map en poort, de controle blijft draaien).
 - 02:37:19 Beheerder (het brein): rek-herstel -- De telefoon adb:<toestel> is weg en de eigenaar is al gevraagd om hem te bekijken.. De vaste regel is het eens; ik voer het uit.
 - 02:53:59 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt zoek-telefoons; niets gedaan.
 - 02:54:13 Brein: er draait qwen3-4b-q4_k_m.gguf, maar het vaste model is qwen3-1.7b-q4_k_m.gguf (alleen gemeld, niets veranderd).
+- 02:58:41 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
+- 03:04:02 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein.
 
 ## Laatste start van het brein
 - 25-12 02:54, klaar: Het brein draait op een telefoon (context 2048; 1806 MB vrij bij het starten).
@@ -127,7 +127,7 @@ Gemaakt 25-12-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 25-12 02:56: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 25-12 03:06: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (109 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -182,7 +182,7 @@ Gemaakt 25-12-2026 02:57 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - voorraad: 0 dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video's bij
 
 ## Overname en niveau van slimheid
-- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 25-12 02:56
+- niveau: klein (Klein model: het brein is weg; de controle of de verdeler valt in.) -- gemeten 25-12 03:06
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 25-12 02:25
   - antwoordt nu: nee; eigen telefoon bereikbaar: ja; laatste start: klaar: Het brein draait op een telefoon (context 2048; 1806 MB vrij bij het starten).
@@ -197,5 +197,5 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 - niveau nu: vol
 
 ## ARTEMIS doet nu
-- een les, de snelheidsmeting
-- laatste regel in het logboek: 02:54:50 Kaartje: een ANDER kaartje gezien (SD Card, 477 GB, 443 GB vrij); de mappen van ARTEMIS staan er weer op.
+- een les, een proef of modelwissel
+- laatste regel in het logboek: 03:05:10 Bijgewerkt vanaf de site (http 200).
