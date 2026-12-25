@@ -700,13 +700,18 @@ def botsing(x, y):
     pad = next((a['pad'] for a in x['bestanden'] if any(_raakt(a['pad'], b['pad']) for b in y['bestanden'])), '') if erg else ''
     return {'soort': erg, 'pad': pad}
 
-def _op_eigenaar(p): return bool(re.match(r'wacht op de eigenaar\b', p['stap'], re.I) or re.match(r'eerst\b', p['wacht'], re.I))
+def _op_eigenaar(p): return bool(re.match(r'wacht op de eigenaar\b', p['stap'], re.I) or re.search(r'\bwacht op vraag \d', p['stap'], re.I) or re.match(r'(eerst|ja)\b', p['wacht'], re.I))
+
+# 678/701: stil is stil. Ook een andere rij die het stille werk in haar stap noemt, of in diezelfde bestanden zit, wordt niet aangeboden.
+def _op_pauze(p, stil):
+    return p['pauze'] or any(re.search(r'(^|[^a-z])' + re.escape(q['naam']) + r'($|[^a-z])', p['stap'], re.I) or any(_past(b['pad'], a['pad']) for a in p['bestanden'] for b in q['bestanden']) for q in stil)
 
 def kies(lijst):
     bezig = [p for p in lijst if p['loopt']]
     uit = {'loopt': [p['naam'] for p in bezig], 'nu': [], 'zorg': [], 'wacht': [], 'onvolledig': [], 'pauze': [], 'eigenaar': []}
+    stil = [p for p in lijst if p['pauze']]
     for p in lijst:
-        if p['pauze']: uit['pauze'].append(p['naam']); continue
+        if _op_pauze(p, stil): uit['pauze'].append(p['naam']); continue
         if not p['stap'] or re.fullmatch(r'(niets|-)?', p['stap']) or not p['bestanden']: uit['onvolledig'].append(p['naam']); continue
         if p['loopt']: continue
         if _op_eigenaar(p): uit['eigenaar'].append(p['naam']); continue
@@ -714,7 +719,7 @@ def kies(lijst):
         hard = zacht = None; n = 0
         for q in tegen:
             b = botsing(p, q)
-            if b['soort'] == 'bestand': hard = hard or {'met': q['naam'], 'pad': b['pad']}
+            if b['soort'] == 'bestand' or (b['soort'] and q['loopt']): hard = hard or {'met': q['naam'], 'pad': b['pad']}
             elif b['soort'] == 'functie': n += 1; zacht = {'met': q['naam'], 'pad': b['pad']}
         if hard: uit['wacht'].append(dict({'naam': p['naam']}, **hard))
         elif n >= HOOGSTENS_PER_BESTAND: uit['wacht'].append({'naam': p['naam'], 'met': 'al %d klussen' % n, 'pad': zacht['pad']})
@@ -744,7 +749,8 @@ def stand(data, nu):
     for p in lijst:
         naam = p['naam']; w = next((k for k in u['wacht'] if k['naam'] == naam), None); z = next((k for k in u['zorg'] if k['naam'] == naam), None)
         if p['pauze']: regels.append('- %s (pauze)' % _schoon(naam, 40)); continue
-        if naam in u['onvolledig']: waar, stap = 'onvolledig', 'geen volgende stap of geen bestanden'
+        if naam in u['pauze']: waar, stap = 'op pauze', _schoon(p['stap'], 110)
+        elif naam in u['onvolledig']: waar, stap = 'onvolledig', 'geen volgende stap of geen bestanden'
         else:
             waar = 'loopt' if p['loopt'] else 'wacht eerst op de eigenaar' if naam in u['eigenaar'] else 'wacht op ' + _schoon(w['met'], 40) if w else 'kan, met zorg: zelfde bestand als ' + _schoon(z['met'], 40) if z else 'kan nu'
             stap = _schoon(p['stap'], 110)
@@ -9516,7 +9522,7 @@ $(timeout 10 find "$REK_MAP" -maxdepth 2 -type l 2>/dev/null; [ -n "$ad" ] && [ 
 EOF_KK
   printf '%s' "$n"
 }
-kaart_mod_bezig() { local p; p="$(head -1 "$KAART_MOD_SLOT" 2>/dev/null | tr -dc 0-9)"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+kaart_mod_bezig() { local p=''; [ -f "$KAART_MOD_SLOT" ] && IFS= read -r p <"$KAART_MOD_SLOT"; p="${p//[^0-9]/}"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 kaart_modellen_bronnen() {   # -> "naam repo sha grootte" per model in gebruik dat op het kaartje ontbreekt (grootte 0 = onbekend); "? naam" als de bron onbekend is
   local f
   NAMEN="$(for f in "$REK_MAP/brein-model" "$REK_MAP"/*/brein-model "$REK_MAP/brein-model-extra" "$REK_MAP"/*/brein-model-extra "$REK_MAP"/overname/klaar.*; do [ -s "$f" ] && head -1 "$f" | tr -d '\r' | awk '{print $1}'; done | sort -u)" \
@@ -9592,7 +9598,7 @@ kaart_waak() {   # bij elke aanroep: (1) koppelingen, (2) ander kaartje, (4) de 
     [ -d "$ARTEMIS_KAART/artemis-opslag/brein" ] && [ -d "$ARTEMIS_KAART/artemis-opslag/stem" ] && [ -d "$ARTEMIS_KAART/artemis-opslag/traces" ] ||
       mkdir -p "$ARTEMIS_KAART/artemis-opslag/brein" "$ARTEMIS_KAART/artemis-opslag/stem" "$ARTEMIS_KAART/artemis-opslag/traces" 2>/dev/null || true
     # de lijsten van Hugging Face van het kaartje ook in het hokje (klein): een volgende wissel neemt ze dan niet mee
-    mkdir -p "$HF_LIJST_HOKJE" 2>/dev/null && for oud in "$ARTEMIS_KAART"/artemis-opslag/brein/lijst-*.json; do [ -s "$oud" ] && [ ! "$HF_LIJST_HOKJE/${oud##*/}" -nt "$oud" ] && cp -f "$oud" "$HF_LIJST_HOKJE/" 2>/dev/null; done
+    { [ -d "$HF_LIJST_HOKJE" ] || mkdir -p "$HF_LIJST_HOKJE" 2>/dev/null; } && for oud in "$ARTEMIS_KAART"/artemis-opslag/brein/lijst-*.json; do [ -s "$oud" ] && [ ! "$HF_LIJST_HOKJE/${oud##*/}" -nt "$oud" ] && cp -f "$oud" "$HF_LIJST_HOKJE/" 2>/dev/null; done
   else
     tot=0; vrij="$(df -Pm "$REK_MAP" 2>/dev/null | awk 'NR==2{print $4}')"; soort=hokje
   fi
@@ -9634,9 +9640,12 @@ kaart_waak() {   # bij elke aanroep: (1) koppelingen, (2) ander kaartje, (4) de 
   [ "$soort" = kaartje ] || return 0
   [ -z "${KAART_GEEN_ACHTERGROND:-}" ] || return 0
   kaart_mod_bezig && return 0
-  [ $(( nu - $(cat "$KAART_MOD_STAMP" 2>/dev/null || echo 0) )) -ge "$KAART_MOD_ELKE" ] || return 0
-  [ -n "$(kaart_modellen_bronnen)" ] || return 0
+  local keek=''; [ -f "$KAART_MOD_STAMP" ] && IFS= read -r keek <"$KAART_MOD_STAMP"; keek="${keek//[^0-9]/}"
+  [ $(( nu - ${keek:-0} )) -ge "$KAART_MOD_ELKE" ] || return 0
+  # 678/697: het stempel VOOR het kijken. Ontbrak er niets, dan bleef het oud en liep deze vraag (een python en vier programma's per model)
+  # bij ELKE aanroep van ARTEMIS: tientallen keren per minuut. Na een ander kaartje haalt de regel hierboven het stempel weg: dan meteen.
   date +%s >"$KAART_MOD_STAMP"
+  [ -n "$(kaart_modellen_bronnen)" ] || return 0
   setsid "$0" kaart-modellen-terug >>"$REK_MAP/kaart-modellen.log" 2>&1 </dev/null &
   return 0
 }
@@ -22879,6 +22888,21 @@ def eigen_soort(naam, args, sessie):
         if op == 'brein-beheer': return 'nakijkronde'
         if op == 'terug-klaarzet' or re.match(r'^(brein|controle|verdeler|bibliothecaris|bibreserve)-(rol|waak)$', op): return 'rollen'
     return ''
+# 678/697: BINNEN DE CONSOLE. Alles wat de console start heette "console". Deze tweede indeling noemt het soort werk, uit een vaste lijst.
+LUSSEN = ('beheerder', 'scan', 'overname-tik', 'jarvis-waak', 'klaarzetten-auto', 'stand-tik', 'meld-tik', 'video-tik', 'start-stil', 'youtube-tik', 'zelfronde', 'kanaal-tik')
+PROEVEN = ('brein-proefbank', 'brein-modelproef', 'brein-cacheproef', 'brein-leesproef', 'brein-tweetegelijk', 'brein-meet', 'proef-vanzelf', 'toets-tik', 'redeneer-tik', 'zelfstandig', 'zelfstandig-tik', 'dagproef', 'dagproef-tik', 'duurtest-tik')
+def werk_soort(args):
+    for i, a in enumerate(args[:6]):
+        if a.rsplit('/', 1)[-1] != 'artemis-rek': continue
+        op = args[i + 1] if i + 1 < len(args) else ''
+        if op == 'console': return 'webserver'
+        if op in ('waakhond', 'waakbewaker', 'dienst-wacht', 'brein-beheer', 'terug-klaarzet') or re.match(r'^(brein|controle|verdeler|bibliothecaris|bibreserve)-(rol|waak)$', op): return '-'
+        if op.startswith('wand-') or op in ('schermenwand', 'schermfoto', 'scherm-doe'): return 'wand'
+        if op in ('brein-les', 'brein-probeer', 'les-hervat-tik', 'vaste-les-tik', 'dagboek-tik'): return 'les'
+        if op in PROEVEN: return 'proef'
+        if op in LUSSEN: return 'lus ' + op
+        return 'andere opdracht'   # alles buiten de lijsten: nooit zijn naam
+    return ''
 app = ''
 try: app = open(os.environ.get('COMPUTER_PIDA') or '').read().strip()
 except Exception: pass
@@ -22889,7 +22913,9 @@ def stand():
         s = lees(p + '/stat'); i = s.find('('); j = s.rfind(')')
         if i < 0 or j < i: continue
         v = s[j + 2:].split()
-        try: ruw[p] = (v[1], sum(int(x) for x in v[11:15]), v[19], eigen_soort(s[i + 1:j], lees(p + '/cmdline').split('\0'), v[3]))
+        try:
+            args = lees(p + '/cmdline').split('\0')
+            ruw[p] = (v[1], sum(int(x) for x in v[11:15]), v[19], eigen_soort(s[i + 1:j], args, v[3]), werk_soort(args))
         except Exception: pass
     def soort(p):
         for _ in range(12):   # een kind zonder eigen soort hoort bij zijn ouder
@@ -22897,7 +22923,13 @@ def stand():
             if ruw[p][3]: return ruw[p][3]
             p = ruw[p][0]
         return 'overig'
-    return {p: [r[2], r[1], r[0], soort(p)] for p, r in ruw.items()}   # pid: start, tikken, ouder, soort
+    def werk(p):
+        for _ in range(12):
+            if p not in ruw: break
+            if ruw[p][4]: return ruw[p][4] if ruw[p][4] != '-' else ''
+            p = ruw[p][0]
+        return ''
+    return {p: [r[2], r[1], r[0], soort(p), werk(p)] for p, r in ruw.items()}   # pid: start, tikken, ouder, soort, werk
 g = os.environ.get('COMPUTER_TIJDEN') or ''
 if g:
     nu, na = time.time(), stand()
@@ -22906,15 +22938,32 @@ if g:
     except Exception: d, voor = None, {}
     if d is not None and 60 <= d <= 7200:
         tik = {p: r[1] - (voor[p][1] if p in voor and voor[p][0] == r[0] else 0) for p, r in na.items()}
-        for p, r in voor.items():   # afgelopen: zijn tijd zit nu bij de ouder; wat al geteld was telt niet nog eens
-            if (p not in na or na[p][0] != r[0]) and r[2] in tik and r[2] in voor and voor[r[2]][0] == na[r[2]][0]: tik[r[2]] -= r[1]
-        som, aantal = {}, {}
-        for p, r in na.items():
-            som[r[3]] = som.get(r[3], 0) + tik[p]; aantal[r[3]] = aantal.get(r[3], 0) + 1
+        def leeft(p): return p in na and p in voor and na[p][0] == voor[p][0]
+        for p, r in voor.items():   # afgelopen: zijn tijd zit nu bij een ouder die nog leeft; wat al geteld was telt niet nog eens
+            if leeft(p): continue
+            # 678/697: is de ouder OOK weg (een herstarte console: bash met zijn python), dan omhoog tot de eerste die nog leeft. Anders telde
+            # alles wat het kind ooit deed nog eens mee ("overig 739 s per minuut" op twee kernen).
+            a = r[2]
+            for _ in range(20):
+                if a not in voor or leeft(a): break
+                a = voor[a][2]
+            if leeft(a): tik[a] -= r[1]
+        # een wees kwam niet bij die ouder terecht maar bij pid 1 (of een andere oppas): wat onder nul zakt gaat daar af
+        rest = -sum(t for t in tik.values() if t < 0)
+        for p in tik: tik[p] = max(0, tik[p])
+        for p in sorted(tik, key=lambda p: (p != '1', -tik[p])):
+            weg = min(rest, tik[p]); tik[p] -= weg; rest -= weg
         hz = float(os.sysconf('SC_CLK_TCK'))
-        zwaar = sorted(((c / hz / (d / 60.0), n) for n, c in som.items()), key=lambda x: (-x[0], x[1]))
-        zwaar = ['%s %s s, %d nu' % (n, ('%.1f' % c).replace('.', ','), aantal[n]) for c, n in zwaar[:5] if c >= 0.05]
-        if zwaar: print('Zwaarste blijvende processen (rekentijd per minuut, laatste %d min): %s' % (round(d / 60.0), '; '.join(zwaar)))
+        def regel(kop, sleutel, top, zinvol=None):
+            som, aantal = {}, {}
+            for p, r in na.items():
+                k = sleutel(r)
+                if k: som[k] = som.get(k, 0) + tik[p]; aantal[k] = aantal.get(k, 0) + 1
+            zwaar = sorted(((c / hz / (d / 60.0), n) for n, c in som.items()), key=lambda x: (-x[0], x[1]))
+            zwaar = ['%s %s s, %d nu' % (n, ('%.1f' % c).replace('.', ','), aantal[n]) for c, n in zwaar[:top] if c >= 0.05]
+            if zwaar and (zinvol is None or any(zinvol(k) for k in som)): print('%s: %s' % (kop, '; '.join(zwaar)))
+        regel('Zwaarste blijvende processen (rekentijd per minuut, laatste %d min)' % round(d / 60.0), lambda r: r[3], 5)
+        regel('ARTEMIS-werk verdeeld (rekentijd per minuut)', lambda r: r[4], 8, lambda k: k not in ('webserver', 'andere opdracht'))
     if na and (d is None or d >= 60 or d < 0):
         try:
             with open(g + '.t', 'w') as fh: json.dump({'t': nu, 'p': na}, fh)
@@ -23088,6 +23137,7 @@ try:   # 678/686: welke lus het meest kost (de console schrijft het; ouder dan e
     if r.startswith('Zwaarste lussen ') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:300]]
 except Exception: pass
 uit += ['- ' + r[:300] for r in _cr[1:2] if r.startswith('Zwaarste blijvende processen ')]   # 678/691
+uit += ['- ' + r[:400] for r in _cr[1:4] if r.startswith('ARTEMIS-werk verdeeld ')]   # 678/697
 if E.get('WAND', '').startswith('Schermenwand: '): uit += ['', '## Schermenwand', '- ' + E['WAND'][14:214]]   # 678/666
 _rk = [x[:200] for x in E.get('RUIMTE', '').splitlines() if x.startswith('Te weinig ruimte: ')]
 if _rk: uit += ['', '## Ruimte op het rek'] + ['- ' + x for x in _rk[:5]]   # 678/670
@@ -27788,7 +27838,7 @@ case "${1:-status}" in
   video-status) video_status_regel ;;        # 678/444: hoe ver de videobibliotheek is
   video-map-tel) video_map_tel; echo ;;      # 678/444: de map op de telefoon (voor de YouTube-uploader)
   kaart-modellen-terug) kaart_modellen_terug ;;   # 678/488: de ontbrekende modellen in gebruik opnieuw op het kaartje (op de achtergrond)
-  kaart-wacht) kaart_waak; kaart_stand_zeg ;;     # 678/488: het kaartje nu nakijken
+  kaart-wacht) kaart_waak || true; kaart_stand_zeg ;;     # 678/488: het kaartje nu nakijken
   kaartje-kijk) kaartje_kijk ;;              # 678/444: de 30 grootste dingen op het kaartje van de Chromebook (alleen kijken)
   kaartje-opruim) kaartje_opruim ;;          # 678/444: eerste druk = tonen, tweede druk binnen vijf minuten = alleen dingen van ARTEMIS weg      # 165: een versleutelde nachtkopie (idempotent per dag)
   claude-app-kijk) claude_app_kijk ;;        # B3: staat de Claude-app erop, vrije ruimte, kan Cowork hier
