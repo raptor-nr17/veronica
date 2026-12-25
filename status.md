@@ -1,19 +1,19 @@
 # Stand van het rek
 
-Gemaakt 25-12-2026 12:33 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 25-12-2026 12:43 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
-- controle: nee -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS); waakhond: de rol staat niet op aan
+- controle: ja -- adb: teruggegeven zonder gat
 - verdeler: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
-- bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings); waakhond: de telefoon doet nu een hogere rol, deze rol ligt met opzet stil
+- bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings); waakhond: de server wordt gestart
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline
+- telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 12:33)
+- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 12:43)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 5437 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
@@ -55,22 +55,22 @@ Gemaakt 25-12-2026 12:33 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - opwarmen: 25-12 12:32 | 16 tokens gelezen in 1.1 s
 
 ## Hoe druk is de computer
-- Deze computer: belasting 1,81 (2 kernen); vrij 5813 MB; gestart 4350 per minuut; drukste: tailscaled, adb, bash
-- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): beheerder 1,9 s, 0,3x; overname-tik 1,4 s, 0,8x; controle-waak 1,0 s, 1,1x
-- Zwaarste blijvende processen (rekentijd per minuut, laatste 9 min): console 18,9 s, 41 nu; waakhond 3,9 s, 1 nu; tailscaled 1,9 s, 1 nu; overig 1,5 s, 37 nu; adb-server 0,9 s, 1 nu
-- ARTEMIS-werk verdeeld (rekentijd per minuut): webserver 16,5 s, 2 nu; proef 1,7 s, 3 nu; lus beheerder 0,5 s, 15 nu; lus start-stil 0,3 s, 3 nu; lus jarvis-waak 0,1 s, 5 nu
+- Deze computer: belasting 4,00 (2 kernen); vrij 5798 MB; gestart 5733 per minuut; drukste: tailscaled, adb, tailscale
+- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): beheerder 4,5 s, 0,5x; stand-tik 2,9 s, 0,2x; overname-tik 1,9 s, 0,8x
+- Zwaarste blijvende processen (rekentijd per minuut, laatste 9 min): console 24,0 s, 37 nu; waakhond 6,6 s, 2 nu; tailscaled 2,5 s, 1 nu; overig 2,1 s, 37 nu; adb-server 1,4 s, 1 nu
+- ARTEMIS-werk verdeeld (rekentijd per minuut): webserver 23,4 s, 2 nu; lus start-stil 0,3 s, 3 nu; lus beheerder 0,3 s, 9 nu; andere opdracht 0,1 s, 10 nu; lus scan 0,1 s, 3 nu
 
 ## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)
 | rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |
 |---|---|---|---|---|---|---|
-| brein | Qwen3-1.7B-Q4_K_M | 556 | 17,1 | 3,3 | 4 | uit |
-| controle | gemma-3-4b-it-Q4_K_M | - | 20,3 | 4,7 | 2 | uit |
-| verdeler | Qwen3.5-0.8B-Q4_0 | 881 | 86,9 | 16,6 | 2 | uit |
-| bibliothecaris | embeddinggemma-300M-Q8_0 | 2647 | - | - | - | - |
+| brein | Qwen3-1.7B-Q4_K_M | 658 | 14,2 | 4,4 | 4 | uit |
+| controle | gemma-3-4b-it-Q4_K_M | 2722 | 20,3 | 4,7 | 4 | uit |
+| verdeler | Qwen3.5-0.8B-Q4_0 | 863 | 86,9 | 16,6 | 2 | uit |
+| bibliothecaris | embeddinggemma-300M-Q8_0 | - | - | - | - | - |
 
 ## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)
 - 25-12 11:01 | het brein las eerst alles opnieuw (30 s) | het brein antwoordde zelf
-- eigen motor van JARVIS op de brein-telefoon: uit (nagekeken 25-12 12:33)
+- eigen motor van JARVIS op de brein-telefoon: uit (nagekeken 25-12 12:42)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -79,23 +79,23 @@ Gemaakt 25-12-2026 12:33 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 24-12 02:11 tot 12:31 (10 u 19 min): Linux was uit en is opnieuw opgestart (de Chromebook herstartte, of ChromeOS zette Linux uit)
 
 ## Laatste fout
-- 11:52:12 Wingman: het werkje bron lukte niet (het brein antwoordde niet uit het lijstje).
+- 12:43:03 Bibliothecaris: de server was weg op de telefoon. Laatste teken van de server 16 min geleden (zonder vragen schrijft hij niets, dus hij kan later gestopt zijn); telefoon aan sinds 19936 min; adb op de telefoon gestart 3808 min geleden; 3532 MB vrij. Oorzaak volgens de telefoon: door ARTEMIS
 
 ## Laatste regels over de rollen
-- 12:20:07 Brein: een verweesd slot (van een afgebroken proefbank of modelproef) opgeruimd: brein-meet.
-- 12:21:23 Controle: het model staat niet meer op de telefoon; de rol wordt opnieuw opgezet en zet het terug.
 - 12:21:24 Bibliothecaris: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (2 keer sinds de vorige melding).
 - 12:21:28 Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast).
 - 12:25:51 Controle: de doorsturing op deze computer was weg; binnen een paar seconden teruggezet (3 keer sinds de vorige melding).
+- 12:42:57 Bibliothecaris: de bibliothecaris-telefoon antwoordt al 14 minuten niet; de reserve start op de controle-telefoon (eigen map en poort, de controle blijft draaien).
+- 12:43:03 Bibliothecaris: de server was weg op de telefoon. Laatste teken van de server 16 min geleden (zonder vragen schrijft hij niets, dus hij kan later gestopt zijn); telefoon aan sinds 19936 min; adb op de telefoon gestart 3808 min geleden; 3532 MB vrij. Oorzaak volgens de telefoon: door ARTEMIS
 
 ## Laatste start van het brein
 - 25-12 12:17, klaar: Het brein draait op een telefoon (context 2048; 1846 MB vrij bij het starten).
 - laatste stap bij het zoeken van de telefoon: 12:16:32 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (Tailscale). Nu het brein starten.
 - herstart brein (log van 25-12 12:17):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
-- herstart controle (log van 25-12 12:27):   overname: het model dat hier al klaar staat (geen download, niets over te zetten). |   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod
+- herstart controle (log van 25-12 12:41):   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 4096, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 - herstart verdeler (log van 21-12 14:06):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 - herstart bibliothecaris (log van 25-12 11:18):   11:17:22   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   11:18:14 adb ziet nu: <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
-- herstart reserve-bibliothecaris (log van 25-12 11:34):   llama-server: dotprod |   model ophalen: embeddinggemma-300M-Q8_0.gguf (333 MB) -- dit duurt even; de download gaat verder waar hij stopte. |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
+- herstart reserve-bibliothecaris (log van 25-12 12:43): Bibliothecaris (reserve): een telefoon (<toestel>, route: draadloos (Tailscale)) is nu de vaste bibreserve-telefoon. | Bibliothecaris (reserve) op een telefoon (<toestel>, route: draadloos (Tailscale)). Eerst het geheugen vrijmaken, dan het slimste model dat  |   de eigen motor van JARVIS gaat uit (JARVIS zelf blijft draaien).
 
 ## Wat het lokale brein zelf doet
 - eigen werk van het brein, laatste etmaal: 56 min (nakijken 24, taken 15, verslag 13, overig 3); laatste uur 1 min
@@ -134,11 +134,11 @@ Gemaakt 25-12-2026 12:33 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 25-12 12:32: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 25-12 12:42: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (119 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 25-12 12:25
+- stand gemeten: 25-12 12:35
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -167,7 +167,7 @@ Gemaakt 25-12-2026 12:33 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - op ongeziene data: kiezen -5.3% per jaar, val -28.7%, vast blijven 0.2% per jaar, val -21.4%
 
 ## Leerbot 2 minuten (papier)
-- 973.13 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
+- 975.66 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
 
 ## 3D-proef (Vrouwezand)
 - controle-1: WebGL2 ja, chip Mali-G76; scherpte 1: 60 beelden/s, traagste 10% 16.8 ms, scherpte 1.5: 60 beelden/s, traagste 10% 16.8 ms, scherpte 2: 60 beelden/s, traagste 10% 16.8 ms
@@ -189,13 +189,11 @@ Gemaakt 25-12-2026 12:33 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - voorraad: 0 dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video's bij
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 12:32
-- rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
-- controle wordt waargenomen door een opvolger, sinds 25-12 12:26
-  - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: klaar: De controle draait op een telefoon (vanzelf herstart).
-- 25-12 12:26:48 | het model voor brein staat klaar op opvolger 2 (Qwen3-4B-Q4_K_M.<toestel>).
-- 25-12 12:26:56 | het model voor controle staat klaar op opvolger 1 (gemma-3-4b-it-Q4_K_M.<toestel>).
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 12:42
+- rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 25-12 12:27:04 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
+- 25-12 12:40:57 | de eigen telefoon van controle is weer bereikbaar; zijn model laadt daar stil ernaast, de opvolger blijft antwoorden.
+- 25-12 12:42:06 | controle antwoordt weer op zijn eigen telefoon; de rol gaat terug (poging 1) zonder gat, en de opvolger krijgt zijn eigen rol weer.
 
 ## Overname-proef (nagebootste storing)
 Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 s)
@@ -205,4 +203,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: Overgeslagen: <adres> antwoordt niet (geen venster) -- geen STOP.
+- laatste regel in het logboek: 12:43:03 Bibliothecaris: de server was weg op de telefoon. Laatste teken van de server 16 min geleden (zonder vragen schrijft hij niets, dus hij kan later gestopt zijn); telefoon aan sinds 19936 min; adb op de telefoon gestart 3808 min geleden; 3532 MB vrij. Oorzaak volgens de telefoon: door ARTEMIS
