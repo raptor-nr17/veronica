@@ -1177,7 +1177,7 @@ adb_prop() {   # $1 soort (id|naam), $2 serie, $3 prop -> de waarde; 124 = te tr
   local v=''
   if [ -n "$2" ] && ronde_vers; then case "$1" in naam) v="${RONDE_NAAM[$2]:-}" ;; id) v="${RONDE_ID[$2]:-}" ;; *) v='' ;; esac; [ -z "$v" ] || { printf '%s' "$v"; return 0; }; fi   # 678/715
   local rc oud='' f="${REK_MAP:-/dev/null}/adb-geheugen/$1.${2//[!A-Za-z0-9._-]/_}"
-  v="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$2" shell getprop "$3" 2>/dev/null)"; rc=$?
+  v="$(timeout "${ADB_KORT_S:-10}" "$ADB" -s "$2" shell getprop "$3" 2>/dev/null </dev/null)"; rc=$?   # 678/724: adb shell leest anders de rest van de lijst op
   v="${v//[$'\r\n']/}"
   if [ -n "$v" ]; then
     [ -d "${f%/*}" ] || mkdir -p "${f%/*}" 2>/dev/null
@@ -1296,7 +1296,7 @@ scan() {
     id="$(toestel_id "$s")"
     # 678/723: op een ADRES zonder leesbaar serienummer (even te traag) komt er geen noodregel meer bij; de volgende keer lezen we hem wel. Zo'n regel
     # bleef eeuwig als "telefoon weg" staan, terwijl dezelfde telefoon gewoon met zijn echte nummer op de lijst stond.
-    case "$id" in adb:*:*) continue ;; esac
+    case "$id" in adb:*) continue ;; esac   # 678/724: ook aan de kabel
     toegestaan "$id" && continue
     naam="$(toestel_naam "$s")"
     printf '%s\n' "$id" >>"$TOEG"; n=$((n+1))
@@ -6312,7 +6312,7 @@ telefoon_klaarzetten() {
     # in de auto-lus: alleen wat nog niet klaar is (de knop doet alles opnieuw)
     if [ -n "$auto" ]; then case " ${KLAAR_DOEN:-} " in *" $id "*) : ;; *) continue ;; esac; fi   # 678/121: alleen wat de poort hierboven koos
     # fysieke toestemming (kabel + Toestaan) = op de lijst, zodat de draadloze stappen hem later herkennen.
-    toegestaan "$id" || { printf '%s\n' "$id" >>"$TOEG"; logregel "Klaarzetten: $naam op de lijst."; }
+    [ "${id#adb:}" != "$id" ] || toegestaan "$id" || { printf '%s\n' "$id" >>"$TOEG"; logregel "Klaarzetten: $naam op de lijst."; }
     zeg "== $naam klaarzetten =="
     rel="$("$ADB" -s "$s" shell getprop ro.build.version.release 2>/dev/null | tr -d '\r\n ')"; relmaj="$(printf '%s' "$rel" | cut -d. -f1)"; case "$relmaj" in *[!0-9]*|'') relmaj=0 ;; esac
     # 1. Nieuwste JARVIS EERST (zijn manifest heeft WRITE_SECURE_SETTINGS; een oude niet, dan faalt de grant).
@@ -10185,7 +10185,7 @@ bh_migreer_adres_ids() {
     "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1}' | grep -qxF "$adres" || timeout "${ADB_KORT_S:-10}" "$ADB" connect "$adres" >/dev/null 2>&1 || true
     "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1}' | grep -qxF "$adres" || continue
     is_f8 "$adres" && continue
-    echt="$("$ADB" -s "$adres" shell getprop ro.serialno 2>/dev/null | tr -d '\r\n ')"
+    echt="$("$ADB" -s "$adres" shell getprop ro.serialno 2>/dev/null </dev/null | tr -d '\r\n ')"
     [ -n "$echt" ] || continue
     if grep -qxF "$echt" "$TOEG" 2>/dev/null; then
       grep -vxF "$regel" "$TOEG" >"$TOEG.t" 2>/dev/null && mv -f "$TOEG.t" "$TOEG" 2>/dev/null || true
@@ -10196,25 +10196,29 @@ bh_migreer_adres_ids() {
     zeg "Beheerder: de noodregel $regel is vervangen door het echte serienummer van die telefoon."
   done < "$TOEG"
 }
-# 678/723: SPOOKREGELS. Een noodregel adb:<ip>:<poort> van een adres dat niet meer verbonden is hoort bij geen enkele telefoon die nog te vinden is: de telefoon
-# zelf staat er met zijn echte nummer op, of komt er vanzelf weer op zodra hij verbindt. Na drie rondes weg gaat zo'n regel eraf, met zijn teller, zijn reden
-# en zijn vraag aan de eigenaar. Een echt serienummer gaat er NOOIT vanzelf af.
+# 678/723-724: SPOOKREGELS. Een noodregel adb:<adres, kabelnummer of draadloze naam> kwam erbij toen het serienummer even niet te lezen was. Is die verbinding er nu, dan
+# hoort het echte nummer op de lijst en gaat de noodregel weg. Is hij er na drie rondes niet, dan gaat hij ook weg: de telefoon zelf staat er met zijn echte nummer op, of
+# komt er vanzelf weer op zodra hij verbindt. Zijn teller, zijn reden en zijn vraag aan de eigenaar gaan mee. Een echt serienummer gaat er NOOIT vanzelf af.
 bh_spookregels() {
   [ -s "$TOEG" ] || return 0
-  local regel adres g nu weg='' f; nu=" $(verbonden | tr '\n' ' ') "
-  while read -r regel; do
-    case "$regel" in adb:*:*) ;; *) continue ;; esac
-    adres="${regel#adb:}"; case "$adres" in *[!0-9.:]*) continue ;; esac
-    case "$nu" in *" $adres "*) continue ;; esac
-    g="$(_bh_get "$regel" "$BEHEERDER_GEMIST_F")"; case "$g" in ''|*[!0-9]*) g=0 ;; esac
-    [ "$g" -ge "${BEHEERDER_SPOOK_RONDES:-3}" ] && weg="$weg $regel"
-  done <"$TOEG"
-  for regel in $weg; do
+  local regel adres g nu echt f regels=(); nu=" $(verbonden | tr '\n' ' ') "
+  while read -r regel; do case "$regel" in adb:?*) regels+=("$regel") ;; esac; done <"$TOEG"
+  for regel in "${regels[@]}"; do
+    adres="${regel#adb:}"
+    case "$nu" in
+      *" $adres "*)
+        is_f8_echt "$adres" && continue   # de F8, of niet te lezen: afblijven
+        echt="$(toestel_id "$adres")"; case "$echt" in ''|adb:*) continue ;; esac
+        toegestaan "$echt" || printf '%s\n' "$echt" >>"$TOEG" ;;
+      *)
+        g="$(_bh_get "$regel" "$BEHEERDER_GEMIST_F")"; case "$g" in ''|*[!0-9]*) g=0 ;; esac
+        [ "$g" -ge "${BEHEERDER_SPOOK_RONDES:-3}" ] || continue ;;
+    esac
     grep -vxF -- "$regel" "$TOEG" >"$TOEG.t" 2>/dev/null; [ -f "$TOEG.t" ] && mv -f "$TOEG.t" "$TOEG" && chmod 600 "$TOEG" 2>/dev/null
     _bh_waarom_set "$regel" ''
     for f in "$BEHEERDER_GEMIST_F" "$BEHEERDER_ESC_F"; do [ -f "$f" ] && { awk -v k="$regel" '$1!=k' "$f" >"$f.t" 2>/dev/null && mv -f "$f.t" "$f" 2>/dev/null; }; done
     besluit_weg "fysiek-$(printf '%s' "$regel" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9' | cut -c1-20)"
-    logregel "Beheerder: een oude noodregel van een adres dat niet meer bestaat is van de lijst gehaald (het was geen vermiste telefoon)."
+    logregel "Beheerder: een oude noodregel is van de lijst gehaald (het was geen vermiste telefoon)."
   done
 }
 beheerder_ronde() {
