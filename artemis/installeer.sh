@@ -3427,7 +3427,8 @@ def doe(cmd):
         try:
             f = open(pad, 'ab')
             f.write(('\n=== %s %s ===\n' % (cmd, time.strftime('%Y-%m-%d %H:%M:%S'))).encode())
-            subprocess.Popen([AREK, arg], stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+            p = subprocess.Popen([AREK, arg], stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+            threading.Thread(target=p.wait, daemon=True).start()   # 678/686: ook op de achtergrond gestart werk telt mee
             return '%s draait nu op de achtergrond (dit duurt de eerste keer een paar minuten). Druk zo op Status of Log om te zien hoe het ging.' % cmd
         except Exception as e:
             return 'fout: ' + str(e)
@@ -3637,6 +3638,35 @@ def waak_zorg():
         except Exception: return
     try: subprocess.Popen([AREK, 'waakbewaker'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception: pass
+# 678/686: WELKE LUS KOST HET MEEST? Zonder een enkel extra programma: os.wait4 geeft bij het opruimen van een opdracht zijn rekentijd
+# (met alles wat hij zelf startte en afwachtte). Alleen de vaste naam van de opdracht wordt onthouden, tien minuten lang.
+VERBRUIK = []; VERBRUIK_T0 = time.time(); VERBRUIK_VENSTER = 600
+def verbruik_tel(args, ru):
+    if isinstance(args, (list, tuple)) and len(args) > 1 and args[0] == AREK and re.match(r'^[a-z0-9-]{2,30}$', str(args[1])):
+        naam = str(args[1])   # het verslag is openbaar: van de wingman, de prive-hoek en het zoeken staat daar geen naam
+        if re.search(r'wingman|voorman|klus|werklijst|prive|surf|zoek', naam): naam = 'overig werk'
+        VERBRUIK.append((time.time(), naam, ru.ru_utime + ru.ru_stime))
+def _tel_wait(p, vlaggen):
+    try: pid, sts, ru = os.wait4(p.pid, vlaggen)
+    except ChildProcessError: return (p.pid, 0)
+    if pid == p.pid:
+        try: verbruik_tel(p.args, ru)
+        except Exception: pass
+    return (pid, sts)
+subprocess.Popen._try_wait = _tel_wait
+def verbruik_schrijf():
+    nu = time.time()
+    while VERBRUIK and VERBRUIK[0][0] < nu - VERBRUIK_VENSTER: VERBRUIK.pop(0)
+    minuten = max(1.0, min(nu - VERBRUIK_T0, VERBRUIK_VENSTER) / 60.0)
+    som = {}
+    for _, naam, cpu in list(VERBRUIK):
+        k, c = som.get(naam, (0, 0.0)); som[naam] = (k + 1, c + cpu)
+    top = sorted(som.items(), key=lambda x: (-x[1][1], x[0]))[:3]
+    if not top: return
+    g = lambda x: ('%.1f' % x).replace('.', ',')
+    zin = 'Zwaarste lussen (rekentijd en starts per minuut, laatste %d min): %s' % (round(minuten), '; '.join('%s %s s, %sx' % (n, g(c / minuten), g(k / minuten)) for n, (k, c) in top))
+    with open(os.path.join(REK, 'lus-top.t'), 'w') as fh: fh.write(zin + '\n')
+    os.replace(os.path.join(REK, 'lus-top.t'), os.path.join(REK, 'lus-top'))
 SLAAP_STAP = 20      # zo vaak kijkt de slaapwacht op de klok (seconden)
 SLAAP_GRENS = 180    # zoveel later dan verwacht = de computer sliep
 def slaap_gat(vorige, nu, stap=SLAAP_STAP, grens=SLAAP_GRENS):
@@ -3845,6 +3875,8 @@ def lus():
             threading.Thread(target=doe_args, args=(['video-tik'], 900), daemon=True).start()   # 678/444: video's naar de Cat, vanzelf zodra de Cat en de Drive-map er zijn (eigen slot, een paar per minuut)
             if RONDE % 180 == 120:
                 doe('kennisboek-kopie')   # 165: elke ~3 uur proberen; de kopie zelf gebeurt hoogstens één keer per dag (idempotent)
+        except Exception: pass
+        try: verbruik_schrijf()
         except Exception: pass
         time.sleep(60)
 PAGINA = """<!doctype html><html lang=nl><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
@@ -4164,7 +4196,7 @@ const tegels=new Map();   // serial -> {el, img, reden, bezig, klaar}
 // 678/666: zuiniger foto's. Per telefoon pas een nieuwe als de vorige binnen is; zonder opdracht in de laatste 30 s elke 5 s; na een opdracht meteen.
 let opdrachtT=-1e9;
 function naOpdracht(){opdrachtT=Date.now();for(const rec of tegels.values()){rec.klaar=0;if(rec.bezig)rec.nogEens=true;}fotos();}
-function fotos(){const rust=Date.now()-opdrachtT<30000?2000:5000;for(const [s,rec] of tegels)if(!rec.bezig&&Date.now()-rec.klaar>=rust)fotoVan(s,rec);}
+function fotos(){if(document.hidden)return;   /* 678/686: niemand kijkt = geen foto's (elke foto kost de computer ruim honderd processen) */const rust=Date.now()-opdrachtT<30000?2000:5000;for(const [s,rec] of tegels)if(!rec.bezig&&Date.now()-rec.klaar>=rust)fotoVan(s,rec);}
 async function post(f){const b=new URLSearchParams(f);try{const r=await fetch('/wand-doe',{method:'POST',body:b});return await r.text();}catch(e){return 'niet gelukt';}finally{naOpdracht();}}
 // 678q: ARTEMIS op tekst -- het lokale model kiest een element uit de schermlijst en ARTEMIS tikt het aan (door de §565-gate,
 // nooit de F8). Leeg serial = de eerste rektelefoon. Het kan even duren (model + maximaal een paar stappen); de uitslag komt in de melding.
@@ -4233,7 +4265,7 @@ const zoekveld=document.getElementById('zoekveld'),zoekallen=document.getElement
 async function zoekAllen(){const v=(zoekveld.value||'').trim();if(!v){melding.textContent='Typ eerst een zoekvraag.';return;}zoekallen.disabled=true;melding.textContent='Elke telefoon opent een andere zoekmachine…';try{melding.textContent=await post({wat:'zoek-allen',vraag:v});}finally{zoekallen.disabled=false;}}
 zoekallen.addEventListener('click',zoekAllen);
 zoekveld.addEventListener('keydown',(e)=>{if(e.key==='Enter')zoekAllen();});
-lijst();setInterval(lijst,15000);setInterval(fotos,500);
+lijst();setInterval(()=>{if(!document.hidden)lijst();},15000);setInterval(fotos,500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lijst();});
 </script></body></html>"""
 # 592b: alleen een lokaal/LAN-adres (de telefoon) mag het ARTEMIS-model worden -- nooit een publiek internet-adres.
 def _lan_adres_ok(u):
@@ -5782,10 +5814,41 @@ scan_5555() {
   alreedsip="$(printf '%s\n' "$verbonden_nu" | sed 's/:.*//')"
   # poort 5555 proberen met /dev/tcp (geen extra tool nodig), parallel, korte time-out per host; de IP gaat als argument mee ($0), nooit in de code.
   # Een al verbonden IP slaan we over (awk-set), zodat een live adb-verbinding nooit door de rauwe tast sneuvelt.
+  # 678/686: HET AFTASTEN IS EEN PROGRAMMA. Per adres begonnen er drie (bash, timeout, bash): bij vier /24-netten ruim 3000 per ronde
+  # zoeken, de grootste losse verbruiker op de Chromebook. Nu een python zonder draadjes dat hetzelfde doet: poort 5555, hoogstens 48
+  # tegelijk, 1 s per adres, al verbonden adressen overslaan. Zonder python3 de oude weg.
   open="$(
-    for p in $prefixes; do for h in $(seq 1 254); do printf '%s.%s\n' "$p" "$h"; done; done \
-    | awk -v skip="$alreedsip" 'BEGIN{n=split(skip,a,"\n"); for(i=1;i<=n;i++) if(a[i]!="") s[a[i]]=1} !($0 in s)' \
-    | xargs -P 48 -I{} bash -c 'timeout 1 bash -c "exec 3<>/dev/tcp/$0/5555" 2>/dev/null && printf "%s\n" "$0"' {} 2>/dev/null
+    if command -v python3 >/dev/null 2>&1; then
+      python3 -I - "$alreedsip" "${SCAN5555_POORT:-5555}" $prefixes <<'PY' 2>/dev/null
+import errno, selectors, socket, sys, time
+skip = set(sys.argv[1].split()); poort = int(sys.argv[2])
+hosts = ('%s.%d' % (p, h) for p in sys.argv[3:] for h in range(1, 255) if '%s.%d' % (p, h) not in skip)
+sel = selectors.DefaultSelector(); meer = True
+while True:
+    while meer and len(sel.get_map()) < 48:
+        ip = next(hosts, None)
+        if ip is None: meer = False; break
+        try:
+            k = socket.socket(socket.AF_INET, socket.SOCK_STREAM); k.setblocking(False)
+            r = k.connect_ex((ip, poort))
+        except OSError: continue
+        if r in (0, errno.EINPROGRESS): sel.register(k, selectors.EVENT_WRITE, (ip, time.monotonic() + 1))
+        else: k.close()
+    if not sel.get_map():
+        if not meer: break
+        continue
+    for sleutel, _ in sel.select(0.05):
+        if sleutel.fileobj.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR) == 0: print(sleutel.data[0], flush=True)
+        sel.unregister(sleutel.fileobj); sleutel.fileobj.close()
+    nu = time.monotonic()
+    for sleutel in [v for v in sel.get_map().values() if v.data[1] <= nu]:
+        sel.unregister(sleutel.fileobj); sleutel.fileobj.close()
+PY
+    else
+      for p in $prefixes; do for h in $(seq 1 254); do printf '%s.%s\n' "$p" "$h"; done; done \
+      | awk -v skip="$alreedsip" 'BEGIN{n=split(skip,a,"\n"); for(i=1;i<=n;i++) if(a[i]!="") s[a[i]]=1} !($0 in s)' \
+      | xargs -P 48 -I{} bash -c 'timeout 1 bash -c "exec 3<>/dev/tcp/$0/5555" 2>/dev/null && printf "%s\n" "$0"' {} 2>/dev/null
+    fi
   )"
   for ip in $open; do
     [ -n "$ip" ] || continue
@@ -13675,6 +13738,7 @@ brein_kabel() {
 brein_rol() {
   local id vast s t tid
   mkdir "$REK_MAP/brein-rol.lock" 2>/dev/null || { [ -n "$(find "$REK_MAP/brein-rol.lock" -maxdepth 0 -mmin +30 2>/dev/null)" ] && rm -rf "$REK_MAP/brein-rol.lock" && mkdir "$REK_MAP/brein-rol.lock" 2>/dev/null; } || { zeg "Brein: er loopt al een poging (zie Brein: status)."; return 0; }
+  printf '%s\n' "$BASHPID" >"$REK_MAP/brein-rol.lock/pid"   # 678/687: verhuist de rol, dan weet ov_start_stop welke start hij moet stoppen
   brein_rol_kern; rm -rf "$REK_MAP/brein-rol.lock"
 }
 brein_rol_kern() {
@@ -21915,6 +21979,19 @@ ov_klaar_keus() {   # $1 toestel-id, $2 vrij geheugen (kB) -> "repo naam sha gro
   elif [ "$groot" -lt 1000000000 ] && [ $((groot / 1024 + BREIN_MARGE_MINI_KB)) -le "$2" ]; then printf '%s %s %s %s 1024' "$repo" "$naam" "$sha" "$groot"
   else return 1; fi
 }
+# 678/687 (25 dec, het brein was een uur weg): EEN ROL DIE VERHUIST STOPT EERST DE START DIE NOG LOOPT. Die start hoort bij de oude telefoon en
+# hield het slot vast (soms 25 minuten: model ophalen en over Tailscale sturen), dus de nieuwe start kreeg "er loopt al een poging" en het brein
+# was 12 tot 22 minuten van niemand. Alleen het proces uit het slot en wat daaronder hangt; de Tailscale-bruggen (socat) blijven staan.
+ov_start_stop() {   # $1 rol
+  local m p k lijst c; m="$(ov_map "$1")"; [ -n "$m" ] || return 0
+  p="$(ov_lees "$m/brein-rol.lock/pid")"; case "$p" in ''|*[!0-9]*) return 0 ;; esac
+  [ "$p" != "$$" ] && [ "$p" != "$BASHPID" ] && kill -0 "$p" 2>/dev/null || return 0
+  case "$(tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null)" in *-rol*) : ;; *) return 0 ;; esac   # een hergebruikt nummer: niet aankomen
+  lijst="$(ps -e -o pid= -o ppid= 2>/dev/null | awk -v top="$p" '{ouder[$1]=$2} END {print top; n=1; rij[1]=top; for (i=1; i<=n; i++) for (k in ouder) if (ouder[k]==rij[i]) {rij[++n]=k; print k}}')"
+  for k in $lijst; do c=''; IFS= read -r c <"/proc/$k/comm" 2>/dev/null || true; [ "$c" = socat ] || kill "$k" 2>/dev/null || true; done
+  rm -rf "${m:?}/brein-rol.lock"; rm -f "${m:?}/brein-bezig"
+  ov_log "$1: een start die nog liep is gestopt, zodat de nieuwe meteen kan beginnen."
+}
 ov_stil() { mkdir -p "$OVERNAME_MAP" 2>/dev/null; printf '%s\t%s\n' "$(date +%s)" "$2" >"$OVERNAME_MAP/$1.stil" 2>/dev/null || true; }   # 678/572: waarom de overname nu niets doet (vaste zin)
 ov_slot_bezig() { local n; for n in brein-les.lock brein.lock brein-meet.lock zelfstandig.lock; do slot_levend "$REK_MAP/$n" && return 0; done; return 1; }
 ov_log() { mkdir -p "$OVERNAME_MAP" 2>/dev/null; printf '%s | %s\n' "$(date '+%d-%m %H:%M:%S')" "$*" >>"$OVERNAME_MAP/log"; tail -n 40 "$OVERNAME_MAP/log" >"$OVERNAME_MAP/log.t" 2>/dev/null && mv -f "$OVERNAME_MAP/log.t" "$OVERNAME_MAP/log"; logregel "Overname: $*"; }
@@ -22045,6 +22122,7 @@ ov_neem() {   # $1 rol, $2 de opvolger (toestel-id), $3 hoe lang de rol weg was 
   if [ "${4:-}" = naast ]; then printf '%s\n' "$nieuw" >"$OVERNAME_MAP/$rol.naast"   # 678/344: zijn eigen rol blijft draaien
   else ov_weg "$rol.naast"; printf '%s\n' "$rol" >"$OVERNAME_MAP/pauze.$nieuw"
     [ -n "$s" ] && ov_stop_op "$s" "/data/local/tmp/$rol" ""; fi   # zijn eigen, lagere rol stil: geheugen vrij
+  ov_start_stop "$rol"   # 678/687
   if [ "$rol" = brein ]; then [ -f "$REK_MAP/brein-tid" ] && mv -f "$REK_MAP/brein-tid" "$OVERNAME_MAP/brein-tid.bewaar"; rm -f "${REK_MAP:?}/brein-serial"; fi
   rm -f "${map:?}/brein-aan"; printf '%s\n' "$nu" >"$map/brein-poging.t"   # 678/138: de waakhond start niet het model van de eigen telefoon op de opvolger, en niet tegelijk met de rolstart
   ov_weg "$rol.laad"
@@ -22067,11 +22145,15 @@ ov_terug_wacht() {   # $1 rol, $2 'stil' = het kan zonder gat -> seconden wachte
   [ "${2:-}" != stil ] || [ ! -f "$OVERNAME_MAP/$1.stuiter" ] || [ "${n:-0}" = 0 ] || n=$((n - 1))
   case "${n:-0}" in 0) echo "$OVERNAME_TERUG_S" ;; 1) echo $((OVERNAME_TERUG_S * 4)) ;; 2) echo $((OVERNAME_TERUG_S * 12)) ;; *) echo $((OVERNAME_TERUG_S * 36)) ;; esac
 }
-ov_bewijs() {   # 678/190: $1 rol, $2 de eigen telefoon -- wat er op het moment van wegvallen op die telefoon te zien is (alleen getallen)
-  local s n m; s="$(brein_adb "$2" 2>/dev/null)"; [ -n "$s" ] && ! is_f8 "$s" || return 0
-  n="$(timeout 8 "$ADB" -s "$s" shell 'pidof llama-server | wc -w' 2>/dev/null | tr -cd '0-9')"
+ov_bewijs() {   # 678/190: $1 rol, $2 de eigen telefoon -- wat er op het moment van wegvallen op die telefoon te zien is (alleen getallen en rolnamen)
+  local s n m w r d; w="$(cat "$OVERNAME_MAP/$1.health" 2>/dev/null)"; w="${w:-onbekend}"   # 678/687: de reden van de laatste controle (vaste zinnen)
+  s="$(brein_adb "$2" 2>/dev/null)"
+  [ -n "$s" ] && ! is_f8 "$s" || { ov_log "bij het wegvallen van $1: de eigen telefoon is niet op adb; laatste controle: $w."; return 0; }
+  r="$(timeout 8 "$ADB" -s "$s" shell 'for p in $(pidof llama-server); do readlink /proc/$p/cwd; done' 2>/dev/null | tr -d '\r')"; n=0; m=''
+  for d in $r; do n=$((n + 1)); d="${d##*/}"; case "$d" in brein|controle|verdeler|bibliothecaris) m="$m $d" ;; *) m="$m anders" ;; esac; done
+  r="${m# }"; [ -n "$r" ] && r=" ($r)"
   m="$(timeout 8 "$ADB" -s "$s" shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | awk '/^MemAvailable:/ {print int($2 / 1024)}' | tr -cd '0-9')"
-  ov_log "bij het wegvallen van $1 op de eigen telefoon: ${n:-onbekend} llama-server(s), ${m:-onbekend} MB vrij."
+  ov_log "bij het wegvallen van $1 op de eigen telefoon: $n llama-server(s)$r, ${m:-onbekend} MB vrij; laatste controle: $w."
 }
 # 678/595 (SLAN stap 3a, docs/slan-ontwerp-24-dec.md): TERUGGEVEN ZONDER GAT. ov_terug stopt de server op de opvolger en start daarna pas de
 # eigen telefoon: zolang die zijn model laadt (minuten) antwoordde de rol niet, en kwam hij niet op dan was er helemaal niets. Nu eerst de server
@@ -22163,6 +22245,7 @@ ov_terug() {   # $1 rol: de rol terug, de opvolger krijgt zijn eigen rol weer. $
   date +%s >"$OVERNAME_MAP/$rol.terug-t"   # 678/676: houdt deze terugkeer geen uur, dan telt ov_neem hem als mislukt
   if [ -n "${2:-}" ]; then ov_weg "$rol.weg"; ov_log "$rol antwoordt weer op zijn eigen telefoon; de rol gaat terug (poging $tn) zonder gat, en de opvolger krijgt zijn eigen rol weer."; return 0; fi
   ov_log "de eigen telefoon van $rol is weer bereikbaar; de rol gaat terug (poging $tn), en de opvolger krijgt zijn eigen rol weer."
+  ov_start_stop "$rol"   # 678/687
   ov_start "$rol"
 }
 ov_tik_rol() {   # $1 rol
@@ -22205,6 +22288,13 @@ ov_tik_rol() {   # $1 rol
   if [ -s "$a" ] && [ ! -f "$OVERNAME_MAP/$rol.gezien" ] && [ ! -f "$OVERNAME_MAP/$rol.laad" ]; then t="$(sed -n 3p "$a" | tr -cd '0-9')"; [ $((nu - ${t:-0})) -ge "$OVERNAME_START_S" ] || return 0; fi
   w="$(ov_lees "$OVERNAME_MAP/$rol.weg")"; [ -n "$w" ] || { mkdir -p "$OVERNAME_MAP"; printf '%s\n' "$nu" >"$OVERNAME_MAP/$rol.weg"; ov_stil "$rol" "net weggevallen, de overname wacht nog even"; return 0; }
   [ $((nu - w)) -ge "$OVERNAME_NA_S" ] || { ov_stil "$rol" "net weggevallen, de overname wacht nog even"; return 0; }
+  # 678/687: een te laat antwoord is nog geen dood brein (de Chromebook heeft 2 kernen en een belasting tot 24). Alleen als de laatste controle
+  # op de tijdslimiet liep: een keer geduldig vragen voor de rol verhuist. Luistert er niets, dan komt de weigering meteen en kost dit niets.
+  case "$(ov_lees "$OVERNAME_MAP/$rol.health")" in *binnen8s*)
+    case "$(curl -fsS -m "${OVERNAME_GEDULD_S:-30}" "http://127.0.0.1:$(ov_poort "$rol")/health" 2>/dev/null)" in
+      *ok*) ov_weg "$rol.weg" "$rol.health"; ov_log_uur "$rol.traag" "$rol antwoordde pas na lang wachten: traag, niet weg; er verhuist niets."; return 0 ;;
+    esac ;;
+  esac
   ov_weg "$rol.stil"
   eigen="$(ov_eigen "$rol")"; kand=""
   for id in $(ov_volgorde "$rol"); do
@@ -22501,7 +22591,7 @@ ruimte_regel() {   # 678/670: waar de ruimte krap is (laatste etmaal); alleen ro
     else printf "Te weinig ruimte: het invalmodel voor %s blijft staan, het is de enige reservekopie (%d MB vrij, model %d MB)\n", $2, $3, $4 }' "$REK_MAP/ruimte-krap.tsv" 2>/dev/null
 }
 meld_maak() {   # -> status.md (platte tekst, al geschoond)
-  VORM="$(vorm_regel 2>/dev/null)" RUIMTE="$(ruimte_regel 2>/dev/null)" WAND="$(wand_regel 2>/dev/null)" COMPUTER="$(computer_regel 2>/dev/null)" VRIJ="$JARVIS_VRIJ_CODE" CODES="$JARVIS_CODES_F" KLAAR="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)" \
+  VORM="$(vorm_regel 2>/dev/null)" RUIMTE="$(ruimte_regel 2>/dev/null)" WAND="$(wand_regel 2>/dev/null)" COMPUTER="$(computer_regel 2>/dev/null)" VRIJ="$JARVIS_VRIJ_CODE" CODES="$JARVIS_CODES_F" LUSSEN_F="$REK_MAP/lus-top" KLAAR="$(tr -dc 0-9 < "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null)" \
   BRON_LINK="$([ -s "$REK_MAP/apk-link" ] && echo ja || echo nee)" BRON_PAKKET="$([ -s "$REK_MAP/pakket-link" ] && echo ja || echo nee)" \
   BRON_RELEASE="$({ [ -n "${ARTEMIS_UPDATE_TOKEN:-}" ] || [ -s "$REK_MAP/update-token" ]; } && { [ -n "${ARTEMIS_UPDATE_REPO:-}" ] || [ -s "$REK_MAP/update-repo" ]; } && echo ja || echo nee)" \
   DAGR="$(dag_reken)" LINK_UITSLAG="$JARVIS_LINK_UITSLAG_F" REK="$REK_MAP" LOGF="$LOG" ZELF="$ZELFSTANDIG_F" MEET="$BREIN_MEET_F" LES="$BREIN_LES_F" WAAROM="$BEHEERDER_WAAROM_F" OPSLOT="${OP_SLOT_F:-$REK_MAP/op-slot}" \
@@ -22641,6 +22731,10 @@ uit += ['- ' + r for r in m] or ['- nog geen meting']
 o = [schoon(r) for r in lees(os.path.join(REK, 'opwarm.log'), 2) if r.strip()]
 if o: uit += ['- opwarmen: ' + r for r in o]
 if E.get('COMPUTER', '').startswith('Deze computer: '): uit += ['', '## Hoe druk is de computer', '- ' + E['COMPUTER'][:200]]   # 678/655
+try:   # 678/686: welke lus het meest kost (de console schrijft het; ouder dan een kwartier = niet meer waar)
+    f = E.get('LUSSEN_F') or ''; r = open(f, errors='replace').readline().strip() if f and os.path.getmtime(f) > time.time() - 900 else ''
+    if r.startswith('Zwaarste lussen ') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:300]]
+except Exception: pass
 if E.get('WAND', '').startswith('Schermenwand: '): uit += ['', '## Schermenwand', '- ' + E['WAND'][14:214]]   # 678/666
 _rk = [x[:200] for x in E.get('RUIMTE', '').splitlines() if x.startswith('Te weinig ruimte: ')]
 if _rk: uit += ['', '## Ruimte op het rek'] + ['- ' + x for x in _rk[:5]]   # 678/670
@@ -27094,7 +27188,8 @@ sys.stdout.write(" | ".join(gezien[:40]))
 # resultaten naast elkaar op de wand. Rouleert de machines; NOOIT de F8, alleen een toegestane telefoon, en wand_gate blokkeert
 # als er een gevoelige/persoonlijke app op de voorgrond staat. De vraag gaat URL-gecodeerd mee (geen shell-injectie).
 # De machines zijn "openen in de browser om te BEKIJKEN", niet de kassa-scrapers -- daarom mag DuckDuckGo hier wel. 678/653g: dezelfde vaste lijst als de opdracht per telefoon; Google nooit vanzelf.
-ZOEKMACHINES="DuckDuckGo|$(a="$(zoekmachine_adres duckduckgo)"; printf %s "${a%% *}") Startpage|$(a="$(zoekmachine_adres startpage)"; printf %s "${a%% *}") Qwant|$(a="$(zoekmachine_adres qwant)"; printf %s "${a%% *}") Wikipedia|$(a="$(zoekmachine_adres wikipedia)"; printf %s "${a%% *}") OpenStreetMap|$(a="$(zoekmachine_adres openstreetmap)"; printf %s "${a%% *}")"
+# 678/686: uitgeschreven (check_lichte_lussen houdt hem gelijk aan zoekmachine_adres): tien subshells bij ELKE aanroep van ARTEMIS.
+ZOEKMACHINES="DuckDuckGo|https://duckduckgo.com/?q= Startpage|https://www.startpage.com/sp/search?query= Qwant|https://www.qwant.com/?q= Wikipedia|https://nl.wikipedia.org/w/index.php?search= OpenStreetMap|https://www.openstreetmap.org/search?query="
 # 678/666 (plan brein, verbetering 4): ALLE TELEFOONS TEGELIJK, niet een voor een. Elke telefoon een eigen achtergrondtaak die alles zelf opnieuw
 # vraagt (F8, de lijst, wand_gate met "welke app staat voor", en vlak voor de invoer nog eens de noodstop en "stop alles"). Een telefoon die
 # hangt krijgt na WAND_DOE_S seconden "mislukt" en houdt de andere niet op. "Stop alles" stopt ook de taken die al lopen, met alles eronder.
