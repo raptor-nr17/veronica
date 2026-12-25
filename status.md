@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 25-12-2026 13:37 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 25-12-2026 13:47 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -13,7 +13,7 @@ Gemaakt 25-12-2026 13:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen eigen adres bekend; op Tailscale: <adres> offline
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 13:37)
+- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 13:47)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 5430 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
@@ -55,25 +55,25 @@ Gemaakt 25-12-2026 13:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - opwarmen: 25-12 13:19 | 401 tokens gelezen in 18.1 s (bewaard in 0.1 s)
 
 ## Hoe druk is de computer
-- Deze computer: belasting 1,78 (2 kernen); vrij 5518 MB; gestart 2727 per minuut; drukste: bash, adb, python
-- versie van ARTEMIS: 99fa8b55eb27
-- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): overname-tik 1,5 s, 0,8x; stand-tik 1,4 s, 0,2x; video-tik 1,3 s, 0,8x (alle afgelopen opdrachten samen 13,0 s, 17,8x)
-- Zwaarste blijvende processen (rekentijd per minuut, laatste 9 min): console 13,8 s, 103 nu; rollen 1,2 s, 30 nu; overig 1,1 s, 37 nu; waakhond 1,1 s, 6 nu; tailscaled 0,9 s, 1 nu
-- ARTEMIS-werk verdeeld (rekentijd per minuut): klaar werk 12,2 s, 0 nu; andere opdracht 0,7 s, 32 nu; webserver 0,4 s, 2 nu; lus beheerder 0,4 s, 48 nu; lus start-stil 0,3 s, 3 nu; lus scan 0,1 s, 3 nu; lus meld-tik 0,1 s, 3 nu
-- Nieuwe starts naar naam (steekproef 6 s, per minuut): ; gemist 1768; samen 1768
+- Deze computer: belasting 2,81 (2 kernen); vrij 5592 MB; gestart 3203 per minuut; drukste: tailscaled, adb, bash
+- versie van ARTEMIS: dd72838329cf
+- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): beheerder 4,1 s, 0,7x; overname-tik 2,0 s, 0,8x; stand-tik 1,4 s, 0,2x (alle afgelopen opdrachten samen 20,9 s, 19,2x)
+- Zwaarste blijvende processen (rekentijd per minuut, laatste 10 min): console 20,1 s, 93 nu; overig 1,7 s, 38 nu; waakhond 1,0 s, 2 nu; tailscaled 0,8 s, 1 nu; adb-server 0,6 s, 1 nu
+- ARTEMIS-werk verdeeld (rekentijd per minuut): klaar werk 17,9 s, 0 nu; lus stand-tik 1,0 s, 10 nu; andere opdracht 0,5 s, 32 nu; webserver 0,4 s, 2 nu; lus start-stil 0,4 s, 3 nu; lus beheerder 0,2 s, 26 nu; lus jarvis-waak 0,1 s, 6 nu
+- Nieuwe starts naar naam (steekproef 6 s, per minuut): ; gemist 1749; samen 1749
 
 ## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)
 | rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |
 |---|---|---|---|---|---|---|
-| brein | Qwen3-4B-Q4_K_M | 752 | 16,4 | 4,0 | 4 | - |
+| brein | Qwen3-4B-Q4_K_M | 631 | 17,1 | 4,1 | 4 | - |
 | controle | - | - | 21,3 | 4,1 | 2 | - |
-| verdeler | Qwen3.5-0.8B-Q4_0 | 799 | 86,9 | 16,6 | 2 | uit |
+| verdeler | Qwen3.5-0.8B-Q4_0 | 878 | 86,9 | 16,6 | 2 | uit |
 | bibliothecaris | embeddinggemma-300M-Q8_0 | - | - | - | - | - |
 - brein: draait nu Qwen3-4B-Q4_K_M op zijn eigen telefoon
 
 ## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)
 - 25-12 11:01 | het brein las eerst alles opnieuw (30 s) | het brein antwoordde zelf
-- eigen motor van JARVIS op de brein-telefoon: niet te lezen (nagekeken 25-12 13:35)
+- eigen motor van JARVIS op de brein-telefoon: niet te lezen (nagekeken 25-12 13:45)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -101,7 +101,7 @@ Gemaakt 25-12-2026 13:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - herstart reserve-bibliothecaris (log van 25-12 12:43):   gekozen: ggml-org/embeddinggemma-300M-GGUF (embeddinggemma-300M-Q8_0.gguf, 333 MB), context 4096, 4 draden, alleen op de telefoon zelf (<a |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 
 ## Wat het lokale brein zelf doet
-- eigen werk van het brein, laatste etmaal: 53 min (nakijken 21, taken 15, verslag 13, overig 3); laatste uur 0 min
+- eigen werk van het brein, laatste etmaal: 49 min (nakijken 18, taken 14, verslag 13, overig 3); laatste uur 0 min
 - besluiten of Claude gepord wordt: laatste 20 keer 85% beantwoord, 85% eens met de vaste regel -- nog niet overgedragen, de vaste regel geldt
   - laatste verschillen: 22-12 09:14 brein geen-antwoord, regel ja; 22-12 09:25 brein geen-antwoord, regel ja; 22-12 09:36 brein geen-antwoord, regel ja
   - sinds de vraag aangepast werd (09-12 03:01): 20 keer, 85% beantwoord, 85% eens
@@ -137,11 +137,11 @@ Gemaakt 25-12-2026 13:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 25-12 13:37: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 25-12 13:46: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (120 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 25-12 13:36
+- stand gemeten: 25-12 13:47
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 1,9% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -170,7 +170,7 @@ Gemaakt 25-12-2026 13:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - op ongeziene data: kiezen -5.3% per jaar, val -28.7%, vast blijven 0.2% per jaar, val -21.4%
 
 ## Leerbot 2 minuten (papier)
-- 976.67 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
+- 975.3 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
 
 ## 3D-proef (Vrouwezand)
 - controle-1: WebGL2 ja, chip Mali-G76; scherpte 1: 60 beelden/s, traagste 10% 16.8 ms, scherpte 1.5: 60 beelden/s, traagste 10% 16.8 ms, scherpte 2: 60 beelden/s, traagste 10% 16.8 ms
@@ -192,7 +192,7 @@ Gemaakt 25-12-2026 13:37 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - voorraad: 0 dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video's bij
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 13:36
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 13:46
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - controle wordt waargenomen door een opvolger, sinds 25-12 12:52
   - antwoordt nu: nee; eigen telefoon bereikbaar: nee; laatste start: fout: De server kwam niet op (zie Log).
@@ -208,4 +208,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: Overgeslagen: <adres> antwoordt niet (geen venster) -- geen STOP.
+- laatste regel in het logboek: 13:47:14 Bijgewerkt vanaf de site (http 200).
