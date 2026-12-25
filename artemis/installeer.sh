@@ -9239,12 +9239,13 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
     case "$groot" in ''|*[!0-9]*) continue ;; esac
     optel["$rel"]="$groot"; binnen=$((binnen + groot))
   done < <("$ADB" -s "$s" shell "cd $(video_q "$map") 2>/dev/null && find . -type f -exec stat -c '%s %n' {} +" 2>/dev/null)
+  # 678/755: de grootte komt met de lijst mee: geen programma's meer per bestand (dat waren er drie, elke keer, ook als alles er al op staat)
   while IFS= read -r -d '' rel; do
-    rel="${rel#./}"
+    groot="${rel%% *}"; rel="${rel#* }"
     case "$rel" in .*|*/.*|*$'\n'*) continue ;; esac
-    ext="${rel##*.}"; ext="$(printf '%s' "$ext" | tr 'A-Z' 'a-z')"
+    ext="${rel##*.}"; ext="${ext,,}"
     case "$VIDEO_SOORTEN" in *" $ext "*) ;; *) continue ;; esac
-    groot="$(stat -c %s "$bron/$rel" 2>/dev/null)"; case "$groot" in ''|*[!0-9]*) continue ;; esac
+    case "$groot" in ''|*[!0-9]*) continue ;; esac
     tot=$((tot + 1))
     opt="${optel[$rel]:-}"
     if [ -n "$opt" ]; then
@@ -9278,7 +9279,7 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
       code=push-fout
     fi
     rm -f "$stuk" 2>/dev/null || true   # ALLEEN het tijdelijke stukje
-  done < <(cd "$bron" && find . -type f -print0 2>/dev/null | LC_ALL=C sort -z)
+  done < <(cd "$bron" && find . -type f -printf '%s %P\0' 2>/dev/null | LC_ALL=C sort -z -k2)
   [ "$code" = klaar ] && [ $((al + anders)) -lt "$tot" ] && code=bezig
   video_schrijf_tel "$tot" "$al" "$gezet" "$anders" $((tot - al - anders)) "$code"
   [ "$gezet" -gt 0 ] && logregel "Video's naar de bibliotheek-telefoon: $gezet nieuw gezet ($al van $tot staan er)."
@@ -15554,17 +15555,21 @@ def ging_op(g, d):   # 678/649a: ging er op dag d een video? Een "gedaan"-regel 
     return datetime.datetime.fromtimestamp(int(g.get("t") or 0), TZ).strftime("%Y-%m-%d") == d
 if OP in ("volgende", "knop"):
     kies = []
+    VZ_VENSTER = int(E.get("VZW") or 3600)
+    vandaag_al = any(ging_op(g, VANDAAG) for g in GEDAAN)
+    def te_vroeg(v): return E.get("HAND") != "1" and (vandaag_al or v.get("dag") != VANDAAG or moment(v) - NU > int(E["MARGE"]) + VZ_VENSTER)
+    # 678/760: een SHORT van een weeklijst krijgt in de app ook de korte vorm zonder inplanknop: die stond dus meteen na de vrijgave openbaar,
+    # dagen te vroeg. Een Short wacht daarom net als "vanzelf" op zijn eigen dag en op het uur voor zijn tijdstip.
+    def is_short(v): return str(v.get("bestand") or "").lower().startswith("short") or "#short" in (str(v.get("titel") or "") + " " + str(v.get("beschrijving") or "")).lower()
     for l in L:
         if not l["vrij"] or not l["videos"]: continue
         for v in l["videos"]:
-            if stand(l["week"], v) == "wacht": kies.append((moment(v), l["week"], v))
+            if stand(l["week"], v) == "wacht" and not (is_short(v) and te_vroeg(v)): kies.append((moment(v), l["week"], v))
     # 678/475 (Cowork, 19 dec 21:25): om 21:20 begon meteen de video van MORGEN. In de korte vorm van de app is er geen inplanknop, dus die
     # gaat dan meteen online: een tweede video op een dag. Vanzelf nu alleen de video van VANDAAG, pas in het uur voor zijn tijdstip (VZW),
     # en nooit als er vandaag al een video naar YouTube ging. Een druk op de knop (HAND) gaat altijd door.
-    VZ_VENSTER = int(E.get("VZW") or 3600)
-    vandaag_al = any(ging_op(g, VANDAAG) for g in GEDAAN)
     for v in VZ:
-        if E.get("HAND") != "1" and (vandaag_al or v.get("dag") != VANDAAG or moment(v) - NU > int(E["MARGE"]) + VZ_VENSTER): continue
+        if te_vroeg(v): continue
         if stand("vanzelf", v) == "wacht": kies.append((moment(v), "vanzelf", v))
     if kies:
         kies.sort(key=lambda x: (x[0], x[1], x[2]["bestand"])); t, w, v = kies[0]
@@ -23449,10 +23454,12 @@ def soort(sid):
             if not re.match(r'^[a-z0-9-]{2,30}$', op): return 'overig werk'
             return 'overig werk' if re.search(r'wingman|voorman|klus|werklijst|prive|surf|zoek', op) else op
     return 'andere programma\'s'
-naam, tel, sessies = {}, {}, {}
-def zie(sid):
+naam, tel, los = {}, {}, {}
+LOS = ('socat', 'tailscale', 'adb', 'python3', 'bash', 'curl', 'sleep', 'timeout')   # 678/755: wat blijft er achter? Alleen deze vaste namen
+def zie(sid, c):
     if naam.get(sid, 'console') == 'console': naam[sid] = soort(sid)   # een sessie die net begint heet heel even nog naar de console
     tel[sid] = tel.get(sid, 0) + 1
+    if naam[sid] == 'achtergebleven werk': c = c if c in LOS else 'ander'; los[c] = los.get(c, 0) + 1
 eigen = set()
 def laatste():
     n = os.fork()
@@ -23470,7 +23477,7 @@ while time.monotonic() - begin < duur:
         if n in eigen: continue
         s = lees('%d/stat' % n); v = s[s.rfind(')') + 2:].split() if s else []
         if len(v) > 3:   # wat ertussen viel hoort bij dezelfde opdracht als die er vlak voor EN vlak na startte; anders "niet gezien"
-            zie(v[3])
+            zie(v[3], s[s.find('(') + 1:s.rfind(')')])
             if v[3] == vorig: tel[vorig] += gat
             else: gemist += gat
             vorig, gat = v[3], 0
@@ -23481,7 +23488,7 @@ for sid, n in tel.items(): som[naam[sid]] = som.get(naam[sid], 0) + n; aantal[na
 alles = sum(som.values()) + gemist
 if alles:
     top = sorted(som.items(), key=lambda x: (-x[1], x[0]))[:14]
-    with open(uit + '.t', 'w') as fh: fh.write('Starts per opdracht (gezien in %d s): %s; niet gezien %d; samen %d\n' % (round(s), ', '.join('%s %d in %dx' % (k, n, aantal[k]) for k, n in top), gemist, alles))
+    with open(uit + '.t', 'w') as fh: fh.write('Starts per opdracht (gezien in %d s): %s; niet gezien %d; samen %d%s\n' % (round(s), ', '.join('%s %d in %dx' % (k, n, aantal[k]) for k, n in top), gemist, alles, '; achtergebleven: ' + ', '.join('%s %d' % x for x in sorted(los.items(), key=lambda x: (-x[1], x[0]))) if los else ''))
     os.replace(uit + '.t', uit)
 PY
 }
@@ -23854,7 +23861,7 @@ try:   # 678/719: wanneer de nieuwe processen komen
 except Exception: pass
 try:   # 678/725: welke opdracht ze start
     f = os.path.join(REK, 'starts-wie'); r = open(f, errors='replace').readline().strip() if os.path.getmtime(f) > time.time() - 1800 else ''
-    if r.startswith('Starts per opdracht (') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:700]]
+    if r.startswith('Starts per opdracht (') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:900]]
 except Exception: pass
 uit += ['- ' + r[:300] for r in _cr[1:2] if r.startswith('Zwaarste blijvende processen ')]   # 678/691
 uit += ['- ' + r[:400] for r in _cr[1:4] if r.startswith('ARTEMIS-werk verdeeld ')]   # 678/697
