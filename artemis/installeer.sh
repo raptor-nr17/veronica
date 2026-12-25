@@ -1189,7 +1189,8 @@ adb_prop() {   # $1 soort (id|naam), $2 serie, $3 prop -> de waarde; 124 = te tr
   return 0
 }
 toestel_id() {   # het vaste serienummer van de telefoon (een draadloos adres verandert elke keer)
-  local i; i="$(adb_prop id "$1" ro.serialno)"; i="${i// /}"
+  local i=''; [ -n "${RONDE_S:-}" ] && [ -n "$1" ] && ronde_vers && i="${RONDE_ID[$1]:-}"
+  [ -n "$i" ] || i="$(adb_prop id "$1" ro.serialno)"; i="${i// /}"
   [ -n "$i" ] && printf '%s' "$i" || printf 'adb:%s' "$1"
 }
 toestel_naam() { adb_prop naam "$1" ro.product.model; printf '\n'; }
@@ -1204,7 +1205,8 @@ toestel_noem() {
 }
 is_f8() {   # de F8 (de dagelijkse telefoon) blijft ALTIJD uitgesloten -- op naam en op modelcode
   # 678/691: $2 = de naam die de aanroeper NET aan deze telefoon vroeg; dan wordt hij niet in dezelfde adem nog eens gevraagd
-  local n="${2:-}"; [ -n "$n" ] || n="$(adb_prop naam "$1" ro.product.model)" || return 0   # 678/470: naam onbekend door traagheid = als de F8 behandelen
+  local n="${2:-}"; [ -n "$n" ] || { [ -n "${RONDE_S:-}" ] && ronde_vers && n="${RONDE_NAAM[$1]:-}"; }   # 678/743: vlak na ronde_vraag zonder schilletje
+  [ -n "$n" ] || n="$(adb_prop naam "$1" ro.product.model)" || return 0   # 678/470: naam onbekend door traagheid = als de F8 behandelen
   case "$n" in *F8*|*25102PCBEG*) return 0 ;; esac
   return 1
 }
@@ -6013,12 +6015,14 @@ draadloos() {
 # Daarna mag de kabel eruit en bestuurt ARTEMIS de telefoon over het gewone wifi. De F8 blijft ALTIJD uitgesloten.
 verbind_draadloos() {   # verbind de draadloze telefoons opnieuw (stil); de minuut-scan roept dit aan na een herstart/wifi-wissel van een telefoon
   "$ADB" start-server >/dev/null 2>&1 || true
-  local a verbonden_nu; verbonden_nu="$("$ADB" devices 2>/dev/null | awk 'NR>1 && NF>=2 {print $1}')"
+  # 678/743: met de schil gelezen (was drie programma's per adres); een hele regel, letterlijk
+  local a m b l _ verbonden_nu=$'\n' rauw; rauw="$(exec "$ADB" devices 2>/dev/null)"
+  while read -r a l _; do [ -n "$l" ] && [ "$a" != List ] && verbonden_nu="$verbonden_nu$a"$'\n'; done <<<"${rauw//$'\r'/}"
   # 596: de onthouden tcpip:5555-adressen opnieuw verbinden.
   if [ -s "$DRAADLOOS_F" ]; then
     while read -r a; do
       [ -n "$a" ] || continue
-      printf '%s\n' "$verbonden_nu" | grep -qxF "$a" && continue   # al verbonden
+      case "$verbonden_nu" in *$'\n'"$a"$'\n'*) continue ;; esac   # al verbonden
       timeout "${ADB_KORT_S:-10}" "$ADB" connect "$a" >/dev/null 2>&1 || true
     done <"$DRAADLOOS_F"
   fi
@@ -6026,9 +6030,12 @@ verbind_draadloos() {   # verbind de draadloze telefoons opnieuw (stil); de minu
   # wifi-wissel, maar de KOPPELING (de pair) blijft bestaan -- adb vindt ze zelf (_adb-tls-connect._tcp) en verbindt opnieuw,
   # ZONDER kabel en ZONDER koppelcode. Zo komt een telefoon na een herstart vanzelf weer onder ARTEMIS. Best-effort: kan mdns niet,
   # dan blijven alleen de opgeslagen adressen over. (Niet op echte toestellen geprobeerd vanuit de bouwomgeving.)
-  "$ADB" mdns services 2>/dev/null | awk '/_adb-tls-connect/ {print $NF}' | while read -r m; do
-    case "$m" in *:*) printf '%s\n' "$verbonden_nu" | grep -qxF "$m" || timeout "${ADB_KORT_S:-10}" "$ADB" connect "$m" >/dev/null 2>&1 || true ;; esac
-  done
+  rauw="$(exec "$ADB" mdns services 2>/dev/null)"
+  while IFS= read -r b; do
+    case "$b" in *_adb-tls-connect*) ;; *) continue ;; esac
+    read -r -a l <<<"$b"; m="${l[${#l[@]}-1]}"
+    case "$m" in *:*) case "$verbonden_nu" in *$'\n'"$m"$'\n'*) ;; *) timeout "${ADB_KORT_S:-10}" "$ADB" connect "$m" >/dev/null 2>&1 </dev/null || true ;; esac ;; esac
+  done <<<"${rauw//$'\r'/}"
   scan_5555   # 606: het /24 op poort 5555 afzoeken (geen mDNS nodig; rem eens per ~180 s), zodat een telefoon ook op een gastnetwerk terugkomt
 }
 # 599: onthoud de HUIDIGE draadloze adb-endpoints (ip:poort) van toegestane rektelefoons, zodat verbind_draadloos ze na een drop
@@ -6085,7 +6092,7 @@ draadloos_auto() {
 scan_5555() {
   local nu laatst
   nu="$(date +%s 2>/dev/null || echo 0)"; case "$nu" in *[!0-9]*|'') nu=0 ;; esac
-  if [ -f "$SCAN5555_T" ]; then laatst="$(cat "$SCAN5555_T" 2>/dev/null || echo 0)"; else laatst=0; fi
+  laatst=0; [ -f "$SCAN5555_T" ] && IFS= read -r laatst <"$SCAN5555_T"
   case "$laatst" in *[!0-9]*|'') laatst=0 ;; esac
   [ "$nu" -ne 0 ] && [ $((nu - laatst)) -lt 180 ] && return 0
   printf '%s\n' "$nu" >"$SCAN5555_T" 2>/dev/null || true
@@ -9975,13 +9982,13 @@ veronica_adressen_zeg() {
   return 0
 }
 bh_onthoud_ips() {
-  local s id ips a _
-  for s in $(verbonden); do
+  local s id ips a _ rij; { [ -n "${RONDE_S:-}" ] && ronde_vers && rij="$RONDE_LIJST"; } || rij="$(verbonden)"
+  for s in $rij; do
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"; case "$id" in ''|adb:*) continue ;; esac
-    grep -qxF "$id" "$TOEG" 2>/dev/null || continue
+    toegestaan "$id" || continue
     # 678/715: een sort in plaats van zes programma's
-    ips=''; while read -r _ _ _ a _; do a="${a%$'\r'}"; a="${a%%/*}"; [[ $a =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "${a%%.*}" != 127 ] && ips="$ips$a"$'\n'; done <<<"$("$ADB" -s "$s" shell ip -4 -o addr show 2>/dev/null </dev/null)"
+    ips=''; while read -r _ _ _ a _; do a="${a%$'\r'}"; a="${a%%/*}"; [[ $a =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "${a%%.*}" != 127 ] && ips="$ips$a"$'\n'; done <<<"$(exec "$ADB" -s "$s" shell ip -4 -o addr show 2>/dev/null </dev/null)"
     case "$ips" in *$'\n'*$'\n'*) ips="$(sort -u <<<"${ips%$'\n'}")" ;; esac
     ips="${ips%$'\n'}"; ips="${ips//$'\n'/,}"
     [ -n "$ips" ] && _bh_set "$id" "$BEHEERDER_IPS_F" "$ips"
@@ -10014,9 +10021,9 @@ bh_vast_stand() {   # $1 serienummer, $2 toestel-id
   } >"$BH_VAST_STAND_F.t" && mv -f "$BH_VAST_STAND_F.t" "$BH_VAST_STAND_F"
 }
 bh_vastzet() {
-  local s id nu t relmaj g tp ip
+  local s id nu t relmaj g tp ip rij; { [ -n "${RONDE_S:-}" ] && ronde_vers && rij="$RONDE_LIJST"; } || rij="$(verbonden)"
   nu="$(date +%s)"
-  for s in $(verbonden); do
+  for s in $rij; do
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"; case "$id" in ''|adb:*) continue ;; esac
     grep -qxF "$id" "$TOEG" 2>/dev/null || continue
@@ -10138,8 +10145,8 @@ bh_waarom() {   # $1 = id, $2 = de relay-lijst (rek_lijst_rauw) -> een zin
 }
 # de id's die NU draadloos/kabel verbonden zijn (nooit de F8, nooit een leeg/half-verbonden toestel)
 _bh_verbonden_ids() {
-  local s id naam
-  for s in $(verbonden); do
+  local s id naam rij; { [ -n "${RONDE_S:-}" ] && ronde_vers && rij="$RONDE_LIJST"; } || rij="$(verbonden)"
+  for s in $rij; do
     naam="$(toestel_naam "$s")"; [ -z "$naam" ] && continue
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"; [ -n "$id" ] && printf '%s\n' "$id"
