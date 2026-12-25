@@ -249,6 +249,8 @@
   #micKnop { font-size: 24px; } #micKnop[aria-pressed="true"] { background: #45d8ff; color: #000; outline: 4px solid #fff; } #micKnop[data-stand="geen-toegang"], #micKnop[data-stand="geen-mic"] { border: 3px dashed #ffb000; }
   #noodstopBevestig { background: var(--rood); border-color: var(--rood); color: #fff; font-weight: 800; }
   #noodstopBevestig[hidden] { display: none; }
+  #rekHervat { border: 3px solid currentColor; font-weight: 800; }
+  #rekHervat[hidden] { display: none; }
   #lnaUitleg, #vindUitleg { flex-basis: 100%; background: #fff3c4; color: #222; padding: 10px 12px; border-radius: 8px; font-size: 18px; }
   #nieuwQrPaneel { position: fixed; inset: 0; z-index: 10; background: #fff; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; }
   #nieuwQrPaneel[hidden] { display: none; }
@@ -353,6 +355,7 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
   <div id="lnaUitleg" role="alert" hidden></div>
   <div id="vindUitleg" role="status" hidden></div>
   <button id="noodstopBevestig" data-proef="noodstop-bevestig" hidden>Bevestig noodstop</button>
+  <button id="rekHervat" hidden>Hervat: het rek staat stil</button>
   <button id="noodstop" data-proef="noodstop">NOODSTOP</button>
 </header>
 <div id="meldRegel" role="status" aria-live="polite" hidden></div>

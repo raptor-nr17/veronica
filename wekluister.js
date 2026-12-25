@@ -63,12 +63,18 @@
   const SPOOK = /^(\W*|ondertiteling.*|ondertiteld.*|bedankt voor het kijken.*|dank u wel voor het kijken.*|tv gelderland.*|\(.*\)|\[.*\]|muziek\W*)$/i;
   function isSpook(tekst) { return SPOOK.test(String(tekst || '').trim()); }
 
-  // Een gesproken ja of nee op een vraag ("Weet u het zeker?"). Alleen het BEGIN van de zin telt; twijfel = null (dan niets doen).
+  // Een gesproken ja of nee op een vraag ("Weet u het zeker?"). Een ontkenning ergens in de zin wint altijd ("zeker niet" = nee); ja moet de
+  // HELE zin zijn (678/699: "Goed, we gaan eten" is geen ja). Twijfel = null (dan niets doen). "domar" = hoe Whisper "doe maar" soms schrijft.
+  const NEE = /\b(nee|neen|nein|niet|geen|nooit|laat maar|laat staan|laat het|annuleer|annuleren|afbreken|stop|wacht|hou op)\b/;
+  const BELEEFD = / (hoor|graag|alsjeblieft|alstublieft|dank je|dankjewel|veronica)$/;
+  const JA = /^(ja( ja)?( (hoor|graag|zeker|prima|goed|domar|doe( maar| het| dat)?( hoor)?))?|jawel|jazeker|doe (maar|het|dat)( maar| hoor)?|prima|goed|oke|okay|ok|akkoord|zeker|graag)$/;
   function jaNee(tekst) {
     const t = String(tekst || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!t) return null;
-    if (/^(nee|neen|nein|niet doen|niet|laat maar|laat staan|laat het|annuleer|afbreken|stop)\b/.test(t)) return false;
-    if (/^(ja|jawel|jazeker|ja hoor|doe maar|doe het|doe dat|prima|goed|oke|okay|ok|akkoord|zeker|graag)\b/.test(t)) return true;
+    if (/\bwaarom niet\b/.test(t)) return null;
+    if (NEE.test(t)) return false;
+    let k = t; while (BELEEFD.test(k)) k = k.replace(BELEEFD, '');
+    if (JA.test(t) || JA.test(k)) return true;
     return null;
   }
 

@@ -23,7 +23,9 @@
     laden: ['laad', 'laden', 'lader', 'opladen', 'oplaad', 'accu', 'batterij'],
     ventilator: ['ventilator', 'ventilatie', 'ventilatorstekker', 'koeling', 'koeler', 'fan', 'waaier'],
   };
-  const AAN = ['aan', 'aanzetten', 'aanzet', 'aandoen', 'inschakelen', 'inschakel', 'start', 'starten', 'begin', 'beginnen', 'op'];
+  const AAN = ['aan', 'aanzetten', 'aanzet', 'aandoen', 'inschakelen', 'inschakel', 'start', 'starten', 'begin', 'beginnen'];
+  // 678/708: een ontkenning, een voorwaarde, een vraag of "ik ben klaar met ..." is geen opdracht. Nooit omdraaien: niets doen.
+  const GEEN_OPDRACHT = /\b(niet|geen|nooit|hoeft|als|wanneer)\b|^(is|staat|staan|waarom|wat|hoe|hoeveel|wanneer|waar|welke|heeft)\b|^(ik|wij|we) (ben|zijn|is)\b/;
   const UIT = ['uit', 'uitzetten', 'uitzet', 'uitdoen', 'uitschakelen', 'uitschakel', 'stop', 'stoppen', 'klaar'];
 
   function woordenVan(zin) { return String(zin || '').toLowerCase().replace(/[.,!?;:]/g, ' ').split(/\s+/).filter(Boolean); }
@@ -32,16 +34,14 @@
   // zeker:false = er is twijfel (bv. alleen een doel of alleen een actie, of een tegenstrijdigheid): vraag een gesproken bevestiging.
   function herken(zin) {
     const w = woordenVan(zin);
-    if (!w.length) return null;
+    if (!w.length || GEEN_OPDRACHT.test(w.join(' '))) return null;
     const set = new Set(w);
 
     // doel zoeken (per woord, zodat "opladen" niet ook "op" als actie telt)
     const gevondenDoelen = [];
     for (const doel of DOELEN) if (DOELWOORDEN[doel].some((d) => set.has(d) || w.some((x) => x.startsWith(d) && x.length <= d.length + 3))) gevondenDoelen.push(doel);
 
-    // actie zoeken -- maar "op" alleen als actie tellen als het niet in "opladen/oplader" zit (dat is een doelwoord)
-    const heeftLaadDoelwoord = w.some((x) => x.startsWith('oplaad') || x.startsWith('opladen'));
-    const aan = w.some((x) => AAN.includes(x) && !(x === 'op' && heeftLaadDoelwoord));
+    const aan = w.some((x) => AAN.includes(x));
     const uit = w.some((x) => UIT.includes(x));
 
     let actie = null;

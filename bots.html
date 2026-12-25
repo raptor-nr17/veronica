@@ -43,6 +43,7 @@ footer { color: var(--zacht); margin-top: 16px; }
 <main>
   <h1>De bots</h1>
   <p class="sub" id="wanneer">Even laden…</p>
+  <p class="sub" id="boek"></p>
   <div id="alarm" role="alert"></div>
   <div class="rij" id="kaarten"></div>
   <div class="kaart grafiek">
@@ -50,7 +51,7 @@ footer { color: var(--zacht); margin-top: 16px; }
     <div id="lijn"></div>
     <div class="legenda" id="legenda"></div>
   </div>
-  <footer>Alleen kijken. Papier = nepgeld. Begonnen met 1000.</footer>
+  <footer>Alleen kijken. Papier = nepgeld. Begonnen met 1000.<br>Terugrekenen op oude koersen is geen bewijs dat een bot iets verdient.</footer>
 </main>
 <script>
 (function () {
@@ -179,6 +180,8 @@ footer { color: var(--zacht); margin-top: 16px; }
     else { a.textContent = ''; a.classList.remove('aan'); }
     const w = document.getElementById('wanneer');
     w.textContent = d.t ? 'Laatste stand: ' + new Date(d.t * 1000).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Nog geen stand van de bots.';
+    // 678/700: sinds wanneer dit boek loopt (de dag dat ARTEMIS de bots hier neerzette); zonder die dag zeggen we niets
+    document.getElementById('boek').textContent = va && va.sinds ? 'Nieuw boek sinds ' + new Date(va.sinds * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + '.' : '';
     lijn(d.hist || {});
   }
   function lijn(h) {

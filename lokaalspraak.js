@@ -15,7 +15,7 @@
   const ADRESSEN = ['http://penguin.linux.test:8765/spraak/', 'http://127.0.0.1:8771/spraak/'];
   const ADRES_RE = /^http:\/\/(penguin\.linux\.test|127\.0\.0\.1|localhost):\d{2,5}\/spraak\/$/;
   const CODE_RE = /^[0-9a-f]{32}$/;
-  const STAND_VERS_MS = 90 * 1000;      // zo lang geldt "hij is er"
+  const OPNIEUW_MS = 45 * 1000, OUD_MS = 60 * 1000;   // 699: vanaf 45 s opnieuw vragen; ouder dan 60 s = bij een zin ernaast kijken
   const RUST_NA_FOUT_MS = 60 * 1000;    // na een fout een minuut niet proberen: anders wacht elke zin erop
   const VOL_RUST_MS = 10 * 60 * 1000;   // te weinig geheugen: tien minuten de browser laten luisteren
   // 678/648c: VERSTA_KOUD_MS als de modellen nog niet geladen zijn (na een kwartier rust duurt dat ongeveer 16 s).
@@ -48,6 +48,30 @@
     return uit;
   }
 
+  // 678/708: VOORLEZEN PER ZIN terwijl het antwoord nog binnenkomt. voeg(tekstTotNu) geeft wat er nu bij kan (alleen afgemaakte zinnen,
+  // niet in "3.5" of "bv."; de eerste niet te kort), klaar(eind) de rest. Is het eind anders dan wat al klonk, dan zegt ze dat.
+  const AFKORTING = /(^|[\s(])(bv|bijv|o\.a|d\.w\.z|nr|ca|dhr|mevr|dr|enz|incl|excl|t\.o\.v|m\.a\.w|[a-z]|\d{1,2})\.$/i;
+  function meelezer(opties) {
+    const o = Object.assign({ min: 25, max: 600 }, opties || {});
+    let n = 0, gezegd = '';
+    const uit = (stuk) => stuk.slice(0, Math.max(0, o.max - n)).trim();
+    return {
+      voeg(tot) {
+        const t = String(tot || ''); if (n >= o.max || !t.startsWith(gezegd)) return '';
+        const re = /[.!?:](?=\s)/g; re.lastIndex = n; let m, eind = n;
+        while ((m = re.exec(t))) if (m[0] !== '.' || !AFKORTING.test(t.slice(0, m.index + 1))) eind = m.index + 1;
+        if (eind <= n || (!n && eind < o.min)) return '';
+        const z = uit(t.slice(n, eind)); n = eind; gezegd = t.slice(0, eind); return z;
+      },
+      klaar(eind) {
+        const t = String(eind || '');
+        if (!n) return uit(t);
+        if (t.startsWith(gezegd.trim())) return uit(t.slice(gezegd.trim().length));
+        return `Ik verbeter dat. ${t}`.slice(0, o.max);
+      },
+    };
+  }
+
   const isWav = (b) => { const u = new Uint8Array(b, 0, Math.min(12, b.byteLength)); return b.byteLength > 44 && u[0] === 0x52 && u[1] === 0x49 && u[2] === 0x46 && u[3] === 0x46; };
 
   // o: { fetch, nu, code() -> Promise<string>, adressen, opties(url) }
@@ -66,7 +90,7 @@
     // Is de dienst er? Hoogstens een keer per minuut, en alleen op deze computer.
     async function kijk(nuMeteen) {
       const t = o.nu();
-      if (!nuMeteen && (t < St.rustTot || (St.stand && t - St.t < STAND_VERS_MS - 30000))) return St.stand;
+      if (!nuMeteen && (t < St.rustTot || (St.stand && t - St.t < OPNIEUW_MS))) return St.stand;
       for (const a of St.adres ? [St.adres].concat(adressen.filter((x) => x !== St.adres)) : adressen) {
         try {
           const r = await vraag(a, 'stand', '{}', 'application/json', STAND_MS);
@@ -79,13 +103,16 @@
       St.stand = null; St.rustTot = o.nu() + RUST_NA_FOUT_MS;
       return null;
     }
-    const vers = () => !!(St.stand && o.nu() - St.t < STAND_VERS_MS);
-    const kanOor = () => vers() && St.stand.er.verstaan === true && o.nu() >= St.volTot;
-    const kanStem = () => vers() && St.stand.er.stem === true;
+    // 678/699: een OUD antwoord is geen "weg". De minuuttik komt soms te vroeg of te laat (tabblad achteraan); toen viel het oor een
+    // kwart van de tijd weg. Weg is hij pas als een vraag mislukt (mis, kijk); versta en zeg kijken bij een oude stand ernaast.
+    const kanOor = () => !!(St.stand && St.stand.er.verstaan === true && o.nu() >= St.volTot);
+    const kanStem = () => !!(St.stand && St.stand.er.stem === true);
+    const bijOud = () => { if (St.stand && o.nu() - St.t >= OUD_MS) kijk(true).catch(() => {}); };   // ernaast: de zin (misschien "stop alles") wacht niet
     const mis = (wat) => { St.stand = null; St.rustTot = o.nu() + RUST_NA_FOUT_MS; St.reden = wat; };
     // -> { tekst, ms, wek } of null (dan de volgende weg)
     async function versta(wav, metWek) {
       if (!kanOor()) return null;
+      bijOud();
       const geluid = new Blob([wav], { type: 'audio/wav' }); const pad = metWek ? 'versta?wek=1' : 'versta';
       const koud = o.koudMs || VERSTA_KOUD_MS;
       try {
@@ -110,6 +137,7 @@
     // -> ArrayBuffer (WAV) of null
     async function zeg(tekst, tempo) {
       if (!kanStem()) return null;
+      bijOud();
       try {
         const r = await vraag(St.adres, 'zeg', JSON.stringify({ tekst: String(tekst).slice(0, 1200), tempo: Number(tempo) || 1 }), 'application/json', ZEG_MS);
         if (!r || !r.ok) { if (r) mis(`antwoord ${r.status}`); return null; }
@@ -160,5 +188,5 @@
     return uit;
   }
 
-  return { ADRESSEN, ADRES_RE, STAND_VERS_MS, RUST_NA_FOUT_MS, VOL_RUST_MS, leidCode, zinnen, maakKlant, metNaam, uitslagZinnen };
+  return { ADRESSEN, ADRES_RE, RUST_NA_FOUT_MS, VOL_RUST_MS, leidCode, zinnen, meelezer, maakKlant, metNaam, uitslagZinnen };
 }));

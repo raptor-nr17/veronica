@@ -86,10 +86,19 @@
   }
   function gevoelig(tekst) { return GEVOELIG.test(schoon(tekst)); }
 
+  // 678/708: HET VANGNET. "Niet", "geen" of "nooit" = geen opdracht. Behalve: een boodschap of notitie (de ontkenning hoort bij de tekst),
+  // stop alles (liever een keer te veel pauzeren) en zoekwoorden ("zoek accu laadt niet op ...").
+  function ontkend(tekst) {
+    const t = schoon(tekst);
+    if (!t || SA.isStopAlles(tekst) || /^(zeg|vraag|noteer|onthoud|schrijf)\b/.test(t)) return false;
+    if (/^(zoek|vind|wat weet je)\b/.test(t)) return /^zoek (niet|geen)\b/.test(t);
+    return /\b(niet|geen|nooit)\b/.test(t);
+  }
+
   // De vaste herkenning -> { id, args, bron: 'vast' } of null.
   function vast(tekst) {
     const t = schoon(tekst);
-    if (!t) return null;
+    if (!t || ontkend(tekst)) return null;
     for (const a of ACTIES) {
       const m = a.vast.exec(t);
       if (m) { const args = a.uit ? a.uit(m) : {}; const k = controleer({ id: a.id, args }); if (k) return Object.assign(k, { bron: 'vast' }); }
@@ -226,7 +235,7 @@
   // "is dit voor de telefoons?". Een zoekzin alleen als hij een telefoon of zoekmachine noemt; open de eerste en wis alles alleen na een zoekronde.
   function zoekVoorTelefoons(tekst, telefoons, PO, gezocht) {
     const t = schoon(tekst);
-    if (!PO || !t || !(telefoons || []).length || gevoelig(tekst) || SA.isStopAlles(tekst) || /^(noteer|onthoud|zeg|vraag|schrijf|stel)\b/.test(t)) return false;
+    if (!PO || !t || !(telefoons || []).length || gevoelig(tekst) || ontkend(tekst) || SA.isStopAlles(tekst) || /^(noteer|onthoud|zeg|vraag|schrijf|stel)\b/.test(t)) return false;
     const s = PO.leesSturing(tekst, telefoons);
     if (s) return (s.doe === 'eerste' || s.doe === 'wis') && !!gezocht;
     if (!/\b(zoek|googel)\b/.test(t) || !PO.isOpdracht(tekst, telefoons)) return false;
@@ -309,6 +318,7 @@
   // Het hele besluit, zonder de AI: -> { soort: 'weiger' | 'stop' | 'actie' | 'ai' | 'vraag-gewoon', actie? }
   function plan(tekst) {
     if (gevoelig(tekst)) return { soort: 'weiger' };
+    if (ontkend(tekst)) return { soort: 'vraag-gewoon' };   // 678/708
     const l = vast(tekst) ? null : los(tekst);
     const v = vast(tekst) || (l && Object.assign(controleer(l), { bron: 'vast' }));
     if (v && v.id === 'stop-alles') return { soort: 'stop', actie: v };
@@ -316,5 +326,5 @@
     if (kandidaat(tekst)) return { soort: 'ai' };
     return { soort: 'vraag-gewoon' };
   }
-  return { ACTIES, PER_ID, ROLLEN, GEVOELIG, schoon, verbeter, gevoelig, vast, los, controleer, kandidaat, isOpdrachtZin, KEUZES, keuzeLijst, magNaarModel, leesNummer, keuzeActie, KIES_BEGIN, NIET_BEGREPEN, zoekVoorTelefoons, METING, moetVragen, omschrijf, vraagZin, WEIGER_ZIN, logRegel, logZin, plan };
+  return { ACTIES, PER_ID, ROLLEN, GEVOELIG, schoon, verbeter, gevoelig, vast, los, controleer, kandidaat, isOpdrachtZin, KEUZES, keuzeLijst, magNaarModel, leesNummer, keuzeActie, KIES_BEGIN, NIET_BEGREPEN, zoekVoorTelefoons, METING, moetVragen, omschrijf, vraagZin, WEIGER_ZIN, logRegel, logZin, plan, ontkend };
 }));
