@@ -25,7 +25,7 @@
   };
   const AAN = ['aan', 'aanzetten', 'aanzet', 'aandoen', 'inschakelen', 'inschakel', 'start', 'starten', 'begin', 'beginnen'];
   // 678/708: een ontkenning, een voorwaarde, een vraag of "ik ben klaar met ..." is geen opdracht. Nooit omdraaien: niets doen.
-  const GEEN_OPDRACHT = /\b(niet|geen|nooit|hoeft|als|wanneer)\b|^(is|staat|staan|waarom|wat|hoe|hoeveel|wanneer|waar|welke|heeft)\b|^(ik|wij|we) (ben|zijn|is)\b/;
+  const GEEN_OPDRACHT = /\b(niet|geen|nooit|hoeft|als|wanneer)\b|^(is|staat|staan|waarom|wat|hoe|hoeveel|wanneer|waar|welke|heeft)\b|^(ik|wij|we) (ben|zijn|is)\b|\b(volgens|zei|zegt|zeiden|gisteren|straks)\b|\bik (zet|deed|doe)\b/;
   const UIT = ['uit', 'uitzetten', 'uitzet', 'uitdoen', 'uitschakelen', 'uitschakel', 'stop', 'stoppen', 'klaar'];
 
   function woordenVan(zin) { return String(zin || '').toLowerCase().replace(/[.,!?;:]/g, ' ').split(/\s+/).filter(Boolean); }

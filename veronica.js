@@ -1835,7 +1835,8 @@
     const rest = WekLuister.naWekwoord(goed); const tekst = rest === null ? String(goed || '') : rest;
     if (window.StopAlles.isStopAlles(tekst)) return 'stop-alles';
     if (window.StopAlles.isStil(tekst)) return 'stil';
-    const b = K.begrijp(tekst);
+    if (tweeOpdrachten(tekst)) return 'twee-opdrachten';
+    const b = begrijpZin(tekst);
     if (window.Stemlaag && !['ja', 'nee', 'wand-aan', 'wand-uit', 'status', 'roep', 'noodstop'].includes(b.soort)) {
       const p = Stemlaag.plan(tekst);
       if (p.soort === 'weiger') return 'weiger';
@@ -2216,9 +2217,21 @@
     await noodstop();
     return 'stem-stop-alles';
   }
+  // 678/766: over "stop alles" praten ("stop alles niet", "wat doet stop alles") is een gewone vraag, geen "noodstop, ja of nee?".
+  function begrijpZin(tekst) {
+    const b = K.begrijp(tekst);
+    return b.soort === 'noodstop' && window.StopAlles.geenStop(tekst) ? { soort: 'vraag', tekst: String(tekst || '').trim() } : b;
+  }
+  // 678/766: twee opdrachten in een zin. Liever eerlijk niets dan stil de helft. Een boodschap of zoekzin blijft heel.
+  function tweeOpdrachten(tekst) {
+    if (!window.Stemlaag || /^\W*(noteer|onthoud|schrijf|zeg|vraag|zoek)\b/i.test(tekst)) return false;
+    const delen = String(tekst).split(/\s+en\s+(?:dan\s+)?/i);
+    const is = (d) => window.Stemlaag.plan(d).soort === 'actie' || /^(wek|herstart-rol)$/.test(((window.Spraakopdrachten && window.Spraakopdrachten.herken(d)) || {}).id || '');
+    return delen.length === 2 && delen.every(is);
+  }
   async function verwerkSpraak(gehoord, via) {
     const tekst = window.Stemlaag ? window.Stemlaag.verbeter(gehoord) : gehoord;   // 678/678: "panser" en "ladder", alleen in een zin over het rek
-    const b = K.begrijp(tekst);
+    const b = begrijpZin(tekst);
     $('spraakZin').textContent = `🎤 ${via ? `(${via}) ` : ''}Ik hoorde: "${String(gehoord || '').slice(0, 120)}"`;
     const inHoek = !$('scherm-prive').hidden; HoekWegV.gehoord = inHoek;
     const zeg = (wat, d, soort) => spreek(K.veronicaZin(S.karakter, wat, Object.assign({ naam: S.eigenaar }, d || {})), soort || wat);
@@ -2241,6 +2254,7 @@
       telStart({ id: 'zoek-telefoons', args: {}, bron: 'vast' }, tekst);
       return 'stem-zoek-telefoons';
     }
+    if (tweeOpdrachten(tekst)) { stemZeg('Een opdracht tegelijk. Zeg ze na elkaar.'); return 'twee-opdrachten'; }
     // 678/654: een vaste zin over de schermen van het rek gaat voor alle andere herkenning ("status" of "wek" als zoekwoord).
     if (telefoonActie(tekst)) { const r = await stemlaagDoe(tekst, via); if (r) return r; }
     // 678/327: DE GEDEELDE LIJST SPRAAKOPDRACHTEN (spraakopdrachten.js, ook in JARVIS). Een noodstop, ja/nee, de wandstand, status en roep (die er al waren) blijven voorgaan.
@@ -2748,9 +2762,16 @@
     const gehoordOm = samples.gehoordOm || nu();   // 699: een antwoord telt alleen voor een vraag die er toen al stond
     const praatte = stemPraatNu();
     const nr = StopV.n;
-    const hadOor = !['geen', 'laden'].includes(oorNu());
+    const oorVoor = oorNu();   // 766: voor het verstaan; verstaSamples start bij geen oor het laden, en dan zou ze altijd "opstarten" zeggen
+    const hadOor = !['geen', 'laden'].includes(oorVoor);
     const r = await verstaSamples(samples);
     if (!r) {   // 678/648c: nooit stil kwijt; hoogstens eens per minuut, anders praat ze tegen de radio
+      // 678/766: geen oor: zeggen dat ze het niet kan verstaan, hoogstens eens per tien minuten. Alleen na echte spraak (1 s of meer).
+      if (!praatte && !hadOor && samples.length / 16 - 1300 >= 1000 && nu() - (AltijdV.geenOorT || -600000) >= 600000) {
+        AltijdV.geenOorT = nu();
+        zegUitZichzelf(oorVoor === 'laden' ? 'Ik ben nog aan het opstarten. Zeg het zo nog eens.' : 'Ik hoor dat er gepraat wordt, maar ik kan het niet verstaan. Open Linux en tik op ARTEMIS.');
+        return;
+      }
       if (hadOor && !praatte && nu() - (AltijdV.nietVerstaanT || 0) >= 60000) {
         AltijdV.nietVerstaanT = nu(); const z = 'Ik verstond u niet, zeg het nog eens.';
         $('spraakZin').textContent = `🔊 ${z}`; spreek(z, 'luister');
@@ -2932,9 +2953,37 @@
     tekenLuisterStand();
   }
   // De eerste tik waar dan ook op de pagina mag de microfoon openen en het geluid wekken (zo wil de browser het).
-  function altijdEersteTik() {
+  function altijdEersteTik(e) {
     if (AltijdV.ctx && AltijdV.ctx.state !== 'running') AltijdV.ctx.resume().then(() => { AltijdV.reden = ''; tekenAltijd(); }).catch(() => {});
     if (AltijdV.aan && !AltijdV.loopt) altijdStart(true);
+    if (!e || e.type !== 'keydown') zelfTest().catch(() => {});
+  }
+  // 678/766: uit zichzelf praten (niemand vroeg iets): altijd de zin op het scherm, maar hardop nooit in de stille uren (zonder
+  // instelling 23:00-07:00). De knop "spraak uit" geldt ook (magSpreken).
+  function zegUitZichzelf(zin) {
+    $('spraakZin').textContent = `🔊 ${zin}`;
+    if (!K.Ntfy.inStilleUren(new Date(), (S.ntfy && S.ntfy.stil) || '23:00-07:00')) spreek(zin, 'luister');
+  }
+  // 678/766: de zelftest, een keer per opening: de EERSTE reden die niet klopt, anders "Ik luister."
+  function zelfTestZin() {
+    if (AltijdV.reden === 'kan-niet') return 'Deze browser kan niet luisteren.';
+    if (AltijdV.reden === 'geweigerd') return 'De microfoon is geweigerd. Zet hem aan bij het slotje naast het adres.';
+    if (AltijdV.reden === 'geen-mic') return 'Ik vind geen microfoon.';
+    if (!AltijdV.loopt || AltijdV.reden) return '';   // nog geen antwoord van de browser: niets beweren
+    const oor = oorNu();
+    if (oor === 'laden') return 'Ik ben nog aan het opstarten. Zeg het zo nog eens.';
+    if (oor !== 'geen') return 'Ik luister.';
+    if (!LokV.klant || !artemisGebruikt() || !breinSleutel()) return 'Ik kan je niet verstaan: ik ben niet gekoppeld aan de spraak op deze computer. Open Linux en tik op ARTEMIS.';
+    return 'Ik kan je niet verstaan: de spraak op deze computer antwoordt niet. Open Linux en tik op ARTEMIS.';
+  }
+  async function zelfTest() {
+    if (AltijdV.getest || !AltijdV.aan) return;
+    AltijdV.getest = true;
+    await AltijdV.belofte;
+    const zin = AltijdV.aan ? zelfTestZin() : '';
+    if (!zin || Spr.luistert || VraagV.stem || stemPraatNu() || (Spr.noodstopT && nu() - Spr.noodstopT < 15000)) return;
+    if (zin !== 'Ik luister.') AltijdV.geenOorT = nu();
+    zegUitZichzelf(zin);
   }
   function handenvrijTik() {
     if (!Hv.aan || !Hv.hervatNa || Spr.luistert) return;
@@ -9564,7 +9613,7 @@
     const sk = window.Stekkerstem && t.split(/\s+/).length <= 8 && window.Stekkerstem.herken(t);
     if (sk && sk.zeker && K.begrijp(t).soort === 'vraag') return stekkerVoorstel(sk, t, !!(opties && opties.gesproken));
     // de vaste soorten (noodstop, status, ja/nee, ...) gaan voor de nieuwe opdrachten van 678/327
-    const b = K.begrijp(t);
+    const b = begrijpZin(t);
     if (b && b.soort && b.soort !== 'taak' && !['leeg', 'ja', 'nee'].includes(b.soort) && b.soort !== 'vraag') return verwerkSpraak(t, 'vraagveld');
     if (window.Spraakopdrachten && !(window.Stemlaag && Stemlaag.ontkend(t))) { const o = window.Spraakopdrachten.herken(t); if (o && o.id !== 'stil') return voerOpdrachtUit(o); }   // 678/327
     const nr = StopV.n;   // 678/708: wat bij een stop nog onderweg was, gaat daarna nergens meer heen
@@ -10871,7 +10920,7 @@
     el2.textContent = stand.regel || '';
   }
 
-  window.__veronica = { hoekOpdracht, isHoekOpdracht, OpdrV, hoekLuister, luisterViaChrome, begrepenAls, altijdBewaak, oorNu, altijdWarm, LokV, LokUi, BeurtV, PiperV, StemRekV, lokTik, lokKnop, stemPauze, stemVerder, spreekLadder, tekenLokaalSpraak, snelDoe, vraagDoe, verwerkSpraak, HoofdV, VersieV, versieKijk, hardVerversen, versieZin, luisterStand, tekenLuisterStand, luisterStandTik, StemlaagV, stemlaagDoe, stemlaagVoerUit, stemlaagKies, verdelerMeting, stemTijdenZin, zetVerdeler, telefoonActie, AltijdV, altijdStart, altijdStop, zetAltijd, altijdVerwerk, altijdRij, VraagV, verstaSamples, stilNu, stemPraatNu, GroetV, openingsGroet, tekenWie, zegWacht, PriveSchermV, priveSchermenRonde, slotZin, GesprekV, gesprekStuur, gesprekStand, F8PoortV, f8PoortNu, f8PoortKijk, fotoWens, surfAlle, SurfSchermV, surfSchermenStop, zichtbareTelefoons, rekStandenNu, SurfV, surfZoek, surfSchakel, surfTermen, surfPost, tekenRekOverzicht, rekInvoer, artemisRij, artemisZiet, BesluitV, RemV, nieuwsremDoorgeven, besluitenKijk, tekenBesluiten, SearxAutoV, searxVanzelf, hoekSearx, hoekSearxToon, DagRapV, dagrapportTik, dagrapportTelefoons, nlDagUur, Bijwerk, bijwerkTik, herlaadAlsRustig, StroomV, draai, priveBreinLaag, priveBreinTelefoons, priveMotor, priveRekSchermen, controleVolg, controleRegel, breinSleutel, breinKoppelUitAdres, leesVoor, voorleesZet, BreinV, breinHoudtMotorUit, rekVanzelfHart, breinTik, breinVraag, breinHoofd, hoofdTrap, geheugenVers, breinToestel, RekDokV, rekDokArtemis, rekDokFeiten, rekDokterDoe, rekDokActie, rekDokTik, tekenRekDok, rekRollenVanzelf, OorRekV, oorRekTik, oorRekKlaar, oorRekVersta, CascadeV, cascadeVraag, cascadeLog, HoekWand, hoekWandMount, hoekWandStop, RekAanw, tekenRekAanwezig, artemisRekKijk, rekTegelsBijwerken, Proef, priveRekTeken, priveRekZoek, PriveRekV, dokterStand, verbindingsdokterTik, DokterV, verbindingsmetingTik, verbindingsmetingZin, verbindingsmetingSamenvatting, MetingV, Slimmeet: (typeof window !== 'undefined' ? window.Slimmeet : null), zelftestKnoppen, zelftestKnoppenTekst, artemisKijk, lokaalZet, relayZet, gastBreinAdres, searxKijk, searxBasis, tekenRekKnop, tekenVorm, vormStand, HoekV, tekenHoek, hoekAllesUit, hoekZoek, hoekVolgHash, SpookV, spokenTik, volgZoekronde, directGezien, vanzelfTik, vereenvoudigTegel, HoofdV, meld, statusZin, tekenStatusRegel, lokaalStand, zetLokaalStand, tekenLokaalKeus, vraagDoe, vraagStatusTik, vraagStatusReden, HoofdVraag: HoofdV, startStop, ZoekwandV, zoekwandStap, tekenZoekwand, bijwerkNuVoor, heyZet, TrapV, trapDoe, trapTelefoons, trapKaartjesTeken, tekenTrap, KluisV, kluisHalen, kluisNachtTik, kluisSleutel, tekenKluis, AlleenL, zetAlleenLokaal, tekenAlleenLokaal, alleenLokaalZin, SlimV, slimVraag, slimTelefoons, meetFennaNu, slimMetingen, tekenSlim, AvV, avOpen, avAssemble, avKies, avTik, avStop, avVoorschouw, avLeden, tekenAvengers, LnaV, lnaLees, lnaVraag, tekenLna, lnaGeweigerd, LangV, fennaLangLaad, fennaLangSchrijf, langStand, FennaV, fennaSpreek, fennaTel, fennaMeting, tekenFennaMeting, GeheugenV, geheugenNu, kiesGeheugen, geheugenNachtTik, stemproefLaad, SP, kaartenUitHarten, NieuwHartV, onderzoekDoe, OnderzoekV, kernVanWifi, kernVanBrief, stemTik, stemTelefoon, PrivePostV, priveRijLaag, PriveMotorSleutel, PriveUiNu: () => PriveUi, GZ, gezondRegel, meetStekker, kiesStekkerNieuweRol, postbusVraag, postbusVraagKan, PostbusV, postbusDraai, postbusKan, postbusBasis, MeetV, meetuurVraag, wekMetLader, kiesHand, RelayV, roepViaRelay, geefRelay, relayStroom, artemisMeldStroom, ArtemisV, zetRelayAdres, PloegV, ploegStroom, ploegGeef, ploegKeur, tekenPloeg, lijnenPerId, regelExtra, vraagJa, vraagTekst, WensV, betekenisModelLaden, maakWerkerViaHart, BetekenisM, priveBetekenisLaag, kaartjeTerug, noodstopOpheffen, rekVanzelfHart, hotspotDownloadTik, HotspotV, NtfyRemV, RekV, rekVanzelf, rekWerkerMaken, rekAan, OM, neemOntmoetOver, ontmoetLevend, doorgeefNaarId, roepViaPostbus, legRijBrief, NtfyGeefV, geefNtfy, MotorHerstelV, motorHerstelNodig, herstelMotor, roepNaarId, VastV, plakMail, tekenVast, geefPostbusViaBrievenbus, InstV, openInstel, stuurInstel, instelUitPaneel, HB, hartslagRegel, roepViaBrievenbus, hartslagVoorAdres, HartAdresV, pasHartenToe, meterStand, KastV, kastTik, kaartjeDagTik, KaartjeL, kaartjeGegevens, kaartjeVerboden, tekenKaartje, Zandbak, maakZandbak, zandbakKlaar, tekenNieuwKoppel, stuurNieuwKoppel, NkV, vraagZelftest, plakVersCode, neemPostbusVers, geefVersAdres, toonVersQr, SamenV, tekenSamenwerken, stuurVoorstelOordeel, motorKandidaten, motorAlleAan, VolL, zetVolLokaal, tekenVolLokaal, volLokaal, NaleesV, tekenNalees, stuurNaleesOordeel, NtfyV, tekenNtfy, ntfyEersteProef, neemNachtlogOver, tekenNachtlog, LB, ledenStroom, ledenRegel, tekenVerslag, tekenVerbruik, zoekBlokStart, zoekGeheugenNu: () => zoekGeheugen, zoekTelefoons, zoekBriefTelefoons, zoekBriefStuur, StapelV, zoekStapelDoe, stapelTelefoons, tekenZoekUitslag, HZ, herstelZoek, verwerkGevonden, VQ, herstelQr, zetStilSinds: (t) => { stilSinds = t; }, NulS, startNulmeting, nulmetingUitslag: (adres) => (S.nulmeting[adres] || {}).uitslag || null, motorVanuitVeronica, poolStaat, poolStaten, pantserStand, meetSnelheid, zetBureau, brugTaak, magScherm, alleSchermen, schermWissel, schermTik, S_scherm: () => S.scherm, Kluis, UpdV, neemUpdateSleutelOver, tekenUpdatePlek, Spr, spreek, luister, micStand, stilTijdNu, verwerkSpraak, transcribeer, naarWav, naarMono16k, SttM, luisterModelLaden, luisterModelZin, transcribeerLokaal, statusNu, antwoordTik, handenvrijTik, zetHandenvrij, Hv, tekenSpraak, Wand, zetWand, wandTik, roepOp, waarschuw, NtS, rondvragen, kernNu, meetKern, vraagWakker, wisselKarakter, S, K, meetRonde, werkTik, thuisOffline, ThuisV, NetStand, zetPantser, vervang, vergeetTelefoon, noodstop, voegTakenToe, koppelMetQrTekst, bewaarLijst, Opslag, tekenLive, testTelefoon, tekenTakenverdeling, takenTelefoons, leesTakenKeuzes };
+  window.__veronica = { hoekOpdracht, isHoekOpdracht, OpdrV, hoekLuister, luisterViaChrome, begrepenAls, altijdBewaak, oorNu, altijdWarm, LokV, LokUi, BeurtV, PiperV, StemRekV, lokTik, lokKnop, stemPauze, stemVerder, spreekLadder, tekenLokaalSpraak, snelDoe, vraagDoe, verwerkSpraak, HoofdV, VersieV, versieKijk, hardVerversen, versieZin, luisterStand, tekenLuisterStand, luisterStandTik, altijdEersteTik, zelfTest, zelfTestZin, StemlaagV, stemlaagDoe, stemlaagVoerUit, stemlaagKies, verdelerMeting, stemTijdenZin, zetVerdeler, telefoonActie, AltijdV, altijdStart, altijdStop, zetAltijd, altijdVerwerk, altijdRij, VraagV, verstaSamples, stilNu, stemPraatNu, GroetV, openingsGroet, tekenWie, zegWacht, PriveSchermV, priveSchermenRonde, slotZin, GesprekV, gesprekStuur, gesprekStand, F8PoortV, f8PoortNu, f8PoortKijk, fotoWens, surfAlle, SurfSchermV, surfSchermenStop, zichtbareTelefoons, rekStandenNu, SurfV, surfZoek, surfSchakel, surfTermen, surfPost, tekenRekOverzicht, rekInvoer, artemisRij, artemisZiet, BesluitV, RemV, nieuwsremDoorgeven, besluitenKijk, tekenBesluiten, SearxAutoV, searxVanzelf, hoekSearx, hoekSearxToon, DagRapV, dagrapportTik, dagrapportTelefoons, nlDagUur, Bijwerk, bijwerkTik, herlaadAlsRustig, StroomV, draai, priveBreinLaag, priveBreinTelefoons, priveMotor, priveRekSchermen, controleVolg, controleRegel, breinSleutel, breinKoppelUitAdres, leesVoor, voorleesZet, BreinV, breinHoudtMotorUit, rekVanzelfHart, breinTik, breinVraag, breinHoofd, hoofdTrap, geheugenVers, breinToestel, RekDokV, rekDokArtemis, rekDokFeiten, rekDokterDoe, rekDokActie, rekDokTik, tekenRekDok, rekRollenVanzelf, OorRekV, oorRekTik, oorRekKlaar, oorRekVersta, CascadeV, cascadeVraag, cascadeLog, HoekWand, hoekWandMount, hoekWandStop, RekAanw, tekenRekAanwezig, artemisRekKijk, rekTegelsBijwerken, Proef, priveRekTeken, priveRekZoek, PriveRekV, dokterStand, verbindingsdokterTik, DokterV, verbindingsmetingTik, verbindingsmetingZin, verbindingsmetingSamenvatting, MetingV, Slimmeet: (typeof window !== 'undefined' ? window.Slimmeet : null), zelftestKnoppen, zelftestKnoppenTekst, artemisKijk, lokaalZet, relayZet, gastBreinAdres, searxKijk, searxBasis, tekenRekKnop, tekenVorm, vormStand, HoekV, tekenHoek, hoekAllesUit, hoekZoek, hoekVolgHash, SpookV, spokenTik, volgZoekronde, directGezien, vanzelfTik, vereenvoudigTegel, HoofdV, meld, statusZin, tekenStatusRegel, lokaalStand, zetLokaalStand, tekenLokaalKeus, vraagDoe, vraagStatusTik, vraagStatusReden, HoofdVraag: HoofdV, startStop, ZoekwandV, zoekwandStap, tekenZoekwand, bijwerkNuVoor, heyZet, TrapV, trapDoe, trapTelefoons, trapKaartjesTeken, tekenTrap, KluisV, kluisHalen, kluisNachtTik, kluisSleutel, tekenKluis, AlleenL, zetAlleenLokaal, tekenAlleenLokaal, alleenLokaalZin, SlimV, slimVraag, slimTelefoons, meetFennaNu, slimMetingen, tekenSlim, AvV, avOpen, avAssemble, avKies, avTik, avStop, avVoorschouw, avLeden, tekenAvengers, LnaV, lnaLees, lnaVraag, tekenLna, lnaGeweigerd, LangV, fennaLangLaad, fennaLangSchrijf, langStand, FennaV, fennaSpreek, fennaTel, fennaMeting, tekenFennaMeting, GeheugenV, geheugenNu, kiesGeheugen, geheugenNachtTik, stemproefLaad, SP, kaartenUitHarten, NieuwHartV, onderzoekDoe, OnderzoekV, kernVanWifi, kernVanBrief, stemTik, stemTelefoon, PrivePostV, priveRijLaag, PriveMotorSleutel, PriveUiNu: () => PriveUi, GZ, gezondRegel, meetStekker, kiesStekkerNieuweRol, postbusVraag, postbusVraagKan, PostbusV, postbusDraai, postbusKan, postbusBasis, MeetV, meetuurVraag, wekMetLader, kiesHand, RelayV, roepViaRelay, geefRelay, relayStroom, artemisMeldStroom, ArtemisV, zetRelayAdres, PloegV, ploegStroom, ploegGeef, ploegKeur, tekenPloeg, lijnenPerId, regelExtra, vraagJa, vraagTekst, WensV, betekenisModelLaden, maakWerkerViaHart, BetekenisM, priveBetekenisLaag, kaartjeTerug, noodstopOpheffen, rekVanzelfHart, hotspotDownloadTik, HotspotV, NtfyRemV, RekV, rekVanzelf, rekWerkerMaken, rekAan, OM, neemOntmoetOver, ontmoetLevend, doorgeefNaarId, roepViaPostbus, legRijBrief, NtfyGeefV, geefNtfy, MotorHerstelV, motorHerstelNodig, herstelMotor, roepNaarId, VastV, plakMail, tekenVast, geefPostbusViaBrievenbus, InstV, openInstel, stuurInstel, instelUitPaneel, HB, hartslagRegel, roepViaBrievenbus, hartslagVoorAdres, HartAdresV, pasHartenToe, meterStand, KastV, kastTik, kaartjeDagTik, KaartjeL, kaartjeGegevens, kaartjeVerboden, tekenKaartje, Zandbak, maakZandbak, zandbakKlaar, tekenNieuwKoppel, stuurNieuwKoppel, NkV, vraagZelftest, plakVersCode, neemPostbusVers, geefVersAdres, toonVersQr, SamenV, tekenSamenwerken, stuurVoorstelOordeel, motorKandidaten, motorAlleAan, VolL, zetVolLokaal, tekenVolLokaal, volLokaal, NaleesV, tekenNalees, stuurNaleesOordeel, NtfyV, tekenNtfy, ntfyEersteProef, neemNachtlogOver, tekenNachtlog, LB, ledenStroom, ledenRegel, tekenVerslag, tekenVerbruik, zoekBlokStart, zoekGeheugenNu: () => zoekGeheugen, zoekTelefoons, zoekBriefTelefoons, zoekBriefStuur, StapelV, zoekStapelDoe, stapelTelefoons, tekenZoekUitslag, HZ, herstelZoek, verwerkGevonden, VQ, herstelQr, zetStilSinds: (t) => { stilSinds = t; }, NulS, startNulmeting, nulmetingUitslag: (adres) => (S.nulmeting[adres] || {}).uitslag || null, motorVanuitVeronica, poolStaat, poolStaten, pantserStand, meetSnelheid, zetBureau, brugTaak, magScherm, alleSchermen, schermWissel, schermTik, S_scherm: () => S.scherm, Kluis, UpdV, neemUpdateSleutelOver, tekenUpdatePlek, Spr, spreek, luister, micStand, stilTijdNu, verwerkSpraak, transcribeer, naarWav, naarMono16k, SttM, luisterModelLaden, luisterModelZin, transcribeerLokaal, statusNu, antwoordTik, handenvrijTik, zetHandenvrij, Hv, tekenSpraak, Wand, zetWand, wandTik, roepOp, waarschuw, NtS, rondvragen, kernNu, meetKern, vraagWakker, wisselKarakter, S, K, meetRonde, werkTik, thuisOffline, ThuisV, NetStand, zetPantser, vervang, vergeetTelefoon, noodstop, voegTakenToe, koppelMetQrTekst, bewaarLijst, Opslag, tekenLive, testTelefoon, tekenTakenverdeling, takenTelefoons, leesTakenKeuzes };
   Object.defineProperty(window.__veronica, 'PriveUi', { get: () => PriveUi });   // 466: voor de test
   start();
 }());

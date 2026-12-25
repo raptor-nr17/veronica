@@ -31,7 +31,8 @@
     { id: 'wek', apparaat: 'telefoons', uitleg: 'de telefoons wakker maken en oproepen', testzin: 'Maak de telefoons wakker.', vraag: 'nee', args: {},
       vast: /^(maak|wek) (de |alle )?telefoons( wakker)?$|^roep (de |alle )?telefoons op$/ },
     { id: 'herstart-rol', apparaat: 'rol', uitleg: 'een rol opnieuw starten', testzin: 'Start het brein opnieuw.', vraag: 'ja', args: { rol: ROLLEN },
-      vast: /^(herstart|start) (het |de )?(brein|bibliothecaris|verdeler|controle)( opnieuw)?$/, uit: (m) => ({ rol: m[3] }) },
+      vast: /^(?:(?:herstart|start) (?:het |de )?(brein|bibliothecaris|verdeler|controle)(?: opnieuw)?|(?:het |de )?(brein|bibliothecaris|verdeler|controle) (?:opnieuw (?:op)?starten|herstarten))$/,
+      uit: (m) => ({ rol: m[1] || m[2] }) },
     { id: 'stekker', apparaat: 'stekker', uitleg: 'de lader of de ventilator aan, uit of automatisch', testzin: 'Zet de ventilator aan.', vraag: 'nee',
       args: { stekker: STEKKERS, stand: STANDEN },
       vast: /^(zet |doe )?(de )?(lader|ventilator) (aan|uit|automatisch|op automatisch)$/, uit: (m) => ({ stekker: m[3], stand: m[4].replace('op ', '') }) },
@@ -80,7 +81,9 @@
 
   function schoon(tekst) {
     return String(tekst || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .replace(/[.,!?;:"]/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/[.,!?;:"]/g, ' ')
+      // 678/759: haperen ("eh") en een herhaald woord ("zet zet", "het het") tellen niet
+      .replace(/\b(eh|ehm|uh|uhm|euh)\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b([a-z]+)( \1\b)+/g, '$1')
       .replace(/^(he|hey|hoi|hallo|ok|oke)?\s*(veronica|jarvis)\b\s*/, '').replace(/^(wil je|kun je|kan je|graag|alsjeblieft)\s+/, '')
       .replace(/\s+(alsjeblieft|graag|even)$/, '').replace(/\s+even\s+/g, ' ').trim();
   }
@@ -107,17 +110,23 @@
   }
   // 678/648b: RUIM BEGRIJPEN naast de strenge regels. Vulwoorden eruit; apparaat en stand mogen ergens in een korte zin staan. Alleen voor
   // acties die niets stuk maken (pantser, stekker, stand, wek, bots, logboek). Een vraag, een ontkenning of een opdracht aan iets anders doet niets.
-  const VULWOORD = /\b(maar|eens|nu|dan|toch|gewoon|even|hoor|mag|kan|moet|wil|kun je|kan je|wil je|ik|graag|alsjeblieft)\b/g;
+  const VULWOORD = /\b(maar|eens|nu|dan|toch|gewoon|even|eventjes|hoor|ook|weer|zou je|kunnen we|mag|kan|moet|wil|willen|kun je|kan je|wil je|ik|graag|alsjeblieft)\b/g;
+  // 678/759: ruim begrijpen mag alleen als er NIETS ANDERS in de zin staat. "Hij zei zet de lader uit", "ik zet straks het pantser aan",
+  // "volgens mij staat de ventilator aan" of "laat het pantser maar aan" is praten, geen opdracht.
+  const RUIM_WOORD = new Set(('zet zetten doe doen schakel de het die deze lader ventilator stekker van pantser rek aan uit automatisch aanzetten uitzetten ' +
+    'op alle telefoons wek wakker roep maak lees logboek mijn me mij voor voorlezen').split(' '));
+  const VERTELT = /^ik (zet|doe|deed|zette|schakel|ga|heb)\b/;
   const VRAAGBEGIN = /^(is|staat|staan|ging|gaat|was|waren|doet|doen|werkt|komt|heb|heeft|zijn|waarom|wat|hoe|hoeveel|wanneer|waar|wie|welke)\b/;
   const NIET_VOOR_ONS = /^(noteer|onthoud|zeg|vraag|zoek|schrijf|stel)\b|\b(niet|geen|nooit|als|claude|waarom|wanneer)\b/;
   function los(tekst) {
-    const t = schoon(tekst).replace(VULWOORD, ' ').replace(/\s+/g, ' ').trim();
+    const t = schoon(tekst).replace(VULWOORD, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/^(aan|uit) ?zetten (.+)$/, '$2 $1zetten');   // 759: "aanzetten het pantser"
     if (!t || t.split(' ').length > 9) return null;
     const doe = (id, args) => ({ id, args: args || {} });
     // de vragen die we zelf beantwoorden
     if (/^(hoe (staan|staat|is|zijn|warm zijn|warm is|gaat het met)|wat is de stand van) .*\b(rek|pantser|telefoons)\b( ervoor| erbij)?$/.test(t)) return doe('stand');
     if (/^(wat doen|hoe staan|hoe gaat het met|status van|stand van) (de )?(bots|trader|handelsbots)( ervoor)?$/.test(t)) return doe('bots-stand');
-    if (NIET_VOOR_ONS.test(t) || VRAAGBEGIN.test(t)) return null;
+    if (NIET_VOOR_ONS.test(t) || VRAAGBEGIN.test(t) || VERTELT.test(schoon(tekst)) || !t.split(' ').every((w) => RUIM_WOORD.has(w))) return null;
     if (/\blees\b.*\blogboek\b/.test(t)) return doe('logboek');
     if (/\b(wek|wakker|roep)\b/.test(t) && /\btelefoons\b/.test(t)) return doe('wek');
     // de stand staat achteraan ("... mag aan", "doe het rek uit"): zo is "haal het uit het rek" geen opdracht
