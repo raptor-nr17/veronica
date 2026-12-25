@@ -339,7 +339,9 @@
   // Op het scherm: twee plekken met dezelfde naam in een rit krijgen hun etiket erbij (LRKern.ritNamen).
   function schermNaam(s) { return (RIT && RIT.namen && RIT.namen[s.id]) || naamVan(s); }
   function loop(code, vanPagina, om) {
+    var geldt = wachtMerk();   // 678/641
     return laad().then(function (d) {
+      if (!geldt()) return;
       var r = d.routes.filter(function (x) { return x.code === code; })[0];
       if (!r || !r.afspelen) { meld('Deze route kan hier nog niet worden afgespeeld.'); return; }
       if (!V.routeBij(voertuigNu, code)) return;   // een route start alleen bij het voertuig waar hij bij hoort
@@ -422,7 +424,9 @@
   // ---- 678/596: VERTEL ONDERWEG. Geen route: je gaat gewoon op pad, en komt er een plek met een verhaal, dan hoor je het. Er is dus geen lijn, geen
   // afslag en geen eind; de rest (kaart, geluid, Meer, telefoon in je zak) is dezelfde rit. Je plek blijft op de telefoon.
   function vrij() {
+    var geldt = wachtMerk();
     return Promise.all([laad(), maatLaad(), streekLaad()]).then(function (d) {
+      if (!geldt()) return;
       var stops = plekkenLijst(d).filter(function (s) { return !s.plaats && hoorbaar(s); });
       if (!stops.length) { meld('Er staat nu geen enkel onderwerp aan. Kijk bij Instellingen.'); return; }
       stopRit(); stil();
@@ -602,7 +606,7 @@
     if (RIT.wachtKlok) clearInterval(RIT.wachtKlok);
     if (RIT.kijk != null && navigator.geolocation) navigator.geolocation.clearWatch(RIT.kijk);
     if (RIT.kaart) RIT.kaart.remove();
-    stil(); $('#maxVak').hidden = true; $('#ritBron').hidden = true;
+    helemaalStil(); $('#maxVak').hidden = true; $('#ritBron').hidden = true;   // 678/641: gestopt is stil, ook midden in de startzin of een afslag
     RIT = null;
   }
   function ritStart() {
@@ -2326,6 +2330,8 @@
     var reserve = function () {
       if (gestart || opgegeven || beurt !== STEM.beurt) return;
       opgegeven = true; STEM.bezig = false; clearTimeout(wacht);
+      // 678/641: stond de opname al klaar om te beginnen, dan mag hij er niet alsnog doorheen komen: nooit twee stemmen tegelijk
+      if (STEM.audio && STEM.url) { try { STEM.audio.pause(); } catch (e) { /* stond al stil */ } STEM.audio.removeAttribute('src'); }
       heel();
     };
     wacht = setTimeout(reserve, VAST_WACHT_MS);
@@ -2657,8 +2663,8 @@
     zegAntwoord('Ik zoek de weg naar huis.');
     bord.vanPlek = van; bord.naarPlek = naar; bord.van = bord.naar = EIGEN_PLEK; bord.terug = false;
     if (!trek) { keuze.vorm = 'vannaar'; keuze.via = []; keuze.vervoer = vNu().vervoer; }
-    (trek ? trMaak() : reisMaak()).then(function () {
-      if (RIT !== oud) { trek ? trEigen('van', van) : vnEigen('van', van); trek ? trEigen('naar', naar) : vnEigen('naar', naar); if (RIT) ritStart(); return; }
+    (trek ? trMaak() : reisMaak()).then(function (goed) {
+      if (goed) { trek ? trEigen('van', van) : vnEigen('van', van); trek ? trEigen('naar', naar) : vnEigen('naar', naar); if (RIT) ritStart(); return; }
       Object.keys(was).forEach(function (k) { bord[k] = was[k]; });
       if (RIT && RIT.loopt) zegAntwoord('Naar huis vond ik geen weg. Je rit gaat gewoon door.');
     });
@@ -2788,7 +2794,9 @@
     var r = S.schoonRoute(x), v = r && V.vanVervoer(r.vervoer);
     if (!r || !v) return Promise.reject(new Error('route'));
     if (v !== voertuigNu) toonVoertuig(v);
+    var geldt = wachtMerk();
     return Promise.all([laad(), maatLaad(), streekLaad()]).then(function (d) {
+      if (!geldt()) return false;
       var alle = plekkenLijst(d), sm = [];
       var stops = r.plekken.map(function (p) {
         var s = d[0].stops.filter(function (q) { return q.id === p.id; })[0] || alle.filter(function (q) { return q.id === p.id; })[0];
@@ -2812,6 +2820,7 @@
   // ---- het scherm Bewaard
   function bewaardOpen() { BEW.wis = null; BEW.naam = null; $('#bewaardZin').textContent = ''; $('#fotoZin').textContent = ''; SCHERMEN.forEach(function (q) { $(q).hidden = q !== '#bewaard'; }); bewaardToon(); window.scrollTo(0, 0); }
   function bewaardTerug() {
+    stil();   // 678/641: een onthouden verhaal praat niet door als je van dit scherm weggaat; een knop om het te stoppen is er dan niet meer
     if (voertuigNu === 'trekker' || voertuigNu === 'scooter') { $('#bewaard').hidden = true; $('#trekker').hidden = false; vulMijn(); vorigeToon(); window.scrollTo(0, 0); return; }
     $('#bewaard').hidden = true; $('#start').hidden = false; verderToon(); window.scrollTo(0, 0); }
   function voertuigWoord(id) { var v = V.voertuig(id); return v ? v.woord : ''; }
@@ -3284,14 +3293,16 @@
       ja: function () { vrij().then(function (goed) { if (!goed) return; (Array.isArray(v.gehad) ? v.gehad : []).forEach(function (id) { if (typeof id === 'string') RIT.gehad[id] = 'bereikt'; }); RIT.klokOud = v.klok; ritStart(); }); } };
     w = leesJson(VEER_NU);
     if (w && voertuigNu === 'boot' && !VEER.loopt && VR.goedDoel(w.doel) && nu - w.begon >= 0 && nu - w.begon < VEER_MS) return { zin: 'Je was onderweg met de veerpont.', knop: 'Ga verder met de overtocht', nee: function () { wisSleutel(VEER_NU); },
-      ja: function () { veerLaad().then(function () { naarScherm('#veer'); VEER.doel = w.doel; veerStart(w); }, function () { meld('De verhalen zijn nu niet te laden. Probeer het zo nog eens.'); }); } };
+      ja: function () { var geldt = wachtMerk(); veerLaad().then(function () { if (!geldt() || !leesJson(VEER_NU)) return; naarScherm('#veer'); VEER.doel = w.doel; veerStart(w); }, function () { meld('De verhalen zijn nu niet te laden. Probeer het zo nog eens.'); }); } };
     var o = leesJson(OV_NU);
     if (o && voertuigNu === 'ov' && nu - o.t >= 0 && nu - o.t < OV_MS) return { zin: 'Je zat nog in de bus of trein.', knop: 'Ga verder met je rit', nee: function () { wisSleutel(OV_NU); }, ja: function () { ovVerder(o); } };
     t = !TOCHT.open && voertuigNu === 'lopen' && tochtLoopt();
     if (t) return { zin: 'Jullie waren nog bezig met de speurtocht.', knop: 'Ga verder met de speurtocht', nee: function () { t.st.t = 0; bewaarJson(t.sleutel, t.st); },
       ja: function () {
         if (t.sleutel === TOCHT_SLEUTEL) { tochtOpen(false); return; }
+        var geldt = wachtMerk();
         Promise.all([laad(), vragenLaad()]).then(function () {
+          if (!geldt()) return;
           var e = SP.leesLink(t.link, bestaat), id = t.sleutel.slice(TOCHT_SLEUTEL.length + 1); if (!e) { wisSleutel(TOCHT_NU); verderToon(); meld('Deze speurtocht is niet meer te openen.'); return; }
           if (id !== 'link') e.id = id; eigenSpeel(e);
         }, function () { meld('De speurtocht is nu niet te laden. Probeer het zo nog eens.'); });
@@ -3312,8 +3323,8 @@
   function verderJa() { var x = bezigMet(); if (x) x.ja(); else verderToon(); }
   function ritVerder(x) {
     var spul = x.code ? { code: x.code } : Object.assign({}, x.route, { naam: x.naam });
-    openRoute(spul, function () { $('#start').hidden = false; verderToon(); window.scrollTo(0, 0); }).then(function () {
-      if (!RIT) return;
+    openRoute(spul, function () { $('#start').hidden = false; verderToon(); window.scrollTo(0, 0); }).then(function (goed) {
+      if (!goed || !RIT) return;
       RIT.voortgang = Math.min(x.voortgang, RIT.cum[RIT.cum.length - 1]); RIT.begon = x.begin; RIT.klokOud = x.klok; RIT.opLijn = RIT.voortgang > 30;
       x.gehad.forEach(function (id) { RIT.gehad[id] = 'voorbij'; });
       ritStart();
@@ -3983,7 +3994,7 @@
       });
     });
   }
-  function maatOpen(vorm) {
+  function maatOpen(vorm) { ZOEKNR++;
     if (!V.mag(voertuigNu, vorm)) return;   // deze keuze hoort niet bij dit voertuig
     keuze.vorm = vorm; keuze.vervoer = vNu().vervoer; maatMeld('');
     $('#maatKop').textContent = vorm === 'vannaar' ? 'Van … naar …' : 'Een rondje';
@@ -4150,8 +4161,14 @@
     if (!keuze.naar) { maatMeld('Kies eerst waar je heen wilt.'); return Promise.resolve(); }
     maatMeld('Ik haal de wegenkaart op en zoek een weg...');
     reisBestanden(true);
+    var geldt = wachtMerk();
     // De plekken buiten Stavoren: lukt dat bestand niet, dan gaat de reis door met alleen de plaatsen.
-    return Promise.all([laad(), maatLaad(), streekLaad(), reisReken(true)]).then(function (d) { reisToon(d, d[3]); }).catch(function () { maatMeld('De wegenkaart voor deze reis is nu niet te laden. Probeer het zo nog eens.'); });
+    return Promise.all([laad(), maatLaad(), streekLaad(), reisReken(true)]).then(function (d) {
+      if (!geldt()) return false;
+      var voor = RIT; reisToon(d, d[3]); return RIT !== voor;
+    }).catch(function (e) {   // 'anders' = je koos intussen iets anders: dat is geen kapotte kaart
+      if (geldt()) maatMeld(e && e.message === 'anders' ? '' : 'De wegenkaart voor deze reis is nu niet te laden. Probeer het zo nog eens.');
+    });
   }
   // Onderweg: de plaatsen, en de plekken van de lijst. Een verhaal dat hier gemeld is telt niet mee. d = [data, maat, streek].
   function plekkenLijst(d, erbij) {
@@ -4229,6 +4246,14 @@
     var vak = $('#ritLangs'); vak.textContent = ''; vak.hidden = !l;
     M.langsZinnen(l, snel).forEach(function (z) { var s = document.createElement('span'); s.textContent = z; vak.appendChild(s); });
   }
+  // 678/641: WAT KLAAR KOMT NADAT JE IETS ANDERS KOOS, DOET NIETS MEER. Een weg zoeken kan lang duren (de kaart moet eerst binnen). Ging je intussen terug, koos
+  // je een ander voertuig, tikte je nog eens of begon je een andere rit, dan schoof het oude antwoord toch over je scherm en was die rit weg. `geldt()` zegt of
+  // het nog mag: geen nieuwere vraag, dezelfde rit, en (zonder rit) nog op het scherm waar je tikte.
+  var ZOEKNR = 0;
+  function wachtMerk() {
+    var nr = ++ZOEKNR, oud = RIT, v = voertuigNu, scherm = SCHERMEN.filter(function (q) { return !$(q).hidden; })[0];
+    return function () { return nr === ZOEKNR && RIT === oud && v === voertuigNu && (!!oud || !scherm || !$(scherm).hidden); };
+  }
   function maatMaak() {
     if (keuze.vorm === 'vannaar') { reisMaak(); return; }
     loopMaak();
@@ -4237,7 +4262,9 @@
   function maatGewoon() {
     if (keuze.start === 'hier' && !keuze.plek) { maatMeld('Ik weet nog niet waar je bent. Wacht even, of kies Stavoren haven.'); return; }
     maatMeld('Ik zoek een route...');
+    var geldt = wachtMerk();
     Promise.all([maatLaad(), maatWijzer()]).then(function (d) {
+      if (!geldt()) return;
       var l = d[0], w = d[1], h = haven(l);
       var start = keuze.start === 'hier' ? keuze.plek : { lat: h.lat, lon: h.lon };
       // Een verhaal dat hier gemeld is telt ook voor de kiezer niet meer mee.
@@ -4267,7 +4294,7 @@
       $('#ritUitleg').textContent = zinnen.filter(Boolean).join(' ');
       $('#ritUitleg').hidden = false; $('#ritPlekken').hidden = false;
       maatLijst(); tekenKaart();
-    }, function () { maatMeld('De plekken zijn nu niet te laden. Probeer het zo nog eens.'); });
+    }, function () { if (geldt()) maatMeld('De plekken zijn nu niet te laden. Probeer het zo nog eens.'); });
   }
   // ---- 678/576: een WANDELRONDJE over paden. De wandelkaart (open gegevens van OpenStreetMap, bij het bouwen gemaakt) kent
   // heel Friesland, in vakken (678/610). De app zoekt een paar rondjes en jij kiest. Alles rekent je
@@ -4752,7 +4779,7 @@
     vak.replaceChildren(el('span', goed ? 'Bewaard. Hij staat voortaan bovenaan in de lijst.' : 'Bewaren lukte niet in deze browser.')); vak.hidden = false;
   }
   function trKeuze() { return tr.soort === 'scooter' ? { soort: tr.scooter } : { breedte: tr.breedte, hoogte: tr.hoogte, lengte: tr.lengte, gewicht: tr.gewicht, kenteken: tr.kenteken, onzeker: tr.onzeker, aanhanger: tr.aanhanger, ontheffing: tr.ontheffing, lading: tr.lading }; }
-  function trOpen() {
+  function trOpen() { ZOEKNR++;
     trSoort(); trMeld(''); vorigeToon();
     if (!$('#trCombi').options.length) {
       $('#trCombi').appendChild(el('option', 'Ik kies zelf de maten', { value: '' })); TR.COMBIS.forEach(function (c) { $('#trCombi').appendChild(el('option', c.naam, { value: c.id })); });
@@ -5065,14 +5092,17 @@
   function trMaak() {
     if (!tr.naar) { trMeld('Kies eerst waar je heen wilt.'); return Promise.resolve(); }
     trMeld(trNetKlaar ? 'Ik zoek een weg...' : 'Ik haal het wegennet van Friesland op (2 MB) en zoek een weg...');
+    var geldt = wachtMerk();
     return trReken().then(function (x) {
+      if (!geldt()) return false;
       if (x.u.geweigerd) {
         if (x.u.alleenMetOnzeker || /ontheffing/.test(x.u.uitleg)) $('#trMaten').open = true;   // daar staat de schakelaar
         trMeld(x.u.alleenMetOnzeker ? 'Zonder onzekere wegen is er geen route. Zet "Ook onzekere wegen" aan als je die toch wilt, en let dan extra op de borden.' : x.u.uitleg);
         return;
       }
       trToon(x.u, x.net, x.van, x.naar, x.vraag);
-    }, function () { trMeld('Het wegennet is nu niet te laden. Probeer het zo nog eens.'); });
+      return true;
+    }, function () { if (geldt()) trMeld('Het wegennet is nu niet te laden. Probeer het zo nog eens.'); });
   }
   // De route van de trekker of de scooter bij wat er nu gekozen is. 678/632: hetzelfde antwoord bewaren we tot je iets anders kiest, dan kan het vooruit.
   var TRREIS = null;   // { s: sleutel, uit: { u, net, van, naar, vraag } }
@@ -5396,12 +5426,15 @@
     bewaarJson(OV_NU, { t: nu, lijn: OVS.lijn, nr: l.nr, van: OVS.halte, uit: OVS.uit, namen: [ovHalteNaam(OVS.halte), ovHalteNaam(OVS.uit)], voortgang: Math.round(o.s.voortgang), halte: o.s.halte, gezegd: Object.keys(o.gezegd), gehad: Object.keys(RIT.gehad) });
   }
   function ovVerder(o) {
+    var geldt = wachtMerk();   // 678/641
     ovLaad().then(function (d) {
+      if (!geldt()) return;
       var l = d.lijnen[o.lijn], n = Array.isArray(o.namen) ? o.namen : [];
       // de lijst met lijnen kan intussen vernieuwd zijn: dan is dit misschien een andere bus
       if (!l || l.nr !== o.nr || ovHalteNaam(o.van) !== n[0] || ovHalteNaam(o.uit) !== n[1] || !OVK.reis(d, o.lijn, o.van, o.uit)) { wisSleutel(OV_NU); verderToon(); meld('Deze rit is niet meer te openen. Kies hem opnieuw.'); return; }
       OVS.lijn = o.lijn; OVS.halte = o.van; OVS.uit = o.uit; piepKlaar();
       return ovPlekken().then(function (x) {
+        if (!geldt()) return;
         ovRit(x); var s = RIT.ov.s; s.voortgang = Math.max(0, Math.min(Number(o.voortgang) || 0, x.reis.cum[x.reis.cum.length - 1])); s.halte = Math.max(1, Math.min(x.reis.haltes.length - 1, Math.floor(Number(o.halte)) || 1)); RIT.voortgang = s.voortgang;
         (Array.isArray(o.gezegd) ? o.gezegd : []).forEach(function (id) { RIT.ov.gezegd[id] = 1; }); (Array.isArray(o.gehad) ? o.gehad : []).forEach(function (id) { RIT.gehad[id] = 'bereikt'; });
         ritStart();
