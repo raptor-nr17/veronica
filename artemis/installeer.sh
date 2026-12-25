@@ -4949,7 +4949,7 @@ class H(BaseHTTPRequestHandler):
             if wat == 'doe':   # 678 stap 8: ARTEMIS op tekst -- het lokale model kiest, ARTEMIS tikt (serial optioneel; leeg = de eerste rektelefoon aan de kabel)
                 sd = (f.get('serial', [''])[0])
                 if sd and not WAND_SERIAL.match(sd): self._cors(400, 'onbruikbare telefoon'); return
-                self._cors(200, doe_args(['scherm-doe', f.get('doel', [''])[0], sd], timeout=180)); return
+                self._cors(200, doe_invoer(['scherm-doe', sd], 180, ' '.join(f.get('doel', [''])[0].split()) + '\n')); return   # 678/745: het doel via stdin
             s = (f.get('serial', [''])[0])
             if not WAND_SERIAL.match(s): self._cors(400, 'onbruikbare telefoon'); return
             if wat == 'tik': self._cors(200, doe_args(['wand-tik', s, f.get('x', ['0'])[0], f.get('y', ['0'])[0]])); return
@@ -11306,7 +11306,7 @@ rek_hotspot() {   # rek-hotspot [basis-serial]: zet het eigen rek-netwerk op; ba
   [ -n "$basis" ] || { zeg "Geen toegestane rektelefoon om de hotspot-basis te zijn (nooit de F8). Koppel er eerst een."; return 1; }
   bnaam="$(toestel_naam "$basis")"
   printf '%s\n' "$(toestel_id "$basis")" > "$REK_BASIS_F" 2>/dev/null || true
-  if wifi_kan "$basis" start-softap && "$ADB" -s "$basis" shell cmd wifi start-softap "$ssid" wpa2 "$pw" >/dev/null 2>&1; then   # 678 (23 nov): alleen als het in zijn 'cmd wifi help' staat
+  if wifi_kan "$basis" start-softap && printf 'cmd wifi start-softap %s wpa2 %s\n' "$(tel_q "$ssid")" "$(tel_q "$pw")" | tel_stil "$basis"; then   # 678 (23 nov): alleen als het in zijn 'cmd wifi help' staat
     zeg "$bnaam is nu de hotspot-basis: netwerk \"$ssid\"."
   else
     zeg "$bnaam: de hotspot starten lukte niet via adb (cmd wifi start-softap -- niet elke Android-versie kan dit). Zet de hotspot één keer met de hand aan (naam \"$ssid\"; het wachtwoord staat in $REK_SSID_F); daarna verbinden de andere telefoons."
@@ -11316,7 +11316,7 @@ rek_hotspot() {   # rek-hotspot [basis-serial]: zet het eigen rek-netwerk op; ba
     is_f8 "$s" && continue
     id="$(toestel_id "$s")"; toegestaan "$id" || continue
     naam="$(toestel_naam "$s")"
-    if wifi_kan "$s" connect-network && "$ADB" -s "$s" shell cmd wifi connect-network "$ssid" wpa2 "$pw" >/dev/null 2>&1; then
+    if wifi_kan "$s" connect-network && printf 'cmd wifi connect-network %s wpa2 %s\n' "$(tel_q "$ssid")" "$(tel_q "$pw")" | tel_stil "$s"; then
       zeg "$naam verbindt met het rek-netwerk \"$ssid\"."; n=$((n+1))
     else
       zeg "$naam: kon niet via adb met \"$ssid\" verbinden (cmd wifi connect-network -- niet elke Android-versie kan dit). Verbind hem één keer met de hand met \"$ssid\"."
@@ -12338,7 +12338,7 @@ wifi_doorgeven() {
   [ -n "$ssid" ] || { zeg "  - de bewaarde wifi heeft geen SSID; plak hem opnieuw."; return 1; }
   if "$ADB" -s "$s" shell ip -o -4 addr show wlan0 2>/dev/null | grep -q 'inet '; then zeg "  - $naam heeft al wifi."; return 0; fi
   wifi_kan "$s" connect-network || { zeg "  - $naam kent 'cmd wifi connect-network' niet (staat niet in zijn 'cmd wifi help'); zet het wifi eenmalig met de hand."; return 1; }
-  if "$ADB" -s "$s" shell cmd wifi connect-network "$ssid" wpa2 "$ww" >/dev/null 2>&1; then zeg "  - wifi van deze plek doorgegeven aan $naam (SSID: $ssid; wachtwoord niet getoond)."; else zeg "  - wifi doorgeven lukte niet op $naam (cmd wifi niet beschikbaar of Android < 11?); zet het wifi eenmalig met de hand."; return 1; fi
+  if printf 'cmd wifi connect-network %s wpa2 %s\n' "$(tel_q "$ssid")" "$(tel_q "$ww")" | tel_stil "$s"; then zeg "  - wifi van deze plek doorgegeven aan $naam (SSID: $ssid; wachtwoord niet getoond)."; else zeg "  - wifi doorgeven lukte niet op $naam (cmd wifi niet beschikbaar of Android < 11?); zet het wifi eenmalig met de hand."; return 1; fi
   sleep 4
   if "$ADB" -s "$s" shell ip -o -4 addr show wlan0 2>/dev/null | grep -q 'inet '; then zeg "  - $naam is nu op het wifi."; else zeg "  - $naam is nog niet op het wifi (kan even duren; controleer SSID/wachtwoord)."; fi
   return 0
@@ -12395,7 +12395,7 @@ ts_authkey_een() {
     _ts_ui_tik "$s" 'auth[ -]?key|sleutel' >/dev/null 2>&1
   fi
   sleep 1
-  "$ADB" -s "$s" shell input text "$key" >/dev/null 2>&1 && zeg "  - auth-key ingevoerd (tskey-...)." || zeg "  - de sleutel invoeren lukte niet; kijk op $naam of het auth-key-veld open staat."
+  printf 'input text %s\n' "$(tel_q "$key")" | tel_stil "$s" && zeg "  - auth-key ingevoerd (tskey-...)." || zeg "  - de sleutel invoeren lukte niet; kijk op $naam of het auth-key-veld open staat."
   sleep 1
   _ts_ui_tik "$s" 'connect|verbind|log ?in|inloggen|aanmelden|^ok$' >/dev/null 2>&1; sleep 2
   _ts_ui_tik "$s" '^ok$|toestaan|allow|akkoord' >/dev/null 2>&1; sleep 1
@@ -14548,6 +14548,42 @@ waak_snel() {
   [ "$p" = 1 ] || [ -d "$REK_MAP/brein.lock" ] || return 1
   printf '%s %s\n' "$((m / 1024))" "$nu" >"$REK_MAP/vrij-nu"
 }
+# 678/757 (25 dec: "het brein draait op Qwen3-1.7B, zoek uit waarom het grote model niet terugkomt"). Een rol kiest zijn model alleen
+# bij het opzetten; de waakhond start daarna steeds het model uit het boekje. Was er een keer weinig geheugen (12:17 stond er nog een oude server),
+# dan bleef het kleine model voor altijd. Nu kijkt de grondige ronde: past er een beter model dat al HEEL op de telefoon staat, met de volle
+# context, twee metingen achter elkaar en zonder vraag, les of proef, dan wordt de rol een keer opnieuw opgezet. Lukt het niet, dan start de
+# waakhond gewoon weer het kleine (het boekje verandert pas als het grote antwoordt) en wacht hij BREIN_GROTER_RUST_S. Alleen het brein zelf,
+# op zijn eigen telefoon; nooit een opvolger, nooit de F8. De reden staat als vaste zin in het verslag.
+BREIN_GEWOON="${BREIN_GEWOON:-Qwen3-4B-Q4_K_M}"
+brein_is_klein() { local p g; p="$(model_plek "$1")" && g="$(model_plek "$BREIN_GEWOON")" && [ "$p" -gt "$g" ]; }   # $1 bestandsnaam: kleiner dan het gewone brein?
+brein_groter() {   # $1 adb-adres, $2 vrij geheugen nu (kB) -> 0 = de rol wordt nu opnieuw opgezet
+  [ "${BREIN_ROLNAAM:-brein}" = brein ] || return 1
+  local z="$REK_MAP/brein-groter" m nu t g keus naam ctx
+  waak_model; m="$WM"
+  if ! brein_is_klein "$m"; then [ ! -e "$z" ] || rm -f "$z" "$z.zien" "$z.t"; return 1; fi
+  if [ -s "$OVERNAME_MAP/brein.actief" ]; then printf 'een opvolger neemt het brein nu waar\n' >"$z"; return 1; fi
+  if les_loopt || slot_levend "$REK_MAP/brein.lock" || slot_levend "$REK_MAP/brein-meet.lock" || rol_wordt_opgezet "$REK_MAP"; then printf 'er loopt een proef, meting of start\n' >"$z"; return 1; fi
+  printf -v nu '%(%s)T' -1; ov_lees_v "$z.t"; t="${OVV//[!0-9]/}"
+  if [ $((nu - ${t:-0})) -lt "${BREIN_GROTER_RUST_S:-10800}" ]; then printf 'net geprobeerd; over een paar uur weer\n' >"$z"; return 1; fi
+  case "$2" in ''|*[!0-9]*) printf 'het vrije geheugen was niet te lezen\n' >"$z"; return 1 ;; esac
+  g="$(timeout 20 "$ADB" -s "$1" shell "stat -c %s $BREIN_MAP_TEL/$m" 2>/dev/null | tr -cd '0-9')"; g=$(( ${g:-0} / 1024 + $2 ))   # zo veel is er vrij als het kleine stopt
+  keus="$(brein_model_staat_er "$1" "$g")" || keus=""; read -r _ naam _ _ ctx <<<"$keus"
+  if [ -z "$naam" ] || brein_is_klein "$naam" || [ "$ctx" != 4096 ]; then
+    keus="$(brein_model_staat_er "$1" 99999999)" || keus=""; read -r _ naam _ <<<"$keus"
+    if [ -n "$naam" ] && ! brein_is_klein "$naam"; then printf 'het grote model past nu niet (%s MB vrij te maken)\n' $((g / 1024)) >"$z"
+    else printf 'het grote model staat niet heel op de telefoon\n' >"$z"; fi
+    rm -f "$z.zien"; return 1
+  fi
+  ov_lees_v "$REK_MAP/laatste-vraag.t"; t="${OVV//[!0-9]/}"
+  if [ $((nu - ${t:-0})) -lt "${BREIN_GROTER_STIL_S:-600}" ]; then printf 'het grote model past weer; wacht tot er even geen vraag is\n' >"$z"; return 1; fi
+  ov_lees_v "$z.zien"; t="${OVV//[!0-9]/}"; t=$((nu - ${t:-0}))
+  if [ "$t" -gt 3600 ] || [ "$t" -lt 0 ]; then printf '%s\n' "$nu" >"$z.zien"; printf 'het grote model past weer; er volgt een tweede meting\n' >"$z"; return 1; fi
+  [ "$t" -ge 300 ] || return 1
+  is_f8_echt "$1" && return 1
+  printf '%s\n' "$nu" >"$z.t"; rm -f "$z.zien"; printf 'het grote model wordt nu teruggezet\n' >"$z"
+  logregel "${BREIN_LABEL:-Brein}: het draaide op het kleine model $m, en $naam past weer ($((g / 1024)) MB vrij te maken); de rol wordt opnieuw opgezet met het grote."
+  waak_rol_opnieuw
+}
 brein_waak() {
   # 678/587: de reden pas opschrijven als het zo IS; hij werd elke ronde vooraf gezet en wiste dan de echte reden van de vorige ronde
   ov_gepauzeerd && { waak_reden "de telefoon doet nu een hogere rol, deze rol ligt met opzet stil"; return 0; }   # 678/136: deze telefoon neemt een hogere rol waar (of de overname-proef zette hem uit)
@@ -14682,6 +14718,7 @@ except Exception: print("")' 2>/dev/null)"
         else logregel "${BREIN_LABEL:-Brein}: de server had $vak vakken (de context gedeeld, vragen delen de rekenkracht); opnieuw gestart met een vak."; fi
       fi
     fi
+    if [ -n "$s1" ] && [ "${np:-0}" = 1 ] && brein_groter "$s1" "${m1:-}"; then rm -f "$REK_MAP/waak-grondig"; return 0; fi   # 678/757
     # 678/735: alles gelezen en alles goed? Dan tien minuten lang de korte ronde
     waak_tid
     if [ -n "$s1" ] && [ -n "$OVV" ] && [ "${vak:-0}" = 1 ] && [ -z "$oud" ] && [ -n "${bk:-}" ] && [ -n "$mm0" ] && { [ "${md:-}" = "${mv:-x}" ] || [ ! -f "${REK_MAP_BASIS:-$REK_MAP}/model-wacht-doen" ]; } && [ ! -d "$REK_MAP/brein.lock" ]; then
@@ -18618,6 +18655,26 @@ trader_slot_tik() {   # $1 serienummer van de plek, $2 nu
   trader_roep "$1" "{\"soort\":\"trader\",\"echtSlot\":$((($2 + ${TRADER_SLOT_S:-1500}) * 1000)),\"van\":\"veronica\"}" >/dev/null 2>&1 || true
   return 0
 }
+# 678/745: VERHUIZEN HOUDT NOODREM EN UIT. De nieuwe telefoon heeft een leeg boek: daarin bestaat de oude noodrem niet, en de 2-minutenbots
+# staan er vanzelf aan. Daarom eerst de laatste stand lezen. Per bot "naam aan" of "naam uit" (uit = noodrem, uit of onbekend); 1 = niet te lezen.
+trader_stand_bots() {
+  python3 -I - "$TRADER_F" 2>/dev/null <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))['trader']
+if not isinstance(d['trend']['aan'], bool): sys.exit(1)
+for b in ('trend', 'grid', 'range', 'wissel', 'gridd'):
+    x = d.get(b)
+    print(b, 'aan' if isinstance(x, dict) and x.get('aan') is True and x.get('nood') is not True else 'uit')
+m = d.get('m2') if isinstance(d.get('m2'), list) else []
+for i, b in enumerate(('trend2', 'grid2', 'range2', 'wissel2'), 1):   # [0 uit / 1 aan / 2 noodrem, ...]
+    x = m[i] if i < len(m) else None
+    print(b, 'aan' if isinstance(x, list) and x and x[0] == 1 else 'uit')
+PY
+}
+trader_bot_naam() {
+  local n; case "${1%2}" in trend) n='trading bot' ;; grid) n=gridbot ;; range) n=range-grid ;; wissel) n=wisselbot ;; gridd) n='gridbot D' ;; *) n="$1" ;; esac
+  case "$1" in *2) printf '%s 2 minuten' "$n" ;; *) printf '%s' "$n" ;; esac
+}
 trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas na een dag zonder die telefoon
   [ -f "$REK_MAP/trader-uit" ] && return 0
   local s oud nu gez
@@ -18626,6 +18683,11 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     verbonden | grep -qxF "$s" || continue
     trader_roep "$s" '{"soort":"trader","plek":false,"echtSlot":0,"van":"veronica"}' && { grep -vxF "$s" "$TRADER_PLEK_F.oud" >"$TRADER_PLEK_F.oud.t"; mv -f "$TRADER_PLEK_F.oud.t" "$TRADER_PLEK_F.oud"; }
   done
+  if [ -n "$oud" ] && [ -s "$TRADER_PLEK_F.stop" ]; then   # 678/745: een "stop" die bij het neerzetten niet aankwam, opnieuw
+    local rest=""
+    for s in $(cat "$TRADER_PLEK_F.stop"); do trader_roep "$oud" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$s\",\"soort\":\"stop\"},\"van\":\"veronica\"}" || rest="$rest $s"; done
+    if [ -n "$rest" ]; then printf '%s\n' $rest >"$TRADER_PLEK_F.stop"; else rm -f "${TRADER_PLEK_F:?}.stop"; fi
+  fi
   # 678/180: de stand uit de hartslagen ook hier bijhouden (hoogstens elke tien minuten), zodat een plek die zwijgt opvalt
   [ -n "${TRADER_LEES_NIET:-}" ] || { lt_moet traderlees 600 && trader_lees; } >/dev/null 2>&1 || true
   local stil=""
@@ -18641,7 +18703,17 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     gez="$(head -1 "$TRADER_PLEK_F.gezien" 2>/dev/null | tr -cd '0-9')"
     [ $((nu - ${gez:-$nu})) -lt "${TRADER_VERHUIS_S:-86400}" ] && return 0
   fi
-  local n=0 reden=""
+  local n=0 reden="" b stand waarom start="" stop="" namen="" extra=""
+  # 678/745: eerst de laatste stand. Stond er nog nooit een boek, dan starten zoals altijd.
+  [ -n "${TRADER_LEES_NIET:-}" ] || trader_lees >/dev/null 2>&1 || true
+  if [ -z "$oud" ] && [ ! -e "$TRADER_F" ] && [ ! -e "$TRADER_PLEK_F.sinds" ]; then start="trend grid range wissel gridd"
+  elif stand="$(trader_stand_bots)"; then
+    while read -r b waarom; do
+      if [ "$waarom" = uit ]; then stop="$stop $b"; namen="$namen, $(trader_bot_naam "$b")"
+      else case "$b" in *2) : ;; *) start="$start $b" ;; esac; fi   # de 2-minutenbots gaan op een nieuwe plek vanzelf aan
+    done <<<"$stand"
+    [ -z "$stop" ] || extra="niet gestart (stonden op noodrem of uit): ${namen#, }"
+  else stop="trend grid range wissel gridd trend2 grid2 range2 wissel2"; extra="de laatste stand was niet te lezen: niets gestart"; fi
   for s in $(verbonden | sort); do
     is_f8 "$s" && continue
     [ "$s" = "$oud" ] && continue
@@ -18650,13 +18722,18 @@ trader_plek_tik() {   # zorgt dat de bots op EEN rektelefoon staan; verhuist pas
     local kan; kan="$(trader_kan "$s")"   # 678/181: eerst kijken of JARVIS daar AAN staat; de roep zelf zegt dat niet
     if [ "$kan" != ok ]; then reden="$kan"; continue; fi
     TRADER_REDEN=""; trader_roep "$s" '{"soort":"trader","plek":true,"van":"veronica"}' || { reden="${TRADER_REDEN:-JARVIS nam hem niet aan}"; continue; }
-    if [ -n "$stil" ]; then trader_uitslag "de bots stonden op een rektelefoon die $stil niets van de bots meldde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere"
-    else trader_uitslag "de bots staan op een rektelefoon (neergezet)"; fi
+    if [ -n "$stil" ]; then trader_uitslag "de bots stonden op een rektelefoon die $stil niets van de bots meldde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere${extra:+; $extra}"
+    else trader_uitslag "de bots staan op een rektelefoon (neergezet)${extra:+; $extra}"; fi
     [ -n "$oud" ] && { printf '%s\n' "$oud" >>"$TRADER_PLEK_F.oud"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.wissel"; }   # 678/270: het oude slot eerst laten verlopen
     printf '%s\n' "$s" >"$TRADER_PLEK_F"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.gezien"; printf '%s\n' "$nu" >"$TRADER_PLEK_F.sinds"
-    local b; for b in trend grid range wissel; do trader_roep "$s" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || true; done
-    if [ -n "$oud" ]; then logregel "De papierhandel (nepgeld) verhuist: de vorige rektelefoon is al een dag weg. Op de nieuwe plek begint hij met een eigen boek."
-    else logregel "De papierhandel (nepgeld) staat nu op een rektelefoon; de vier bots zijn gestart (papier, geen order)."; fi
+    rm -f "${TRADER_PLEK_F:?}.stop" "${TRADER_PLEK_F:?}.houd"
+    for b in $start; do trader_roep "$s" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || true; done
+    for b in $stop; do
+      printf '%s\n' "$b" >>"$TRADER_PLEK_F.houd"
+      trader_roep "$s" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"stop\"},\"van\":\"veronica\"}" || printf '%s\n' "$b" >>"$TRADER_PLEK_F.stop"
+    done
+    if [ -n "$oud" ]; then logregel "De papierhandel (nepgeld) verhuist van rektelefoon. Op de nieuwe plek begint hij met een eigen boek.${extra:+ Let op: $extra.}"
+    else logregel "De papierhandel (nepgeld) staat nu op een rektelefoon (papier, geen order).${extra:+ Let op: $extra.}"; fi
     return 0
   done
   if [ "$n" = 0 ] && [ -s "$TRADER_PLEK_F.mis" ]; then   # 678/180: alle andere zwegen ook al eens: de lijst leeg, de volgende ronde opnieuw
@@ -23147,7 +23224,8 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
   b=0; c=0; v=0; ov_gz brein && b=1; ov_gz controle && c=1; ov_gz verdeler && v=1
   em=''; nm=''; [ ! -s "$OVERNAME_MAP/brein.actief" ] || { em="$(ov_lees "$OVERNAME_MAP/brein.model-eigen")"; nm="$(sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$REK_MAP/brein-stand.json" 2>/dev/null | head -1)"; }   # 678/734: alleen nodig bij een overname
   if [ "$b" = 1 ] && { [ ! -s "$OVERNAME_MAP/brein.actief" ] || [ "$nm" = "$em" ]; }; then niv=vol
-    if [ -s "$OVERNAME_MAP/brein.actief" ]; then zin="Vol model: een opvolger neemt het brein waar, met hetzelfde model."; else zin="Vol model: het brein draait op zijn eigen telefoon."; fi
+    if [ -s "$OVERNAME_MAP/brein.actief" ]; then zin="Vol model: een opvolger neemt het brein waar, met hetzelfde model."; else zin="Vol model: het brein draait op zijn eigen telefoon."
+      if [ -s "$REK_MAP/brein-groter" ]; then niv=klein; zin="Klein model: het brein draait op zijn eigen telefoon, met een kleiner model dan gewoon."; fi; fi   # 678/757
   elif [ "$b" = 1 ]; then niv=klein; zin="Klein model: een opvolger neemt het brein waar, met een kleiner model."
   elif [ "$c" = 1 ] || [ "$v" = 1 ]; then niv=klein; zin="Klein model: het brein is weg; de controle of de verdeler valt in."
   else niv=regels; zin="Alleen vaste regels en het geheugen: geen model antwoordt nu."; fi
@@ -23817,7 +23895,10 @@ def _rol_rij(r):
             model = nu
             op = 'een opvolger' if lees_actief() else 'zijn eigen telefoon'
             fout = '' if st.get('stand') == 'klaar' else '; de laatste start staat op %s' % re.sub(r'[^a-z]', '', str(st.get('stand') or 'onbekend'))[:10]
-            nu_zin.append('- brein: draait nu %s op %s%s' % (nu, op, fout))
+            try:   # 678/757: draait er een kleiner model dan gewoon, dan staat hier waarom (alleen vaste zinnen)
+                with open(os.path.join(m, 'brein-groter')) as fh: k = re.sub(r'[^A-Za-z0-9 ();]', '', fh.readline())[:90].strip()
+            except Exception: k = ''
+            nu_zin.append('- brein: draait nu %s op %s%s%s' % (nu, op, fout, '; kleiner dan gewoon: ' + k if k else ''))
     v = woorden('vrij-nu'); t = woorden('tok-s'); d = woorden('draden-nu'); mo = woorden('brein-motor-stand')
     motor = {'aan': 'AAN', 'uit': 'uit', 'uitgezet': 'uit (net uitgezet)'}.get(mo[1], '-') if len(mo) > 1 and vers(mo[0]) else '-'
     return '| %s | %s | %s | %s | %s | %s | %s |' % (r, model or '-', getal(v[0]) if len(v) > 1 and vers(v[1]) else '-', getal(t[0]) if len(t) > 1 else '-',
@@ -24369,7 +24450,7 @@ trader_leer_tik() {   # $1 nu (optioneel); 0 = het brein kreeg een vraag (de ron
   [ -f "$REK_MAP/trader-uit" ] && return 1
   local nu plek; nu="${1:-$(date +%s)}"; plek="$(head -1 "$TRADER_PLEK_F" 2>/dev/null | tr -d '\r\n ')"
   if [ -n "$plek" ] && [ -f "$REK_MAP/trader-geen-grid" ] && [ ! -f "$REK_MAP/trader-grid-terug" ]; then
-    local b ok=1; for b in grid range; do trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || ok=0; done
+    local b ok=1; for b in grid range; do grep -qxF "$b" "$TRADER_PLEK_F.houd" 2>/dev/null && continue; trader_roep "$plek" "{\"soort\":\"trader\",\"opdracht\":{\"bot\":\"$b\",\"soort\":\"start\"},\"van\":\"veronica\"}" || ok=0; done
     [ "$ok" = 1 ] && { printf '%s\n' "$nu" >"$REK_MAP/trader-grid-terug"; logregel "Papierhandel: de gridbot en de range-grid draaien weer op papier (als vergelijking; nooit met echt geld)."; }
   fi
   wissel_kans_nakijk "$nu"   # 678/300: de kansen van de wisselbot van 72 uur of ouder (ook die met een nee)
@@ -26426,8 +26507,8 @@ wifi_plek_zet() {
   [ -n "$ssid" ] || { printf 'GEEN-CONF'; return 0; }
   wifi_kan "$s" connect-network || { printf 'MISLUKT'; return 0; }   # 678 (23 nov): alleen een opdracht die in 'cmd wifi help' van deze telefoon staat
   timeout 20 "$ADB" -s "$s" shell svc wifi enable >/dev/null 2>&1 || true
-  if [ -n "$ww" ]; then timeout 30 "$ADB" -s "$s" shell cmd wifi connect-network "$ssid" wpa2 "$ww" >/dev/null 2>&1 && { printf 'GEZET'; return 0; }
-  else timeout 30 "$ADB" -s "$s" shell cmd wifi connect-network "$ssid" open >/dev/null 2>&1 && { printf 'GEZET'; return 0; }; fi
+  if [ -n "$ww" ]; then printf 'cmd wifi connect-network %s wpa2 %s\n' "$(tel_q "$ssid")" "$(tel_q "$ww")" | tel_stil "$s" && { printf 'GEZET'; return 0; }
+  else printf 'cmd wifi connect-network %s open\n' "$(tel_q "$ssid")" | tel_stil "$s" && { printf 'GEZET'; return 0; }; fi
   printf 'MISLUKT'
 }
 tel_wifi_stand() {   # $1 serienummer -> "ok" | "geen-internet" | "geen-wifi" | "onbekend" (verbonden, maar internet niet te meten)
@@ -26797,6 +26878,10 @@ surf_mag() {   # $1 serienummer, $2 het stopmerk van het begin -> een reden als 
 surf_brein_bezig() { is_brein_tel "$1" && { les_loopt 2>/dev/null || slot_levend "$REK_MAP/brein.lock" 2>/dev/null; }; }
 focus_staat_erop() { timeout 10 "$ADB" -s "$1" shell pm path "$FOCUS_PKG" 2>/dev/null | grep -q '^package:'; }
 # stdin naar de shell van de telefoon; de regel komt zo niet als argument op deze computer. 0 = geen fout gemeld.
+# 678/745: een geheim gaat via stdin naar de shell van de telefoon, nooit als argument op deze computer (dat laat "ps" zien). tel_q zet
+# aanhalingstekens, zodat spaties, $, ; en | letterlijk aankomen. tel_stil: stdin naar de telefoon, niets tonen; de uitslag is die van de telefoon.
+tel_q() { local a="'\\''"; printf "'%s'" "${1//\'/"$a"}"; }
+tel_stil() { timeout "${2:-30}" "$ADB" -s "$1" shell >/dev/null 2>&1; }
 surf_telshell() { local uit; uit="$(timeout "${2:-20}" "$ADB" -s "$1" shell 2>&1)" && ! printf '%s' "$uit" | grep -q 'Error'; }   # $2 tijdgrens in s
 # De telefoons tegelijk: $1 = functie, $2 = het stopmerk, daarna een regel per telefoon (begint met de sleutel).
 # 678/695: vraagt de console erom (SURF_STAND_FD), dan gaat per telefoon die klaar is meteen "stand<TAB>sleutel<TAB>uitslag" die kant op.
@@ -28483,9 +28568,10 @@ scherm_vraag_model() {
   model="$(sed -n 's/^MODEL=//p' "$REK_MAP/lokaal-model.conf" 2>/dev/null | head -1)"
   boom="$2"
   [ -n "$base" ] || { printf 'GEEN'; return 1; }
-  DOEL="$doel" BOOM="$boom" BASE="$base" TOKEN="${token:-local}" MODEL="${model:-local}" python3 -c '
-import os, re, json, urllib.request
-doel = os.environ["DOEL"]; boom = os.environ["BOOM"]
+  # 678/745: het doel en het scherm via een pijp, niet als argument of omgevingsvariabele
+  printf '%s\n%s' "$doel" "$boom" | BASE="$base" TOKEN="${token:-local}" MODEL="${model:-local}" python3 -c '
+import os, re, sys, json, urllib.request
+doel, _, boom = sys.stdin.buffer.read().decode("utf-8", "replace").partition("\n")
 rij = []
 for r in boom.splitlines():
     c = r.split("\t")
@@ -28773,7 +28859,8 @@ case "${1:-status}" in
   f8-kabel) f8_kabel_adres ;;                   # 678j: de F8 aan de kabel -- lees ALLEEN zijn wifi-adres uit en zet hem als denker (nooit besturen)
   scherm-tekst) scherm_tekst "${2:-}" ;;          # 678: het scherm als tekst voor het MODEL (de proxy roept dit aan)
   scherm-lees) scherm_lees ;;                   # 678 stap 8: het scherm als tekst lezen (uiautomator), alleen de rektelefoons, nooit de F8, nooit een gevoelige app
-  scherm-doe) scherm_doe "${2:-}" "${3:-}" ;;   # 678 stap 8: de lus -- het lokale model kiest een element, ARTEMIS tikt het aan via de wand (§565-gate), nooit de F8
+  scherm-doe) d=""; IFS= read -r d || true; scherm_doe "$d" "${2:-}" ;;   # 678/745: doel op stdin (eerst lezen: adb leest stdin leeg)
+  # 678 stap 8: de lus -- het lokale model kiest een element, ARTEMIS tikt het aan via de wand (§565-gate), nooit de F8
   versies) jarvis_versies ;;                    # 678p: welke JARVIS-versie per telefoon echt geïnstalleerd is (alleen lezen, nooit de F8)
   rek-zoek) rek_zoek ;;
   rek-hotspot) rek_hotspot "${2:-}" ;;         # 616: het eigen rek-netwerk opzetten (hotspot-basis + de rest erop), nooit de F8
