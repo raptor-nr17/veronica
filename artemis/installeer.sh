@@ -12736,7 +12736,7 @@ les_loopt() {
 # "pkill -f <map>/llama-server" -- dat volledige pad staat niet in zijn opdrachtregel, dus er werd nooit iets gestopt (ook de controle en de
 # verdeler niet). Erger: "pkill -f <pad>" trof de eigen shell (dat pad staat in de opdrachtregel van "sh -c ...") en stopte zichzelf eerst. Nu:
 # starten met het VOLLEDIGE pad, en stoppen/zoeken op de WERKMAP van het proces (pidof + /proc/<pid>/cwd) -- geen pkill -f meer.
-brein_kill_cmd() { printf '%s' "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && kill \$p; done; true"; }
+brein_kill_cmd() { printf '%s' "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $BREIN_MAP_TEL ] && kill \$p && date +%s >$BREIN_MAP_TEL/artemis-stop.t; done; true"; }   # 678/685: een eigen stop onthouden
 brein_servers() {   # $1 serienummer -> "2759 MB, draait 01:02:03, map brein; ..." voor ELKE llama-server op de telefoon (alleen lezen)
   # 22 nov (gezien op de S10): daar was VmRSS niet te lezen en schoven de velden op. Nu elk veld apart, met "?" als het er niet is.
   "$ADB" -s "$1" shell "for p in \$(pidof llama-server); do r=\$(awk '/VmRSS/{print int(\$2/1024)}' /proc/\$p/status 2>/dev/null); e=\$(ps -o etime= -p \$p 2>/dev/null | tr -d ' '); m=\$(basename \$(readlink /proc/\$p/cwd 2>/dev/null) 2>/dev/null); echo \"\${r:-?} \${e:-?} \${m:-?}\"; done" 2>/dev/null | tr -d '\r' | awk 'NF==3{printf "%s MB, draait %s, map %s; ", $1, $2, $3}'
@@ -12861,7 +12861,7 @@ brein_start_cmd() {   # $1 model, $2 context -> de opdracht voor adb shell
   # 678/123: --lees-alle is ONZE markering (geen llama.cpp-vlag): niet vastzetten op de grote kernen en het LEZEN van de vraag (-tb) over
   # alle kernen. Lezen is rekenwerk, schrijven hangt aan het geheugen; de leesproef meet of dat per saldo wint.
   local la=''; case " $x " in *" --lees-alle "*) la=1; x="$(printf '%s' " $x " | sed 's/ --lees-alle / /g; s/^ *//; s/ *$//')" ;; esac
-  printf '%s' "cd $BREIN_MAP_TEL && k=0; n=0; p=-1; while IFS=: read a b; do a=\$(echo \$a); b=\$(echo \$b); case \"\$a\" in processor) p=\$b ;; 'CPU part') case \"\$b\" in 0xd03|0xd05|0xd46|0xd80) : ;; *) [ \$p -ge 0 ] 2>/dev/null && { k=\$((k | (1 << p))); n=\$((n + 1)); } ;; esac ;; esac; done < /proc/cpuinfo; if [ \$n -lt 1 ]; then m=0; for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=\$(cat \$f 2>/dev/null || echo 0); [ \$v -gt \$m ] 2>/dev/null && m=\$v; done; t=\$((m * 9 / 10)); for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=\$(cat \$f 2>/dev/null || echo 0); [ \$v -ge \$t ] 2>/dev/null || continue; c=\${f#/sys/devices/system/cpu/cpu}; c=\${c%%/*}; k=\$((k | (1 << c))); n=\$((n + 1)); done; fi; [ \$n -ge 1 ] || n=$BREIN_DRADEN; [ \$n -le $BREIN_DRADEN ] || n=$BREIN_DRADEN; mk=\$(printf %x \$k); P=''; [ \$k -gt 0 ] && taskset \$mk true >/dev/null 2>&1 && P=\"taskset \$mk\"; ${la:+P=''; TB=\"-tb \$(nproc)\"; }echo \"\${P:+\$mk} \$n\" > kernen.txt;${la:+ echo lees-alle >> kernen.txt;} C=; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --cache-ram && C=\"--cache-ram ${BREIN_CACHE_RAM:-0}\"; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --ctx-checkpoints && C=\"\$C --ctx-checkpoints 0\"; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --slot-save-path && mkdir -p $BREIN_MAP_TEL/vak && C=\"\$C --slot-save-path $BREIN_MAP_TEL/vak\"; ${la:+C=\"\$C \$TB\"; }if [ -n \"\$C\" ]; then echo '$BREIN_CRAM_MERK' > cram.txt; else rm -f cram.txt; fi; (setsid nohup \$P $BREIN_MAP_TEL/llama-server -m $1 -t \$n -c $2 -ngl 0 -np 1 --jinja\${C:+ \$C}${x:+ $x} --host 127.0.0.1 --port $BREIN_POORT_TEL > server.log 2>&1 &)"
+  printf '%s' "cd $BREIN_MAP_TEL && k=0; n=0; p=-1; while IFS=: read a b; do a=\$(echo \$a); b=\$(echo \$b); case \"\$a\" in processor) p=\$b ;; 'CPU part') case \"\$b\" in 0xd03|0xd05|0xd46|0xd80) : ;; *) [ \$p -ge 0 ] 2>/dev/null && { k=\$((k | (1 << p))); n=\$((n + 1)); } ;; esac ;; esac; done < /proc/cpuinfo; if [ \$n -lt 1 ]; then m=0; for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=\$(cat \$f 2>/dev/null || echo 0); [ \$v -gt \$m ] 2>/dev/null && m=\$v; done; t=\$((m * 9 / 10)); for f in /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq; do v=\$(cat \$f 2>/dev/null || echo 0); [ \$v -ge \$t ] 2>/dev/null || continue; c=\${f#/sys/devices/system/cpu/cpu}; c=\${c%%/*}; k=\$((k | (1 << c))); n=\$((n + 1)); done; fi; [ \$n -ge 1 ] || n=$BREIN_DRADEN; [ \$n -le $BREIN_DRADEN ] || n=$BREIN_DRADEN; mk=\$(printf %x \$k); P=''; [ \$k -gt 0 ] && taskset \$mk true >/dev/null 2>&1 && P=\"taskset \$mk\"; ${la:+P=''; TB=\"-tb \$(nproc)\"; }echo \"\${P:+\$mk} \$n\" > kernen.txt;${la:+ echo lees-alle >> kernen.txt;} C=; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --cache-ram && C=\"--cache-ram ${BREIN_CACHE_RAM:-0}\"; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --ctx-checkpoints && C=\"\$C --ctx-checkpoints 0\"; $BREIN_MAP_TEL/llama-server --help 2>&1 | grep -q -e --slot-save-path && mkdir -p $BREIN_MAP_TEL/vak && C=\"\$C --slot-save-path $BREIN_MAP_TEL/vak\"; ${la:+C=\"\$C \$TB\"; }if [ -n \"\$C\" ]; then echo '$BREIN_CRAM_MERK' > cram.txt; else rm -f cram.txt; fi; rm -f artemis-stop.t; (setsid nohup \$P $BREIN_MAP_TEL/llama-server -m $1 -t \$n -c $2 -ngl 0 -np 1 --jinja\${C:+ \$C}${x:+ $x} --host 127.0.0.1 --port $BREIN_POORT_TEL > server.log 2>&1 &)"
 }
 # 678 (16 nov, onderzoek stap 3): WELKE LLAMA-SERVER. De APK draagt er twee: libllamaserver.so (kale armv8.0, draait overal) en
 # libllamaserver_dp.so (armv8.2 met dotprod en fp16: sdot/udot en de snelle Q4_0-paden). Meldt de telefoon 'asimddp' in /proc/cpuinfo, dan de
@@ -14132,16 +14132,29 @@ except Exception: print("")' 2>/dev/null)"
 #  - staat er een geheugenfout of een afbreekregel in het logboek van de server?
 #  - anders: van buiten gestopt, zonder foutregel.
 # Het oude logboek blijft op de telefoon staan als server-vorig.log (een stuk, het vorige wordt overschreven).
-waak_oordeel() {   # $1 nu, $2 aan-sinds (s), $3 laatste regel van de server (epoch), $4 start van adb op de telefoon (epoch), $5 geheugenfouten, $6 afbreekregels, $7 bewust gestopt (epoch, 678/210)
-  local nu="$1" up="$2" lt="$3" ad="$4" oom="$5" cr="$6" bw="$7"
+# 678/685 (25 dec 05:40, bibliothecaris: "de server brak zelf af"): llama.cpp schrijft bij ELKE start van een embeddingserver "... to avoid
+# assertion failure", en het woord "assert" in het HELE logboek telde. Die nacht had ARTEMIS de server bovendien zelf stilgelegd (zijn telefoon
+# viel in voor het brein). Nu: alleen echte crashregels in de laatste 120 regels, en een eigen stop (merkje artemis-stop.t) gaat voor.
+waak_soort_zin() {   # $1 vast woord van de telefoon -> gewone woorden; nooit iets uit het logboek zelf
+  case "$1" in
+    instructie) printf 'een instructie die deze processor niet kent' ;;
+    model) printf 'het modelbestand is kapot of niet te laden' ;;
+    vraag) printf 'een vraag die te lang was' ;;
+    eigen) printf 'een eigen controle in de server sloeg alarm' ;;
+    *) printf 'een afbreekregel in zijn logboek' ;;
+  esac
+}
+waak_oordeel() {   # $1 nu, $2 aan-sinds (s), $3 laatste regel van de server (epoch), $4 start van adb op de telefoon (epoch), $5 geheugenfouten, $6 afbreekregels, $7 bewust gestopt (epoch, 678/210), $8 soort afbreking, $9 door ARTEMIS gestopt (epoch)
+  local nu="$1" up="$2" lt="$3" ad="$4" oom="$5" cr="$6" bw="$7" soort="${8:-}" es="${9:-}"
   # 678/210 (4 dec: het brein viel om 14:36 en 17:36 weg, beide keren in de minuut van de zelfstandigheidsproef, die het brein in stap 3 BEWUST
   # stopt). Een bewuste stop van minder dan een kwartier geleden is geen raadsel en geen fout.
   case "$bw" in ''|*[!0-9]*) : ;; *) case "$nu" in ''|*[!0-9]*) : ;; *) [ $((nu - bw)) -ge 0 ] && [ $((nu - bw)) -le 900 ] && { printf 'bewust gestopt door de zelfstandigheidsproef (stap 3: kijken of de herstart werkt), geen fout'; return; } ;; esac ;; esac
   case "$nu" in ''|*[!0-9]*) nu='' ;; esac; case "$lt" in ''|*[!0-9]*) lt='' ;; esac
   [ -n "$nu" ] && [ -n "$lt" ] || { printf 'onbekend (het logboek van de server was niet te lezen)'; return; }
+  case "$es" in ''|*[!0-9]*) : ;; *) [ "$es" -ge $((lt - 60)) ] && { printf 'door ARTEMIS zelf gestopt (rolwissel, herstart of na vastlopen), geen fout van de server'; return; } ;; esac
   case "$up" in ''|*[!0-9]*) : ;; *) [ "$up" -lt $((nu - lt)) ] && { printf 'de telefoon is zelf opnieuw opgestart'; return; } ;; esac
   [ "${oom:-0}" -gt 0 ] 2>/dev/null && { printf 'te weinig geheugen (een geheugenfout in het logboek van de server)'; return; }
-  [ "${cr:-0}" -gt 0 ] 2>/dev/null && { printf 'de server brak zelf af (een afbreekregel in zijn logboek)'; return; }
+  [ "${cr:-0}" -gt 0 ] 2>/dev/null && { printf 'de server brak zelf af (%s)' "$(waak_soort_zin "$soort")"; return; }
   case "$ad" in ''|*[!0-9]*) : ;; *) [ "$ad" -ge "$lt" ] && { printf 'adb op de telefoon is opnieuw gestart na het laatste teken van de server (dan stopt de telefoon wat via adb gestart is)'; return; } ;; esac
   printf 'van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap)'
 }
@@ -14163,17 +14176,18 @@ adb_daad_zin() {   # $1 toestel-id, $2 hoeveel seconden geleden adbd opnieuw sta
   printf ' (%s keer vandaag)' "$n"
 }
 waak_bewijs() {   # $1 serienummer
-  local s="$1" r nu up lt ad mem oom cr min oordeel
+  local s="$1" r nu up lt ad mem oom cr soort es min oordeel crash
   is_f8 "$s" && return 0
-  r="$(timeout 12 "$ADB" -s "$s" shell "cd $BREIN_MAP_TEL 2>/dev/null || exit 0; [ -s server.log ] || exit 0; a=\$(pidof adbd 2>/dev/null); a=\${a%% *}; echo \"\$(date +%s) \$(cut -d. -f1 /proc/uptime) \$(stat -c %Y server.log 2>/dev/null) \$(t=\$(sed 's/.*) //' /proc/\${a:-geen}/stat 2>/dev/null | cut -d' ' -f20); h=\$(getconf CLK_TCK 2>/dev/null); case \"\$t\" in ''|*[!0-9]*) echo x ;; *) echo \$((\$(date +%s) - \$(cut -d. -f1 /proc/uptime) + t / \${h:-100})) ;; esac) \$(awk '/^MemAvailable:/ {print int(\$2 / 1024)}' /proc/meminfo) \$(grep -ciE 'out of memory|failed to allocate|bad_alloc|cannot allocate' server.log) \$(grep -ciE 'abort|terminate called|segmentation|assert|fatal' server.log)\"; cp -f server.log server-vorig.log 2>/dev/null" 2>/dev/null | tr -d '\r' | sed -n '$p')"
+  crash='GGML_ASSERT|GGML_ABORT|^[^ ]*\.(c|cc|cpp|h|m):[0-9]+: |terminate called|terminating (due to|with) uncaught|segmentation fault|SIGSEGV|SIGABRT|illegal instruction|^Aborted|failed to load model|error loading model|exiting due to model loading error'
+  r="$(timeout 12 "$ADB" -s "$s" shell "cd $BREIN_MAP_TEL 2>/dev/null || exit 0; [ -s server.log ] || exit 0; L() { awk '{a[NR % 120] = \$0} END {for (i in a) print a[i]}' server.log; }; k=eigen; if L | grep -qi 'illegal instruction'; then k=instructie; elif L | grep -qiE 'failed to load model|error loading model|exiting due to model loading|invalid magic|data is not within the file bounds|corrupted'; then k=model; elif L | grep -qE 'GGML_ASSERT.*(n_ubatch|n_batch|n_tokens|n_ctx)'; then k=vraag; fi; g=\$(cat artemis-stop.t 2>/dev/null); a=\$(pidof adbd 2>/dev/null); a=\${a%% *}; echo \"\$(date +%s) \$(cut -d. -f1 /proc/uptime) \$(stat -c %Y server.log 2>/dev/null) \$(t=\$(sed 's/.*) //' /proc/\${a:-geen}/stat 2>/dev/null | cut -d' ' -f20); h=\$(getconf CLK_TCK 2>/dev/null); case \"\$t\" in ''|*[!0-9]*) echo x ;; *) echo \$((\$(date +%s) - \$(cut -d. -f1 /proc/uptime) + t / \${h:-100})) ;; esac) \$(awk '/^MemAvailable:/ {print int(\$2 / 1024)}' /proc/meminfo) \$(L | grep -ciE 'out of memory|failed to allocate|unable to allocate|bad_alloc|cannot allocate') \$(L | grep -ciE '$crash') \$k \${g:-x}\"; cp -f server.log server-vorig.log 2>/dev/null" 2>/dev/null | tr -d '\r' | sed -n '$p')"
   [ -n "$r" ] || return 0
   # shellcheck disable=SC2086
-  set -- $r; nu="$1"; up="$2"; lt="$3"; ad="$4"; mem="$5"; oom="$6"; cr="$7"
+  set -- $r; nu="$1"; up="$2"; lt="$3"; ad="$4"; mem="$5"; oom="$6"; cr="$7"; soort="${8:-}"; es="${9:-}"
   case "$nu" in ''|*[!0-9]*) return 0 ;; esac; case "$lt" in ''|*[!0-9]*) return 0 ;; esac
   min() { case "$1" in ''|*[!0-9]*) printf 'onbekend' ;; *) printf '%s min' "$(( $1 / 60 ))" ;; esac; }
-  oordeel="$(waak_oordeel "$nu" "$up" "$lt" "$ad" "$oom" "$cr" "$(case "${BREIN_LABEL:-Brein}" in Brein) sed -n 1p "$REK_MAP/brein-onderbroken.t" 2>/dev/null | tr -cd '0-9' ;; esac)")"
+  oordeel="$(waak_oordeel "$nu" "$up" "$lt" "$ad" "$oom" "$cr" "$(case "${BREIN_LABEL:-Brein}" in Brein) sed -n 1p "$REK_MAP/brein-onderbroken.t" 2>/dev/null | tr -cd '0-9' ;; esac)" "$soort" "$es")"
   case "$oordeel" in "adb op de telefoon is opnieuw"*) oordeel="$oordeel. $(adb_daad_zin "$(toestel_id "$s")" "$((nu - ad))")" ;; esac
-  logregel "${BREIN_LABEL:-Brein}: de server was weg op de telefoon. Laatste teken van de server $(min $((nu - lt))) geleden; telefoon aan sinds $(min "$up"); adb op de telefoon gestart $(case "$ad" in ''|*[!0-9]*) printf onbekend ;; *) min $((nu - ad)) ;; esac) geleden; $(printf '%s' "$mem" | tr -cd '0-9' | grep . || echo onbekend) MB vrij. Oorzaak volgens de telefoon: $oordeel."
+  logregel "${BREIN_LABEL:-Brein}: de server was weg op de telefoon. Laatste teken van de server $(min $((nu - lt))) geleden (zonder vragen schrijft hij niets, dus hij kan later gestopt zijn); telefoon aan sinds $(min "$up"); adb op de telefoon gestart $(case "$ad" in ''|*[!0-9]*) printf onbekend ;; *) min $((nu - ad)) ;; esac) geleden; $(printf '%s' "$mem" | tr -cd '0-9' | grep . || echo onbekend) MB vrij. Oorzaak volgens de telefoon: $oordeel."
 }
 brein_doorsturing() {
   # 678/186: draagt JARVIS de rol, dan is de weg de brug (geen adb-doorsturing: die zou de poort van de brug afpakken)
@@ -21920,8 +21934,8 @@ ov_ontpauzeer() {   # $1 toestel-id, $2 de rol die hij loslaat: zijn eigen rol m
 ov_stop_op() {   # $1 adb-serie, $2 de map op de telefoon die moet blijven (leeg = alles van ARTEMIS stoppen), $3 alleen deze map stoppen
   local s="$1" blijf="$2" alleen="$3"
   is_f8 "$s" && return 0
-  if [ -n "$alleen" ]; then "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $alleen ] && kill \$p; done; true" >/dev/null 2>&1 || true
-  else "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do [ \"\$(readlink /proc/\$p/cwd)\" = $blijf ] || kill \$p; done; true" >/dev/null 2>&1 || true; fi
+  if [ -n "$alleen" ]; then "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); [ \"\$d\" = $alleen ] && kill \$p && date +%s >\"\$d/artemis-stop.t\"; done; true" >/dev/null 2>&1 || true
+  else "$ADB" -s "$s" shell "for p in \$(pidof llama-server); do d=\$(readlink /proc/\$p/cwd); [ \"\$d\" = $blijf ] || { kill \$p && date +%s >\"\$d/artemis-stop.t\"; }; done; true" >/dev/null 2>&1 || true; fi
 }
 # 678/142d (status 30 nov, 14:27: de opvolger van controle kwam om 03:25 nooit op, maar hield ELF UUR de pauze op zijn eigen telefoon -- de
 # verdeler weigerde daar ("dat is de controle-telefoon"), en het brein stond stil op een achtergebleven pauze). Drie regels:
@@ -22543,7 +22557,9 @@ for x in E['POORTEN'].split():
     rol, poort = x.split(':')
     # 678/165: langs welke weg (JARVIS of adb) en waarom niet via JARVIS -- een vaste zin uit de map van die rol
     _rw = lees(os.path.join(REK, 'rol-weg') if rol == 'brein' else os.path.join(REK, {'reserve-bibliothecaris': 'bibreserve'}.get(rol, rol), 'rol-weg')).strip().split('\t')
-    uit.append('- %s: %s%s' % (rol, 'ja' if gezond(poort) else 'nee', (' -- ' + schoon(_rw[1])[:180]) if len(_rw) > 1 and _rw[1] else ''))
+    _ja = gezond(poort)
+    _wr = '' if _ja else lees(os.path.join(REK, '' if rol == 'brein' else {'reserve-bibliothecaris': 'bibreserve'}.get(rol, rol), 'waak-reden')).strip().split('\t')   # 678/685: waarom niet (vaste zin van de waakhond)
+    uit.append('- %s: %s%s%s' % (rol, 'ja' if _ja else 'nee', (' -- ' + schoon(_rw[1])[:180]) if len(_rw) > 1 and _rw[1] else '', ('; waakhond: ' + schoon(_wr[1])[:120]) if len(_wr) > 1 and _wr[1] else ''))
 w = [r.split('\t', 1)[1] for r in lees(E['WAAROM']).splitlines() if '\t' in r and r.split('\t', 1)[1].strip()]
 if w:
     uit += ['', '## Weg volgens de beheerder'] + ['- telefoon %d: %s' % (i + 1, schoon(v)) for i, v in enumerate(w[:6])]
@@ -22695,7 +22711,9 @@ for r, rn in (('brein', 'brein'), ('controle', 'controle'), ('verdeler', 'verdel
     if rl:
         try: tt = time.strftime('%d-%m %H:%M', time.localtime(os.path.getmtime(os.path.join(REK, 'console-%s-rol.log' % r))))
         except Exception: tt = '?'
-        uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl[-3:])))
+        # 678/685: een regel uit het logboek van de server hoort niet in het openbare verslag (alleen op de computer)
+        rl3 = [re.sub(r'(Laatste regels van de telefoon:|server\.log:).*', r'\1 (alleen op de computer)', x) for x in rl[-3:]]
+        uit.append('- herstart %s (log van %s): %s' % (rn, tt, ' | '.join(schoon(x)[:140] for x in rl3)))
 uit += ['', '## Wat het lokale brein zelf doet']   # 678/139: per taak gemeten of het brein het aankan; overgedragen = zijn keuze geldt
 VRAAG_SINDS = {'stand': 1796688994, 'por': 1796781688}   # 678/275: wanneer de vraag van die taak het laatst veranderde (678/266, 678/285)
 # 678/589: hoeveel van de tijd van het brein het rek zelf gebruikte, in minuten, per vaste soort (alles wat niet nakijken, taak of verslag is heet overig)
@@ -22710,12 +22728,18 @@ try:
 except Exception: pass
 # 678/546: heette NAMEN en overschreef zo de lijst met telefoonnamen van de zeef (daarna geen naam meer weg, en klus werd 'een telefoon')
 TAAK_NAMEN = {'por': 'besluiten of Claude gepord wordt', 'klus': 'de volgende klus kiezen', 'stand': 'de stand nakijken', 'trader': 'de papierhandel bijstellen', 'range': 'de range-grid kiezen', 'keur': 'verhalen van de audioreisgids keuren (vragen 1, 5 en 8)', 'lab': 'het leerlab: wisselt de trading bot van instelling', 'labgrid': 'het gridlab: wisselt de gridbot van lijnen of afstand', 'wissel': 'de wisselbot: ja of nee tegen een kans', 'labwissel': 'het wissellab: wisselt de wisselbot van drempel of stop', 'bieb': 'de bibliotheek keuren (reclame, bouwdetails, toerist)'}
+def _niet_gevraagd(tk):   # 678/684: een lab vraagt alleen als er iets te kiezen valt; anders blijft het oude cijfer weken staan
+    f = {'lab': 'uitslag.json', 'labgrid': 'uitslag-grid.json', 'labwissel': 'uitslag-wissel.json'}.get(tk)
+    try:
+        u = json.load(open(os.path.join(REK, 'leerlab', f)))
+        return 'de kandidaat is de huidige instelling, er valt niets te kiezen' if u.get('klaar') and u['beste'] == u['huidig'] else ''
+    except Exception: return ''
 try:
     lt = json.load(open(os.path.join(REK, 'lokaal-taken.json')))
     for tk in ('por', 'klus', 'stand', 'trader', 'range', 'keur', 'lab', 'labgrid', 'wissel', 'labwissel', 'bieb'):   # 678/288: lab en labgrid erbij; 678/289 de wisselbot; 678/299 het wissellab
         v = lt.get(tk)
         if not v:
-            _rw = ''
+            _rw = (' -- er valt nog niets te kiezen: ' + _niet_gevraagd(tk).split(', ')[0]) if _niet_gevraagd(tk) else ''
             if tk == 'range':   # 678/261: zonder zijwaartse markt maakt de code geen range, dus valt er niets te kiezen (status 6 dec: "nog niet gemeten", zonder reden)
                 try:
                     _rx = ((json.load(open(os.path.join(REK, 'trader.json'))).get('trader') or {}).get('range') or {})
@@ -22732,6 +22756,11 @@ try:
         if _sv:
             _ls = [x for x in L if int(x.get('t') or 0) >= _sv]
             uit.append('  - sinds de vraag aangepast werd (%s): %s' % (time.strftime('%d-%m %H:%M', time.localtime(_sv)), ('%d keer, %d%% beantwoord, %d%% eens' % (len(_ls), 100 * sum(1 for x in _ls if x.get('b')) // len(_ls), 100 * sum(1 for x in _ls if x.get('e')) // len(_ls))) if _ls else 'nog niet gevraagd'))
+        # 678/684: hoe oud het cijfer is (na een dag) en waarom een lab nu niet vraagt
+        _lt = L[-1].get('t') if L else 0; _wn = _niet_gevraagd(tk)
+        _oud = isinstance(_lt, int) and _lt > 0 and time.time() - _lt > 86400
+        if _oud or (_wn and isinstance(_lt, int) and _lt > 0):
+            uit.append('  - laatst gevraagd %s%s%s' % (time.strftime('%d-%m %H:%M', time.localtime(_lt)), ', dit cijfer is van toen' if _oud else '', ('; nu niet gevraagd: ' + _wn) if _wn else ''))
 except Exception: uit.append('- nog niet gemeten')
 try:   # 678/147: de bibliotheek: alleen aantallen, nooit een onderwerp, zin of adres (deze tak is openbaar)
     _bv = json.load(open(os.path.join(REK, 'bieb-voorstellen.json'))) if os.path.exists(os.path.join(REK, 'bieb-voorstellen.json')) else {}
