@@ -5734,6 +5734,7 @@ draadloos_auto() {
     toegestaan "$id" || { zeg "$naam staat niet op de lijst; overgeslagen (druk eerst op Zoek telefoons)."; continue; }
     ip="$("$ADB" -s "$s" shell ip -f inet addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)"
     [ -n "$ip" ] || { zeg "$naam: geen wifi-adres gevonden. Zit hij op het gewone wifi (geen gastnet)?"; continue; }
+    declare -F adb_daad >/dev/null && adb_daad "$id" "poort 5555 gezet (draadloos maken)" || true
     "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 || { zeg "$naam: kon de draadloze modus niet aanzetten."; continue; }
     sleep 2
     if timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" 2>/dev/null | grep -qiE 'connected|already'; then
@@ -5853,6 +5854,7 @@ kabel_vast() {   # 678/390: was een tweede kabel_koppel (bash nam stil de andere
     # opnieuw, ook na een herstart van de Chromebook (DRAADLOOS_F overleeft dat en de autostart-console draait scan elke minuut). tcpip is
     # wel weg na een herstart van de TELEFOON; dan brengt de boot-herinschakeling (a) de draadloze foutopsporing terug (of één keer de kabel).
     touch "$DRAADLOOS_F" 2>/dev/null; chmod 600 "$DRAADLOOS_F" 2>/dev/null || true
+    [ -n "$ip" ] && declare -F adb_daad >/dev/null && adb_daad "$id" "poort 5555 gezet (koppel via de kabel)" || true
     if [ -n "$ip" ] && "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1; then
       sleep 2
       if timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" 2>/dev/null | grep -qiE 'connected|already'; then
@@ -5977,6 +5979,7 @@ telefoon_klaarzetten() {
     "$ADB" -s "$s" shell settings put global adb_wifi_enabled 1 >/dev/null 2>&1 || true
     ip="$("$ADB" -s "$s" shell ip -f inet addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)"
     touch "$DRAADLOOS_F" 2>/dev/null; chmod 600 "$DRAADLOOS_F" 2>/dev/null || true
+    [ -n "$ip" ] && declare -F adb_daad >/dev/null && adb_daad "$id" "poort 5555 gezet (klaarzetten)" || true
     if [ -n "$ip" ] && "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1; then
       sleep 2; timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true
       grep -qxF "$ip:5555" "$DRAADLOOS_F" 2>/dev/null || printf '%s\n' "$ip:5555" >>"$DRAADLOOS_F"
@@ -6007,6 +6010,7 @@ telefoon_klaarzetten() {
       "$ADB" -s "$s" shell settings put global adb_wifi_enabled 1 >/dev/null 2>&1 || true
       [ -n "$ip" ] || ip="$("$ADB" -s "$s" shell ip -f inet addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)"
       if [ -n "$ip" ] && printf '%s' "$kr" | grep -q '5555 NEE'; then
+        declare -F adb_daad >/dev/null && adb_daad "$id" "poort 5555 gezet (klaarzetten)" || true
         "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true; timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true; }
         grep -qxF "$ip:5555" "$DRAADLOOS_F" 2>/dev/null || printf '%s\n' "$ip:5555" >>"$DRAADLOOS_F"
       fi
@@ -9610,8 +9614,10 @@ bh_vastzet() {
       127.0.0.1:*) : ;;
       *:5555) : ;;
       *:*) ip="${s%%:*}"
+           declare -F adb_daad >/dev/null && adb_daad "$id" "poort 5555 gezet (beheerder)" || true
            "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { sleep 3; timeout "${ADB_KORT_S:-10}" "$ADB" connect "$ip:5555" >/dev/null 2>&1 || true; zeg "Beheerder: $id: poort 5555 gezet (zonder kabel, via draadloze foutopsporing)."; } ;;
-      *)   "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true; zeg "Beheerder: $id: poort 5555 gezet (via de kabel)."; } ;;
+      *)   declare -F adb_daad >/dev/null && adb_daad "$id" "poort 5555 gezet (beheerder)" || true
+           "$ADB" -s "$s" tcpip 5555 >/dev/null 2>&1 && { timeout 20 "$ADB" -s "$s" wait-for-device >/dev/null 2>&1 || true; zeg "Beheerder: $id: poort 5555 gezet (via de kabel)."; } ;;
     esac
   done
 }
@@ -11659,6 +11665,7 @@ kabel_herstel() {   # $1 = de regels van "adb devices" (serie staat). De minuut-
     "$ADB" -s "$s" shell dumpsys deviceidle whitelist +"$JARVIS_PKG" </dev/null >/dev/null 2>&1 || true
     "$ADB" -s "$s" shell cmd appops set "$JARVIS_PKG" RUN_ANY_IN_BACKGROUND allow </dev/null >/dev/null 2>&1 || true
     ip="$("$ADB" -s "$s" shell ip -f inet addr show wlan0 </dev/null 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)"
+    declare -F adb_daad >/dev/null && adb_daad "$id" "poort 5555 gezet (kabel-herstel)" || true
     if "$ADB" -s "$s" tcpip 5555 </dev/null >/dev/null 2>&1; then
       timeout 20 "$ADB" -s "$s" wait-for-device </dev/null >/dev/null 2>&1 || true
       if [ -n "$ip" ]; then
@@ -14138,16 +14145,35 @@ waak_oordeel() {   # $1 nu, $2 aan-sinds (s), $3 laatste regel van de server (ep
   case "$ad" in ''|*[!0-9]*) : ;; *) [ "$ad" -ge "$lt" ] && { printf 'adb op de telefoon is opnieuw gestart na het laatste teken van de server (dan stopt de telefoon wat via adb gestart is)'; return; } ;; esac
   printf 'van buiten gestopt, zonder foutregel in het logboek (de telefoon zelf of een herstelstap)'
 }
+# 678/681: wat ARTEMIS zelf als laatste met adb op een telefoon deed. Alleen op deze computer (toestel-id als sleutel); in het verslag komt
+# alleen de vaste tekst en het aantal minuten, nooit een naam, adres of serienummer.
+adb_daad() {   # $1 toestel-id, $2 vaste tekst
+  local f="${ADB_DAAD_F:-$REK_MAP/adb-eigen-daad}"
+  { tail -n 49 "$f" 2>/dev/null; printf '%s\t%s\t%s\n' "$1" "$(date +%s)" "$2"; } >"$f.t" && mv -f "$f.t" "$f"; chmod 600 "$f" 2>/dev/null || true
+}
+adb_daad_zin() {   # $1 toestel-id, $2 hoeveel seconden geleden adbd opnieuw startte
+  local f="${ADB_DAAD_F:-$REK_MAP/adb-eigen-daad}" z="${REK_MAP}/adb-herstart-tel" r n=0 dag
+  dag="$(date '+%d-%m')"
+  [ -s "$z" ] && n="$(awk -F'\t' -v k="$1" -v d="$dag" '$1==k && $2==d {print $3}' "$z" 2>/dev/null | tr -cd '0-9')"
+  n=$((${n:-0} + 1))
+  { awk -F'\t' -v k="$1" -v d="$dag" '$1!=k && $2==d' "$z" 2>/dev/null; printf '%s\t%s\t%s\n' "$1" "$dag" "$n"; } >"$z.t" && mv -f "$z.t" "$z"; chmod 600 "$z" 2>/dev/null || true
+  r="$(awk -F'\t' -v k="$1" -v g="$(( $(date +%s) - $2 + 60 ))" '$1==k && $2<=g {t=$2; w=$3} END {if (t) printf "%d\t%s", (g-60-t)/60, w}' "$f" 2>/dev/null)"
+  if [ -n "$r" ]; then printf 'Laatste eigen handeling van ARTEMIS aan adb op deze telefoon: %s, %s min voor die herstart' "${r#*$'\t'}" "${r%%$'\t'*}"
+  else printf 'geen eigen handeling van ARTEMIS voor die herstart bekend'; fi
+  printf ' (%s keer vandaag)' "$n"
+}
 waak_bewijs() {   # $1 serienummer
-  local s="$1" r nu up lt ad mem oom cr min
+  local s="$1" r nu up lt ad mem oom cr min oordeel
   is_f8 "$s" && return 0
-  r="$(timeout 12 "$ADB" -s "$s" shell "cd $BREIN_MAP_TEL 2>/dev/null || exit 0; [ -s server.log ] || exit 0; a=\$(pidof adbd 2>/dev/null); a=\${a%% *}; echo \"\$(date +%s) \$(cut -d. -f1 /proc/uptime) \$(stat -c %Y server.log 2>/dev/null) \$([ -n \"\$a\" ] && stat -c %Y /proc/\$a 2>/dev/null || echo x) \$(awk '/^MemAvailable:/ {print int(\$2 / 1024)}' /proc/meminfo) \$(grep -ciE 'out of memory|failed to allocate|bad_alloc|cannot allocate' server.log) \$(grep -ciE 'abort|terminate called|segmentation|assert|fatal' server.log)\"; cp -f server.log server-vorig.log 2>/dev/null" 2>/dev/null | tr -d '\r' | sed -n '$p')"
+  r="$(timeout 12 "$ADB" -s "$s" shell "cd $BREIN_MAP_TEL 2>/dev/null || exit 0; [ -s server.log ] || exit 0; a=\$(pidof adbd 2>/dev/null); a=\${a%% *}; echo \"\$(date +%s) \$(cut -d. -f1 /proc/uptime) \$(stat -c %Y server.log 2>/dev/null) \$(t=\$(sed 's/.*) //' /proc/\${a:-geen}/stat 2>/dev/null | cut -d' ' -f20); h=\$(getconf CLK_TCK 2>/dev/null); case \"\$t\" in ''|*[!0-9]*) echo x ;; *) echo \$((\$(date +%s) - \$(cut -d. -f1 /proc/uptime) + t / \${h:-100})) ;; esac) \$(awk '/^MemAvailable:/ {print int(\$2 / 1024)}' /proc/meminfo) \$(grep -ciE 'out of memory|failed to allocate|bad_alloc|cannot allocate' server.log) \$(grep -ciE 'abort|terminate called|segmentation|assert|fatal' server.log)\"; cp -f server.log server-vorig.log 2>/dev/null" 2>/dev/null | tr -d '\r' | sed -n '$p')"
   [ -n "$r" ] || return 0
   # shellcheck disable=SC2086
   set -- $r; nu="$1"; up="$2"; lt="$3"; ad="$4"; mem="$5"; oom="$6"; cr="$7"
   case "$nu" in ''|*[!0-9]*) return 0 ;; esac; case "$lt" in ''|*[!0-9]*) return 0 ;; esac
   min() { case "$1" in ''|*[!0-9]*) printf 'onbekend' ;; *) printf '%s min' "$(( $1 / 60 ))" ;; esac; }
-  logregel "${BREIN_LABEL:-Brein}: de server was weg op de telefoon. Laatste teken van de server $(min $((nu - lt))) geleden; telefoon aan sinds $(min "$up"); adb op de telefoon gestart $(case "$ad" in ''|*[!0-9]*) printf onbekend ;; *) min $((nu - ad)) ;; esac) geleden; $(printf '%s' "$mem" | tr -cd '0-9' | grep . || echo onbekend) MB vrij. Oorzaak volgens de telefoon: $(waak_oordeel "$nu" "$up" "$lt" "$ad" "$oom" "$cr" "$(case "${BREIN_LABEL:-Brein}" in Brein) sed -n 1p "$REK_MAP/brein-onderbroken.t" 2>/dev/null | tr -cd '0-9' ;; esac)")."
+  oordeel="$(waak_oordeel "$nu" "$up" "$lt" "$ad" "$oom" "$cr" "$(case "${BREIN_LABEL:-Brein}" in Brein) sed -n 1p "$REK_MAP/brein-onderbroken.t" 2>/dev/null | tr -cd '0-9' ;; esac)")"
+  case "$oordeel" in "adb op de telefoon is opnieuw"*) oordeel="$oordeel. $(adb_daad_zin "$(toestel_id "$s")" "$((nu - ad))")" ;; esac
+  logregel "${BREIN_LABEL:-Brein}: de server was weg op de telefoon. Laatste teken van de server $(min $((nu - lt))) geleden; telefoon aan sinds $(min "$up"); adb op de telefoon gestart $(case "$ad" in ''|*[!0-9]*) printf onbekend ;; *) min $((nu - ad)) ;; esac) geleden; $(printf '%s' "$mem" | tr -cd '0-9' | grep . || echo onbekend) MB vrij. Oorzaak volgens de telefoon: $oordeel."
 }
 brein_doorsturing() {
   # 678/186: draagt JARVIS de rol, dan is de weg de brug (geen adb-doorsturing: die zou de poort van de brug afpakken)
