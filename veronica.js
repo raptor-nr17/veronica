@@ -1291,7 +1291,7 @@
     };
     let r = null;
     try {
-      r = await zoeker.zoekStapel(termen, { soort: $(p + 'Soort') ? $(p + 'Soort').value : 'algemeen', telefoons: tels, stop: () => V.stop, opVoortgang: toon, naUitslag: onderzoekKern(vraag, () => V.stop), opStap: (x) => zoekwandStap(prive ? 'prive' : 'gewoon', x) });
+      r = await zoeker.zoekStapel(termen, { prive, soort: $(p + 'Soort') ? $(p + 'Soort').value : 'algemeen', telefoons: tels, stop: () => V.stop, opVoortgang: toon, naUitslag: onderzoekKern(vraag, () => V.stop), opStap: (x) => zoekwandStap(prive ? 'prive' : 'gewoon', x) });
     } catch (e) { r = { ok: false, zin: 'Het onderzoek lukte niet. Probeer het zo nog eens.' }; }
     V.bezig = false; V.laatste = r;
     $(p + 'Knop').disabled = false; $(p + 'Stop').hidden = true;
@@ -1346,7 +1346,7 @@
   // gewone (zoekstapel, Wachtrij) en de privé (onderzoek, Mijn privé-hoek; alleen eigen wifi). Niets bewaard, geen plaatjes, geen netwerk.
   const ZoekwandV = { gewoon: window.Zoekwand ? window.Zoekwand.maak() : null, prive: window.Zoekwand ? window.Zoekwand.maak({ prive: true }) : null };
   function zoekwandStap(welke, x) {
-    if (welke === 'prive' && OnderzoekV.nr !== undefined && OnderzoekV.nr !== StopV.n) return;   // 678/678: na een stop komt er niets privé meer op de wand
+    if (welke === 'prive' && OnderzoekV.bezig && OnderzoekV.nr !== StopV.n) return;   // 678/678: na een stop komt er niets privé meer op de wand
     const w = ZoekwandV[welke];
     if (!w) return;
     w.stap(x, nu());
@@ -10512,10 +10512,12 @@
     morphKinderen($('priveRekWand'), tegels.length ? tegels : [el('p', 'eerlijk', 'Nog geen telefoon in beeld.')]);
     if ($('priveRekAiHelpt')) { $('priveRekAiHelpt').textContent = `AI helpt: ${aiAan ? 'AAN' : 'UIT'}`; $('priveRekAiHelpt').setAttribute('aria-pressed', String(aiAan)); }
     if ($('priveRekAiPlan')) {
-      const plan = aiAan ? H.aiPlan(hoekTelefoons(), hoekAiBeschikbaar, { metF8: f8EigenAan() }) : [];
+      const plan = aiAan ? H.aiPlan(priveRekTelefoons(), hoekAiBeschikbaar, { metF8: f8EigenAan() }) : [];
       $('priveRekAiPlan').textContent = aiAan ? (plan.length ? `De AI kiest: ${H.aiPlanZin(plan)}. ${hoekF8Zin()} Je kunt altijd overnemen.` : 'AI helpt staat aan, maar er is nog geen telefoon in de hoek om mee te zoeken.') : '';
     }
   }
+  // 678/726: de gezamenlijke zoekbalk gaat net als het privé-onderzoek alleen over het eigen wifi: nooit een brief-telefoon (relay of ntfy).
+  const priveRekTelefoons = () => hoekTelefoons().filter((t) => !t.brief);
   async function priveRekZoek() {
     if (!zoeker) return;
     const vraag = $('priveRekZoekVraag').value.trim();
@@ -10524,8 +10526,8 @@
     if (volLokaal()) { stand.textContent = 'Vol lokaal staat aan: zoeken op internet doe ik nu niet.'; return; }
     const foto = fotoWens(vraag);   // 678/100: foto's = de browser van elke telefoon, met de schermen naast elkaar
     if (foto) { await surfAlle(vraag, foto); return; }
-    const tels = hoekTelefoons();
-    if (!tels.length) { stand.textContent = 'Geen telefoon in de hoek bereikbaar om te zoeken. Alleen de telefoons zoeken; Veronica haalt zelf niets van internet.'; return; }
+    const tels = priveRekTelefoons();
+    if (!tels.length) { uit.replaceChildren(); stand.textContent = 'Geen telefoon over je eigen wifi. Ik stuur niets: deze zoekbalk gaat nooit via de relay of de brievenbus. Zet een telefoon op hetzelfde wifi als deze computer.'; return; }
     // AI helpt aan = de AI kiest de bronnen (de vier vaste, geen DDG); uit = de per-telefoon gekozen zoekbronnen, anders alles.
     const bronMap = priveRekBron();
     const gekozen = [...new Set(Object.values(bronMap).filter(Boolean))];   // de gekozen zoekmachines; de stapel verdeelt ze over de telefoons
@@ -10533,7 +10535,7 @@
     stand.textContent = 'Bezig...';
     let r = null;
     const nr = StopV.n; const gestopt = () => nr !== StopV.n;   // 678/678
-    try { r = await zoeker.zoekStapel(vraag, { bronnen, telefoons: tels, stop: gestopt, naUitslag: onderzoekKern(vraag, gestopt), opStap: (x) => { if (!gestopt()) zoekwandStap('gewoon', x); } }); } catch (e) { r = null; }
+    try { r = await zoeker.zoekStapel(vraag, { prive: true, bronnen, telefoons: tels, stop: gestopt, naUitslag: onderzoekKern(vraag, gestopt), opStap: (x) => { if (!gestopt()) zoekwandStap('prive', x); } }); } catch (e) { r = null; }
     if (gestopt()) { uit.replaceChildren(); stand.textContent = 'Gestopt.'; return; }
     uit.replaceChildren();
     if (!r || !r.ok) { stand.textContent = (r && r.zin) || 'Zoeken lukte niet.'; return; }
@@ -10557,8 +10559,8 @@
     if (kernen.length >= 2) {
       const kop = el('div', 'zoekRes'); kop.appendChild(el('b', '', "Veronica's antwoord (alles samengevoegd, met bronnummers)"));
       const regel = el('div', '', 'Ik laat het slimme brein de antwoorden samenvoegen…'); kop.appendChild(regel); uit.prepend(kop);
-      const f8 = f8Schrijver(); const kandidaten = f8 ? [f8].concat(tels) : tels;
-      const terugval = tels.find((t) => !t.brief) || tels[0] || null;
+      const f8 = f8Schrijver(); const kandidaten = f8 && !f8.brief ? [f8].concat(tels) : tels;
+      const terugval = tels[0] || null;
       let tel = window.VeronicaZoek.kiesSamenvoeger(kandidaten) || terugval;
       const tekst = window.VeronicaZoek.samenvoegTekst(vraag, kernen);
       let s = { ok: false, zin: 'Geen telefoon om samen te voegen.' };

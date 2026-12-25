@@ -195,7 +195,8 @@
       // 544 (Klus B): DE ZOEKVOORRAAD op de geheugen-telefoon (o.voorraad = { lees, schrijf }, alleen voor het algemene zoeken).
       // Eerst kijken; wat er staat gaat NOG EENS door dezelfde zeef (het is data van een andere telefoon). Een nieuw antwoord gaat erin.
       // Faalt de voorraad, dan merkt niemand het: dan wordt er gewoon gezocht.
-      const metVoorraad = o.voorraad ? async (naam, id) => {
+      // 678/726: PRIVÉ (op.prive) leest en schrijft de voorraad nooit: daar mag niets van een privé-zoekvraag achterblijven.
+      const metVoorraad = o.voorraad && !op.prive ? async (naam, id) => {
         try {
           const v = await o.voorraad.lees(naam, term, taal);
           if (v && Array.isArray(v.resultaten)) { const z = zeef(naam, v.resultaten, bewaker); teller.uitVoorraad += 1; return { status: 200, resultaten: z.resultaten, weggelaten: z.weggelaten, uitVoorraad: true }; }

@@ -231,7 +231,7 @@
       tellers.vragen += 1;
       const soort = opties && SOORTEN[opties.soort] ? opties.soort : 'algemeen';
       const mee = tels.map((t) => (t.brief ? { id: t.id, brief: true, toestel: t.toestel } : { id: t.id, lokaal: false, host: t.host }));
-      const u = await multi.zoek(p.term, { bronnen: (opties && opties.bronnen) || SOORTEN[soort], taal: (opties && opties.taal) || 'nl', zonderLokaal: true, telefoons: mee });
+      const u = await multi.zoek(p.term, { bronnen: (opties && opties.bronnen) || SOORTEN[soort], taal: (opties && opties.taal) || 'nl', zonderLokaal: true, telefoons: mee, prive: !!(opties && opties.prive) });
       const naam = new Map(tels.map((t) => [t.id, `${t.naam || t.id}${t.brief ? ' (via de brievenbus)' : ''}`]));
       const delen = (u.bronnen || []).map((b) => ({
         bron: b.bron, naam: (PriveZoek.BRONNEN[b.bron] || ZoekMulti.EXTRA[b.bron] || {}).naam || b.bron, ok: !!b.ok, uitGeheugen: !!b.uitCache, telefoon: b.telefoon ? (naam.get(b.telefoon) || b.telefoon) : null,
@@ -271,7 +271,7 @@
           const meld = (x) => { if (typeof op.opStap === 'function') { try { op.opStap(Object.assign({ telefoon: s.telefoon, naam: s.naam, term }, x)); } catch (e) { /* alleen weergave */ } } };
           meld({ fase: 'zoekt' });
           let u;
-          try { u = await zoek(term, { soort: op.soort, taal: op.taal, bronnen: op.bronnen, telefoon: s.telefoon }); } catch (e) { u = { ok: false, zin: 'Zoeken lukte niet.' }; }
+          try { u = await zoek(term, { soort: op.soort, taal: op.taal, bronnen: op.bronnen, telefoon: s.telefoon, prive: op.prive }); } catch (e) { u = { ok: false, zin: 'Zoeken lukte niet.' }; }
           // 541: HET ONDERZOEK. Dezelfde telefoon die zocht, haalt daarna met zijn EIGEN model de kern eruit (op.naUitslag). Een fout daar
           // maakt de zoekuitslag niet ongedaan: dan staat er alleen dat de kern niet lukte.
           let kern = null;
