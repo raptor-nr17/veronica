@@ -372,20 +372,24 @@
   function stilVul(d) {
     var r = RIT; if (!ST.LANGS_M[voertuigNu] || window.__lrGeenExtra) return;
     Promise.all([maatLaad(), streekLaad()]).then(function (l) {
-      if (RIT !== r || r.voorStop) return;
+      if (RIT !== r) return;
+      // 678/673: nam je intussen een tussenstop, dan rekenen we op de getekende route (r.voorStop) en schuiven we wat achter de stop ligt mee op
+      var b = r.voorStop || r;
       var van = function (s, vs) { return { id: s.id, lat: s.lat, lon: s.lon, verhalen: vs.map(function (v) { return { k: sleutelVan(s, v), tekst: v.tekst }; }) }; };
       var alle = plekkenLijst([d, l[0], l[1]]).filter(function (p) { return !p.plaats; }), mag = function (p, v) { return v.status === 'goedgekeurd' && magVerhaal(p, v); };
-      var uit = ST.kies({ lijn: r.lijn, cum: r.cum, voertuig: voertuigNu, ms: gaatMs(), zelfde: d.zelfde,
-        eigen: r.stops.map(function (s, i) { return Object.assign(van(s, hoorbaarLijst(s)), { meter: r.sm[i].meter }); }),
-        alleen: r.stops.reduce(function (u, s) { return u.concat(s.verhalen.map(function (v) { return sleutelVan(s, v); })); }, []),
+      var uit = ST.kies({ lijn: b.lijn, cum: b.cum, voertuig: voertuigNu, ms: gaatMs(), zelfde: d.zelfde,
+        eigen: b.stops.map(function (s, i) { return Object.assign(van(s, hoorbaarLijst(s)), { meter: b.sm[i].meter }); }),
+        alleen: b.stops.reduce(function (u, s) { return u.concat(s.verhalen.map(function (v) { return sleutelVan(s, v); })); }, []),
         kandidaten: alle.map(function (p) { return van(p, p.verhalen.filter(function (v) { return mag(p, v); })); }) });
       // wie al onderweg is (Ga verder) krijgt alleen wat nog voor hem ligt
-      uit = uit.filter(function (x) { return x.meter > r.voortgang; });
+      var opNu = function (m) { return b !== r && m > b.m ? m + (r.cum[r.cum.length - 1] - b.cum[b.cum.length - 1]) : m; };
+      uit = uit.filter(function (x) { return opNu(x.meter) > r.voortgang; });
       if (!uit.length) return;
       uit.forEach(function (x) {
         var p = alle.filter(function (q) { return q.id === x.id; })[0];
         var s = Object.assign({}, p, { id: 'langs-' + p.id, vanStop: p.id, extra: true, verhalen: p.verhalen.filter(function (v) { return x.verhalen.indexOf(sleutelVan(p, v)) >= 0; }).map(function (v) { return Object.assign({}, v, { stop: v.stop || p.id }); }) });
-        r.stops.push(s); r.sm.push({ id: s.id, meter: x.meter, naastLijn: x.naastLijn }); stopPunt(s);
+        r.stops.push(s); r.sm.push({ id: s.id, meter: opNu(x.meter), naastLijn: x.naastLijn }); stopPunt(s);
+        if (b !== r) { b.stops.push(s); b.sm.push({ id: s.id, meter: x.meter, naastLijn: x.naastLijn }); }
       });
       var n = uit.reduce(function (t, x) { return t + x.verhalen.length; }, 0);
       if (!r.loopt) { $('#ritUitleg').textContent = n === 1 ? 'Onderweg hoor je ook 1 verhaal van een andere plek aan je weg.' : 'Onderweg hoor je ook ' + n + ' verhalen van andere plekken aan je weg.'; $('#ritUitleg').hidden = false; }
@@ -809,7 +813,7 @@
     var s = null, stop = null; RIT.sm.forEach(function (x) { if (RIT.gehad[x.id] || x.meter <= u.voortgang || (s && s.meter <= x.meter)) return; var y = RIT.stops.filter(function (z) { return z.id === x.id; })[0]; if (y && hoorbaar(y)) { s = x; stop = y; } });
     if (!s || RIT.stilGezegd === s.id) return;
     var min = O.stilteMin(s.meter - u.voortgang, gaatMs(), v); if (!min) return;
-    RIT.stilGezegd = s.id; zeg('De komende ' + min + ' minuten is er geen verhaal. Het volgende is bij ' + zegNaam(stop) + '.');
+    RIT.stilGezegd = s.id; zeg('De komende ' + (min < 60 ? min + ' minuten' : S.duur(Math.round(min / 15) * 900)) + ' is er geen verhaal. Het volgende is bij ' + zegNaam(stop) + '.');
   }
   function kaartVolg(plek, nuT, u) {
     if (RIT.kaart && window.L) {
@@ -2789,7 +2793,7 @@
   function openRoute(x, terugNaar, zin) {
     if (x.code) {
       var vr = V.vanRoute(x.code); if (vr !== voertuigNu) toonVoertuig(vr);
-      return Promise.resolve(loop(x.code, terugNaar));
+      return Promise.resolve(loop(x.code, terugNaar, x.om === true));
     }
     var r = S.schoonRoute(x), v = r && V.vanVervoer(r.vervoer);
     if (!r || !v) return Promise.reject(new Error('route'));
@@ -3026,21 +3030,23 @@
   }
   // Binnen met een gedeelde link: het hekje gaat meteen uit het adres, zodat herladen hem niet nog eens opent.
   function linkOpen() {
+    // 678/673: tijdens een rit EN tijdens de overtocht doet een link niets: hij zou het verhaal en het meelopen zomaar stoppen
+    var bezet = function () { return !!(RIT && RIT.loopt) || VEER.loopt; };
     var et = /^#tocht=(.*)$/.exec(location.hash);
-    if (et && !(RIT && RIT.loopt)) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ } tochtLink(et[1]); return; }
+    if (et && !bezet()) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ } tochtLink(et[1]); return; }
     var pin = window.Trekkerroute.leesPin(location.hash);
-    if (pin && !(RIT && RIT.loopt)) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ } plekKrijg(pin); return; }
+    if (pin && !bezet()) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ } plekKrijg(pin); return; }
     if (location.hash === '#speurtocht') {
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ }
-      if (!(RIT && RIT.loopt)) { if (voertuigNu !== 'lopen') toonVoertuig('lopen'); speurOpen(); }
+      if (!bezet()) { if (voertuigNu !== 'lopen') toonVoertuig('lopen'); speurOpen(); }
       return;
     }
     var naar = S.leesNaar(location.hash);
-    if (naar !== null && !(RIT && RIT.loopt)) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ } if (naar) naarKrijg(naar); return; }
+    if (naar !== null && !bezet()) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ } if (naar) naarKrijg(naar); return; }
     var w = S.leesLink(location.hash); if (!w) return;
     try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* dan blijft hij staan */ }
     var mis = function (z) { toonVoertuig(voertuigNu || 'lopen'); meld(z); };
-    if (RIT && RIT.loopt) return;
+    if (bezet()) return;
     if (w.stuk) { mis('Deze link klopt niet meer. Vraag de ander om hem opnieuw te sturen.'); return; }
     if (w.route) { w.route.id = 'e-' + Date.now(); openRoute(w.route, function () { $('#start').hidden = false; window.scrollTo(0, 0); }, 'Deze route kreeg je via een link.').catch(function () { mis('Deze route is nu niet te openen.'); }); return; }
     laad().then(function (d) {
@@ -3261,11 +3267,25 @@
     var p = $('#ritKlok'), k = RIT && RIT.klok, l = KL.laatste(k); p.hidden = !k; if (!k) return;
     p.textContent = klokZin() + (l ? ' Laatste stop: ' + l.naam + ', na ' + S.duur(l.ms / 1000) + '.' : '');
   }
+  // 678/673: wat er nog in de rij stond gaat mee, anders klinkt het na herladen nooit meer: de plek telt dan al als gehad. Alleen nummers, geen tekst. De verhalen
+  // van onderweg niet: die mogen ook tijdens de rit al vervallen.
+  function wachtPak() { return (RIT.wacht || []).filter(function (w) { return !w.s.extra; }).map(function (w) { return [w.s.id, sleutelVan(w.s, w.v)]; }); }
+  function wachtTerug(l) {
+    var rij = [];
+    (Array.isArray(l) ? l : []).forEach(function (p) {
+      var s = p && RIT.stops.filter(function (q) { return q.id === p[0]; })[0];
+      var v = s && s.verhalen.filter(function (x) { return sleutelVan(s, x) === p[1] && (!x.status || x.status === 'goedgekeurd') && magVerhaal(s, x); })[0];
+      if (v) rij.push({ s: s, v: v });
+    });
+    if (!rij.length) return;
+    RIT.wacht = rij; if (!RIT.wachtKlok) RIT.wachtKlok = setInterval(wachtTik, WACHT_TIK_MS); toonWacht();
+  }
   function lopendBewaar(nu) {
-    if (RIT.vrij) { bewaarJson(VRIJ_SLEUTEL, { t: nu, v: voertuigNu, gehad: Object.keys(RIT.gehad), klok: KL.pak(RIT.klok, nu) }); return; }
+    if (RIT.vrij) { bewaarJson(VRIJ_SLEUTEL, { t: nu, v: voertuigNu, gehad: Object.keys(RIT.gehad), wacht: wachtPak(), klok: KL.pak(RIT.klok, nu) }); return; }
     gedaanBewaar();
-    var x = ritSpul(); if (!x) return;
-    bewaarJson(LOPEND_SLEUTEL, { t: nu, begin: RIT.begon, code: x.code, route: x.code ? undefined : ritVers(), naam: RIT.naam, voortgang: Math.round(x.code ? zonderStop(RIT.voortgang) : RIT.voortgang), gehad: Object.keys(RIT.gehad), klok: KL.pak(RIT.klok, nu) });
+    // 678/673: andersom is dezelfde vaste route de andere kant op: bewaren met zijn nummer, niet als losse lijn (dan vielen de verhalen van onderweg weg)
+    var x = RIT.om && RIT.r && !RIT.bew ? { code: RIT.r.code, om: true } : ritSpul(); if (!x) return;
+    bewaarJson(LOPEND_SLEUTEL, { t: nu, begin: RIT.begon, code: x.code, om: x.om, route: x.code ? undefined : ritVers(), naam: RIT.naam, voortgang: Math.round(x.code ? zonderStop(RIT.voortgang) : RIT.voortgang), gehad: Object.keys(RIT.gehad), wacht: wachtPak(), klok: KL.pak(RIT.klok, nu), vragen: RIT.vragen ? { sp: RIT.sp, bij: RIT.spBij } : undefined });
   }
   // Bewaard wordt hoe ver je op de ROUTE bent; de meters van een uitstapje tellen niet mee (na herladen is dat er niet meer).
   function zonderStop(m) { var o = RIT.vast && RIT.voorStop; if (!o || m <= o.m) return m; return Math.max(o.m, m - (RIT.cum[RIT.cum.length - 1] - o.cum[o.cum.length - 1])); }
@@ -3290,7 +3310,7 @@
     if (x) return { zin: 'Je was nog onderweg: ' + x.naam + '.', knop: 'Ga verder met je rit', ja: function () { ritVerder(x); }, nee: function () { wisSleutel(LOPEND_SLEUTEL); } };
     v = leesJson(VRIJ_SLEUTEL);
     if (v && v.v === voertuigNu && nu - v.t >= 0 && nu - v.t < VRIJ_MS) return { zin: 'Je was nog onderweg met de gids.', knop: 'Ga verder met luisteren', nee: function () { wisSleutel(VRIJ_SLEUTEL); },
-      ja: function () { vrij().then(function (goed) { if (!goed) return; (Array.isArray(v.gehad) ? v.gehad : []).forEach(function (id) { if (typeof id === 'string') RIT.gehad[id] = 'bereikt'; }); RIT.klokOud = v.klok; ritStart(); }); } };
+      ja: function () { vrij().then(function (goed) { if (!goed) return; (Array.isArray(v.gehad) ? v.gehad : []).forEach(function (id) { if (typeof id === 'string') RIT.gehad[id] = 'bereikt'; }); RIT.klokOud = v.klok; wachtTerug(v.wacht); ritStart(); }); } };
     w = leesJson(VEER_NU);
     if (w && voertuigNu === 'boot' && !VEER.loopt && VR.goedDoel(w.doel) && nu - w.begon >= 0 && nu - w.begon < VEER_MS) return { zin: 'Je was onderweg met de veerpont.', knop: 'Ga verder met de overtocht', nee: function () { wisSleutel(VEER_NU); },
       ja: function () { var geldt = wachtMerk(); veerLaad().then(function () { if (!geldt() || !leesJson(VEER_NU)) return; naarScherm('#veer'); VEER.doel = w.doel; veerStart(w); }, function () { meld('De verhalen zijn nu niet te laden. Probeer het zo nog eens.'); }); } };
@@ -3322,11 +3342,17 @@
   function verderNee() { var x = bezigMet(); if (x) x.nee(); verderToon(); }
   function verderJa() { var x = bezigMet(); if (x) x.ja(); else verderToon(); }
   function ritVerder(x) {
-    var spul = x.code ? { code: x.code } : Object.assign({}, x.route, { naam: x.naam });
-    openRoute(spul, function () { $('#start').hidden = false; verderToon(); window.scrollTo(0, 0); }).then(function (goed) {
+    var spul = x.code ? { code: x.code, om: x.om } : Object.assign({}, x.route, { naam: x.naam });
+    // 678/673: zat er een speurtocht bij de rit, dan eerst de vragen ophalen; lukt dat niet, dan gaat de rit zonder verder
+    var geldt = wachtMerk();
+    (x.vragen ? vragenLaad().catch(function () {}) : Promise.resolve()).then(function () {
+      return geldt() && openRoute(spul, function () { $('#start').hidden = false; verderToon(); window.scrollTo(0, 0); });
+    }).then(function (goed) {
       if (!goed || !RIT) return;
+      if (x.vragen) { RIT.vragen = true; var sp = SP.schoonSp(x.vragen.sp); if (sp) { RIT.sp = sp; RIT.spBij = Object.assign({}, x.vragen.bij); } }
       RIT.voortgang = Math.min(x.voortgang, RIT.cum[RIT.cum.length - 1]); RIT.begon = x.begin; RIT.klokOud = x.klok; RIT.opLijn = RIT.voortgang > 30;
       x.gehad.forEach(function (id) { RIT.gehad[id] = 'voorbij'; });
+      wachtTerug(x.wacht);
       ritStart();
     }).catch(function () { meld('Deze route is nu niet te openen.'); });
   }
@@ -3390,7 +3416,7 @@
   function vraagOpen() { if (vraagKan()) vraagToon(RIT.sp.open[0]); }
   function vraagAf(hoe) {   // 'goed' of 'gezien'
     var x = vraagTekst(VRAAG.k), had = SP.af(RIT.sp), voor = SP.letters(RIT.sp).join('');
-    stil(); SP.klaar(RIT.sp, VRAAG.k, hoe);
+    stil(); SP.klaar(RIT.sp, VRAAG.k, hoe); if (RIT.loopt) lopendBewaar(Date.now());   // 678/673: een letter is meteen bewaard
     $('#vraagKeuzes').querySelectorAll('button').forEach(function (b) { b.disabled = true; if (b.getAttribute('data-antwoord') === '1') { b.classList.add('raak'); b.textContent = '✓ ' + x.q[1]; } });
     var nu = SP.letters(RIT.sp);
     $('#vraagUit').textContent = (hoe === 'goed' ? 'Goed zo!' : 'Dit is het antwoord.') + (nu.join('') !== voor ? ' Je krijgt een letter.' : '') + (SP.af(RIT.sp) && !had ? ' Het woord is af: ' + RIT.sp.woord + '.' : '');

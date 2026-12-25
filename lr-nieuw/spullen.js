@@ -225,7 +225,7 @@
   function hervat(x, nuMs) {
     if (!x || !(x.t > 0) || nuMs - x.t > HERVAT_S * 1000 || nuMs < x.t - 60000 || !(x.voortgang >= 0)) return null;
     if (typeof x.code === 'string' ? !/^[A-Z0-9]{2,5}$/.test(x.code) : !schoonRoute(x.route)) return null;
-    return { t: x.t, code: x.code, route: x.route, voortgang: x.voortgang, begin: x.begin > 0 ? x.begin : x.t, naam: schoonNaam(x.naam), gehad: (Array.isArray(x.gehad) ? x.gehad : []).filter(function (i) { return typeof i === 'string'; }), klok: x.klok };   // wat er in `klok` staat kijkt klok.js na
+    return { t: x.t, code: x.code, route: x.route, voortgang: x.voortgang, begin: x.begin > 0 ? x.begin : x.t, naam: schoonNaam(x.naam), gehad: (Array.isArray(x.gehad) ? x.gehad : []).filter(function (i) { return typeof i === 'string'; }), klok: x.klok, vragen: x.vragen, om: x.om === true && typeof x.code === 'string', wacht: x.wacht };   // wat er in `klok` staat kijkt klok.js na
   }
   // ---- 678/625: onthouden verhalen en het stuk van een vaste route dat je al deed. Alles blijft op dit toestel.
   var STER_RE = /^[\w-]{1,60}#\d{1,3}$/, STER_MAX = 200, SPRONG_M = 300, STUKKEN_MAX = 60;

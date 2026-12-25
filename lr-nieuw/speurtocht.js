@@ -22,6 +22,12 @@
     var l = Math.min(MAX_LETTERS, n), w = l < MIN_LETTERS ? '' : WOORDEN[getaal(taal)][l - MIN_LETTERS];
     return { woord: w, volgorde: hussel(w.split('').map(function (_, i) { return i; }), 'w' + zaad), open: [], stand: {} };
   }
+  // 678/673: de vragen en letters van een route-speurtocht uit de opslag (na herladen). Klopt de vorm niet, dan is er niets.
+  function schoonSp(x) {
+    var lijst = function (l) { return Array.isArray(l) && l.every(function (k) { return typeof k === 'string'; }); };
+    if (!x || typeof x.woord !== 'string' || !Array.isArray(x.volgorde) || x.volgorde.length !== x.woord.length || !lijst(x.open) || !x.stand || typeof x.stand !== 'object') return null;
+    return { woord: x.woord, volgorde: x.volgorde.map(Number), open: x.open.slice(), stand: Object.assign({}, x.stand) };
+  }
   function gehoord(sp, k) { if (!sp.stand[k] && sp.open.indexOf(k) < 0) sp.open.push(k); }
   function weg(sp, k) { sp.open = sp.open.filter(function (x) { return x !== k; }); }
   function klaar(sp, k, hoe) { weg(sp, k); if (!sp.stand[k]) sp.stand[k] = hoe; }   // 'goed' (zelf) of 'gezien' (antwoord bekeken)
@@ -177,7 +183,7 @@
     if (uit.length > 1 && z.length % 3 === 1) { var l = uit.pop(); uit[uit.length - 1] += ' ' + l; }
     return uit;
   }
-  var api = { TIJDEN: TIJDEN, schatting: schatting, rondMin: rondMin, plekkenVoorTijd: plekkenVoorTijd, isMonument: isMonument, mijlpaal: mijlpaal, plekkenGehoord: plekkenGehoord, TEKENING: TEKENING, alineas: alineas, WOORDEN: WOORDEN, MIN_LETTERS: MIN_LETTERS, MAX_LETTERS: MAX_LETTERS, WIND: WIND, een: een, begin: begin, gehoord: gehoord, klaar: klaar, aantal: aantal, letters: letters, af: af, keuzes: keuzes, magVraag: magVraag,
+  var api = { TIJDEN: TIJDEN, schatting: schatting, rondMin: rondMin, plekkenVoorTijd: plekkenVoorTijd, isMonument: isMonument, mijlpaal: mijlpaal, plekkenGehoord: plekkenGehoord, TEKENING: TEKENING, alineas: alineas, WOORDEN: WOORDEN, MIN_LETTERS: MIN_LETTERS, MAX_LETTERS: MAX_LETTERS, WIND: WIND, een: een, begin: begin, schoonSp: schoonSp, gehoord: gehoord, klaar: klaar, aantal: aantal, letters: letters, af: af, keuzes: keuzes, magVraag: magVraag,
     verse: verse, schoon: schoon, klopt: klopt, hulp: hulp, zonderAntwoord: zonderAntwoord, letterRij: letterRij, volgende: volgende, slotTekst: slotTekst, tijd: tijd, stippen: stippen, punten: punten, code: code, uitCode: uitCode, schoonBord: schoonBord, MAX: MAX, schoonOpdracht: schoonOpdracht, schoonEigen: schoonEigen, schoonWoord: schoonWoord, woordVoor: woordVoor, naarTocht: naarTocht, zoekPlekken: zoekPlekken, GEEN_ZOEKPLEK: GEEN_ZOEKPLEK, pakLink: pakLink, leesLink: leesLink, kant: kant, schoonTekst: schoonTekst, plat: plat };
   if (typeof module === 'object' && module.exports) module.exports = api; else wortel.LRSpeur = api;
 })(typeof window !== 'undefined' ? window : globalThis);
