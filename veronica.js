@@ -2538,6 +2538,7 @@
         if (!l.length) return stemZeg('Het logboek is nog leeg.');
         return stemZeg(l.map((r) => Stemlaag.logZin(r)).join(' '));
       }
+      case 'hoek-open': toonScherm('prive'); return stemZeg('De privé-hoek staat open.');   // 678/698: hetzelfde als het tabblad
       case 'claude':
         return stemZeg('Zeg het rechtstreeks tegen de Chromebook: "Claude", en dan wat hij moet doen. De extensie Spraak voor Claude luistert daar zelf. De weg vanaf een andere telefoon komt nog.');
       default: return stemZeg('Die opdracht ken ik nog niet.');
@@ -9281,6 +9282,7 @@
     const t = String(tekst || '').trim();
     if (!t) { meld('Typ of zeg eerst wat je wilt.'); return 'leeg'; }
     if (window.StopAlles.isStopAlles(t)) return verwerkSpraak(t, 'vraagveld');   // 678/648d
+    if (window.Stemlaag && (Stemlaag.vast(t) || {}).id === 'hoek-open') return stemlaagDoe(t, 'vraagveld');   // 678/698: getypt opent de hoek ook meteen, zonder model
     if (rekenhulpDoe(t)) return 'rekenhulp';   // 678/329: een som rekent de code meteen uit, zonder telefoon
     if (snelDoe(t)) return 'snel';   // 678/403: een groet of "hoor je me?" beantwoordt ze zelf, meteen
     // 678 (15 nov): een vraag over het rek ("wat is er mis met het rek?", "waarom valt de S10 weg?") gaat naar de REKDOKTER (rekdokter.js).

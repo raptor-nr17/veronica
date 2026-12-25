@@ -64,6 +64,9 @@
       vast: /^open (de |het )?.{1,30} op (de |het )?(cat( s ?75)?|[a-z] ?\d{1,3}|[a-z]+ [a-z] ?\d{1,3}( pro)?|alle telefoons|allemaal)$/ },
     { id: 'scherm-lees', apparaat: 'schermen', uitleg: 'voorlezen wat er op een telefoon staat', testzin: 'Lees voor wat er op de S10 staat.', vraag: 'nee', args: { telefoon: 'telefoon' },
       vast: new RegExp(`^(?:lees (?:voor )?wat (?:er )?op ${LIDW}${TEL} staat(?: voor)?|wat staat er op ${LIDW}(cat|[a-z] ?\\d{1,3}))$`), uit: (m) => ({ telefoon: m[1] || m[2] }) },
+    // 678/698: "hey open prive hoek", ook getypt (vraagDoe). Alleen het tabblad openen, niets anders; een vraag over de hoek of "niet" past niet.
+    { id: 'hoek-open', apparaat: 'veronica', uitleg: 'de privé-hoek openen', testzin: 'Open de privé-hoek.', vraag: 'nee', args: {},
+      vast: /^(?:(?:he|hey|hoi|hallo|ok|oke) )?(?:(?:wil|kun|kan) je )?(?:(?:open|toon|start|laat|(?:ga )?naar)(?: me| mij)? (?:de |het |mijn )?(?:prive|privee|private)[ -]?hoek(?:je)?(?: open| openen| zien)?|(?:de |mijn )?(?:prive|privee|private)[ -]?hoek(?:je)? (?:open|openen|open doen|opendoen))(?: (?:alsjeblieft|graag|maar))?$/ },
     { id: 'claude', apparaat: 'claude', uitleg: 'een opdracht doorgeven aan Claude Code', testzin: 'Zeg tegen Claude: maak de tests groen.', vraag: 'nee', args: { tekst: 'tekst' },
       vast: /^(zeg (tegen|aan) claude|vraag (aan )?claude|claude moet)\s*(dat\s+)?(.+)$/, uit: (m) => ({ tekst: m[5] }) },
   ];
@@ -287,6 +290,7 @@
       case 'scherm-verder': return 'verder scrollen op de telefoons';
       case 'app-open': return `de app ${a.app} openen op ${a.telefoon}`;
       case 'app-andere': return 'een andere app openen (dat doe ik niet)';
+      case 'hoek-open': return 'de privé-hoek openen';
       case 'scherm-lees': return `voorlezen wat er op ${a.telefoon} staat`;
       default: return x.id;
     }
