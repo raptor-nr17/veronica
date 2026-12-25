@@ -6429,16 +6429,8 @@ mcp() {
     [ -n "$ip" ] || { zeg "$naam: geen wifi-adres gevonden. Zit hij op het wifi?"; continue; }
     token="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     # DUMP-recht: de adb-shell heeft het, een app op de telefoon niet -- zo kan geen app op het toestel dit omzetten.
-    "$ADB" -s "$s" shell am broadcast \
-      -a "$MCP_APP.ADB_CONFIGURE" \
-      -n "$MCP_APP/$MCP_APP.services.mcp.AdbConfigReceiver" \
-      --es binding_address "$ip" --ei port "$poort" \
-      --ez tunnel_enabled false \
-      --ez bearer_token_enabled true --es bearer_token "$token" \
-      --ez oauth_enabled true \
-      --ez https_enabled false \
-      --ez block_local_network_downloads true \
-      --ez auto_start_on_boot true >/dev/null 2>&1 \
+    # 678/754: het token via stdin, niet als argument van adb (ip: cijfers en punten; token: hex, dus geen aanhalingstekens nodig)
+    printf '%s\n' "am broadcast -a $MCP_APP.ADB_CONFIGURE -n $MCP_APP/$MCP_APP.services.mcp.AdbConfigReceiver --es binding_address $ip --ei port $poort --ez tunnel_enabled false --ez bearer_token_enabled true --es bearer_token $token --ez oauth_enabled true --ez https_enabled false --ez block_local_network_downloads true --ez auto_start_on_boot true" | tel_stil "$s" \
       && { printf '%s\t%s\thttp://%s:%s/mcp\t%s\n' "$id" "$naam" "$ip" "$poort" "$token" >>"$REK_MAP/mcp"; raak=$((raak+1));
            zeg "$naam: bereikbaar op http://$ip:$poort/mcp (tunnel UIT, token aan). Token staat in ~/.artemis-rek/mcp."; } \
       || zeg "$naam: instellen lukte niet (heeft de app het DUMP-recht? zie docs)."
@@ -6485,9 +6477,10 @@ start_proxy() {
   # 608: scan BEIDE wifi's -- het eigen net van de Chromebook PLUS elk net waar ooit een telefoon zat (hoofdwifi en gastnet),
   # zodat de F8 na een wifi-wissel vanzelf wordt teruggevonden en niet op het oude adres blijft hangen.
   local subnetten=""; if [ "$f8lan" = 1 ]; then local sp; for sp in $(bekende_lan_subnetten); do subnetten="$subnetten$sp,"; done; fi
-  ( env PROXY_POORT="$PROXY_POORT" F8_BASE="$base" F8_TOKEN="${token:-local}" \
+  ( export F8_TOKEN="${token:-local}" GEMINI_KEY="$gkey"   # 678/754: niet als argument van env
+    env PROXY_POORT="$PROXY_POORT" F8_BASE="$base" \
       ALLEEN_KIJKEN_FILE="$ALLEEN_KIJKEN_F" PROXY_LOG="$PROXY_LOG" \
-      GEMINI_KEY="$gkey" GEMINI_MODELLEN="gemini-3.8-flash,gemini-3.6-flash" GEMINI_STAAT_DIR="$REK_MAP" GEMINI_MAX_DAG="$GEMINI_MAX_DAG" \
+      GEMINI_MODELLEN="gemini-3.8-flash,gemini-3.6-flash" GEMINI_STAAT_DIR="$REK_MAP" GEMINI_MAX_DAG="$GEMINI_MAX_DAG" \
       AREK_PAD="${BIN_SELF:-artemis-rek}/artemis-rek" \
       PROXY_RESERVE="$reserve" PROXY_ACTIEF_FILE="$ACTIEF_F" PROXY_REDEN_FILE="$REDEN_F" \
       F8_LAN="$f8lan" F8_GEVONDEN_FILE="$F8_GEVONDEN_F" F8_SCAN_POORTEN="8000" F8_SUBNETTEN="$subnetten" \
@@ -6603,7 +6596,7 @@ start_kern() {
   # 592fix: via `env` -- een VARIABELE ($lok_env) in prefix-positie wordt door bash als het COMMANDO gelezen (niet als
   # toewijzing), waardoor 'PORT=8000: command not found' kwam. `env` neemt alle KEY=VAL (ook de lege/gevulde $lok_env)
   # gewoon als argumenten, dus het werkt met en zonder lokaal model.
-  ( cd "$ARTEMIS_MAP" && env PATH="$REK_MAP/geen-browser:$PATH" BROWSER=true DISPLAY= UV_PYTHON=3.12 $lok_env PORT="$ARTEMIS_POORT" ARTEMIS_PORT="$ARTEMIS_POORT" ARTEMIS_WEB_PORT="$ARTEMIS_POORT" ARTEMIS_NO_OPEN=1 NG_CLI_ANALYTICS=false ARTEMIS_ARTEMIS_JSONC="$REK_MAP/artemis.jsonc" setsid bash start.sh </dev/null >>"$REK_MAP/artemis.log" 2>&1 & echo $! >"$PIDA" )
+  ( cd "$ARTEMIS_MAP" && { [ -z "$lok_env" ] || export $lok_env; } && env PATH="$REK_MAP/geen-browser:$PATH" BROWSER=true DISPLAY= UV_PYTHON=3.12 PORT="$ARTEMIS_POORT" ARTEMIS_PORT="$ARTEMIS_POORT" ARTEMIS_WEB_PORT="$ARTEMIS_POORT" ARTEMIS_NO_OPEN=1 NG_CLI_ANALYTICS=false ARTEMIS_ARTEMIS_JSONC="$REK_MAP/artemis.jsonc" setsid bash start.sh </dev/null >>"$REK_MAP/artemis.log" 2>&1 & echo $! >"$PIDA" )
   sleep 1
   ( setsid "$0" waakhond </dev/null >>"$LOG" 2>&1 & echo $! >"$PIDW" )
   zeg "ARTEMIS start (de eerste keer duurt het een paar minuten). ARTEMIS zelf: http://$KBHOST:$ARTEMIS_POORT"
@@ -6807,8 +6800,8 @@ jarvis_proef_bron() {
   if [ -n "${tok:-}" ]; then
     while read -r repo tak; do
       [ -n "$repo" ] || continue
-      if curl -fsS -m 20 -H "Authorization: Bearer $tok" -H 'Accept: application/vnd.github.raw' "https://api.github.com/repos/$repo/contents/url.txt?ref=jarvis-proef" -o "$w/url.txt" 2>/dev/null \
-         && curl -fsS -m 20 -H "Authorization: Bearer $tok" -H 'Accept: application/vnd.github.raw' "https://api.github.com/repos/$repo/contents/versie.json?ref=jarvis-proef" -o "$w/versie.json" 2>/dev/null; then break; fi
+      if curl -fsS -m 20 -H @- <<<"Authorization: Bearer $tok" -H 'Accept: application/vnd.github.raw' "https://api.github.com/repos/$repo/contents/url.txt?ref=jarvis-proef" -o "$w/url.txt" 2>/dev/null \
+         && curl -fsS -m 20 -H @- <<<"Authorization: Bearer $tok" -H 'Accept: application/vnd.github.raw' "https://api.github.com/repos/$repo/contents/versie.json?ref=jarvis-proef" -o "$w/versie.json" 2>/dev/null; then break; fi
       rm -f "$w/url.txt" "$w/versie.json"
     done < <(voortgang_bronnen)
   fi
@@ -7287,11 +7280,11 @@ print(str(j.get("rol") or "?"), str(j.get("voorkeur") or "?"))' 2>/dev/null)"; r
         timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
         timeout 6 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:8082 >/dev/null 2>&1
         t0="$(date +%s%3N)"
-        c="$(curl -sS -m 60 -o "$w/zeg.wav" -w '%{http_code}' -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' --data "{\"tekst\":\"$zin\"}" "http://127.0.0.1:$MOTOR_LOK_POORT/zeg" 2>/dev/null)"
+        c="$(curl -sS -m 60 -o "$w/zeg.wav" -w '%{http_code}' -H @- <<<"Authorization: Bearer $tok" -H 'Content-Type: application/json' --data "{\"tekst\":\"$zin\"}" "http://127.0.0.1:$MOTOR_LOK_POORT/zeg" 2>/dev/null)"
         t1="$(date +%s%3N)"
         [ "$c" = 200 ] || { cp "$w/zeg.wav" "$w/zeg.fout" 2>/dev/null; : >"$w/zeg.wav"; }
         if [ "$c" = 200 ] && [ "$oor" = klaar ] && [ "$(wc -c <"$w/zeg.wav" 2>/dev/null || echo 0)" -gt 9644 ]; then   # 678: minder dan 0,3 s geluid = het oor niets laten verstaan
-          curl -sS -m 90 -o "$w/luister.json" -H "Authorization: Bearer $tok" -H 'Content-Type: audio/wav' --data-binary @"$w/zeg.wav" "http://127.0.0.1:$MOTOR_LOK_POORT/luister" 2>/dev/null
+          curl -sS -m 90 -o "$w/luister.json" -H @- <<<"Authorization: Bearer $tok" -H 'Content-Type: audio/wav' --data-binary @"$w/zeg.wav" "http://127.0.0.1:$MOTOR_LOK_POORT/luister" 2>/dev/null
         fi
         t2="$(date +%s%3N)"
         timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
@@ -7572,7 +7565,7 @@ jarvis_release_bron() {
     return 0
   fi
   printf '%s' "$repo" | grep -Eq '^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$' || { [ "$toon" = 1 ] && zeg "  release: de repo-naam in ~/.artemis-rek/update-repo is niet de vorm eigenaar/repo."; return 0; }
-  local js; js="$(curl -fsSL --max-time 60 -H "Authorization: Bearer $tok" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$repo/releases/latest" 2>>"$REK_MAP/artemis.log")" || { [ "$toon" = 1 ] && zeg "  release: GitHub antwoordde niet (token verlopen/geen toegang, of geen netwerk)."; return 0; }
+  local js; js="$(curl -fsSL --max-time 60 -H @- <<<"Authorization: Bearer $tok" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$repo/releases/latest" 2>>"$REK_MAP/artemis.log")" || { [ "$toon" = 1 ] && zeg "  release: GitHub antwoordde niet (token verlopen/geen toegang, of geen netwerk)."; return 0; }
   local aurl sha
   aurl="$(printf '%s' "$js" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(next((a["url"] for a in d.get("assets",[]) if a.get("name")=="jarvis.apk"),""))' 2>/dev/null)"
   sha="$(printf '%s' "$js" | python3 -c 'import sys,json;d=json.load(sys.stdin)
@@ -7580,7 +7573,7 @@ try: print(json.loads(d.get("body","{}")).get("sha256",""))
 except Exception: print("")' 2>/dev/null)"
   [ -n "$aurl" ] || { [ "$toon" = 1 ] && zeg "  release: de nieuwste release heeft geen bijlage jarvis.apk."; return 0; }
   local tmp="$REK_MAP/jarvis.apk.rel"
-  curl -fsSL --max-time 600 -H "Authorization: Bearer $tok" -H "Accept: application/octet-stream" -o "$tmp.new" "$aurl" >>"$REK_MAP/artemis.log" 2>&1 || { rm -f "$tmp.new" 2>/dev/null; [ "$toon" = 1 ] && zeg "  release: het downloaden van de apk mislukte (token/netwerk)."; return 0; }
+  curl -fsSL --max-time 600 -H @- <<<"Authorization: Bearer $tok" -H "Accept: application/octet-stream" -o "$tmp.new" "$aurl" >>"$REK_MAP/artemis.log" 2>&1 || { rm -f "$tmp.new" 2>/dev/null; [ "$toon" = 1 ] && zeg "  release: het downloaden van de apk mislukte (token/netwerk)."; return 0; }
   { [ -s "$tmp.new" ] && [ "$(head -c2 "$tmp.new" 2>/dev/null)" = "PK" ]; } || { rm -f "$tmp.new" 2>/dev/null; [ "$toon" = 1 ] && zeg "  release: wat binnenkwam was geen geldige apk."; return 0; }
   if [ -n "$sha" ] && command -v sha256sum >/dev/null 2>&1; then
     local echt; echt="$(sha256sum "$tmp.new" 2>/dev/null | cut -d' ' -f1)"
@@ -10177,8 +10170,8 @@ voortgang_bronnen() {   # regels "eigenaar/repo tak"; de Pages-repo volgt uit he
 }
 voortgang_laatste() {   # $1 repo, $2 tak -> epoch van de laatste commit, of leeg
   command -v curl >/dev/null 2>&1 || return 0; command -v python3 >/dev/null 2>&1 || return 0
-  local kop=() tok; [ -s "$VOORTGANG_TOKEN_F" ] && { tok="$(head -1 "$VOORTGANG_TOKEN_F" | tr -d '\r\n ')"; [ -n "$tok" ] && kop=(-H "Authorization: Bearer $tok"); }
-  curl -fsSL -m 15 -H 'Accept: application/vnd.github+json' "${kop[@]}" "https://api.github.com/repos/$1/commits?sha=$2&per_page=1" 2>/dev/null \
+  local tok=""; [ -s "$VOORTGANG_TOKEN_F" ] && tok="$(head -1 "$VOORTGANG_TOKEN_F" | tr -d '\r\n ')"
+  curl -fsSL -m 15 -H 'Accept: application/vnd.github+json' ${tok:+-H @-} "https://api.github.com/repos/$1/commits?sha=$2&per_page=1" 2>/dev/null <<<"Authorization: Bearer $tok" \
     | python3 -c 'import sys,json,datetime
 try:
     d=json.load(sys.stdin)[0]["commit"]["committer"]["date"]
@@ -10660,8 +10653,8 @@ lokaal_vind() {   # echoot "SERIAL|PHONEPORT|MODEL" van de eerste werkende lokal
     for poort in 8000 11434 8080 $([ -n "$tok" ] && echo 8081); do
       "$ADB" -s "$s" forward --remove tcp:"$lp" >/dev/null 2>&1 || true
       "$ADB" -s "$s" forward tcp:"$lp" tcp:"$poort" >/dev/null 2>&1 || continue
-      kop=(); [ "$poort" = 8081 ] && kop=(-H "Authorization: Bearer $tok")
-      ids="$(curl -fsS -m 5 "${kop[@]}" "http://127.0.0.1:$lp/v1/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/')"
+      kop=(); [ "$poort" = 8081 ] && kop=(-H @-)
+      ids="$(curl -fsS -m 5 "${kop[@]}" "http://127.0.0.1:$lp/v1/models" 2>/dev/null <<<"Authorization: Bearer $tok" | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/')"
       model="$(printf '%s\n' "$ids" | grep -iE 'e4b|e2b|gemma|3n|vision' | head -1)"
       [ -n "$model" ] || model="$(printf '%s\n' "$ids" | head -1)"
       "$ADB" -s "$s" forward --remove tcp:"$lp" >/dev/null 2>&1 || true
@@ -10743,7 +10736,7 @@ f8_zoek() {
     if [ -n "$oud_ip" ]; then
       for poort in ${F8_ZOEK_POORTEN:-8000 8081}; do
         if curl -fsS -m 1 "http://$oud_ip:$poort/v1/models" 2>/dev/null | grep -q '"id"'; then oud_poort="$poort"; break; fi
-        [ -n "$tok" ] && curl -fsS -m 1 -H "Authorization: Bearer $tok" "http://$oud_ip:$poort/v1/models" 2>/dev/null | grep -q '"id"' && { oud_poort="$poort"; used="$tok"; break; }
+        [ -n "$tok" ] && curl -fsS -m 1 -H @- <<<"Authorization: Bearer $tok" "http://$oud_ip:$poort/v1/models" 2>/dev/null | grep -q '"id"' && { oud_poort="$poort"; used="$tok"; break; }
       done
       if [ -n "$oud_poort" ]; then
         zeg "F8 nog op het onthouden adres: $oud_ip:$oud_poort."
@@ -10756,11 +10749,11 @@ f8_zoek() {
   fi
   zeg "F8 zoeken op het lokale netwerk (poorten ${F8_ZOEK_POORTEN:-8000 8081}, /v1/models met een model)..."
   for poort in ${F8_ZOEK_POORTEN:-8000 8081}; do
-    gevonden="$(f8_hosts | T="$tok" P="$poort" xargs -P 50 -I{} sh -c '
-      u="http://{}:$P/v1/models";
+    gevonden="$(f8_hosts | P="$poort" xargs -P 50 -I{} sh -c '
+      u="http://{}:$P/v1/models"; T=""; [ -s "$1" ] && { IFS= read -r T <"$1"; T="${T%"${T##*[![:space:]]}"}"; };
       r="$(curl -fsS -m 1 "$u" 2>/dev/null)";
-      if [ -z "$r" ] && [ -n "$T" ]; then r="$(curl -fsS -m 1 -H "Authorization: Bearer $T" "$u" 2>/dev/null)"; fi;
-      printf "%s" "$r" | grep -q "\"id\"" && echo "http://{}:$P/v1"' 2>/dev/null | head -1)"
+      if [ -z "$r" ] && [ -n "$T" ]; then r="$(printf "Authorization: Bearer %s\n" "$T" | curl -fsS -m 1 -H @- "$u" 2>/dev/null)"; fi;
+      printf "%s" "$r" | grep -q "\"id\"" && echo "http://{}:$P/v1"' _ "$REK_MAP/rek-token.conf" 2>/dev/null | head -1)"
     [ -n "$gevonden" ] && break
   done
   if [ -z "$gevonden" ]; then
@@ -10776,14 +10769,14 @@ f8_zoek() {
     return 1
   fi
   # Had deze primaire de rij-code nodig (de JARVIS-motor op 8081)? Dan onthouden we die voor de proxy en de conf.
-  if ! curl -fsS -m 2 "$gevonden/models" >/dev/null 2>&1 && [ -n "$tok" ] && curl -fsS -m 2 -H "Authorization: Bearer $tok" "$gevonden/models" >/dev/null 2>&1; then used="$tok"; fi
+  if ! curl -fsS -m 2 "$gevonden/models" >/dev/null 2>&1 && [ -n "$tok" ] && curl -fsS -m 2 -H @- <<<"Authorization: Bearer $tok" "$gevonden/models" >/dev/null 2>&1; then used="$tok"; fi
   printf '%s' "$gevonden" >"$F8_GEVONDEN_F"; chmod 600 "$F8_GEVONDEN_F" 2>/dev/null || true
   if [ -s "$REK_MAP/lokaal-model.conf" ] && [ -f "$F8_POORT_AAN_F" ]; then   # 678/138d: zonder de F8-poort NOOIT de F8 als denkmodel
     sed -i "s#^BASE_URL=.*#BASE_URL=$gevonden#" "$REK_MAP/lokaal-model.conf" 2>/dev/null || true
-    if grep -q '^TOKEN=' "$REK_MAP/lokaal-model.conf" 2>/dev/null; then sed -i "s#^TOKEN=.*#TOKEN=${used:-local}#" "$REK_MAP/lokaal-model.conf" 2>/dev/null || true
+    if grep -q '^TOKEN=' "$REK_MAP/lokaal-model.conf" 2>/dev/null; then sed -i -f /dev/stdin "$REK_MAP/lokaal-model.conf" 2>/dev/null <<<"s#^TOKEN=.*#TOKEN=${used:-local}#" || true
     else printf 'TOKEN=%s\n' "${used:-local}" >>"$REK_MAP/lokaal-model.conf" 2>/dev/null || true; fi
   fi
-  model="$(curl -fsS -m 3 ${used:+-H "Authorization: Bearer $used"} "$gevonden/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | head -1)"
+  model="$(curl -fsS -m 3 ${used:+-H @-} <<<"Authorization: Bearer ${used:-}" "$gevonden/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | head -1)"
   zeg "F8 gevonden op $gevonden -- een lokaal model antwoordt (model: ${model:-?}${used:+, via de rij-code op poort 8081})."
   # 592r: in dezelfde scan ook de ANDERE rektelefoons koppelen aan de reserve-keten (F8 -> rektelefoons -> Gemini).
   local rj; rj="$(rek_scan_json "$gevonden")"
@@ -10815,7 +10808,7 @@ f8_kabel_adres() {
   [ -s "$REK_MAP/rek-token.conf" ] && tok="$(head -1 "$REK_MAP/rek-token.conf" 2>/dev/null | tr -d '\r\n ')"
   for poort in ${F8_ZOEK_POORTEN:-8000 8081}; do
     if curl -fsS -m 2 "http://$ip:$poort/v1/models" 2>/dev/null | grep -q '"id"'; then gevonden="http://$ip:$poort/v1"; break; fi
-    if [ -n "$tok" ] && curl -fsS -m 2 -H "Authorization: Bearer $tok" "http://$ip:$poort/v1/models" 2>/dev/null | grep -q '"id"'; then gevonden="http://$ip:$poort/v1"; used="$tok"; break; fi
+    if [ -n "$tok" ] && curl -fsS -m 2 -H @- <<<"Authorization: Bearer $tok" "http://$ip:$poort/v1/models" 2>/dev/null | grep -q '"id"'; then gevonden="http://$ip:$poort/v1"; used="$tok"; break; fi
   done
   if [ -z "$gevonden" ]; then
     zeg "F8 op $ip, maar zijn modelserver antwoordt niet (poorten ${F8_ZOEK_POORTEN:-8000 8081}). Zet OlliteRT's 'Start Server' aan op de F8, of de eigen motor (Veronica: Motor aan), en druk opnieuw. Het adres $ip is onthouden."
@@ -10824,10 +10817,10 @@ f8_kabel_adres() {
   printf '%s' "$gevonden" >"$F8_GEVONDEN_F"; chmod 600 "$F8_GEVONDEN_F" 2>/dev/null || true
   if [ -s "$REK_MAP/lokaal-model.conf" ] && [ -f "$F8_POORT_AAN_F" ]; then   # 678/138d: zonder de F8-poort NOOIT de F8 als denkmodel
     sed -i "s#^BASE_URL=.*#BASE_URL=$gevonden#" "$REK_MAP/lokaal-model.conf" 2>/dev/null || true
-    if grep -q '^TOKEN=' "$REK_MAP/lokaal-model.conf" 2>/dev/null; then sed -i "s#^TOKEN=.*#TOKEN=${used:-local}#" "$REK_MAP/lokaal-model.conf" 2>/dev/null || true
+    if grep -q '^TOKEN=' "$REK_MAP/lokaal-model.conf" 2>/dev/null; then sed -i -f /dev/stdin "$REK_MAP/lokaal-model.conf" 2>/dev/null <<<"s#^TOKEN=.*#TOKEN=${used:-local}#" || true
     else printf 'TOKEN=%s\n' "${used:-local}" >>"$REK_MAP/lokaal-model.conf" 2>/dev/null || true; fi
   fi
-  local model; model="$(curl -fsS -m 3 ${used:+-H "Authorization: Bearer $used"} "$gevonden/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | head -1)"
+  local model; model="$(curl -fsS -m 3 ${used:+-H @-} <<<"Authorization: Bearer ${used:-}" "$gevonden/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | head -1)"
   zeg "F8 als denker ingesteld op $gevonden (model: ${model:-?}${used:+, via de rij-code op poort 8081}). ARTEMIS gebruikt hem nu weer. De kabel mag eruit -- het adres staat onthouden."
   if proxy_draait; then start_proxy "$gevonden" "local" >/dev/null 2>&1 && zeg "De vangnet-proxy gebruikt nu dit adres (geen Gemini zolang de F8 antwoordt)." || true; fi
   return 0
@@ -10863,7 +10856,7 @@ rek_scan_json() {   # argument: de F8-base om uit te sluiten. Echoot een JSON-ar
   kand=""
   for p in $poorten; do
     kand="$kand
-$(f8_hosts | T="$tok" xargs -P 50 -I{} sh -c 'b="$1"; { curl -fsS -m 1 "$b/models" >/dev/null 2>&1 || { [ -n "$T" ] && curl -fsS -m 1 -H "Authorization: Bearer $T" "$b/models" >/dev/null 2>&1; }; } && echo "$b"' _ "http://{}:$p/v1" 2>/dev/null)"
+$(f8_hosts | xargs -P 50 -I{} sh -c 'b="$1"; T=""; [ -s "$2" ] && { IFS= read -r T <"$2"; T="${T%"${T##*[![:space:]]}"}"; }; { curl -fsS -m 1 "$b/models" >/dev/null 2>&1 || { [ -n "$T" ] && printf "Authorization: Bearer %s\n" "$T" | curl -fsS -m 1 -H @- "$b/models" >/dev/null 2>&1; }; } && echo "$b"' _ "http://{}:$p/v1" "$REK_MAP/rek-token.conf" 2>/dev/null)"
   done
   local f8i; f8i=" $(f8_ips 2>/dev/null | tr '\n' ' ') "
   for b in $(printf '%s\n' "$kand" | sed '/^$/d' | sort -u); do
@@ -10872,7 +10865,7 @@ $(f8_hosts | T="$tok" xargs -P 50 -I{} sh -c 'b="$1"; { curl -fsS -m 1 "$b/model
     case "$f8i" in *" $(printf '%s' "$b" | sed 's#http://##; s#:.*##') "*) continue ;; esac   # 678/104: nooit de F8 in de reserve-keten
     m="$(curl -fsS -m 3 "$b/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | head -1)"; used=""
     if [ -z "$m" ] && [ -n "$tok" ]; then
-      m="$(curl -fsS -m 3 -H "Authorization: Bearer $tok" "$b/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | head -1)"
+      m="$(curl -fsS -m 3 -H @- <<<"Authorization: Bearer $tok" "$b/models" 2>/dev/null | grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | head -1)"
       [ -n "$m" ] && used="$tok"
     fi
     [ -n "$m" ] || continue
@@ -11692,7 +11685,7 @@ print("%d lokaal%s, %d via Gemini%s" % (int(d.get("lokaal") or 0), g("lokaal"), 
     if [ -s "$REK_MAP/reserve-modellen.json" ] && command -v curl >/dev/null 2>&1; then
       printf '%s' "$(cat "$REK_MAP/reserve-modellen.json")" | grep -oE '"base":"[^"]*","token":"[^"]*","model":"[^"]*"' | while IFS= read -r r; do
         local rb rm rt antw; rb="$(printf '%s' "$r" | sed 's#.*"base":"\([^"]*\)".*#\1#')"; rm="$(printf '%s' "$r" | sed 's#.*"model":"\([^"]*\)".*#\1#')"; rt="$(printf '%s' "$r" | sed 's#.*"token":"\([^"]*\)".*#\1#')"
-        if [ -n "$rt" ] && [ "$rt" != local ]; then curl -fsS -m 2 -H "Authorization: Bearer $rt" "$rb/models" >/dev/null 2>&1; antw=$?; else curl -fsS -m 2 "$rb/models" >/dev/null 2>&1; antw=$?; fi
+        if [ -n "$rt" ] && [ "$rt" != local ]; then curl -fsS -m 2 -H @- <<<"Authorization: Bearer $rt" "$rb/models" >/dev/null 2>&1; antw=$?; else curl -fsS -m 2 "$rb/models" >/dev/null 2>&1; antw=$?; fi
         if [ "$antw" -eq 0 ]; then zeg "  rektelefoon $rb -> $rm (antwoordt)"; else zeg "  rektelefoon $rb -> $rm (nu geen antwoord)"; fi
       done
     fi
@@ -12631,7 +12624,7 @@ tel_http() {   # $1 serienummer, $2 poort op de telefoon, $3 pad, $4 token (opti
   local s="$1" p="$2" pad="$3" tok="${4:-}" out rc
   timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   timeout 4 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:"$p" >/dev/null 2>&1 || return 1
-  if [ -n "$tok" ]; then out="$(curl -fsS -m 4 -H "Authorization: Bearer $tok" "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"; rc=$?
+  if [ -n "$tok" ]; then out="$(curl -fsS -m 4 -H @- <<<"Authorization: Bearer $tok" "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"; rc=$?
   else out="$(curl -fsS -m 4 "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"; rc=$?; fi
   timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   [ "$rc" -eq 0 ] && [ -n "$out" ] && printf '%s' "$out"
@@ -12643,7 +12636,7 @@ tel_code() {   # $1 serienummer, $2 poort, $3 pad, $4 token (mag leeg), $5 besta
   local s="$1" p="$2" pad="$3" tok="${4:-}" uit="$5" c
   timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   timeout 4 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:"$p" >/dev/null 2>&1 || { printf '000'; return 0; }
-  if [ -n "$tok" ]; then c="$(curl -sS -m 4 -o "$uit" -w '%{http_code}' -H "Authorization: Bearer $tok" "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"
+  if [ -n "$tok" ]; then c="$(curl -sS -m 4 -o "$uit" -w '%{http_code}' -H @- <<<"Authorization: Bearer $tok" "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"
   else c="$(curl -sS -m 4 -o "$uit" -w '%{http_code}' "http://127.0.0.1:$MOTOR_LOK_POORT$pad" 2>/dev/null)"; fi
   timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   case "$c" in [0-9][0-9][0-9]) printf '%s' "$c" ;; *) printf '000' ;; esac
@@ -13697,7 +13690,7 @@ brein_vrijmaken() {   # $1 serienummer -> zegt wat er gebeurde; het vrije geheug
   if [ -n "${tok:-}" ]; then
     "$ADB" -s "$s" forward --remove tcp:18094 >/dev/null 2>&1 || true
     if timeout 6 "$ADB" -s "$s" forward tcp:18094 tcp:8080 >/dev/null 2>&1; then
-      c="$(curl -sS -m 8 -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data '{"soort":"motor-uit","van":"veronica"}' "http://127.0.0.1:18094/jarvis/roep" 2>/dev/null)"
+      c="$(curl -sS -m 8 -o /dev/null -w '%{http_code}' -X POST -H @- <<<"X-Koppelcode: $tok" --data '{"soort":"motor-uit","van":"veronica"}' "http://127.0.0.1:18094/jarvis/roep" 2>/dev/null)"
       "$ADB" -s "$s" forward --remove tcp:18094 >/dev/null 2>&1 || true
       case "$c" in 2??) zeg "  de eigen motor van JARVIS gaat uit (JARVIS zelf blijft draaien)." >&2 ;; 401|403) zeg "  de eigen motor kon niet uit: JARVIS op deze telefoon kent de rij-code van Veronica niet (de rekdokter zet dat recht)." >&2 ;; *) zeg "  de eigen motor uitzetten: geen antwoord van JARVIS (HTTP ${c:-000})." >&2 ;; esac
     fi
@@ -13760,7 +13753,7 @@ print("onbekend" if not isinstance(m, dict) else "aan" if m.get("aan") is True e
   nu="$(date +%s)"
   if [ "$aan" = aan ]; then
     tok="$(head -1 "$REK_MAP/rek-token.conf" 2>/dev/null | tr -d '\r\n ')"
-    c="$(curl -sS -m 8 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data '{"soort":"motor-uit","van":"veronica"}' "http://127.0.0.1:$BREIN_MOTOR_POORT/jarvis/roep" 2>/dev/null)"
+    c="$(curl -sS -m 8 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H @- <<<"X-Koppelcode: $tok" --data '{"soort":"motor-uit","van":"veronica"}' "http://127.0.0.1:$BREIN_MOTOR_POORT/jarvis/roep" 2>/dev/null)"
     case "$c" in
       2??) aan=uitgezet; t="$(head -1 "$m/brein-motor-log.t" 2>/dev/null | tr -cd '0-9')"
         [ $((nu - ${t:-0})) -lt 3600 ] || { printf '%s\n' "$nu" >"$m/brein-motor-log.t"
@@ -13861,19 +13854,19 @@ rol_roep() {   # $1 Tailscale-adres, $2 json, [$3 serie voor de adb-terugval] ->
   local ts="$1" body="$2" s="${3:-}" tok c
   tok="$(rol_tok)"; [ -n "$tok" ] || return 1
   if [ -n "$ts" ]; then
-    c="$(curl -sS -m 10 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$body" "http://$ts:$ROL_WEB_POORT/jarvis/roep" 2>/dev/null)"
+    c="$(curl -sS -m 10 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H @- <<<"X-Koppelcode: $tok" --data "$body" "http://$ts:$ROL_WEB_POORT/jarvis/roep" 2>/dev/null)"
     case "$c" in 2??) return 0 ;; esac
   fi
   # 678/347: ZONDER INTERNET. Tailscale bouwt geen nieuwe verbinding op zonder internet; het eigen wifi werkt dan nog wel.
   local lan; lan="$( [ -n "$s" ] && ! is_f8 "$s" && rol_lan_adres "$s")"
   if [ -n "$lan" ]; then
-    c="$(curl -sS -m 10 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$body" "http://$lan:$ROL_WEB_POORT/jarvis/roep" 2>/dev/null)"
+    c="$(curl -sS -m 10 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H @- <<<"X-Koppelcode: $tok" --data "$body" "http://$lan:$ROL_WEB_POORT/jarvis/roep" 2>/dev/null)"
     case "$c" in 2??) return 0 ;; esac
   fi
   [ -n "$s" ] && ! is_f8 "$s" || return 1
   "$ADB" -s "$s" forward --remove tcp:"$ROL_ADB_POORT" >/dev/null 2>&1 || true
   timeout 6 "$ADB" -s "$s" forward tcp:"$ROL_ADB_POORT" tcp:8080 >/dev/null 2>&1 || return 1
-  c="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$body" "http://127.0.0.1:$ROL_ADB_POORT/jarvis/roep" 2>/dev/null)"
+  c="$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -X POST -H @- <<<"X-Koppelcode: $tok" --data "$body" "http://127.0.0.1:$ROL_ADB_POORT/jarvis/roep" 2>/dev/null)"
   "$ADB" -s "$s" forward --remove tcp:"$ROL_ADB_POORT" >/dev/null 2>&1 || true
   case "$c" in 2??) return 0 ;; esac; return 1
 }
@@ -14573,9 +14566,16 @@ brein_groot_zet() {   # $1 adb-adres, $2 vrij te maken (kB), $3 nu, $4 het besta
   printf '%s klaarzetten is begonnen\n' "$3" >"$4.duw"; printf 'het grote model wordt nu op de telefoon klaargezet\n' >"$4"
   ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" brein-groot-klaarzet "$1" </dev/null >>"$REK_MAP/console-brein-groot-klaarzet.log" 2>&1 & ) 2>/dev/null
 }
-brein_groot_stop() { [ -f "$(ov_nood_f)" ] || [ "$(ov_stop_merk)" != "$1" ] || les_loopt || slot_levend "$REK_MAP/brein.lock" || grep -q '"stand":"uit"' "$BREIN_STAND_F" 2>/dev/null; }   # 0 = niet (verder) klaarzetten
+brein_groot_stop() {   # 0 = niet (verder) klaarzetten; BGS = waarom, voor het verslag
+  if [ -f "$(ov_nood_f)" ]; then BGS="de noodstop staat aan"
+  elif [ "$(ov_stop_merk)" != "$1" ]; then BGS="stop is gezegd"
+  elif les_loopt; then BGS="er loopt een les"
+  elif slot_levend "$REK_MAP/brein.lock"; then BGS="er loopt een start, meting of modelproef"
+  elif grep -q '"stand":"uit"' "$BREIN_STAND_F" 2>/dev/null; then BGS="het brein staat op uit"
+  else BGS=''; return 1; fi
+}
 brein_groot_klaarzet() {   # $1 adb-adres (een los proces): alleen neerzetten, niets starten en niets weghalen; "stop alles" en de noodstop gelden meteen
-  local s="$1" z="$REK_MAP/brein-groter.duw" slot="$REK_MAP/klaarzet.lock" n="$BREIN_GEWOON.gguf" merk info repo sha gr pad p rc=0 zin
+  local s="$1" z="$REK_MAP/brein-groter.duw" slot="$REK_MAP/klaarzet.lock" n="$BREIN_GEWOON.gguf" merk info repo sha gr pad p rc=0 zin nu BGS=''
   [ -n "$s" ] && ! is_f8 "$s" && ! is_f8_echt "$s" || return 0
   merk="$(ov_stop_merk)"; if brein_groot_stop "$merk"; then return 0; fi
   slot_neem "$slot" || return 0
@@ -14591,13 +14591,14 @@ brein_groot_klaarzet() {   # $1 adb-adres (een los proces): alleen neerzetten, n
   if [ "$rc" = 2 ]; then wait "$p" 2>/dev/null || true; else wait "$p" || rc=$?; [ "$rc" != 2 ] || rc=1; fi
   case "$rc" in
     0) zin="het staat klaar" ;;
-    2) zin="klaarzetten is gestopt, later weer" ;;
+    2) zin="klaarzetten is gestopt ($BGS), later weer" ;;
     3) zin="er is te weinig ruimte op de telefoon" ;;
     4) zin="de vrije ruimte op de telefoon was niet te lezen" ;;
     9) zin="het kwam niet op deze computer" ;;
     *) zin="het kwam nog niet heel over, over een uur verder" ;;
   esac
-  printf '%s %s\n' "$(date +%s)" "$zin" >"$z"
+  nu="$(date +%s)"; [ "$rc" != 2 ] || nu=$((nu - ${BREIN_GROOT_RUST_S:-3600} + 600))   # gestopt door iets anders: na tien minuten verder, niet pas na een uur
+  printf '%s %s\n' "$nu" "$zin" >"$z"
   logregel "Brein: het grote model $n op de telefoon klaarzetten: $zin."
   rm -rf "${slot:?}"
 }
@@ -18682,12 +18683,12 @@ trader_roep() {   # $1 serienummer, $2 json-body -> 0 als JARVIS hem aannam
   [ -n "${tok:-}" ] || { TRADER_REDEN="geen rij-code op deze computer"; return 1; }
   ts="$(rol_ts_adres "$s" 2>/dev/null)"
   if [ -n "$ts" ]; then
-    c="$(curl -sS -m 8 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$2" "http://$ts:${ROL_WEB_POORT:-8080}/jarvis/roep" 2>/dev/null)"
+    c="$(curl -sS -m 8 --noproxy '*' -o /dev/null -w '%{http_code}' -X POST -H @- <<<"X-Koppelcode: $tok" --data "$2" "http://$ts:${ROL_WEB_POORT:-8080}/jarvis/roep" 2>/dev/null)"
     case "$c" in 2??) TRADER_REDEN=""; return 0 ;; esac
   fi
   "$ADB" -s "$s" forward --remove "tcp:$TRADER_POORT" >/dev/null 2>&1 || true
   timeout 6 "$ADB" -s "$s" forward "tcp:$TRADER_POORT" tcp:8080 >/dev/null 2>&1 || { TRADER_REDEN="JARVIS niet bereikbaar (Tailscale ${c:-geen antwoord}, adb-doorsturing mislukt)"; return 1; }
-  c="$(curl -sS -m 8 -o /dev/null -w '%{http_code}' -X POST -H "X-Koppelcode: $tok" --data "$2" "http://127.0.0.1:$TRADER_POORT/jarvis/roep" 2>/dev/null)"
+  c="$(curl -sS -m 8 -o /dev/null -w '%{http_code}' -X POST -H @- <<<"X-Koppelcode: $tok" --data "$2" "http://127.0.0.1:$TRADER_POORT/jarvis/roep" 2>/dev/null)"
   "$ADB" -s "$s" forward --remove "tcp:$TRADER_POORT" >/dev/null 2>&1 || true
   case "$c" in 2??) TRADER_REDEN=""; return 0 ;; 403) TRADER_REDEN="JARVIS weigerde de rij-code (403)" ;; *) TRADER_REDEN="JARVIS gaf ${c:-geen antwoord}" ;; esac
   return 1
@@ -18831,13 +18832,13 @@ hey_stand() {   # $1 serie, $2 bestand -> 0 als stand.json van JARVIS daar in $2
   tok="$(rol_tok 2>/dev/null)"; [ -n "${tok:-}" ] || return 1
   ts="$(rol_ts_adres "$s" 2>/dev/null)"
   if [ -n "$ts" ]; then
-    c="$(curl -sS -m 8 --noproxy '*' -o "$uit" -w '%{http_code}' -H "X-Koppelcode: $tok" "http://$ts:${ROL_WEB_POORT:-8080}/stand.json" 2>/dev/null)"
+    c="$(curl -sS -m 8 --noproxy '*' -o "$uit" -w '%{http_code}' -H @- <<<"X-Koppelcode: $tok" "http://$ts:${ROL_WEB_POORT:-8080}/stand.json" 2>/dev/null)"
     [ "$c" = 200 ] && return 0
   fi
   # dan de adb-doorsturing (tel_code stuurt een Bearer; JARVIS wil hier de kop X-Koppelcode)
   timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   timeout 6 "$ADB" -s "$s" forward tcp:"$MOTOR_LOK_POORT" tcp:8080 >/dev/null 2>&1 || return 1
-  c="$(curl -sS -m 8 -o "$uit" -w '%{http_code}' -H "X-Koppelcode: $tok" "http://127.0.0.1:$MOTOR_LOK_POORT/stand.json" 2>/dev/null)"
+  c="$(curl -sS -m 8 -o "$uit" -w '%{http_code}' -H @- <<<"X-Koppelcode: $tok" "http://127.0.0.1:$MOTOR_LOK_POORT/stand.json" 2>/dev/null)"
   timeout 3 "$ADB" -s "$s" forward --remove tcp:"$MOTOR_LOK_POORT" >/dev/null 2>&1 || true
   [ "$c" = 200 ]
 }
@@ -22283,7 +22284,7 @@ zoek_doorsturing() {
         continue
       fi
     fi
-    c="$(curl -s -m 6 -o /dev/null -w '%{http_code}' -H "X-Koppelcode: $tok" "http://127.0.0.1:18180/jarvis/vertrouwd" 2>/dev/null)"
+    c="$(curl -s -m 6 -o /dev/null -w '%{http_code}' -H @- <<<"X-Koppelcode: $tok" "http://127.0.0.1:18180/jarvis/vertrouwd" 2>/dev/null)"
     if [ "$c" = 200 ]; then
       printf '%s %s (%s): neemt de rij-code aan; zoekt voor het brein\n' "$(date '+%d-%m %H:%M')" "$(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-')" "$rol" >"$ZOEK_TEL_F"
       rm -f "$REK_MAP/zoek-st.json"; echo "OK $(toestel_naam "$s" | tr -cd 'A-Za-z0-9 ._-')"; return 0
@@ -28047,7 +28048,7 @@ rijcode_vraag() {
   if [ -z "$st" ]; then "$ADB" -s "$s" forward --remove tcp:"$RIJCODE_POORT" >/dev/null 2>&1 || true; printf '000 - -'; return 0; fi
   id="$(printf '%s' "$st" | grep -oE '"toestel"[^}]*"id"[[:space:]]*:[[:space:]]*"[a-z0-9]{12,32}"' | grep -oE '"[a-z0-9]{12,32}"$' | tr -d '"' | head -1)"
   vk="$(printf '%s' "$st" | grep -oE '"voorkeur"[[:space:]]*:[[:space:]]*"[a-z]{1,12}"' | grep -oE '"[a-z]{1,12}"$' | tr -d '"' | head -1)"
-  c="$(curl -s -m 6 -o /dev/null -w '%{http_code}' -H "X-Koppelcode: $tok" "http://127.0.0.1:$RIJCODE_POORT/jarvis/vertrouwd" 2>/dev/null | tr -cd '0-9' | cut -c1-3)"
+  c="$(curl -s -m 6 -o /dev/null -w '%{http_code}' -H @- <<<"X-Koppelcode: $tok" "http://127.0.0.1:$RIJCODE_POORT/jarvis/vertrouwd" 2>/dev/null | tr -cd '0-9' | cut -c1-3)"
   "$ADB" -s "$s" forward --remove tcp:"$RIJCODE_POORT" >/dev/null 2>&1 || true
   printf '%s %s %s' "${c:-000}" "${id:--}" "${vk:--}"
 }
@@ -28608,7 +28609,7 @@ lok_model_klaar() {
   base="$(sed -n 's/^BASE_URL=//p' "$REK_MAP/lokaal-model.conf" 2>/dev/null | head -1)"
   [ -n "$base" ] || return 1
   token="$(sed -n 's/^TOKEN=//p' "$REK_MAP/lokaal-model.conf" 2>/dev/null | head -1)"
-  curl -fsS -m 5 ${token:+-H "Authorization: Bearer $token"} "${base%/}/models" >/dev/null 2>&1
+  curl -fsS -m 5 ${token:+-H @-} <<<"Authorization: Bearer ${token:-}" "${base%/}/models" >/dev/null 2>&1
 }
 # vraag het lokale model (OpenAI-compatibel, de rektelefoon-motor of de F8 via lokaal-model.conf) welk genummerd element het wil
 # aantikken. Print UITSLUITEND een nummer, KLAAR of GEEN. Alles via env (geen shell-injectie); de JSON bouwt python3.
