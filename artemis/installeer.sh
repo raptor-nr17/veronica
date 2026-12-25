@@ -14557,6 +14557,50 @@ waak_snel() {
 # op zijn eigen telefoon; nooit een opvolger, nooit de F8. De reden staat als vaste zin in het verslag.
 BREIN_GEWOON="${BREIN_GEWOON:-Qwen3-4B-Q4_K_M}"
 brein_is_klein() { local p g; p="$(model_plek "$1")" && g="$(model_plek "$BREIN_GEWOON")" && [ "$p" -gt "$g" ]; }   # $1 bestandsnaam: kleiner dan het gewone brein?
+# 678/763 (25 dec): het grote model stond niet meer heel op de telefoon, en dan bleef het brein voor altijd op het kleine. Nu wordt het vanzelf
+# klaargezet terwijl het kleine blijft antwoorden; daarna zet brein_groter het terug. Hoogstens eens per uur een poging (hij gaat verder waar hij was).
+brein_groot_zet() {   # $1 adb-adres, $2 vrij te maken (kB), $3 nu, $4 het bestand met de reden
+  local info gr t='' waarom=''
+  if slot_levend "$REK_MAP/klaarzet.lock"; then printf 'er wordt nu een model klaargezet\n' >"$4"; return 0; fi
+  info="$(ov_klaar_info "$BREIN_GEWOON.gguf")" || { printf 'het grote model staat niet heel op de telefoon, en de lijst met de controlesom ontbreekt\n' >"$4"; return 0; }
+  gr="${info##* }"
+  if [ $((gr / 1024 + BREIN_MARGE_KB)) -gt "$2" ]; then printf 'het grote model past nu niet (%s MB vrij te maken)\n' $(($2 / 1024)) >"$4"; return 0; fi
+  [ ! -s "$4.duw" ] || read -r t waarom <"$4.duw"; t="${t//[!0-9]/}"
+  if [ $(($3 - ${t:-0})) -lt "${BREIN_GROOT_RUST_S:-3600}" ]; then printf 'het grote model staat niet heel op de telefoon; %s\n' "${waarom:-klaarzetten loopt}" >"$4"; return 0; fi
+  ov_lees_v "$REK_MAP/laatste-vraag.t"; t="${OVV//[!0-9]/}"
+  if [ $(($3 - ${t:-0})) -lt "${BREIN_GROTER_STIL_S:-600}" ]; then printf 'het grote model moet nog op de telefoon; wacht tot er even geen vraag is\n' >"$4"; return 0; fi
+  is_f8_echt "$1" && return 0
+  printf '%s klaarzetten is begonnen\n' "$3" >"$4.duw"; printf 'het grote model wordt nu op de telefoon klaargezet\n' >"$4"
+  ( REK_MAP="${REK_MAP_BASIS:-$REK_MAP}" setsid "$0" brein-groot-klaarzet "$1" </dev/null >>"$REK_MAP/console-brein-groot-klaarzet.log" 2>&1 & ) 2>/dev/null
+}
+brein_groot_stop() { [ -f "$(ov_nood_f)" ] || [ "$(ov_stop_merk)" != "$1" ] || les_loopt || slot_levend "$REK_MAP/brein.lock" || grep -q '"stand":"uit"' "$BREIN_STAND_F" 2>/dev/null; }   # 0 = niet (verder) klaarzetten
+brein_groot_klaarzet() {   # $1 adb-adres (een los proces): alleen neerzetten, niets starten en niets weghalen; "stop alles" en de noodstop gelden meteen
+  local s="$1" z="$REK_MAP/brein-groter.duw" slot="$REK_MAP/klaarzet.lock" n="$BREIN_GEWOON.gguf" merk info repo sha gr pad p rc=0 zin
+  [ -n "$s" ] && ! is_f8 "$s" && ! is_f8_echt "$s" || return 0
+  merk="$(ov_stop_merk)"; if brein_groot_stop "$merk"; then return 0; fi
+  slot_neem "$slot" || return 0
+  info="$(ov_klaar_info "$n")" || { rm -rf "${slot:?}"; return 0; }
+  read -r repo sha gr <<<"$info"
+  ( pad="$(brein_model_haal "$repo" "$n" "$sha" "$gr" 2>/dev/null)" || exit 9
+    brein_tel_zet "$s" "$pad" "$n" ) &
+  p=$!
+  while kill -0 "$p" 2>/dev/null; do
+    if brein_groot_stop "$merk"; then ov_boom_stop "$p"; rc=2; break; fi
+    sleep "${OVERNAME_KLAAR_STAP_S:-2}"
+  done
+  if [ "$rc" = 2 ]; then wait "$p" 2>/dev/null || true; else wait "$p" || rc=$?; [ "$rc" != 2 ] || rc=1; fi
+  case "$rc" in
+    0) zin="het staat klaar" ;;
+    2) zin="klaarzetten is gestopt, later weer" ;;
+    3) zin="er is te weinig ruimte op de telefoon" ;;
+    4) zin="de vrije ruimte op de telefoon was niet te lezen" ;;
+    9) zin="het kwam niet op deze computer" ;;
+    *) zin="het kwam nog niet heel over, over een uur verder" ;;
+  esac
+  printf '%s %s\n' "$(date +%s)" "$zin" >"$z"
+  logregel "Brein: het grote model $n op de telefoon klaarzetten: $zin."
+  rm -rf "${slot:?}"
+}
 brein_groter() {   # $1 adb-adres, $2 vrij geheugen nu (kB) -> 0 = de rol wordt nu opnieuw opgezet
   [ "${BREIN_ROLNAAM:-brein}" = brein ] || return 1
   local z="$REK_MAP/brein-groter" m nu t g keus naam ctx
@@ -14572,7 +14616,7 @@ brein_groter() {   # $1 adb-adres, $2 vrij geheugen nu (kB) -> 0 = de rol wordt 
   if [ -z "$naam" ] || brein_is_klein "$naam" || [ "$ctx" != 4096 ]; then
     keus="$(brein_model_staat_er "$1" 99999999)" || keus=""; read -r _ naam _ <<<"$keus"
     if [ -n "$naam" ] && ! brein_is_klein "$naam"; then printf 'het grote model past nu niet (%s MB vrij te maken)\n' $((g / 1024)) >"$z"
-    else printf 'het grote model staat niet heel op de telefoon\n' >"$z"; fi
+    else brein_groot_zet "$1" "$g" "$nu" "$z"; fi
     rm -f "$z.zien"; return 1
   fi
   ov_lees_v "$REK_MAP/laatste-vraag.t"; t="${OVV//[!0-9]/}"
@@ -23593,7 +23637,7 @@ def eigen_soort(naam, args, sessie):
         if op in ('console', 'waakhond'): return op
         if op in ('waakbewaker', 'dienst-wacht'): return 'bewaker'
         if op == 'brein-beheer': return 'nakijkronde'
-        if op == 'terug-klaarzet' or re.match(r'^(brein|controle|verdeler|bibliothecaris|bibreserve)-(rol|waak)$', op): return 'rollen'
+        if op in ('terug-klaarzet', 'brein-groot-klaarzet') or re.match(r'^(brein|controle|verdeler|bibliothecaris|bibreserve)-(rol|waak)$', op): return 'rollen'
     return ''
 # 678/697: BINNEN DE CONSOLE. Alles wat de console start heette "console". Deze tweede indeling noemt het soort werk, uit een vaste lijst.
 LUSSEN = ('beheerder', 'scan', 'overname-tik', 'jarvis-waak', 'klaarzetten-auto', 'stand-tik', 'meld-tik', 'video-tik', 'start-stil', 'youtube-tik', 'zelfronde', 'kanaal-tik')
@@ -23603,7 +23647,7 @@ def werk_soort(args):
         if a.rsplit('/', 1)[-1] != 'artemis-rek': continue
         op = args[i + 1] if i + 1 < len(args) else ''
         if op == 'console': return 'webserver'
-        if op in ('waakhond', 'waakbewaker', 'dienst-wacht', 'brein-beheer', 'terug-klaarzet') or re.match(r'^(brein|controle|verdeler|bibliothecaris|bibreserve)-(rol|waak)$', op): return '-'
+        if op in ('waakhond', 'waakbewaker', 'dienst-wacht', 'brein-beheer', 'terug-klaarzet', 'brein-groot-klaarzet') or re.match(r'^(brein|controle|verdeler|bibliothecaris|bibreserve)-(rol|waak)$', op): return '-'
         if op.startswith('wand-') or op in ('schermenwand', 'schermfoto', 'scherm-doe'): return 'wand'
         if op in ('brein-les', 'brein-probeer', 'les-hervat-tik', 'vaste-les-tik', 'dagboek-tik'): return 'les'
         if op in PROEVEN: return 'proef'
@@ -28776,6 +28820,7 @@ case "${1:-status}" in
   dagcijfer) dag_reken ;;
   overname-tik) overname_tik ;;                        # 678/136: de overname (per rol een opvolger als hij wegvalt, en terug)
   overname-klaarzet) klaarzet_als_rustig ;;              # 678/136: de modellen van de opvolgers van tevoren op hun eigen opslag
+  brein-groot-klaarzet) brein_groot_klaarzet "${2:-}" ;;   # 678/763: het grote model klaarzetten terwijl het kleine antwoordt
   terug-klaarzet) ov_terug_klaarzet "${2:-}" ;;          # 678/688: de eigen telefoon klaarzetten terwijl de opvolger antwoordt
   overname-proef) overname_proef ;;                    # 678/136: de proef met een nagebootste storing (1 en 2 telefoons weg)
   overname-proef-tik) overname_proef_tik ;;
