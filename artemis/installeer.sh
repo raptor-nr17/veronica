@@ -988,7 +988,26 @@ kaart_vinden() {   # het pad van een met Linux gedeelde, schrijfbare verwijderba
   [ -n "$beste" ] || return 1
   printf '%s' "$beste"
 }
-ARTEMIS_KAART="$(kaart_vinden 2>/dev/null || true)"
+# 678/714: HET KAARTJE HOOGSTENS EENS PER MINUUT ZOEKEN. Elke aanroep van ARTEMIS (tientallen per minuut) schreef hier een proefbestand. Nu geldt een
+# gevonden kaartje KAART_ELKE_S seconden, zolang de map er nog is en je er mag schrijven. Alleen een GEVONDEN kaartje wordt onthouden: is er geen, dan
+# wordt er gewoon gezocht. Een opdracht over het kaartje zelf (kaart...) kijkt altijd echt, net als een kaartje dat met ARTEMIS_KAART is opgegeven.
+KAART_ELKE_S="${KAART_ELKE_S:-60}"; KAART_PAD_F="$REK_MAP/kaart-pad"
+kaart_net_gevonden() {   # waar = ARTEMIS_KAART staat goed, zonder een los programma
+  local nu t p
+  case "${1:-}" in *kaart*|console) return 1 ;; esac
+  [ -z "${ARTEMIS_KAART:-}" ] && [ -f "$KAART_PAD_F" ] || return 1
+  { IFS= read -r t && IFS= read -r p; } <"$KAART_PAD_F" 2>/dev/null || return 1
+  case "$t" in ''|*[!0-9]*) return 1 ;; esac
+  printf -v nu '%(%s)T' -1
+  [ "$nu" -ge "$t" ] && [ $((nu - t)) -lt "$KAART_ELKE_S" ] && [ -n "$p" ] && [ -d "$p" ] && [ -w "$p" ] || return 1
+  case " ${KAARTJE_WORTELS:-/mnt/chromeos/removable /media/removable} " in *" ${p%/*} "*) ARTEMIS_KAART="$p" ;; *) return 1 ;; esac
+}
+if ! kaart_net_gevonden "${1:-}"; then
+  ARTEMIS_KAART="$(kaart_vinden 2>/dev/null || true)"
+  if [ -n "$ARTEMIS_KAART" ] && [ -d "$REK_MAP" ]; then
+    { printf '%(%s)T\n%s\n' -1 "$ARTEMIS_KAART" >"$KAART_PAD_F.$$" && mv -f "$KAART_PAD_F.$$" "$KAART_PAD_F"; } 2>/dev/null || true
+  fi
+fi
 op_kaart() { [ -n "$ARTEMIS_KAART" ] && [ -d "$ARTEMIS_KAART" ] && [ -w "$ARTEMIS_KAART" ]; }
 groot_plek() {   # een schrijfbare map voor grote bestanden: de kaart als die er is, anders intern. Maakt de map aan en echoot het pad.
   local p; if op_kaart; then p="$ARTEMIS_KAART/artemis-opslag"; else p="$REK_MAP/opslag"; fi
@@ -1791,7 +1810,7 @@ console() {
   if declare -f artemis_draait >/dev/null 2>&1 && ! artemis_draait; then
     local q; for q in $(pids_op_poort "$ARTEMIS_POORT" 2>/dev/null); do kill "$q" 2>/dev/null || true; done
   fi
-  AREK="$BIN_SELF/artemis-rek" POORT="$CONSOLE_POORT" ARTEMIS_POORT="$ARTEMIS_POORT" REK_MAP="$REK_MAP" MIN_MB="$ARTEMIS_MIN_MB" KB_HOST="$KBHOST" BEHEER_GRENS_S="$BEHEER_GRENS_S" python3 - <<'PY'
+  AREK="$BIN_SELF/artemis-rek" POORT="$CONSOLE_POORT" ARTEMIS_POORT="$ARTEMIS_POORT" REK_MAP="$REK_MAP" MIN_MB="$ARTEMIS_MIN_MB" KB_HOST="$KBHOST" BEHEER_ELKE_S="$BEHEER_ELKE_S" MELD_ELKE_S="$MELD_ELKE_S" BEHEER_GRENS_S="$BEHEER_GRENS_S" python3 - <<'PY'
 import os, subprocess, threading, time, html, urllib.parse, hashlib, hmac, re, json, urllib.request, signal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 AREK = os.environ.get('AREK', 'artemis-rek'); POORT = int(os.environ.get('POORT', '8765')); REK = os.environ.get('REK_MAP', '')
@@ -3552,7 +3571,29 @@ def knop_vorige(f):   # de vorige volledige uitslag van dezelfde knop, met hoe o
         if not t: return ''
         return '\n\nDe vorige uitslag (van %d min geleden):\n%s' % (int((time.time() - os.path.getmtime(f)) // 60), t[-6000:])
     except Exception: return ''
+# 678/714: DE CONSOLE KIJKT ZELF OP DE KLOK. Deze korte tikken deden meestal niets, maar elke aanroep leest wel het hele script in en start een
+# stuk of dertien programma's. Hier staat dezelfde voorwaarde als bovenaan de tik zelf; de tik blijft zijn eigen voorwaarde houden. Bij twijfel: gewoon
+# aanroepen. Geeft waar als de tik nu zeker niets te doen heeft.
+BEHEER_ELKE_S = int(os.environ.get('BEHEER_ELKE_S') or 600); MELD_ELKE_S = int(os.environ.get('MELD_ELKE_S') or 600)
+def klok_jong(naam, sec):
+    try:
+        with open(os.path.join(REK, naam)) as fh: t = int(re.sub(r'[^0-9]', '', fh.readline()) or 0)
+        return 0 <= time.time() - t < sec
+    except Exception: return False
+def tik_rust(cmd):
+    try:
+        if cmd == 'meld-tik': return klok_jong('meld.t', MELD_ELKE_S - 90)
+        if cmd == 'brein-beheer': return klok_jong('beheer.t', BEHEER_ELKE_S)
+        if cmd == 'les-hervat-tik':
+            p = os.path.join(REK, 'les-hervat'); return not os.path.exists(p) or os.path.getsize(p) == 0
+        if cmd == 'f8-poort-tik':   # de poort staat dicht en dat is al opgeschreven: hoogstens eens per twee en een halve minuut opnieuw (Veronica wil een oordeel van hoogstens drie minuten oud)
+            if os.path.exists(os.path.join(REK, 'f8-poort-aan')): return False
+            p = os.path.join(REK, 'f8-poort.json')
+            with open(p) as fh: return json.load(fh).get('mag') is False and 0 <= time.time() - os.path.getmtime(p) < 150
+    except Exception: pass
+    return False
 def doe_args(args, timeout=20):
+    if len(args) == 1 and tik_rust(args[0]): return ''   # 678/714
     if list(args) == ['surf-stop']: SURF_LOPEND.clear()   # 678/695: stop = meteen geen tussenstand meer
     return doe_invoer(args, timeout, None)
 # 678/695: de tussenstand van lopende zoekrondes: per ronde {sleutel: uitslag}. Alleen in het geheugen, nooit de woorden of een naam.
@@ -3756,7 +3797,7 @@ def verbruik_schrijf():
     som = {}
     for _, naam, cpu in list(VERBRUIK):
         k, c = som.get(naam, (0, 0.0)); som[naam] = (k + 1, c + cpu)
-    top = sorted(som.items(), key=lambda x: (-x[1][1], x[0]))[:3]
+    top = sorted(som.items(), key=lambda x: (-x[1][1], x[0]))[:10]   # 678/715: tien in plaats van drie, anders blijft de helft van de drukte onzichtbaar
     if not top: return
     g = lambda x: ('%.1f' % x).replace('.', ',')
     zin = 'Zwaarste lussen (rekentijd en starts per minuut, laatste %d min): %s' % (round(minuten), '; '.join('%s %s s, %sx' % (n, g(c / minuten), g(k / minuten)) for n, (k, c) in top))
@@ -3847,6 +3888,7 @@ def poortwacht():
             try: gezondwacht_ronde()
             except Exception: pass
         time.sleep(POORTWACHT_S)
+PROXY_GEKEKEN = []   # 678/714: de versie van de proxy verandert alleen met een nieuwe ARTEMIS (dan start de console opnieuw): meteen na de start en daarna elke vijf rondes
 def lus():
     # elke minuut: nieuwe telefoons zoeken; en ARTEMIS aanhouden als de gewenste stand "aan" is.
     # 583: NIET meer blind 'start' aanroepen (dat startte ARTEMIS elke minuut opnieuw, en ARTEMIS opende elke keer een
@@ -3888,7 +3930,8 @@ def lus():
             if RONDE % 30 == 11:
                 threading.Thread(target=doe_args, args=(['rem-uit'], 300), daemon=True).start()   # 678 (16 nov): de Android-rem uit (een keer per telefoon)   # 678 (16 nov): een nieuwe proef-JARVIS en de spraaktest, zonder knop
             threading.Thread(target=doe_args, args=(['f8-poort-tik'], 50), daemon=True).start()
-            threading.Thread(target=doe_args, args=(['proxy-vers-tik'], 60), daemon=True).start()   # 678/138d: een verouderde vangnet-proxy opnieuw
+            if RONDE % 5 == 0 or not PROXY_GEKEKEN:
+                PROXY_GEKEKEN[:] = [1]; threading.Thread(target=doe_args, args=(['proxy-vers-tik'], 60), daemon=True).start()   # 678/138d: een verouderde vangnet-proxy opnieuw
             if RONDE % 5 == 2:
                 threading.Thread(target=doe_args, args=(['artemis-model-tik'], 120), daemon=True).start()   # 678/104: ARTEMIS denkt met het brein op het rek, nooit de F8   # 678/102: elke ronde (elke minuut) de F8-poort
             if RONDE % 5 == 3:
@@ -9629,6 +9672,19 @@ EOF_KM2
   printf '%s\tmodellen terug op het kaartje: %d opgehaald, %d nog niet (volgende poging over een half uur), %d zonder bekende bron, %d wachten op ruimte\n' "$(date +%s)" "$n" "$mis" "$geen" "$ruimte" >"$KAART_MOD_F"
   zeg "Kaartje: $n model(len) opgehaald, $mis nog niet, $geen zonder bekende bron, $ruimte wachten op ruimte."
   rm -f "$KAART_MOD_SLOT"
+}
+kaart_net_gezien() {   # 678/714: waar = kaart_waak keek minder dan een minuut geleden en er is sindsdien niets veranderd (kaartje erin, eruit of een ander)
+  local soort vrij tot t rest nu id=''
+  case "${1:-}" in *kaart*) return 1 ;; esac
+  [ -f "$KAART_STAND_F" ] && [ ! -f "$KAART_WEG_F" ] || { op_kaart && return 1; [ -f "$KAART_STAND_F" ] || return 1; }
+  IFS=$'\t' read -r soort vrij tot t rest <"$KAART_STAND_F" 2>/dev/null || return 1
+  case "$t" in ''|*[!0-9]*) return 1 ;; esac
+  printf -v nu '%(%s)T' -1
+  [ "$nu" -ge "$t" ] && [ $((nu - t)) -lt "$KAART_ELKE_S" ] || return 1
+  if op_kaart; then
+    [ "$soort" = kaartje ] && [ -f "$KAART_ID_F" ] && IFS= read -r id <"$KAART_ID_F" || [ -n "$id" ] || return 1
+    [ "${id%$'\t'*}" = "${ARTEMIS_KAART##*/}" ]
+  else [ "$soort" = hokje ]; fi
 }
 kaart_waak() {   # bij elke aanroep: (1) koppelingen, (2) ander kaartje, (4) de stand; start (3) op de achtergrond als er iets ontbreekt
   local nu herst id oud ot gemist vrij tot soort
@@ -17794,7 +17850,7 @@ wingman_status() {   # voor de console: wie hij is, zijn klussen, wat hij leerde
   local b op
   if [ ! -s "$WG_PY" ]; then zeg "Wingman: zijn rekenregels staan nog niet op deze computer (druk eerst op Bijwerken)."; return 1; fi
   command -v python3 >/dev/null 2>&1 || { zeg "Wingman: python3 ontbreekt op deze computer."; return 1; }
-  b="$(wingman_g boekje </dev/null)" || { zeg "Wingman: zijn geheugen kon niet gelezen worden (het bestand wingman-geheugen.jsonl is kapot?)."; return 1; }
+  b="$(NU="${WG_NU:-$(date +%s)}" wingman_g boekje </dev/null)" || { zeg "Wingman: zijn geheugen kon niet gelezen worden (het bestand wingman-geheugen.jsonl is kapot?)."; return 1; }
   printf '%s\n' "$b" | while IFS= read -r r; do [ -n "$r" ] && zeg "$r"; done
   op="$(cut -f2 "$WG_F.deel-stand" 2>/dev/null)"
   zeg "Zijn geheugen staat op deze computer en op ${op:-0} rektelefoon(s) (nooit de F8); valt er een weg, dan staat het nog op de rest."
@@ -23353,7 +23409,7 @@ _vs = lees(os.path.join(REK, 'bron-sha')).strip()[:12]   # 678/709: welke versie
 if re.fullmatch(r'[0-9a-f]{12}', _vs): uit += ['- versie van ARTEMIS: ' + _vs]
 try:   # 678/686: welke lus het meest kost (de console schrijft het; ouder dan een kwartier = niet meer waar)
     f = E.get('LUSSEN_F') or ''; r = open(f, errors='replace').readline().strip() if f and os.path.getmtime(f) > time.time() - 900 else ''
-    if r.startswith('Zwaarste lussen ') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:300]]
+    if r.startswith('Zwaarste lussen ') and not any(w in r for w in ('wing', 'voorman', 'klus', 'prive', 'surf')): uit += ['- ' + r[:600]]
 except Exception: pass
 uit += ['- ' + r[:300] for r in _cr[1:2] if r.startswith('Zwaarste blijvende processen ')]   # 678/691
 uit += ['- ' + r[:400] for r in _cr[1:4] if r.startswith('ARTEMIS-werk verdeeld ')]   # 678/697
@@ -28110,7 +28166,7 @@ fi
 # 678/707: "stop alles" staat aan: werk begint niet
 alles_mag "${1:-status}" || { zeg "Alles staat stil (stop alles). Druk op Hervat op de schermenwand om weer te beginnen."; exit 0; }
 # 678/488: de kaartje-wacht bij elke aanroep (een ander of ontbrekend kaartje vangt ARTEMIS zelf op)
-case "${1:-status}" in kaart-modellen-terug|console) : ;; *) kaart_waak >/dev/null 2>&1 || true ;; esac
+case "${1:-status}" in kaart-modellen-terug|console) : ;; *) kaart_net_gezien "${1:-}" || kaart_waak >/dev/null 2>&1 || true ;; esac
 case "${1:-status}" in
   start) start ;;
   start-stil) start_stil ;;   # 583: door de console-lus; respecteert de pogingenteller (geen eindeloze herstart + tabs)
