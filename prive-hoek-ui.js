@@ -31,18 +31,22 @@
   // 678/678: NOODSTOP, "stop alles" of Alles uit. d.stopNr telt de stops: wie ervoor begon, laat na het wachten niets meer zien of horen.
   const stopNr = () => (typeof d.stopNr === 'function' ? d.stopNr() : 0);
   function stop(regels) {
-    let weg = false;
+    let weg = !!U.zoek; U.zoek = '';
     for (const lijst of [U.gesprek, U.rijGesprek]) {
       let hier = false;
-      for (let i = lijst.length - 1; i >= 0; i--) if (lijst[i].bezig) { lijst.splice(i, 1); hier = true; }
-      if (hier) { lijst.push({ wie: 'knop', tekst: '⛔ Gestopt. Wat nog liep, telt niet meer.', geenLog: true }); weg = true; }
+      for (let i = lijst.length - 1; i >= 0; i--) {
+        if (lijst[i].bezig) hier = true;
+        // 678/736: wat over de telefoons ging (met de zoekwoorden) gaat ook van het scherm
+        if (lijst[i].bezig || lijst[i].geenLog) { lijst.splice(i, 1); weg = true; }
+      }
+      if (hier) lijst.push({ wie: 'knop', tekst: '⛔ Gestopt. Wat nog liep, telt niet meer.', geenLog: true });
     }
     for (const tekst of regels || []) U.gesprek.push({ wie: 'knop', tekst, geenLog: true });
     U.luistert = false;
     if (weg || (regels && regels.length)) teken();
   }
   // 476b: 'dicht' ruimt alleen het tijdelijke op (gesprek, proef); de hoek zelf blijft open, er is geen slot.
-  function dicht() { U.open = true; U.test = null; U.proef = null; U.proefModel = null; U.koppelQr = null; U.gesprek = []; U.rijGesprek = []; U.melding = ''; if (d.opdracht) d.opdracht.wis(); teken(); }
+  function dicht() { U.open = true; U.zoek = ''; U.test = null; U.proef = null; U.proefModel = null; U.koppelQr = null; U.gesprek = []; U.rijGesprek = []; U.melding = ''; if (d.opdracht) d.opdracht.wis(); teken(); }
   function meld(zin) { U.melding = zin || ''; teken(); }
 
   function kop(tekst) { return el('h3', '', tekst); }
@@ -123,6 +127,9 @@
   // 678/653h: een zin voor de telefoons (zoeken, scrollen, terug, Home, stop alles) gaat naar d.opdracht en nergens anders heen.
   // Deze regels komen nooit in het logboek of bij het brein (geenLog).
   const isOpdracht = (vraag) => !!(d.opdracht && d.opdracht.is(vraag));
+  // 678/736: een GESPROKEN "zoek ..." in de hoek gaat altijd naar de telefoons, nooit naar de rij of een model
+  const gesprokenZoek = (inv, vraag, gesproken) => !!(gesproken && d.opdracht && d.opdracht.zoek && d.opdracht.zoek(vraag));
+  const wasGesproken = (inv) => { const g = inv.dataset.gesproken === '1'; delete inv.dataset.gesproken; return g; };
   async function opdrachtBeurt(vraag, gesprek, doe) {
     const jij = gesprek[gesprek.length - 1]; if (jij) jij.geenLog = true;
     const bezig = { wie: 'knop', tekst: 'Bezig...', bezig: true, geenLog: true }; gesprek.push(bezig); teken();
@@ -156,7 +163,7 @@
       U.luistert = false; mic.textContent = 'Praat (microfoon)';
       if (stopNr() !== nr) { teken(); return; }
       if (!r || !r.tekst) { meld((r && r.zin) || 'Het luisteren lukte niet. Er ging niets naar buiten.'); return; }
-      inv.value = r.tekst; stuur.click();
+      inv.value = r.tekst; inv.dataset.gesproken = '1'; stuur.click();
     });
     return mic;
   }
@@ -170,13 +177,13 @@
     const inv = el('textarea'); inv.rows = 2; inv.id = 'phRijVraag'; inv.placeholder = 'Je vraag aan de rij, of "onthoud dat ..."'; inv.setAttribute('aria-label', 'Vraag aan de rij');
     const b = el('button', '', 'Stuur naar de rij'); b.type = 'button'; b.id = 'phRijStuur';
     b.addEventListener('click', async () => {
-      const vraag = inv.value.trim();
+      const vraag = inv.value.trim(); const gesproken = wasGesproken(inv);
       if (!vraag) return;
       raak();
       inv.value = '';
       U.rijGesprek.push({ wie: 'jij', tekst: vraag });
       if (P.leesOnthoud(vraag)) { await onthoudDoe(vraag, U.rijGesprek); teken(); return; }
-      if (isOpdracht(vraag)) { await opdrachtBeurt(vraag, U.rijGesprek); return; }
+      if (isOpdracht(vraag) || gesprokenZoek(inv, vraag, gesproken)) { await opdrachtBeurt(vraag, U.rijGesprek); return; }
       if (!R || !R.stand().klaar) { U.rijGesprek.push({ wie: 'fout', tekst: `Niet verstuurd: ${R ? R.stand().reden : 'geen weg naar de rij.'}` }); teken(); return; }
       const nr = stopNr();
       U.rijGesprek.push({ wie: 'model', tekst: 'Even wachten op een rektelefoon...', bezig: true }); teken();
@@ -581,13 +588,14 @@
   // 678 (19 nov): EEN BEURT MET HET BREIN. Het antwoord is DATA; een knop gaat alleen door de regels van prive-brein.js (d.brein.doe), en
   // dat zegt wat er gebeurde of waarom niet. De geschiedenis gaat mee (hoogstens zes beurten), het geheugen van de hoek als achtergrond.
   async function breinBeurt(B, vraag) {
+    const gesprek = U.gesprek;   // 678/736: is de hoek intussen dicht geweest, dan komt hier niets meer bij
     U.gesprek.push({ wie: 'brein', tekst: '...', bezig: true }); teken();
     const g = P.geheugenVoorVraag(U.store, vraag);
     const beurten = U.gesprek.slice(0, -2).filter((z) => (z.wie === 'jij' || z.wie === 'brein' || z.wie === 'model') && !z.bezig && !z.geenLog).slice(-6)
       .map((z) => ({ role: z.wie === 'jij' ? 'user' : 'assistant', content: String(z.tekst).slice(0, 1500) }));
     let r = null; const nr = stopNr();
     try { r = await B.vraag(vraag, { systeem: g.systeem, beurten }); } catch (e) { r = { ok: false, zin: 'Het brein gaf geen antwoord.' }; }
-    if (stopNr() !== nr) return;
+    if (stopNr() !== nr || U.gesprek !== gesprek) return;
     U.gesprek.pop();
     if (!r || !r.ok) { U.gesprek.push({ wie: 'fout', tekst: (r && r.zin) || 'Het brein gaf geen antwoord.' }); teken(); return; }
     const z = { wie: 'brein', tekst: r.antwoord || (r.actie ? '' : '(leeg antwoord)') };
@@ -595,11 +603,12 @@
     if (r.actie) {
       if (r.actie.doe === 'niets') U.gesprek.push({ wie: 'knop', tekst: r.actie.zin });
       else {
-        const k = { wie: 'knop', tekst: 'Bezig...', bezig: true }; U.gesprek.push(k); teken();
+        const k = { wie: 'knop', tekst: 'Bezig...', bezig: true, geenLog: r.actie.knop === 'zoek' }; U.gesprek.push(k); teken();
         let zin = '';
         try { zin = await B.doe(r.actie); } catch (e) { zin = 'De knop lukte niet.'; }
         // was de knop zelf een stop, dan hoort zijn uitslag er nog bij; anders niets meer na een stop
         if (stopNr() !== nr && !['stop', 'noodstop', 'alles_uit'].includes(r.actie.knop)) return;
+        if (U.gesprek !== gesprek) return;
         k.tekst = zin || 'Klaar.'; k.bezig = false;
         if (!U.gesprek.includes(k)) U.gesprek.push(k);
       }
@@ -621,12 +630,12 @@
     const inv = el('textarea'); inv.rows = 2; inv.id = 'phVraag'; inv.placeholder = 'Vraag het Veronica, of zeg "onthoud dat ..."'; inv.setAttribute('aria-label', 'Vraag aan Veronica');
     const b = el('button', '', 'Stuur'); b.type = 'button'; b.id = 'phStuur';
     b.addEventListener('click', async () => {
-      const vraag = inv.value.trim();
+      const vraag = inv.value.trim(); const gesproken = wasGesproken(inv);
       if (!vraag) return;
       raak(); inv.value = '';
       U.gesprek.push({ wie: 'jij', tekst: vraag });
       if (P.leesOnthoud(vraag)) { await onthoudDoe(vraag, U.gesprek); teken(); return; }
-      if (isOpdracht(vraag)) { await opdrachtBeurt(vraag, U.gesprek); return; }
+      if (isOpdracht(vraag) || gesprokenZoek(inv, vraag, gesproken)) { await opdrachtBeurt(vraag, U.gesprek); return; }
       if (B && B.stand().klaar) { await breinBeurt(B, vraag); return; }
       // Alleen over het eigen wifi, naar een telefoon in de hoek. Is er geen, dan gaat er NIETS: niet via de relay of de brievenbus.
       if (!M || !M.stand().klaar) { U.gesprek.push({ wie: 'fout', tekst: `Niet verstuurd: praten kan nu alleen met een telefoon in de hoek over je eigen wifi, en die is er nog niet. ${st.reden || ''}`.trim() }); teken(); return; }
@@ -687,10 +696,12 @@
   }
 
   return {
-    async start(rootEl) { wortelEl = rootEl; await laad(); teken(); },
+    async start(rootEl) { wortelEl = rootEl; U.inactiefT = d.nu(); await laad(); teken(); },
+    raak,
+    zeg(tekst) { U.inactiefT = d.nu(); U.gesprek.push({ wie: 'knop', tekst, geenLog: true }); teken(); },
     teken, dicht, stop,
     tik() {
-      if (d.nu() - U.inactiefT > INACTIEF_MS) { U.inactiefT = d.nu(); dicht(); }
+      if (d.nu() - U.inactiefT > INACTIEF_MS) { U.inactiefT = d.nu(); dicht(); if (d.weg) d.weg(); }
       // 556: de verbinding met het model in de hoek elk uur vanzelf proeven (er gaat geen woord van de hoek mee)
       const M = d.model && typeof d.model.proef === 'function' ? d.model : null;
       if (M && d.nu() - (U.proefT || 0) > 60 * 60 * 1000) { U.proefT = d.nu(); Promise.resolve(M.proef()).then((r) => { U.proefModel = r; teken(); }).catch(() => {}); }

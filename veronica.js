@@ -1282,10 +1282,12 @@
     }
     V.bezig = true; V.stop = false;
     const nr = StopV.n; V.nr = nr;
+    const w = HoekWegV.n; V.weg = w; const weg = () => prive && w !== HoekWegV.n;   // 678/736: uit de hoek = niets meer in beeld
     $(p + 'Knop').disabled = true; $(p + 'Stop').hidden = false;
     uit.replaceChildren();
     stand.textContent = `${termen.length} zoekklussen over ${tels.length} ${tels.length === 1 ? 'telefoon' : 'telefoons'}.`;
     const toon = (s) => {
+      if (weg()) return;
       stand.textContent = `${s.klaar} van de ${s.totaal} klussen klaar.`;
       morphKinderen(voortgang, s.stapels.map((x) => { const d = el('li', '', `${x.naam}: ${x.klaar} van ${x.termen.length}${x.bezig ? `, nu "${x.bezig}"` : x.klaar >= x.termen.length ? ', klaar' : ''}`); d.dataset.sleutel = x.telefoon; return d; }));
     };
@@ -1295,6 +1297,7 @@
     } catch (e) { r = { ok: false, zin: 'Het onderzoek lukte niet. Probeer het zo nog eens.' }; }
     V.bezig = false; V.laatste = r;
     $(p + 'Knop').disabled = false; $(p + 'Stop').hidden = true;
+    if (weg()) { V.laatste = null; return; }
     if (prive && nr !== StopV.n) { voortgang.replaceChildren(); stand.textContent = 'Gestopt.'; return; }   // 678/678: niets privé meer in beeld na een stop
     if (!r || !r.ok) { stand.textContent = (r && r.zin) || 'Het onderzoek lukte niet.'; return; }
     toon({ stapels: r.stapels, klaar: r.uitslagen.length, totaal: termen.length });
@@ -1346,7 +1349,7 @@
   // gewone (zoekstapel, Wachtrij) en de privé (onderzoek, Mijn privé-hoek; alleen eigen wifi). Niets bewaard, geen plaatjes, geen netwerk.
   const ZoekwandV = { gewoon: window.Zoekwand ? window.Zoekwand.maak() : null, prive: window.Zoekwand ? window.Zoekwand.maak({ prive: true }) : null };
   function zoekwandStap(welke, x) {
-    if (welke === 'prive' && OnderzoekV.bezig && OnderzoekV.nr !== StopV.n) return;   // 678/678: na een stop komt er niets privé meer op de wand
+    if (welke === 'prive' && OnderzoekV.bezig && (OnderzoekV.nr !== StopV.n || OnderzoekV.weg !== HoekWegV.n)) return;   // 678/678+736: na een stop of na weggaan komt er niets privé meer op de wand
     const w = ZoekwandV[welke];
     if (!w) return;
     w.stap(x, nu());
@@ -2217,6 +2220,7 @@
     const tekst = window.Stemlaag ? window.Stemlaag.verbeter(gehoord) : gehoord;   // 678/678: "panser" en "ladder", alleen in een zin over het rek
     const b = K.begrijp(tekst);
     $('spraakZin').textContent = `🎤 ${via ? `(${via}) ` : ''}Ik hoorde: "${String(gehoord || '').slice(0, 120)}"`;
+    const inHoek = !$('scherm-prive').hidden; HoekWegV.gehoord = inHoek;
     const zeg = (wat, d, soort) => spreek(K.veronicaZin(S.karakter, wat, Object.assign({ naam: S.eigenaar }, d || {})), soort || wat);
     // 678/648d: "STOP ALLES" GAAT VOOR ALLES: meteen, zonder vraag. Alleen "stop" of "stil" = zwijgen (niet als er op ja of nee gewacht wordt).
     if (window.StopAlles.isStopAlles(tekst)) return stopAllesNu(tekst);
@@ -2229,6 +2233,14 @@
       zeg('noodstopAf'); return 'noodstop-af';
     }
     if (window.StopAlles.isStil(tekst) && !(Spr.noodstopT && nu() - Spr.noodstopT < 15000)) { stilNu(); return 'stil'; }
+    // 678/736: in de privé-hoek gaat een gesproken "zoek ..." ALTIJD de privé-weg (nooit de rij, de relay, een bewaarplek of het logboek).
+    if (inHoek && isZoekZin(tekst) && !(window.Stemlaag && window.Stemlaag.plan(tekst).soort === 'weiger')) {
+      if (/google/i.test(String(via || ''))) { stemZeg('De telefoons bedien ik alleen als ik je op deze computer of je eigen rek versta. Via Google doe ik dat niet.'); return 'stem-telefoons-niet-via-google'; }
+      if (/\bin (mijn|het) (logboek|geheugen|notities)\b/i.test(tekst)) { stemZeg('Dat zoek ik niet op internet. Open Meer en zoek daar in je logboek.'); return 'stem-zoek-eigen'; }
+      stemTijd(performance.now(), 0);   // alleen getallen, voor "Vaste zin: ... keer"
+      telStart({ id: 'zoek-telefoons', args: {}, bron: 'vast' }, tekst);
+      return 'stem-zoek-telefoons';
+    }
     // 678/654: een vaste zin over de schermen van het rek gaat voor alle andere herkenning ("status" of "wek" als zoekwoord).
     if (telefoonActie(tekst)) { const r = await stemlaagDoe(tekst, via); if (r) return r; }
     // 678/327: DE GEDEELDE LIJST SPRAAKOPDRACHTEN (spraakopdrachten.js, ook in JARVIS). Een noodstop, ja/nee, de wandstand, status en roep (die er al waren) blijven voorgaan.
@@ -2632,6 +2644,7 @@
   function telStart(x, zin) {
     if (TelV.bezig) { stemZeg('Er loopt al een ronde.'); return 'er liep al een ronde'; }
     TelV.bezig = true;
+    const w = HoekWegV.n;   // 678/736
     telPaneel(['⏳ Bezig...']);
     (async () => {
       let regels = null; let gelezen = false; const nr = StopV.n;
@@ -2641,9 +2654,10 @@
         else {
           // groot maken kan pas als de tegels op de wand staan
           if (x.id === 'scherm-groot') { toonScherm('prive'); for (let i = 0; i < 30 && !PriveSchermV.tegels.size; i++) await new Promise((k) => setTimeout(k, 200)); }
-          const r = nr !== StopV.n ? {} : (await hoekOpdracht(telZin(x, zin), { zonderBrein: true, voortgang: (z) => { if (nr === StopV.n) telPaneel([`⏳ ${z}`]); } })) || {}; regels = r.regels; gelezen = !!r.lees;
+          const r = nr !== StopV.n ? {} : (await hoekOpdracht(telZin(x, zin), { zonderBrein: true, voortgang: (z) => { if (nr === StopV.n && w === HoekWegV.n) telPaneel([`⏳ ${z}`]); } })) || {}; regels = r.regels; gelezen = !!r.lees;
         }
       } catch (e) { regels = null; } finally { TelV.bezig = false; }
+      if (w !== HoekWegV.n) { telPaneel([]); return; }   // 678/736: intussen uit de hoek
       regels = nr !== StopV.n ? ['⛔ Gestopt.'] : regels || ['❌ Dat lukte niet.'];
       telPaneel(regels);
       if (!gelezen && !regels.some((r) => r.startsWith('⛔'))) stemZeg(telSamen(regels));
@@ -2746,7 +2760,8 @@
     AltijdV.gehoord++;
     const tekst = String(r.tekst || '').trim();
     const leest = praatte && nu() < TelV.leestTot;
-    AltijdV.log.push({ t: nu(), tekst: leest ? '(tijdens voorlezen)' : telefoonActie(tekst) ? '(voor de telefoons)' : tekst.slice(0, 80), via: r.via, praatte });
+    const hoek = !$('scherm-prive').hidden;
+    AltijdV.log.push({ t: nu(), tekst: leest ? '(tijdens voorlezen)' : telefoonActie(tekst) || (hoek && isZoekZin(tekst)) ? '(voor de telefoons)' : tekst.slice(0, 80), via: r.via, praatte, hoek });
     const wek = WekLuister.naWekwoord(tekst);
     // 678/648d: eerst "stop alles": zonder wekwoord, ook terwijl ze praat, ook als er een vraag openstaat.
     if (window.StopAlles.isStopAlles(wek === null ? tekst : wek)) { stopZe(); AltijdV.gepauzeerd = 0; stopAllesNu(tekst).catch((e) => { stemZeg('Let op, stoppen is niet gelukt. Gebruik de knop NOODSTOP.'); try { console.error(e); } catch (x) { /* niets */ } }); return; }   // 699: niet op de telefoons wachten
@@ -6564,11 +6579,14 @@
     AltijdV.doen = Promise.resolve(); AltijdV.bezigSinds = 0;   // 678/699: ook wat nog op zijn beurt wachtte
     if (VraagV.open) VraagV.open();                // elke open vraag, ook van een tik, is daarmee nee
     if (Hv.aan) zetHandenvrij(false, true);        // handenvrij zou de microfoon vanzelf weer openen
+    const liep = OpdrV.bezig;
     stopHoekRonde();                               // 678/653h: ook een lopende zoekronde over de telefoons
+    hoekLeeg();                                    // 678/736: velden en uitslagen leeg; wat op de telefoon open staat blijft open
+    const open = liep || openNamen().length > 0 ? ["⛔ Gestopt. Wat open staat blijft staan. Zeg 'wis alles' om te wissen."] : [];
     if (SurfV.bezig && !OpdrV.bezig) surfPost({ actie: 'stop' }).catch(() => {});
     const teWissen = OpdrV.nogWissen.size;
     stopWisNogmaals();
-    if (PriveUi) PriveUi.stop(teWissen ? ['⏭️ Nog niet helemaal gewist. Ik probeer het niet meer vanzelf; zeg nog eens "wis alles".'] : []);
+    if (PriveUi) PriveUi.stop(open.concat(teWissen ? ['⏭️ Nog niet helemaal gewist. Ik probeer het niet meer vanzelf; zeg nog eens "wis alles".'] : []));
   }
   // 678/708 (bij 678/707): "STOP ALLES" LEGT OOK HET HELE REK STIL (ARTEMIS), tot iemand zelf op Hervat tikt. Met haal(), niet met surfPost: een
   // tweede stop mag dit verzoek niet afbreken. Een oude ARTEMIS kent alles-stop niet (400): dan de oude 'stop', en eerlijk zeggen wat dat is.
@@ -7331,6 +7349,7 @@
     volgKlok = setInterval(volgNieuweTelefoons, 5000);
   }
   function toonScherm(naam) {
+    const wasHoek = !$('scherm-prive').hidden;
     document.body.classList.toggle('simpel', naam === 'praat');   // 678/329: het praatscherm (alleen spreekknop, veld en antwoord)
     for (const s of ['live', 'wachtrij', 'koppel', 'prive', 'meer', 'gesprek']) { $(`scherm-${s}`).hidden = s !== naam; const t = $(s === 'meer' ? 'meerKnop' : `tab-${s}`); if (t) t.setAttribute('aria-pressed', String(s === naam)); }   // 556: Meer is een eigen scherm
     if ($('hoofdKnoppen')) $('hoofdKnoppen').hidden = naam !== 'live' && naam !== 'praat';
@@ -7339,6 +7358,7 @@
     if ($('lnaRegel')) tekenLna();
     if (naam !== 'prive' && PriveUi && PriveUi.open) PriveUi.dicht();   // 466: de hoek gaat dicht zodra je weggaat
     if (naam === 'prive' && PriveUi) PriveUi.teken();
+    if (wasHoek && naam !== 'prive') hoekWeg();   // 678/736: dicht = weg
     if (naam === 'prive') priveSchermenStart(); else priveSchermenStop();   // 678/155: de schermen van het rek, alleen zolang je in de hoek bent
     if (naam === 'prive') { priveRekTeken(); PriveRekV.tik = PriveRekV.tik || setInterval(() => { if (!$('scherm-prive').hidden) priveRekTeken(); }, 5000); }   // 659: de rektelefoons op het tabblad zelf, uit de hartslag
     // 1.9.6: op Koppelen staat de QR voor een nieuwe telefoon er meteen (geen extra tik).
@@ -7346,6 +7366,7 @@
     if (naam !== 'prive') surfSchermenStop();   // 678/100: de live schermen van de telefoons gaan dicht en leeg zodra je de hoek verlaat
     if (naam !== 'prive' && ZoekwandV.prive) { ZoekwandV.prive.wis(); if ($('zwPriveTegels')) $('zwPriveTegels').replaceChildren(); }   // 555: de privé-wand gaat leeg zodra je de hoek verlaat
     if (naam === 'prive') tekenZoekwand('prive');
+    if (naam === 'prive' && !wasHoek) nogOpenZeg();
     if (naam === 'koppel') tekenKoppelStand();
     if (naam === 'koppel' && gekoppeld() && !$('koppelQrBeeld').querySelector('svg')) toonNieuweTelefoonQr('koppel');
     if (naam === 'koppel' && (!gekoppeld() || VQ.herstel)) startVeronicaQr();   // 1.9.14; 476: ook in de herstelstand
@@ -7610,7 +7631,7 @@
     return uit;
   }
   async function surfZoek(wens) {
-    const B = window.PriveBewaker; const zin = (z) => { if ($('surfZin')) $('surfZin').textContent = z; return z; };
+    const B = window.PriveBewaker; const h = HoekWegV.n; const zin = (z) => { if (h === HoekWegV.n && $('surfZin')) $('surfZin').textContent = z; return z; };
     if (!B) return zin('De bewaker is niet geladen; ik zoek niets.');
     if (SurfV.bezig) return zin('Er loopt al een zoekopdracht.');
     const w = String(wens || '').trim().slice(0, 200);
@@ -7712,8 +7733,9 @@
     SurfV.bezig = true;
     try {
       stand.textContent = 'Een vraag om foto\'s: die zoeken de telefoons in hun eigen browser. Bezig...';
-      const nr = StopV.n;
+      const nr = StopV.n; const h = HoekWegV.n;
       const d = await surfPost({ actie: 'zoek-alle', termen: [term] });
+      if (h !== HoekWegV.n) return;   // 678/736
       uit.replaceChildren();
       if (nr !== StopV.n) { stand.textContent = 'Gestopt.'; return; }
       if (d.fout) { stand.textContent = `Lukte niet: ${d.fout}`; return; }
@@ -7863,9 +7885,90 @@
   // Netwerkstuk, buiten het blok van de hoek. De zin wordt hier gelezen en nagekeken; alleen als dat niet lukt vraagt hij het lokale
   // brein, met dezelfde nakijk. Daarna gaat per telefoon alleen de naam van de machine en de woorden naar ARTEMIS op deze computer
   // (/surf). Gewone gegevens erin en eruit ({ regels }), zodat het scherm er los van staat. Niets in logRegel, niets bewaard.
-  const OpdrV = { bezig: false, beurt: 0, laatste: '', gezocht: false, nogWissen: new Set(), wisTik: null, meld: null, ronde: null };
+  const OpdrV = { bezig: false, beurt: 0, laatste: '', gezocht: false, nogWissen: new Set(), wisTik: null, meld: null, ronde: null,
+    open: new Map(), weg: null, stopBelofte: null, verzoek: null };
+
+  // ---- 678/736: DICHT = WEG. Uit de hoek (of hij gaat vanzelf dicht): velden en uitslagen leeg, en Focus wissen op de telefoons die nog
+  // iets open hebben. Lukt dat niet, dan staat bij de volgende keer erbij welke telefoon. Alleen de NAAM wordt bewaard, nooit woorden.
+  const HoekWegV = { n: 0, gehoord: false };
+  const OPEN_SLEUTEL = 'veronica-hoek-open';
+  function openNamen() {
+    try { const l = JSON.parse(localStorage.getItem(OPEN_SLEUTEL) || '[]'); return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []; } catch (e) { return []; }
+  }
+  function openBewaar(l) { try { if (l.length) localStorage.setItem(OPEN_SLEUTEL, JSON.stringify(l.slice(-12))); else localStorage.removeItem(OPEN_SLEUTEL); } catch (e) { /* alleen nu */ } }
+  function openMerk(sleutel, naam) { OpdrV.open.set(sleutel, naam); openBewaar(openNamen().filter((x) => x !== naam).concat(naam)); }
+  function openGewist(sleutel) { const naam = OpdrV.open.get(sleutel) || opdrachtNaam(sleutel); OpdrV.open.delete(sleutel); openBewaar(openNamen().filter((x) => x !== naam)); }
+  function nogOpenZeg() {
+    const n = openNamen();
+    if (n.length && PriveUi && !OpdrV.weg) PriveUi.zeg(`⏳ ${n.join(', ')} ${n.length === 1 ? 'heeft' : 'hebben'} nog iets open. Zeg 'wis alles' om te wissen.`);
+  }
+  function hoekLeeg() {
+    for (const id of ['priveRekZoekVraag', 'surfWens', 'onderzoekVraag']) if ($(id)) $(id).value = '';
+    for (const id of ['priveRekZoekStand', 'priveRekZoekUitslag', 'surfZin', 'onderzoekStand', 'onderzoekVoortgang', 'onderzoekUitslag', 'priveRekSchermStand', 'zwPriveTegels']) if ($(id)) $(id).replaceChildren();
+    surfSchermenStop();
+    telPaneel([]);
+    OnderzoekV.laatste = null; if (OnderzoekV.bezig) OnderzoekV.stop = true;
+    if (ZoekwandV.prive) ZoekwandV.prive.wis();
+    if (HoekWegV.gehoord) { $('spraakZin').textContent = ''; HoekWegV.gehoord = false; }
+    for (const x of AltijdV.log) if (x.hoek) x.tekst = '';
+    OpdrV.laatste = '';
+  }
+  // Eerst wachten tot een lopende ronde gestopt is, dan pas wissen (anders gaat er na het wissen nog iets open).
+  async function wisBijWeg(sleutels) {
+    const nr = StopV.n;
+    await OpdrV.stopBelofte;
+    await Promise.race([OpdrV.verzoek, new Promise((k) => setTimeout(k, 50000))]);
+    if (nr !== StopV.n) return;   // "stop alles": dan blijft het juist open
+    const d = await surfPost({ actie: 'stuur', wat: 'wis', sleutels: sleutels.slice(0, 8) }, 60000);
+    for (const x of Array.isArray(d.telefoons) ? d.telefoons : []) if (x.uitslag === 'gelukt' || /staat hier niet op/.test(x.reden)) openGewist(x.sleutel);
+  }
+  function hoekWeg() {
+    HoekWegV.n += 1;
+    hoekLeeg();
+    if ($('priveRekWandFrame') && !$('priveRekWandFrame').hidden) priveRekSchermen(false);
+    stopWisNogmaals();
+    const namen = openNamen();
+    for (const t of window.Hoek.zonderF8(opdrachtTelefoons())) if (namen.includes(t.naam) && !OpdrV.open.has(t.id)) OpdrV.open.set(t.id, t.naam);
+    const sleutels = [...OpdrV.open.keys()];
+    if (!sleutels.length || !artemisGebruikt() || OpdrV.weg) return;
+    OpdrV.weg = wisBijWeg(sleutels).finally(() => { OpdrV.weg = null; if (!$('scherm-prive').hidden) nogOpenZeg(); });
+  }
+  // Begint de zin met "zoek" (eventueel na "Veronica" of de naam van een telefoon)?
+  const ZOEK_VOORAF = new Set(['hey', 'he', 'ok', 'oke', 'veronica', 'jarvis', 'en', 'nu', 'dan', 'alsjeblieft', 'op', 'de', 'even', 'eens']);
+  function isZoekZin(zin) {
+    const O = window.PriveOpdracht; if (!O) return false;
+    const tok = O.woordenVan(zin);
+    const noemd = new Set();
+    for (const m of O.noemingen(tok, O.namenVan(opdrachtTelefoons()))) for (let i = m.i; i < m.i + m.len; i++) noemd.add(i);
+    const eerste = tok.find((x, i) => !noemd.has(i) && !ZOEK_VOORAF.has(x.n));
+    return !!eerste && /^(zoek|zoekt|zoeken|googel|googelen|opzoeken)$/.test(eerste.n);
+  }
   const UITSLAG_TEKEN = { geopend: '✅', gelukt: '✅', klaar: '✅', wacht: '⏳', overgeslagen: '⏭️', mislukt: '❌' };
-  const uitslagRegels = (d, naam, erbij) => (Array.isArray(d.telefoons) ? d.telefoons : []).map((x) => `${UITSLAG_TEKEN[x.uitslag] || '❓'} ${naam(x.sleutel)}: ${x.uitslag}${x.reden ? ` (${x.reden})` : ''}${erbij ? erbij(x.sleutel) : ''}`);
+  // 678/736: een fout is een gewone zin met wat je kunt doen. De woorden komen nooit in zo'n zin.
+  const NOODSTOP_ZIN = 'De noodstop staat aan. Druk op Hervat als je verder wilt.';
+  const ZEEF_ZIN = 'Dat zoek ik niet.';
+  const NIET_GEKOPPELD_ZIN = 'Open een keer de ARTEMIS-console. Er is niets gezocht.';
+  const GEEN_TELEFOON_ZIN = 'Geen telefoon in beeld. Kijk of hij aan staat en op je wifi zit.';
+  const FOUT_ZINNEN = [
+    [/Focus staat hier niet op/, 'Firefox Focus staat hier niet op. Tik Zet Focus klaar.'],
+    [/browser ging niet open|vergrendeld|op slot/, 'de browser ging niet open. Is hij vergrendeld?'],
+    [/(gevoelige|persoonlijke) app/, 'overgeslagen, er staat een gevoelige app voor.'],
+    [/deze telefoon uploadt/, 'overgeslagen, hij uploadt een video.'],
+    [/cookie|robot/, 'kijk zelf even op de wand. Ik tik niets aan.'],
+  ];
+  function uitslagRegel(x, naam, erbij) {
+    const teken = UITSLAG_TEKEN[x.uitslag] || '❓'; const n = naam(x.sleutel); const bij = erbij ? erbij(x.sleutel) : '';
+    const reden = String(x.reden || '');
+    if (x.uitslag === 'overgeslagen' || x.uitslag === 'mislukt') {
+      if (/noodstop/.test(reden)) return `${teken} ${NOODSTOP_ZIN}`;
+      if (/zeef weigert/.test(reden)) return `${teken} ${n}: overgeslagen. ${ZEEF_ZIN}`;
+      const f = FOUT_ZINNEN.find(([re]) => re.test(reden));
+      if (f) return `${teken} ${n}: ${f[1]}${bij}`;
+      if (erbij && /antwoordt niet/.test(reden)) return `${teken} ${n}: ik weet niet of het open ging. Kijk op de wand.${bij}`;
+    }
+    return `${teken} ${n}: ${x.uitslag}${reden ? ` (${reden})` : ''}${bij}`;
+  }
+  const uitslagRegels = (d, naam, erbij) => [...new Set((Array.isArray(d.telefoons) ? d.telefoons : []).map((x) => uitslagRegel(x, naam, erbij)))];
   const opdrachtNaam = (id) => (opdrachtTelefoons().find((t) => t.id === id) || {}).naam || 'Een telefoon';
   // 678/653j: wie bij "wis alles" niet bereikbaar was, wordt alsnog gewist zodra hij terug is, zolang de hoek open is.
   async function wisNogmaals() {
@@ -7874,6 +7977,7 @@
     if (!OpdrV.bezig) {
       const d = await surfPost({ actie: 'stuur', wat: 'wis', sleutels: [...OpdrV.nogWissen] });
       const gelukt = (Array.isArray(d.telefoons) ? d.telefoons : []).filter((x) => x.uitslag === 'gelukt' && OpdrV.nogWissen.delete(x.sleutel));
+      for (const x of gelukt) openGewist(x.sleutel);
       if (gelukt.length && OpdrV.meld) OpdrV.meld(gelukt.map((x) => `✅ ${opdrachtNaam(x.sleutel)}: alsnog gewist.`));
     }
     if (OpdrV.nogWissen.size && !OpdrV.wisTik) OpdrV.wisTik = setTimeout(wisNogmaals, window.__WIS_MS || 20000);
@@ -7936,7 +8040,7 @@
   }
   function stopHoekRonde() {
     OpdrV.beurt += 1;
-    if (OpdrV.bezig) surfPost({ actie: 'stop' }).catch(() => {});
+    if (OpdrV.bezig) OpdrV.stopBelofte = surfPost({ actie: 'stop' }).catch(() => {});
     wisHoekRonde();
   }
   // 678/689: de ronde van prive-verdeel.js bestaat alleen zolang er gezocht wordt; daarna (en bij stop) is hij leeg.
@@ -7989,14 +8093,20 @@
         // de gegevens van nu: een deel kan later van telefoon wisselen
         const info = new Map(delen.map((d) => [d.telefoon, { nr: d.nr, foto: d.foto, machine: d.machine, machineNaam: d.machineNaam, woorden: d.woorden, gewoon: d.gewoon, google: d.google }]));
         vraagt = delen;
-        const d = await surfPost({ actie: 'opdracht', opdrachten: stuur });
+        // 678/736: vanaf nu kan er iets open staan (ook als er tussendoor gestopt wordt); Focus onthoudt het tot er gewist is
+        const nieuw = new Set();
+        if (o.hoek) for (const x of stuur) if (!x.gewoon && !OpdrV.open.has(x.sleutel)) { nieuw.add(x.sleutel); openMerk(x.sleutel, o.naam(x.sleutel)); }
+        OpdrV.verzoek = surfPost({ actie: 'opdracht', opdrachten: stuur });
+        const d = await OpdrV.verzoek;
         vraagt = null;
         if (o.gestopt()) return null;
         if (d.fout) {   // niet bekend of de pagina's open gingen: eerst zelf kijken, niet meteen overnemen
+          if (/^Niet gekoppeld/.test(d.fout)) { for (const id of nieuw) openGewist(id); regels.push(`❌ ${NIET_GEKOPPELD_ZIN}`); break; }
           regels.push(`❌ Niet gelukt: ${d.fout}`);
-          if (samen) regels.push('Kijk op de wand wat er al open is.');
+          regels.push(samen ? 'Kijk op de wand wat er al open is.' : 'Ik weet niet of het open ging. Kijk op de wand.');
           break;
         }
+        for (const x of Array.isArray(d.telefoons) ? d.telefoons : []) if (x && x.uitslag !== 'geopend' && nieuw.has(x.sleutel) && !/antwoordt niet/.test(x.reden || '')) openGewist(x.sleutel);
         gelukt = true;
         const gezien = new Set();
         const uit = (Array.isArray(d.telefoons) ? d.telefoons : []).filter((x) => x && !gezien.has(x.sleutel) && gezien.add(x.sleutel));
@@ -8028,8 +8138,11 @@
     if (window.StopAlles && window.StopAlles.isStopAlles(zin)) { await stopAllesNu(zin); return { regels: ['⛔ Alles gestopt.'] }; }
     if ((telefoonActie(zin) || {}).id === 'schermen') return { regels: await telSchermen() };
     if (!B) return { regels: ['❌ De bewaker is niet geladen; ik doe niets.'] };
+    const hoek = !$('scherm-prive').hidden;
+    if (hoek && PriveUi) PriveUi.raak();
+    if (OpdrV.weg) await OpdrV.weg;   // 678/736: eerst klaar met wissen, anders wist dat de nieuwe zoekopdracht
     if (OpdrV.bezig) return { regels: ['⏭️ Er loopt al een ronde.'] };
-    if (!artemisGebruikt()) return { regels: ['❌ Hiervoor is ARTEMIS op deze computer nodig, en die is nog niet gekoppeld.'] };
+    if (!artemisGebruikt()) return { regels: [`❌ ${NIET_GEKOPPELD_ZIN}`] };
     OpdrV.bezig = true;
     const beurt = OpdrV.beurt;
     const gestopt = () => beurt !== OpdrV.beurt;
@@ -8037,7 +8150,7 @@
       if (!opdrachtTelefoons().length) await artemisRekKijk().catch(() => {});
       if (gestopt()) return { regels: ['⛔ Gestopt.'] };
       const tels = opdrachtTelefoons();
-      if (!tels.length) return { regels: ['❌ ARTEMIS ziet nu geen rektelefoon.'] };
+      if (!tels.length) return { regels: [`❌ ${GEEN_TELEFOON_ZIN}`] };
       const naam = (id) => (tels.find((t) => t.id === id) || {}).naam || 'Een telefoon';
       const uitslag = (d, erbij) => uitslagRegels(d, naam, erbij);
       const s = O.leesSturing(zin, tels);
@@ -8067,7 +8180,7 @@
         if (gestopt()) return { regels: ['⛔ Gestopt.'] };
         if (s.doe === 'wis') {
           const gedaan = new Set((Array.isArray(d.telefoons) ? d.telefoons : []).filter((x) => x.uitslag === 'gelukt' || /staat hier niet op/.test(x.reden)).map((x) => x.sleutel));
-          for (const id of s.telefoons) if (!gedaan.has(id)) OpdrV.nogWissen.add(id);
+          for (const id of s.telefoons) if (!gedaan.has(id)) OpdrV.nogWissen.add(id); else openGewist(id);
           if (OpdrV.nogWissen.size) { regels.push('⏳ Wat niet gewist is, probeer ik opnieuw zolang de hoek open is.'); if (!OpdrV.wisTik) OpdrV.wisTik = setTimeout(wisNogmaals, window.__WIS_MS || 20000); }
         }
         return { regels: regels.concat(d.fout ? [`❌ Niet gelukt: ${d.fout}`] : uitslag(d)) };
@@ -8075,20 +8188,22 @@
       if (volLokaal()) return { regels: ['⏭️ Vol lokaal staat aan: de telefoons zoeken nu niet op internet.'] };
       // 678/689: prive-verdeel.js leest en kijkt na (ook de vaste bewaker, elke zoekopdracht), en knipt losse delen
       const V = window.PriveVerdeel;
-      let r = V.verdeel(zin, tels, { bewaker: B, laatste: OpdrV.laatste });
+      // 678/736: weigert de bewaker, dan alleen "Dat zoek ik niet." (nooit de woorden terug)
+      const bw = { beoordeel: (w, s2) => { const b = B.beoordeel(w, s2); return b && b.toegestaan === true ? b : { toegestaan: false, reden: ZEEF_ZIN }; }, beoordeelResultaat: B.beoordeelResultaat };
+      let r = V.verdeel(zin, tels, { bewaker: bw, laatste: OpdrV.laatste });
       if (!r.ok && r.snapNiet && !(opties && opties.zonderBrein)) {   // 678/668: een gesproken opdracht wacht niet op het brein
         const laag = priveBreinLaag();
         if (laag && laag.stand().klaar) {
           const tekst = await laag.los(O.breinSysteem(tels), zin);
           if (gestopt()) return { regels: ['⛔ Gestopt.'] };
-          r = V.verdeel(zin, tels, { bewaker: B, laatste: OpdrV.laatste, lijst: O.leesBrein(tekst) });
+          r = V.verdeel(zin, tels, { bewaker: bw, laatste: OpdrV.laatste, lijst: O.leesBrein(tekst) });
         }
       }
-      const regels = r.geweigerd.map((x) => `⏭️ ${x.naam ? `${x.naam}: ` : ''}overgeslagen (${x.reden})`);
+      const regels = r.geweigerd.map((x) => `⏭️ ${x.naam ? `${x.naam}: ` : ''}overgeslagen${x.reden === ZEEF_ZIN ? `. ${ZEEF_ZIN}` : ` (${x.reden})`}`);
       if (!r.ok) return { regels: regels.length ? regels : [`❌ ${r.reden}`] };
       OpdrV.ronde = r;
       const laatste = r.laatste;
-      const uit = await hoekZoekRonde(r, { gestopt, naam, // zelf genoemd (bij naam, of "alle telefoons")
+      const uit = await hoekZoekRonde(r, { gestopt, naam, hoek, // zelf genoemd (bij naam, of "alle telefoons")
         vast: /\b(alle (rek)?(telefoons|schermen)|allemaal)\b/i.test(zin) || O.noemingen(O.woordenVan(zin), O.namenVan(tels)).length > 0,
         voortgang: (z) => { if (opties && opties.voortgang) opties.voortgang(z); } });
       if (!uit || gestopt()) return { regels: ['⛔ Gestopt.'] };
@@ -8383,7 +8498,8 @@
       rij: priveRijLaag(),   // 536: Praat met de rij (via de relay; zie hierboven)
       luister: hoekLuister, luisterKlaar: () => { if (Spr.opname) Spr.opname.stop(); }, spreek: fennaSpreek, telKlus: (tel) => fennaTel(tel, nu()),   // 545: Fenna praat
       lang: { laad: () => fennaLangLaad(), schrijf: (op) => fennaLangSchrijf(op), stand: langStand },   // 547: het lange geheugen op de geheugen-telefoon
-      opdracht: { is: isHoekOpdracht, doe: hoekOpdracht, wis: wisHoekOpdracht, focus: focusKlaar, focusGezien,
+      weg: () => { if (!$('scherm-prive').hidden) hoekWeg(); },   // 678/736: de hoek ging vanzelf dicht
+      opdracht: { is: isHoekOpdracht, zoek: isZoekZin, doe: hoekOpdracht, wis: wisHoekOpdracht, focus: focusKlaar, focusGezien,
         namen: () => window.Hoek.zonderF8(opdrachtTelefoons()).map((t) => t.naam), meld: (f) => { OpdrV.meld = f; } },   // 678/653h: zoeken per telefoon, en sturen
       brein: priveBreinLaag(),   // 678 (19 nov): praten met het brein via ARTEMIS, met de knoppen van de hoek (zie hierboven)
       model: priveModelLaag(),   // 470: zie hierboven (buiten dit blok: het is het ENIGE stukje van de hoek dat het netwerk aanraakt)
@@ -10527,15 +10643,16 @@
     const foto = fotoWens(vraag);   // 678/100: foto's = de browser van elke telefoon, met de schermen naast elkaar
     if (foto) { await surfAlle(vraag, foto); return; }
     const tels = priveRekTelefoons();
-    if (!tels.length) { uit.replaceChildren(); stand.textContent = 'Geen telefoon over je eigen wifi. Ik stuur niets: deze zoekbalk gaat nooit via de relay of de brievenbus. Zet een telefoon op hetzelfde wifi als deze computer.'; return; }
+    if (!tels.length) { uit.replaceChildren(); stand.textContent = hoekTelefoons().length ? 'Ik zoek in de hoek alleen over je eigen wifi. Er is niets verstuurd.' : `${GEEN_TELEFOON_ZIN} Er is niets verstuurd.`; return; }
     // AI helpt aan = de AI kiest de bronnen (de vier vaste, geen DDG); uit = de per-telefoon gekozen zoekbronnen, anders alles.
     const bronMap = priveRekBron();
     const gekozen = [...new Set(Object.values(bronMap).filter(Boolean))];   // de gekozen zoekmachines; de stapel verdeelt ze over de telefoons
     const bronnen = hoekAiHelpt() ? window.Hoek.aiBronnenBeschikbaar(hoekAiBeschikbaar) : (gekozen.length ? gekozen : window.Hoek.AI_BRONNEN.filter(hoekAiBeschikbaar));
     stand.textContent = 'Bezig...';
     let r = null;
-    const nr = StopV.n; const gestopt = () => nr !== StopV.n;   // 678/678
+    const nr = StopV.n; const w = HoekWegV.n; const gestopt = () => nr !== StopV.n || w !== HoekWegV.n;   // 678/678, 678/736
     try { r = await zoeker.zoekStapel(vraag, { prive: true, bronnen, telefoons: tels, stop: gestopt, naUitslag: onderzoekKern(vraag, gestopt), opStap: (x) => { if (!gestopt()) zoekwandStap('prive', x); } }); } catch (e) { r = null; }
+    if (w !== HoekWegV.n) return;   // 678/736: uit de hoek: niets meer in beeld
     if (gestopt()) { uit.replaceChildren(); stand.textContent = 'Gestopt.'; return; }
     uit.replaceChildren();
     if (!r || !r.ok) { stand.textContent = (r && r.zin) || 'Zoeken lukte niet.'; return; }
@@ -10573,6 +10690,7 @@
   }
   function priveRekAansluiten() {
     if (!$('priveRek')) return;
+    for (const soort of ['input', 'click', 'keydown']) $('scherm-prive').addEventListener(soort, () => { if (PriveUi) PriveUi.raak(); });   // 678/736: bezig = niet vanzelf dicht
     $('priveRekZoekKnop').addEventListener('click', () => { priveRekZoek(); });
     $('priveRekAiHelpt').addEventListener('click', () => { zetHoekAiHelpt(!hoekAiHelpt()); priveRekTeken(); });
     $('priveRekWand').addEventListener('change', (e) => { const id = e.target && e.target.dataset && e.target.dataset.rekBron; if (id) zetPriveRekBron(id, e.target.value); });
