@@ -2946,10 +2946,19 @@ def opwarm_brein():
             b0 = begintekst()
             if b0: _begin_bestand(b0)
         except Exception: pass
-    if OPWARM[0] == merk and time.time() - OPWARM[1] < OPWARM_ELKE_S: return False
     if any(_slot_leeft(n) for n in ('brein-les.lock', 'brein.lock', 'brein-meet.lock', 'zelfstandig.lock')):
         OPWARM[0] = None; return False   # 678/622: die sturen een ander begin; zodra het slot weg is meteen weer opwarmen (uit het bewaarde bestand)
+    if OPWARM[0] == merk and time.time() - OPWARM[1] < OPWARM_ELKE_S: return False   # 678/694: NA het slot: ook kort na een opwarmronde onthouden dat er gemeten is
     if eigen_pid(): return False   # 678/572
+    # 678/694: kort na een gewone vraag zit het vaste begin al in het vak (elke vraag begint ermee). Opwarmen zou het gesprek erachter
+    # weggooien. Na een (her)start, een les of een meting (OPWARM[0] anders) wordt er wel meteen opgewarmd.
+    if OPWARM[0] == merk:
+        try: net = time.time() - float(open(os.path.join(REK, 'laatste-vraag.t')).read().split()[0]) < OPWARM_ELKE_S
+        except Exception: net = False
+        if net:
+            b0 = begintekst()
+            if b0: _begin_bestand(b0)
+            return False
     if not OPWARM_SLOT.acquire(blocking=False): return False
     try:
         if not brein_gezond(): return False
@@ -3139,9 +3148,9 @@ class DenkZeef:
         return uit
     def rest(self): return '' if self.binnen else self.buf
 def brein_stroom(lijf, schrijf, timeout=180):
-    l2 = dict(lijf); l2['stream'] = True
+    l2 = dict(lijf); l2['stream'] = True; l2['stream_options'] = {'include_usage': True}   # 678/694: de telling van de tokens
     data = json.dumps(vast_begin(l2)).encode()
-    alles = ''; tim = {}; eind = None; zeef = DenkZeef(); iets = False
+    alles = ''; tim = {}; gebruik = {}; eind = None; zeef = DenkZeef(); iets = False
     for poging in (0, 1):
         try:
             req = urllib.request.Request('http://127.0.0.1:%d/v1/chat/completions' % BREIN_LOK, data=data, headers={'Content-Type': 'application/json'})
@@ -3154,6 +3163,7 @@ def brein_stroom(lijf, schrijf, timeout=180):
                     try: j = json.loads(stuk)
                     except Exception: continue
                     if isinstance(j.get('timings'), dict): tim = j['timings']
+                    if isinstance(j.get('usage'), dict): gebruik = j['usage']
                     for c in (j.get('choices') or []):
                         if c.get('finish_reason'): eind = c['finish_reason']
                         d = (c.get('delta') or {}).get('content')
@@ -3168,7 +3178,7 @@ def brein_stroom(lijf, schrijf, timeout=180):
                 try: schrijf(rest)
                 except Exception: pass
             BREIN_OK_T[0] = time.time()
-            return {'choices': [{'message': {'content': alles}, 'finish_reason': eind}], 'timings': tim}
+            return {'choices': [{'message': {'content': alles}, 'finish_reason': eind}], 'timings': tim, 'usage': gebruik}
         except Exception:
             if iets: return {'choices': [{'message': {'content': alles}, 'finish_reason': 'afgebroken'}], 'timings': tim}
             if poging == 0 and brein_forward(): continue
@@ -3268,6 +3278,33 @@ def snelheid_noteer(sub, t):   # 678/655: lezen en schrijven in tok/s uit een vr
             with open(pad) as fh: oud = fh.read().split()[:2]
         except Exception: oud = ['-', '-']
         with open(pad + '.t', 'w') as fh: fh.write('%s %s %d\n' % tuple([('%.1f' % n) if n else o for n, o in zip(nieuw, oud)] + [time.time()]))
+        os.replace(pad + '.t', pad)
+    except Exception: pass
+# 678/694: HOEVEEL VAN HET VASTE BEGIN KWAM BIJ EEN GEWONE VRAAG UIT DE CACHE? Alleen twee getallen en een tijd, nooit de vraag. llama.cpp
+# geeft cache_n, of anders het totaal (prompt_tokens) min wat hij las (prompt_n). Kan het niet uit de telling volgen, dan schrijven we niets.
+VAST_TOKENS = {}
+def vast_tokens(b):
+    if b not in VAST_TOKENS:
+        try:
+            req = urllib.request.Request('http://127.0.0.1:%d/tokenize' % BREIN_LOK, data=json.dumps({'content': b}).encode(), headers={'Content-Type': 'application/json'})
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=5) as r: n = len(json.loads(r.read(400000))['tokens'])
+        except Exception: return 0
+        VAST_TOKENS.clear(); VAST_TOKENS[b] = n
+    return VAST_TOKENS[b]
+def vast_cache_noteer(r):
+    try:
+        t = (r or {}).get('timings') or {}; totaal = ((r or {}).get('usage') or {}).get('prompt_tokens')
+        b = begintekst(); n = vast_tokens(b) if b and t else 0
+        if not n: return
+        uit = t.get('cache_n')
+        if not isinstance(uit, int):
+            if not isinstance(totaal, int) or not isinstance(t.get('prompt_n'), int) or totaal < n: return
+            uit = totaal - t['prompt_n']
+        pad = os.path.join(REK, 'vast-cache.log')
+        try: oud = open(pad).read().splitlines()[-49:]
+        except Exception: oud = []
+        oud.append('%s %d %d' % (time.strftime('%d-%m %H:%M'), max(0, min(uit, n)), n))
+        with open(pad + '.t', 'w') as fh: fh.write('\n'.join(oud) + '\n')
         os.replace(pad + '.t', pad)
     except Exception: pass
 BREIN_BEZIG = [0]
@@ -3479,15 +3516,30 @@ def knop_vorige(f):   # de vorige volledige uitslag van dezelfde knop, met hoe o
         return '\n\nDe vorige uitslag (van %d min geleden):\n%s' % (int((time.time() - os.path.getmtime(f)) // 60), t[-6000:])
     except Exception: return ''
 def doe_args(args, timeout=20):
+    if list(args) == ['surf-stop']: SURF_LOPEND.clear()   # 678/695: stop = meteen geen tussenstand meer
     return doe_invoer(args, timeout, None)
+# 678/695: de tussenstand van lopende zoekrondes: per ronde {sleutel: uitslag}. Alleen in het geheugen, nooit de woorden of een naam.
+SURF_LOPEND = []
+def surf_stand_lees(fd, stand):
+    with os.fdopen(fd, errors='replace') as f:
+        for regel in f:
+            d = regel.rstrip('\n').split('\t')
+            if len(d) == 3 and d[0] == 'stand' and re.fullmatch(r'[0-9a-f]{8}', d[1]) and d[2] in ('geopend', 'overgeslagen', 'mislukt'): stand[d[1]] = d[2]
 def doe_invoer(args, timeout, invoer):
     # 678/653g: als doe_args, met woorden via stdin (nooit als argument).
     # 602: artemis-rek met ARGUMENTEN draaien (de schermenwand: schermenwand/schermfoto/wand-tik/...). Alleen tekst terug.
     # 678/587: in een EIGEN procesgroep, en bij een tijdslimiet de hele groep stoppen. subprocess.run stopte alleen het bash-proces: het kind dat
     # het brein iets vroeg liep door, hield het ene vak bezet en liet het merkteken "eigen werk" staan (een verweesd slot, twee keer in een nacht).
-    p = None
+    p = None; stand = None
     try:
-        p = subprocess.Popen([AREK] + list(args), stdin=None if invoer is None else subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        extra = {}
+        if list(args) == ['surf-opdracht']:
+            stand = {}; SURF_LOPEND.append(stand)
+            r, w = os.pipe(); threading.Thread(target=surf_stand_lees, args=(r, stand), daemon=True).start()
+            extra = {'pass_fds': (w,), 'env': dict(os.environ, SURF_STAND_FD=str(w))}
+        try: p = subprocess.Popen([AREK] + list(args), stdin=None if invoer is None else subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True, **extra)
+        finally:
+            if stand is not None: os.close(w)
         uit, mis = p.communicate(invoer, timeout=timeout)
         return (uit + mis).strip()
     except subprocess.TimeoutExpired:
@@ -3502,6 +3554,8 @@ def doe_invoer(args, timeout, invoer):
         return 'GEWEIGERD duurde te lang'
     except Exception as e:
         return 'GEWEIGERD ' + str(e)
+    finally:   # 678/695: de ronde is voorbij: zijn tussenstand weg
+        if stand is not None: SURF_LOPEND[:] = [x for x in SURF_LOPEND if x is not stand]
 WAND_SERIAL = re.compile(r'^[A-Za-z0-9_.:-]{1,64}$')   # 602: een adb-serial/endpoint; geen spaties/argument-injectie naar adb
 def _hash(p):
     try:
@@ -5088,6 +5142,10 @@ class H(BaseHTTPRequestHandler):
             if not goed:
                 self._cors_json(403, json.dumps({'fout': 'Niet gekoppeld: klik in de ARTEMIS-console op "Open Veronica, gekoppeld aan het brein".'})); return
             actie = str(d.get('actie') or '')
+            if actie == 'stand':
+                # 678/695: alleen lezen: van de lopende zoekronde per telefoon sleutel en uitslag
+                s = dict(SURF_LOPEND[-1]) if SURF_LOPEND else {}
+                self._cors_json(200, json.dumps({'ok': True, 'telefoons': [{'sleutel': k, 'uitslag': u} for k, u in s.items()]})); return
             if actie in ('aan', 'uit'):
                 t = doe_args(['surf-' + actie], 600)
                 self._cors_json(200, json.dumps({'ok': True, 'zin': t.strip().splitlines()[-1][:300] if t.strip() else ''})); return
@@ -5270,7 +5328,7 @@ class H(BaseHTTPRequestHandler):
             # ruim drie minuten). Veronica stuurt dit veld nooit.
             denk_les = les and isinstance(d.get('denk'), bool)
             if denk_les: denk = d['denk']
-            t0 = time.time(); r = None
+            t0 = time.time(); r = None; genoteerd = False
             # 678 (17 nov): DE INVALLER -- het brein is weg, of bezig met een andere vraag en dit is geen denkvraag: dan antwoordt een ander
             # 678/572: "bezig" is ook het eigen werk van ARTEMIS op het ene vak. 678/589: dat eigen werk wijkt nu ALTIJD voor een vraag van de
             # eigenaar (het kan opnieuw, zijn vraag niet); alleen een les of proef niet, dan antwoordt de invaller.
@@ -5296,6 +5354,7 @@ class H(BaseHTTPRequestHandler):
                 # stond, dan antwoordt het brein ZONDER nadenken, met zijn eigen aantekeningen tot dan toe erbij (denk_vervolg) -- het denkwerk
                 # gaat niet verloren en het blijft binnen de grens.
                 r = brein_vraag({'messages': msgs, 'max_tokens': mt + denk_budget(denk_les or diep), 'stream': False, 'cache_prompt': True, 'temperature': 0.2 if les else 0.6, 'chat_template_kwargs': {'enable_thinking': True}}, timeout=(360 if (denk_les or diep) else DENK_TIMEOUT))
+                if not les: vast_cache_noteer(r); genoteerd = True   # 678/694: de eerste vraag telt, niet het vervolg op het nadenken
                 try:
                     _m0 = r['choices'][0]['message']
                     if not re.sub(r'(?s)<think>.*?</think>', '', str(_m0.get('content') or '')).strip():
@@ -5314,6 +5373,7 @@ class H(BaseHTTPRequestHandler):
             if r is None and WIJK.gestopt:   # 678/622: de les is opzij gezet voor een vraag van de eigenaar; hij vraagt het later opnieuw
                 self._cors_json(409, json.dumps({'wijkt': True, 'fout': 'De les is opzij gezet voor een vraag van de eigenaar.'})); return
             tijden = vraag_tijden(r, (time.time() - tb) * 1000, denk)   # 678/572
+            if not les and not genoteerd: vast_cache_noteer(r)   # 678/694
             try: snelheid_noteer('', (r or {}).get('timings'))
             except Exception: pass
             if not les: brein_echt_noteer(r is not None)
@@ -22985,6 +23045,11 @@ m = [schoon(r) for r in lees(E['MEET'], 2) if r.strip()]
 uit += ['- ' + r for r in m] or ['- nog geen meting']
 o = [schoon(r) for r in lees(os.path.join(REK, 'opwarm.log'), 2) if r.strip()]
 if o: uit += ['- opwarmen: ' + r for r in o]
+try:   # 678/694: hoeveel van het vaste begin kwam bij gewone vragen uit de cache (alleen getallen)
+    v = [(int(x[2]), int(x[3])) for x in (r.split() for r in lees(os.path.join(REK, 'vast-cache.log'), 20)) if len(x) == 4]
+    if v: uit.append('- gewone vragen, de laatste %d: gemiddeld %d van de %d tokens van de vaste tekst uit de cache (%d%%); %d keer bijna alles opnieuw gelezen' % (
+        len(v), round(sum(a for a, _ in v) / len(v)), round(sum(n for _, n in v) / len(v)), round(100 * sum(a for a, _ in v) / sum(n for _, n in v)), sum(1 for a, n in v if a * 10 < n)))
+except Exception: pass
 _cr = E.get('COMPUTER', '').splitlines()
 if _cr and _cr[0].startswith('Deze computer: '): uit += ['', '## Hoe druk is de computer', '- ' + _cr[0][:200]]   # 678/655
 try:   # 678/686: welke lus het meest kost (de console schrijft het; ouder dan een kwartier = niet meer waar)
@@ -25164,7 +25229,7 @@ kanaal_tik() {
   rek_zorg_crypto >/dev/null 2>&1 || true
   declare -F wingman_nu_maak >/dev/null && { wingman_nu_maak >"$REK_MAP/wingman-nu.md.t" 2>/dev/null && mv -f "$REK_MAP/wingman-nu.md.t" "$REK_MAP/wingman-nu.md"; } || true   # 678/536b: prive, alleen voor het antwoord op de werklijst
   declare -F wingman_terug_maak >/dev/null && { wingman_terug_maak >"$REK_MAP/wingman-terug-kanaal.md.t" 2>/dev/null && mv -f "$REK_MAP/wingman-terug-kanaal.md.t" "$REK_MAP/wingman-terug-kanaal.md"; } || true   # 678/571: idem, de uitkomsten
-  BREIN_OK="$brein_ok" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" CODE="$code" BASE="$base" GEZIEN="$KANAAL_GEZIEN_F" STAND="$BREIN_STAND_F" KENNIS="$KENNIS_LOKAAL/$BREIN_KENNIS_NAAM" AREK="$BIN_SELF/artemis-rek" LESLOG="$REK_MAP/console-brein-les.log" LESLOT="$REK_MAP/brein-les.lock" BSLOT="$REK_MAP/brein.lock" LESWACHT="$REK_MAP/les-wacht" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" "$(rek_py)" -I - <<'PY' 2>/dev/null || true
+  BREIN_OK="$brein_ok" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" CODE="$code" BASE="$base" GEZIEN="$KANAAL_GEZIEN_F" STAND="$BREIN_STAND_F" BEGIN_F="$REK_MAP/vastbegin.txt" KENNIS="$KENNIS_LOKAAL/$BREIN_KENNIS_NAAM" AREK="$BIN_SELF/artemis-rek" LESLOG="$REK_MAP/console-brein-les.log" LESLOT="$REK_MAP/brein-les.lock" BSLOT="$REK_MAP/brein.lock" LESWACHT="$REK_MAP/les-wacht" BREIN="http://127.0.0.1:$BREIN_POORT_LOK" "$(rek_py)" -I - <<'PY' 2>/dev/null || true
 import os, json, hashlib, time, re, urllib.request
 try:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -25566,6 +25631,10 @@ _m = re.sub(r'\.gguf$', '', str(stand.get('model') or ''))
 if _m: rol += ' Jij bent het taalmodel %s%s; noem jezelf zo als ernaar gevraagd wordt.' % (_m, (', en je draait op de telefoon ' + str(stand.get('telefoon'))) if stand.get('telefoon') else '')
 try: rol += ' ' + open(os.environ['KENNIS']).read()[:4500].strip()   # 678: de kennisbank (kaart van de Cat) als vaste instructie
 except Exception: pass
+# 678/694: ook deze vraag begint met het vaste begin, anders gooit hij de cache van het ene vak weg
+try: _b = open(os.environ['BEGIN_F'], encoding='utf-8').read().strip()
+except Exception: _b = ''
+if _b: rol = _b + '\n\n' + rol
 lijf = json.dumps({'messages': [{'role': 'system', 'content': rol}, {'role': 'user', 'content': vraag['vraag'][:4000]}], 'max_tokens': 1024, 'stream': False, 'temperature': 0.7, 'chat_template_kwargs': {'enable_thinking': False}}).encode()
 antwoord = None; tps = None; fout = ''
 try:
@@ -25913,12 +25982,19 @@ focus_staat_erop() { timeout 10 "$ADB" -s "$1" shell pm path "$FOCUS_PKG" 2>/dev
 # stdin naar de shell van de telefoon; de regel komt zo niet als argument op deze computer. 0 = geen fout gemeld.
 surf_telshell() { local uit; uit="$(timeout 20 "$ADB" -s "$1" shell 2>&1)" && ! printf '%s' "$uit" | grep -q 'Error'; }
 # De telefoons tegelijk: $1 = functie, $2 = het stopmerk, daarna een regel per telefoon (begint met de sleutel).
+# 678/695: vraagt de console erom (SURF_STAND_FD), dan gaat per telefoon die klaar is meteen "stand<TAB>sleutel<TAB>uitslag" die kant op.
 surf_tegelijk() {
-  local f="$1" merk="$2" d i=0 r t0 p; shift 2
+  local f="$1" merk="$2" d i=0 r t0 p n sl u fd="${SURF_STAND_FD:-}"; local -a G=(); shift 2
   d="$(mktemp -d)" || return 1
-  for r in "${@:1:8}"; do i=$((i + 1)); ( "$f" "$r" "$merk" </dev/null >"$d/$i" 2>/dev/null ) & done
+  for r in "${@:1:8}"; do i=$((i + 1)); ( [ -z "$fd" ] || exec {fd}>&-; "$f" "$r" "$merk" </dev/null >"$d/$i" 2>/dev/null ) & done
   t0="$(date +%s)"
-  while [ -n "$(jobs -rp)" ] && [ $(( $(date +%s) - t0 )) -lt "${SURF_TEL_S:-45}" ]; do sleep 0.3; done
+  while [ -n "$(jobs -rp)" ] && [ $(( $(date +%s) - t0 )) -lt "${SURF_TEL_S:-45}" ]; do
+    sleep 0.3
+    [ -n "$fd" ] || continue
+    for ((n = 1; n <= i; n++)); do
+      [ -z "${G[n]:-}" ] && [ -s "$d/$n" ] && IFS=$'\t' read -r sl u r <"$d/$n" && { G[n]=1; printf 'stand\t%s\t%s\n' "$sl" "$u" >&"$fd"; }
+    done
+  done
   for p in $(jobs -rp); do kill "$p" 2>/dev/null; done
   i=0
   for r in "${@:1:8}"; do

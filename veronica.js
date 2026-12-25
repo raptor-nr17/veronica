@@ -7862,13 +7862,32 @@
       }
       if (anders) stand();
     }, window.__KLOK_MS || 5000) : null;
+    // 678/695: onderweg vragen wie al klaar is. Alleen 'geopend' telt meteen; een mislukking beslist pas met de reden uit het antwoord.
+    let vraagt = null;   // de delen waar het lopende antwoord over gaat
+    let leest = false;
+    const peil = samen ? setInterval(async () => {
+      const nu = vraagt;
+      if (!nu || leest || o.gestopt()) return;
+      leest = true;
+      const d = await surfPost({ actie: 'stand' }, 5000);
+      leest = false;
+      if (nu !== vraagt || o.gestopt()) return;
+      let anders = false;
+      for (const x of (Array.isArray(d.telefoons) ? d.telefoons : []).filter((y) => y && y.uitslag === 'geopend')) {
+        const deel = nu.find((y) => y.telefoon === x.sleutel);
+        if (deel && deel.status !== 'klaar' && V.meld(ronde, deel.nr, x.sleutel, { ok: true }, Date.now(), B)) anders = true;
+      }
+      if (anders) stand();
+    }, window.__KLOK_MS || 2000) : null;
     try {
       while (delen.length) {
         V.begin(ronde, Date.now()); stand();
         const stuur = V.opdrachten(ronde, delen);
         // de gegevens van nu: een deel kan later van telefoon wisselen
         const info = new Map(delen.map((d) => [d.telefoon, { nr: d.nr, foto: d.foto, machine: d.machine, machineNaam: d.machineNaam, woorden: d.woorden, gewoon: d.gewoon, google: d.google }]));
+        vraagt = delen;
         const d = await surfPost({ actie: 'opdracht', opdrachten: stuur });
+        vraagt = null;
         if (o.gestopt()) return null;
         if (d.fout) {   // niet bekend of de pagina's open gingen: eerst zelf kijken, niet meteen overnemen
           regels.push(`❌ Niet gelukt: ${d.fout}`);
@@ -7892,7 +7911,7 @@
         delen = V.overnemen(ronde, opdrachtTelefoons(), Date.now());
         for (const x of delen) { const w = was.get(x.nr); regels.push(`⏳ ${w.naam}: viel weg (${w.reden || 'te lang stil'}). ${x.naam} neemt dat over.`); }
       }
-    } finally { if (klok) clearInterval(klok); }
+    } finally { if (klok) clearInterval(klok); if (peil) clearInterval(peil); }
     let slot = '';
     if (samen && gelukt) {
       const s = V.samenvoegen(ronde); const niet = s.mislukt.length;
