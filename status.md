@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 25-12-2026 10:03 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 25-12-2026 10:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: de rol in JARVIS kwam hier al 2 keer niet op gang (pas opnieuw met een nieuwere JARVIS)
@@ -10,12 +10,12 @@ Gemaakt 25-12-2026 10:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Weg volgens de beheerder
-- telefoon 1: geen eigen adres bekend; op Tailscale: <adres> online, 5555 geeft geen antwoord
+- telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 10:03)
+- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 10:11)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5760 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
+- Linux-schijf: 5764 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -55,21 +55,21 @@ Gemaakt 25-12-2026 10:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - opwarmen: 25-12 09:57 | 10 tokens gelezen in 0.8 s
 
 ## Hoe druk is de computer
-- Deze computer: belasting 19,77 (2 kernen); vrij 5702 MB; gestart 4766 per minuut; drukste: adb, bash, tailscaled
-- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): beheerder 6,0 s, 0,3x; stand-tik 5,3 s, 0,2x; video-tik 2,7 s, 0,7x
-- Zwaarste blijvende processen (rekentijd per minuut, laatste 9 min): console 47,3 s, 71 nu; waakhond 8,5 s, 2 nu; rollen 5,5 s, 23 nu; overig 5,1 s, 37 nu; tailscaled 2,7 s, 1 nu
+- Deze computer: belasting 11,82 (2 kernen); vrij 5759 MB; gestart 3813 per minuut; drukste: python3, tailscaled, bash
+- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): beheerder 8,2 s, 0,2x; stand-tik 5,5 s, 0,1x; video-tik 5,0 s, 0,6x
+- Zwaarste blijvende processen (rekentijd per minuut, laatste 9 min): console 75,3 s, 31 nu; waakhond 7,4 s, 4 nu; overig 6,6 s, 37 nu; tailscaled 3,9 s, 1 nu; adb-server 2,2 s, 1 nu
 
 ## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)
 | rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |
 |---|---|---|---|---|---|---|
-| brein | - | 653 | 20,6 | 5,2 | 4 | uit |
-| controle | gemma-3-4b-it-Q4_K_M | 2277 | 21,3 | 5,1 | 4 | uit |
-| verdeler | Qwen3.5-0.8B-Q4_0 | 951 | 86,9 | 16,6 | 2 | uit |
-| bibliothecaris | embeddinggemma-300M-Q8_0 | 2902 | - | - | - | - |
+| brein | - | 881 | 17,4 | 5,2 | 4 | uit |
+| controle | gemma-3-4b-it-Q4_K_M | 2287 | 21,8 | 5,0 | 4 | uit |
+| verdeler | Qwen3.5-0.8B-Q4_0 | 854 | 86,9 | 16,6 | 2 | uit |
+| bibliothecaris | embeddinggemma-300M-Q8_0 | 2891 | - | - | - | - |
 
 ## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)
 - geen sinds dit geteld wordt
-- eigen motor van JARVIS op de brein-telefoon: uit (nagekeken 25-12 09:58)
+- eigen motor van JARVIS op de brein-telefoon: uit (nagekeken 25-12 10:11)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -88,9 +88,9 @@ Gemaakt 25-12-2026 10:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - 09:54:30 Beheerder (het brein) koos jarvis-waak, de vaste regel zegt zoek-telefoons; niets gedaan.
 
 ## Laatste start van het brein
-- 25-12 05:44, fout: Geen model past in 661 MB vrij geheugen (drempel: model + 1024 MB vrij (context 4096), anders model + 640 MB (context 2048)).
+- 25-12 10:09, fout: Te weinig vrij geheugen vlak voor het starten (1206 MB).
 - laatste stap bij het zoeken van de telefoon: 09:52:26 Bereikt: een telefoon (serie <toestel>) via <adres>, route draadloos (wifi). Nu het brein starten.
-- herstart brein (log van 25-12 09:54):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   model naar de telefoon zetten (639 MB; over Tailscale duurt dat langer)...
+- herstart brein (log van 25-12 10:09):   llama-server: dotprod |   model naar de telefoon zetten (639 MB; over Tailscale duurt dat langer)... |   te weinig vrij geheugen (1206 MB vrij; nodig ~1249 MB). Druk opnieuw: dan maak ik eerst weer vrij.
 - herstart controle (log van 24-12 12:40):   gekozen: ggml-org/gemma-3-4b-it-GGUF (gemma-3-4b-it-Q4_K_M.gguf, 2489 MB), context 2048, 4 draden, alleen op de telefoon zelf (<adres>). |   llama-server: dotprod |   klaar: het brein antwoordt (route: draadloos (Tailscale)). Typ nu in Veronica.
 - herstart verdeler (log van 21-12 14:06):   de rol in JARVIS kwam hier al 2 keer niet op gang; de oude weg (adb), tot er een nieuwere JARVIS op deze telefoon staat. |   llama-server: dotprod |   klaar: het brein antwoordt (route: kabel). Typ nu in Veronica.
 - herstart bibliothecaris (log van 22-12 14:43):   14:42:59   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is vast). |   14:43:00 adb ziet nu: <adres>=device <adres>=device <adres>=device . | Brein: brein-telefoon niet bereikbaar --   Rek via Tailscale: 3 telefoon(s) verbonden. Blijft werken na een verhuizing (het 100.x-adres is v
@@ -133,11 +133,11 @@ Gemaakt 25-12-2026 10:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 25-12 10:01: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 25-12 10:11: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (116 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
-- stand gemeten: 25-12 09:54
+- stand gemeten: 25-12 10:03
 - trading bot: aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)
   - BTC staat 3% onder zijn gemiddelde van 200 kaarsen van 4 uur; komt hij erboven, dan gaat de bot weer kopen
@@ -165,7 +165,7 @@ Gemaakt 25-12-2026 10:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - op ongeziene data: kiezen -5.3% per jaar, val -28.7%, vast blijven 0.2% per jaar, val -21.4%
 
 ## Leerbot 2 minuten (papier)
-- 969.96 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
+- 970.86 nepgeld, vandaag: trend-50-200 (vaste regel: kas), 17 dagen gespeeld
 
 ## 3D-proef (Vrouwezand)
 - controle-1: WebGL2 ja, chip Mali-G76; scherpte 1: 60 beelden/s, traagste 10% 16.8 ms, scherpte 1.5: 60 beelden/s, traagste 10% 16.8 ms, scherpte 2: 60 beelden/s, traagste 10% 16.8 ms
@@ -187,7 +187,7 @@ Gemaakt 25-12-2026 10:03 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - voorraad: 0 dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video's bij
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 10:03
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 10:10
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 25-12 05:18:22 | de overname-ronde duurde 109 s (een telefoon antwoordt traag op adb).
 - 25-12 05:36:27 | brein: teruggeven met een gat (daar draait nog een andere rol).
@@ -201,4 +201,4 @@ Overname-proef 30-11 18:05 (wachttijd voor een overname 60 s; gewoon is het 240 
 
 ## ARTEMIS doet nu
 - een les
-- laatste regel in het logboek: 10:01:53 Twee tegelijk:  een vraag: 4.76 tok/s | twee tegelijk: samen 8.86 tok/s (4.43 per vraag), 44 s voor beide | winst +86% | vrij geheugen met twee vakken: 605 MB | de moeite waard (minstens 30% meer samen en genoeg geheugen over); de volgende stap is de toets twee vragen tegelijk laten stellen
+- laatste regel in het logboek: 10:08:54 Bijgewerkt vanaf de site (http 200).
