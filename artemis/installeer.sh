@@ -3644,7 +3644,7 @@ def tik_rust(cmd):
             return True
         if cmd == 'video-tik':   # 678/717: alles staat er al, of er is geen map, Cat of kaartje: hoogstens vier minuten later weer kijken
             with open(os.path.join(REK, 'videobieb-tel')) as fh: d = fh.readline().rstrip('\n').split('\t')
-            return len(d) == 7 and d[3] == '0' and d[6] in ('klaar', 'geen-drive', 'geen-cat', 'geen-sd') and 0 <= time.time() - int(d[0]) < 230
+            return len(d) == 7 and d[3] == '0' and d[6] in ('klaar', 'leeg', 'lees-fout', 'geen-drive', 'geen-cat', 'geen-sd') and 0 <= time.time() - int(d[0]) < 230
     except Exception: pass
     return False
 def doe_args(args, timeout=20):
@@ -9129,29 +9129,65 @@ video_map_tel() {   # de map van de videobibliotheek op de SD-kaart van de Cat (
   printf '%s' "$p"
 }
 video_q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }   # een pad veilig voor de shell op de telefoon
-video_lokaal_zoek() {   # -> de eerste videomap in VIDEO_LOKAAL (Linux-bestanden, Downloads); verborgen mappen overgeslagen
-  local l d IFS=':'
+# 678/764: een verslag "alles staat erop" terwijl er nieuws elders lag. Daarom: van meer mappen wint die met het NIEUWSTE videobestand (niet de eerste
+# op naam), een lege map verbergt geen gevulde, en het verslag zegt uit welke soort bron er gelezen is en hoe oud het nieuwste bestand daar is.
+video_nieuwste() {   # $1 map -> seconden van het nieuwste videobestand erin (leeg = geen); 1 = de map was niet (helemaal) te lezen
+  local uit r t naam ext n=''
+  uit="$(find "$1" -mindepth 1 \( -name '.*' -prune \) -o -type f -printf '%T@ %f\n' 2>/dev/null)"; r=$?
+  while IFS=' ' read -r t naam; do
+    ext="${naam##*.}"; ext="${ext,,}"; t="${t%.*}"
+    case "$VIDEO_SOORTEN" in *" $ext "*) ;; *) continue ;; esac
+    if [ -z "$n" ] || [ "$t" -gt "$n" ]; then n="$t"; fi
+  done <<<"$uit"
+  printf '%s' "$n"; [ "$r" = 0 ]
+}
+video_kies_map() {   # stdin: kandidaat-mappen op naam -> die met het nieuwste videobestand; lege tellen niet; 1 = geen
+  local d n r best='' bt=-1
+  while IFS= read -r d; do
+    [ -n "$d" ] && [ -d "$d" ] || continue
+    beschermd_pad "$d" && continue
+    n="$(video_nieuwste "$d")"; r=$?
+    if [ -z "$n" ]; then [ "$r" = 0 ] && continue; n=0; fi   # niet te lezen is niet hetzelfde als leeg: dan zegt de ronde "leesfout"
+    [ "$n" -gt "$bt" ] && { best="$d"; bt="$n"; }
+  done
+  [ -n "$best" ] || return 1
+  printf '%s' "$best"
+}
+video_lokaal_mappen() {   # -> alle videomappen in VIDEO_LOKAAL (Linux-bestanden, Downloads); verborgen mappen overgeslagen
+  local l IFS=':'
   for l in $VIDEO_LOKAAL; do
     [ -n "$l" ] && [ -d "$l" ] || continue
-    d="$(find "$l" -mindepth 1 -maxdepth 2 \( -name '.*' -prune \) -o -type d \( -iname "*video's" -o -iname "*video’s" -o -iname videobibliotheek \) -print 2>/dev/null | LC_ALL=C sort | head -1)"
-    [ -n "$d" ] && { printf '%s' "$d"; return 0; }
+    find "$l" -mindepth 1 -maxdepth 2 \( -name '.*' -prune \) -o -type d \( -iname "*video's" -o -iname "*video’s" -o -iname videobibliotheek \) -print 2>/dev/null | LC_ALL=C sort
   done
-  return 1
 }
 video_bron() {   # -> het pad van de videomap: gedeelde Drive-map, anders Linux-bestanden/Downloads; niets + 1 = niet gevonden
-  local w d=''
+  local w d='' drive='' lokaal=''
   w="$(head -1 "$VIDEO_BRON_F" 2>/dev/null | tr -d '\r\n')"
   case "$w" in
     /*) d="${w%/}" ;;
-    '') [ -d "$VIDEO_DRIVE" ] && d="$(find "$VIDEO_DRIVE" -maxdepth 4 -type d \( -iname "*video's" -o -iname "*video’s" \) 2>/dev/null | LC_ALL=C sort | head -1)"
-        [ -n "$d" ] || d="$(video_lokaal_zoek)"   # geen gedeelde Drive-map: Linux-bestanden en Downloads (zonder delen van Drive)
-        [ -n "$d" ] || d="$(video_kaart_bron)" ;;   # 678/505: en anders de bibliotheek op het kaartje in de Chromebook (alleen lezen)
+    '') [ -d "$VIDEO_DRIVE" ] && drive="$(find "$VIDEO_DRIVE" -maxdepth 4 -type d \( -iname "*video's" -o -iname "*video’s" \) 2>/dev/null | LC_ALL=C sort)"
+        d="$(video_kies_map <<<"$drive")"
+        [ -n "$d" ] || { lokaal="$(video_lokaal_mappen)"; d="$(video_kies_map <<<"$lokaal")"; }   # geen (gevulde) gedeelde Drive-map: Linux-bestanden en Downloads
+        [ -n "$d" ] || d="$(video_kaart_bron)"   # 678/505: en anders de bibliotheek op het kaartje in de Chromebook (alleen lezen)
+        [ -n "$d" ] || d="$(printf '%s\n%s\n' "$drive" "$lokaal" | grep -m1 .)" ;;   # alleen lege mappen: dan die, en de ronde zegt "leeg"
     *)  [ -d "$VIDEO_DRIVE" ] || return 1
         d="$(find "$VIDEO_DRIVE" -maxdepth 4 -type d -name "$w" 2>/dev/null | LC_ALL=C sort | head -1)" ;;
   esac
   [ -n "$d" ] && [ -d "$d" ] || return 1
   beschermd_pad "$d" && return 1
   printf '%s' "$d"
+}
+video_soort() {   # $1 pad van de bron -> alleen de SOORT, als vaste code (nooit een naam of pad in het verslag)
+  local l k='' eerste=1
+  declare -F kaartje_pad >/dev/null 2>&1 && k="$(kaartje_pad 2>/dev/null)"   # voor IFS verandert
+  case "$1/" in "$VIDEO_DRIVE"/*|/mnt/chromeos/GoogleDrive/*) printf drive; return ;; /mnt/chromeos/removable/*|/media/removable/*) printf kaart; return ;; /mnt/chromeos/MyFiles/Downloads/*) printf downloads; return ;; esac
+  [ -n "$k" ] && case "$1/" in "$k"/*) printf kaart; return ;; esac
+  local IFS=':'
+  for l in $VIDEO_LOKAAL; do
+    [ -n "$l" ] && case "$1/" in "$l"/*) [ "$eerste" = 1 ] && printf linux || printf downloads; return ;; esac
+    eerste=0
+  done
+  case "$1/" in "$HOME"/*) printf linux ;; *) printf anders ;; esac
 }
 # 678/505 (21 dec, eigenaar: "de bibliothecaris op de Cat mist zijn grote SD-kaartje (dat zit nu in de Chromebook): laat de bibliotheek vanzelf
 # opnieuw vullen waar dat kan"). Twee dingen:
@@ -9204,14 +9240,17 @@ video_map_kies() {   # $1 adb-serienummer -> een schrijfbare map op de SD-kaart 
   done
   return 1
 }
-video_schrijf_tel() {   # totaal op-de-telefoon nu-gezet anders wachten code
+video_schrijf_tel() {   # totaal op-de-telefoon nu-gezet anders wachten code (678/764: en apart de soort bron, het nieuwste bestand, vaste keuze)
+  printf '%s\t%s\t%s\n' "${VB_SOORT:--}" "${VB_NIEUW:--}" "${VB_VAST:-0}" >"$REK_MAP/videobieb-bron.t" 2>/dev/null && mv -f "$REK_MAP/videobieb-bron.t" "$REK_MAP/videobieb-bron"
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" "$3" "$4" "$5" "$6" >"$VIDEO_TEL_F.t" 2>/dev/null && mv -f "$VIDEO_TEL_F.t" "$VIDEO_TEL_F"
 }
 video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaart van de Cat. 0 = gedaan of niets te doen, 1 = wachten (reden in $VIDEO_TEL_F)
   local max="${1:-$VIDEO_PER_TIK}" bron s map rel ext groot opt vrij nodig sd stuk uit
-  local tot=0 al=0 gezet=0 anders=0 code=klaar
+  local tot=0 al=0 gezet=0 anders=0 code=klaar lees=0 mt rest
+  local VB_SOORT='' VB_NIEUW='' VB_VAST=0
   declare -A optel=()
   bron="$(video_bron)" || { video_schrijf_tel 0 0 0 0 0 geen-drive; zeg "Video's: geen videomap gevonden. Zet een map die op video's eindigt in Linux-bestanden (of deel alleen die ene Drive-map met Linux)."; return 1; }
+  VB_SOORT="$(video_soort "$bron")"; [ -n "$(head -1 "$VIDEO_BRON_F" 2>/dev/null | tr -d '\r\n')" ] && VB_VAST=1
   command -v "$ADB" >/dev/null 2>&1 || { video_schrijf_tel 0 0 0 0 0 geen-cat; return 1; }
   s="$(cat_serial 2>/dev/null)" && [ -n "$s" ] || { video_schrijf_tel 0 0 0 0 0 geen-cat; zeg "Video's: de Cat is niet bereikbaar (kabel + Telefoon klaarzetten); het begint vanzelf zodra hij er is."; return 1; }
   is_f8 "$s" && { video_schrijf_tel 0 0 0 0 0 geen-cat; return 1; }   # nooit de F8
@@ -9234,12 +9273,14 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
   done < <("$ADB" -s "$s" shell "cd $(video_q "$map") 2>/dev/null && find . -type f -exec stat -c '%s %n' {} +" 2>/dev/null)
   # 678/755: de grootte komt met de lijst mee: geen programma's meer per bestand (dat waren er drie, elke keer, ook als alles er al op staat)
   while IFS= read -r -d '' rel; do
-    groot="${rel%% *}"; rel="${rel#* }"
+    [ "$rel" = '!lijstfout' ] && { lees=$((lees + 1)); continue; }   # 678/764: een mislukte lijst is nooit "alles staat erop"
+    groot="${rel%% *}"; rest="${rel#* }"; mt="${rest%% *}"; rel="${rest#* }"; mt="${mt%.*}"
     case "$rel" in .*|*/.*|*$'\n'*) continue ;; esac
     ext="${rel##*.}"; ext="${ext,,}"
     case "$VIDEO_SOORTEN" in *" $ext "*) ;; *) continue ;; esac
     case "$groot" in ''|*[!0-9]*) continue ;; esac
     tot=$((tot + 1))
+    if [ -z "$VB_NIEUW" ] || [ "$mt" -gt "$VB_NIEUW" ]; then VB_NIEUW="$mt"; fi
     opt="${optel[$rel]:-}"
     if [ -n "$opt" ]; then
       if [ "$opt" = "$groot" ]; then al=$((al + 1)); else anders=$((anders + 1)); fi
@@ -9247,6 +9288,8 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
     fi
     [ "$code" = klaar ] || continue
     [ "$gezet" -lt "$max" ] || { code=bezig; continue; }
+    # 678/764: een onleesbaar bestand houdt de rest niet tegen (voor de df op de telefoon: geen extra adb); bij drie houdt de ronde op
+    head -c 1 -- "$bron/$rel" >/dev/null 2>&1 || { lees=$((lees + 1)); [ "$lees" -lt 3 ] || code=lees-fout; continue; }
     # plek in de Linux-map: het bestand + de marge
     nodig=$(( groot / 1024 + VIDEO_MARGE_MB * 1024 ))
     vrij="$(df -Pk "$VIDEO_STAP" 2>/dev/null | awk 'NR==2{print $4}')"
@@ -9260,7 +9303,7 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
     stuk="$VIDEO_STAP/stuk.$ext"
     rm -f "$VIDEO_STAP"/stuk.* 2>/dev/null || true
     if ! cp -- "$bron/$rel" "$stuk" 2>/dev/null || [ "$(stat -c %s "$stuk" 2>/dev/null)" != "$groot" ]; then
-      rm -f "$stuk" 2>/dev/null || true; code=lees-fout; continue
+      rm -f "$stuk" 2>/dev/null || true; lees=$((lees + 1)); [ "$lees" -lt 3 ] || code=lees-fout; continue
     fi
     case "$rel" in */*) "$ADB" -s "$s" shell "mkdir -p $(video_q "$map/${rel%/*}")" >/dev/null 2>&1 || true ;; esac
     if "$ADB" -s "$s" push "$stuk" "$map/$rel.deel" >/dev/null 2>&1 \
@@ -9272,19 +9315,20 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
       code=push-fout
     fi
     rm -f "$stuk" 2>/dev/null || true   # ALLEEN het tijdelijke stukje
-  done < <(cd "$bron" && find . -type f -printf '%s %P\0' 2>/dev/null | LC_ALL=C sort -z -k2)
+  done < <(set -o pipefail; cd "$bron" 2>/dev/null && find . -type f -printf '%s %T@ %P\0' 2>/dev/null | LC_ALL=C sort -z -k3 || printf '!lijstfout\0')
   [ "$code" = klaar ] && [ $((al + anders)) -lt "$tot" ] && code=bezig
+  if [ "$lees" -gt 0 ]; then case "$code" in klaar|bezig) code=lees-fout ;; esac; elif [ "$code" = klaar ] && [ "$tot" = 0 ]; then code=leeg; fi
   video_schrijf_tel "$tot" "$al" "$gezet" "$anders" $((tot - al - anders)) "$code"
   [ "$gezet" -gt 0 ] && logregel "Video's naar de bibliotheek-telefoon: $gezet nieuw gezet ($al van $tot staan er)."
   zeg "Video's: $al van $tot op $([ -n "$intern" ] && printf 'het interne geheugen van de Cat (er zit geen beschrijfbare SD-kaart in)' || printf 'de SD-kaart van de Cat') ($gezet nu nieuw$([ "$anders" -gt 0 ] && printf ', %s met een andere grootte niet overschreven' "$anders")). $(video_zin "$code")"
-  case "$code" in klaar|bezig) return 0 ;; *) return 1 ;; esac
+  case "$code" in klaar|bezig|leeg) return 0 ;; *) return 1 ;; esac
 }
 video_zin() {   # vaste zin per code (ook voor het openbare verslag)
   case "$1" in
     klaar) printf 'Alles staat erop.' ;; bezig) printf 'Nog niet alles; het gaat vanzelf verder.' ;;
     geen-drive) printf 'Wacht: geen videomap gevonden (Linux-bestanden of gedeelde Drive-map).' ;; geen-cat) printf 'Wacht: de bibliotheek-telefoon is niet bereikbaar (kabel + Telefoon klaarzetten).' ;;
     geen-sd) printf 'Wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon gevonden.' ;; linux-vol) printf 'Wacht: te weinig plek in de Linux-map voor het tijdelijke stukje.' ;;
-    tel-vol) printf 'Wacht: de SD-kaart van de bibliotheek-telefoon is vol.' ;; lees-fout) printf 'Een bestand uit de Drive-map was niet te lezen; volgende keer opnieuw.' ;;
+    tel-vol) printf 'Wacht: de SD-kaart van de bibliotheek-telefoon is vol.' ;; lees-fout) printf 'De videomap, of een bestand daarin, was niet te lezen; volgende keer opnieuw.' ;; leeg) printf 'In de videomap staat geen enkel bestand om te zetten.' ;;
     push-fout) printf 'Het overzetten naar de telefoon lukte niet; volgende keer opnieuw.' ;; *) printf 'Onbekend.' ;;
   esac
 }
@@ -18267,7 +18311,7 @@ try:
         t = j.get("les") or j.get("tekst") or j.get("reden")
         if t: regels.append("- " + str(t))
 except Exception: pass
-try: regels += ["- " + str(k.get("klus") or "") for k in (json.load(open(E["WL"])).get("klussen") or []) if k.get("af")]
+try: regels += ["- " + str(k.get("tekst") or k.get("klus") or "") for k in (json.load(open(E["WL"])).get("klussen") or []) if k.get("af") and not k.get("mislukt")]
 except Exception: pass
 nodig = 3 if len(vw) >= 5 else 2
 for r in regels:
@@ -18302,6 +18346,31 @@ wingman_besluiten_tik() {   # 0 = er staat een (nieuwe) versie op de Cat
     : >"$REK_MAP/wingman-besluiten.op-tel"; logregel "Wingman: de besluiten van de eigenaar staan in het kennisboek op de Cat (wingman/besluiten.md)."; return 0
   fi
   logregel "Wingman: de besluiten van de eigenaar staan hier; de Cat was niet bereikbaar, de volgende ronde opnieuw."; return 1
+}
+wingman_projecten_tik() {   # 678/758: 0 = een nieuwe projectentabel uit een bestand (wingman-projecten.md in de gedeelde Drive-map of Downloads). Alleen lezen; kost niets.
+  local b="" l IFS=':'
+  [ -d "$VIDEO_DRIVE" ] && b="$(find "$VIDEO_DRIVE" -maxdepth 5 -type f -name 'wingman-projecten.md' 2>/dev/null | LC_ALL=C sort | head -1)"
+  if [ -z "$b" ]; then for l in $VIDEO_LOKAAL; do [ -d "$l" ] && b="$(find "$l" -maxdepth 3 \( -name '.*' -prune \) -o -type f -name 'wingman-projecten.md' -print 2>/dev/null | LC_ALL=C sort | head -1)"; [ -n "$b" ] && break; done; fi
+  unset IFS
+  [ -n "$b" ] || return 1
+  B="$b" F="$WM_PROJ_F" NU="${WG_NU:-$(date +%s)}" python3 -I -c '
+import hashlib, json, os, re, sys
+E = os.environ; F = E["F"]; nu = int(E["NU"])
+ruw = open(E["B"], "rb").read(40000).decode("utf-8", "replace"); h = hashlib.sha256(ruw.encode()).hexdigest()
+try: oud = open(F + ".bestand").read().strip()
+except Exception: oud = ""
+if h == oud: sys.exit(1)   # hetzelfde bestand: een nieuwere tabel van het kanaal blijft staan
+tab = [re.sub(r"[\x00-\x1f$<>]", " ", x).strip()[:600] for x in ruw.splitlines() if x.strip().startswith("|")]
+if not tab or tab[-1] != "|einde|": sys.exit(1)   # half gesynchroniseerd: de vorige blijft staan
+def per(rr): return {r.split("|")[1].strip(): r for r in rr[2:] if r.count("|") >= 7}
+try: po = json.load(open(F)); po_r = per(po.get("rijen") or []); os_ = po.get("sinds") or {}
+except Exception: po_r, os_ = {}, {}
+rij = tab[:-1][:60]; nw = per(rij)
+if not nw: sys.exit(1)
+sinds = {n: int(os_[n]) if po_r.get(n) == r and n in os_ else nu for n, r in nw.items()}
+with open(F + ".t", "w") as fh: fh.write(json.dumps({"t": nu, "rijen": rij, "sinds": sinds}))
+os.replace(F + ".t", F); open(F + ".bestand", "w").write(h)' 2>/dev/null || return 1
+  logregel "Wingman: de projectentabel uit het bestand staat klaar."
 }
 # A4-VAARDIGHEDEN-BEGIN
 # 678/503 (SLAN A4, de vaardigheden-la zoals in Voyager): geteste oplossingen worden vaste stukjes code met een NAAM. De la is een vaste
@@ -18394,15 +18463,12 @@ wingman_voor_claude() {   # 678/571: 0 = er staat met zoveel woorden bij dat de 
   return 1
 }
 wingman_voorman_kan() {   # $1 klustekst -> de vaste klus die hij kan ("" = niet voor hem)
-  local t; t="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
+  # 678/758: ALLEEN de vaste vorm vooraan ("stand: rek"). Een los woord ("video van de proefrit") was genoeg om een status te lezen en het echte werk af te vinken.
+  local t w; t="$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
   wingman_voor_claude "$1" && return 0   # 678/571
-  case "$t" in
-    *keurlijst*) printf 'keurlijst' ;;
-    *youtube*|*video*) printf 'youtube' ;;
-    *wingman*|*geheugen*) printf 'wingman' ;;
-    *rollen*|*brein*|*rektelefoon*) printf 'rek' ;;
-    *) case " $(printf '%s' "$t" | tr -c 'a-z0-9' ' ') " in *" rek "*) printf 'rek' ;; esac ;;   # 678/571: "rek" alleen als heel woord, niet in trekker of berekenen
-  esac
+  case "$t" in "stand: "*) : ;; *) return 0 ;; esac
+  w="${t#stand: }"; w="${w%%[!a-z]*}"
+  case "$w" in keurlijst|youtube|wingman|rek) printf '%s' "$w" ;; esac
 }
 wingman_voorman_doe() {   # $1 vaste klus -> de uitslag op stdout (alleen lezen; nooit iets veranderen)
   case "$1" in
@@ -18413,6 +18479,8 @@ wingman_voorman_doe() {   # $1 vaste klus -> de uitslag op stdout (alleen lezen;
   esac
 }
 wingman_voorman() {
+  wingman_staat_uit && return 1   # 678/758: de uit-knop en "ik neem het over" gelden ook voor de voorman
+  wingman_overgenomen && return 1
   [ -s "$WM_LIJST_F" ] || return 1
   local keus kid tekst klus uit f nu
   keus="$(F="$WM_LIJST_F" python3 -I -c '
@@ -18451,15 +18519,16 @@ E = os.environ; d = json.load(open(E["F"])); kl = d["klussen"][int(E["I"])]
 kl["pogingen"] = kl.get("pogingen", 0) + 1
 if E["OK"] == "ja" or kl["pogingen"] >= 3: kl["af"] = True   # 678/468: mislukt = de volgende keer opnieuw (afmaken wat begonnen is); na drie keer een vraag
 if E["OK"] != "ja" and kl["pogingen"] >= 3:
+    kl["mislukt"] = True
     v = os.path.join(os.path.dirname(E["F"]), "wingman-vragen.md"); z = "- De klus uit de werklijst lukt na drie pogingen niet: " + E["T"][:160]
     try: al = open(v, encoding="utf-8").read()
     except Exception: al = ""
     if z not in al: open(v, "a", encoding="utf-8").write(z + "\n")
 open(E["F"] + ".t", "w").write(json.dumps(d)); os.replace(E["F"] + ".t", E["F"])
-open(E["K"], "a").write(json.dumps({"t": int(E["NU"]), "klus": E["T"][:200], "soort": E["KL"], "uitslag": "klaar" if E["OK"] == "ja" else "mislukt"}) + "\n")' 2>/dev/null
+open(E["K"], "a").write(json.dumps({"t": int(E["NU"]), "klus": E["T"][:200], "soort": E["KL"], "uitslag": "stand gelezen" if E["OK"] == "ja" else "mislukt"}) + "\n")' 2>/dev/null
   if [ -n "$uit" ]; then wingman_les voorman ja "de klus $klus van de werklijst ging goed"; else wingman_les voorman nee "de klus $klus gaf geen uitslag"; fi
   f="$(mktemp)" || return 0
-  { printf 'Wingman (voorman): klus "%s" -- %s\n' "$tekst" "$([ -n "$uit" ] && echo klaar || echo 'mislukt, geen uitslag')"; printf '%s\n' "$uit"; } >"$f"
+  { printf 'Wingman (voorman): klus "%s" -- %s\n' "$tekst" "$([ -n "$uit" ] && echo 'stand gelezen' || echo 'mislukt, geen uitslag')"; printf '%s\n' "$uit"; } >"$f"
   # 678/571: de runner stopt bij het eerste antwoord ("Werklijst: N ontvangen"), dus deze uitslag las nooit iemand. Nu ook in een eigen bestand
   # (de laatste vijf klussen), dat meegaat met het antwoord op de volgende "<nr> werklijst" of "<nr> nakijk" (wingman_terug_maak).
   V="$REK_MAP/wingman-voorman-uit.md" B="$f" NU="$nu" python3 -I -c '
@@ -18648,7 +18717,7 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   # 678/189: een vraag aan het brein duurt tot 150 s; past die niet meer in de ronde, dan deze ronde geen taak (de volgende wel)
   [ -n "${BEHEER_BEGIN:-}" ] && [ $(( ${BEHEER_MAX_S:-540} - ($(date +%s) - BEHEER_BEGIN) )) -lt 170 ] && return 0
   lt_porbesluit && return 0
-  lt_moet besluiten 1800 && { wingman_besluiten_tik >/dev/null 2>&1 || true; }   # 678/487: de besluiten naar het kennisboek (geen brein)
+  lt_moet besluiten 1800 && { wingman_besluiten_tik >/dev/null 2>&1 || true; wingman_projecten_tik >/dev/null 2>&1 || true; }   # 678/487: de besluiten naar het kennisboek (geen brein)
   wingman_wissel_tik >/dev/null 2>&1 || true   # 678/487: de aanwezig-teller (overname, terugkomen, samenvatting); geen brein
   wingman_beurt && lt_moet geld 3600 && { wingman_geldronde >/dev/null 2>&1 || true; }   # 678/487: eerst wat geld oplevert (geen brein, kost geen beurt)
   wingman_beurt && wingman_claude_por && return 0   # 678/468: de stand-in port Claude als die stilvalt (gaat voor alles: vaste regel)
@@ -22077,9 +22146,16 @@ dagproef_tik() {
 dagproef() {
   slot_neem "$REK_MAP/zelfstandig.lock" || { zeg "Dagproef: er loopt al een proef."; return 0; }   # hetzelfde slot: het eigen werk wacht zolang
   zeg "Dagproef: drie vaste vragen aan het brein en aan de invallers; het brein blijft draaien. Hoogstens een kwartier."
+  local stil="" sr sm sid sp om="${OVERNAME_MAP:-$REK_MAP/overname}"   # 678/758: een rol die met opzet stil ligt (zijn telefoon doet een hogere rol) heet zo in het verslag; hij telt NIET als goed
+  for sr in controle verdeler; do
+    if [ "$sr" = controle ]; then sm="${CONTROLE_MAP:-$REK_MAP/controle}"; else sm="${VERDELER_MAP:-$REK_MAP/verdeler}"; fi
+    sid=""; sp=""; [ -s "$sm/brein-vast" ] && sid="$(head -1 "$sm/brein-vast" | tr -d '\r ')"
+    [ -n "$sid" ] && [ ! -s "$om/$sr.actief" ] && [ -s "$om/pauze.$sid" ] && sp="$(head -1 "$om/pauze.$sid" | tr -d '\r ')"
+    case "$sp" in ''|"$sr") : ;; *) stil="$stil $sr" ;; esac
+  done
   BREIN="http://127.0.0.1:${BREIN_POORT_LOK:-18093}" EIGEN="http://127.0.0.1:${BREIN_POORT_LOK:-18093}" BEGIN_F="$REK_MAP/vastbegin.txt" CPOORT="$CONSOLE_POORT" SLEUTELF="$REK_MAP/brein-sleutel" \
     REKTOKEN="$REK_MAP/rek-token.conf" UIT="$DAGPROEF_F" DAG="${DAGPROEF_DAG:-}" MAXS="${DAGPROEF_MAX_S:-900}" \
-    BREINM="$(sed -n 's/.*"model": *"\([^"]*\)".*/\1/p' "$BREIN_STAND_F" 2>/dev/null | head -1)" python3 -I - <<'PY' 2>&1 | while IFS= read -r L; do zeg "  $L"; done
+    STIL="$stil" BREINM="$(sed -n 's/.*"model": *"\([^"]*\)".*/\1/p' "$BREIN_STAND_F" 2>/dev/null | head -1)" python3 -I - <<'PY' 2>&1 | while IFS= read -r L; do zeg "  $L"; done
 import os, re, json, time, urllib.request
 E = os.environ; T0 = time.time(); op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def lees(f):
@@ -22143,18 +22219,27 @@ drie('brein', brein)
 if hasattr(os, '_ew'): os._ew[1] = time.time()
 try: os.remove(os.path.join(os.path.dirname(E['BEGIN_F']), 'brein-eigen.pid'))   # vanaf hier rekent het brein niet meer voor ons: een vraag van de eigenaar hoeft de proef niet af te breken
 except Exception: pass
+STIL = (E.get('STIL') or '').split(); STILZIN = 'ligt stil: zijn telefoon doet een hogere rol'
+def stil(naam, als):   # 678/758: geen antwoord van een rol die met opzet stil ligt: het punt blijft NIET goed, alleen de reden zegt de waarheid
+    if als in STIL and R[-1][0] == naam and not R[-1][1]:
+        R[-1] = (naam, False, STILZIN + ' (niet goed: hij kon niet antwoorden)'); WAAROM[naam] = STILZIN; print('  %s: %s' % (naam, STILZIN))
 for als in ('controle', 'verdeler'):
     a = drie(als + ' valt in', lambda v: str(rol({'rol': 'invaller', 'als': als, 'vraag': v}).get('tekst') or ''))
+    if not any(a): stil(als + ' valt in', als)
     t = str(rol({'rol': 'invaller', 'als': als, 'vraag': 'Wie ben jij? Zeg je naam en je rol in een zin.'}).get('tekst') or '')
     punt(als + ' noemt zichzelf goed', bool(t) and not is_brein(t), 'geen antwoord' if not t else ('hij noemt zich het brein' if is_brein(t) else 'hij noemt zich niet het brein'),
          'geen antwoord' if not t else 'noemt zich het brein')
+    if not t: stil(als + ' noemt zichzelf goed', als)
 def keur(antw):   # -> (oordeel, wie oordeelde): vaste woorden
     j = rol({'rol': 'controle', 'vraag': K[0], 'antwoord': antw.capitalize() + '.'}, 300); o = j.get('oordeel')
     return (o if o in ('klopt', 'twijfel', 'onduidelijk') else None), ('de code' if j.get('model') == 'de code' else 'het model')
 (g, gw), (f, fw) = keur(K[1]), keur(K[2])
 punt('controle keurt', g == 'klopt' and f == 'twijfel', 'het goede antwoord: %s; het foute antwoord: %s' % (g or 'geen oordeel', f or 'geen oordeel'),
      ', '.join('%s antwoord: %s' % (n, '%s door %s' % (o, w) if o else 'geen oordeel') for n, o, w, moet in (('goed', g, gw, 'klopt'), ('fout', f, fw, 'twijfel')) if o != moet))
-goed = sum(1 for x in R if x[1]); samen = 'Dagproef %s: %d van %d goed (het brein bleef draaien).' % (time.strftime('%d-%m %H:%M'), goed, len(R)); print(samen)
+goed = sum(1 for x in R if x[1]); samen = 'Dagproef %s: %d van %d goed (het brein bleef draaien).' % (time.strftime('%d-%m %H:%M'), goed, len(R))
+ligt = [als for als in STIL if WAAROM.get(als + ' valt in') == STILZIN]
+if ligt: samen += ' Met opzet stil (niet goed geteld): %s.' % ', '.join(ligt)
+print(samen)
 with open(E['UIT'], 'w') as fh: fh.write(samen + '\n' + '\n'.join('- %s **%s**: %s' % ('\u2713' if x[1] else '\u2717', x[0], x[2]) for x in R) + '\n')
 hf = E['UIT'][:-4] + '.jsonl'
 try: oud = open(hf).read().splitlines()[-199:]
@@ -22201,7 +22286,7 @@ if P:   # 678/655: WELKE punten niet goed gingen (de vaste namen uit de proef ze
     mis = [x for x in (P[-1].get('mis') or []) if x in PUNTEN]
     # 678/672: met de reden erbij, maar alleen als die uit de vaste woorden bestaat
     import re
-    STUK_W = r'(?:(?:fout|weet niet|geen antwoord|tijd op) [1-3]|(?:goed|fout) antwoord: (?:geen oordeel|(?:klopt|twijfel|onduidelijk) door (?:de code|het model))|geen antwoord|noemt zich het brein)'
+    STUK_W = r'(?:(?:fout|weet niet|geen antwoord|tijd op) [1-3]|(?:goed|fout) antwoord: (?:geen oordeel|(?:klopt|twijfel|onduidelijk) door (?:de code|het model))|geen antwoord|noemt zich het brein|ligt stil: zijn telefoon doet een hogere rol)'
     w = P[-1].get('waarom') if isinstance(P[-1].get('waarom'), dict) else {}
     mis = ['%s (%s)' % (x, w[x]) if isinstance(w.get(x), str) and re.fullmatch(STUK_W + '(?:, ' + STUK_W + ')*', w[x]) else x for x in mis]
     print('Laatste dagproef (%s): %s.' % (time.strftime('%d-%m', time.localtime(P[-1].get('t') or 0)), ('niet goed: ' + ', '.join(mis)) if mis else 'alles goed' if not P[-1].get('mis') else 'niet alles goed'))
@@ -23143,7 +23228,8 @@ ov_terug_wissel() {   # $1 rol, $2 serie van de eigen telefoon (leeg = weer weg)
   t="$(sed -n 1p "$OVERNAME_MAP/$rol.proef" | tr -cd '0-9')"; m="$(sed -n 2p "$OVERNAME_MAP/$rol.proef")"; ctx="$(sed -n 3p "$OVERNAME_MAP/$rol.proef")"
   if [ -n "$s" ] && ov_in_rol "$rol" ov_terug_vraag "$s"; then ov_terug "$rol" "$s" "$m" "$ctx"; return 0; fi
   [ $(( $(date +%s) - ${t:-0} )) -ge "$OVERNAME_START_S" ] || return 0
-  [ -n "$s" ] && ov_in_rol "$rol" ov_terug_uit "$s"
+  if [ -z "$s" ]; then ov_weg "$rol.proef" "$rol.terug"; ov_log "de eigen telefoon van $rol was weer weg; dat telt niet als mislukt, de opvolger blijft het doen."; return 0; fi   # 678/758
+  ov_in_rol "$rol" ov_terug_uit "$s"
   ov_weg "$rol.proef" "$rol.terug"
   ov_log "de eigen server van $rol kwam niet op (poging $(ov_terug_tel "$rol")); hij gaat daar weer uit en de opvolger blijft het doen."
 }
@@ -24100,11 +24186,23 @@ try:   # 678/444: de videobibliotheek en het kaartje van de Chromebook -- alleen
     _vz = {'klaar': 'alles staat erop', 'bezig': 'nog niet alles; het gaat vanzelf verder', 'geen-drive': 'wacht: geen videomap gevonden',
            'geen-cat': 'wacht: de bibliotheek-telefoon is niet bereikbaar', 'geen-sd': 'wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon',
            'linux-vol': 'wacht: te weinig plek in de Linux-map', 'tel-vol': 'wacht: de SD-kaart van de bibliotheek-telefoon is vol',
-           'lees-fout': 'een bestand uit de Drive-map was niet te lezen', 'push-fout': 'het overzetten naar de telefoon lukte niet'}
+           'lees-fout': 'de videomap, of een bestand daarin, was niet te lezen', 'push-fout': 'het overzetten naar de telefoon lukte niet',
+           'leeg': 'in de videomap staat geen enkel bestand om te zetten'}
     _vt = open(os.path.join(REK, 'videobieb-tel')).read().strip().split('\t')
     if len(_vt) >= 7 and all(x.isdigit() for x in _vt[:6]):
         uit += ['', '## Videobibliotheek', '- %s: %s van %s bestanden op de SD-kaart van de bibliotheek-telefoon, %s wachten%s -- %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_vt[0]))), _vt[2], _vt[1], _vt[5],
-            (', %s met een andere grootte niet overschreven' % _vt[4]) if _vt[4] != '0' else '', _vz.get(_vt[6], 'onbekend'))]
+            (', %s met een andere grootte niet overschreven' % _vt[4]) if _vt[4] != '0' else '', 'al het andere staat erop' if _vt[4] != '0' and _vt[6] == 'klaar' else _vz.get(_vt[6], 'onbekend'))]
+        try:   # 678/764: WAAR er gelezen is (alleen de soort) en hoe oud het nieuwste bestand daar is; nooit een naam of pad
+            _vb = open(os.path.join(REK, 'videobieb-bron')).read().strip().split('\t')
+            _vs = {'drive': 'een gedeelde Drive-map', 'linux': 'een map in Linux-bestanden', 'downloads': 'de map Downloads', 'kaart': 'het kaartje', 'anders': 'een andere map op de Chromebook'}.get(_vb[0])
+            if _vs:
+                _vn = int(_vb[1]) if _vb[1].isdigit() else 0
+                _vu = max(0, int(time.time() - _vn) // 3600)
+                uit.append('- gelezen uit: %s%s%s' % (_vs, ' (vaste keuze in video-bron)' if _vb[2] == '1' else '', ('; nieuwste bestand daar: %s oud' % ('%d uur' % _vu if _vu < 48 else '%d dagen' % (_vu // 24))) if _vn else ''))
+                if _vn and time.time() - _vn > 86400:
+                    uit.append('- hier is sinds %s niets nieuws gekomen; %s' % (time.strftime('%d-%m %H:%M', time.localtime(_vn)), 'staat een nieuwe video in een andere Drive-map, zet hem dan in de videomap die met Linux gedeeld is'
+                               if _vb[0] == 'drive' else 'staat een nieuwe video alleen in Drive, zet hem dan ook in de videomap op de Chromebook'))
+        except Exception: pass
 except Exception: pass
 try:
     _kt = open(os.path.join(REK, 'kaartje-tel')).read().strip().split('\t')
@@ -26271,7 +26369,7 @@ if vraag.get('soort') == 'werklijst':   # 678/453: de werklijst voor de wingman 
     try: _och = open(os.path.join(_rek, 'wingman-ochtend.md'), encoding='utf-8').read()[:5500]   # 678/462, 678/671 (met de projecten erin): het laatste ochtendbericht van de wingman gaat mee terug
     except Exception: _och = ''
     _nu = _wingman_terug()   # 678/536b: en wat hij NU doet (prive); 678/571: met de uitkomsten en de vorige klussen van de voorman
-    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (keurlijst, YouTube, zijn geheugen, de rollen) ; de uitslag komt mee met de volgende werklijst of met "<nr> nakijk". Klussen met "(voor Claude)" laat hij liggen.' % len(_k) + _pm + _nu + ('\n\n' + _och if _och else '\n\n(Nog geen ochtendbericht van de wingman.)'))
+    _kanaal_antwoord('Werklijst: %d klus(sen) ontvangen. De wingman pakt elke vijf minuten de bovenste die hij zelf kan (alleen met vooraan: stand: keurlijst, youtube, wingman of rek; hij leest dan alleen die stand); de uitslag komt mee met de volgende werklijst of met "<nr> nakijk". Klussen met "(voor Claude)" laat hij liggen.' % len(_k) + _pm + _nu + ('\n\n' + _och if _och else '\n\n(Nog geen ochtendbericht van de wingman.)'))
     raise SystemExit(0)
 if vraag.get('soort') == 'video':   # 678/448: "<id> <bestandsnaam>" per regel -- een video met een kijklink van de eigenaar; ARTEMIS haalt hem op en zet hem in de videobibliotheek
     _rek = os.path.dirname(os.environ['STAND']); _f = os.path.join(_rek, 'youtube', 'drive-ophaal.jsonl'); _n = 0; _kn = 0; _gn = 0; _wg = 0
