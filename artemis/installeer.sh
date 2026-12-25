@@ -3651,6 +3651,10 @@ def doe_args(args, timeout=20):
     if len(args) == 1 and tik_rust(args[0]): return ''   # 678/714
     if list(args) == ['surf-stop']: SURF_LOPEND.clear()   # 678/695: stop = meteen geen tussenstand meer
     return doe_invoer(args, timeout, None)
+def surf_merk():   # 678/731: verandert bij elke "stop"
+    try:
+        with open(os.path.join(REK, 'surf-stop')) as fh: return fh.readline()
+    except Exception: return ''
 # 678/695: de tussenstand van lopende zoekrondes: per ronde {sleutel: uitslag}. Alleen in het geheugen, nooit de woorden of een naam.
 SURF_LOPEND = []
 def surf_stand_lees(fd, stand):
@@ -4940,7 +4944,7 @@ class H(BaseHTTPRequestHandler):
             wat = (f.get('wat', [''])[0])
             if wat == 'noodstop': self._cors(200, doe_args(['alles-stop'], 30)); return
             if wat == 'hervat': self._cors(200, doe_args(['alles-hervat'])); return
-            if wat == 'zoek-allen': self._cors(200, doe_args(['wand-zoek', f.get('vraag', [''])[0]], timeout=40)); return   # 615: elke telefoon een andere zoekmachine
+            if wat == 'zoek-allen': self._cors(200, doe_invoer(['wand-zoek'], 40, ' '.join(f.get('vraag', [''])[0].split()) + '\n')); return   # 615: elke telefoon een andere zoekmachine; 678/727: woorden via stdin
             if wat == 'tik-allen': self._cors(200, doe_args(['wand-tik-allen', f.get('x', ['0'])[0], f.get('y', ['0'])[0]], timeout=30)); return   # 615: tik naar alle telefoons tegelijk
             if wat == 'doe':   # 678 stap 8: ARTEMIS op tekst -- het lokale model kiest, ARTEMIS tikt (serial optioneel; leeg = de eerste rektelefoon aan de kabel)
                 sd = (f.get('serial', [''])[0])
@@ -4951,7 +4955,7 @@ class H(BaseHTTPRequestHandler):
             if wat == 'tik': self._cors(200, doe_args(['wand-tik', s, f.get('x', ['0'])[0], f.get('y', ['0'])[0]])); return
             if wat == 'veeg': self._cors(200, doe_args(['wand-veeg', s, f.get('x', ['0'])[0], f.get('y', ['0'])[0], f.get('x2', ['0'])[0], f.get('y2', ['0'])[0], f.get('ms', ['250'])[0]])); return
             if wat == 'toets' and f.get('toets', [''])[0] in ('terug', 'thuis', 'apps'): self._cors(200, doe_args(['wand-toets', s, f['toets'][0]])); return
-            if wat == 'typ': self._cors(200, doe_args(['wand-typ', s, f.get('tekst', [''])[0]])); return
+            if wat == 'typ': self._cors(200, doe_invoer(['wand-typ', s], 20, f.get('tekst', [''])[0] + '\n')); return   # 678/731: de tekst via stdin
             self._cors(400, 'onbekende besturing'); return
         if p.path == '/onderwerp':
             # 620: het ENIGE vrije-invoerveld van de console, en strikt gevalideerd: het geheime relay-/ntfy-onderwerp (jv + 30
@@ -5372,9 +5376,10 @@ class H(BaseHTTPRequestHandler):
                 self._cors_json(200, json.dumps({'ok': True, 'zin': t.strip().splitlines()[-1][:300] if t.strip() else ''})); return
             if actie == 'zoek':
                 termen = [str(x)[:200] for x in (d.get('termen') or []) if isinstance(x, str) and x.strip()][:3]
-                uit = []
+                uit = []; merk = surf_merk()
                 for term in termen:
-                    r = doe_args(['surf-zoek', term], 60)
+                    if surf_merk() != merk: uit.append('mislukt'); continue   # 678/731: gestopt: geen volgende zoekterm
+                    r = doe_invoer(['surf-zoek'], 60, ' '.join(term.split()) + '\n')   # 678/727: via stdin, nooit als argument
                     laatste = r.strip().splitlines()[-1].strip() if r.strip() else ''
                     uit.append('geopend' if laatste == 'GEOPEND' else ('geweigerd' if laatste == 'GEWEIGERD' else 'mislukt'))
                 self._cors_json(200, json.dumps({'ok': True, 'uitslag': uit})); return
@@ -5382,7 +5387,7 @@ class H(BaseHTTPRequestHandler):
                 # 678/100: EEN term, op elke telefoon die op de wand mag; per telefoon {naam, uitslag, reden}. De term komt niet terug.
                 termen = [str(x)[:200] for x in (d.get('termen') or []) if isinstance(x, str) and x.strip()][:1]
                 if not termen: self._cors_json(400, json.dumps({'fout': 'Geen zoekterm.'})); return
-                r = doe_args(['surf-zoek-alle', termen[0]], 300)
+                r = doe_invoer(['surf-zoek-alle'], 300, ' '.join(termen[0].split()) + '\n')
                 if r.strip().splitlines() and r.strip().splitlines()[-1].strip() == 'GEWEIGERD':
                     self._cors_json(200, json.dumps({'ok': True, 'geweigerd': True, 'telefoons': []})); return
                 tels = []
@@ -11723,6 +11728,27 @@ SEARX_MAP="$REK_MAP/searxng"
 # nooit een wachtwoord vragen). Hoogstens eens per zes uur een poging; alleen 127.0.0.1 (zie searxng). Docker zonder groepsrecht: via sudo -n.
 SEARX_POGING_F="$REK_MAP/searxng-poging"
 searx_dk() { if docker ps >/dev/null 2>&1; then docker "$@"; else sudo -n docker "$@"; fi; }
+# 678/727: een vaste lijst zoekmachines, zonder Google en Bing (de standaard van SearXNG vraagt "google cse" en "bing images"). De namen komen uit
+# searx/settings.yml van searxng (25 dec gelezen). Alleen machines die daar al aan staan: keep_only zet niets aan.
+SEARX_LIJST='wikipedia,wikidata,duckduckgo,duckduckgo images,wikicommons.images,openstreetmap'
+searx_yml_lijst() {   # stdin: settings.yml -> stdout: hetzelfde bestand met keep_only; de rest (ook het geheim) blijft
+  python3 -I -c 'import re, sys
+t = sys.stdin.read()
+blok = "use_default_settings:\n  engines:\n    keep_only:\n" + "".join("      - %s\n" % n for n in sys.argv[1].split(","))
+t, k = re.subn(r"(?m)^use_default_settings:.*\n(?:[ \t]+.*\n)*", lambda m: blok, t, count=1)
+sys.stdout.write(t if k else blok + t)' "$SEARX_LIJST"
+}
+# De container zet /etc/searxng op zijn eigen gebruiker. Kunnen wij er dan niet bij, dan leest en schrijft een losse container. $1 = docker
+searx_bij() {
+  local dk="$1" f="$SEARX_MAP/settings.yml" img=docker.io/searxng/searxng:latest oud nieuw
+  local -a los=(run --rm -i --user 0 -v "$SEARX_MAP:/etc/searxng" --entrypoint)
+  if [ -r "$f" ]; then oud="$(cat "$f")"; else oud="$("$dk" "${los[@]}" cat "$img" /etc/searxng/settings.yml)" || return 1; fi
+  [ -n "$oud" ] || return 1
+  nieuw="$(printf '%s\n' "$oud" | searx_yml_lijst)" && [ -n "$nieuw" ] || return 1
+  [ "$nieuw" = "$oud" ] && return 0
+  if [ -w "$f" ]; then printf '%s\n' "$nieuw" >"$f"
+  else printf '%s\n' "$nieuw" | "$dk" "${los[@]}" sh "$img" -c 'cat >/etc/searxng/settings.yml'; fi
+}
 searxng_stand() {   # 678 (22 nov): een regel voor het verslag -- draait hij, en antwoordt hij (alleen /healthz, geen zoekvraag)
   command -v docker >/dev/null 2>&1 || { printf 'draait niet: Docker staat er niet (zie de besluiten voor de eigenaar)\n'; return 0; }
   if [ -n "$(searx_dk ps --filter name=^searxng$ --format '{{.Names}}' 2>/dev/null)" ]; then
@@ -11735,7 +11761,9 @@ searxng_stand() {   # 678 (22 nov): een regel voor het verslag -- draait hij, en
 }
 searxng_auto() {
   local nu t; nu="$(date +%s)"
-  if command -v docker >/dev/null 2>&1 && [ -n "$(searx_dk ps --filter name=^searxng$ --format '{{.Names}}' 2>/dev/null)" ]; then return 0; fi
+  # 678/727: draait hij nog met een oude lijst zoekmachines, dan toch opnieuw starten
+  if command -v docker >/dev/null 2>&1 && [ -n "$(searx_dk ps --filter name=^searxng$ --format '{{.Names}}' 2>/dev/null)" ] \
+    && [ "$(cat "$REK_MAP/searxng-lijst" 2>/dev/null)" = "$SEARX_LIJST" ]; then return 0; fi
   t="$(head -1 "$SEARX_POGING_F" 2>/dev/null | tr -cd '0-9')"; [ $((nu - ${t:-0})) -lt "${SEARX_REM_S:-21600}" ] && return 0
   printf '%s\n' "$nu" >"$SEARX_POGING_F" 2>/dev/null || true
   if ! command -v docker >/dev/null 2>&1; then
@@ -11754,8 +11782,8 @@ searxng() {
   command -v docker >/dev/null 2>&1 || { zeg "Docker staat er niet. In Linux: 'sudo apt-get install -y docker.io' en 'sudo usermod -aG docker \$USER' (daarna opnieuw inloggen)."; return 1; }
   mkdir -p "$SEARX_MAP"
   local geheim; geheim="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-  # alleen schrijven als het er nog niet is (zodat het geheim blijft staan)
-  if [ ! -f "$SEARX_MAP/settings.yml" ]; then
+  # alleen nieuw schrijven als het er nog niet is (zodat het geheim blijft staan); de lijst zoekmachines komt er daarna in
+  if [ ! -e "$SEARX_MAP/settings.yml" ] && [ -x "$SEARX_MAP" ]; then
     cat >"$SEARX_MAP/settings.yml" <<YML
 # 562: eigen SearXNG voor het rek. JSON aan, limiter uit (alleen wijzelf), geen openbare toegang.
 use_default_settings: true
@@ -11771,12 +11799,13 @@ search:
 YML
     chmod 600 "$SEARX_MAP/settings.yml"
   fi
+  searx_bij "$dk" || { zeg "De lijst zoekmachines kon niet in settings.yml worden gezet; SearXNG is niet (opnieuw) gestart."; return 1; }
   "$dk" rm -f searxng >/dev/null 2>&1 || true
   "$dk" run -d --name searxng --restart unless-stopped \
     -p 127.0.0.1:8888:8080 \
     -v "$SEARX_MAP:/etc/searxng" \
     docker.io/searxng/searxng:latest >/dev/null \
-    && zeg "SearXNG draait op http://127.0.0.1:8888 (JSON aan, limiter uit, alleen deze computer)." \
+    && { printf '%s\n' "$SEARX_LIJST" >"$REK_MAP/searxng-lijst"; zeg "SearXNG draait op http://127.0.0.1:8888 (JSON aan, limiter uit, alleen deze computer)."; } \
     || { zeg "Starten lukte niet. Staat Docker aan? 'docker ps' zou moeten werken zonder sudo."; return 1; }
   zeg "Wil je dat de telefoons hem via Tailscale bereiken, zet dan het adres in Veronica (Meer > Zoekmachine)."
 }
@@ -26540,7 +26569,7 @@ ts_telefoon_aan() {
 # venster (scrcpy, via Tailscale-adb), en EEN raster op de telefoon (de eigen SearXNG, die meerdere fotozoekmachines tegelijk vraagt).
 #  - surf-aan: de verdeler pauzeert (de waakhond start hem niet zolang surf-aan er staat), SearXNG van deze computer wordt via adb reverse
 #    op de telefoon bereikbaar als 127.0.0.1:8888, en scrcpy toont het scherm. De BEELDEN laadt de telefoon zelf (image_proxy staat uit).
-#  - surf-zoek <term>: EERST deze harde zeef (dezelfde eerste regel als de vaste bewaker van de privé-kamer: nooit iets met minderjarigen; geen
+#  - surf-zoek (term op stdin): EERST deze harde zeef (dezelfde eerste regel als de vaste bewaker van de privé-kamer: nooit iets met minderjarigen; geen
 #    model kan hem uitzetten), dan opent de telefoon de fotoresultaten van SearXNG. Veronica laat elke wens en elke zoekterm daarvoor al door de
 #    vaste bewaker gaan; dit is het tweede slot op dezelfde deur.
 #  - surf-uit: scrcpy dicht, de reverse weg, de verdeler komt vanzelf terug.
@@ -26603,23 +26632,29 @@ surf_verloop() {
   logregel "Surftelefoon: vanzelf uit ($((oud / 60)) minuten niet gebruikt)."
   surf_uit >/dev/null 2>&1 || true
 }
-surf_zoek() {   # $1 zoekterm. Komt NOOIT in een logboek.
-  local s q; [ -f "$SURF_AAN_F" ] || { zeg "Surftelefoon staat uit."; return 1; }
+surf_zoek() {   # zoekterm op stdin (678/727: nooit als argument, "ps" laat dat zien). Komt NOOIT in een logboek.
+  local s q reden merk term=""; IFS= read -r term || true   # eerst lezen: adb leest stdin anders leeg
+  merk="$(surf_stop_merk)"   # 678/731: elke "stop" na dit punt telt
+  [ -f "$SURF_AAN_F" ] || { zeg "Surftelefoon staat uit."; return 1; }
   s="$(surf_tel)"; [ -n "$s" ] || { zeg "Surftelefoon: niet in beeld."; return 1; }
-  surf_zeef "$1" || { logregel "Surftelefoon: een zoekopdracht geweigerd door de vaste zeef."; zeg "GEWEIGERD"; return 1; }
-  q="$(printf '%s' "$1" | head -c 200 | python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read()))')"
-  "$ADB" -s "$s" shell am start -a android.intent.action.VIEW -d "'http://127.0.0.1:8888/search?q=$q&categories=images&safesearch=0'" >/dev/null 2>&1 \
+  surf_zeef "$term" || { logregel "Surftelefoon: een zoekopdracht geweigerd door de vaste zeef."; zeg "GEWEIGERD"; return 1; }
+  reden="$(surf_mag "$s" "$merk")"; [ -z "$reden" ] || { zeg "Surftelefoon: niet geopend ($reden)."; return 1; }
+  q="$(printf '%s' "$term" | head -c 200 | python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read()))')"
+  wand_gestopt "$merk" && { zeg "Surftelefoon: niet geopend (gestopt)."; return 1; }   # vlak voor het openen nog een keer
+  printf "am start -a android.intent.action.VIEW -d 'http://127.0.0.1:8888/search?q=%s&categories=images&safesearch=0'\n" "$q" | surf_telshell "$s" \
     && { : >"$SURF_AAN_F"; logregel "Surftelefoon: een zoekopdracht geopend."; zeg "GEOPEND"; } || { zeg "Surftelefoon: openen lukte niet."; return 1; }
 }
 # 678/100 (25 nov, eigenaar: "ik verwacht dat de zoekopdracht de browser van de telefoon gebruikt, en nog liever op iedere beschikbare telefoon
-# tegelijk: alle telefoonschermen naast elkaar"). surf-zoek-alle <term>: dezelfde zeef als surf-zoek, en dan opent ELKE telefoon die op de
+# tegelijk: alle telefoonschermen naast elkaar"). surf-zoek-alle (term op stdin): dezelfde zeef als surf-zoek, en dan opent ELKE telefoon die op de
 # schermenwand mag (wand_gate: nooit de F8, alleen de lijst, geen gevoelige of persoonlijke app op de voorgrond) de fotoresultaten in zijn EIGEN
 # browser -- elke telefoon een andere pagina, zodat ze samen meer laten zien. Draait de eigen SearXNG op deze computer, dan via adb reverse
 # (127.0.0.1:8888 op de telefoon); anders de afbeeldingenpagina van een gewone zoekmachine, die de telefoon zelf laadt (zoals een mens die
 # typt -- geen scraping). De brein-telefoon doet niet mee zolang er een les of proef loopt (dan heeft het brein het geheugen nodig). Een regel
 # per telefoon: naam<TAB>uitslag<TAB>reden. De ZOEKTERM komt in geen enkel logboek; de modellen van de rollen blijven draaien.
-surf_zoek_alle() {   # $1 zoekterm
-  local term="${1:-}" q s naam reden n=0 url eigen=""
+surf_zoek_alle() {   # zoekterm op stdin (678/727)
+  local term="" q s naam reden n=0 url eigen="" merk
+  IFS= read -r term || true
+  merk="$(surf_stop_merk)"
   surf_zeef "$term" || { logregel "Surf op alle telefoons: een zoekopdracht geweigerd door de vaste zeef."; zeg "GEWEIGERD"; return 1; }
   q="$(printf '%s' "$term" | head -c 200 | python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read()))')"
   curl -fsS -m 3 "http://127.0.0.1:8888/healthz" >/dev/null 2>&1 && eigen=1
@@ -26627,9 +26662,10 @@ surf_zoek_alle() {   # $1 zoekterm
     is_f8 "$s" && continue
     toegestaan "$(toestel_id "$s")" || continue
     naam="$(toestel_naam "$s")"; naam="${naam:-onbekend}"
-    if ! reden="$(wand_gate "$s")"; then printf '%s\toverslagen\t%s\n' "$naam" "$reden"; continue; fi
+    reden="$(surf_mag "$s" "$merk")"   # 678/731: noodstop, "stop", wand_gate en upload, per telefoon opnieuw
+    [ -z "$reden" ] || { printf '%s\tovergeslagen\t%s\n' "$naam" "$reden"; continue; }
     if is_brein_tel "$s" && { les_loopt 2>/dev/null || slot_levend "$REK_MAP/brein.lock" 2>/dev/null; }; then
-      printf '%s\toverslagen\t%s\n' "$naam" "het brein heeft een les of proef; die telefoon heeft zijn geheugen nodig"; continue
+      printf '%s\tovergeslagen\t%s\n' "$naam" "het brein heeft een les of proef; die telefoon heeft zijn geheugen nodig"; continue
     fi
     n=$((n + 1))
     if [ -n "$eigen" ] && "$ADB" -s "$s" reverse tcp:8888 tcp:8888 >/dev/null 2>&1; then
@@ -26637,7 +26673,8 @@ surf_zoek_alle() {   # $1 zoekterm
     else
       url="https://duckduckgo.com/?q=$q&iax=images&ia=images"
     fi
-    if timeout 20 "$ADB" -s "$s" shell am start -a android.intent.action.VIEW -d "'$url'" >/dev/null 2>&1; then
+    wand_gestopt "$merk" && { printf '%s\tovergeslagen\tgestopt\n' "$naam"; continue; }
+    if printf "am start -a android.intent.action.VIEW -d '%s'\n" "$url" | surf_telshell "$s"; then
       printf '%s\tgeopend\t%s\n' "$naam" "$([ -n "$eigen" ] && echo "eigen zoekmachine, pagina $n" || echo 'afbeeldingenpagina in de browser van de telefoon')"
     else
       printf '%s\tmislukt\t%s\n' "$naam" 'de browser ging niet open (telefoon vergrendeld of adb kwijt)'
@@ -26760,7 +26797,7 @@ surf_mag() {   # $1 serienummer, $2 het stopmerk van het begin -> een reden als 
 surf_brein_bezig() { is_brein_tel "$1" && { les_loopt 2>/dev/null || slot_levend "$REK_MAP/brein.lock" 2>/dev/null; }; }
 focus_staat_erop() { timeout 10 "$ADB" -s "$1" shell pm path "$FOCUS_PKG" 2>/dev/null | grep -q '^package:'; }
 # stdin naar de shell van de telefoon; de regel komt zo niet als argument op deze computer. 0 = geen fout gemeld.
-surf_telshell() { local uit; uit="$(timeout 20 "$ADB" -s "$1" shell 2>&1)" && ! printf '%s' "$uit" | grep -q 'Error'; }
+surf_telshell() { local uit; uit="$(timeout "${2:-20}" "$ADB" -s "$1" shell 2>&1)" && ! printf '%s' "$uit" | grep -q 'Error'; }   # $2 tijdgrens in s
 # De telefoons tegelijk: $1 = functie, $2 = het stopmerk, daarna een regel per telefoon (begint met de sleutel).
 # 678/695: vraagt de console erom (SURF_STAND_FD), dan gaat per telefoon die klaar is meteen "stand<TAB>sleutel<TAB>uitslag" die kant op.
 surf_tegelijk() {
@@ -28210,7 +28247,7 @@ wand_besturen() {
       [ -n "$txt" ] || { zeg "GEWEIGERD lege tekst"; return 3; }
       case "$txt" in *[!A-Za-z0-9\ ._,:/@?!-]*) zeg "GEWEIGERD alleen gewone tekst (letters, cijfers en . , : / @ ? ! - _ en spaties)"; return 3 ;; esac
       wand_nu "$merk" || return 3
-      "$ADB" -s "$s" shell input text "${txt// /%s}" >/dev/null 2>&1 && zeg ok || { zeg "GEWEIGERD typen lukte niet"; return 3; } ;;
+      printf "input text '%s'\n" "${txt// /%s}" | surf_telshell "$s" && zeg ok || { zeg "GEWEIGERD typen lukte niet"; return 3; } ;;
     *) zeg "GEWEIGERD onbekende besturing"; return 3 ;;
   esac
 }
@@ -28386,16 +28423,18 @@ wand_zoek_een() {   # $1 serie, $2 uitslag, $3 stopmerk, $4 de gecodeerde vraag
   mach="${M[$(( k % ${#M[@]} ))]}"; machnaam="${mach%%|*}"; machurl="${mach##*|}"
   wand_gestopt "$3" && { echo "$naam: overgeslagen (gestopt)" >"$uit"; return 0; }
   : >"$uit.doet"
-  if timeout "$WAND_DOE_S" "$ADB" -s "$s" shell am start -a android.intent.action.VIEW -d "${machurl}$4" >/dev/null 2>&1; then
+  if printf "am start -a android.intent.action.VIEW -d '%s%s'\n" "$machurl" "$4" | surf_telshell "$s" "$WAND_DOE_S"; then
     echo "$naam -> $machnaam: gelukt" >"$uit"
   else echo "$naam: mislukt (de zoekmachine openen lukte niet)" >"$uit"; fi
 }
-wand_zoek() {
-  local vraag="${1:-}" merk enc
+wand_zoek() {   # de vraag op stdin (678/727: niet als argument en niet in een omgevingsvariabele)
+  local vraag="" merk enc
+  IFS= read -r vraag || true
   [ -n "$vraag" ] || { zeg "GEWEIGERD geen zoekvraag"; return 3; }
+  surf_zeef "$vraag" || { logregel "Wand-zoek: een zoekopdracht geweigerd door de vaste zeef."; zeg "GEWEIGERD"; return 3; }   # 678/731
   [ -f "$WAND_STOP_F" ] && { zeg "GEWEIGERD de noodstop staat aan (druk op Hervat)"; return 3; }
   merk="$(surf_stop_merk)"
-  enc="$(ZQ="$vraag" python3 -c 'import os,urllib.parse;print(urllib.parse.quote_plus(os.environ.get("ZQ","")))' 2>/dev/null)"
+  enc="$(printf '%s' "$vraag" | python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote_plus(sys.stdin.buffer.read().decode("utf-8","ignore")))' 2>/dev/null)"
   [ -n "$enc" ] || { zeg "GEWEIGERD kon de zoekvraag niet coderen"; return 3; }
   wand_tegelijk wand_zoek_een "$merk" "$enc"
   zeg "Klaar: ${WAND_GELUKT:-0} telefoon(s) zoeken nu, elk op een andere zoekmachine. Kijk op de wand."
@@ -28687,8 +28726,8 @@ case "${1:-status}" in
   brein-leesproef) brein_leesproef ;;               # 678/123: leest het brein een lange vraag sneller met alle kernen (gemeten)             # 678/111: kan het brein het vaste begin hergebruiken (--swa-full / checkpoints, gemeten)
   surf-aan) surf_aan ;;                          # 678 (23 nov): de surftelefoon (verdeler pauzeert, scherm in een eigen venster)
   surf-uit) surf_uit ;;
-  surf-zoek) surf_zoek "${2:-}" ;;
-  surf-zoek-alle) surf_zoek_alle "${2:-}" ;;
+  surf-zoek) surf_zoek ;;                        # zoekterm op stdin
+  surf-zoek-alle) surf_zoek_alle ;;
   surf-opdracht) surf_opdracht ;;                   # 678/653g: per telefoon een eigen zoekmachine en woorden (stdin)
   surf-stuur) surf_stuur "${2:-}" ;;                # 678/653i: scroll, terug, Home, de eerste (sleutels op stdin)
   surf-lees) surf_lees ;;                           # 678/654b: voorlezen wat er op EEN telefoon staat (sleutel op stdin)
@@ -28756,8 +28795,8 @@ case "${1:-status}" in
   wand-tik) wand_besturen tik "${2:-}" "${3:-}" "${4:-}" ;;
   wand-veeg) wand_besturen veeg "${2:-}" "${3:-}" "${4:-}" "${5:-}" "${6:-}" "${7:-}" ;;
   wand-toets) wand_besturen toets "${2:-}" "${3:-}" ;;
-  wand-typ) wand_besturen typ "${2:-}" "${3:-}" ;;
-  wand-zoek) wand_zoek "${2:-}" ;;             # 615: elke rektelefoon een andere zoekmachine openen met dezelfde vraag
+  wand-typ) txt=""; IFS= read -r -d '' txt || true; wand_besturen typ "${2:-}" "${txt%$'\n'}" ;;   # 678/731: tekst op stdin (eerst lezen: adb leest stdin leeg)
+  wand-zoek) wand_zoek ;;                      # 615: elke rektelefoon een andere zoekmachine openen met dezelfde vraag (stdin)
   wand-tik-allen) wand_tik_allen "${2:-}" "${3:-}" ;;   # 615: één tik naar alle rektelefoons tegelijk (schermprocenten)
   wand-noodstop) wand_noodstop ;;              # 602: alle besturing blokkeren in één keer
   wand-hervat) wand_hervat ;;
