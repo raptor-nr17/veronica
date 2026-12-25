@@ -22829,12 +22829,13 @@ ov_kaart_maak() {   # $1 bestand
 }
 overname_tik() {
   local rol t0; mkdir -p "$OVERNAME_MAP" 2>/dev/null; t0="$(date +%s)"
-  if [ -f "$REK_MAP/surf-aan" ]; then : >"$OVERNAME_MAP/kaart.leeg"; OV_KAART="$OVERNAME_MAP/kaart.leeg" ov_niveau >/dev/null; return 0; fi   # 678/139: ook in de surfstand een vers niveau (alleen /health)
+  [ ! -f "$REK_MAP/surf-aan" ] || surf_verloop   # 678/706 punt 5: de surfstand stopt vanzelf, en houdt alleen de overname van de verdeler tegen
   slot_neem "$OVERNAME_MAP/tik.lock" || return 0   # nooit twee tikken tegelijk (de console-lus en de proef)
   OV_KAART="$OVERNAME_MAP/tik.lock/kaart"; ov_kaart_maak "$OV_KAART"; export OV_KAART
   ov_pauze_schoon   # 678/142d
   ov_niveau >/dev/null   # 678/139: EERST het niveau (goedkoop), zodat een trage rol het nooit kan tegenhouden
   for rol in $OVERNAME_ROLLEN; do
+    [ "$rol" != verdeler ] || [ ! -f "$REK_MAP/surf-aan" ] || continue   # de verdeler pauzeert expres
     # 678/188: een eigen grens, ruim binnen die van de console: liever een ronde netjes afsluiten dan halverwege afgebroken worden
     [ $(( $(date +%s) - t0 )) -lt "${OVERNAME_TIK_MAX_S:-420}" ] || { ov_log_uur tik.grens "de overname-ronde stopte na $(( $(date +%s) - t0 )) s zelf; de overige rollen komen de volgende ronde."; break; }
     ov_tik_rol "$rol"
@@ -22993,6 +22994,41 @@ if t and f:
         except Exception: pass
 if la and m:
     print('Deze computer: belasting %s (%d kernen); vrij %d MB%s; drukste: %s' % (la[0].replace('.', ','), os.cpu_count() or 1, int(m.group(1)) // 1024, per, ', '.join(top) or 'niets'))
+# 678/710: WELKE PROGRAMMA'S STARTEN ER STEEDS? Elk nieuw proces en elk nieuw draadje krijgt het volgende nummer; het laatste nummer staat in
+# /proc/loadavg. Een paar seconden lang de nieuwe nummers aflezen en de naam tellen, zonder een programma te starten. Alleen namen uit deze lijst;
+# de rest heet "ander". Wat al weg is voor wij keken telt als "gemist". Dit moment is het verslag zelf aan het werk; dat staat er dus bij in.
+STARTNAMEN = ('bash', 'sh', 'adb', 'tailscale', 'tailscaled', 'python3', 'python', 'curl', 'socat', 'awk', 'gawk', 'mawk', 'sed', 'grep', 'cat', 'head', 'tail', 'tr', 'cut', 'date', 'find', 'stat', 'timeout', 'sleep', 'git', 'ssh', 'ps', 'node', 'sort', 'df', 'rm', 'mkdir', 'setsid', 'flock', 'searxng')
+def steekproef(duur):
+    def laatste():
+        try: return int(lees('loadavg').split()[4])
+        except Exception: return None
+    oud = laatste(); eind = time.monotonic() + duur; begin = time.monotonic(); telling = {}; gemist = 0; open_ = {}
+    if oud is None: return
+    def naam(n):
+        s = lees('%d/status' % n); m = re.search(r'(?m)^Name:\s+(\S+)', s); g = re.search(r'(?m)^Tgid:\s+(\d+)', s)
+        if not m: return None
+        if g and int(g.group(1)) != n:   # een draadje: het telt bij het programma waar het van is
+            h = re.search(r'(?m)^Name:\s+(\S+)', lees(g.group(1) + '/status')); k = h.group(1) if h else m.group(1)
+            return (k if k in STARTNAMEN else 'ander') + ' (draadje)'
+        return m.group(1) if m.group(1) in STARTNAMEN else 'ander'
+    while time.monotonic() < eind:
+        nieuw = laatste() or oud
+        for n in range(oud + 1, min(nieuw, oud + 400) + 1): open_[n] = [None, 0]
+        oud = max(oud, nieuw) if nieuw >= oud else nieuw
+        for n in list(open_):   # kort blijven kijken: bash wordt pas daarna adb of grep
+            k = naam(n); r = open_[n]
+            if k: r[0] = k; r[1] += 1
+            if not k or r[1] >= 6:
+                if r[0]: telling[r[0]] = telling.get(r[0], 0) + 1
+                else: gemist += 1
+                del open_[n]
+        time.sleep(0.008)
+    for r in open_.values():
+        if r[0]: telling[r[0]] = telling.get(r[0], 0) + 1
+    s = max(0.1, time.monotonic() - begin); alles = sum(telling.values()) + gemist
+    if alles:
+        top = sorted(telling.items(), key=lambda x: (-x[1], x[0]))[:9]
+        print('Nieuwe starts naar naam (steekproef %d s, per minuut): %s; gemist %d; samen %d' % (round(s), ', '.join('%s %d' % (k, round(v * 60 / s)) for k, v in top), round(gemist * 60 / s), round(alles * 60 / s)))
 # 678/691: WAT BLIJFT DRAAIEN EN KOST REKENTIJD? De lussen van de console waren samen klein. Per proces staat in /proc/<pid>/stat zijn eigen
 # rekentijd plus die van alles wat hij startte en afwachtte; het verschil met het vorige verslag kost geen enkel extra programma. Naar buiten
 # gaan alleen de vaste soortnamen hieronder; de opdrachtregel wordt alleen hier gelezen om te kiezen. Alles wat niet op de lijst staat: overig.
@@ -23055,7 +23091,7 @@ def stand():
     return {p: [r[2], r[1], r[0], soort(p), werk(p), r[5]] for p, r in ruw.items()}   # pid: start, tikken, ouder, soort, werk, eigen tikken
 g = os.environ.get('COMPUTER_TIJDEN') or ''
 if g:
-    nu, na = time.time(), stand()
+    nu, na = float(os.environ.get('COMPUTER_NU') or time.time()), stand()
     try:
         oud = json.load(open(g)); d = nu - float(oud['t']); voor = oud['p']
     except Exception: d, voor = None, {}
@@ -23099,6 +23135,9 @@ if g:
             with open(g + '.t', 'w') as fh: json.dump({'t': nu, 'p': na}, fh)
             os.replace(g + '.t', g)
         except Exception: pass
+try: _d = float(os.environ.get('COMPUTER_STEEK_S') or (0 if os.environ.get('COMPUTER_PROC') else 6))
+except ValueError: _d = 0
+if _d > 0: steekproef(_d)
 PY
 }
 wand_regel() {   # 678/666: de laatste opdracht op de wand en hoe zwaar de foto's zijn; alleen getallen, geen zoekwoorden of namen
@@ -23270,6 +23309,7 @@ try:   # 678/686: welke lus het meest kost (de console schrijft het; ouder dan e
 except Exception: pass
 uit += ['- ' + r[:300] for r in _cr[1:2] if r.startswith('Zwaarste blijvende processen ')]   # 678/691
 uit += ['- ' + r[:400] for r in _cr[1:4] if r.startswith('ARTEMIS-werk verdeeld ')]   # 678/697
+uit += ['- ' + r[:400] for r in _cr[1:5] if r.startswith('Nieuwe starts naar naam ')]   # 678/710
 if E.get('WAND', '').startswith('Schermenwand: '): uit += ['', '## Schermenwand', '- ' + E['WAND'][14:214]]   # 678/666
 _rk = [x[:200] for x in E.get('RUIMTE', '').splitlines() if x.startswith('Te weinig ruimte: ')]
 if _rk: uit += ['', '## Ruimte op het rek'] + ['- ' + x for x in _rk[:5]]   # 678/670
@@ -26108,13 +26148,24 @@ surf_uit() {
   logregel "Surftelefoon: uit (de verdeler start vanzelf weer)."
   zeg "Surftelefoon uit. De verdeler start vanzelf weer."
 }
+# 678/706 punt 5: wie het venster gewoon sluit drukt niet op "uit". Dan bleef de verdeler voorgoed weg en stond de overname van ELKE rol stil.
+# Venster dicht: na 10 minuten zonder zoekopdracht vanzelf uit. Venster open: na 4 uur zonder zoekopdracht.
+surf_verloop() {
+  local t p oud max="${SURF_DICHT_S:-600}"
+  t="$(stat -c %Y "$SURF_AAN_F" 2>/dev/null)" || return 0
+  p="$(head -1 "$SURF_PID_F" 2>/dev/null | tr -cd '0-9')"
+  if [ -n "$p" ] && tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null | grep -q scrcpy; then max="${SURF_MAX_S:-14400}"; else rm -f "$SURF_PID_F"; fi   # een ander programma met dit nummer blijft met rust
+  oud=$(( $(date +%s) - t )); [ "$oud" -ge "$max" ] || return 0
+  logregel "Surftelefoon: vanzelf uit ($((oud / 60)) minuten niet gebruikt)."
+  surf_uit >/dev/null 2>&1 || true
+}
 surf_zoek() {   # $1 zoekterm. Komt NOOIT in een logboek.
   local s q; [ -f "$SURF_AAN_F" ] || { zeg "Surftelefoon staat uit."; return 1; }
   s="$(surf_tel)"; [ -n "$s" ] || { zeg "Surftelefoon: niet in beeld."; return 1; }
   surf_zeef "$1" || { logregel "Surftelefoon: een zoekopdracht geweigerd door de vaste zeef."; zeg "GEWEIGERD"; return 1; }
   q="$(printf '%s' "$1" | head -c 200 | python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read()))')"
   "$ADB" -s "$s" shell am start -a android.intent.action.VIEW -d "'http://127.0.0.1:8888/search?q=$q&categories=images&safesearch=0'" >/dev/null 2>&1 \
-    && { logregel "Surftelefoon: een zoekopdracht geopend."; zeg "GEOPEND"; } || { zeg "Surftelefoon: openen lukte niet."; return 1; }
+    && { : >"$SURF_AAN_F"; logregel "Surftelefoon: een zoekopdracht geopend."; zeg "GEOPEND"; } || { zeg "Surftelefoon: openen lukte niet."; return 1; }
 }
 # 678/100 (25 nov, eigenaar: "ik verwacht dat de zoekopdracht de browser van de telefoon gebruikt, en nog liever op iedere beschikbare telefoon
 # tegelijk: alle telefoonschermen naast elkaar"). surf-zoek-alle <term>: dezelfde zeef als surf-zoek, en dan opent ELKE telefoon die op de
