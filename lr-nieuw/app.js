@@ -813,7 +813,7 @@
     var s = null, stop = null; RIT.sm.forEach(function (x) { if (RIT.gehad[x.id] || x.meter <= u.voortgang || (s && s.meter <= x.meter)) return; var y = RIT.stops.filter(function (z) { return z.id === x.id; })[0]; if (y && hoorbaar(y)) { s = x; stop = y; } });
     if (!s || RIT.stilGezegd === s.id) return;
     var min = O.stilteMin(s.meter - u.voortgang, gaatMs(), v); if (!min) return;
-    RIT.stilGezegd = s.id; zeg('De komende ' + (min < 60 ? min + ' minuten' : S.duur(Math.round(min / 15) * 900)) + ' is er geen verhaal. Het volgende is bij ' + zegNaam(stop) + '.');
+    RIT.stilGezegd = s.id; zeg((min < 60 ? 'De komende ' + min + ' minuten' : 'Ongeveer ' + S.duur(Math.round(min / 15) * 900) + ' lang') + ' is er geen verhaal. Het volgende is bij ' + zegNaam(stop) + '.');
   }
   function kaartVolg(plek, nuT, u) {
     if (RIT.kaart && window.L) {
