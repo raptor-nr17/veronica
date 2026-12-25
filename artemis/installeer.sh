@@ -4351,11 +4351,39 @@ class H(BaseHTTPRequestHandler):
     def _schrijf(self, code, body, ctype='text/plain; charset=utf-8'):
         b = body.encode('utf-8'); self.send_response(code)
         self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(b)))
+        if urllib.parse.urlparse(self.path).path in ('/wand-lijst', '/wand-foto'): self._cors_kop()   # 678/705: "De schermen" in Veronica leest deze twee
+        if ctype.startswith('text/html'): self.send_header('Content-Security-Policy', "frame-ancestors 'self'")   # 678/705: geen andere site zet deze knoppen onzichtbaar in haar eigen pagina
         self.end_headers(); self.wfile.write(b)
+    # 678/705: HET SLOT. Bovenaan elke GET, POST en voorvraag, dus ook voor elke route die er later bij komt.
+    # 1. Het adres (Host) is altijd dat van deze computer. 2. Een verzoek uit een pagina komt van deze console zelf, of van Veronica en dan
+    # alleen op de korte lijst hieronder. 3. Zonder herkomst (geen browser: de eigen scripts) alleen de routes die zelf een code vragen.
+    VERONICA_POST = ('/relay-zet', '/brein/chat', '/surf', '/rekdok', '/rekdok-uitslag', '/rol/proef')
+    SCRIPT_POST = ('/brein/chat', '/rol/proef', '/intern/bezig', '/intern/offline')
+    def _veronica_herkomst(self):   # de Origin als het verzoek van Veronica komt, anders ''
+        site = re.match(r'https://[^/]+', veronica_adres() or ''); o = self.headers.get('Origin') or ''
+        return o if site and o.lower() == site.group(0).lower() else ''
+    def _slot(self):
+        pad = urllib.parse.urlparse(self.path).path
+        if self._eigen_herkomst(alleen_host=True):
+            if pad.startswith('/spraak/'): return True   # eigen sloten: herkomst en code (_spraak en de dienst)
+            o = self.headers.get('Origin') or ''
+            if self.command == 'POST':
+                if self._eigen_herkomst(): return True
+                if o: goed = bool(self._veronica_herkomst()) and (pad in self.VERONICA_POST or (pad == '/doe' and self.path in ('/doe?cmd=start', '/doe?cmd=stop')))
+                else: goed = pad in self.SCRIPT_POST and not self.headers.get('Referer')
+                if goed: return True
+            elif not o or self._eigen_herkomst() or self._veronica_herkomst(): return True
+        try: self.rfile.read(min(max(int(self.headers.get('Content-Length') or 0), 0), 65536))   # het lijf weggooien, anders ziet de vrager een afgebroken lijn
+        except Exception: pass
+        self.close_connection = True; self._schrijf(403, 'niet vanaf hier'); return False
+    def _cors_kop(self):   # alleen Veronica mag een antwoord lezen, geen andere site
+        o = self._veronica_herkomst()
+        if o: self.send_header('Access-Control-Allow-Origin', o)
+        self.send_header('Vary', 'Origin')
     def _cors(self, code, body):
         b = body.encode('utf-8'); self.send_response(code)
         self.send_header('Content-Type', 'text/plain; charset=utf-8'); self.send_header('Content-Length', str(len(b)))
-        self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self._cors_kop(); self.send_header('Access-Control-Allow-Headers', 'Content-Type')
         self.end_headers(); self.wfile.write(b)
     # 678/153: DE STROOM. Na _stroom_open() is het antwoord al begonnen (200, text/event-stream); elk volgend _cors_json wordt dan het
     # SLOTBERICHT van de stroom ({"eind": code, "antwoord": ...}) in plaats van een nieuw antwoord. Zo blijven alle nacontroles en foutwegen
@@ -4364,7 +4392,7 @@ class H(BaseHTTPRequestHandler):
         if getattr(self, '_stroom', False): return
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream; charset=utf-8'); self.send_header('Cache-Control', 'no-store')
-        self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('X-Accel-Buffering', 'no')
+        self._cors_kop(); self.send_header('X-Accel-Buffering', 'no')
         self.end_headers(); self._stroom = True
     def _stroom_stuk(self, obj):
         try: self.wfile.write(('data: ' + json.dumps(obj, ensure_ascii=False) + '\n\n').encode('utf-8')); self.wfile.flush()
@@ -4376,7 +4404,7 @@ class H(BaseHTTPRequestHandler):
             self._stroom_stuk({'eind': code, 'antwoord': a}); return
         b = body.encode('utf-8'); self.send_response(code)
         self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Content-Length', str(len(b)))
-        self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Cache-Control', 'no-store')
+        self._cors_kop(); self.send_header('Cache-Control', 'no-store')
         self.end_headers(); self.wfile.write(b)
     # /spraak/*: de spraakdienst op deze computer (127.0.0.1:8771, spraak/spraak_dienst.py). Chrome bereikt de Linux-omgeving alleen via dit
     # adres. We geven het verzoek ongewijzigd door; de dienst zelf kijkt naar de code en de herkomst. Er komt niets van in een logboek.
@@ -4421,6 +4449,7 @@ class H(BaseHTTPRequestHandler):
             af(200, {'zin': (r or [''])[-1][:200]}); return
         af(404, {'fout': 'nog niet klaargezet'})
     def do_OPTIONS(self):
+        if not self._slot(): return
         if self.path.startswith('/spraak/'): self._spraak(); return
         self._cors(204, '')
     def _eigen_herkomst(self, alleen_host=False):
@@ -4435,6 +4464,7 @@ class H(BaseHTTPRequestHandler):
         r = (self.headers.get('Referer') or '').lower()
         return r == eigen or r.startswith(eigen + '/')
     def do_GET(self):
+        if not self._slot(): return
         p = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(p.query)
         if p.path in ('/', '/index.html'):
             self._schrijf(200, PAGINA.format(ap=int(os.environ.get('ARTEMIS_POORT', '8000'))), 'text/html; charset=utf-8')
@@ -4595,7 +4625,7 @@ class H(BaseHTTPRequestHandler):
             try:
                 with open(uit, 'rb') as fh: beeld = fh.read()
                 self.send_response(200); self.send_header('Content-Type', 'image/png')
-                self.send_header('Content-Length', str(len(beeld))); self.send_header('Cache-Control', 'no-store')
+                self.send_header('Content-Length', str(len(beeld))); self.send_header('Cache-Control', 'no-store'); self._cors_kop()
                 self.end_headers(); self.wfile.write(beeld)
             except Exception:
                 self._schrijf(409, 'beeld niet leesbaar')
@@ -4636,6 +4666,7 @@ class H(BaseHTTPRequestHandler):
         else:
             self._schrijf(404, 'niet gevonden')
     def do_POST(self):
+        if not self._slot(): return
         p = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(p.query)
         if p.path.startswith('/spraak/'): self._spraak(); return
         if p.path == '/meet3d-uitslag':
