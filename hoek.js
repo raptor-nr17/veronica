@@ -149,8 +149,15 @@
     const lijst = AI_BRONNEN.filter((b) => kan(b));
     return lijst.length ? lijst : ['wikipedia'];   // Wikipedia is de vaste terugval; de AI valt nooit stil
   }
-  function aiPlan(telefoons, beschikbaar) {
-    const tels = (Array.isArray(telefoons) ? telefoons : []).filter((t) => t && (t.id || t.toestel));
+  // 678/653: de F8 (de dagelijkse telefoon) hoort niet bij het rek: niet in het plan en niet in de verdeling van de hoek, tenzij de
+  // eigenaar hem zelf aanzet (opties.metF8).
+  function isF8(telefoon) {
+    const t = telefoon || {};
+    return t.f8 === true || t.dagelijks === true || /(^|[^a-z])f8([^a-z]|$)/i.test(String(t.naam || ''));
+  }
+  const zonderF8 = (lijst, metF8) => (Array.isArray(lijst) ? lijst : []).filter((t) => t && (metF8 === true || !isF8(t)));
+  function aiPlan(telefoons, beschikbaar, opties) {
+    const tels = zonderF8(telefoons, opties && opties.metF8).filter((t) => t.id || t.toestel);
     const bronnen = aiBronnenBeschikbaar(beschikbaar);
     return tels.map((t, i) => ({
       telefoon: t.id || t.toestel, naam: t.naam || t.id || 'een telefoon',
@@ -165,5 +172,5 @@
   }
 
   return { ZONES, STANDEN, BRONNEN_ALGEMEEN, FOTO_BRON, BRON_NAAM, kaart, kaarten, kaartRegel, statusZin, allesUitVraag, bronStatus, bronnenLijst, gekozenBronnen, modelRegels, modelWisselVraag,
-    AI_BRONNEN, AI_BRON_NAAM, BANK_KLUIS_MERKERS, heeftBankKluis, aiMagBesturen, aiBronnenBeschikbaar, aiPlan, aiPlanZin };
+    AI_BRONNEN, AI_BRON_NAAM, BANK_KLUIS_MERKERS, heeftBankKluis, aiMagBesturen, aiBronnenBeschikbaar, isF8, zonderF8, aiPlan, aiPlanZin };
 }));

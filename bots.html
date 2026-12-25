@@ -132,6 +132,10 @@ footer { color: var(--zacht); margin-top: 16px; }
     const regels = [[e ? (ECHT[e.r] || ECHT[m] || '–') : 'Nog niet in deze versie', e && e.nood ? 'slecht' : e && e.r === 'gedaan' ? 'goed' : 'klein']];
     if (e && m !== 'uit') regels.push([(e.slot ? 'Mag nu handelen' : 'Wacht op zijn beurt') + ' · ' + (e.s || 0) + ' stop(s) op de beurs', 'klein']);
     kaarten.append(kaart('Echte bot', 'var(--echt)', m === 'echt' ? 'ECHT GELD' : m === 'demo' ? 'demo (nepgeld bij de beurs)' : 'uit', e && m !== 'uit' ? e.w : null, null, regels));
+    // 678/650e: ter vergelijking -- gewoon BTC kopen en niets doen
+    const va = d.vast;
+    if (va && va.w != null) kaarten.append(kaart('Gewoon vasthouden', 'var(--zacht)', 'ter vergelijking', va.w, 1000,
+      [['BTC gekocht op ' + new Date(va.sinds * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + ', daarna niets gedaan', 'klein']]));
     // 678/272: de leerbot op 2 minuten (papier)
     const ko = d.kort;
     if (ko) {
@@ -179,7 +183,7 @@ footer { color: var(--zacht); margin-top: 16px; }
   }
   function lijn(h) {
     const vak = document.getElementById('lijn'), leg = document.getElementById('legenda');
-    const reeksen = BOTS.map((b) => ({ naam: b.naam, kleur: b.kleur, w: h[b.k] || [] })).concat([{ naam: 'Echte bot', kleur: 'var(--echt)', w: h.echt || [] }, { naam: 'Leerbot 2 minuten', kleur: 'var(--kort)', w: h.kort || [] }])
+    const reeksen = BOTS.map((b) => ({ naam: b.naam, kleur: b.kleur, w: h[b.k] || [] })).concat([{ naam: 'Echte bot', kleur: 'var(--echt)', w: h.echt || [] }, { naam: 'Leerbot 2 minuten', kleur: 'var(--kort)', w: h.kort || [] }, { naam: 'Gewoon vasthouden (stippellijn)', kleur: 'var(--zacht)', w: h.vast || [], stippel: '3 5' }])
       .filter((r) => r.w.some((x) => x != null));
     const T = h.t || [];
     vak.replaceChildren(); leg.replaceChildren();
@@ -201,7 +205,7 @@ footer { color: var(--zacht); margin-top: 16px; }
     for (const r of reeksen) {
       let d = '', pen = false;
       r.w.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' '; pen = true; });
-      svg.append(s('path', { d, fill: 'none', stroke: r.kleur, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+      svg.append(s('path', { d, fill: 'none', stroke: r.kleur, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-dasharray': r.stippel || 'none' }));
       const sp = el('span'); const st = el('span', 'stip'); st.style.background = r.kleur; sp.append(st, document.createTextNode(r.naam)); leg.append(sp);
     }
     const dag = (t) => new Date(t * 1000).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });

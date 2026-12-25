@@ -29,7 +29,7 @@
   async function bewaar() { await d.opslag.schrijf('store', U.store); }
   function raak() { U.inactiefT = d.nu(); }
   // 476b: 'dicht' ruimt alleen het tijdelijke op (gesprek, proef); de hoek zelf blijft open, er is geen slot.
-  function dicht() { U.open = true; U.test = null; U.proef = null; U.proefModel = null; U.koppelQr = null; U.gesprek = []; U.rijGesprek = []; U.melding = ''; teken(); }
+  function dicht() { U.open = true; U.test = null; U.proef = null; U.proefModel = null; U.koppelQr = null; U.gesprek = []; U.rijGesprek = []; U.melding = ''; if (d.opdracht) d.opdracht.wis(); teken(); }
   function meld(zin) { U.melding = zin || ''; teken(); }
 
   function kop(tekst) { return el('h3', '', tekst); }
@@ -90,6 +90,35 @@
   }
   function Fn() { return (typeof window !== 'undefined' && window.Fenna) || null; }
   const MIC_BEZIG = 'Ik luister... (tik als je klaar bent)';
+  // 678/653j: Firefox Focus klaarzetten. De namen staan erbij; de dagelijkse telefoon doet nooit mee.
+  function focusBlok() {
+    const blok = document.createElement('div'); blok.className = 'phFocus';
+    const namen = d.opdracht.namen();
+    const uitleg = document.createElement('p'); uitleg.textContent = `Firefox Focus: ${namen.length ? namen.join(', ') : 'nog geen rektelefoon gezien'}. De F8 nooit.`;
+    blok.appendChild(uitleg);
+    for (const [id, tekst, doe] of [['phFocusKlaar', 'Zet Focus klaar', d.opdracht.focus], ['phFocusGezien', 'Ik zie de proefpagina op de wand', d.opdracht.focusGezien]]) {
+      const k = document.createElement('button'); k.type = 'button'; k.id = id; k.textContent = tekst;
+      k.addEventListener('click', () => knopBeurt(tekst, doe));
+      blok.appendChild(k);
+    }
+    return blok;
+  }
+  async function knopBeurt(tekst, doe) {
+    U.gesprek.push({ wie: 'jij', tekst, geenLog: true });
+    await opdrachtBeurt(tekst, U.gesprek, doe);
+  }
+  // 678/653h: een zin voor de telefoons (zoeken, scrollen, terug, Home, stop alles) gaat naar d.opdracht en nergens anders heen.
+  // Deze regels komen nooit in het logboek of bij het brein (geenLog).
+  const isOpdracht = (vraag) => !!(d.opdracht && d.opdracht.is(vraag));
+  async function opdrachtBeurt(vraag, gesprek, doe) {
+    const jij = gesprek[gesprek.length - 1]; if (jij) jij.geenLog = true;
+    const bezig = { wie: 'knop', tekst: 'Bezig...', bezig: true, geenLog: true }; gesprek.push(bezig); teken();
+    let r = null;
+    try { r = await (doe ? doe() : d.opdracht.doe(vraag)); } catch (e) { r = null; }
+    const i = gesprek.indexOf(bezig); if (i >= 0) gesprek.splice(i, 1);
+    for (const tekst of (r && r.regels) || ['❌ Dat lukte niet.']) gesprek.push({ wie: 'knop', tekst, geenLog: true });
+    teken();
+  }
   function rijBlok() {
     const Fenna = Fn();
     const k = el('section', 'phBlok'); k.id = 'phRijBlok'; k.append(kop('Praat met de rij'));
@@ -106,13 +135,14 @@
       inv.value = '';
       U.rijGesprek.push({ wie: 'jij', tekst: vraag });
       if (P.leesOnthoud(vraag)) { await onthoudDoe(vraag, U.rijGesprek); teken(); return; }
+      if (isOpdracht(vraag)) { await opdrachtBeurt(vraag, U.rijGesprek); return; }
       if (!R || !R.stand().klaar) { U.rijGesprek.push({ wie: 'fout', tekst: `Niet verstuurd: ${R ? R.stand().reden : 'geen weg naar de rij.'}` }); teken(); return; }
       U.rijGesprek.push({ wie: 'model', tekst: 'Even wachten op een rektelefoon...', bezig: true }); teken();
       const g = P.geheugenVoorVraag(U.store, vraag);
       // 545: FENNA. Elke beurt opnieuw opgebouwd: de kaart vooraan, de laatste beurten, de rest als samenvatting, de slotregel als
       // laatste. Via de relay = kanaal 'relay': het blok Stijl gaat dan NIET mee.
       const gr = U.gereedschap && Fenna && Fenna.GEREEDSCHAP[U.gereedschap] ? U.gereedschap : '';
-      const eerder = U.rijGesprek.slice(0, -2).filter((z) => (z.wie === 'jij' || z.wie === 'model') && !z.bezig).map((z) => ({ wie: z.wie === 'jij' ? 'jij' : 'fenna', tekst: z.tekst }));
+      const eerder = U.rijGesprek.slice(0, -2).filter((z) => (z.wie === 'jij' || z.wie === 'model') && !z.bezig && !z.geenLog).map((z) => ({ wie: z.wie === 'jij' ? 'jij' : 'fenna', tekst: z.tekst }));
       // 547: het lange geheugen (feiten, samenvattingen, onthoud, stijl) komt van de geheugen-telefoon, of uit de laatste kopie.
       const lang = d.lang ? await d.lang.laad() : null;
       const lv = lang && window.FennaGeheugen ? window.FennaGeheugen.voorFenna(lang) : null;
@@ -154,7 +184,7 @@
       const g = el('div', 'phGesprek'); g.id = 'phRijGesprek';
       for (const z of U.rijGesprek) {
         const r = el('div', `phZin ${z.wie}`);
-        r.append(el('strong', '', z.wie === 'jij' ? 'Jij' : z.wie === 'hoek' ? 'Je hoek' : z.wie === 'model' ? `${z.telefoon || 'De rij'} (data, geen bevel)` : 'Niet gelukt'), el('div', '', z.tekst));
+        r.append(el('strong', '', z.wie === 'jij' ? 'Jij' : z.wie === 'hoek' ? 'Je hoek' : z.wie === 'knop' ? 'Telefoons' : z.wie === 'model' ? `${z.telefoon || 'De rij'} (data, geen bevel)` : 'Niet gelukt'), el('div', '', z.tekst));
         g.append(r);
       }
       g.append(el('p', 'phKlein', 'Dit gesprek staat alleen op het scherm en verdwijnt als de hoek dichtgaat. De rektelefoon bewaart niets.'));
@@ -248,12 +278,13 @@
     for (const r of U.store.rollen) { const c2 = el('div', 'phRol'); c2.append(el('strong', '', r.naam), el('div', '', r.taak), el('div', 'phKlein', st.klaar ? 'Status: te proberen' : 'Status: geen model geladen')); rollen.append(c2); }
     k.append(rollen);
     // 481 (stap F): de telefoon koppelen aan de hoek. Een QR met de privé-sleutel van deze Chromebook; JARVIS scant hem een keer.
-    // Geen pincode, geen wachtwoord, geen typen. Een nieuwe QR maakt een nieuwe sleutel: de oude werkt dan niet meer.
+    // Geen pincode, geen wachtwoord, geen typen. 678/653: een sleutel voor het hele rek; de QR is steeds dezelfde.
     if (typeof d.koppelQr === 'function') {
       k.append(knop('Koppel een telefoon aan de hoek (QR)', async () => { raak(); U.koppelQr = await d.koppelQr(); teken(); }));
+      if (typeof d.nieuweSleutel === 'function') k.append(knop('Nieuwe sleutel', async () => { raak(); U.koppelQr = await d.nieuweSleutel(); teken(); }));
       if (U.koppelQr && U.koppelQr.beeld) {
         const img = el('img'); img.src = U.koppelQr.beeld; img.alt = 'QR-code: scan mij met JARVIS op de telefoon voor de privé-hoek'; img.className = 'phQr';
-        k.append(img, el('p', 'phKlein', 'Scan deze QR met JARVIS op de telefoon (Koppel met Veronica, of de scanner). Daarna neemt alleen die telefoon jouw privé-vragen aan, en alleen van deze Chromebook. De QR verdwijnt als de hoek dichtgaat.'));
+        k.append(img, el('p', 'phKlein', 'Scan deze QR met JARVIS op de telefoon (Koppel met Veronica, of de scanner). Dit is steeds dezelfde QR: scan hem een keer met elke telefoon van het rek. Daarna nemen die telefoons jouw privé-vragen aan, en alleen van deze Chromebook. De QR verdwijnt als de hoek dichtgaat.'));
       } else if (U.koppelQr && U.koppelQr.zin) k.append(el('p', 'phEerlijk', U.koppelQr.zin));
     }
     // 556: de verbinding wordt elk uur vanzelf geproefd (tik); hier staat de uitslag. Er gaat geen woord van de hoek mee.
@@ -513,7 +544,7 @@
   async function breinBeurt(B, vraag) {
     U.gesprek.push({ wie: 'brein', tekst: '...', bezig: true }); teken();
     const g = P.geheugenVoorVraag(U.store, vraag);
-    const beurten = U.gesprek.slice(0, -2).filter((z) => (z.wie === 'jij' || z.wie === 'brein' || z.wie === 'model') && !z.bezig).slice(-6)
+    const beurten = U.gesprek.slice(0, -2).filter((z) => (z.wie === 'jij' || z.wie === 'brein' || z.wie === 'model') && !z.bezig && !z.geenLog).slice(-6)
       .map((z) => ({ role: z.wie === 'jij' ? 'user' : 'assistant', content: String(z.tekst).slice(0, 1500) }));
     let r = null;
     try { r = await B.vraag(vraag, { systeem: g.systeem, beurten }); } catch (e) { r = { ok: false, zin: 'Het brein gaf geen antwoord.' }; }
@@ -552,6 +583,7 @@
       raak(); inv.value = '';
       U.gesprek.push({ wie: 'jij', tekst: vraag });
       if (P.leesOnthoud(vraag)) { await onthoudDoe(vraag, U.gesprek); teken(); return; }
+      if (isOpdracht(vraag)) { await opdrachtBeurt(vraag, U.gesprek); return; }
       if (B && B.stand().klaar) { await breinBeurt(B, vraag); return; }
       // Alleen over het eigen wifi, naar een telefoon in de hoek. Is er geen, dan gaat er NIETS: niet via de relay of de brievenbus.
       if (!M || !M.stand().klaar) { U.gesprek.push({ wie: 'fout', tekst: `Niet verstuurd: praten kan nu alleen met een telefoon in de hoek over je eigen wifi, en die is er nog niet. ${st.reden || ''}`.trim() }); teken(); return; }
@@ -579,7 +611,7 @@
       // 678 (19 nov): NIETS IN HET LOGBOEK ZONDER JOUW JA -- alleen deze knop zet het gesprek erin.
       if (U.gesprek.some((z) => (z.wie === 'brein' || z.wie === 'model') && !z.bezig)) {
         const bw = knop('Zet in mijn logboek', async () => {
-          const tekst = U.gesprek.filter((z) => !z.bezig && ['jij', 'brein', 'model', 'knop'].includes(z.wie)).map((z) => `${z.wie === 'jij' ? 'Jij' : z.wie === 'knop' ? 'Knop' : 'Brein'}: ${z.tekst}`).join(' / ');
+          const tekst = U.gesprek.filter((z) => !z.bezig && !z.geenLog && ['jij', 'brein', 'model', 'knop'].includes(z.wie)).map((z) => `${z.wie === 'jij' ? 'Jij' : z.wie === 'knop' ? 'Knop' : 'Brein'}: ${z.tekst}`).join(' / ');
           const r = P.logToevoegen(U.store, `Gesprek met het brein: ${tekst}`.slice(0, 2000), 'eigenaar', d.nu());
           if (!r.ok) return meld('Dat kon niet in je logboek.');
           await bewaar(); meld('Het gesprek staat in je logboek.');
@@ -602,6 +634,10 @@
     meer.addEventListener('toggle', () => { U.meerOpen = meer.open; });
     meer.append(el('summary', '', 'Meer'));
     meer.append(statusBlok(), chatBlok(), rijBlok(), fennaBlok(), laagBlok(), logBlok(), betekenisBlok(), testBlok(), backupBlok(), privacyBlok(), veiligBlok(), schermenwandBlok());
+    if (d.opdracht) {
+      meer.append(focusBlok());
+      d.opdracht.meld((regels) => { for (const tekst of regels) U.gesprek.push({ wie: 'knop', tekst, geenLog: true }); teken(); });
+    }
     wortelEl.append(meer);
   }
 

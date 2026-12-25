@@ -48,6 +48,9 @@
       const rol = ROLLEN[x.rol] ? x.rol : null;
       const rolModel = rol ? (schoon(x.rolModel, 60) || null) : null;
       gezien.add(sleutel); uit.push({ model: model, via: via, sleutel: sleutel, temp: temp, toestel: toestel, jarvis: jarvis, meldt: meldt, rol: rol, rolKlaar: rol ? x.rolKlaar === true : false, rolModel: rolModel, surf: x.surf === true });   // 678 (23 nov): de surfstand (de verdeler pauzeert)
+      // 678/659: hoe de telefoon zichzelf noemt, met het merk; alleen om hem in een zin te herkennen. Staat er niets, dan is het veld er niet.
+      const noem = schoon(x.noem, 40); const merk = schoon(x.merk, 20);
+      if (noem && !/F8|25102PCBEG/i.test(noem)) Object.assign(uit[uit.length - 1], { noem: noem, merk: merk });
       if (uit.length >= MAX) break;
     }
     return uit;
