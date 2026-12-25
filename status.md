@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 25-12-2026 08:39 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 25-12-2026 08:48 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -13,9 +13,9 @@ Gemaakt 25-12-2026 08:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - telefoon 1: geen adres van deze telefoon bekend, en op Tailscale staat geen andere telefoon die niet al verbonden is
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 08:39)
+- kaartje gedeeld met Linux: 477 GB, 443 GB vrij (nagekeken 25-12 08:48)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
-- Linux-schijf: 5762 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
+- Linux-schijf: 5764 MB vrij van 16384 MB (logboeken van ARTEMIS samen 23 MB)
 - 20-12 21:28: modellen terug op het kaartje: 1 opgehaald, 0 nog niet (volgende poging over een half uur), 0 zonder bekende bron, 0 wachten op ruimte
 
 ## JARVIS op de rektelefoons
@@ -55,20 +55,20 @@ Gemaakt 25-12-2026 08:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - opwarmen: 25-12 08:11 | 279 tokens gelezen in 12.2 s (bewaard in 0.2 s)
 
 ## Hoe druk is de computer
-- Deze computer: belasting 12,90 (2 kernen); vrij 5817 MB; gestart 4260 per minuut; drukste: adb, python, tailscaled
-- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): stand-tik 8,5 s, 0,2x; beheerder 5,9 s, 0,3x; video-tik 3,3 s, 0,7x
+- Deze computer: belasting 7,64 (2 kernen); vrij 5817 MB; gestart 4570 per minuut; drukste: adb, bash, tailscaled
+- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): beheerder 6,8 s, 0,3x; wifi-wachter-tik 3,4 s, 0,2x; stand-tik 3,4 s, 0,1x
 
 ## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)
 | rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |
 |---|---|---|---|---|---|---|
-| brein | - | 544 | 19,0 | 4,6 | 4 | - |
-| controle | gemma-3-4b-it-Q4_K_M | 2384 | 22,5 | 5,2 | 4 | uit |
-| verdeler | Qwen3.5-0.8B-Q4_0 | 844 | 86,9 | 16,6 | 2 | uit |
-| bibliothecaris | embeddinggemma-300M-Q8_0 | 2832 | - | - | - | - |
+| brein | - | 643 | 17,0 | 4,8 | 4 | - |
+| controle | gemma-3-4b-it-Q4_K_M | 2375 | 21,8 | 5,2 | 4 | uit |
+| verdeler | Qwen3.5-0.8B-Q4_0 | 854 | 86,9 | 16,6 | 2 | uit |
+| bibliothecaris | embeddinggemma-300M-Q8_0 | 2861 | - | - | - | - |
 
 ## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)
 - geen sinds dit geteld wordt
-- eigen motor van JARVIS op de brein-telefoon: niet te lezen (nagekeken 25-12 08:37)
+- eigen motor van JARVIS op de brein-telefoon: niet te lezen (nagekeken 25-12 08:47)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -132,7 +132,7 @@ Gemaakt 25-12-2026 08:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 25-12 08:38: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 25-12 08:47: 65 van 65 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - kaartje van de Chromebook (115 uur geleden gemeten): 0 MB vrij; 22 bestanden van ARTEMIS op te ruimen (23326 MB)
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -148,6 +148,8 @@ Gemaakt 25-12-2026 08:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - wisselbot (strategie per trend): aan, nepgeld 1000 (begon met 1000), val vanaf de top 0%
   - staat stil: de trend is onduidelijk: wachten
   - markt: onduidelijk; strategie: wachten; score 0 (drempel 60)
+- let op: deze stand is 1,5 uur oud; de telefoon met de bots meldt niets (op slot na een herstart, of JARVIS uit). Na twee uur zet ARTEMIS de bots op een andere rektelefoon.
+- neerzetten (19-12 11:54): de bots stonden op een rektelefoon die 2 uur niets van de bots meldde (op slot na een herstart, of JARVIS uit); ze staan nu op een andere
 - stand volgens het brein: probleem -- meerdere telefoons met JARVIS antwoorden niet (vaste regel: probleem)
 - volgende klus uit werk.md: l4 (Per taak meten of het brein het aankan, en overschuiven.); het brein koos geen-antwoord -- RemoteDisconnected
 - wacht op het besluit van het brein (porren): Claude Code is al uren stil terwijl de werklijst nog open klussen heeft: pak de volgende klus van de werklijst.
@@ -187,7 +189,7 @@ Gemaakt 25-12-2026 08:39 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - voorraad: 0 dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video's bij
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 08:38
+- niveau: vol (Vol model: het brein draait op zijn eigen telefoon.) -- gemeten 25-12 08:47
 - rektelefoons bereikbaar: 4 van 4; rollen die antwoorden: 3 van 3 (brein, controle, verdeler)
 - 25-12 05:18:22 | de overname-ronde duurde 109 s (een telefoon antwoordt traag op adb).
 - 25-12 05:36:27 | brein: teruggeven met een gat (daar draait nog een andere rol).
