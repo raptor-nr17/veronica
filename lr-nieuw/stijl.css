@@ -105,6 +105,18 @@ footer a { color: var(--blauw); display: inline-block; padding: 14px 0; font-wei
 #volgKnop { position: absolute; right: 8px; top: 8px; z-index: 1100; min-height: 52px; padding: 0 16px; font-size: 20px; font-weight: 700; background: var(--blauw); color: var(--op); border: 2px solid #fff; border-radius: 12px; }
 #kaartBron { position: absolute; right: 0; bottom: 0; z-index: 1100; margin: 0; padding: 0 6px; font-size: 16px; line-height: 1.35; background: rgba(255, 255, 255, 0.88); border-top-left-radius: 8px; }
 #kaartBron a { color: #1c1c1c; }
+/* 678/690: bij grote letters is de naamsvermelding twee regels of meer en lag hij over de kaart heen. Dan krijgt hij een eigen strook onder de kaart: de
+   tegels, de route en de knoppen houden erboven op. --bron is zijn hoogte (app.js meet hem). */
+#kaart.bronOnder #kaartBinnen { height: calc(100% - var(--bron)); }
+#kaart.bronOnder #kaartBron { left: 0; background: var(--vel); border-radius: 0; border-top: 2px solid var(--rand); text-align: right; }
+#kaart.bronOnder #kaartBron a { color: var(--inkt); }
+#kaart.bronOnder #ritCam { bottom: calc(var(--bron) + 6px); }
+#kaart.bronOnder.laag #kaartKnoppen { flex-direction: row; }
+body.rijdt #kaart.bronOnder { min-height: calc(var(--bron) + 70px); }
+/* De kaart houdt dan een stuk over; de regels tekst erboven en eronder krimpen en schuiven. Geluid en Meer blijven altijd in beeld. */
+body.rijdt #rit:has(#kaart.bronOnder) > :is(#ritStand, #ritStil, #ritScherm.vers, #ritAan, #ritStop:not(.open)) { flex: 0 1 auto; min-height: 1.6em; overflow-y: auto; }
+body.rijdt #rit:has(#kaart.bronOnder) { overflow-y: auto; }
+body.rijdt #rit:has(#kaart.bronOnder) > #ritScherm.vers { flex-shrink: 8; }   /* de melding over het scherm wijkt het eerst, de volgende stop het laatst */
 .ikPijl { width: 44px; height: 44px; pointer-events: none; }
 #ritScherm { margin: 0; }
 #ritMeer { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--vel); border: 2px solid var(--rand); border-radius: 14px; }
