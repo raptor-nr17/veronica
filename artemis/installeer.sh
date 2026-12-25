@@ -22389,14 +22389,14 @@ ov_map() { case "$1" in brein) printf '%s' "$REK_MAP" ;; controle) printf '%s' "
 ov_poort() { case "$1" in brein) printf '%s' "$BREIN_POORT_LOK" ;; controle) printf '%s' "$CONTROLE_POORT_LOK" ;; verdeler) printf '%s' "$VERDELER_POORT_LOK" ;; bibliothecaris) printf '%s' "$BIBLIO_POORT_LOK" ;; esac; }
 ov_rang() { case "$1" in brein) echo 1 ;; controle) echo 2 ;; verdeler) echo 3 ;; bibliothecaris) echo 4 ;; *) echo 9 ;; esac; }
 ov_lees() { local r=''; [ -f "$1" ] && IFS= read -r r <"$1"; printf '%s' "${r//[$' \r']/}"; }   # 678/672: zonder head en tr (tientallen keren per ronde)
-ov_weg() { local f; for f in "$@"; do rm -f "${OVERNAME_MAP:?}/${f:?}"; done; }   # alleen bestanden IN de overname-map
+ov_weg() { local f; for f in "$@"; do [ -e "${OVERNAME_MAP:?}/$f" ] || [ -L "$OVERNAME_MAP/$f" ] || continue; rm -f "${OVERNAME_MAP:?}/${f:?}"; done; }   # alleen bestanden IN de overname-map
 # 678/140 (30 nov, status.md: niveau "regels" terwijl "Welke rollen antwoorden" brein ja zei): de rollenlijst (python) leest het hele antwoord
 # en zoekt 'ok'; hier stond `curl | grep -q '"ok"'` onder `set -o pipefail` -- grep stopt bij de eerste treffer, en een curl die dan nog schrijft
 # laat de hele pijp mislukken. Nu dezelfde vraag als de rollenlijst: eerst het hele antwoord, dan zoeken; via Tailscale een tweede poging. De
 # reden van een "nee" wordt bewaard (alleen een korte, vaste zin) zodat status.md kan zeggen waarom.
 ov_gezond() {
-  local h p i c; p="$(ov_poort "$1")"; [ -n "$p" ] || return 1
-  local x=0
+  local h p i c x=0
+  case "$1" in brein) p="$BREIN_POORT_LOK" ;; controle) p="$CONTROLE_POORT_LOK" ;; verdeler) p="$VERDELER_POORT_LOK" ;; bibliothecaris) p="$BIBLIO_POORT_LOK" ;; *) p='' ;; esac; [ -n "$p" ] || return 1
   for i in 1 2; do
     x=0; h="$(curl -sS -m 8 -w '\n%{http_code}' "http://127.0.0.1:$p/health" 2>/dev/null)" || { x=$?; h=""; }
     c="${h##*$'\n'}"; [ "$c" = "$h" ] && c=200   # zonder codregel (alleen in een test) telt het antwoord zelf
@@ -22419,6 +22419,17 @@ ov_poort_terug() {
   case "$1" in brein) poort_herstel ;; controle) als_controle poort_herstel ;; verdeler) als_verdeler poort_herstel ;; bibliothecaris) als_bibliothecaris poort_herstel ;; esac >/dev/null 2>&1 || true
 }
 ov_eigen() { local a="$OVERNAME_MAP/$1.actief"; if [ -s "$a" ]; then sed -n 1p "$a" | tr -d '\r\n '; else ov_lees "$(ov_map "$1")/brein-vast"; fi; }
+# 678/734: dezelfde antwoorden zonder een proces per vraag: het antwoord komt in OVV (de gewone functies hieronder en hierboven blijven bestaan)
+ov_lees_v() { OVV=''; [ -f "$1" ] && IFS= read -r OVV <"$1"; OVV="${OVV//[$' \r']/}"; }
+ov_map_v() { case "$1" in brein) OVV="$REK_MAP" ;; controle) OVV="$CONTROLE_MAP" ;; verdeler) OVV="$VERDELER_MAP" ;; bibliothecaris) OVV="$BIBLIO_MAP" ;; *) OVV='' ;; esac; }
+ov_nu_tel_v() { ov_map_v "$1"; ov_lees_v "$OVV/brein-vast"; }
+ov_eigen_v() { if [ -s "$OVERNAME_MAP/$1.actief" ]; then ov_lees_v "$OVERNAME_MAP/$1.actief"; else ov_nu_tel_v "$1"; fi; }
+ov_op_kaart() {   # $1 toestel-id -> 0 als hij op de kaart van deze ronde staat; zonder kaart de gewone weg
+  local s i
+  [ -n "$1" ] || return 1
+  if [ -z "${OV_KAART:-}" ] || [ ! -f "$OV_KAART" ]; then [ -n "$(brein_adb "$1")" ]; return; fi
+  while read -r s i; do [ "$i" = "$1" ] && return 0; done <"$OV_KAART"; return 1
+}
 ov_nu_tel() { ov_lees "$(ov_map "$1")/brein-vast"; }   # wie de rol NU draagt (de eigen telefoon, of de waarnemer)
 # een rol op deze telefoon ligt stil omdat de telefoon een HOGERE rol waarneemt (of omdat de overname-proef hem uit zette)
 # 678/335: een rol ligt stil voor een MoE-meting op die telefoon (meet-uit.<rol>.<id>): telt alleen zolang de meting echt loopt
@@ -22969,13 +22980,14 @@ ov_terug() {   # $1 rol: de rol terug, de opvolger krijgt zijn eigen rol weer. $
   ov_start_stop "$rol"   # 678/687
   ov_start "$rol"
 }
+ov_net_gezond() { [ -n "${OV_GZ:-}" ] && [ $((SECONDS - ${OV_GZ_T:--999})) -lt 20 ] && case "$OV_GZ" in *" $1 "*) return 0 ;; esac; return 1; }   # 678/734: antwoordde hij net (20 s) goed, dan niet nog eens vragen; een "nee" wordt altijd opnieuw gevraagd
 ov_tik_rol() {   # $1 rol
   local rol="$1" map nu w t a eigen waar kand id s
-  map="$(ov_map "$rol")"; nu="$(date +%s)"; a="$OVERNAME_MAP/$rol.actief"
-  [ -n "$(ov_eigen "$rol")" ] || return 0                               # nog geen telefoon voor deze rol
+  ov_map_v "$rol"; map="$OVV"; nu="$(date +%s)"; a="$OVERNAME_MAP/$rol.actief"; ov_eigen_v "$rol"
+  [ -n "$OVV" ] || return 0                               # nog geen telefoon voor deze rol
   if [ "$rol" = brein ] && ov_slot_bezig zonder-waak; then ov_weg "$rol.weg"; ov_stil "$rol" "een les, proef of meting houdt het brein bezet"; return 0; fi   # 678/587: alleen voor het brein; de andere rollen gaan door                 # een les, proef of meting zet het brein met opzet even stil
   if [ ! -s "$a" ] && grep -q '"stand":"uit"' "$map/brein-stand.json" 2>/dev/null; then ov_weg "$rol.weg"; ov_stil "$rol" "de rol staat op uit"; return 0; fi   # een mens drukte op Stoppen
-  waar="$(ov_nu_tel "$rol")"
+  ov_nu_tel_v "$rol"; waar="$OVV"
   # deze telefoon (de EIGEN telefoon van de rol) neemt een hogere rol waar: zijn eigen rol ligt met opzet stil. 678/138f: NIET als deze rol zelf
   # waargenomen wordt (actief): dan is de waarnemer doorgeschoven naar een hogere rol en is deze rol VERWEESD -- die moet een nieuwe opvolger
   # krijgen (status 29 nov: de controle stond twee uur op "waargenomen" door een telefoon die het brein was gaan doen).
@@ -23000,7 +23012,7 @@ ov_tik_rol() {   # $1 rol
     else ov_weg "$rol.terug"; fi
   fi
   if grep -q '"stand":"uit"' "$map/brein-stand.json" 2>/dev/null; then ov_weg "$rol.weg"; ov_stil "$rol" "de rol staat op uit"; return 0; fi   # 678/688: ook tijdens een overname: Stoppen geldt, er komt geen volgende opvolger bij
-  if ov_gezond "$rol"; then ov_weg "$rol.weg" "$rol.stil"; [ -s "$a" ] && : >"$OVERNAME_MAP/$rol.gezien"
+  if ov_net_gezond "$rol" || ov_gezond "$rol"; then ov_weg "$rol.weg" "$rol.stil"; [ -s "$a" ] && : >"$OVERNAME_MAP/$rol.gezien"
     # 678/190: draait de rol een uur gezond op zijn EIGEN telefoon, dan is het teruggeven gelukt: het geduld begint weer bij vijf minuten
     if [ ! -s "$a" ] && [ -s "$OVERNAME_MAP/$rol.terug-n" ]; then t="$(sed -n 2p "$OVERNAME_MAP/$rol.terug-n" | tr -cd '0-9')"; w="$(ov_lees "$OVERNAME_MAP/$rol.terug-t")"
       [ "${w:-0}" -le "${t:-0}" ] || t="$w"   # een uur sinds de laatste mislukking EN sinds het laatste teruggeven
@@ -23065,11 +23077,11 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
   # 678/517 (22 dec, Cowork: "niveau vol, maar rol brein nee en 2 van 3 rollen"): elke rol wordt in deze ronde EEN keer gemeten en die
   # ene uitslag geldt voor het niveau, de reden per rol EN de telling. Eerder vroeg elk stuk het opnieuw; een rol die net wegviel of terugkwam
   # gaf dan "vol" en "2 van 3" in hetzelfde verslag.
-  local gz=" " r0
-  for r0 in $OVERNAME_ROLLEN; do ov_gezond "$r0" && gz="$gz$r0 "; done
+  local gz=" " r0; OV_GZ_T=$SECONDS; OV_GZ=' '
+  for r0 in $OVERNAME_ROLLEN; do ov_gezond "$r0" && gz="$gz$r0 "; done; OV_GZ="$gz"
   ov_gz() { case "$gz" in *" $1 "*) return 0 ;; esac; return 1; }
   b=0; c=0; v=0; ov_gz brein && b=1; ov_gz controle && c=1; ov_gz verdeler && v=1
-  em="$(ov_lees "$OVERNAME_MAP/brein.model-eigen")"; nm="$(sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$REK_MAP/brein-stand.json" 2>/dev/null | head -1)"
+  em=''; nm=''; [ ! -s "$OVERNAME_MAP/brein.actief" ] || { em="$(ov_lees "$OVERNAME_MAP/brein.model-eigen")"; nm="$(sed -n 's/.*"model":"\([^"]*\)".*/\1/p' "$REK_MAP/brein-stand.json" 2>/dev/null | head -1)"; }   # 678/734: alleen nodig bij een overname
   if [ "$b" = 1 ] && { [ ! -s "$OVERNAME_MAP/brein.actief" ] || [ "$nm" = "$em" ]; }; then niv=vol
     if [ -s "$OVERNAME_MAP/brein.actief" ]; then zin="Vol model: een opvolger neemt het brein waar, met hetzelfde model."; else zin="Vol model: het brein draait op zijn eigen telefoon."; fi
   elif [ "$b" = 1 ]; then niv=klein; zin="Klein model: een opvolger neemt het brein waar, met een kleiner model."
@@ -23087,11 +23099,11 @@ ov_niveau() {   # schrijft overname/niveau.json en zegt het niveau (vol, klein, 
   # zijn (brein_adb, nooit de F8) -- en hoeveel van de drie rollen antwoorden
   local tel=0 alle=0 mee=0 gezien=" " id
   for r in brein controle verdeler bibliothecaris; do
-    id="$(ov_eigen "$r")"; [ -n "$id" ] || continue; case "$gezien" in *" $id "*) continue ;; esac; gezien="$gezien$id "
-    alle=$((alle + 1)); [ -n "$(brein_adb "$id")" ] && tel=$((tel + 1))
+    ov_eigen_v "$r"; id="$OVV"; [ -n "$id" ] || continue; case "$gezien" in *" $id "*) continue ;; esac; gezien="$gezien$id "
+    alle=$((alle + 1)); ov_op_kaart "$id" && tel=$((tel + 1))
   done
   for r in $OVERNAME_ROLLEN; do ov_gz "$r" && mee=$((mee + 1)); done
-  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" TEL="$tel" ALLE="$alle" MEE="$mee" B="$b" I="$([ "$c$v" = 00 ] && echo 0 || echo 1)" python3 -I - <<'PY' 2>/dev/null
+  NIV="$niv" ZIN="$zin" OM="$OVERNAME_MAP" ROLLEN="$OVERNAME_ROLLEN" DIAG="$diag" TEL="$tel" ALLE="$alle" MEE="$mee" B="$b" I="$((c | v))" python3 -I - <<'PY' 2>/dev/null
 import os, json, time
 om = os.environ['OM']; rollen = {}
 for r in os.environ['ROLLEN'].split():
@@ -23127,22 +23139,25 @@ PY
 # (adb 'device', geen antwoord) de ronde ophouden tot de console hem na 120 s afbrak -- en dan werd niveau.json nooit geschreven en zei het
 # meldkanaal "geen model antwoordt" terwijl het brein antwoordde. Nooit de F8 (die staat er niet op).
 ov_kaart_maak() {   # $1 bestand
-  local s n i x
+  local s n i x l srv
   : >"$1"; : >"$1.srv"
   for s in $(verbonden); do
-    n="$(timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$s" shell getprop ro.product.model 2>/dev/null | tr -d '\r')" || n=''
+    # 678/734: een vraag per telefoon. De naam gaat voorop en de telefoon stopt zelf als het de eigen telefoon van de eigenaar is (die krijgt nooit meer dan de vraag naar zijn naam).
+    # 678/692: meteen ook welke llama-servers er draaien; zonder "gelezen" aan het eind telt die lijst niet
+    x="$(timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$s" shell 'm=$(getprop ro.product.model); echo "NAAM=$m"; case "$m" in *F8*|*25102PCBEG*) exit 0 ;; esac; echo "ID=$(getprop ro.serialno)"; for p in $(pidof llama-server); do d=$(readlink /proc/$p/cwd); echo "S $p ${d% \(deleted\)}"; done; echo gelezen' 2>/dev/null </dev/null)" || true
+    n=''; i=''; srv=''
+    while IFS= read -r l; do l="${l//$'\r'/}"
+      case "$l" in NAAM=*) n="${l#NAAM=}" ;; ID=*) i="${l#ID=}"; i="${i// /}" ;; 'S '*' '*' '*) ;; 'S '[0-9]*' '?*) srv="$srv$l"$'\n' ;; gelezen) x=heel ;; esac
+    done <<<"$x"
     case "$n" in *F8*|*25102PCBEG*) continue ;; esac
     [ -n "$n" ] || continue   # antwoordt niet binnen 8 s: deze ronde niet meetellen
-    # 678/692: in dezelfde vraag meteen welke llama-servers er draaien; zonder "gelezen" aan het eind telt die lijst niet
-    x="$(timeout "${OV_ADB_WACHT:-8}" "$ADB" -s "$s" shell 'getprop ro.serialno; for p in $(pidof llama-server); do d=$(readlink /proc/$p/cwd); echo "S $p ${d% \(deleted\)}"; done; echo gelezen' 2>/dev/null | tr -d '\r')" || true
-    i="${x%%$'\n'*}"; i="${i// /}"; [ "$i" != gelezen ] || i=''
     [ -n "$i" ] || i="adb:$s"
     printf '%s %s\n' "$s" "$i" >>"$1"
-    case "$x" in *$'\n'gelezen) printf '%s\n' "$x" | awk -v s="$s" -v i="$i" '$1=="S" && NF==3 {print s, i, $2, $3}' >>"$1.srv" ;; esac
+    [ "$x" != heel ] || while read -r l l n; do [ -z "$l" ] || printf '%s %s %s %s\n' "$s" "$i" "$l" "$n" >>"$1.srv"; done <<<"$srv"
   done
 }
 overname_tik() {
-  local rol t0; mkdir -p "$OVERNAME_MAP" 2>/dev/null; t0="$(date +%s)"
+  local rol t0=$SECONDS f stil=1; [ -d "$OVERNAME_MAP" ] || mkdir -p "$OVERNAME_MAP" 2>/dev/null
   [ ! -f "$REK_MAP/surf-aan" ] || surf_verloop   # 678/706 punt 5: de surfstand stopt vanzelf, en houdt alleen de overname van de verdeler tegen
   slot_neem "$OVERNAME_MAP/tik.lock" || return 0   # nooit twee tikken tegelijk (de console-lus en de proef)
   OV_KAART="$OVERNAME_MAP/tik.lock/kaart"; ov_kaart_maak "$OV_KAART"; export OV_KAART
@@ -23151,12 +23166,14 @@ overname_tik() {
   for rol in $OVERNAME_ROLLEN; do
     [ "$rol" != verdeler ] || [ ! -f "$REK_MAP/surf-aan" ] || continue   # de verdeler pauzeert expres
     # 678/188: een eigen grens, ruim binnen die van de console: liever een ronde netjes afsluiten dan halverwege afgebroken worden
-    [ $(( $(date +%s) - t0 )) -lt "${OVERNAME_TIK_MAX_S:-420}" ] || { ov_log_uur tik.grens "de overname-ronde stopte na $(( $(date +%s) - t0 )) s zelf; de overige rollen komen de volgende ronde."; break; }
+    [ $((SECONDS - t0)) -lt "${OVERNAME_TIK_MAX_S:-420}" ] || { ov_log_uur tik.grens "de overname-ronde stopte na $((SECONDS - t0)) s zelf; de overige rollen komen de volgende ronde."; break; }
     ov_tik_rol "$rol"
   done
   ov_wees_tik "$OV_KAART.srv" || true   # 678/692: een achtergebleven server (na de rollen: dan staat de stand van nu)
-  ov_niveau >/dev/null
-  [ $(( $(date +%s) - t0 )) -lt 90 ] || ov_log_uur tik.lang "de overname-ronde duurde $(( $(date +%s) - t0 )) s (een telefoon antwoordt traag op adb)."
+  # 678/734: antwoordden alle rollen net goed, loopt er geen overname en veranderde er niets, dan staat het niveau er al goed
+  for rol in $OVERNAME_ROLLEN; do ov_net_gezond "$rol" && [ ! -e "$OVERNAME_MAP/$rol.actief" ] || stil=0; done
+  [ "$stil" = 1 ] || ov_niveau >/dev/null
+  [ $((SECONDS - t0)) -lt 90 ] || ov_log_uur tik.lang "de overname-ronde duurde $((SECONDS - t0)) s (een telefoon antwoordt traag op adb)."
   unset OV_KAART
   rm -rf "${OVERNAME_MAP:?}/tik.lock"
 }
