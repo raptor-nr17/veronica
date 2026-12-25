@@ -1191,8 +1191,10 @@
     if (s.bezig) return Promise.resolve({ ok: false, zin: `${t.naam} is al met iets anders bezig.` });
     s.bezig = true;
     const t0 = nu();
+    const ctrl = new AbortController();
+    const los = noodKoppel(ctrl);
     return fetch(`${t.adres}/v1/chat/completions`, Object.assign({
-      method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, kop(t)),
+      method: 'POST', signal: ctrl.signal, headers: Object.assign({ 'Content-Type': 'application/json' }, kop(t)),
       body: JSON.stringify({ stream: false, max_tokens: 300, messages: [{ role: 'user', content: Pool.maakPrompt('vraag', tekst) }] }),
     }, K.lnaOpties(t.adres))).then(async (r) => {
       if (!r.ok) return { ok: false, zin: `${t.naam} gaf geen kern (HTTP ${r.status}).` };
@@ -1202,7 +1204,7 @@
       const tekstUit = K.zonderDenken(String((d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || ''));
       if (tokens > 2) S.snelheid[t.adres] = Pool.bijwerkSnelheid(S.snelheid[t.adres], tokens, ms);
       return { ok: !!tekstUit.trim(), tekst: tekstUit, telefoon: t.naam, ms, tps: ms > 0 && tokens > 0 ? Math.round(tokens * 10000 / ms) / 10 : null, zin: tekstUit.trim() ? '' : `${t.naam} gaf een leeg antwoord.` };
-    }).catch(() => ({ ok: false, zin: `${t.naam} gaf geen kern (geen antwoord).` })).finally(() => { s.bezig = false; werkTik(); });
+    }).catch(() => ({ ok: false, zin: `${t.naam} gaf geen kern (geen antwoord).` })).finally(() => { los(); s.bezig = false; werkTik(); });
   }
   async function kernVanBrief(tel, tekst, stopFn) {
     if (postbusBasis() === 'https://ntfy.sh') return { ok: false, zin: 'Zonder relay gaat een onderzoek niet via de brievenbus.' };
@@ -1820,6 +1822,7 @@
       const p = Stemlaag.plan(tekst);
       if (p.soort === 'weiger') return 'weiger';
       if (p.soort === 'actie') { const a = p.actie.args; return [p.actie.id, a.stekker, a.stand, a.rol, a.doe].filter(Boolean).join(' '); }
+      if (p.soort === 'ai' && !(window.Spraakopdrachten && window.Spraakopdrachten.herken(tekst)) && !(window.Rekenhulp && window.Rekenhulp.reken(tekst)) && !(K.snelAntwoord && K.snelAntwoord(tekst, S.eigenaar))) return 'niet-begrepen';
     }
     if (window.Rekenhulp && window.Rekenhulp.reken(tekst)) return 'som';
     if (K.snelAntwoord && K.snelAntwoord(tekst, S.eigenaar)) return 'groet';
@@ -2204,9 +2207,11 @@
       zeg('noodstopAf'); return 'noodstop-af';
     }
     if (window.StopAlles.isStil(tekst) && !(Spr.noodstopT && nu() - Spr.noodstopT < 15000)) { stilNu(); return 'stil'; }
+    // 678/654: een vaste zin over de schermen van het rek gaat voor alle andere herkenning ("status" of "wek" als zoekwoord).
+    if (telefoonActie(tekst)) { const r = await stemlaagDoe(tekst, via); if (r) return r; }
     // 678/327: DE GEDEELDE LIJST SPRAAKOPDRACHTEN (spraakopdrachten.js, ook in JARVIS). Een noodstop, ja/nee, de wandstand, status en roep (die er al waren) blijven voorgaan.
     // 678/390: DE STEMLAAG (stemlaag.js): de opdrachtentabel per apparaat, stop alles, nooit wachtwoorden of betalen met de stem.
-    if (window.Stemlaag && !['ja', 'nee', 'wand-aan', 'wand-uit', 'status', 'roep'].includes(b.soort) && (b.soort !== 'noodstop' || window.Stemlaag.plan(tekst).soort === 'stop')) { const r = await stemlaagDoe(tekst); if (r) return r; }   // wat Veronica al kende blijft voorgaan; "stop alles" stopt meteen, het losse "noodstop" vraagt eerst ja
+    if (window.Stemlaag && !['ja', 'nee', 'wand-aan', 'wand-uit', 'status', 'roep'].includes(b.soort) && (b.soort !== 'noodstop' || window.Stemlaag.plan(tekst).soort === 'stop')) { const r = await stemlaagDoe(tekst, via); if (r) return r; }   // wat Veronica al kende blijft voorgaan; "stop alles" stopt meteen, het losse "noodstop" vraagt eerst ja
     if (!['noodstop', 'ja', 'nee', 'wand-aan', 'wand-uit'].includes(b.soort) && rekenhulpDoe(tekst)) return 'rekenhulp';   // 678/329: een som meteen
     if (!['noodstop', 'ja', 'nee', 'wand-aan', 'wand-uit', 'status', 'roep'].includes(b.soort) && snelDoe(tekst)) return 'snel';   // 678/403: een groet meteen
     if (window.Spraakopdrachten && !['noodstop', 'ja', 'nee', 'wand-aan', 'wand-uit', 'status', 'roep'].includes(b.soort)) {
@@ -2357,7 +2362,8 @@
   // ---- 678/390: DE STEMLAAG (eigenaar, 13 dec: "de lokale AI begrijpt uit gesproken Nederlands zelf wat ik wil en laat het juiste apparaat
   // de juiste actie doen"). Uitleg: docs/stemlaag.md. stemlaag.js rekent; hier alleen het uitvoeren, ELKE tak met een knop die er al was.
   // Het logboek blijft op deze computer ('veronica-stemlog', de laatste 200) en is voor te lezen met "lees het logboek voor".
-  const StemlaagV = { log: [], aiMs: 6000 };   // was 20 s: zo lang wachtte een gewone vraag voordat hij naar de telefoons ging
+  const StemlaagV = { log: [], tijden: [], kiesMs: 3000, verdeler: false };
+  try { StemlaagV.tijden = JSON.parse(localStorage.getItem('veronica-stemtijden') || '[]') || []; } catch (e) { StemlaagV.tijden = []; }
   try { StemlaagV.log = JSON.parse(localStorage.getItem('veronica-stemlog') || '[]') || []; } catch (e) { StemlaagV.log = []; }
   function stemLog(zin, x, uitkomst) {
     StemlaagV.log.push(Stemlaag.logRegel(nu(), zin, x, uitkomst));
@@ -2365,34 +2371,109 @@
     try { localStorage.setItem('veronica-stemlog', JSON.stringify(StemlaagV.log)); } catch (e) { /* alleen nu */ }
   }
   const stemZeg = (z) => { spreek(z, 'antwoord'); try { $('spraakZin').textContent = `🔊 ${z}`; } catch (e) { /* niets */ } HoofdV.voorlees = z; return z; };
-  // De lokale AI kiest een actie uit de tabel. Geen AI bereikbaar of geen bruikbaar antwoord = null (dan is het een gewone vraag).
-  async function stemlaagAI(tekst) {
-    if (typeof StemlaagV.aiVraag === 'function') { try { return Stemlaag.uitAI(await StemlaagV.aiVraag(Stemlaag.aiVraagTekst(tekst))); } catch (e) { return null; } }   // de haak is alleen voor de test
-    const r = await Promise.race([breinVraag(Stemlaag.aiVraagTekst(tekst)).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), StemlaagV.aiMs))]);
-    return r && r.tekst ? Stemlaag.uitAI(r.tekst) : null;
+  // 678/668: KIEZEN MET CODE, ANDERS DE VERDELER, NOOIT HET BREIN. De verdeler (de verdeeltelefoon) krijgt de korte lijst en zegt alleen een
+  // nummer, binnen StemlaagV.kiesMs. Hij staat UIT tot de meting op het rek goed is. Dan zegt ze meteen dat ze het niet begreep.
+  try { StemlaagV.verdeler = localStorage.getItem('veronica-verdeler') === 'aan'; } catch (e) { StemlaagV.verdeler = false; }
+  async function verdelerVraag(tekst, ms) {
+    const lijst = Stemlaag.keuzeLijst();
+    if (typeof StemlaagV.aiVraag === 'function') return StemlaagV.aiVraag(tekst, lijst);   // de haak is alleen voor de test
+    if (!artemisGebruikt() || !(S.code || breinSleutel())) return null;
+    const url = ARTEMIS_ADRES + 'rol/proef';
+    const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), ms);
+    try {
+      const r = await fetch(url, Object.assign({ method: 'POST', cache: 'no-store', signal: ab.signal, headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ code: S.code || '', sleutel: breinSleutel(), rol: 'kies', begin: Stemlaag.KIES_BEGIN, lijst, vraag: String(tekst).slice(0, 300), ms }) }, K.lnaOpties(url)));
+      if (!r.ok) return null;
+      const d = await r.json();
+      return typeof d.nr === 'string' ? d.nr : null;
+    } catch (e) { return null; } finally { clearTimeout(klok); }
   }
-  async function stemlaagDoe(tekst) {
-    const p = Stemlaag.plan(tekst);
-    if (p.soort === 'weiger') { stemLog(tekst, null, 'geweigerd: gevoelig'); stemZeg(Stemlaag.WEIGER_ZIN); return 'stem-weiger'; }
-    if (p.soort === 'stop') { stemLog(tekst, p.actie, 'alles gepauzeerd'); await noodstop(); return 'stem-stop-alles'; }
-    let x = p.soort === 'actie' ? p.actie : null;
-    // 678/648b: een opdracht uit de gedeelde lijst wacht nooit op de AI
-    if (p.soort === 'ai' && window.Spraakopdrachten && window.Spraakopdrachten.herken(tekst)) return null;
-    if (p.soort === 'ai') {
-      const ack = setTimeout(() => spreek('Ik kijk even.', 'luister'), ACK_MS);   // nooit stil terwijl de lokale AI nog kiest
-      try { x = await stemlaagAI(tekst); } finally { clearTimeout(ack); }
-      if (!x || x.id === 'geen') return null;
+  // de telefoons die de zin noemt, gezocht door de code (nooit door het model); de F8 telt niet
+  async function telefoonsInZin(tekst) {
+    const O = window.PriveOpdracht; if (!O) return [];
+    if (!opdrachtTelefoons().length && artemisGebruikt()) await Promise.race([artemisRekKijk().catch(() => {}), new Promise((k) => setTimeout(k, 1500))]);
+    const tels = opdrachtTelefoons().concat(S.telefoons.filter((t) => t && t.naam).map((t) => ({ id: t.id || t.adres, naam: t.naam })));
+    const uniek = tels.filter((t, i) => tels.findIndex((x) => String(x.naam).toLowerCase() === String(t.naam).toLowerCase()) === i);
+    return O.noemingen(O.woordenVan(tekst), O.namenVan(uniek)).filter((m) => !O.isF8(m.t)).map((m) => m.t.naam);
+  }
+  async function stemlaagKies(tekst) {
+    if (!StemlaagV.verdeler || !Stemlaag.magNaarModel(tekst)) return null;
+    let klok = null;
+    const antwoord = await Promise.race([verdelerVraag(tekst, StemlaagV.kiesMs).catch(() => null), new Promise((ok) => { klok = setTimeout(() => ok(null), StemlaagV.kiesMs); })]);
+    clearTimeout(klok);
+    const nr = Stemlaag.leesNummer(antwoord);
+    return nr ? Stemlaag.keuzeActie(nr, tekst, await telefoonsInZin(tekst)) : null;
+  }
+  // Van zin tot keuze, alleen getallen: [ms, weg] met weg 0 = vaste zin, 1 = de verdeler, 2 = niet begrepen.
+  function stemTijd(t0, weg) {
+    StemlaagV.tijden.push([Math.round(performance.now() - t0), weg]);
+    while (StemlaagV.tijden.length > 200) StemlaagV.tijden.shift();
+    try { localStorage.setItem('veronica-stemtijden', JSON.stringify(StemlaagV.tijden)); } catch (e) { /* alleen nu */ }
+  }
+  const middenVan = (l) => (l.length ? l.slice().sort((a, b) => a - b)[Math.floor(l.length / 2)] : 0);
+  function stemTijdenZin() {
+    return [[0, 'Vaste zin'], [1, 'Verdeler'], [2, 'Niet begrepen']].map(([w, naam]) => {
+      const l = StemlaagV.tijden.filter((x) => x[1] === w).map((x) => x[0]);
+      return l.length ? `${naam}: ${l.length} keer, midden ${middenVan(l)} ms, langste ${Math.max(...l)} ms.` : `${naam}: nog niet gemeten.`;
+    }).join(' ');
+  }
+  // DE METING: de 80 zinnen langs de verdeler. Er wordt NIETS uitgevoerd; alleen getallen komen eruit en blijven bewaard.
+  async function verdelerMeting(toon) {
+    const uit = { van: 0, goed: 0, fout: 0, niets: 0, code: 0, opTijd: 0, ms: [] };
+    const zinnen = Stemlaag.METING.filter(([z]) => Stemlaag.magNaarModel(z) || /\b(zoek|zoeken|googel|google)\b/i.test(z) && !Stemlaag.gevoelig(z));
+    uit.code = Stemlaag.METING.length - zinnen.length;
+    await verdelerVraag(Stemlaag.METING[0][0], 90000).catch(() => null);   // eerst warm: de lijst leest hij een keer
+    for (const [zin, goed] of zinnen) {
+      const t0 = performance.now();
+      const nr = Stemlaag.leesNummer(await verdelerVraag(zin, 20000).catch(() => null));
+      const ms = Math.round(performance.now() - t0);
+      uit.van++; uit.ms.push(ms); if (ms <= StemlaagV.kiesMs) uit.opTijd++;
+      const koos = nr ? Stemlaag.KEUZES[nr - 1].sleutel : '';
+      if (nr === null) uit.niets++; else if (koos === goed) uit.goed++; else if (koos) uit.fout++; else uit.niets++;
+      if (toon) toon(`Meten: zin ${uit.van} van ${zinnen.length}...`);
     }
-    if (!x) return null;
-    if (x.id === 'stop-alles') { stemLog(tekst, x, 'alles gepauzeerd'); await noodstop(); return 'stem-stop-alles'; }
+    const r = { van: uit.van, goed: uit.goed, fout: uit.fout, niets: uit.niets, code: uit.code, opTijd: uit.opTijd, midden: middenVan(uit.ms), langste: Math.max(0, ...uit.ms) };
+    try { localStorage.setItem('veronica-verdelermeting', JSON.stringify(r)); } catch (e) { /* alleen nu */ }
+    return r;
+  }
+  const verdelerZin = (r) => `Verdeler: ${r.goed} van ${r.van} goed, ${r.fout} verkeerd gekozen, ${r.niets} niet gekozen. Op tijd: ${r.opTijd} van ${r.van}. Midden ${r.midden} ms, langste ${r.langste} ms. ${r.code} zinnen beslist de code zelf.`;
+  function tekenVerdeler() {
+    const k = $('verdelerKnop'); if (!k) return;
+    k.textContent = `Verdeler kiest mee: ${StemlaagV.verdeler ? 'aan' : 'uit'}`; k.setAttribute('aria-pressed', String(StemlaagV.verdeler));
+  }
+  function zetVerdeler(aan) {
+    StemlaagV.verdeler = !!aan;
+    try { localStorage.setItem('veronica-verdeler', aan ? 'aan' : 'uit'); } catch (e) { /* alleen nu */ }
+    tekenVerdeler();
+  }
+  async function stemlaagDoe(tekst, via) {
+    const t0 = performance.now();
+    const p = Stemlaag.plan(tekst);
+    // zoekwoorden komen nooit in het logboek
+    if (p.soort === 'weiger') { stemLog(/\b(zoek|telefoons?|schermen)\b/i.test(tekst) ? '' : tekst, null, 'geweigerd: gevoelig'); stemZeg(Stemlaag.WEIGER_ZIN); return 'stem-weiger'; }
+    if (p.soort === 'stop') { stemTijd(t0, 0); stemLog(tekst, p.actie, 'alles gepauzeerd'); await noodstop(); return 'stem-stop-alles'; }
+    let x = p.soort === 'actie' ? p.actie : telefoonActie(tekst);
+    if (!x) {
+      if (p.soort !== 'ai') return null;
+      // wat de code al kent wacht nergens op: de gedeelde lijst, een som, een groet
+      if (window.Spraakopdrachten && window.Spraakopdrachten.herken(tekst)) return null;
+      if ((window.Rekenhulp && window.Rekenhulp.reken(tekst)) || (K.snelAntwoord && K.snelAntwoord(tekst, S.eigenaar))) return null;
+      const ack = setTimeout(() => spreek('Ik kijk even.', 'luister'), ACK_MS);
+      try { x = await stemlaagKies(tekst); } finally { clearTimeout(ack); }
+      if (!x) { stemTijd(t0, 2); stemLog('', null, 'niet begrepen'); stemZeg(Stemlaag.NIET_BEGREPEN); return 'stem-niet-begrepen'; }
+    }
+    stemTijd(t0, x.bron === 'ai' ? 1 : 0);
+    const voorTelefoons = Stemlaag.PER_ID[x.id].apparaat === 'schermen';
+    // 678/652+654: de telefoons alleen als de stem op eigen apparaten verstaan is
+    if (voorTelefoons && /google/i.test(String(via || ''))) { stemZeg('De telefoons bedien ik alleen als ik je op deze computer of je eigen rek versta. Via Google doe ik dat niet.'); return 'stem-telefoons-niet-via-google'; }
     if (Stemlaag.moetVragen(x)) {
       if (!(AltijdV.loopt && AltijdV.aan)) spreek(Stemlaag.vraagZin(x), 'luister');   // luistert ze al, dan leest vraagVak hem zelf voor (met "Zeg ja of nee")
       const ok = await vraagJa(Stemlaag.vraagZin(x), 'Ja, doe het');
-      if (!ok) { stemLog(tekst, x, 'niet gedaan (nee)'); stemZeg('Goed, ik laat het staan.'); return 'stem-nee'; }
+      if (!ok) { stemLog(voorTelefoons ? '' : tekst, x, 'niet gedaan (nee)'); stemZeg('Goed, ik laat het staan.'); return 'stem-nee'; }
     }
     let uitkomst = '';
-    try { uitkomst = await stemlaagVoerUit(x); } catch (e) { uitkomst = 'Dat lukte niet.'; stemZeg(uitkomst); }
-    stemLog(tekst, x, uitkomst);
+    try { uitkomst = await stemlaagVoerUit(x, tekst); } catch (e) { uitkomst = 'Dat lukte niet.'; stemZeg(uitkomst); }
+    stemLog(voorTelefoons ? '' : tekst, x, uitkomst);
     return `stem-${x.id}`;
   }
   function telefoonOpNaam(naam) {
@@ -2405,9 +2486,11 @@
     const ids = [...new Set(raak.map((k) => k.id))];
     return ids.length === 1 ? raak.find((k) => k.id === ids[0]) : ids.length > 1 ? { dubbel: true } : null;
   }
-  async function stemlaagVoerUit(x) {
+  async function stemlaagVoerUit(x, zin) {
     const a = x.args || {};
     switch (x.id) {
+      case 'schermen': case 'alles-home': case 'zoek-telefoons': return telStart(x, zin);
+      case 'scherm-groot': case 'scherm-terug': case 'scherm-verder': case 'app-open': case 'app-andere': case 'scherm-lees': return telStart(x, zin);
       case 'pantser-aan': zetPantser(true); return stemZeg('Het pantser staat aan: de telefoons gaan aan het werk.');
       case 'pantser-uit': zetPantser(false); return stemZeg('Het pantser staat uit: de telefoons rusten.');
       case 'stand': await voerOpdrachtUit({ id: 'pantser', arg: '' }); return 'stand voorgelezen';
@@ -2449,6 +2532,81 @@
       default: return stemZeg('Die opdracht ken ik nog niet.');
     }
   }
+  // ---- 678/654: DE SCHERMEN VAN HET REK MET DE STEM, ook buiten de privé-hoek. Alles gaat via hoekOpdracht (653): dezelfde nakijk,
+  // dezelfde poort in ARTEMIS. In beeld per telefoon een teken EN een woord. Zoekwoorden en voorgelezen tekst alleen op het scherm.
+  const TelV = { bezig: false, leestTot: 0 };
+  function telefoonActie(tekst) {
+    const v = window.Stemlaag && Stemlaag.vast(tekst);
+    if (v) return Stemlaag.PER_ID[v.id].apparaat === 'schermen' ? v : null;
+    // 678/668: "Cat, zoek op Qwant naar ..." ook buiten de hoek: de code van 653 leest het (opdrachtTelefoons is leeg zonder ARTEMIS)
+    return window.Stemlaag && artemisGebruikt() && Stemlaag.zoekVoorTelefoons(tekst, opdrachtTelefoons(), window.PriveOpdracht, OpdrV.gezocht) ? { id: 'zoek-telefoons', args: {}, bron: 'vast' } : null;
+  }
+  function telPaneel(regels) {
+    const p = $('telUitslag'); if (!p) return;
+    $('telUitslagLijst').replaceChildren(...regels.map((r) => el('li', '', r)));
+    p.hidden = !regels.length;
+  }
+  // hardop alleen namen en een woord, nooit de zoekwoorden
+  function telSamen(regels) {
+    const uit = [];
+    for (const r of regels) { const m = /^(✅|⏭️|❌) ([^:]{1,40}): /u.exec(r); if (m) uit.push(`${m[2]} ${m[1] === '✅' ? 'gelukt' : m[1] === '❌' ? 'mislukt' : 'overgeslagen'}.`); }
+    return uit.join(' ') || 'Kijk op het scherm.';
+  }
+  async function telSchermen() {
+    toonScherm('prive');
+    const kop = $('priveSchermenKop'); if (kop) kop.scrollIntoView();
+    if (!artemisGebruikt()) return ['❌ Hiervoor is ARTEMIS op deze computer nodig, en die is nog niet gekoppeld.'];
+    let l = null;
+    try { const url = `${ARTEMIS_ADRES}wand-lijst`; const r = await fetch(url, Object.assign({ cache: 'no-store' }, K.lnaOpties(url))); l = r.ok ? await r.json() : null; } catch (e) { l = null; }
+    if (!Array.isArray(l)) return ['❌ ARTEMIS op deze computer antwoordt niet.'];
+    l = l.filter((t) => t && t.serial && !/(^|[^a-z])f8([^a-z]|$)/i.test(String(t.naam || '')));
+    if (!l.length) return ['❌ Er staat nu geen rektelefoon op de schermenwand.'];
+    // dezelfde namen als bij zoeken en sturen (678/659): hoe de telefoon zichzelf noemt, of zijn eigen naam
+    if (!opdrachtTelefoons().length) await artemisRekKijk().catch(() => {});
+    const tels = opdrachtTelefoons(); const laag = (n) => String(n || '').toLowerCase();
+    return l.map((t) => { const k = tels.find((x) => [x.naam].concat(x.ook).some((n) => laag(n) === laag(t.naam))); const naam = (k && k.naam) || t.naam || 'Een telefoon'; return t.reden ? `⏭️ ${naam}: overgeslagen (${t.reden})` : `✅ ${naam}: in beeld`; });
+  }
+  // 678/654b: een telefoonscherm voorlezen, ALLEEN met een stem op deze computer (nooit de stem van het rek of via internet).
+  function leesSchermVoor(zinnen) {
+    // zolang ze een scherm voorleest voert wat ze "hoort" niets uit: er kan een opdracht in de tekst van een website staan
+    TelV.leestTot = nu() + 3000 + zinnen.join(' ').length * 90;
+    if (lokStem()) { speelZinnen(zinnen.join('. '), (z) => LokV.klant.zeg(z, S.spraak.tempo), () => {}).catch(() => {}); return true; }
+    const lok = window.speechSynthesis ? stemmen().filter((v) => v.localService === true) : [];
+    if (!lok.length) return false;
+    for (const z of zinnen) { const u = new window.SpeechSynthesisUtterance(z); u.lang = 'nl-NL'; u.voice = lok.find((v) => v.name === S.spraak.stem) || lok[0]; window.speechSynthesis.speak(u); }
+    return true;
+  }
+  // de zin die hoekOpdracht krijgt. Door de lokale AI gekozen: opgebouwd uit de actie, niet uit haar tekst.
+  function telZin(x, zin) {
+    const a = x.args || {};
+    if (x.id === 'alles-home') return 'alles naar Home';
+    if (x.bron !== 'ai') return zin;
+    const zelf = { 'scherm-groot': `maak de ${a.telefoon} groot`, 'scherm-terug': `terug op de ${a.telefoon}`, 'scherm-verder': x.doel ? `scroll verder op de ${x.doel}` : 'scroll verder',
+      'app-open': `open de ${a.app} op de ${a.telefoon}`, 'scherm-lees': `lees voor wat er op de ${a.telefoon} staat` };
+    return zelf[x.id] || zin;
+  }
+  // Niet op de ronde wachten: zo blijft de microfoon vrij voor "stop alles".
+  function telStart(x, zin) {
+    if (TelV.bezig) { stemZeg('Er loopt al een ronde.'); return 'er liep al een ronde'; }
+    TelV.bezig = true;
+    telPaneel(['⏳ Bezig...']);
+    (async () => {
+      let regels = null; let gelezen = false;
+      try {
+        if (x.id === 'schermen') regels = await telSchermen();
+        else if (x.id === 'app-andere') regels = ['⏭️ Die app staat niet op de lijst. Wel: Firefox Focus, Instellingen, klok en rekenmachine.'];
+        else {
+          // groot maken kan pas als de tegels op de wand staan
+          if (x.id === 'scherm-groot') { toonScherm('prive'); for (let i = 0; i < 30 && !PriveSchermV.tegels.size; i++) await new Promise((k) => setTimeout(k, 200)); }
+          const r = (await hoekOpdracht(telZin(x, zin), { zonderBrein: true })) || {}; regels = r.regels; gelezen = !!r.lees;
+        }
+      } catch (e) { regels = null; } finally { TelV.bezig = false; }
+      regels = regels || ['❌ Dat lukte niet.'];
+      telPaneel(regels);
+      if (!gelezen && !regels.some((r) => r.startsWith('⛔'))) stemZeg(telSamen(regels));
+    })();
+    return 'voor de telefoons';
+  }
   // ---- 678/389: ALTIJD LUISTEREN, ZONDER KNOP (eigenaar, 13 dec: "volledig autonoom spraak, zonder pushen van knoppen") ----
   // De microfoon blijft open; de spraakdetectie (wekluister.js) knipt er losse zinnen uit. Een zin telt alleen met "Veronica" of
   // "Jarvis" ervoor, of binnen 30 s na een antwoord of de groet. Verstaan gebeurt LOKAAL (Whisper in deze browser), anders op de
@@ -2462,6 +2620,7 @@
     return !!((ss && (ss.speaking || ss.pending)) || PiperV.speler || BeurtV.bezig || (v && v.classList.contains('praat')) || nu() < AltijdV.stilTot);
   }
   function stilNu() {
+    TelV.leestTot = 0;
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* geen stem */ }
     BeurtV.gen++; BeurtV.pauze = false;              // ook de zinnen die nog komen
     try { const a = PiperV.speler; if (a) a.pause(); if (BeurtV.los) BeurtV.los(); } catch (e) { /* al stil */ }
@@ -2522,7 +2681,8 @@
     }
     AltijdV.gehoord++;
     const tekst = String(r.tekst || '').trim();
-    AltijdV.log.push({ t: nu(), tekst: tekst.slice(0, 80), via: r.via, praatte });
+    const leest = praatte && nu() < TelV.leestTot;
+    AltijdV.log.push({ t: nu(), tekst: leest ? '(tijdens voorlezen)' : telefoonActie(tekst) ? '(voor de telefoons)' : tekst.slice(0, 80), via: r.via, praatte });
     const wek = WekLuister.naWekwoord(tekst);
     // 678/648d: eerst "stop alles": zonder wekwoord, ook terwijl ze praat, ook als er een vraag openstaat.
     if (window.StopAlles.isStopAlles(wek === null ? tekst : wek)) { stopZe(); AltijdV.gepauzeerd = 0; await stopAllesNu(tekst); return; }
@@ -2534,6 +2694,7 @@
     }
     // Tijdens haar eigen zin: alleen haar naam of "stop" telt. Anders hoort ze haar eigen stem terug.
     if (praatte && wek === null && !K.isStopwoord(tekst)) return;
+    if (leest && !K.isStopwoord(wek === null ? tekst : wek)) return;   // 678/654b
     if (K.isStopwoord(wek === null ? tekst : wek) && (praatte || nu() < AltijdV.stand.gesprekTot || wek !== null)) {
       const stuk = (wek === null ? tekst : wek).toLowerCase();
       stopZe(); AltijdV.gepauzeerd = 0; if (AltijdV.breek) AltijdV.breek.echt(); stilNu(); WekLuister.gesprekDicht(AltijdV.stand);
@@ -3050,6 +3211,8 @@
     S.testUitslag[t.adres] = { zin: 'Test loopt...' }; tekenLive();
     const ctrl = new AbortController();
     const klok = setTimeout(() => ctrl.abort(), 30000);
+    const los = noodKoppel(ctrl);
+    const beurt = NoodV.n;
     const t0 = nu();
     let zin;
     try {
@@ -3067,7 +3230,8 @@
       const snel = nu() - t0 < 4000;
       zin = ctrl.signal.aborted ? 'Test mislukt: na 30 seconden nog geen antwoord. Het model laadt misschien nog, of de telefoon is te traag.'
         : snel ? (t.motor ? 'Test mislukt: de eigen motor weigert de verbinding. Is het model al geladen?' : 'Test mislukt: OlliteRT weigert de verbinding. Staat de server aan op die telefoon?') : (t.motor ? 'Test mislukt: geen antwoord van de eigen motor.' : 'Test mislukt: geen antwoord van OlliteRT.');
-    } finally { clearTimeout(klok); s.bezig = false; }
+    } finally { clearTimeout(klok); los(); s.bezig = false; }
+    if (beurt !== NoodV.n) zin = 'Test gestopt door de noodstop.';
     // 678 (20 nov): mislukt de test en heeft deze telefoon een andere rij-code dan Veronica, dan is DAT de reden (de motor weigert de sleutel
     // en zet Veronica een minuut buiten): zeg dat, en stuur hem de goede code.
     if (/^Test mislukt/.test(zin) && (await codeWijktAf(t)) === true) zin = `Test mislukt: ${await stuurGoedeCode(t)}`;
@@ -3099,6 +3263,7 @@
       vraag: async (v) => {
         const ctrl = new AbortController();
         const klok = setTimeout(() => ctrl.abort(), 120000);
+        const los = noodKoppel(ctrl);
         const t0 = nu();
         try {
           const model = modelNaamVan(meet(t.adres));
@@ -3112,7 +3277,7 @@
           if (!tekst) return { ok: false };
           const gemeld = d && d.usage && Number(d.usage.completion_tokens);
           return { ok: true, ms: Math.max(1, nu() - t0), tokens: gemeld > 0 ? gemeld : Math.max(1, Math.ceil(tekst.length / 4)) };   // zonder opgave van de telefoon: vier tekens tellen als een token
-        } catch (e) { return { ok: false }; } finally { clearTimeout(klok); }
+        } catch (e) { return { ok: false }; } finally { clearTimeout(klok); los(); }
       },
     };
     try {
@@ -5801,6 +5966,8 @@
     s.bezig = true;
     const ctrl = new AbortController();
     const klok = setTimeout(() => ctrl.abort(), 20000);
+    const los = noodKoppel(ctrl);
+    const beurt = NoodV.n;
     const t0 = nu();
     let stukjes = 0;
     try {
@@ -5825,6 +5992,8 @@
       if (stukjes > 3 && eerste !== null && nu() > eerste) S.snelheid[t.adres] = Pool.bijwerkSnelheid(S.snelheid[t.adres], stukjes - 1, nu() - eerste);
     } catch (e) { /* geen meting: de klasse blijft op RAM en model staan */ } finally {
       clearTimeout(klok);
+      los();
+      if (beurt !== NoodV.n) delete S.snelheidProef[t.adres];   // door de noodstop afgebroken: straks opnieuw meten
       s.bezig = false;
       tekenLive();
       werkTik();
@@ -6105,7 +6274,9 @@
     const ruw = taak.ruw; taak.ruw = null;                                     // niets van Claude's inhoud blijft langer liggen dan nodig
     try {
       const r = await window.RekenPostbus.stuurKaartje({
-        http: postbusHttp, basis: postbusBasis(), geheim: S.ntfy.onderwerp, id: taak.id,
+        // 678/663: al afgebroken (noodstop, stop) voor het kaartje op de post ging? Dan gaat het niet meer.
+        http: (v) => (v.method === 'POST' && !S.beloften.has(taak.id) ? Promise.resolve({ status: 0, data: '' }) : postbusHttp(v)),
+        basis: postbusBasis(), geheim: S.ntfy.onderwerp, id: taak.id,
         soort: ruw.soort, tekst: ruw.tekst, opties: ruw.opties, max_tokens: taak.max_tokens,
         wachtMs: Math.max(30000, (taak.deadline || nu() + 180000) - nu() - 2000), pollMs: PostbusV.POLL_MS,
         // Afgebroken (tijd, stop)? Dan niet langer de brievenbus bekijken: dat spaart verzoeken aan ntfy.
@@ -6286,6 +6457,10 @@
     meld(`${naam} is uit de lijst gehaald.`);
     tekenLive();
   }
+  // 678/663: ELK verzoek aan een model buiten de wachtrij om (snelheidsproef, test, meting, kern) meldt zich hier; de noodstop breekt ze
+  // allemaal af. `n` telt de noodstops: wie ervoor begon en erna verder wil, ziet dat en stuurt niets meer.
+  const NoodV = { n: 0, open: new Set() };
+  function noodKoppel(ctrl) { NoodV.open.add(ctrl); return () => NoodV.open.delete(ctrl); }
   async function noodstop() {
     S.aan = false;
     NulS.stop = true;                              // 462: ook een lopende nulmeting stopt
@@ -6294,6 +6469,11 @@
     TrapV.stop = true;                              // 553: ook de trap van klein naar groot
     if (ZoekwandV.prive) ZoekwandV.prive.wis();     // 555: de privé-zoekwand is meteen leeg
     stopHoekRonde();                               // 678/653h: ook een lopende zoekronde over de telefoons
+    NoodV.n += 1;
+    for (const c of NoodV.open) c.abort();
+    NoodV.open.clear();
+    StapelV.stop = true; OnderzoekV.stop = true; AlgOnderzoekV.stop = true;   // 678/663: ook de zoekstapel en het onderzoek
+    if (GesprekV.ab) GesprekV.ab.abort();
     $('pantserKnop').textContent = 'Pantser uit';
     $('pantserKnop').setAttribute('aria-pressed', 'false');
     for (const st of S.stromen.values()) { st.reden = 'noodstop'; st.ctrl.abort(); }
@@ -7584,6 +7764,7 @@
     const O = window.PriveOpdracht;
     if (!O) return false;
     if (window.StopAlles && window.StopAlles.isStopAlles(zin)) return true;
+    if ((telefoonActie(zin) || {}).id === 'schermen') return true;
     const tels = opdrachtTelefoons();
     if (O.isOpdracht(zin, tels)) return true;
     const s = O.leesSturing(zin, tels);
@@ -7594,9 +7775,10 @@
     if (OpdrV.bezig) surfPost({ actie: 'stop' }).catch(() => {});
   }
   function wisHoekOpdracht() { stopHoekRonde(); stopWisNogmaals(); OpdrV.laatste = ''; OpdrV.gezocht = false; }
-  async function hoekOpdracht(zin) {
+  async function hoekOpdracht(zin, opties) {
     const O = window.PriveOpdracht; const B = window.PriveBewaker;
     if (window.StopAlles && window.StopAlles.isStopAlles(zin)) { await stopAllesNu(zin); return { regels: ['⛔ Alles gestopt.'] }; }
+    if ((telefoonActie(zin) || {}).id === 'schermen') return { regels: await telSchermen() };
     if (!B) return { regels: ['❌ De bewaker is niet geladen; ik doe niets.'] };
     if (OpdrV.bezig) return { regels: ['⏭️ Er loopt al een ronde.'] };
     if (!artemisGebruikt()) return { regels: ['❌ Hiervoor is ARTEMIS op deze computer nodig, en die is nog niet gekoppeld.'] };
@@ -7611,11 +7793,27 @@
       const uitslag = (d, erbij) => uitslagRegels(d, naam, erbij);
       const s = O.leesSturing(zin, tels);
       if (s && s.doe === 'focus') { OpdrV.bezig = false; return await focusKlaar(); }
+      // 678/654: een vaste schermzin met een telefoon die er niet is, wordt nooit een zoekopdracht
+      const ta = telefoonActie(zin);
+      if (!s && ta && ta.id !== 'zoek-telefoons') return { regels: ['❌ Die telefoon zie ik nu niet.'] };
       if (s) {
         const regels = s.f8 ? ['⏭️ De F8 doet nooit mee.'] : [];
+        if (s.doe === 'app-nee') return { regels: regels.concat('⏭️ Die app staat niet op de lijst. Wel: Firefox Focus, Instellingen, klok en rekenmachine.') };
         if (!s.telefoons.length) return { regels: regels.length ? regels : ['❌ Die telefoon zie ik nu niet.'] };
         if (s.doe === 'groot') { priveSchermenStart(); return { regels: regels.concat(s.telefoons.map((id) => (wandGroot(id) ? `✅ ${naam(id)}: groot` : `❌ ${naam(id)}: staat nu niet op de wand`))) }; }
         if (s.doe === 'wis') { stopWisNogmaals(); OpdrV.laatste = ''; }
+        if (s.doe === 'lees') {
+          // alleen op het scherm en met een stem op deze computer; niets bewaren, niets in een logboek
+          if (s.telefoons.length > 1) return { regels: ['⏭️ Voorlezen kan van een telefoon tegelijk. Zeg welke.'] };
+          const d = await surfPost({ actie: 'lees', sleutels: s.telefoons }, 90000);
+          if (gestopt()) return { regels: ['⛔ Gestopt.'] };
+          const u = (Array.isArray(d.telefoons) ? d.telefoons : [])[0];
+          const tekst = u && u.uitslag === 'gelukt' ? String(d.tekst || '').split('\n').map((x) => x.trim()).filter(Boolean) : [];
+          if (d.fout) return { regels: regels.concat(`❌ Niet gelukt: ${d.fout}`) };
+          if (!tekst.length) return { regels: regels.concat(u && u.uitslag === 'gelukt' ? [`❌ ${naam(u.sleutel)}: er staat geen tekst op het scherm`] : uitslag(d)) };
+          const stem = leesSchermVoor(tekst);
+          return { lees: true, regels: regels.concat(`✅ ${naam(u.sleutel)}: gelezen`, tekst, stem ? [] : ['Er is op deze computer geen eigen Nederlandse stem. Lees het hier.']) };
+        }
         const d = await surfPost({ actie: 'stuur', wat: s.doe, sleutels: s.telefoons });
         if (gestopt()) return { regels: ['⛔ Gestopt.'] };
         if (s.doe === 'wis') {
@@ -7627,7 +7825,7 @@
       }
       if (volLokaal()) return { regels: ['⏭️ Vol lokaal staat aan: de telefoons zoeken nu niet op internet.'] };
       let r = O.lees(zin, tels, { laatste: OpdrV.laatste });
-      if (!r.ok && r.snapNiet) {
+      if (!r.ok && r.snapNiet && !(opties && opties.zonderBrein)) {   // 678/668: een gesproken opdracht wacht niet op het brein
         const laag = priveBreinLaag();
         if (laag && laag.stand().klaar) {
           const tekst = await laag.los(O.breinSysteem(tels), zin);
@@ -7823,6 +8021,9 @@
   }
   const langLees = async (s) => { try { return await PriveOpslag.lees(s); } catch (e) { return null; } };
   const langBewaar = async (s, w) => { try { await PriveOpslag.schrijf(s, w); } catch (e) { /* alleen voor nu */ } };
+  // De wachtrij wijzigen gaat om de beurt: twee schrijvers tegelijk lazen anders dezelfde oude rij, en de laatste won.
+  let langBeurt = Promise.resolve();
+  const langRij = (f) => { langBeurt = langBeurt.then(async () => { const l = await langLees('fenna-lang-wachtrij'); await langBewaar('fenna-lang-wachtrij', f(Array.isArray(l) ? l : [])); }).catch(() => {}); return langBeurt; };
   // tel = { jarvis } (de geheugen-telefoon); zonder: die van geheugenNu().
   async function fennaLangLaad(tel) {
     if (!window.FennaGeheugen || !window.GeheugenTel) return null;
@@ -7844,7 +8045,7 @@
             if (rij.length) {
               g.t = nu();
               const w = await haal(url, { method: 'POST', headers: { 'X-Koppelcode': S.code, 'Content-Type': 'application/octet-stream' }, body: await langDicht(g, k) }, 15000);
-              if (w.ok) await langBewaar('fenna-lang-wachtrij', []);
+              if (w.ok) await langRij((l) => { const weg = new Set(rij.map((o) => JSON.stringify(o))); return l.filter((o) => !weg.has(JSON.stringify(o))); });   // 25 dec: alleen wat er nu op staat gaat eruit
               else throw new Error('niet bewaard');
             }
             Object.assign(LangV, { geheugen: g, bron: 'telefoon', t: nu() });
@@ -7863,8 +8064,8 @@
   // Een wijziging: eerst in de wachtrij (dan gaat er nooit iets verloren), dan meteen proberen.
   async function fennaLangSchrijf(op, tel) {
     if (!window.FennaGeheugen) return null;
-    const rij = window.FennaGeheugen.wachtrijErbij((await langLees('fenna-lang-wachtrij')) || [], op);
-    await langBewaar('fenna-lang-wachtrij', rij);
+    await langRij((l) => window.FennaGeheugen.wachtrijErbij(l, op));
+    while (LangV.bezig) { try { await LangV.bezig; } catch (e) { /* dan zelf lezen */ } }   // 25 dec: die lezing begon voor deze regel er stond; wacht en lees opnieuw
     return fennaLangLaad(tel);
   }
   function langStand() {
@@ -8040,6 +8241,7 @@
     $('wandUit').addEventListener('click', (e) => { e.stopPropagation(); Wand.stilT = nu(); zetWand(false); });
     $('wandAutoKnop').addEventListener('click', wisselWandAuto);
     $('micKnop').addEventListener('click', () => luister(false));
+    $('telUitslagDicht').addEventListener('click', () => telPaneel([]));
     $('heyKnop').addEventListener('click', () => {   // 678 (20 nov): zonder microfoon gebeurde er niets zichtbaars
       if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !(window.SpeechRecognition || window.webkitSpeechRecognition)) { meld('Deze browser heeft geen microfoon of geeft er geen toegang toe; typ je vraag in het vraagveld.'); return; }
       meld('Ik luister… (zeg je vraag; tik nog eens om te stoppen)');
@@ -8051,6 +8253,13 @@
     $('spraakTempo').addEventListener('change', () => { S.spraak.tempo = Number($('spraakTempo').value) || 1; bewaarSpraak(); });
     $('stemKeus').addEventListener('change', () => { S.spraak.stem = $('stemKeus').value; bewaarSpraak(); });
     // 678 (20 nov): een knop die alleen iets ZEGT deed in beeld niets. De zin staat er nu ook, en als uitspreken niet kan staat erbij waarom.
+    tekenVerdeler();
+    if ($('verdelerKnop')) $('verdelerKnop').addEventListener('click', () => zetVerdeler(!StemlaagV.verdeler));
+    if ($('verdelerMeet')) $('verdelerMeet').addEventListener('click', async () => {
+      const k = $('verdelerMeet'); const p = $('verdelerUit'); k.disabled = true;
+      try { const r = await verdelerMeting((z) => { p.textContent = z; }); p.textContent = `${verdelerZin(r)} Van zin tot keuze tot nu toe: ${stemTijdenZin()}`; }
+      finally { k.disabled = false; }
+    });
     $('spraakProef').addEventListener('click', () => { const st = statusNu(); const zin = K.veronicaZin(S.karakter, 'status', Object.assign({ naam: S.eigenaar }, st)); zegEnToon(zin, 'proef'); });
     $('eigenaarNaam').addEventListener('change', async () => {
       S.eigenaar = K.leesEigenaar($('eigenaarNaam').value);
@@ -8372,7 +8581,9 @@
         model: String((h.motor && (h.motor.model || h.motor.modelNaam)) || ''), backend: backendWoord(h.motor && h.motor.backend), gevraagd: h.instel && h.instel.gpu === true ? 'gpu' : 'cpu' };
     });
     const gast = lijst.find((e) => e.kaart.gast);
-    const vraagAan0 = async (e, q) => { const t0 = Date.now(); const antwoord = await trapVraag(e, q); return { antwoord, ms: Date.now() - t0, tokens: null }; };
+    const beurt = NoodV.n;   // 678/663: na een noodstop gaat er geen herkansing of volgende trede meer naar een telefoon
+    const vraagTel = async (e, q) => (beurt !== NoodV.n ? '' : trapVraag(e, q));
+    const vraagAan0 = async (e, q) => { const t0 = Date.now(); const antwoord = await vraagTel(e, q); return { antwoord, ms: Date.now() - t0, tokens: null }; };
     // 678 stap 9 (14 nov): DE TAALCONTROLE. Engels of een verzonnen gevoel = EEN keer opnieuw vragen met een korte regel erbij (fenna.js
     // taalHerkans); het tweede antwoord geldt, ook als het nog niet perfect is (geen lus). Geen inhoud in het logboek.
     const vraagAan = async (e, q) => {
@@ -8387,10 +8598,10 @@
       regels: async (q) => { const r = window.Stekkerstem && window.Stekkerstem.herken(q); return r ? { antwoord: window.Stekkerstem.bevestigZin(r), actie: { doel: r.doel, actie: r.actie } } : null; },
       model: async (t, q) => { const e = lijst.find((x) => x.kaart.id === t.id); if (!e) return { fout: 'telefoon niet in de lijst' }; const m = await vraagAan(e, q); return Object.assign(m, { backend: t.backend }); },
       f8: async (q) => (gast ? vraagAan(gast, q) : { fout: 'geen F8' }),
-      rechter: async (t, q, a) => { const e = lijst.find((x) => x.kaart.id === t.id); if (!e || !window.Keurmeester) return { fout: 'geen rechter' }; return { oordeel: await trapVraag(e, window.Keurmeester.rechterPrompt(q, a)) }; },
+      rechter: async (t, q, a) => { const e = lijst.find((x) => x.kaart.id === t.id); if (!e || !window.Keurmeester) return { fout: 'geen rechter' }; return { oordeel: await vraagTel(e, window.Keurmeester.rechterPrompt(q, a)) }; },
       // 678 punt 3: de verdeler is een heel klein model; zijn JSON wordt STRENG gelezen (aanroep.js). Ongeldig na een nieuwe poging = gewone code, nooit blind uitvoeren.
       verdeel: async (q, tel) => { const e = lijst.find((x) => x.kaart.id === tel.id); if (!e || !window.Aanroep) return { fout: 'geen verdeler' };
-        const r = await window.Aanroep.verdeel(q, (prompt) => trapVraag(e, prompt)); return r.omhoog ? { fout: r.fout } : r; },
+        const r = await window.Aanroep.verdeel(q, (prompt) => vraagTel(e, prompt)); return r.omhoog ? { fout: r.fout } : r; },
     };
     const ctx = { prive: o.prive === true, volLokaal: volLokaal(), geminiToegestaan: false, haast: o.haast !== false, dubbel: o.dubbel === true, tweedeControle: o.tweedeControle === true, keurmeester: o.keurmeester !== false,
       f8: { beschikbaar: !!gast && gast.kaart.status === 'groen' }, telefoons: rek, log: cascadeLog(), nu: Date.now() };
@@ -8498,6 +8709,7 @@
       if (sv.f8Reden) f8Log('samen', sv.f8Reden);
       zeg(`${delen.length} van de ${stukken.length} stukjes klaar. ${sv.telefoon.naam} voegt samen en controleert het eindantwoord.`);
       const eind = String(await opTel(sv.telefoon.id, () => trapVraag(entry(sv.telefoon), T.samenvoegOpdracht(soort, doel, delen))) || '').trim();
+      if (TrapV.stop) return zeg('Gestopt. Wat al klaar was staat in de tabel.');
       const c = T.controle(soort, doel, eind);
       let gecontroleerd = null;
       if (c.ok && window.Slimheid) {
@@ -8536,6 +8748,7 @@
     if (SlimV.vraag) return SlimV.vraag(t, messages, maxTokens);   // alleen voor de test
     const ctrl = new AbortController();
     const klok = setTimeout(() => ctrl.abort(), 120000);
+    const los = noodKoppel(ctrl);
     try {
       const model = t.gast ? undefined : modelNaamVan(meet(t.adres));
       const r = await fetch(`${t.adres}/v1/chat/completions`, Object.assign({
@@ -8545,7 +8758,7 @@
       if (!r.ok) return '';
       const d = await r.json();
       return String(d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content || '');
-    } catch (e) { return ''; } finally { clearTimeout(klok); }
+    } catch (e) { return ''; } finally { clearTimeout(klok); los(); }
   }
   function slimTelefoons() {
     const eigen = S.telefoons.filter((t) => staat(t.adres).bereikbaar === true && !staat(t.adres).vervangen);
@@ -8567,9 +8780,10 @@
       const antwoord = await slimVraag(t, msg, 220);
       const auto = Sl.beoordeelAuto(v, antwoord, msg.map((m) => m.content).join('\n'));
       let nakijk = null;
-      if (v.nakijk && nakijker && antwoord.trim()) nakijk = Sl.leesNakijk(await slimVraag(nakijker, [{ role: 'user', content: Sl.nakijkVraag(v, antwoord) }], 8));
+      if (v.nakijk && nakijker && antwoord.trim() && !SlimV.stop) nakijk = Sl.leesNakijk(await slimVraag(nakijker, [{ role: 'user', content: Sl.nakijkVraag(v, antwoord) }], 8));
       uitslagen.push({ id: v.id, auto, nakijk });
     }
+    if (SlimV.stop) return null;   // gestopt tijdens de laatste vraag: een half antwoord is geen meting
     const st = (meet(t.adres) || {}).status || {};
     const h = (t.id && HB.per[t.id]) || hartslagVoorAdres(t.adres) || {};
     const versie = t.versie || (st.versie && st.versie.waarde) || h.versie || '';
@@ -10210,7 +10424,7 @@
     el2.textContent = stand.regel || '';
   }
 
-  window.__veronica = { hoekOpdracht, isHoekOpdracht, OpdrV, hoekLuister, luisterViaChrome, begrepenAls, altijdBewaak, oorNu, altijdWarm, LokV, LokUi, BeurtV, PiperV, StemRekV, lokTik, lokKnop, stemPauze, stemVerder, spreekLadder, tekenLokaalSpraak, snelDoe, vraagDoe, verwerkSpraak, HoofdV, VersieV, versieKijk, hardVerversen, versieZin, luisterStand, tekenLuisterStand, luisterStandTik, StemlaagV, stemlaagDoe, stemlaagVoerUit, AltijdV, altijdStart, altijdStop, zetAltijd, altijdVerwerk, verstaSamples, stilNu, stemPraatNu, GroetV, openingsGroet, tekenWie, zegWacht, PriveSchermV, priveSchermenRonde, slotZin, GesprekV, gesprekStuur, gesprekStand, F8PoortV, f8PoortNu, f8PoortKijk, fotoWens, surfAlle, SurfSchermV, surfSchermenStop, zichtbareTelefoons, rekStandenNu, SurfV, surfZoek, surfSchakel, surfTermen, surfPost, tekenRekOverzicht, rekInvoer, artemisRij, artemisZiet, BesluitV, RemV, nieuwsremDoorgeven, besluitenKijk, tekenBesluiten, SearxAutoV, searxVanzelf, hoekSearx, hoekSearxToon, DagRapV, dagrapportTik, dagrapportTelefoons, nlDagUur, Bijwerk, bijwerkTik, herlaadAlsRustig, StroomV, draai, priveBreinLaag, priveBreinTelefoons, priveMotor, priveRekSchermen, controleVolg, controleRegel, breinSleutel, breinKoppelUitAdres, leesVoor, voorleesZet, BreinV, breinHoudtMotorUit, rekVanzelfHart, breinTik, breinVraag, breinHoofd, hoofdTrap, geheugenVers, breinToestel, RekDokV, rekDokArtemis, rekDokFeiten, rekDokterDoe, rekDokActie, rekDokTik, tekenRekDok, rekRollenVanzelf, OorRekV, oorRekTik, oorRekKlaar, oorRekVersta, CascadeV, cascadeVraag, cascadeLog, HoekWand, hoekWandMount, hoekWandStop, RekAanw, tekenRekAanwezig, artemisRekKijk, rekTegelsBijwerken, Proef, priveRekTeken, priveRekZoek, PriveRekV, dokterStand, verbindingsdokterTik, DokterV, verbindingsmetingTik, verbindingsmetingZin, verbindingsmetingSamenvatting, MetingV, Slimmeet: (typeof window !== 'undefined' ? window.Slimmeet : null), zelftestKnoppen, zelftestKnoppenTekst, artemisKijk, lokaalZet, relayZet, gastBreinAdres, searxKijk, searxBasis, tekenRekKnop, tekenVorm, vormStand, HoekV, tekenHoek, hoekAllesUit, hoekZoek, hoekVolgHash, SpookV, spokenTik, volgZoekronde, directGezien, vanzelfTik, vereenvoudigTegel, HoofdV, meld, statusZin, tekenStatusRegel, lokaalStand, zetLokaalStand, tekenLokaalKeus, vraagDoe, vraagStatusTik, vraagStatusReden, HoofdVraag: HoofdV, startStop, ZoekwandV, zoekwandStap, tekenZoekwand, bijwerkNuVoor, heyZet, TrapV, trapDoe, trapTelefoons, trapKaartjesTeken, tekenTrap, KluisV, kluisHalen, kluisNachtTik, kluisSleutel, tekenKluis, AlleenL, zetAlleenLokaal, tekenAlleenLokaal, alleenLokaalZin, SlimV, slimVraag, slimTelefoons, meetFennaNu, slimMetingen, tekenSlim, AvV, avOpen, avAssemble, avKies, avTik, avStop, avVoorschouw, avLeden, tekenAvengers, LnaV, lnaLees, lnaVraag, tekenLna, lnaGeweigerd, LangV, fennaLangLaad, fennaLangSchrijf, langStand, FennaV, fennaSpreek, fennaTel, fennaMeting, tekenFennaMeting, GeheugenV, geheugenNu, kiesGeheugen, geheugenNachtTik, stemproefLaad, SP, kaartenUitHarten, NieuwHartV, onderzoekDoe, OnderzoekV, kernVanWifi, kernVanBrief, stemTik, stemTelefoon, PrivePostV, priveRijLaag, PriveMotorSleutel, PriveUiNu: () => PriveUi, GZ, gezondRegel, meetStekker, kiesStekkerNieuweRol, postbusVraag, postbusVraagKan, PostbusV, postbusDraai, postbusKan, postbusBasis, MeetV, meetuurVraag, wekMetLader, kiesHand, RelayV, roepViaRelay, geefRelay, relayStroom, artemisMeldStroom, ArtemisV, zetRelayAdres, PloegV, ploegStroom, ploegGeef, ploegKeur, tekenPloeg, lijnenPerId, regelExtra, vraagJa, vraagTekst, WensV, betekenisModelLaden, maakWerkerViaHart, BetekenisM, priveBetekenisLaag, kaartjeTerug, noodstopOpheffen, rekVanzelfHart, hotspotDownloadTik, HotspotV, NtfyRemV, RekV, rekVanzelf, rekWerkerMaken, rekAan, OM, neemOntmoetOver, ontmoetLevend, doorgeefNaarId, roepViaPostbus, legRijBrief, NtfyGeefV, geefNtfy, MotorHerstelV, motorHerstelNodig, herstelMotor, roepNaarId, VastV, plakMail, tekenVast, geefPostbusViaBrievenbus, InstV, openInstel, stuurInstel, instelUitPaneel, HB, hartslagRegel, roepViaBrievenbus, hartslagVoorAdres, HartAdresV, pasHartenToe, meterStand, KastV, kastTik, kaartjeDagTik, KaartjeL, kaartjeGegevens, kaartjeVerboden, tekenKaartje, Zandbak, maakZandbak, zandbakKlaar, tekenNieuwKoppel, stuurNieuwKoppel, NkV, vraagZelftest, plakVersCode, neemPostbusVers, geefVersAdres, toonVersQr, SamenV, tekenSamenwerken, stuurVoorstelOordeel, motorKandidaten, motorAlleAan, VolL, zetVolLokaal, tekenVolLokaal, volLokaal, NaleesV, tekenNalees, stuurNaleesOordeel, NtfyV, tekenNtfy, ntfyEersteProef, neemNachtlogOver, tekenNachtlog, LB, ledenStroom, ledenRegel, tekenVerslag, tekenVerbruik, zoekBlokStart, zoekGeheugenNu: () => zoekGeheugen, zoekTelefoons, zoekBriefTelefoons, zoekBriefStuur, StapelV, zoekStapelDoe, stapelTelefoons, tekenZoekUitslag, HZ, herstelZoek, verwerkGevonden, VQ, herstelQr, zetStilSinds: (t) => { stilSinds = t; }, NulS, startNulmeting, nulmetingUitslag: (adres) => (S.nulmeting[adres] || {}).uitslag || null, motorVanuitVeronica, poolStaat, poolStaten, pantserStand, meetSnelheid, zetBureau, brugTaak, magScherm, alleSchermen, schermWissel, schermTik, S_scherm: () => S.scherm, Kluis, UpdV, neemUpdateSleutelOver, tekenUpdatePlek, Spr, spreek, luister, micStand, stilTijdNu, verwerkSpraak, transcribeer, naarWav, naarMono16k, SttM, luisterModelLaden, luisterModelZin, transcribeerLokaal, statusNu, antwoordTik, handenvrijTik, zetHandenvrij, Hv, tekenSpraak, Wand, zetWand, wandTik, roepOp, waarschuw, NtS, rondvragen, kernNu, meetKern, vraagWakker, wisselKarakter, S, K, meetRonde, werkTik, thuisOffline, ThuisV, NetStand, zetPantser, vervang, vergeetTelefoon, noodstop, voegTakenToe, koppelMetQrTekst, bewaarLijst, Opslag, tekenLive, testTelefoon, tekenTakenverdeling, takenTelefoons, leesTakenKeuzes };
+  window.__veronica = { hoekOpdracht, isHoekOpdracht, OpdrV, hoekLuister, luisterViaChrome, begrepenAls, altijdBewaak, oorNu, altijdWarm, LokV, LokUi, BeurtV, PiperV, StemRekV, lokTik, lokKnop, stemPauze, stemVerder, spreekLadder, tekenLokaalSpraak, snelDoe, vraagDoe, verwerkSpraak, HoofdV, VersieV, versieKijk, hardVerversen, versieZin, luisterStand, tekenLuisterStand, luisterStandTik, StemlaagV, stemlaagDoe, stemlaagVoerUit, stemlaagKies, verdelerMeting, stemTijdenZin, zetVerdeler, telefoonActie, AltijdV, altijdStart, altijdStop, zetAltijd, altijdVerwerk, verstaSamples, stilNu, stemPraatNu, GroetV, openingsGroet, tekenWie, zegWacht, PriveSchermV, priveSchermenRonde, slotZin, GesprekV, gesprekStuur, gesprekStand, F8PoortV, f8PoortNu, f8PoortKijk, fotoWens, surfAlle, SurfSchermV, surfSchermenStop, zichtbareTelefoons, rekStandenNu, SurfV, surfZoek, surfSchakel, surfTermen, surfPost, tekenRekOverzicht, rekInvoer, artemisRij, artemisZiet, BesluitV, RemV, nieuwsremDoorgeven, besluitenKijk, tekenBesluiten, SearxAutoV, searxVanzelf, hoekSearx, hoekSearxToon, DagRapV, dagrapportTik, dagrapportTelefoons, nlDagUur, Bijwerk, bijwerkTik, herlaadAlsRustig, StroomV, draai, priveBreinLaag, priveBreinTelefoons, priveMotor, priveRekSchermen, controleVolg, controleRegel, breinSleutel, breinKoppelUitAdres, leesVoor, voorleesZet, BreinV, breinHoudtMotorUit, rekVanzelfHart, breinTik, breinVraag, breinHoofd, hoofdTrap, geheugenVers, breinToestel, RekDokV, rekDokArtemis, rekDokFeiten, rekDokterDoe, rekDokActie, rekDokTik, tekenRekDok, rekRollenVanzelf, OorRekV, oorRekTik, oorRekKlaar, oorRekVersta, CascadeV, cascadeVraag, cascadeLog, HoekWand, hoekWandMount, hoekWandStop, RekAanw, tekenRekAanwezig, artemisRekKijk, rekTegelsBijwerken, Proef, priveRekTeken, priveRekZoek, PriveRekV, dokterStand, verbindingsdokterTik, DokterV, verbindingsmetingTik, verbindingsmetingZin, verbindingsmetingSamenvatting, MetingV, Slimmeet: (typeof window !== 'undefined' ? window.Slimmeet : null), zelftestKnoppen, zelftestKnoppenTekst, artemisKijk, lokaalZet, relayZet, gastBreinAdres, searxKijk, searxBasis, tekenRekKnop, tekenVorm, vormStand, HoekV, tekenHoek, hoekAllesUit, hoekZoek, hoekVolgHash, SpookV, spokenTik, volgZoekronde, directGezien, vanzelfTik, vereenvoudigTegel, HoofdV, meld, statusZin, tekenStatusRegel, lokaalStand, zetLokaalStand, tekenLokaalKeus, vraagDoe, vraagStatusTik, vraagStatusReden, HoofdVraag: HoofdV, startStop, ZoekwandV, zoekwandStap, tekenZoekwand, bijwerkNuVoor, heyZet, TrapV, trapDoe, trapTelefoons, trapKaartjesTeken, tekenTrap, KluisV, kluisHalen, kluisNachtTik, kluisSleutel, tekenKluis, AlleenL, zetAlleenLokaal, tekenAlleenLokaal, alleenLokaalZin, SlimV, slimVraag, slimTelefoons, meetFennaNu, slimMetingen, tekenSlim, AvV, avOpen, avAssemble, avKies, avTik, avStop, avVoorschouw, avLeden, tekenAvengers, LnaV, lnaLees, lnaVraag, tekenLna, lnaGeweigerd, LangV, fennaLangLaad, fennaLangSchrijf, langStand, FennaV, fennaSpreek, fennaTel, fennaMeting, tekenFennaMeting, GeheugenV, geheugenNu, kiesGeheugen, geheugenNachtTik, stemproefLaad, SP, kaartenUitHarten, NieuwHartV, onderzoekDoe, OnderzoekV, kernVanWifi, kernVanBrief, stemTik, stemTelefoon, PrivePostV, priveRijLaag, PriveMotorSleutel, PriveUiNu: () => PriveUi, GZ, gezondRegel, meetStekker, kiesStekkerNieuweRol, postbusVraag, postbusVraagKan, PostbusV, postbusDraai, postbusKan, postbusBasis, MeetV, meetuurVraag, wekMetLader, kiesHand, RelayV, roepViaRelay, geefRelay, relayStroom, artemisMeldStroom, ArtemisV, zetRelayAdres, PloegV, ploegStroom, ploegGeef, ploegKeur, tekenPloeg, lijnenPerId, regelExtra, vraagJa, vraagTekst, WensV, betekenisModelLaden, maakWerkerViaHart, BetekenisM, priveBetekenisLaag, kaartjeTerug, noodstopOpheffen, rekVanzelfHart, hotspotDownloadTik, HotspotV, NtfyRemV, RekV, rekVanzelf, rekWerkerMaken, rekAan, OM, neemOntmoetOver, ontmoetLevend, doorgeefNaarId, roepViaPostbus, legRijBrief, NtfyGeefV, geefNtfy, MotorHerstelV, motorHerstelNodig, herstelMotor, roepNaarId, VastV, plakMail, tekenVast, geefPostbusViaBrievenbus, InstV, openInstel, stuurInstel, instelUitPaneel, HB, hartslagRegel, roepViaBrievenbus, hartslagVoorAdres, HartAdresV, pasHartenToe, meterStand, KastV, kastTik, kaartjeDagTik, KaartjeL, kaartjeGegevens, kaartjeVerboden, tekenKaartje, Zandbak, maakZandbak, zandbakKlaar, tekenNieuwKoppel, stuurNieuwKoppel, NkV, vraagZelftest, plakVersCode, neemPostbusVers, geefVersAdres, toonVersQr, SamenV, tekenSamenwerken, stuurVoorstelOordeel, motorKandidaten, motorAlleAan, VolL, zetVolLokaal, tekenVolLokaal, volLokaal, NaleesV, tekenNalees, stuurNaleesOordeel, NtfyV, tekenNtfy, ntfyEersteProef, neemNachtlogOver, tekenNachtlog, LB, ledenStroom, ledenRegel, tekenVerslag, tekenVerbruik, zoekBlokStart, zoekGeheugenNu: () => zoekGeheugen, zoekTelefoons, zoekBriefTelefoons, zoekBriefStuur, StapelV, zoekStapelDoe, stapelTelefoons, tekenZoekUitslag, HZ, herstelZoek, verwerkGevonden, VQ, herstelQr, zetStilSinds: (t) => { stilSinds = t; }, NulS, startNulmeting, nulmetingUitslag: (adres) => (S.nulmeting[adres] || {}).uitslag || null, motorVanuitVeronica, poolStaat, poolStaten, pantserStand, meetSnelheid, zetBureau, brugTaak, magScherm, alleSchermen, schermWissel, schermTik, S_scherm: () => S.scherm, Kluis, UpdV, neemUpdateSleutelOver, tekenUpdatePlek, Spr, spreek, luister, micStand, stilTijdNu, verwerkSpraak, transcribeer, naarWav, naarMono16k, SttM, luisterModelLaden, luisterModelZin, transcribeerLokaal, statusNu, antwoordTik, handenvrijTik, zetHandenvrij, Hv, tekenSpraak, Wand, zetWand, wandTik, roepOp, waarschuw, NtS, rondvragen, kernNu, meetKern, vraagWakker, wisselKarakter, S, K, meetRonde, werkTik, thuisOffline, ThuisV, NetStand, zetPantser, vervang, vergeetTelefoon, noodstop, voegTakenToe, koppelMetQrTekst, bewaarLijst, Opslag, tekenLive, testTelefoon, tekenTakenverdeling, takenTelefoons, leesTakenKeuzes };
   Object.defineProperty(window.__veronica, 'PriveUi', { get: () => PriveUi });   // 466: voor de test
   start();
 }());

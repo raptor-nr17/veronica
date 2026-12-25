@@ -327,6 +327,8 @@
 #priveSchermen img { display: block; height: 88vh; width: auto; max-width: 100%; margin: 0 auto; object-fit: contain; }   /* het hele scherm, zo groot als het venster toelaat */
 #priveSchermen figure { text-align: center; } #priveSchermen figcaption { text-align: left; }
 #priveSchermen figcaption { padding: 10px 12px; font-size: 18px; }
+#telUitslag { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40; max-height: 40vh; overflow: auto; background: var(--paneel); border: 2px solid var(--lijn); border-radius: 12px; padding: 10px 14px; font-size: 19px; }
+#telUitslag[hidden] { display: none; } #telUitslag ul { list-style: none; margin: 0 0 8px; padding: 0; }
 #priveSchermen .slotOpen { color: #7ee0a0; } #priveSchermen .slotDicht { color: #ffd27d; }
 /* 678/329 (11 dec, eigenaar: "veel te veel knoppen en leeswerk"): HET PRAATSCHERM. Bij het openen alleen de vorm (de grote spreekknop), het
    vraagveld en het antwoord, groot. Al het andere zit achter EEN knop: "☰ Meer" (dat is de oude Live-knop, en daarachter staat alles nog).
@@ -754,6 +756,10 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
     <label for="eigenaarNaam">Hoe mag ik je noemen? (komt vanzelf uit JARVIS)</label>
     <input id="eigenaarNaam" autocomplete="off" maxlength="30">
     <button id="spraakProef">Zeg de stand</button>
+    <!-- 678/668: de verdeler kiest mee. Standaard UIT tot de meting op het rek goed is. -->
+    <button type="button" id="verdelerKnop" aria-pressed="false">Verdeler kiest mee: uit</button>
+    <button type="button" id="verdelerMeet">Meet de verdeler (80 zinnen, er gebeurt niets)</button>
+    <p id="verdelerUit" class="eerlijk" aria-live="polite"></p>
     <p class="eerlijk">Luisteren gaat eerst via het model op een rektelefoon (offline, op je eigen netwerk), daarna via het luistermodel hier op de computer (ook offline). Kan geen van beide, dan vraagt ze eerst of het deze ene keer via Chrome mag: je stem gaat dan naar Google. Zonder jouw tik op ja gebeurt dat niet. Thuis-offline, met Vol lokaal aan en in de privé-hoek nooit via Google. Ze praat pas na je eerste tik (zo wil de browser het). In de stille uren zegt ze alleen een noodstop of te heet.</p>
     <!-- 641: het luistermodel (Whisper) op deze computer. Een keer ophalen (±75 MB), daarna versta ik je ook zonder internet en zonder telefoon. -->
     <button type="button" id="luisterModelKnop" data-proef="luistermodel">Haal het luistermodel op</button>
@@ -854,7 +860,7 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
   <p class="eerlijk" id="wakkerZin">Veronica werkt alleen zolang deze computer aan is en niet slaapt. Tik op "Houd het scherm aan", of zet slapen uit.
     Elk getal komt van een meting: eronder staat de bron en hoe oud hij is. Ouder dan 10 seconden is grijs. Niet gemeten = onbekend.</p>
     <!-- 522: wie rekent nu (uit de hartslagen) -->
-    <div id="wieRekent"><p id="wieRekentKop" class="groteMelding"></p><p id="thuisModus" class="groteMelding" hidden></p><p id="beheerrondeZin" hidden></p><p id="geheugenZin" hidden></p><div id="fennaMetingBlok" hidden><h3>Meting per telefoon</h3><ul id="fennaMeting"></ul></div><div id="slimBlok"><h3>Slimheid van Veronica</h3><button type="button" id="meetFennaKnop">Meet Veronica nu</button> <button type="button" id="meetFennaStop" class="tweede" hidden>Stop de meting</button><p id="slimStand" aria-live="polite"></p><div id="slimGrafiek"></div><div class="tabelVak"><table id="slimTabel"></table></div></div><div id="trapBlok"><h3>Samen van klein naar groot</h3>
+    <div id="wieRekent"><p id="wieRekentKop" class="groteMelding"></p><p id="thuisModus" class="groteMelding" hidden></p><p id="geheugenZin" hidden></p><div id="fennaMetingBlok" hidden><h3>Meting per telefoon</h3><ul id="fennaMeting"></ul></div><div id="slimBlok"><h3>Slimheid van Veronica</h3><button type="button" id="meetFennaKnop">Meet Veronica nu</button> <button type="button" id="meetFennaStop" class="tweede" hidden>Stop de meting</button><p id="slimStand" aria-live="polite"></p><div id="slimGrafiek"></div><div class="tabelVak"><table id="slimTabel"></table></div></div><div id="trapBlok"><h3>Samen van klein naar groot</h3>
       <p class="eerlijk">Veronica knipt je doel in stukjes. Alle telefoons doen tegelijk een stukje, elk met het kleinste model dat voor die soort klus goed genoeg scoort.
         Haalt een antwoord de controle niet, dan gaat dat stukje naar een groter model op een andere telefoon. De F8 alleen als het niet anders kan, en voor het samenvoegen en de eindcontrole. Alles blijft in huis.</p>
       <label for="trapDoel">Doel</label> <textarea id="trapDoel" rows="4" maxlength="12000"></textarea>
@@ -1102,6 +1108,7 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
 <script src="qrcode.js"></script>
 <!-- 1.9.12: de QR-LEZER (jsQR, Apache-2.0, dezelfde als in JARVIS). Chrome heeft alleen op ChromeOS, macOS en
      Android een ingebouwde QR-lezer; op Windows en Linux niet. Zonder deze lezer deed "Scan" daar niets. -->
+<div id="telUitslag" role="status" aria-live="polite" hidden><ul id="telUitslagLijst"></ul><button type="button" id="telUitslagDicht">Sluiten</button></div>
 <script src="jsQR.js"></script>
 <script src="meters.js"></script>
 <script src="betekenis-model.js"></script>

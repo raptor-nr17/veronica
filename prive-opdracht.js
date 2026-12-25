@@ -288,7 +288,10 @@
   // 678/653i: VERDER STUREN. Alleen korte, hele zinnen uit deze vaste lijst; alles wat erbuiten valt is geen stuuropdracht.
   const STUREN = [['verder', /^(scroll|scrol)( verder| door| naar beneden| omlaag)?$|^verder scrollen$/], ['terug', /^(ga )?terug$/],
     ['thuis', /^((ga )?naar )?home$/], ['eerste', /^open eerste( uitslag| resultaat| link)?$/], ['groot', /^maak (groot|groter)$/],
-    ['wis', /^(wis|wissen)( focus)?$|^maak( focus)? leeg$/], ['focus', /^zet focus klaar$/]];
+    ['wis', /^(wis|wissen)( focus)?$|^maak( focus)? leeg$/], ['focus', /^zet focus klaar$/],
+    // 678/654b: een app uit de vaste lijst (de camera niet), en voorlezen wat er staat
+    ['app-focus', /^open (firefox( focus)?|focus)$/], ['app-instellingen', /^open instellingen$/], ['app-klok', /^open klok$/], ['app-rekenmachine', /^open rekenmachine$/],
+    ['app-nee', /^open (?!eerste)[a-z0-9 ]+$/], ['lees', /^lees( voor)? wat( er)? staat( voor)?$|^wat staat( er)?$/]];
   const STUURVULSEL = new Set(['en', 'de', 'het', 'op', 'bij', 'nu', 'even', 'maar', 'alsjeblieft', 'alle', 'allemaal', 'alles', 'telefoons', 'telefoon', 'schermen', 'scherm']);
   function leesSturing(zin, telefoons) {
     const tok = woordenVan(zin);
@@ -305,6 +308,7 @@
     const alle = tok.some((x) => ['alle', 'allemaal', 'alles', 'telefoons', 'schermen'].includes(x.n));
     if (doe === 'wis' && !(alle || noem.length || f8 || tok.some((x) => x.n === 'focus'))) return null;
     if (doe === 'groot' && !noem.length && !f8) return null;
+    if ((doe === 'lees' && !noem.length && !f8) || (doe.startsWith('app-') && !noem.length && !f8 && !alle)) return null;
     return { doe, telefoons: allen ? (telefoons || []).filter((t) => t && t.id && !isF8(t)).map((t) => t.id) : [...new Set(wie)], f8,
       gericht: noem.length > 0 || f8 || alle || doe === 'wis' || doe === 'focus' };
   }

@@ -119,6 +119,23 @@
     for (const tekst of (r && r.regels) || ['❌ Dat lukte niet.']) gesprek.push({ wie: 'knop', tekst, geenLog: true });
     teken();
   }
+  // 678/652+654: DE MICROFOON bij een vraagveld van de hoek (boven, en bij de rij). Verstaan alleen op eigen apparaten (d.luister);
+  // de zin komt in het veld en gaat met dezelfde knop weg als een getypte vraag.
+  function micKnop(id, inv, stuur) {
+    const mic = el('button', '', U.luistert ? MIC_BEZIG : 'Praat (microfoon)'); mic.type = 'button'; mic.id = id;
+    mic.addEventListener('click', async () => {
+      raak();
+      if (typeof d.luister !== 'function') { meld('Praten kan in deze browser niet.'); return; }
+      if (U.luistert) { if (typeof d.luisterKlaar === 'function') d.luisterKlaar(); return; }   // tweede tik = klaar met praten
+      U.praten = true; U.luistert = true; mic.textContent = MIC_BEZIG;
+      let r = null;
+      try { r = await d.luister(); } catch (e) { r = null; }   // { tekst, via, zin }: alleen verstaan op eigen apparaten (652)
+      U.luistert = false; mic.textContent = 'Praat (microfoon)';
+      if (!r || !r.tekst) { meld((r && r.zin) || 'Het luisteren lukte niet. Er ging niets naar buiten.'); return; }
+      inv.value = r.tekst; stuur.click();
+    });
+    return mic;
+  }
   function rijBlok() {
     const Fenna = Fn();
     const k = el('section', 'phBlok'); k.id = 'phRijBlok'; k.append(kop('Praat met de rij'));
@@ -168,17 +185,7 @@
     const geen = el('option', '', 'Gewone vraag'); geen.value = ''; kies.append(geen);
     if (Fenna) for (const [sleutel, gx] of Object.entries(Fenna.GEREEDSCHAP)) { const o = el('option', '', gx.naam); o.value = sleutel; if (U.gereedschap === sleutel) o.selected = true; kies.append(o); }
     kies.addEventListener('change', () => { U.gereedschap = kies.value; });
-    const mic = el('button', '', U.luistert ? MIC_BEZIG : 'Praat (microfoon)'); mic.type = 'button'; mic.id = 'phRijPraat';
-    mic.addEventListener('click', async () => {
-      if (typeof d.luister !== 'function') { meld('Praten kan in deze browser niet.'); return; }
-      if (U.luistert) { if (typeof d.luisterKlaar === 'function') d.luisterKlaar(); return; }   // tweede tik = klaar met praten
-      U.praten = true; U.luistert = true; mic.textContent = MIC_BEZIG;
-      let r = null;
-      try { r = await d.luister(); } catch (e) { r = null; }   // { tekst, via, zin }: alleen verstaan op eigen apparaten (652)
-      U.luistert = false; mic.textContent = 'Praat (microfoon)';
-      if (!r || !r.tekst) { meld((r && r.zin) || 'Het luisteren lukte niet. Er ging niets naar buiten.'); return; }
-      inv.value = r.tekst; b.click();
-    });
+    const mic = micKnop('phRijPraat', inv, b);
     k.append(inv, b, kies, mic, el('p', 'phKlein', 'Praten: je stem wordt alleen verstaan op deze computer of op je eigen rek. Nooit via Chrome of Google. Kan dat niet, dan zeg ik het en luister ik niet.'));
     if (U.rijGesprek.length) {
       const g = el('div', 'phGesprek'); g.id = 'phRijGesprek';
@@ -597,7 +604,7 @@
       teken();
     });
     inv.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); b.click(); } });
-    const rij = el('div', 'phRij'); rij.append(inv, b, sch);
+    const rij = el('div', 'phRij'); rij.append(inv, b, micKnop('phVraagPraat', inv, b), sch);
     if (B) k.append(el('p', 'phKlein', bst.klaar ? `Je praat met het brein${bst.telefoon ? ` (op ${bst.telefoon})` : ''}, via ARTEMIS op deze computer: alleen de kabel en je eigen wifi, niets via internet. Het brein mag zoeken, een telefoon aan- of uitzetten en de live schermen tonen; Stop, NOODSTOP en Alles uit pas na jouw ja.`
       : `Het brein is er nu niet (${bst.reden})${st.klaar ? '; je praat met de telefoon in de hoek.' : '.'}`));
     k.append(rij);
