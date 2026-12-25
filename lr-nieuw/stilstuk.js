@@ -13,7 +13,8 @@
   // Op de boot klinkt alleen wat vanaf het water klopt. Met de hand gekozen, door elk verhaal te lezen dat langs een vaarroute ligt (24 dec): dus niet
   // de gevels in een straat, een plein in Workum, of een hut waar je naartoe moet lopen. Een verhaal dat hier niet staat klinkt op het water niet.
   var VANAF_WATER = ['w1-syl2#1', 'w1-syl2#2', 'f3-slotmeer#2', 'ns-lemsterpoort#0', 'b1-kanaal2#1', 'ns-windmotor-molkwerum#0', 'f1-molkbocht#1', 'w1-skar#2', 'w4-halifax#1', 'ns-woudsend#0', 'ns-woudsend#1',
-    'ns-prinses-margrietsluis#0', 'ns-oosthem#0', 'ns-tjerkwerd#0', 'ns-parrega#0'];
+    'ns-prinses-margrietsluis#0', 'ns-oosthem#0', 'ns-tjerkwerd#0', 'ns-parrega#0',
+    'ns-morra-gifsumak#0', 'ns-rijstervaart#0', 'ns-wolsumerketting#0', 'ns-vuurtoren-workum#0', 'ns-mauritiuskerk-ijlst#0', 'ns-ee-sloten#0'];
   var RUST_NA_S = 10, RUST_VOOR_S = 25;   // na een verhaal even stil; en klaar voordat een verhaal van de route zelf begint
   var ZELFDE_PLEK_M = 150, PER_PLEK = 2;  // hoogstens twee verhalen op dezelfde plek, net als overal
 
