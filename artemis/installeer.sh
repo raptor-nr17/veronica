@@ -1386,7 +1386,7 @@ versie_kijk() {
 zelf_bijwerken() {
   { [ -s "$BRONF" ] || prive_bron_aan; } || { zeg "Geen bron voor bijwerken ingesteld (niet meegegeven bij de installatie)."; return 1; }
   command -v curl >/dev/null 2>&1 || { zeg "Bijwerken: curl ontbreekt."; return 1; }
-  local base tmp code rc poging=0 klaar=0 fout="" grootte; base="$(cat "$BRONF" 2>/dev/null)"; tmp="$(mktemp)" || return 1
+  local base tmp code rc poging=0 klaar=0 fout="" grootte som moet tv; base="$(cat "$BRONF" 2>/dev/null)"; tmp="$(mktemp)" || return 1
   # 586: toon de HTTP-code, zodat je ziet WAAROM het niet lukt (000 = geen internet/site weg, 404 = verkeerd adres).
   zeg "Bijwerken 1/4: script ophalen van $(bron_naam) ..."
   # 605: cache-buster + no-cache-koppen. GitHub Pages (Fastly) cachet een bestand ~10 min; ZONDER dit kreeg de zelf-bijwerker een
@@ -1403,6 +1403,11 @@ zelf_bijwerken() {
     grootte="$(wc -c <"$tmp" 2>/dev/null | tr -d ' ')"
     if ! bash -n "$tmp" 2>/dev/null; then fout="het bestand ($grootte bytes) is geen geldige bash -- waarschijnlijk afgekapt"; cp "$tmp" "$REK_MAP/bijwerken-mislukt.sh" 2>/dev/null && chmod 600 "$REK_MAP/bijwerken-mislukt.sh" 2>/dev/null; sleep 2; continue; fi
     if grep -q 'ARTEMIS_EINDEREGEL=1' "$tmp" && ! tail -n 3 "$tmp" | grep -q '^# EINDE-ARTEMIS-SCRIPT$'; then fout="de eindregel ontbreekt ($grootte bytes) -- afgekapt"; cp "$tmp" "$REK_MAP/bijwerken-mislukt.sh" 2>/dev/null && chmod 600 "$REK_MAP/bijwerken-mislukt.sh" 2>/dev/null; sleep 2; continue; fi
+    # 678/773: eerst de controlesom (versie.txt, 64 tekens) narekenen, dan pas gebruiken. Verschil of geen som = de oude blijft, en opnieuw proberen.
+    moet=""; tv="$(mktemp)" && { bron_haal artemis/versie.txt "$tv" 15 >/dev/null && IFS= read -r moet <"$tv"; rm -f "$tv"; }; moet="${moet//[$'\r\t ']/}"
+    som="$(sha256sum "$tmp" 2>/dev/null)"; som="${som%% *}"
+    if [[ ! "$moet" =~ ^[0-9a-f]{64}$ ]]; then fout="de controlesom was niet op te halen"; sleep 2; continue; fi
+    if [ "$som" != "$moet" ]; then fout="de controlesom klopt niet"; sleep 2; continue; fi
     klaar=1
   done
   if [ "$klaar" != 1 ]; then zeg "Bijwerken: het opgehaalde script is niet bruikbaar na $poging pogingen ($fout); niets veranderd. Probeer het zo nog eens, liefst op een snelle verbinding."; rm -f "$tmp"; return 1; fi
@@ -6014,7 +6019,8 @@ draadloos() {
   local paar code verbind
   IFS= read -r -p "Adres bij 'koppelen' (getallen met een dubbele punt en een poort): " paar </dev/tty || return 1
   IFS= read -r -p "De code van zes cijfers: " code </dev/tty || return 1
-  "$ADB" pair "$paar" "$code" || { zeg "Koppelen lukte niet. Zit je op hetzelfde wifi? Een gastnetwerk laat dit niet toe."; return 1; }
+  # 678/773: de code via stdin; zonder tweede woord vraagt "adb pair" er zelf om
+  printf '%s\n' "$code" | "$ADB" pair "$paar" || { zeg "Koppelen lukte niet. Zit je op hetzelfde wifi? Een gastnetwerk laat dit niet toe."; return 1; }
   IFS= read -r -p "Adres bovenaan bij 'Draadloze foutopsporing' (ander poortnummer): " verbind </dev/tty || return 1
   timeout "${ADB_KORT_S:-10}" "$ADB" connect "$verbind" || { zeg "Verbinden lukte niet."; return 1; }
   zeg "Verbonden. Nu nog op de lijst zetten:"; toestellen
@@ -15926,10 +15932,10 @@ youtube_opruim() {   # de eigen kopieen na YT_OPRUIM_NA_S weg (de app uploadt op
   done <"$f"
   printf '%s' "$rest" >"$f.t" && mv -f "$f.t" "$f"
 }
-yt_bestuur() {   # de tikken in de YouTube-app. Env: SERIE ITEM URI MINI_URI MINI_NAAM; stdout EEN regel JSON {uitslag, reden}
+yt_bestuur() {   # de tikken in de YouTube-app. stdin: de video uit de lijst (JSON, 678/773); env: SERIE URI MINI_URI MINI_NAAM; stdout EEN regel JSON {uitslag, reden}
   KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" KANAAL_ID="$(head -1 "$YT_MAP/kanaal-id" 2>/dev/null | tr -cd 'A-Za-z0-9_-')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" WEG_MAX="${YT_WEG_MAX_S:-600}" HERBOUW="${YT_HERBOUW:-$0}" python3 -I -c '
-import os, re, json, time, html, subprocess
-E = os.environ; S = E["SERIE"]; IT = json.loads(E["ITEM"]); YT = E["YT"]; Q = chr(39)
+import os, re, sys, json, time, html, subprocess
+E = os.environ; S = E["SERIE"]; IT = json.loads(sys.stdin.read()); YT = E["YT"]; Q = chr(39)
 # 678/476 (eigenaar, 19 dec 22:00: "vul dat maar in gewoon eerlijk ja"): ELKE upload krijgt een beschrijving, en daarin staat altijd eerlijk
 # dat de stem een computerstem is en dat AI hielp. Geen beschrijving in de lijst = de titel met die zin. De vraag over AI-gebruik
 # (gewijzigde of synthetische content) gaat altijd op Ja; toont de app hem niet, dan staat hij in de uitslag voor YouTube Studio.
@@ -15945,6 +15951,9 @@ def adb(*a, t=60):   # 678/470: hoogstens een minuut per telefoonvraag (was twee
     try: return subprocess.run([E["ADB"], "-s", S] + list(a), capture_output=True, text=True, timeout=t).stdout.replace("\r", "")
     except Exception: return ""
 def sh(c, t=60): return adb("shell", c, t=t)
+def sh_stil(c, t=60):   # 678/773: een regel met eigen tekst erin gaat via stdin naar de shell van de telefoon, niet als argument
+    try: subprocess.run([E["ADB"], "-s", S, "shell"], input=c + "\n", capture_output=True, text=True, timeout=t)
+    except Exception: pass
 # 678/470 (Cowork, 19 dec 16:18, 15:01 en 15:31): 30 s na het delen "het scherm was niet te lezen", en op hetzelfde moment verdwenen
 # alle telefoons van de wand. Het vermoeden: de YouTube-app begint meteen na het delen met uploaden, dat vult de lijn van het huis, en
 # dan komt een groot schermbestand over adb (Tailscale) niet meer door; of het voorbeeld van de video speelt en uiautomator wacht
@@ -16193,7 +16202,7 @@ def typ(t):
         if i: sh("input keyevent 66")
         for j in range(0, len(r), 60):
             s = r[j:j + 60].replace(" ", "%s")
-            sh("input text " + Q + s.replace(Q, Q + "\\" + Q + Q) + Q)
+            sh_stil("input text " + Q + s.replace(Q, Q + "\\" + Q + Q) + Q)
 def leeg(n):
     sh("input keyevent 123"); sh("input keyevent" + " 67" * min(len(n["t"]) + 3, 140))
 # 678/473 (Cowork, 19 dec 18:41): na het typen van de titel "toetsenbord weg" met de terug-toets, en daarna stond er een andere app
@@ -16924,10 +16933,10 @@ except Stop as e:
 ' 2>/dev/null
 }
 yt_studio_noteer() {   # 678/476: $1 uitslag-json van yt_bestuur, $2 item-json -> youtube/voor-studio.jsonl (lokaal; Cowork zet het in YouTube Studio)
-  U="$1" IT="$2" F="$YT_MAP/voor-studio.jsonl" NU="${YT_NU:-$(date +%s)}" python3 -I -c '
-import os, json
+  printf '%s\0%s' "$1" "$2" | F="$YT_MAP/voor-studio.jsonl" NU="${YT_NU:-$(date +%s)}" python3 -I -c '
+import os, sys, json
 E = os.environ
-try: u = json.loads(E["U"]); i = json.loads(E["IT"])
+try: u, i = [json.loads(x) for x in sys.stdin.read().split(chr(0))]   # 678/773: via stdin
 except Exception: raise SystemExit(0)
 st = u.get("studio") or {}
 if not (st.get("beschrijving") or st.get("ai") or st.get("kinderen")): raise SystemExit(0)
@@ -16959,14 +16968,14 @@ for j in r[-7:]:
   return 0
 }
 yt_verslag() {   # $1 uitslag, $2 reden, $3 item-json: een regel in youtube/verslag.jsonl (lokaal, met titel) en de vaste zin
-  U="$1" R="$2" IT="$3" F="$YT_MAP/verslag.jsonl" NU="${YT_NU:-$(date +%s)}" python3 -I -c '
-import os, json
+  printf '%s' "$3" | U="$1" R="$2" F="$YT_MAP/verslag.jsonl" NU="${YT_NU:-$(date +%s)}" python3 -I -c '
+import os, sys, json
 E = os.environ
-try: i = json.loads(E["IT"] or "{}")
+try: i = json.loads(sys.stdin.read() or "{}")   # 678/773: via stdin
 except Exception: i = {}
 if E["U"] != "wacht": open(E["F"], "a").write(json.dumps({"t": int(E["NU"]), "week": i.get("week"), "bestand": i.get("bestand"), "titel": i.get("titel"), "dag": i.get("dag"), "tijd": i.get("tijd"), "uitslag": E["U"], "reden": E["R"]}) + "\n")' 2>/dev/null
-  local vid; vid="$(IT="$3" python3 -I -c 'import json,os
-try: i = json.loads(os.environ["IT"] or "{}")
+  local vid; vid="$(printf '%s' "$3" | python3 -I -c 'import json,sys
+try: i = json.loads(sys.stdin.read() or "{}")
 except Exception: i = {}
 t = str(i.get("titel") or ""); b = str(i.get("bestand") or "")
 print(("video: " + t + (" (" + b + ")" if b else "")) if t or b else "")' 2>/dev/null)"   # 678/475 (Cowork): in de uitslag ook WELKE video
@@ -17142,13 +17151,13 @@ youtube_tik_een() {
     W="$w" B="$b" SHA="$sha" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": "dubbel", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
     yt_verslag dubbel "deze video stond al online of ingepland (zelfde bestand): niet nog eens" "$it"; rm -f "$YT_MAP/werk/$b"; return 0
   fi
-  W="$it" SHA="$sha" GR="$(wc -c <"$lv" | tr -d ' ')" python3 -I -c 'import json,os,sys; i=json.loads(os.environ["W"]); sys.exit(0 if i.get("sha256")==os.environ["SHA"] and (not i.get("grootte") or int(i["grootte"])==int(os.environ["GR"])) else 1)' \
+  printf '%s' "$it" | SHA="$sha" GR="$(wc -c <"$lv" | tr -d ' ')" python3 -I -c 'import json,os,sys; i=json.load(sys.stdin); sys.exit(0 if i.get("sha256")==os.environ["SHA"] and (not i.get("grootte") or int(i["grootte"])==int(os.environ["GR"])) else 1)' \
     || { yt_verslag mislukt "het videobestand is niet het nagekeken en goedgekeurde bestand (privacy/sha256 of grootte anders; 678/486)" "$it"; rm -f "$YT_MAP/werk/$b"; return 0; }
   ext="${b##*.}"; mp="/sdcard/Movies/artemis-yt-${sha:0:12}.$ext"
   uri="$(yt_zet "$s" "$lv" "$mp")" || { yt_verslag mislukt "de video kwam niet heel op de telefoon" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b"; return 0; }
   if [ -n "$mini" ]; then
     lm="$(yt_haal "$mini")" || { yt_verslag mislukt "de miniatuur was niet te krijgen" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b"; return 0; }
-    W="$it" SHA="$(sha256sum "$lm" | cut -d' ' -f1)" python3 -I -c 'import json,os,sys; i=json.loads(os.environ["W"]); sys.exit(0 if (i.get("privacy") or {}).get("miniatuur_sha256")==os.environ["SHA"] else 1)' \
+    printf '%s' "$it" | SHA="$(sha256sum "$lm" | cut -d' ' -f1)" python3 -I -c 'import json,os,sys; i=json.load(sys.stdin); sys.exit(0 if (i.get("privacy") or {}).get("miniatuur_sha256")==os.environ["SHA"] else 1)' \
       || { yt_verslag mislukt "de miniatuur is niet het nagekeken plaatje (privacy: sha256 anders)" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }   # 678/486
     muri="$(yt_zet "$s" "$lm" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}")" || { yt_verslag mislukt "de miniatuur kwam niet heel op de telefoon" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }
   fi
@@ -17156,7 +17165,7 @@ youtube_tik_een() {
   yt_jarvis_terug; yt_jarvis_stil "$s"   # 678/473c: JARVIS kan zichzelf tijdens de upload niet naar voren halen
   local keer
   for keer in 1 2; do   # 678/529 (Cowork, 22 dec 15:20: de Cat viel midden in de upload van 14:24 weg): EEN keer opnieuw van voren af aan
-    uit="$(SERIE="$s" ITEM="$it" URI="$uri" VID_NAAM="${mp##*/}" VID_GROOTTE="$(wc -c <"$lv" | tr -d ' ')" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
+    uit="$(printf '%s' "$it" | SERIE="$s" URI="$uri" VID_NAAM="${mp##*/}" VID_GROOTTE="$(wc -c <"$lv" | tr -d ' ')" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
     yt_jarvis_terug
     [ -n "$uit" ] || uit="$( [ -f "$YT_MAP/getikt" ] && echo '{"uitslag":"onzeker","reden":"de besturing stopte na de uploadknop"}' || echo '{"uitslag":"mislukt","reden":"de besturing stopte onverwacht"}')"
     u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uitslag"])' 2>/dev/null)"; reden="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["reden"])' 2>/dev/null)"
@@ -17164,7 +17173,7 @@ youtube_tik_een() {
   done
   case "$u" in
     ingepland|onzeker|gedeeld)
-      W="$w" B="$b" SHA="$sha" U="$u" IT="$it" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os; E=os.environ; print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": json.loads(E["IT"]).get("dag"), "onderwerp": json.loads(E["IT"]).get("onderwerp") or "", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
+      printf '%s' "$it" | W="$w" B="$b" SHA="$sha" U="$u" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os,sys; E=os.environ; I=json.load(sys.stdin); print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": I.get("dag"), "onderwerp": I.get("onderwerp") or "", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
       printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "$mp" >>"$YT_MAP/opruim.txt"
       [ -n "$muri" ] && printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}" >>"$YT_MAP/opruim.txt"
       yt_studio_noteer "$uit" "$it"   # 678/476: wat de app niet liet zien, met de tekst erbij, voor YouTube Studio
@@ -23919,10 +23928,21 @@ for p in [os.path.join(REK, 'brein-stand.json')] + glob.glob(os.path.join(REK, '
         v = str(json.load(open(p)).get('telefoon') or '').strip()
         if len(v) >= 2: NAMEN.add(v)
     except Exception: pass
+# 678/773: ook telefoons zonder rol, en de serienummers van de lijst
+for p in glob.glob(os.path.join(REK, 'adb-geheugen', 'naam.*')):
+    v = (lees(p).splitlines() or [''])[0].strip()
+    if len(v) >= 2: NAMEN.add(v)
+SERIES = {v.strip() for v in lees(os.path.join(REK, 'toegestaan')).splitlines() if len(v.strip()) >= 6}
 def schoon(t):
-    t = str(t or '')
+    t = str(t or '').replace('\r', '')
+    t = re.sub('[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u206f]+', ' ', t)   # 678/773: een waarde blijft een regel
+    for n in sorted(SERIES, key=len, reverse=True): t = t.replace(n, '<toestel>')
+    t = re.sub(r'<(?=[A-Za-z/!?])(?!(?:adres|code|toestel)>)', '(', t).replace('](', '] (')   # 678/773: gewone tekst, geen opmaak of link
     for n in sorted(NAMEN, key=len, reverse=True): t = t.replace(n, 'een telefoon')
-    t = re.sub(r'https?://\S+', '<adres>', t)
+    t = re.sub(r'(?i)\b[a-z][a-z0-9+.-]*://\S+', '<adres>', t)
+    t = re.sub(r'(?i)\bwww\.\S+', '<adres>', t)
+    t = re.sub(r'(?i)\b(?:[a-z0-9_-]+\.)+(?:com|net|org|dev|app|io|nl|eu|cloud|lan|local)(?!\.?\w)(?::\d+)?(?:/\S*)?', '<adres>', t)
+    t = re.sub(r'(?<![\w:])\[?(?=[0-9A-Fa-f:]*::|(?:[0-9A-Fa-f]{1,4}:){7})[0-9A-Fa-f:]{4,}(?:%\w+)?\]?(?::\d+)?(?!\w)', '<adres>', t)
     t = re.sub(r'\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b', '<adres>', t)
     t = re.sub(r'\b[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}\b', '<adres>', t)
     t = re.sub(r'\b[0-9a-fA-F]{16,}\b', '<code>', t)
@@ -23932,7 +23952,7 @@ def schoon(t):
     t = re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '<adres>', t)
     t = re.sub('[\u0370-\u1fff\u2e80-\uffff\U00010000-\U0010ffff]+', '', t)   # 678/237: een taalmodel lekt soms een Chinees teken (status 6 dec: "...vereist is" + een Chinees teken); weg, Latijnse letters met accent blijven
     t = re.sub(r'\b(?:de )?Cat\b', 'de bibliothecaris-telefoon', t)   # 678/228: de bijnaam van een telefoon hoort niet in het openbare verslag
-    return t.replace('\r', '')[:300]
+    return t[:300]
 def gezond(poort):
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:%s/health' % poort, timeout=4) as r:
@@ -28723,6 +28743,7 @@ wand_zoek_een() {   # $1 serie, $2 uitslag, $3 stopmerk, $4 de gecodeerde vraag
   while ! mkdir "${uit%/*}/machine.$k" 2>/dev/null; do k=$((k + 1)); [ "$k" -lt 64 ] || break; done   # elke telefoon een eigen machine
   mach="${M[$(( k % ${#M[@]} ))]}"; machnaam="${mach%%|*}"; machurl="${mach##*|}"
   wand_gestopt "$3" && { echo "$naam: overgeslagen (gestopt)" >"$uit"; return 0; }
+  yt_voorrang "$s" && { echo "$naam: overgeslagen (deze telefoon uploadt nu een video)" >"$uit"; return 0; }   # 678/773: vlak voor het openen
   : >"$uit.doet"
   if printf "am start -a android.intent.action.VIEW -d '%s%s'\n" "$machurl" "$4" | surf_telshell "$s" "$WAND_DOE_S"; then
     echo "$naam -> $machnaam: gelukt" >"$uit"
