@@ -320,6 +320,7 @@ const PERSOONLIJKHEID = [
   'Je publiceert niets zelf behalve wat de eigenaar al vrijgaf, je logt nergens in en je betaalt nooit.',
   'Je beheert als voorman de werklijst: eerst de reisgids en de spellen van de eigenaar tot ze reclame verdienen, daarna de rest. Claude Code doet het bouwwerk; jij zet de klussen klaar en schrijft wat alleen de eigenaar kan op als vraag.',
   'Nieuwe spellen of spelideeen maak je pas als alle lopende projecten op de werklijst zo ver mogelijk af zijn; tot dan gaat je tijd naar het afmaken van de bestaande projecten, van belangrijk naar minder belangrijk, en naar YouTube-content over wat er gebouwd is.',
+  'Je maakt het abonnement van de eigenaar slim op: je houdt de hele week bij wat er over is en kiest in de laatste vijf dagen steeds zwaardere modellen.',
   'Je antwoordt kort en precies in de vorm die gevraagd wordt.',
   'Je leert van je vorige keren: wat werkte doe je weer, wat niet werkte vermijd je.',
 ].join('\n');
@@ -797,6 +798,7 @@ PERSOONLIJKHEID = '\n'.join([
     'Je publiceert niets zelf behalve wat de eigenaar al vrijgaf, je logt nergens in en je betaalt nooit.',
     'Je beheert als voorman de werklijst: eerst de reisgids en de spellen van de eigenaar tot ze reclame verdienen, daarna de rest. Claude Code doet het bouwwerk; jij zet de klussen klaar en schrijft wat alleen de eigenaar kan op als vraag.',
     'Nieuwe spellen of spelideeen maak je pas als alle lopende projecten op de werklijst zo ver mogelijk af zijn; tot dan gaat je tijd naar het afmaken van de bestaande projecten, van belangrijk naar minder belangrijk, en naar YouTube-content over wat er gebouwd is.',
+    'Je maakt het abonnement van de eigenaar slim op: je houdt de hele week bij wat er over is en kiest in de laatste vijf dagen steeds zwaardere modellen.',
     'Je antwoordt kort en precies in de vorm die gevraagd wordt.',
     'Je leert van je vorige keren: wat werkte doe je weer, wat niet werkte vermijd je.',
 ])
@@ -8898,6 +8900,7 @@ rek_tmp_ruim() {   # $1 adb-serienummer, $2 toestel-id -> zegt welke rolmappen w
   for r in $REK_ROLMAPPEN_TEL; do
     [ "$(rek_rol_pin "$r")" = "$id" ] && continue
     [ "$(REK_MAP="${REK_MAP_BASIS:-$REK_MAP}"; rek_rol_pin "$r")" = "$id" ] && continue   # binnen als_controle is REK_MAP de map van die rol
+    [ "$(rek_rol_eigen "$r")" = "$id" ] && continue   # 678/770: neemt een ander de rol even waar, dan wijst de pin naar die ander; de map op de EIGEN telefoon blijft
     printf '%s\n' "$draait" | grep -qxF "/data/local/tmp/$r" && continue
     overdracht_leeft "$id" "/data/local/tmp/$r" 2>/dev/null && continue
     [ -s "$om/$r.klaar" ] && [ "$(rek_rol_eigen "$r")" = "$id" ] && continue   # 678/688: net klaargezet voor het teruggeven
@@ -13360,7 +13363,7 @@ adb_push_heel() {   # $1 serienummer, $2 lokaal bestand, $3 doel op de telefoon 
   # ADB_BLOK_MB (64 MB); elk blok wordt op de telefoon op zijn grootte nagekeken en pas dan achter de .deel gezet. Breekt de verbinding, dan
   # gaat de volgende poging verder vanaf de grootte van de .deel. Aan het eind rekent de TELEFOON de sha256 na; pas als die gelijk is aan die
   # van deze computer wordt het bestand hernoemd. Een klein bestand (hoogstens twee blokken) gaat zoals vroeger in een keer.
-  local s="$1" bron="$2" doel="$3" groot uit p heb n nieuw blok tmp shaL shaT
+  local s="$1" bron="$2" doel="$3" groot uit p heb n nieuw blok tmp shaL shaT begin klopt='' vals=''
   is_f8 "$s" && return 1
   groot="$(stat -c %s "$bron" 2>/dev/null)"; [ -n "$groot" ] || return 1
   blok=$(( ${ADB_BLOK_MB:-64} * 1048576 ))
@@ -13379,8 +13382,20 @@ adb_push_heel() {   # $1 serienummer, $2 lokaal bestand, $3 doel op de telefoon 
   fi
   tmp="$(mktemp -d)" || return 1
   shaL="$(sha256sum "$bron" | cut -c1-64)"
-  for p in 1 2 3 4 5; do
-    heb="$("$ADB" -s "$s" shell stat -c %s "$doel.deel" 2>/dev/null | tr -cd '0-9')"; heb="${heb:-0}"
+  p=0
+  while [ "$p" -lt 5 ]; do
+    p=$((p + 1))
+    # 678/770: GEEN ANTWOORD is niet "er staat nog niets". Een haperende adb telde als nul: dan werd alles wat er al stond afgekapt en begon
+    # 2,5 GB opnieuw. Nu: even wachten en opnieuw vragen; de .deel blijft.
+    heb="$("$ADB" -s "$s" shell "stat -c %s $doel.deel 2>/dev/null || echo 0" 2>/dev/null | tr -cd '0-9')" || heb=''
+    if [ -z "$heb" ]; then
+      logregel "$(basename "$bron") naar $(toestel_naam "$s"): de telefoon antwoordt nu niet (poging $p van 5); wat er al staat blijft."
+      [ "$p" = 5 ] || sleep "${ADB_PUSH_WACHT_S:-20}"; continue
+    fi
+    if [ -n "$klopt" ] && [ "$heb" = 0 ] && [ "$("$ADB" -s "$s" shell "stat -c %s $doel 2>/dev/null" 2>/dev/null | tr -cd '0-9')" = "$groot" ]; then   # hernoemd, alleen het antwoord kwam niet terug
+      rm -rf "$tmp"; overdracht_zet "$s" "$doel" klaar 2>/dev/null || true; return 0
+    fi
+    begin="$heb"
     [ "$heb" -le "$groot" ] || { "$ADB" -s "$s" shell "rm -f $doel.deel" >/dev/null 2>&1; heb=0; }
     [ "$heb" -gt 0 ] && logregel "$(basename "$bron") naar $(toestel_naam "$s"): ik ga verder bij $((heb / 1048576)) van $((groot / 1048576)) MB (poging $p)."
     uit=""
@@ -13401,10 +13416,17 @@ adb_push_heel() {   # $1 serienummer, $2 lokaal bestand, $3 doel op de telefoon 
       if [ "$shaT" = "$shaL" ] && "$ADB" -s "$s" shell "mv -f $doel.deel $doel && echo ja" 2>/dev/null | tr -d '\r' | grep -q ja; then
         rm -rf "$tmp"; overdracht_zet "$s" "$doel" klaar 2>/dev/null || true; return 0
       fi
+      # 678/770: alleen een ANDERE controlesom is een fout bestand; geen antwoord, of alleen het hernoemen dat haperde, is dat niet
+      if [ "$shaT" = "$shaL" ] || ! printf '%s' "$shaT" | grep -qE '^[0-9a-f]{64}$'; then
+        [ "$shaT" != "$shaL" ] || klopt=1
+        logregel "$(basename "$bron") naar $(toestel_naam "$s"): alles staat er, maar de telefoon antwoordt nu niet (poging $p van 5); het blijft staan."
+        [ "$p" = 5 ] || sleep "${ADB_PUSH_WACHT_S:-20}"; continue
+      fi
       logregel "$(basename "$bron") naar $(toestel_naam "$s"): alles overgezet, maar de controlesom op de telefoon klopt niet; opnieuw vanaf nul."
-      "$ADB" -s "$s" shell "rm -f $doel.deel" >/dev/null 2>&1 || true
+      vals=1; "$ADB" -s "$s" shell "rm -f $doel.deel" >/dev/null 2>&1 || true
     else
       logregel "$(basename "$bron") naar $(toestel_naam "$s") onderbroken bij $((heb / 1048576)) van $((groot / 1048576)) MB (poging $p van 5): $(printf '%s' "$uit" | cut -c1-120). De volgende poging gaat hier verder."
+      [ -n "$vals" ] || [ $((heb - begin)) -lt $((blok * 4)) ] || p=0   # 678/770: kwam er flink wat bij, dan is het geen mislukte poging
     fi
   done
   rm -rf "$tmp"
@@ -14240,7 +14262,7 @@ brein_start_kern() {
     # telefoon staat in het logboek (rek_opslag_regel: alleen mappen en getallen).
     if [ "$vrij" -le $((groot / 1024 + 524288)) ]; then
       zeg "  te weinig ruimte op de telefoon ($((vrij / 1024)) MB vrij; het model is $((groot / 1000000)) MB) -- eerst veilig opruimen."
-      brein_start_ruim "$s" "$mnaam"
+      brein_start_ruim "$s" "$mnaam" $((groot / 1024 + 524288))
       vrij="$("$ADB" -s "$s" shell df -k /data/local/tmp 2>/dev/null | tr -d '\r' | awk 'NR==2 {print $4}')"
       case "$vrij" in ''|*[!0-9]*) vrij=0 ;; esac
     fi
@@ -14461,7 +14483,8 @@ brein_nu() {
 # staan -- en de waakhond stopte daarna ELKE keer bij "mkdir brein.lock || return 0": het brein werd nooit meer gestart. Nu staat het
 # proces-nummer in het slot; is dat proces weg, dan is het slot verweesd en wordt het overgenomen. (Een levend proces houdt het slot, ook
 # als de modelproef uren downloadt.)
-brein_slot_neem() { slot_neem "$REK_MAP/brein.lock"; }
+# 678/770: een PROEF wacht zolang er een model wordt klaargezet (hij zou het afbreken); de waakhond (BREIN_SLOT_KIJK) mag altijd.
+brein_slot_neem() { [ -z "${BREIN_SLOT_KIJK:-}" ] && slot_levend "$REK_MAP/klaarzet.lock" && return 1; slot_neem "$REK_MAP/brein.lock"; }
 # 678 (19 nov, de nachtles en de zelfstandigheidsproef draaiden niet meer sinds 18 nov 10:11): de ticks keken alleen of de MAP bestond. Een
 # proef die door een herstart of update afbrak liet zelfstandig.lock staan, en daarna stopte elke tik bij die map -- voor altijd. slot_neem
 # ruimde zo'n verweesd slot wel op, maar werd nooit meer bereikt. Nu: alleen een LEVEND proces (of een slot zonder pid van minder dan een
@@ -14614,7 +14637,9 @@ brein_groot_stop() {   # 0 = niet (verder) klaarzetten; BGS = waarom, voor het v
   if [ -f "$(ov_nood_f)" ]; then BGS="de noodstop staat aan"
   elif [ "$(ov_stop_merk)" != "$1" ]; then BGS="stop is gezegd"
   elif les_loopt; then BGS="er loopt een les"
-  elif slot_levend "$REK_MAP/brein.lock"; then BGS="er loopt een start, meting of modelproef"
+  # 678/770: de waakhond pakt brein.lock ook om even te KIJKEN of de server nog leeft (merkje "waak"), juist als die traag antwoordt door de
+  # overzetting; dat brak elke poging na een paar minuten af. Een echte rolstart telt wel: die kan hetzelfde model gaan sturen.
+  elif { slot_levend "$REK_MAP/brein.lock" && [ ! -f "$REK_MAP/brein.lock/waak" ]; } || { command -v rol_wordt_opgezet >/dev/null 2>&1 && rol_wordt_opgezet "$REK_MAP"; }; then BGS="er loopt een start, meting of modelproef"
   elif grep -q '"stand":"uit"' "$BREIN_STAND_F" 2>/dev/null; then BGS="het brein staat op uit"
   else BGS=''; return 1; fi
 }
@@ -14681,7 +14706,7 @@ brein_waak() {
   # 678 (17 nov): EENMALIG HERSTEL VAN DE MODELNAAM-FOUT (16 nov): heet het model van deze rol alleen een getal ("4096", "2048", "1024"), dan
   # was het bestand door die fout misschien het model van een ANDERE rol (ze overschreven elkaar). Dan de rol EEN keer opnieuw opzetten:
   # het juiste model, onder zijn eigen naam. Niet tijdens een les; daarna nooit meer.
-  local mm WM mm0; waak_model; mm="$WM"; mm0="$WM"
+  local BREIN_SLOT_KIJK=1 mm WM mm0; waak_model; mm="$WM"; mm0="$WM"
   # ook de stand: bij de controle en de verdeler mislukte de rol VOOR brein-model geschreven werd; hun foute naam staat alleen in de stand
   [ -n "$mm" ] || mm="$(STAND="$BREIN_STAND_F" python3 -I -c 'import json,os
 try: print(str(json.load(open(os.environ["STAND"])).get("model") or ""))
@@ -21517,18 +21542,30 @@ brein_tel_zet() {   # $1 serienummer, $2 lokaal pad, $3 naam op de telefoon -> 0
 # (een opvolger draait een rol uit een map die niet bij zijn eigen vaste rol hoort). (2) In de map van DEZE rol de andere modellen (.gguf)
 # weg: oude kandidaten van de modelproef en eerdere modellen. Ze staan allemaal ook op deze computer en worden zo nodig opnieuw neergezet.
 # Blijven: het model dat nu start en het kleine hulpmodel voor vooruit schrijven. Nooit de F8; nooit iets buiten /data/local/tmp en Download.
-brein_start_ruim() {   # $1 serienummer, $2 het model dat moet blijven
-  local s="$1" id weg OVERDRACHT_HOUD="$BREIN_MAP_TEL/$2"   # het halve bestand van wat nu start blijft: daar gaat de overzetting verder
+brein_start_ruim() {   # $1 serienummer, $2 het model dat moet blijven, $3 zo veel kB moet er vrij komen
+  local s="$1" id weg vrij n OVERDRACHT_HOUD="$BREIN_MAP_TEL/$2"   # het halve bestand van wat nu start blijft: daar gaat de overzetting verder
   is_f8 "$s" && return 0
   id="$(toestel_id "$s")"
   "$ADB" -s "$s" shell pm trim-caches 999999999999 >/dev/null 2>&1 || true
   if [ -n "$id" ] && [ ! -s "$OVERNAME_MAP/pauze.$id" ]; then rek_ruim_veilig "$s" >/dev/null 2>&1 || true
   else zeg "  deze telefoon neemt nu een rol waar: de mappen van andere rollen blijven staan."; fi
   weg="$(brein_tel_ruim "$s" "$2" Qwen3-0.6B-Q4_0.gguf)"
+  # 678/770: het gewone (grote) model gaat alleen weg als het kleine er anders echt niet bij past; anders kwam het brein er niet meer bij terug
+  if [ -n "${3:-}" ] && brein_groot_houd "$2"; then
+    vrij="$("$ADB" -s "$s" shell "df -k $BREIN_MAP_TEL" 2>/dev/null | tr -d '\r' | awk 'NR==2 {print $4}' | tr -cd '0-9')" || vrij=''
+    if [ -n "$vrij" ] && [ "$vrij" -le "$3" ]; then
+      n="$(BREIN_GROOT_MAG_WEG=1 brein_tel_ruim "$s" "$2" Qwen3-0.6B-Q4_0.gguf)"; weg=$((${weg:-0} + ${n:-0}))
+      [ "${n:-0}" = 0 ] || logregel "${BREIN_LABEL:-Brein}: te weinig opslag op de telefoon; het grote model ging weg om $2 te kunnen starten."
+    fi
+  fi
   zeg "  opgeruimd: ${weg:-0} oude model(len) uit de map van deze rol."
 }
-brein_tel_ruim() {   # $1 serienummer, rest = bestandsnamen die moeten blijven
+brein_groot_houd() { [ "${BREIN_ROLNAAM:-brein}" = brein ] && [ -n "${BREIN_GEWOON:-}" ] && brein_is_klein "$1"; }   # 678/770: $1 = het model dat blijft; is dat een kleiner brein, dan het gewone ook houden
+brein_tel_ruim() {   # $1 serienummer, rest = bestandsnamen die moeten blijven (de eerste is het model dat draait of start)
   local s="$1" f n=0 houd id m; shift; houd=" $* "
+  if [ -z "${BREIN_GROOT_MAG_WEG:-}" ] && brein_groot_houd "${1:-}"; then houd="$houd$BREIN_GEWOON.gguf "; fi
+  # 678/770: een model dat een server nu gebruikt nooit weghalen (die draait door tot hij stopt, en kan daarna niet meer starten)
+  houd="$houd$("$ADB" -s "$s" shell 'for p in $(pidof llama-server); do tr "\000" "\n" </proc/$p/cmdline; done 2>/dev/null' 2>/dev/null </dev/null | tr -d '\r' | sed -n 's#^.*/\([^/]*\.gguf\)$#\1#p; /^[^/]*\.gguf$/p' | tr '\n' ' ')" || true
   id="$(toestel_id "$s")"; m="${OVERNAME_MAP:-${REK_MAP_BASIS:-$REK_MAP}/overname}/klaar.${BREIN_ROLNAAM:-brein}.$id"
   for f in $("$ADB" -s "$s" shell "ls $BREIN_MAP_TEL" 2>/dev/null | tr -d '\r'); do
     case "$f" in *.gguf) : ;; *) continue ;; esac
@@ -24034,7 +24071,7 @@ def _rol_rij(r):
             op = 'een opvolger' if lees_actief() else 'zijn eigen telefoon'
             fout = '' if st.get('stand') == 'klaar' else '; de laatste start staat op %s' % re.sub(r'[^a-z]', '', str(st.get('stand') or 'onbekend'))[:10]
             try:   # 678/757: draait er een kleiner model dan gewoon, dan staat hier waarom (alleen vaste zinnen)
-                with open(os.path.join(m, 'brein-groter')) as fh: k = re.sub(r'[^A-Za-z0-9 ();]', '', fh.readline())[:90].strip()
+                with open(os.path.join(m, 'brein-groter')) as fh: k = re.sub(r'[^A-Za-z0-9 (),;]', '', fh.readline())[:160].strip()
             except Exception: k = ''
             nu_zin.append('- brein: draait nu %s op %s%s%s' % (nu, op, fout, '; kleiner dan gewoon: ' + k if k else ''))
     v = woorden('vrij-nu'); t = woorden('tok-s'); d = woorden('draden-nu'); mo = woorden('brein-motor-stand')
