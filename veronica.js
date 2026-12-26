@@ -1834,7 +1834,7 @@
     const goed = window.Stemlaag ? window.Stemlaag.verbeter(gehoord) : gehoord;
     const rest = WekLuister.naWekwoord(goed); const tekst = rest === null ? String(goed || '') : rest;
     if (window.StopAlles.isStopAlles(tekst)) return 'stop-alles';
-    if (window.StopAlles.isStil(tekst)) return 'stil';
+    if (window.Stemlaag.isZwijg(tekst)) return 'stil';
     if (tweeOpdrachten(tekst)) return 'twee-opdrachten';
     const b = begrijpZin(tekst);
     if (window.Stemlaag && !['ja', 'nee', 'wand-aan', 'wand-uit', 'status', 'roep', 'noodstop'].includes(b.soort)) {
@@ -2245,7 +2245,7 @@
       if (b.soort === 'ja') { await noodstop(); return 'noodstop'; }
       zeg('noodstopAf'); return 'noodstop-af';
     }
-    if (window.StopAlles.isStil(tekst) && !(Spr.noodstopT && nu() - Spr.noodstopT < 15000)) { stilNu(); return 'stil'; }
+    if (window.Stemlaag.isZwijg(tekst) && !(Spr.noodstopT && nu() - Spr.noodstopT < 15000)) { stilNu(); return 'stil'; }
     // 678/736: in de privé-hoek gaat een gesproken "zoek ..." ALTIJD de privé-weg (nooit de rij, de relay, een bewaarplek of het logboek).
     if (inHoek && isZoekZin(tekst) && !(window.Stemlaag && window.Stemlaag.plan(tekst).soort === 'weiger')) {
       if (/google/i.test(String(via || ''))) { stemZeg('De telefoons bedien ik alleen als ik je op deze computer of je eigen rek versta. Via Google doe ik dat niet.'); return 'stem-telefoons-niet-via-google'; }
@@ -2800,6 +2800,8 @@
         const st = VraagV.stem; st(a); spreek(a ? 'Goed, ik doe het.' : 'Goed, ik laat het staan.', 'luister'); WekLuister.gesprekOpen(AltijdV.stand, nu()); return;
       }
     }
+    // 678/791: "genoeg, je kunt nu stil zijn" terwijl ze praat, ook zonder naam: alleen zwijgen.
+    if ((praatte || leest) && !K.isStopwoord(wek === null ? tekst : wek) && window.Stemlaag.isZwijg(wek === null ? tekst : wek)) { stopZe(); AltijdV.gepauzeerd = 0; if (AltijdV.breek) AltijdV.breek.echt(); stilNu(); return; }
     // Tijdens haar eigen zin: alleen haar naam of "stop" telt. Anders hoort ze haar eigen stem terug.
     if (praatte && wek === null && !K.isStopwoord(tekst)) return;
     if (leest && !K.isStopwoord(wek === null ? tekst : wek)) return;   // 678/654b
@@ -2816,7 +2818,7 @@
     stopZe(); AltijdV.gepauzeerd = 0;
     if (praatte) { if (AltijdV.breek) AltijdV.breek.echt(); stilNu(); }   // onderbreken: zij zwijgt, u praat
     if (b.doe === 'ja') { spreek('Ja?', 'luister'); WekLuister.gesprekOpen(AltijdV.stand, nu()); return; }
-    if (window.StopAlles.isStil(b.tekst) && !(Spr.noodstopT && nu() - Spr.noodstopT < 15000)) { stilNu(); return; }   // 699: zwijgen wacht ook niet
+    if (window.Stemlaag.isZwijg(b.tekst) && !(Spr.noodstopT && nu() - Spr.noodstopT < 15000)) { stilNu(); return; }   // 699: zwijgen wacht ook niet
     altijdDoe(async () => { try { await verwerkSpraak(b.tekst, r.via); } finally { WekLuister.gesprekOpen(AltijdV.stand, nu()); } });
   }
   function altijdStart(doorTik) {

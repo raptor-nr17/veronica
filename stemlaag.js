@@ -89,6 +89,14 @@
   }
   function gevoelig(tekst) { return GEVOELIG.test(schoon(tekst)); }
 
+  // 678/791: ALLEEN ZWIJGEN ("zo is het genoeg", "hou maar op met praten"): zet niets uit en stopt geen werk. Alleen de HELE zin.
+  // De korte vormen kent stopalles.js al (isStil); "stop alles" blijft daar.
+  const ZWIJG = /^((zo is het )?(wel )?genoeg )?(zo is het (wel )?genoeg|(je|u) (kunt|mag) (wel |weer )?(stil zijn|stoppen met praten|ophouden met praten)|(houd?|stop) (op )?met praten)$/;
+  function isZwijg(tekst) {
+    if (SA.isStil(tekst)) return true;
+    return ZWIJG.test(schoon(tekst).replace(/\s+(veronica|jarvis)$/, '').replace(/\b(nou|nu|even|maar|hoor|toch|alsjeblieft|graag)\b/g, ' ').replace(/\s+/g, ' ').trim());
+  }
+
   // 678/708: HET VANGNET. "Niet", "geen" of "nooit" = geen opdracht. Behalve: een boodschap of notitie (de ontkenning hoort bij de tekst),
   // stop alles (liever een keer te veel pauzeren) en zoekwoorden ("zoek accu laadt niet op ...").
   function ontkend(tekst) {
@@ -207,7 +215,7 @@
   // Mag deze zin naar een model? Niet bij stop, gevoelig, een noodrem, zoeken of een ontkenning.
   function magNaarModel(tekst) {
     const t = schoon(tekst);
-    return !!t && !SA.isStopAlles(tekst) && !SA.isStil(tekst) && !gevoelig(tekst) && !/\bnood ?(stop|rem)\b|\b(zoek|zoeken|googel|google|niet|geen|nooit)\b/.test(t);
+    return !!t && !SA.isStopAlles(tekst) && !isZwijg(tekst) && !gevoelig(tekst) && !/\bnood ?(stop|rem)\b|\b(zoek|zoeken|googel|google|niet|geen|nooit)\b/.test(t);
   }
   // Het antwoord van het model: ALLEEN een nummer. -> 0 (geen) .. KEUZES.length, of null (onzin).
   function leesNummer(antwoord) {
@@ -324,9 +332,10 @@
     const tijd = new Date(r.t); const hh = String(tijd.getHours()).padStart(2, '0'); const mm = String(tijd.getMinutes()).padStart(2, '0');
     return `Om ${hh}:${mm}: ${r.actie ? omschrijf({ id: r.actie, args: r.args }) : 'niets'}${r.bron === 'ai' ? ' (begrepen door de lokale AI)' : ''}. ${r.uitkomst}`.trim();
   }
-  // Het hele besluit, zonder de AI: -> { soort: 'weiger' | 'stop' | 'actie' | 'ai' | 'vraag-gewoon', actie? }
+  // Het hele besluit, zonder de AI: -> { soort: 'weiger' | 'stil' | 'stop' | 'actie' | 'ai' | 'vraag-gewoon', actie? }
   function plan(tekst) {
     if (gevoelig(tekst)) return { soort: 'weiger' };
+    if (isZwijg(tekst) && schoon(tekst) !== 'stop') return { soort: 'stil' };   // 678/791; het losse "stop" blijft het stopwoord van de microfoon
     if (ontkend(tekst)) return { soort: 'vraag-gewoon' };   // 678/708
     const l = vast(tekst) ? null : los(tekst);
     const v = vast(tekst) || (l && Object.assign(controleer(l), { bron: 'vast' }));
@@ -335,5 +344,5 @@
     if (kandidaat(tekst)) return { soort: 'ai' };
     return { soort: 'vraag-gewoon' };
   }
-  return { ACTIES, PER_ID, ROLLEN, GEVOELIG, schoon, verbeter, gevoelig, vast, los, controleer, kandidaat, isOpdrachtZin, KEUZES, keuzeLijst, magNaarModel, leesNummer, keuzeActie, KIES_BEGIN, NIET_BEGREPEN, zoekVoorTelefoons, METING, moetVragen, omschrijf, vraagZin, WEIGER_ZIN, logRegel, logZin, plan, ontkend };
+  return { ACTIES, PER_ID, ROLLEN, GEVOELIG, schoon, verbeter, gevoelig, vast, los, controleer, kandidaat, isOpdrachtZin, KEUZES, keuzeLijst, magNaarModel, leesNummer, keuzeActie, KIES_BEGIN, NIET_BEGREPEN, zoekVoorTelefoons, METING, moetVragen, omschrijf, vraagZin, WEIGER_ZIN, logRegel, logZin, plan, ontkend, isZwijg };
 }));
