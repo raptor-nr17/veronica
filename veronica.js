@@ -4435,7 +4435,7 @@
   // 678 (punt 22): de telefoonlijst toont per rektelefoon of hij AANWEZIG is (wat ARTEMIS via kabel/wifi/Tailscale ziet, dus niet alleen de
   // hartslag) en of hij in het pantser zit. Alleen LEZEN van de console (/rek.json). "Aanwezig" is niet "klaar": klaar zegt alleen de
   // telefoon zelf; een ARTEMIS-toestel wordt aan een Veronica-telefoon gekoppeld ALLEEN via een naam die de eigenaar zelf gaf.
-  const RekAanw = { lijst: [], t: 0, bezig: false, okT: 0, fout: 0, HOUD_MS: 10 * 60 * 1000 };
+  const RekAanw = { lijst: [], t: 0, bezig: false, loopt: null, okT: 0, fout: 0, HOUD_MS: 10 * 60 * 1000 };
   // 678 (23 nov, schermafbeelding van 18:08): ziet ARTEMIS dit toestel (op toestel-id) nu via adb? Dan is hij niet "weg", ook als JARVIS zich
   // niet meldt. Terug een korte zin voor de tegel ("via Tailscale (adb), het brein klaar"), of '' als ARTEMIS hem niet (vers) ziet.
   // 678 (23 nov, het nieuwe overzicht): de ARTEMIS-rij van dit toestel (op toestel-id), of null.
@@ -4660,9 +4660,10 @@
   function tekenNiveau() { const el = $('rekNiveau'); if (!el) return; const z = niveauZin(NiveauV.d, Date.now()); el.textContent = z; el.hidden = !z; }
   window.__niveauZin = niveauZin;
   async function artemisRekKijk() {
-    if (!artemisGebruikt() || RekAanw.bezig || !window.Rekaanwezig || volLokaal()) return;
+    if (!artemisGebruikt() || !window.Rekaanwezig || volLokaal()) return;
+    if (RekAanw.bezig) { await RekAanw.loopt; return; }   // 678/778: er loopt al een vraag: op dat antwoord wachten (eerst leek de lijst dan leeg)
     if (Date.now() - RekAanw.t < 15000) return;
-    RekAanw.bezig = true; RekAanw.t = Date.now();
+    RekAanw.bezig = true; RekAanw.t = Date.now(); let klaar; RekAanw.loopt = new Promise((k) => { klaar = k; });
     const url = ARTEMIS_ADRES + 'rek.json';
     const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), 15000);   // 678: de console leest per toestel de batterijtemperatuur (adb), dat kost even
     try {
@@ -4672,7 +4673,7 @@
       // met zoveel woorden dat ARTEMIS niet antwoordt.
       if (resp.ok) { RekAanw.lijst = window.Rekaanwezig.lees(await resp.text()); RekAanw.okT = Date.now(); RekAanw.fout = 0; }
       else { RekAanw.fout = (RekAanw.fout || 0) + 1; if (Date.now() - (RekAanw.okT || 0) > RekAanw.HOUD_MS) RekAanw.lijst = []; }
-    } catch (e) { RekAanw.fout = (RekAanw.fout || 0) + 1; if (Date.now() - (RekAanw.okT || 0) > RekAanw.HOUD_MS) RekAanw.lijst = []; } finally { clearTimeout(klok); RekAanw.bezig = false; }
+    } catch (e) { RekAanw.fout = (RekAanw.fout || 0) + 1; if (Date.now() - (RekAanw.okT || 0) > RekAanw.HOUD_MS) RekAanw.lijst = []; } finally { clearTimeout(klok); RekAanw.bezig = false; klaar(); }
     await f8PoortKijk();   // 678/102: het oordeel van de F8-poort van ARTEMIS, op hetzelfde moment
     await overnameKijk();   // 678/136: het niveau van slimheid
     rekRollenVanzelf();
@@ -7732,9 +7733,12 @@
       if (!termen.length) return zin('Geen zoekterm kwam door de bewaker; ik zoek niets.');
       const u = await surfBeurt(async (gestopt) => {
         zin('Op de surftelefoon openen...');
-        RekAanw.t = 0; await artemisRekKijk().catch(() => {});   // net aangezet: de lijst van nu
-        if (gestopt()) return { nee: 'Gestopt.' };
-        const surf = (window.Rekaanwezig.lees(RekAanw.lijst).find((x) => x.surf) || {}).sleutel;
+        let surf;
+        for (let i = 0; i < 2 && !surf; i++) {   // net aangezet: de lijst van nu; liep er al een vraag van daarvoor, dan nog een keer (678/778)
+          RekAanw.t = 0; await artemisRekKijk().catch(() => {});
+          if (gestopt()) return { nee: 'Gestopt.' };
+          surf = (window.Rekaanwezig.lees(RekAanw.lijst).find((x) => x.surf) || {}).sleutel;
+        }
         const tel = window.Hoek.zonderF8(opdrachtTelefoons()).find((t) => t.id === surf);
         if (!tel) return { nee: 'De surftelefoon is niet in beeld. Tik Surftelefoon aan. Er is niets gezocht.' };
         const open = []; let regels = [];
