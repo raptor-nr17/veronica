@@ -14689,11 +14689,19 @@ brein_groter() {   # $1 adb-adres, $2 vrij geheugen nu (kB) -> 0 = de rol wordt 
   [ "${BREIN_ROLNAAM:-brein}" = brein ] || return 1
   local z="$REK_MAP/brein-groter" m nu t g keus naam ctx
   waak_model; m="$WM"
-  if ! brein_is_klein "$m"; then [ ! -e "$z" ] || rm -f "$z" "$z.zien" "$z.t"; return 1; fi
+  if ! brein_is_klein "$m"; then [ ! -e "$z" ] || rm -f "$z" "$z.zien" "$z.t" "$z.leeg"; return 1; fi
   if [ -s "$OVERNAME_MAP/brein.actief" ]; then printf 'een opvolger neemt het brein nu waar\n' >"$z"; return 1; fi
   if les_loopt || slot_levend "$REK_MAP/brein.lock" || slot_levend "$REK_MAP/brein-meet.lock" || rol_wordt_opgezet "$REK_MAP"; then printf 'er loopt een proef, meting of start\n' >"$z"; return 1; fi
   printf -v nu '%(%s)T' -1; ov_lees_v "$z.t"; t="${OVV//[!0-9]/}"
-  if [ $((nu - ${t:-0})) -lt "${BREIN_GROTER_RUST_S:-10800}" ]; then printf 'net geprobeerd; over een paar uur weer\n' >"$z"; return 1; fi
+  if [ $((nu - ${t:-0})) -lt "${BREIN_GROTER_RUST_S:-10800}" ]; then
+    # 678/777 (26 dec 01:12): de start liet geen enkel spoor na (brein-poging.t bleef oud) en daarna was het drie uur rust. Geen spoor na een kwartier =
+    # niet geprobeerd: opschrijven en opnieuw, hoogstens drie keer.
+    local p l; ov_lees_v "$REK_MAP/brein-poging.t"; p="${OVV//[!0-9]/}"; ov_lees_v "$z.leeg"; l="${OVV//[!0-9]/}"
+    if [ "${p:-0}" -ge "${t:-0}" ] || [ "${l:-0}" -ge 3 ]; then printf 'net geprobeerd; over een paar uur weer\n' >"$z"; return 1; fi
+    if [ $((nu - t)) -lt "${BREIN_GROTER_LEEG_S:-900}" ]; then printf 'het grote model wordt nu teruggezet\n' >"$z"; return 1; fi
+    printf '%s\n' $((${l:-0} + 1)) >"$z.leeg"; rm -f "$z.t"
+    logregel "${BREIN_LABEL:-Brein}: het terugzetten van het grote model is niet begonnen (geen spoor van een start); ik probeer het opnieuw."
+  elif [ -n "$t" ]; then rm -f "$z.leeg"; fi   # geen merk = nog in een nieuwe poging: de teller blijft
   case "$2" in ''|*[!0-9]*) printf 'het vrije geheugen was niet te lezen\n' >"$z"; return 1 ;; esac
   g="$(timeout 20 "$ADB" -s "$1" shell "stat -c %s $BREIN_MAP_TEL/$m" 2>/dev/null | tr -cd '0-9')"; g=$(( ${g:-0} / 1024 + $2 ))   # zo veel is er vrij als het kleine stopt
   keus="$(brein_model_staat_er "$1" "$g")" || keus=""; read -r _ naam _ _ ctx <<<"$keus"
