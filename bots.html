@@ -154,11 +154,13 @@ footer { color: var(--zacht); margin-top: 16px; }
       const k = el('div', 'kaart'); const kop = el('div', 'kop');
       kop.append(el('span', null, 'Het leerlab'), el('span', 'klein', '· 48 instellingen getest'));
       k.append(kop, el('div', 'stand', 'Nu: ' + NM(lb.huidig)));
-      if (!lb.klaar) k.append(el('div', 'stand klein', 'Haalt nog koersen op; rekent zodra er genoeg jaren zijn.'));
+      if (lb.niet_te_zeggen) k.append(el('div', 'stand klein', 'Niet te zeggen: er ontbraken te veel koersen (' + lb.ontbrak + ').'));
+      else if (!lb.klaar) k.append(el('div', 'stand klein', 'Haalt nog koersen op; rekent zodra er genoeg jaren zijn.'));
       else {
         if (lb.beste !== lb.huidig) k.append(el('div', 'stand klein', 'Kandidaat: ' + NM(lb.beste)));
         const m = (x) => (x ? pct(x.jaar) + ' per jaar, val ' + pct(x.val) : '–');
         k.append(el('div', 'stand ' + (lb.wf_kies && lb.wf_vast && lb.wf_kies.jaar > lb.wf_vast.jaar ? 'goed' : 'klein'), 'Op ongeziene data: kiezen ' + m(lb.wf_kies) + ' · vast ' + m(lb.wf_vast)));
+        if (lb.ontbrak) k.append(el('div', 'stand klein', lb.ontbrak + ' ontbrekende koersen, niet meegeteld'));
         k.append(el('div', 'stand klein', (lb.jaren || '?') + ' jaar koersen · ' + lb.wissels + ' wissels, ' + lb.fout + ' slechter uitgepakt'));
       }
       kaarten.append(k);

@@ -87,7 +87,11 @@
       .replace(/^(he|hey|hoi|hallo|ok|oke)?\s*(veronica|jarvis)\b\s*/, '').replace(/^(wil je|kun je|kan je|graag|alsjeblieft)\s+/, '')
       .replace(/\s+(alsjeblieft|graag|even)$/, '').replace(/\s+even\s+/g, ' ').trim();
   }
-  function gevoelig(tekst) { return GEVOELIG.test(schoon(tekst)); }
+  // 678/840 (vraag 54): in een NOTITIE mogen boodschappenwoorden ("noteer: brood kopen", "noteer 5 euro voor de markt"). Er wordt alleen iets
+  // opgeschreven. "Koop brood voor me" is geen notitie en blijft geweigerd; wachtwoorden, codes, betalen en rekeningen ook in een notitie.
+  const NOTITIE = /^(noteer|maak een notitie|schrijf op|onthoud)\b/;
+  const BOODSCHAP = /\b(koop|kopen|bestel|bestellen|euro|euros|eur|geld)\b/g;
+  function gevoelig(tekst) { const t = schoon(tekst); return GEVOELIG.test(NOTITIE.test(t) ? t.replace(BOODSCHAP, ' ') : t); }
 
   // 678/791: ALLEEN ZWIJGEN ("zo is het genoeg", "hou maar op met praten"): zet niets uit en stopt geen werk. Alleen de HELE zin.
   // De korte vormen kent stopalles.js al (isStil); "stop alles" blijft daar.
