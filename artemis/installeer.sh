@@ -1875,7 +1875,13 @@ versie_bewaar() {   # $1 de som van de versie die er nu staat: bewaren voor hij 
   [ ! -f "$UPDATE_PROEF_F" ] || [ ! -s "$VORIGE_MAP/artemis-rek" ] || return 0   # wat er nu staat bewees zich nog niet: dan blijft de versie daarvoor de vorige
   rm -rf "${t:?}"; mkdir -p "$t" && cp -p "$BIN_SELF/artemis-rek" "$t/artemis-rek" || return 1
   for n in $VORIGE_NAMEN; do [ ! -f "$REK_MAP/$n" ] || cp -p "$REK_MAP/$n" "$t/$n" || return 1; done
-  printf '%s\n' "$1" >"$t/som" && rm -rf "${VORIGE_MAP:?}" && mv "$t" "$VORIGE_MAP"
+  printf '%s\n' "$1" >"$t/som" && { sync "$t/artemis-rek" 2>/dev/null || true; } && rm -rf "${VORIGE_MAP:?}" && mv "$t" "$VORIGE_MAP"
+}
+PROGRAMMA_SOM_F="$REK_MAP/programma-som"   # 678/857: de som van artemis-rek zoals het bijwerken hem neerzette
+versie_heel() {   # 0 = het programma is nog precies wat het bijwerken neerzette en geen hulpbestand is leeg
+  local m='' h n; { read -r m <"$PROGRAMMA_SOM_F"; } 2>/dev/null || return 1
+  h="$(sha256sum "$BIN_SELF/artemis-rek" 2>/dev/null)"; [ -n "$m" ] && [ "${h%% *}" = "$m" ] && [ -s "$BIN_SELF/artemis-redder" ] || return 1
+  for n in $VORIGE_NAMEN; do [ -s "$REK_MAP/$n" ] || return 1; done
 }
 versie_afgekeurd() { local r; [ -s "$AFGEKEURD_F" ] || return 1; while read -r r; do [ "$r" = "$1" ] && return 0; done <"$AFGEKEURD_F"; return 1; }
 versie_bevestig() {   # de console antwoordt: is dat de nieuwe versie, dan is de proef voorbij
@@ -1910,6 +1916,7 @@ versie_terug() {   # de console antwoordt niet terwijl er een nieuwe versie op p
   # EERST afkeuren en alles ernaast zetten, dan pas omwisselen. Lukt een van beide niet, dan blijft de proef staan en probeert de volgende kijkbeurt het weer
   [ -z "$som" ] || versie_afgekeurd "$som" || printf '%s\n' "$som" 2>/dev/null >>"$AFGEKEURD_F" || true
   if { [ -z "$som" ] || versie_afgekeurd "$som"; } && cp "$VORIGE_MAP/artemis-rek" "$b.nieuw" 2>/dev/null && chmod 755 "$b.nieuw"; then
+    sync "$b.nieuw" 2>/dev/null || true   # 678/853
     lijst=ja; for x in $VORIGE_NAMEN; do [ ! -f "$VORIGE_MAP/$x" ] || cp -p "$VORIGE_MAP/$x" "$REK_MAP/$x.nieuw" 2>/dev/null || lijst=''; done
   fi
   if [ -z "$lijst" ] || ! mv -f "$b.nieuw" "$b"; then
@@ -1945,8 +1952,14 @@ zelf_bijwerken() {
   local base tmp code rc poging=0 klaar=0 fout="" grootte som moet tv eerst='' waar oud proef='' nieuw=''; base="$(cat "$BRONF" 2>/dev/null)"; tmp="$(mktemp)" || return 1
   # 586: toon de HTTP-code, zodat je ziet WAAROM het niet lukt (000 = geen internet/site weg, 404 = verkeerd adres).
   # 678/798: is er ooit een versie teruggezet, dan eerst de som (dezelfde vraag als hieronder, alleen eerder): die versie niet nog eens ophalen
-  if [ -s "$AFGEKEURD_F" ]; then
+  # 678/857: altijd eerst de som. Is het dezelfde versie en is alles heel, dan niets ophalen en niets herschrijven: dat gebeurde elke tien minuten
+  # (een half MB over het net en 2,3 MB naar de schijf voor niets), en elke keer kon Linux er middenin uitvallen
+  if [ -s "$AFGEKEURD_F" ] || versie_heel; then
     tv="$(mktemp)" && { bron_haal artemis/versie.txt "$tv" 15 >/dev/null && IFS= read -r eerst <"$tv"; rm -f "$tv"; }; eerst="${eerst//[$'\r\t ']/}"
+    if [ -n "$eerst" ] && [ "$eerst" = "$(head -1 "$REK_MAP/bron-sha" 2>/dev/null)" ] && versie_heel; then
+      date +%s >"$REK_MAP/laatst-bijgewerkt" 2>/dev/null; chmod 600 "$REK_MAP/laatst-bijgewerkt" 2>/dev/null || true   # nagekeken: hij is bij
+      zeg "Bijwerken: je hebt al de nieuwste versie en alles is heel; niets veranderd."; rm -f "$tmp"; return 0
+    fi
     if [ -n "$eerst" ] && versie_afgekeurd "$eerst"; then zeg "Bijwerken: met de nieuwste versie startte de console niet; die gebruik ik niet nog eens. Ik wacht op een nieuwere; niets veranderd."; rm -f "$tmp"; return 1; fi
   fi
   zeg "Bijwerken 1/4: script ophalen van $(bron_naam) ..."
@@ -1995,6 +2008,7 @@ zelf_bijwerken() {
     # iemand opnieuw 'Lokaal model' hoeft te tikken. schrijf-jsonc is puur een bestand schrijven (geen start/venv/herstart).
     REK_MAP="$REK_MAP" BIN_SELF="$BIN_SELF" bash "$BIN_SELF" schrijf-jsonc >/dev/null 2>&1 9>&- || true
     [ -s "$REK_MAP/artemis.jsonc" ] && zeg "Bijwerken 2/4: nieuwe instellingen binnen (ARTEMIS-model: $(sed -n 's/.*"model": *"\([^"]*\)".*/\1/p' "$REK_MAP/artemis.jsonc" | head -1))."
+    waar="$(sha256sum "$BIN_SELF/artemis-rek")"; printf '%s\n' "${waar%% *}" >"$PROGRAMMA_SOM_F"   # 678/857
     rm -f "$tmp"; return 0
   fi
   if [ -n "$nieuw" ]; then if [ -n "$proef" ]; then printf '%s\n' "$proef" >"$UPDATE_PROEF_F"; else rm -f "$UPDATE_PROEF_F"; fi; fi
@@ -2143,15 +2157,19 @@ pids_op_poort() {
 # 678/721: sinds KillMode=process (678/528) stopt `systemctl restart` alleen de bash-schil. De python-server eronder bleef dan leven en hield de
 # poort vast; juist een VASTGELOPEN console kwam zo nooit terug. Daarom gaat eerst die ene python weg: alleen het nummer uit console.pid, en alleen
 # als het echt de python van DEZE console is (zelfde poort en zelfde map; een hergebruikt nummer wordt nooit geraakt). Bruggen en adb blijven staan.
-console_python_stop() {
-  local p i; p="$(cat "$REK_MAP/console.pid" 2>/dev/null)"; case "$p" in ''|*[!0-9]*) return 0 ;; esac
-  [ -r "/proc/$p/environ" ] || return 0
-  case "$(tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null)" in *python3*) ;; *) return 0 ;; esac
-  tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qxF "POORT=$CONSOLE_POORT" || return 0
-  tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qxF "REK_MAP=$REK_MAP" || return 0
-  kill "$p" 2>/dev/null || return 0
-  for i in 1 2 3 4 5 6; do kill -0 "$p" 2>/dev/null || return 0; sleep 0.5; done
-  kill -9 "$p" 2>/dev/null || true
+console_python_stop() {   # 678/858: ook wie de poort vasthoudt zonder dat console.pid klopt; per nummer dezelfde strenge keuring
+  local p i
+  for p in $(head -1 "$REK_MAP/console.pid" 2>/dev/null) $(pids_op_poort "$CONSOLE_POORT" 2>/dev/null); do
+    case "$p" in ''|*[!0-9]*) continue ;; esac
+    [ -r "/proc/$p/environ" ] || continue
+    case "$(tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null)" in *python3*) ;; *) continue ;; esac
+    tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qxF "POORT=$CONSOLE_POORT" || continue
+    tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qxF "REK_MAP=$REK_MAP" || continue
+    kill "$p" 2>/dev/null || continue
+    for i in 1 2 3 4 5 6; do kill -0 "$p" 2>/dev/null || continue 2; sleep 0.5; done
+    kill -9 "$p" 2>/dev/null || true
+    for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || break; sleep 0.1; done   # 860: wachten tot hij echt weg is, anders is de poort nog even bezet
+  done
 }
 herstart_console() {
   [ -n "${ARTEMIS_GEEN_HERSTART:-}" ] && return 0
@@ -2202,7 +2220,8 @@ bijwerken() {
 # voor een Crostini zonder systemd --user. Zo draait de console (localhost) altijd, en hoeft de eigenaar na de installatie nooit
 # meer de terminal in.
 autostart_installeren() {
-  local svc="$HOME/.config/systemd/user/artemis-rek.service" prof="$HOME/.profile"
+  local svc="$HOME/.config/systemd/user/artemis-rek.service" prof="$HOME/.profile" red="$BIN_SELF/artemis-redder" n
+  [ -s "$red" ] || red="$BIN_SELF/artemis-rek"   # 678/853: de wachter en het icoontje gaan langs de redder (zie daar)
   mkdir -p "$(dirname "$svc")"
   # 678/509 (21 dec, eigenaar: "ik word moe van deze fouten"): StartLimitIntervalSec=0. Zonder die regel geeft systemd het na vijf snelle
   # mislukte starts (bv. een oude console die de poort nog even vasthoudt) VOORGOED op ("start-limit-hit"), en dan blijft de console weg tot
@@ -2211,7 +2230,7 @@ autostart_installeren() {
   # stopte elke herstart van de console (een nieuwe versie, Bijwerken, of de wachter bij een console die niet antwoordde) zijn HELE cgroup:
   # ook de adb-server en de Tailscale-bruggen (socat) die de console had gestart, en een upload die op de achtergrond liep. Nu stopt alleen
   # de console zelf; adb, de bruggen en lopend werk blijven staan.
-  cat >"$svc" <<UNIT
+  cat >"$svc.nieuw" <<UNIT
 [Unit]
 Description=ARTEMIS-rek console
 After=default.target
@@ -2228,16 +2247,16 @@ UNIT
   # 678/509: DE WACHTER, los van de console (een timer van systemd zelf, elke twee minuten en een minuut na het opstarten van Linux): staat de
   # console uit of vast (ook na start-limit-hit), dan zet hij hem terug; staat het meldkanaal twintig minuten stil, dan start hij het opnieuw;
   # en hij schrijft op WAAROM het stil was (slaapstand, Linux uit, of de console zelf). Zie dienst_wacht en stilte_tik.
-  cat >"$(dirname "$svc")/artemis-rek-wacht.service" <<UNIT
+  cat >"$(dirname "$svc")/artemis-rek-wacht.service.nieuw" <<UNIT
 [Unit]
 Description=ARTEMIS-rek wachter (console terug, meldkanaal, waarom het stil was)
 [Service]
 Type=oneshot
 Environment=ARTEMIS_CONSOLE_POORT=$CONSOLE_POORT
-ExecStart=$BIN_SELF/artemis-rek dienst-wacht
+ExecStart=$red dienst-wacht
 TimeoutStartSec=240
 UNIT
-  cat >"$(dirname "$svc")/artemis-rek-wacht.timer" <<UNIT
+  cat >"$(dirname "$svc")/artemis-rek-wacht.timer.nieuw" <<UNIT
 [Unit]
 Description=ARTEMIS-rek wachter, elke twee minuten
 [Timer]
@@ -2248,6 +2267,12 @@ AccuracySec=15s
 [Install]
 WantedBy=timers.target
 UNIT
+  # 678/853: ernaast schrijven, op de schijf zetten, dan pas omwisselen. Alle drie werden ter plekke herschreven: viel Linux kort daarna uit, dan
+  # bleven ze leeg, en een leeg startbestand slaat systemd over ("masked") -- de console en de wachter tegelijk weg.
+  for n in "$svc" "$(dirname "$svc")/artemis-rek-wacht.service" "$(dirname "$svc")/artemis-rek-wacht.timer"; do
+    if cmp -s "$n.nieuw" "$n"; then rm -f "$n.nieuw"; else sync "$n.nieuw" 2>/dev/null || true; mv -f "$n.nieuw" "$n"; fi   # 678/857: gelijk = niets herschrijven
+  done
+  sync "$(dirname "$svc")" 2>/dev/null || true
   systemctl --user daemon-reload >/dev/null 2>&1 || true
   systemctl --user reset-failed artemis-rek.service >/dev/null 2>&1 || true
   systemctl --user enable --now artemis-rek.service >/dev/null 2>&1 || true
@@ -2261,6 +2286,10 @@ UNIT
   if ! grep -q 'artemis-rek console' "$prof" 2>/dev/null; then
     printf '\n# ARTEMIS-rek console vanzelf starten (terugval als systemd --user er niet is)\npgrep -f "artemis-rek console" >/dev/null 2>&1 || setsid %s/artemis-rek console </dev/null >>%s/console.log 2>&1 &\n' "$BIN_SELF" "$REK_MAP" >>"$prof"
   fi
+  # 678/853: opent iemand de Terminal, dan kijkt de redder of alles heel is (een tel later: de regel hierboven start zo nodig eerst de console)
+  if [ "$red" = "$BIN_SELF/artemis-redder" ] && ! grep -q 'artemis-redder' "$prof" 2>/dev/null; then
+    printf '[ ! -x %s ] || setsid %s heel </dev/null >/dev/null 2>&1 &\n' "$red" "$red" >>"$prof"
+  fi
   desktop_installeren >/dev/null 2>&1 || true   # 678/515: het ARTEMIS-icoontje in de launcher van ChromeOS
   zeg "Autostart aangezet: de console draait voortaan vanzelf (http://$KBHOST:$CONSOLE_POORT)."
 }
@@ -2272,6 +2301,7 @@ UNIT
 # Dit draait vanuit autostart_installeren, en dus ook na elke vanzelf geladen nieuwe versie (na_update): een oude installatie krijgt het
 # icoontje zodra Linux opstaat en de console de nieuwe versie heeft opgehaald.
 desktop_installeren() {
+  local red="$BIN_SELF/artemis-redder"; [ -s "$red" ] || red="$BIN_SELF/artemis-rek"
   local app="$HOME/.local/share/applications" ik="$HOME/.local/share/icons/hicolor"
   mkdir -p "$app" "$ik/scalable/apps" "$ik/256x256/apps" || return 1
   cat >"$ik/scalable/apps/artemis-rek.svg" <<'SVG'
@@ -2309,7 +2339,7 @@ PY
 Type=Application
 Name=ARTEMIS
 Comment=Start ARTEMIS en open de console in Chrome
-Exec=$BIN_SELF/artemis-rek open
+Exec=$red open
 Icon=artemis-rek
 Terminal=false
 Categories=Utility;
@@ -2431,6 +2461,9 @@ dienst_wacht() {
 # rektelefoons en houdt ARTEMIS aan zolang de gewenste stand "aan" is. Geen vrije invoer: alleen een vaste lijst opdrachten.
 console() {
   command -v python3 >/dev/null 2>&1 || { zeg "python3 ontbreekt; de console kan niet starten."; return 1; }
+  # 678/858: start systemd ons, dan hoort er geen oude console meer te zijn. De bewaker herstartte een vastgelopen console zonder de python eronder te
+  # stoppen: die hield de poort vast, en systemd startte daarna elke zeven seconden een nieuwe die ook niet kon, zonder einde.
+  [ -z "${INVOCATION_ID:-}" ] || console_python_stop
   # 623e: zet cryptography vast op de achtergrond klaar (de relay-reader heeft hem nodig), zodat de eerste "Relay-lijst lezen"
   # niet op een eenmalige venv-bouw hoeft te wachten. Nooit blokkerend; op de voorgrond heelt de reader zichzelf ook nog.
   ( rek_zorg_crypto >/dev/null 2>&1 & ) 2>/dev/null || true
@@ -4692,6 +4725,7 @@ def lus():
             schijfwacht()
             if RONDE % 60 == 17:
                 logs_inkorten()   # 678/516: eens per uur de logboeken klein houden
+                threading.Thread(target=doe_args, args=(['schijf-tik'], 600), daemon=True).start()   # 678/858: de grens voor de Linux-schijf
             doe('scan')
             doe('klaarzetten-auto')   # 667d: een nieuwe rektelefoon aan de kabel vanzelf volledig klaarzetten (nooit de F8), geen knop nodig
             if not tik_rust('start-stil'): doe('start-stil')   # 678/717
@@ -6467,8 +6501,6 @@ class H(BaseHTTPRequestHandler):
             except Exception: pass
             self._schrijf(200, doe(cmd))
         else: self._schrijf(400, 'onbekende opdracht')
-threading.Thread(target=lus, daemon=True).start()
-threading.Thread(target=slaapwacht, daemon=True).start()   # 678 (20 nov): merkt een slaap van de computer op
 # 587: bind met korte herhaling. Na een zelf-herstart (herstart_als_nieuwer) start deze verse console terwijl de OUDE de poort
 # nog een ogenblik vasthoudt; zonder herhaling zou de verse meteen op OSError sterven en bleef er niets draaien. Max ~6 s wachten.
 srv = None
@@ -6490,6 +6522,9 @@ else:
     try:
         with open(os.path.join(REK, 'console.pid'), 'w') as f: f.write(str(os.getpid()))
     except Exception: pass
+    # 678/858: pas aan het werk als de poort van ons is; een console die niet kan openen deed eerst een hele ronde voor niets
+    threading.Thread(target=lus, daemon=True).start()
+    threading.Thread(target=slaapwacht, daemon=True).start()   # 678 (20 nov): merkt een slaap van de computer op
     srv.serve_forever()
 PY
 }
@@ -8112,6 +8147,7 @@ jarvis_serverlink_bron() {
     jarvis_link_uitslag "de apk-link is een rechtstreekse link en die is verlopen; de vaste link (jarvis-app) verloopt niet"
     return 0
   fi
+  linux_ruimte 700 || { jarvis_link_uitslag "te weinig ruimte op de Linux-schijf voor een download"; [ "$toon" = 1 ] && zeg "  serverlink: te weinig ruimte op de Linux-schijf (minstens 700 MB nodig)."; return 0; }
   local nu stamp=0 stampf="$REK_MAP/apk-link.gecheckt" achter=0
   nu="$(date +%s 2>/dev/null || echo 0)"
   [ -s "$stampf" ] && stamp="$(tr -dc 0-9 < "$stampf" 2>/dev/null || echo 0)"
@@ -8121,6 +8157,7 @@ jarvis_serverlink_bron() {
   if [ "$toon" != 1 ] && [ "$stamp" -gt 0 ] && [ $((nu - stamp)) -lt "$rem" ]; then return 0; fi
   printf '%s\n' "$nu" > "$stampf" 2>/dev/null || true
   local tmp="$REK_MAP/jarvis.apk.srv"   # 678h: de temp in het HOKJE (ext4) -- op de kaart (9p) faalt mv/rename, waardoor de serverlink-apk nooit landde
+  [ -s "$JAPK_PLEK/jarvis.apk" ] || rm -f "$tmp" 2>/dev/null   # 678/858: ligt er niets (een ander kaartje), dan nooit genoegen nemen met "niets nieuws"
   local http='' rc=0 tn="$tmp.new.$$"   # 678/152: een eigen tijdelijk bestand per run (twee tegelijk overschreven elkaars download)
   rm -f "$tn" 2>/dev/null || true
   # 678/152: de apk is ruim 130 MB (gemeten op een runner): 1800 s, want dit draait op de achtergrond (LOPEND).
@@ -8181,6 +8218,12 @@ jarvis_serverlink_bron() {
     [ "$toon" = 1 ] && zeg "  serverlink: de opgehaalde apk is onvolledig (geen versie te lezen); genegeerd."; return 0
   fi
   mv -f "$tn" "$tmp" 2>/dev/null || { jarvis_link_uitslag "opgehaald maar niet te bewaren in het hokje"; return 0; }   # in het hokje: rename mag
+  jarvis_link_verwerk "$tmp" "$toon" || { rm -f "$tmp" 2>/dev/null; return 0; }   # niet op de apk-plek gekomen: de volgende keer weer helemaal ophalen
+  # 678/858: de apk (135 MB) staat op de apk-plek; hier blijft alleen een merk met dezelfde tijd (daar vraagt curl -z naar)
+  { printf 'merk\n' >"$tmp.merk" && touch -r "$tmp" "$tmp.merk" && mv -f "$tmp.merk" "$tmp"; } 2>/dev/null || true
+}
+jarvis_link_verwerk() {   # $1 de opgehaalde apk, $2 toon
+  local tmp="$1" toon="$2"
   # 678/152: NIEUWER = een hogere versionCode. Alleen als geen van beide codes te lezen is, valt het terug op de bestandstijd (oud gedrag).
   local nieuw='' oud=''
   nieuw="$(apk_code "$tmp" | tr -dc 0-9)"
@@ -8193,7 +8236,7 @@ jarvis_serverlink_bron() {
   elif [ -s "$JAPK_PLEK/jarvis.apk" ] && [ ! "$tmp" -nt "$JAPK_PLEK/jarvis.apk" ]; then
     jarvis_link_uitslag "opgehaald, maar niet nieuwer dan wat hier ligt (code onbekend)"; return 0
   fi
-  cp -f "$tmp" "$JAPK_PLEK/jarvis.apk" 2>/dev/null || { jarvis_link_uitslag "opgehaald (code ${nieuw:-onbekend}) maar niet te kopiëren naar de apk-plek"; return 0; }
+  cp -f "$tmp" "$JAPK_PLEK/jarvis.apk" 2>/dev/null || { jarvis_link_uitslag "opgehaald (code ${nieuw:-onbekend}) maar niet te kopiëren naar de apk-plek"; return 1; }
   if [ -n "$nieuw" ]; then printf '%s\n' "$nieuw" > "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null || true
   else rm -f "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null || true; fi   # onbekende versionCode: na de install afgeleid
   chmod 600 "$JAPK_PLEK/jarvis.apk" 2>/dev/null || true
@@ -8235,7 +8278,7 @@ except Exception: print("")' 2>/dev/null)"
   fi
   mv -f "$tmp.new" "$tmp" 2>/dev/null || return 0   # in het hokje: rename mag
   cp -f "$tmp" "$JAPK_PLEK/jarvis.apk" 2>/dev/null || return 0   # cp naar de (kaart-)plek; NOOIT mv (9p)
-  rm -f "$JAPK_PLEK/jarvis.apk.code" 2>/dev/null || true
+  rm -f "$JAPK_PLEK/jarvis.apk.code" "$tmp" 2>/dev/null || true   # 678/858: geen tweede kopie in het hokje
   chmod 600 "$JAPK_PLEK/jarvis.apk" 2>/dev/null || true
   zeg "Nieuwste JARVIS uit de release opgehaald (controlesom klopt) -- ik zet hem via de kabel op de rektelefoons met een oudere versie."
 }
@@ -9736,6 +9779,16 @@ kennisboek_terug() {   # de spiegel terug naar de Cat (alleen de kennisboek-map)
   [ -d "$KENNIS_LOKAAL" ] || { zeg "Er is nog geen lokale spiegel. Druk eerst op 'Kennisboek delen'."; return 1; }
   "$ADB" -s "$s" push "$KENNIS_LOKAAL/." "$KENNIS_DIR_CAT/" >/dev/null 2>&1 && zeg "Kennisboek teruggezet naar de Cat ($KENNIS_DIR_CAT)." || zeg "Terugzetten lukte niet (staat de Cat aan?)."
 }
+kennis_kopie_kaart() {   # 678/858: de versleutelde kopieen naar het kaartje (de laatste zeven); in het hokje blijft alleen de nieuwste. De SLEUTEL gaat nooit naar het kaartje.
+  local f doel n eerst=1; op_kaart || return 0
+  doel="$ARTEMIS_KAART/artemis-opslag/kennisboek-backup"; mkdir -p "$doel" 2>/dev/null || return 0
+  while IFS= read -r f; do
+    n="${f##*/}"
+    if [ -f "$f" ] && [ ! -L "$f" ] && { cmp -s "$f" "$doel/$n" || { cp "$f" "$doel/$n" 2>/dev/null && sync "$doel/$n" 2>/dev/null; cmp -s "$f" "$doel/$n"; }; } && [ "$eerst" = 0 ]; then rm -f "$f"; fi
+    eerst=0
+  done < <(ls "$KENNIS_BACKUP"/kennisboek-????-??-??.tar.enc 2>/dev/null | sort -r)
+  ls "$doel"/kennisboek-????-??-??.tar.enc 2>/dev/null | sort -r | tail -n +8 | while IFS= read -r f; do rm -f "$f"; done
+}
 kennisboek_kopie() {   # een VERSLEUTELDE nachtkopie; hoogstens één keer per dag (idempotent), houdt de laatste zeven
   local vandaag; vandaag="$(date +%Y-%m-%d)"
   [ "$(cat "$KENNIS_KOPIE_STAND" 2>/dev/null)" = "$vandaag" ] && return 0
@@ -9753,6 +9806,7 @@ kennisboek_kopie() {   # een VERSLEUTELDE nachtkopie; hoogstens één keer per d
     printf '%s' "$vandaag" > "$KENNIS_KOPIE_STAND"
     # houd de laatste zeven kopieën
     ls -t "$KENNIS_BACKUP"/kennisboek-*.tar.enc 2>/dev/null | tail -n +8 | while IFS= read -r f; do rm -f "$f"; done
+    kennis_kopie_kaart
     zeg "Versleutelde nachtkopie van het kennisboek gemaakt: $uit"
   else
     zeg "De versleutelde kopie lukte niet."
@@ -9760,7 +9814,7 @@ kennisboek_kopie() {   # een VERSLEUTELDE nachtkopie; hoogstens één keer per d
 }
 # 678/444 (17 dec, eigenaar 23:32 en 23:55): DE VIDEOBIBLIOTHEEK OP DE CAT. De video's (hoogstens 7 MB), Shorts, miniaturen, profiel en banner staan in
 # een Google Drive-map die de eigenaar met Linux deelt (/mnt/chromeos/GoogleDrive/...). De HOOFDPLEK is de SD-kaart van de Cat (de bibliothecaris), NIET
-# het kaartje van de Chromebook (dat is vol). Per bestand: een tijdelijk stukje in de Linux-map (eerst kijken of er plek is), adb push naar de SD-kaart
+# het kaartje van de Chromebook. Per bestand: een tijdelijk stukje in de Linux-map (eerst kijken of er plek is), adb push naar de SD-kaart
 # van de Cat als <naam>.deel, de grootte op de telefoon narekenen, dan pas hernoemen; daarna ALLEEN het tijdelijke stukje weg. Alleen nieuwe bestanden
 # (zelfde naam en grootte = staat er al); een bestand met dezelfde naam maar een andere grootte wordt NIET overschreven. Op de Cat wordt nooit iets
 # weggehaald. Nooit de F8. De naam van de Drive-map is een INSTELLING in $VIDEO_BRON_F (lokaal; leeg = de map die op "video's" eindigt).
@@ -9771,7 +9825,7 @@ VIDEO_DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}"
 # van Linux, in de app Bestanden) of in Downloads als die met Linux gedeeld is; ARTEMIS zoekt daar een map die op "video's" eindigt of
 # "videobibliotheek" heet. Alleen lezen: de bron wordt NOOIT aangeraakt. Verborgen mappen (o.a. ~/.artemis-rek) worden overgeslagen.
 VIDEO_LOKAAL="${VIDEO_LOKAAL:-$HOME:/mnt/chromeos/MyFiles/Downloads}"
-VIDEO_STAP="${VIDEO_STAP:-$REK_MAP/video-stap}"    # het tijdelijke stukje: in de Linux-map (het hokje), NOOIT het kaartje van de Chromebook
+VIDEO_STAP="${VIDEO_STAP:-$REK_MAP/video-stap}"    # het tijdelijke stukje als er geen kaartje is (678/858: met een kaartje staat het in artemis-opslag/video-stap)
 VIDEO_MAP_TEL_F="$REK_MAP/video-map-tel"           # de gekozen map op de SD-kaart van de Cat (onthouden)
 VIDEO_TEL_F="$REK_MAP/videobieb-tel"               # alleen getallen en een vaste code (Status en het openbare verslag lezen dit)
 VIDEO_PER_TIK="${VIDEO_PER_TIK:-4}"                # zoveel bestanden per minuut-tik; de knop doet ze allemaal
@@ -9919,10 +9973,10 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
   [ -n "$map" ] || map="$(video_map_kies "$s")" || map="$(video_map_intern "$s")" || { video_schrijf_tel 0 0 0 0 0 geen-sd; zeg "Video's: op de Cat is geen beschrijfbare SD-kaart gevonden."; return 1; }
   local intern="" binnen=0
   if video_is_intern "$map"; then intern=1; sd="$VIDEO_INTERN"; else sd="${map#/storage/}"; sd="/storage/${sd%%/*}"; fi
-  # het tijdelijke stukje komt NOOIT op het kaartje van de Chromebook (dat is vol)
-  mkdir -p "$VIDEO_STAP" 2>/dev/null || true
-  case "$(cd "$VIDEO_STAP" 2>/dev/null && pwd -P)" in /mnt/chromeos/removable/*|/media/removable/*) video_schrijf_tel 0 0 0 0 0 linux-vol; zeg "Video's: de tijdelijke map staat op een kaartje; dat mag niet."; return 1 ;; esac
-  [ -n "${ARTEMIS_KAART:-}" ] && case "$(cd "$VIDEO_STAP" 2>/dev/null && pwd -P)/" in "$ARTEMIS_KAART"/*) video_schrijf_tel 0 0 0 0 0 linux-vol; return 1 ;; esac
+  # 678/858 (27 dec, eigenaar: "maak je de chromebook niet zelf vol"): het tijdelijke stukje gaat naar het kaartje als er een is (sinds 20 dec het grote),
+  # anders naar de Linux-map. Alleen dat ene stukje, in de eigen map artemis-opslag; het gaat meteen weer weg.
+  local plek="$VIDEO_STAP" kplek=''; mkdir -p "$VIDEO_STAP" 2>/dev/null || true
+  [ -z "${ARTEMIS_KAART:-}" ] || { kplek="$ARTEMIS_KAART/artemis-opslag/video-stap"; mkdir -p "$kplek" 2>/dev/null && [ -w "$kplek" ] || kplek=''; }
   # wat staat er al op de telefoon (grootte + relatief pad), in een keer
   while IFS= read -r uit; do
     uit="${uit%$'\r'}"; groot="${uit%% *}"; rel="${uit#* }"; rel="${rel#./}"
@@ -9950,7 +10004,7 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
     head -c 1 -- "$bron/$rel" >/dev/null 2>&1 || { lees=$((lees + 1)); [ "$lees" -lt 3 ] || code=lees-fout; continue; }
     # plek in de Linux-map: het bestand + de marge
     nodig=$(( groot / 1024 + VIDEO_MARGE_MB * 1024 ))
-    vrij="$(df -Pk "$VIDEO_STAP" 2>/dev/null | awk 'NR==2{print $4}')"
+    for plek in ${kplek:+"$kplek"} "$VIDEO_STAP"; do vrij="$(df -Pk "$plek" 2>/dev/null | awk 'NR==2{print $4}')"; [ "${vrij:-0}" -lt "$nodig" ] 2>/dev/null || break; done
     [ "${vrij:-0}" -ge "$nodig" ] 2>/dev/null || { code=linux-vol; continue; }
     vrij="$("$ADB" -s "$s" shell "df -k $(video_q "$sd") 2>/dev/null" 2>/dev/null | tr -d '\r' | awk 'NR==2{print $4}')"
     if [ -n "$intern" ]; then   # 678/505: intern twee grenzen -- de bibliotheek hoogstens VIDEO_INTERN_MAX_MB, en er blijft VIDEO_INTERN_VRIJ_MB vrij
@@ -9958,8 +10012,8 @@ video_naar_cat() {   # [max] -> zet hoogstens max nieuwe bestanden op de SD-kaar
       [ "${vrij:-0}" -ge $(( groot / 1024 + VIDEO_INTERN_VRIJ_MB * 1024 )) ] 2>/dev/null || { code=tel-vol; continue; }
     fi
     [ "${vrij:-0}" -ge "$nodig" ] 2>/dev/null || { code=tel-vol; continue; }
-    stuk="$VIDEO_STAP/stuk.$ext"
-    rm -f "$VIDEO_STAP"/stuk.* 2>/dev/null || true
+    stuk="$plek/stuk.$ext"
+    rm -f "$VIDEO_STAP"/stuk.* ${kplek:+"$kplek"/stuk.*} 2>/dev/null || true
     if ! cp -- "$bron/$rel" "$stuk" 2>/dev/null || [ "$(stat -c %s "$stuk" 2>/dev/null)" != "$groot" ]; then
       rm -f "$stuk" 2>/dev/null || true; lees=$((lees + 1)); [ "$lees" -lt 3 ] || code=lees-fout; continue
     fi
@@ -9985,7 +10039,7 @@ video_zin() {   # vaste zin per code (ook voor het openbare verslag)
   case "$1" in
     klaar) printf 'Alles staat erop.' ;; bezig) printf 'Nog niet alles; het gaat vanzelf verder.' ;;
     geen-drive) printf 'Wacht: geen videomap gevonden (Linux-bestanden of gedeelde Drive-map).' ;; geen-cat) printf 'Wacht: de bibliotheek-telefoon is niet bereikbaar (kabel + Telefoon klaarzetten).' ;;
-    geen-sd) printf 'Wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon gevonden.' ;; linux-vol) printf 'Wacht: te weinig plek in de Linux-map voor het tijdelijke stukje.' ;;
+    geen-sd) printf 'Wacht: geen beschrijfbare SD-kaart op de bibliotheek-telefoon gevonden.' ;; linux-vol) printf 'Wacht: te weinig plek op het kaartje en in de Linux-map voor het tijdelijke stukje.' ;;
     tel-vol) printf 'Wacht: de SD-kaart van de bibliotheek-telefoon is vol.' ;; lees-fout) printf 'De videomap, of een bestand daarin, was niet te lezen; volgende keer opnieuw.' ;; leeg) printf 'In de videomap staat geen enkel bestand om te zetten.' ;;
     push-fout) printf 'Het overzetten naar de telefoon lukte niet; volgende keer opnieuw.' ;; *) printf 'Onbekend.' ;;
   esac
@@ -12343,6 +12397,7 @@ status() {
   else
     zeg "SD-kaart: NIET gedeeld met Linux. Deel hem eenmalig (Bestanden > SD-kaart > rechtsklik > Delen met Linux) -- dan gebruik ik hem vanzelf voor grote GEWONE bestanden (geen caches: die kunnen niet op de kaart) en blijft het hokje vrijer."
   fi
+  schijf_stand_zeg  # 678/858
   kaart_stand_zeg   # 678/488: wat de kaartje-wacht zag (ander kaartje, geen kaartje, modellen terug)
   # 678f: wat vult het hokje echt? Toon de grootste mappen onder HOME, zodat een mens ziet waar de ruimte heen gaat (du telt alleen deze schijf: -x).
   # 678g: de beschermde (crypto)mappen van de eigenaar HOREN NIET in de "grootste mappen"-lijst -- ARTEMIS mag ze nooit opruimen.
@@ -13148,6 +13203,41 @@ schijf() {
 # of iets van de gebruiker. Meet de vrije ruimte voor en na, en meldt hoeveel het scheelde.
 # 588: zelfherstel -- vóór een (her)start eerst opruimen als de schijf te krap is voor Node/venv (de blokkade van 580). opruimen
 # raakt ALLEEN caches en mislukte downloads (bewezen in de 585-check: nooit de venv, de code of bestanden van de gebruiker).
+linux_ruimte() {   # $1 MB -> 0 als er minstens zoveel vrij is op de Linux-schijf (niet te lezen = ook 0: een meetfout houdt niets tegen)
+  local v; v="$(df -Pm "$REK_MAP" 2>/dev/null | awk 'NR==2{print $4}')"; case "$v" in ''|*[!0-9]*) return 0 ;; esac; [ "$v" -ge "$1" ]
+}
+# 678/858: DE GRENS VOOR DE LINUX-SCHIJF. Eens per uur: eigen tijdelijke resten weg, en meten hoeveel ARTEMIS daar inneemt. De map van ARTEMIS mag tot
+# LINUX_GRENS_MB groeien (de programma's tellen apart). Erboven, of onder ARTEMIS_MIN_MB vrij: de cache van uv snoeien en een melding, hoogstens een per dag.
+# Er wordt alleen in de eigen mappen gekeken; al het andere is "de rest" = een aftreksom, zonder een map van de eigenaar te openen.
+LINUX_GRENS_MB="${LINUX_GRENS_MB:-1500}"; SCHIJF_STAND_F="$REK_MAP/schijf-stand"
+_du_mb() { local t=0 m; while IFS=$'\t' read -r m _; do t=$((t + m)); done < <(timeout 60 nice -n 19 du -xsm "$@" 2>/dev/null); printf '%s' "$t"; }
+schijf_tik() {
+  local groei prog cache tot vrij te=nee m; [ -d "$REK_MAP" ] && [ ! -L "$REK_MAP" ] || return 0
+  # (1) resten van een afgebroken klus: alleen eigen tijdelijke bestanden met een vaste naam
+  find "$REK_MAP/video-stap" -maxdepth 1 -type f -name 'stuk.*' -mmin +120 -delete 2>/dev/null
+  find "$REK_MAP/youtube/werk" -maxdepth 1 -type f -mmin +1440 -delete 2>/dev/null
+  find "$REK_MAP" -maxdepth 1 -type f \( -name 'jarvis.apk.srv.new.*' -o -name 'jarvis.apk.deel' -o -name 'jarvis.apk.rel' -o -name 'jarvis.apk.rel.new' \) -mmin +4320 -delete 2>/dev/null
+  if op_kaart; then kennis_kopie_kaart; fi
+  # (2) meten
+  groei="$(_du_mb --exclude=pyrelay --exclude=searxng --exclude='.venv*' "$REK_MAP")"
+  prog="$(_du_mb "$REK_MAP/pyrelay" "$REK_MAP/searxng" "$REK_MAP"/.venv* "$ARTEMIS_MAP")"
+  cache="$(_du_mb "$HOME/.cache/uv" "$HOME/.cache/pip" "$HOME/.npm")"
+  if { [ $((groei + cache)) -gt "$LINUX_GRENS_MB" ] || ! linux_ruimte "$ARTEMIS_MIN_MB"; } && [ "$cache" -gt 200 ] && command -v uv >/dev/null 2>&1; then
+    timeout 300 uv cache prune >/dev/null 2>&1; cache="$(_du_mb "$HOME/.cache/uv" "$HOME/.cache/pip" "$HOME/.npm")"
+  fi
+  read -r tot vrij <<<"$(df -Pm "$REK_MAP" 2>/dev/null | awk 'NR==2{print $2, $4}')"
+  [ $((groei + cache)) -le "$LINUX_GRENS_MB" ] || te=ja
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "${vrij:-0}" "${tot:-0}" "$groei" "$prog" "$cache" "$te" >"$SCHIJF_STAND_F.t" && mv -f "$SCHIJF_STAND_F.t" "$SCHIJF_STAND_F"
+  if [ "$te" = ja ] || ! linux_ruimte "$ARTEMIS_MIN_MB"; then
+    m="$(date +%F)"; [ "$(cat "$SCHIJF_STAND_F.gemeld" 2>/dev/null)" = "$m" ] || { printf '%s' "$m" >"$SCHIJF_STAND_F.gemeld"; logregel "Linux-schijf: ${vrij:-?} MB vrij; ARTEMIS gebruikt er $((groei + cache)) MB (de grens is $LINUX_GRENS_MB MB) en $prog MB aan programma's."; }
+  fi
+  return 0
+}
+schijf_stand_zeg() {   # voor Status
+  local t vrij tot groei prog cache te
+  IFS=$'\t' read -r t vrij tot groei prog cache te <"$SCHIJF_STAND_F" 2>/dev/null || { zeg "Linux-schijf, wat ARTEMIS inneemt: nog niet gemeten (dat gaat vanzelf, eens per uur)."; return 0; }
+  zeg "Linux-schijf ($(date -d "@$t" '+%d-%m %H:%M' 2>/dev/null)): $vrij MB vrij van $tot MB. ARTEMIS: $((groei + cache)) MB dat kan groeien (de grens is $LINUX_GRENS_MB MB$([ "$te" = ja ] && printf ': ERBOVEN')) en $prog MB programma's. De rest is Linux zelf en je eigen bestanden: $((tot - vrij - groei - cache - prog)) MB."
+}
 ruim_als_krap() {
   local vrij_kb vrij_mb
   vrij_kb="$(df -Pk "$HOME" 2>/dev/null | awk 'NR==2{print $4}')"
@@ -13200,7 +13290,8 @@ opruimen() {
 # (werk: Gmail/WhatsApp/Foto's/...) app op de voorgrond staat -- dan geen beeld en geen tik, met een reden (dezelfde §565-zeef als
 # de waakhond: verboden()). Een NOODSTOP-bestand blokkeert in één keer ALLE besturing (kijken mag dan nog, besturen niet).
 WAND_STOP_F="$REK_MAP/wand-noodstop"
-json_s() { printf '"%s"' "$(printf '%s' "${1:-}" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+json_v() { local x="${2:-}"; while [ "${x%$'\n'}" != "$x" ]; do x="${x%$'\n'}"; done; x="${x//\\/\\\\}"; printf -v "$1" '"%s"' "${x//\"/\\\"}"; }   # 678/857: $1 = de variabele; zonder sed en zonder schilletje
+json_s() { local x="${1:-}"; while [ "${x%$'\n'}" != "$x" ]; do x="${x%$'\n'}"; done; x="${x//\\/\\\\}"; printf '"%s"' "${x//\"/\\\"}"; }
 # wand_gate <serial> -- echoot een reden en geeft 1 als het NIET mag (2: niet te zien welke app voor staat, 678/669); stil + 0 als het mag.
 # WAND_GATE_OUD=1 is alleen voor de YouTube-weg, die met opzet niet veranderd is (daar telt "niet te lezen" nog als mag).
 wand_gate() {
@@ -13649,7 +13740,7 @@ tel_ontgrendel() {   # $1 serienummer -> 0 = niet (meer) vergrendeld
 # jarvis_slaapt leest het scherm (uiautomator, alleen lezen). jarvis_aan_kabel tikt op "Aan", zoals een mens doet: ALLEEN als een mens daarom
 # vraagt (knop in de console of de rekdokter in Veronica) -- een noodstop heft ARTEMIS nooit uit zichzelf op. Nooit de F8, nooit het brein.
 jarvis_slaapt() {
-  local x; x="$(timeout 15 "$ADB" -s "$1" shell 'uiautomator dump /sdcard/artemis-slaap.xml >/dev/null 2>&1; cat /sdcard/artemis-slaap.xml; rm -f /sdcard/artemis-slaap.xml' 2>/dev/null)"
+  local x; x="$(timeout 15 "$ADB" -s "$1" shell 'trap "rm -f /sdcard/artemis-slaap.xml" EXIT HUP INT TERM; uiautomator dump /sdcard/artemis-slaap.xml >/dev/null 2>&1; cat /sdcard/artemis-slaap.xml; rm -f /sdcard/artemis-slaap.xml' 2>/dev/null)"
   printf '%s' "$x" | grep -q 'JARVIS slaapt'
 }
 jarvis_aan_kabel() {
@@ -13881,28 +13972,34 @@ rek_rol_van() {   # $1 serienummer -> "rol|klaar|model|toestel" (leeg als het to
   done
 }
 rek_aanwezig() {
-  local eerste=1 s naam via sl tmp jid jver mld mld_json ser rr rol rk rm rt nm
+  local eerste=1 s naam via sl tmp jid jver mld mld_json ser rr rol rk rm rt nm a b c d j1 j2 j3 j4 j5 j6 j7 j8 j9
+  # 678/857: naam en nummer van alle telefoons in een vraag (elke aanroep opnieuw, dus de F8 wordt elke keer herkend), en het rekenwerk met de schil zelf
+  ronde_vraag
   printf '['
   for s in $(verbonden); do
     is_f8 "$s" && continue
-    naam="$(toestel_naam "$s")"; naam="$(printf '%s' "$naam" | tr -cd 'A-Za-z0-9 ._-')"; [ -n "$naam" ] || naam="onbekend"
+    naam=''; adb_prop naam "$s" ro.product.model naam || true; naam="${naam//[!A-Za-z0-9 ._-]/}"; [ -n "$naam" ] || naam="onbekend"
     via="kabel"
     case "$s" in
       127.0.0.1:56[0-9][0-9]) via="tailscale" ;;
       *:*) via="wifi" ;;
     esac
-    ser="$(toestel_id "$s")"; sl="$(printf '%s' "$ser" | sha256sum | cut -c1-8)"
+    toestel_id "$s" ser; sl="$(printf '%s' "$ser" | sha256sum)"; sl="${sl:0:8}"
     # 678: de BATTERIJTEMPERATUUR (dumpsys geeft tienden van graden). Leeg of onzin = null: nooit een getal verzinnen.
-    tmp="$(timeout 8 "$ADB" -s "$s" shell dumpsys battery 2>/dev/null | tr -d '\r' | grep -m1 -oE 'temperature: *[0-9]+' | grep -oE '[0-9]+$')"
-    case "$tmp" in ''|*[!0-9]*) tmp="null" ;; *) tmp="$(awk -v t="$tmp" 'BEGIN{printf "%.1f", t/10}')" ;; esac
+    b="$(timeout 8 "$ADB" -s "$s" shell dumpsys battery 2>/dev/null </dev/null)"; tmp=null
+    [[ $b =~ temperature:\ *([0-9]{1,6}) ]] && { c="$((10#${BASH_REMATCH[1]}))"; tmp="$((c / 10)).$((c % 10))"; }
     [ "$eerste" = 1 ] || printf ','; eerste=0
-    jid="$(jarvis_toestel_id "$s" "$sl")"; jver="$(awk -v k="$sl" '$1==k && $4 != "" && $4 != "-" {print $4; exit}' "$JARVIS_ID_F" 2>/dev/null)"
+    jid="$(jarvis_toestel_id "$s" "$sl")"; jver=''
+    [ ! -f "$JARVIS_ID_F" ] || while read -r a b c d _; do [ "$a" != "$sl" ] || [ -z "$d" ] || [ "$d" = - ] || { jver="$d"; break; }; done <"$JARVIS_ID_F"
     mld="$(meld_van "$jid")"; case "$mld" in ja*) mld_json=true ;; nee) mld_json=false ;; *) mld_json=null ;; esac
     rr="$(rek_rol_van "$ser")"; IFS='|' read -r rol rk rm rt <<<"$rr"
     [ -n "$jid" ] || jid="$rt"
     nm="$(toestel_noem "$s")"
-    printf '{"merk":%s,"noem":%s,' "$(json_s "${nm%%$'\t'*}")" "$(case "$nm" in *$'\t'*) json_s "${nm#*$'\t'}" ;; *) printf '""' ;; esac)"
-    printf '"model":%s,"via":%s,"sleutel":%s,"temp":%s,"toestel":%s,"jarvis":%s,"meldt":%s,"rol":%s,"rolKlaar":%s,"rolModel":%s,"surf":%s}' "$(json_s "$naam")" "$(json_s "$via")" "$(json_s "$sl")" "$tmp" "$([ -n "$jid" ] && json_s "$jid" || echo null)" "$([ -n "$jver" ] && json_s "$jver" || echo null)" "$mld_json" "$([ -n "$rol" ] && json_s "$rol" || echo null)" "$([ "$rk" = true ] && echo true || echo false)" "$([ -n "$rm" ] && json_s "$rm" || echo null)" "$([ "$rol" = verdeler ] && [ -f "$REK_MAP/surf-aan" ] && echo true || echo false)"
+    json_v j1 "${nm%%$'\t'*}"; j2='""'; case "$nm" in *$'\t'*) json_v j2 "${nm#*$'\t'}" ;; esac
+    json_v j3 "$naam"; json_v j4 "$via"; json_v j5 "$sl"; j6=null; [ -z "$jid" ] || json_v j6 "$jid"; j7=null; [ -z "$jver" ] || json_v j7 "$jver"
+    j8=null; [ -z "$rol" ] || json_v j8 "$rol"; [ "$rk" = true ] || rk=false; j9=null; [ -z "$rm" ] || json_v j9 "$rm"; c=false; [ "$rol" != verdeler ] || [ ! -f "$REK_MAP/surf-aan" ] || c=true
+    printf '{"merk":%s,"noem":%s,' "$j1" "$j2"
+    printf '"model":%s,"via":%s,"sleutel":%s,"temp":%s,"toestel":%s,"jarvis":%s,"meldt":%s,"rol":%s,"rolKlaar":%s,"rolModel":%s,"surf":%s}' "$j3" "$j4" "$j5" "$tmp" "$j6" "$j7" "$mld_json" "$j8" "$rk" "$j9" "$c"
   done
   printf ']\n'
 }
@@ -16496,14 +16593,16 @@ if OP in ("volgende", "knop"):
     kies = []
     VZ_VENSTER = int(E.get("VZW") or 3600)
     vandaag_al = any(ging_op(g, VANDAAG) for g in GEDAAN)
-    def te_vroeg(v): return E.get("HAND") != "1" and (vandaag_al or v.get("dag") != VANDAAG or moment(v) - NU > int(E["MARGE"]) + VZ_VENSTER)
+    # 854: een gewone video die vandaag alleen INGEPLAND is voor later is vandaag niet openbaar: de Short van vandaag (weeklijst) mag dan nog
+    openbaar_al = any(ging_op(g, VANDAAG) and not (g.get("gepland") is True and str(g.get("dag") or "") > VANDAAG) for g in GEDAAN)
+    def te_vroeg(v, al=vandaag_al): return E.get("HAND") != "1" and (al or v.get("dag") != VANDAAG or moment(v) - NU > int(E["MARGE"]) + VZ_VENSTER)
     # 678/760: een SHORT van een weeklijst krijgt in de app ook de korte vorm zonder inplanknop: die stond dus meteen na de vrijgave openbaar,
     # dagen te vroeg. Een Short wacht daarom net als "vanzelf" op zijn eigen dag en op het uur voor zijn tijdstip.
     def is_short(v): return str(v.get("bestand") or "").lower().startswith("short") or "#short" in (str(v.get("titel") or "") + " " + str(v.get("beschrijving") or "")).lower()
     for l in L:
         if not l["vrij"] or not l["videos"]: continue
         for v in l["videos"]:
-            if stand(l["week"], v) == "wacht" and not (is_short(v) and te_vroeg(v)): kies.append((moment(v), l["week"], v))
+            if stand(l["week"], v) == "wacht" and not (is_short(v) and te_vroeg(v, openbaar_al)): kies.append((moment(v), l["week"], v))
     # 678/475 (Cowork, 19 dec 21:25): om 21:20 begon meteen de video van MORGEN. In de korte vorm van de app is er geen inplanknop, dus die
     # gaat dan meteen online: een tweede video op een dag. Vanzelf nu alleen de video van VANDAAG, pas in het uur voor zijn tijdstip (VZW),
     # en nooit als er vandaag al een video naar YouTube ging. Een druk op de knop (HAND) gaat altijd door.
@@ -16733,7 +16832,8 @@ youtube_opruim() {   # de eigen kopieen na YT_OPRUIM_NA_S weg (de app uploadt op
   printf '%s' "$rest" >"$f.t" && mv -f "$f.t" "$f"
 }
 yt_bestuur() {   # de tikken in de YouTube-app. stdin: de video uit de lijst (JSON, 678/773); env: SERIE URI MINI_URI MINI_NAAM; stdout EEN regel JSON {uitslag, reden}
-  KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" KANAAL_ID="$(head -1 "$YT_MAP/kanaal-id" 2>/dev/null | tr -cd 'A-Za-z0-9_-')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" WEG_MAX="${YT_WEG_MAX_S:-600}" HERBOUW="${YT_HERBOUW:-$0}" python3 -I -c '
+  # 678/841: LABEL_LOS=1 (het bestand zonder-label-mag, met de hand gezet) = toch uploaden als de app de vraag over AI niet toont; standaard niet
+  LABEL_LOS="$([ -f "$YT_MAP/zonder-label-mag" ] && echo 1)" KANAAL="$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r')" KANAAL_ID="$(head -1 "$YT_MAP/kanaal-id" 2>/dev/null | tr -cd 'A-Za-z0-9_-')" ADB="$ADB" YT="$YT_PKG" GETIKT="$YT_MAP/getikt" STAPPEN="$YT_MAP/stappen.log" SCHERM="$YT_MAP/scherm" NOOD="${WAND_STOP_F:-$REK_MAP/wand-noodstop}" WACHT="${YT_WACHT:-2}" DUMP_RUST="${YT_DUMP_RUST:-1}" WEG_MAX="${YT_WEG_MAX_S:-600}" HERBOUW="${YT_HERBOUW:-$0}" python3 -I -c '
 import os, re, sys, json, time, html, subprocess
 E = os.environ; S = E["SERIE"]; IT = json.loads(sys.stdin.read()); YT = E["YT"]; Q = chr(39)
 # 678/476 (eigenaar, 19 dec 22:00: "vul dat maar in gewoon eerlijk ja"): ELKE upload krijgt een beschrijving, en daarin staat altijd eerlijk
@@ -17393,6 +17493,7 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
         kanaal_kies(); stop("kanaal-goed", "het gekozen kanaal staat echt aan (nagekeken in de app); er is niets gedeeld en niets geupload")
     kanaal_kies()
     uri = E["URI"]; uri_klopt(uri)
+    open(os.path.join(os.path.dirname(E["GETIKT"]), "gedeeld-nu"), "w").write("1")   # 854: vanaf hier kan de app al uploaden
     GEDEELD[0] = True; NA_DEEL[0] = True; fout, sc = deel(uri, "video/mp4", True)
     stap("video gedeeld met " + (sc.split("/")[-1][-40:] if sc else YT))
     ok, v = wacht_yt()
@@ -17611,6 +17712,7 @@ def doelgroep_en_stem():
         stap("geen knop voor de doelgroep op dit scherm"); MIST.append("niet gemaakt voor kinderen")
         ns, s = zoek(SYN, keer=2)
         if s: stem_ja(ns, s)
+        elif E.get("LABEL_LOS") != "1": stop("mislukt", "de app toont de vraag over AI niet; zonder dat label gaat er niets online")   # 678/841 (vraag 51a)
         else: stap("geen vraag over de computerstem op dit scherm"); MIST.append("AI-gebruik op Ja (de vermelding van de computerstem)")
         return
     tik(n, "doelgroep"); ns = knopen(); nee = vind(ns, ("niet gemaakt voor kinderen", "not made for kids"))
@@ -17884,6 +17986,18 @@ for r in sys.stdin:
   [ -s "$REK_MAP/console-youtube-nu.log" ] && { zeg "De knop YouTube: eerste video nu (laatste regels):"; tail -n 8 "$REK_MAP/console-youtube-nu.log" | while IFS= read -r L; do zeg "  $L"; done; }
   return 0
 }
+yt_afgebroken() {   # 854: brak de vorige poging af (herstart) NA het delen met de app, dan staat er niets in gedaan.jsonl en ging de video nog eens: nu telt hij als gedeeld (na de uploadknop: onzeker)
+  local u="" wat="het delen met de app" it
+  [ -f "$YT_MAP/bezig.json" ] || return 0
+  [ -f "$YT_MAP/gedeeld-nu" ] && u=gedeeld
+  [ -f "$YT_MAP/getikt" ] && { u=onzeker; wat="de uploadknop"; }
+  if [ -n "$u" ]; then
+    it="$(cat "$YT_MAP/bezig.json")"
+    printf '%s' "$it" | U="$u" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os,sys; I=json.load(sys.stdin); print(json.dumps({"sha": I["sha"], "week": I["week"], "bestand": I["bestand"], "uitslag": os.environ["U"], "dag": I.get("dag"), "onderwerp": I.get("onderwerp") or "", "t": int(os.environ["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
+    yt_verslag "$u" "de vorige poging brak af na $wat (herstart?): niet vanzelf opnieuw; kijk in YouTube Studio" "$it"
+  fi
+  rm -f "$YT_MAP/bezig.json" "$YT_MAP/gedeeld-nu" "$YT_MAP/getikt"
+}
 youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen lijst, geen telefoon, of alles af)
   rm -f "$YT_MAP/niets" "$YT_MAP/crash.txt" 2>/dev/null
   [ -f "$YT_MAP/uit" ] && { yt_niets "YouTube op het rek staat uit"; return 1; }
@@ -17902,6 +18016,7 @@ youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen li
   yt_pid_start "$BASHPID" > "$YT_MAP/tik.lock/start"   # 678/649f: zodat later zeker is dat dit nummer nog hetzelfde proces is
   klus_opruim >/dev/null 2>&1; klus_zet youtube bezig   # 678/464: de klussenlijst
   yt_jarvis_terug   # 678/473c: stond "boven andere apps" van JARVIS nog uit van een afgebroken poging, dan eerst terug
+  yt_afgebroken   # 854
   local r=1 t0 u; t0="${YT_NU:-$(date +%s)}"; youtube_tik_een && r=0
   yt_jarvis_terug
   u="$(cat "$YT_MAP/uitslag" 2>/dev/null)"   # alleen een "mislukt" van DEZE poging telt; niets te doen of wachten is geen mislukte klus
@@ -17965,6 +18080,7 @@ print(d if o.get("dag") == d and int(o.get("ingepland") or 0) == 0 and int(o.get
   youtube_nu >> "$YT_MAP/inhaal.log" 2>&1 || true
   return 0
 }
+yt_kanaal_gezet() { [ -n "$(head -1 "$YT_MAP/kanaal" 2>/dev/null | tr -d '\r\n ')" ]; }
 youtube_tik_een() {
   youtube_opruim >/dev/null 2>&1 || true
   les_loopt && { yt_niets "er loopt een les op het rek"; return 1; }
@@ -17974,6 +18090,8 @@ youtube_tik_een() {
   local it s id tz slot w b sha mini mp lv lm uri muri=""  uit u reden ext
   YT_HUIDIG=""
   it="$(yt_lijst volgende)"; [ -n "$it" ] || { yt_vooraf; yt_niets "geen video klaar om te uploaden (alles is al gedaan, of er staat niets in de lijst)"; return 1; }
+  # 858: zonder ingesteld kanaal is er niets om op te controleren: dan gaat er niets online (het account heeft twee kanalen)
+  yt_kanaal_gezet || { yt_verslag wacht "er is op deze computer geen kanaal ingesteld: zonder die controle gaat er niets online" "$it"; return 1; }
   # 678/448: de laatste drie keer lukte het niet: de wingman wacht twee uur (de knop YouTube: nu gaat altijd door). 678/835: alleen bij DEZELFDE video; missers van een andere video houden een nieuwe niet tegen
   local vk; vk="$(printf '%s' "$it" | sha256sum | cut -c1-16)"
   if [ -z "${YT_KIES:-}" ] && [ "$(cat "$YT_MAP/laatst-geprobeerd" 2>/dev/null)" = "$vk" ] && wingman_wacht youtube; then
@@ -18018,11 +18136,15 @@ youtube_tik_een() {
       || { yt_verslag mislukt "de miniatuur is niet het nagekeken plaatje (privacy: sha256 anders)" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }   # 678/486
     muri="$(yt_zet "$s" "$lm" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}")" || { yt_verslag mislukt "de miniatuur kwam niet heel op de telefoon" "$it"; yt_weg "$s" "$mp"; rm -f "$YT_MAP/werk/$b" "$YT_MAP/werk/$mini"; return 0; }
   fi
-  rm -f "$YT_MAP/getikt"
+  rm -f "$YT_MAP/getikt" "$YT_MAP/gedeeld-nu"
+  printf '%s' "$it" | SHA="$sha" python3 -I -c 'import json,os,sys; i=json.load(sys.stdin); i["sha"]=os.environ["SHA"]; print(json.dumps(i))' >"$YT_MAP/bezig.json"   # 854: voor yt_afgebroken
+  # 854: Studio in Chrome kan niet inplannen en zet METEEN openbaar. Is het tijdstip verder weg dan het uur ervoor, dan vanzelf niet langs die weg.
+  local web="${WEB:-1}"
+  [ "${YT_HAND:-0}" = 1 ] || printf '%s' "$it" | NU="${YT_NU:-$(date +%s)}" MAX="$(( ${YT_MARGE_S:-3600} + ${YT_VANZELF_VENSTER_S:-3600} ))" python3 -I -c 'import json,os,sys; sys.exit(0 if int(json.load(sys.stdin)["moment"]) - int(os.environ["NU"]) <= int(os.environ["MAX"]) else 1)' || web=0
   yt_jarvis_terug; yt_jarvis_stil "$s"   # 678/473c: JARVIS kan zichzelf tijdens de upload niet naar voren halen
   local keer
   for keer in 1 2; do   # 678/529 (Cowork, 22 dec 15:20: de Cat viel midden in de upload van 14:24 weg): EEN keer opnieuw van voren af aan
-    uit="$(printf '%s' "$it" | SERIE="$s" URI="$uri" VID_NAAM="${mp##*/}" VID_GROOTTE="$(wc -c <"$lv" | tr -d ' ')" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" yt_bestuur | tail -1)"
+    uit="$(printf '%s' "$it" | SERIE="$s" URI="$uri" VID_NAAM="${mp##*/}" VID_GROOTTE="$(wc -c <"$lv" | tr -d ' ')" MINI_URI="$muri" MINI_NAAM="artemis-yt-${sha:0:12}.${mini##*.}" WEB="$web" yt_bestuur | tail -1)"
     yt_jarvis_terug
     [ -n "$uit" ] || uit="$( [ -f "$YT_MAP/getikt" ] && echo '{"uitslag":"onzeker","reden":"de besturing stopte na de uploadknop"}' || echo '{"uitslag":"mislukt","reden":"de besturing stopte onverwacht"}')"
     u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uitslag"])' 2>/dev/null)"; reden="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["reden"])' 2>/dev/null)"
@@ -18030,7 +18152,8 @@ youtube_tik_een() {
   done
   case "$u" in
     ingepland|onzeker|gedeeld)
-      printf '%s' "$it" | W="$w" B="$b" SHA="$sha" U="$u" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os,sys; E=os.environ; I=json.load(sys.stdin); print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": I.get("dag"), "onderwerp": I.get("onderwerp") or "", "t": int(E["NU"])}))' >>"$YT_MAP/gedaan.jsonl"
+      # 854: "gepland" = echt ingepland in de app (niet de korte vorm zonder inplanknop, niet Chrome: die staan meteen openbaar)
+      printf '%s' "$it" | W="$w" B="$b" SHA="$sha" U="$u" R="$reden" NU="${YT_NU:-$(date +%s)}" python3 -I -c 'import json,os,sys; E=os.environ; I=json.load(sys.stdin); print(json.dumps({"sha": E["SHA"], "week": E["W"], "bestand": E["B"], "uitslag": E["U"], "dag": I.get("dag"), "onderwerp": I.get("onderwerp") or "", "t": int(E["NU"]), "gepland": E["U"] == "ingepland" and "niet ingepland" not in E["R"] and "Chrome" not in E["R"]}))' >>"$YT_MAP/gedaan.jsonl"
       printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "$mp" >>"$YT_MAP/opruim.txt"
       [ -n "$muri" ] && printf '%s %s %s\n' "${YT_NU:-$(date +%s)}" "$s" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}" >>"$YT_MAP/opruim.txt"
       yt_studio_noteer "$uit" "$it"   # 678/476: wat de app niet liet zien, met de tekst erbij, voor YouTube Studio
@@ -18046,6 +18169,7 @@ youtube_tik_een() {
       yt_weg "$s" "$mp"; [ -n "$muri" ] && yt_weg "$s" "/sdcard/Pictures/artemis-yt-${sha:0:12}.${mini##*.}"
       logregel "YouTube: een upload lukte niet; de telefoon staat weer op het beginscherm (de reden staat in de Status van de console)." ;;
   esac
+  rm -f "$YT_MAP/bezig.json" "$YT_MAP/gedeeld-nu"   # 854: de uitslag is binnen
   yt_verslag "$u" "${reden:-onbekend}" "$it"
   rm -f "$YT_MAP/werk/$b"; [ -n "$mini" ] && rm -f "$YT_MAP/werk/$mini"
   return 0
@@ -25223,6 +25347,10 @@ try:
     uit.append('- Linux-schijf: %d MB vrij van %d MB (logboeken van ARTEMIS samen %d MB)%s' % (_vr, _tt, _lg, ' -- KRAP: onder 1024 MB kan Linux vastlopen' if _vr < 1024 else ''))
 except Exception:
     uit.append('- Linux-schijf: niet te lezen')
+_ss = lees(os.path.join(REK, 'schijf-stand')).strip().split('\t')
+if len(_ss) == 7 and all(x.isdigit() for x in _ss[:6]):
+    _gr = int(_ss[3]) + int(_ss[5])
+    uit.append('- waarvan ARTEMIS: %d MB dat kan groeien (de grens is %s MB%s) en %d MB programma\'s; de rest is Linux zelf en de eigen bestanden: %d MB' % (_gr, E.get('LINUX_GRENS_MB') or '1500', ', ERBOVEN' if _ss[6] == 'ja' else '', int(_ss[4]), int(_ss[2]) - int(_ss[1]) - _gr - int(_ss[4])))
 _km = lees(os.path.join(REK, 'kaart-modellen.uitslag')).strip().split('\t')
 if len(_km) >= 2 and _km[0].isdigit(): uit.append('- %s: %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_km[0]))), schoon(_km[1])[:200]))
 # 678/149: welke JARVIS de rektelefoons draaien -- alleen codes en aantallen (het toestel-id blijft op deze computer)
@@ -25500,7 +25628,9 @@ try:   # 678/444: de videobibliotheek en het kaartje van de Chromebook -- alleen
 except Exception: pass
 try:
     _kt = open(os.path.join(REK, 'kaartje-tel')).read().strip().split('\t')
-    if len(_kt) >= 4 and all(x.isdigit() for x in _kt[:4]):
+    try: _kwissel = os.path.getmtime(os.path.join(REK, 'kaart-id'))
+    except Exception: _kwissel = 0
+    if len(_kt) >= 4 and all(x.isdigit() for x in _kt[:4]) and int(_kt[0]) >= _kwissel:   # 678/858: een meting van een vorig kaartje zegt niets meer
         uit.append('- kaartje van de Chromebook (%d uur geleden gemeten): %d MB vrij; %d bestanden van ARTEMIS op te ruimen (%d MB)' % (max(0, int(time.time() - int(_kt[0])) // 3600), int(_kt[1]), int(_kt[2]), int(_kt[3])))
 except Exception: pass
 TRADER_STIL = {'btc-onder-200': 'BTC staat onder zijn 200-daags gemiddelde, dus alles in kas (de cash-regel uit het onderzoek)',
@@ -28300,8 +28430,8 @@ surf_zoek() {   # zoekterm op stdin (678/727: nooit als argument, "ps" laat dat 
   reden="$(surf_mag "$s" "$merk")"; [ -z "$reden" ] || { zeg "Surftelefoon: niet geopend ($reden)."; return 1; }
   q="$(printf '%s' "$term" | head -c 200 | python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read()))')"
   wand_gestopt "$merk" && { zeg "Surftelefoon: niet geopend (gestopt)."; return 1; }   # vlak voor het openen nog een keer
-  printf "am start -a android.intent.action.VIEW -d 'http://127.0.0.1:8888/search?q=%s&categories=images&safesearch=0'\n" "$q" | surf_telshell "$s" \
-    && { : >"$SURF_AAN_F"; logregel "Surftelefoon: een zoekopdracht geopend."; zeg "GEOPEND"; } || { zeg "Surftelefoon: openen lukte niet."; return 1; }
+  reden="$(focus_zoek "$s" "http://127.0.0.1:8888/search?q=$q&categories=images&safesearch=0")" \
+    && { : >"$SURF_AAN_F"; logregel "Surftelefoon: een zoekopdracht geopend."; zeg "GEOPEND"; } || { zeg "Surftelefoon: niet geopend ($reden)."; return 1; }
 }
 # 678/100 (25 nov, eigenaar: "ik verwacht dat de zoekopdracht de browser van de telefoon gebruikt, en nog liever op iedere beschikbare telefoon
 # tegelijk: alle telefoonschermen naast elkaar"). surf-zoek-alle (term op stdin): dezelfde zeef als surf-zoek, en dan opent ELKE telefoon die op de
@@ -28311,7 +28441,7 @@ surf_zoek() {   # zoekterm op stdin (678/727: nooit als argument, "ps" laat dat 
 # typt -- geen scraping). De brein-telefoon doet niet mee zolang er een les of proef loopt (dan heeft het brein het geheugen nodig). Een regel
 # per telefoon: naam<TAB>uitslag<TAB>reden. De ZOEKTERM komt in geen enkel logboek; de modellen van de rollen blijven draaien.
 surf_zoek_alle() {   # zoekterm op stdin (678/727)
-  local term="" q s naam reden n=0 url eigen="" merk
+  local term="" q s id naam reden n=0 url eigen="" merk gezien=" "
   IFS= read -r term || true
   merk="$(surf_stop_merk)"
   surf_zeef "$term" || { logregel "Surf op alle telefoons: een zoekopdracht geweigerd door de vaste zeef."; zeg "GEWEIGERD"; return 1; }
@@ -28319,13 +28449,15 @@ surf_zoek_alle() {   # zoekterm op stdin (678/727)
   curl -fsS -m 3 "http://127.0.0.1:8888/healthz" >/dev/null 2>&1 && eigen=1
   for s in $(verbonden); do
     is_f8 "$s" && continue
-    toegestaan "$(toestel_id "$s")" || continue
+    id="$(toestel_id "$s")"; toegestaan "$id" || continue
+    case "$gezien" in *" $id "*) continue ;; esac; gezien="$gezien$id "   # 678/839: kabel en wifi tegelijk is een telefoon
     naam="$(toestel_naam "$s")"; naam="${naam:-onbekend}"
     reden="$(surf_mag "$s" "$merk")"   # 678/731: noodstop, "stop", wand_gate en upload, per telefoon opnieuw
     [ -z "$reden" ] || { printf '%s\tovergeslagen\t%s\n' "$naam" "$reden"; continue; }
     if is_brein_tel "$s" && { les_loopt 2>/dev/null || slot_levend "$REK_MAP/brein.lock" 2>/dev/null; }; then
       printf '%s\tovergeslagen\t%s\n' "$naam" "het brein heeft een les of proef; die telefoon heeft zijn geheugen nodig"; continue
     fi
+    focus_staat_erop "$s" || { printf '%s\tovergeslagen\t%s\n' "$naam" "$FOCUS_NODIG"; continue; }   # 678/839
     n=$((n + 1))
     if [ -n "$eigen" ] && "$ADB" -s "$s" reverse tcp:8888 tcp:8888 >/dev/null 2>&1; then
       url="http://127.0.0.1:8888/search?q=$q&categories=images&safesearch=0&pageno=$n"
@@ -28333,10 +28465,10 @@ surf_zoek_alle() {   # zoekterm op stdin (678/727)
       url="https://duckduckgo.com/?q=$q&iax=images&ia=images"
     fi
     wand_gestopt "$merk" && { printf '%s\tovergeslagen\tgestopt\n' "$naam"; continue; }
-    if printf "am start -a android.intent.action.VIEW -d '%s'\n" "$url" | surf_telshell "$s"; then
-      printf '%s\tgeopend\t%s\n' "$naam" "$([ -n "$eigen" ] && echo "eigen zoekmachine, pagina $n" || echo 'afbeeldingenpagina in de browser van de telefoon')"
+    if reden="$(focus_zoek "$s" "$url")"; then
+      printf '%s\tgeopend\t%s\n' "$naam" "$([ -n "$eigen" ] && echo "eigen zoekmachine, pagina $n" || echo 'afbeeldingenpagina in Firefox Focus')"
     else
-      printf '%s\tmislukt\t%s\n' "$naam" 'de browser ging niet open (telefoon vergrendeld of adb kwijt)'
+      printf '%s\tmislukt\t%s\n' "$naam" "$reden"
     fi
   done
   logregel "Surf op alle telefoons: een zoekopdracht verdeeld over $n telefoon(s)."
@@ -28455,6 +28587,15 @@ surf_mag() {   # $1 serienummer, $2 het stopmerk van het begin -> een reden als 
 }
 surf_brein_bezig() { is_brein_tel "$1" && { les_loopt 2>/dev/null || slot_levend "$REK_MAP/brein.lock" 2>/dev/null; }; }
 focus_staat_erop() { timeout 10 "$ADB" -s "$1" shell pm path "$FOCUS_PKG" 2>/dev/null | grep -q '^package:'; }
+# 678/839: ZOEKEN ALLEEN IN FIREFOX FOCUS. "Zoek op alle telefoons" opende de gewone browser, en die bewaart de vraag in zijn geschiedenis.
+# $1 serienummer, $2 adres -> 0 en niets = open en in beeld; anders 1 en de reden. Nooit terugvallen op een andere browser.
+FOCUS_NODIG='Firefox Focus staat hier niet op; er is niets gezocht'
+focus_zoek() {
+  local n; focus_staat_erop "$1" || { printf '%s' "$FOCUS_NODIG"; return 1; }
+  printf "am start -n %s -a android.intent.action.VIEW -d '%s'\n" "$FOCUS_OPEN" "$2" | surf_telshell "$1" "${3:-20}" || { printf 'Focus openen lukte niet'; return 1; }
+  for n in 1 2 3 4 5 6; do [ "$(voorgrond "$1")" = "$FOCUS_PKG" ] && return 0; sleep "${FOCUS_KIJK_S:-0.5}"; done
+  printf 'Focus kwam niet in beeld (scherm op slot of uit, of de telefoon hield het tegen)'; return 1
+}
 # stdin naar de shell van de telefoon; de regel komt zo niet als argument op deze computer. 0 = geen fout gemeld.
 # 678/745: een geheim gaat via stdin naar de shell van de telefoon, nooit als argument op deze computer (dat laat "ps" zien). tel_q zet
 # aanhalingstekens, zodat spaties, $, ; en | letterlijk aankomen. tel_stil: stdin naar de telefoon, niets tonen; de uitslag is die van de telefoon.
@@ -28915,12 +29056,14 @@ wifi_help() {
   local s="$1" fp m f rel
   # 678/718: de wifi-wachter zoekt hem per telefoon een keer op; de rest van zijn beurt (hoogstens een minuut) vraagt niet nog eens naam en build
   [ "${WIFI_HELP_VOOR:-}" != "$s" ] || [ $((SECONDS - WIFI_HELP_T)) -ge 60 ] || [ ! -s "$WIFI_HELP_PAD" ] || { printf '%s' "$WIFI_HELP_PAD"; return 0; }
+  # 678/860: ook een duidelijk NEE (de telefoon antwoordt, maar kent cmd wifi niet) onthoudt hij een minuut; geen antwoord = geen nee
+  [ "${WIFI_HELP_NEE:-}" != "$s" ] || [ $((SECONDS - WIFI_HELP_NEE_T)) -ge 60 ] || return 1
   fp="$(timeout 10 "$ADB" -s "$s" shell getprop ro.build.fingerprint 2>/dev/null | tr -d '\r')"
   m="$(tel_bestandsnaam "$s")"; m="${m:-telefoon}"
   f="$WIFI_HELP_MAP/$m-$(printf '%s' "${fp:-onbekend}" | sha256sum | cut -c1-8).txt"
   [ -s "$f" ] && { WIFI_HELP_VOOR="$s"; WIFI_HELP_T=$SECONDS; WIFI_HELP_PAD="$f"; printf '%s' "$f"; return 0; }
   mkdir -p "$WIFI_HELP_MAP" 2>/dev/null || return 1
-  timeout 20 "$ADB" -s "$s" shell cmd wifi help 2>/dev/null | tr -d '\r' >"$f.t" 2>/dev/null
+  timeout 20 "$ADB" -s "$s" shell cmd wifi help 2>/dev/null | tr -d '\r' >"$f.t" 2>/dev/null; local rc=${PIPESTATUS[0]}
   # een echte help-tekst noemt minstens een opdracht met een uitleg eronder; "Can't find service" of leeg = geen cmd wifi op deze telefoon
   if [ "$(grep -cE '^ {2}[a-z][a-z0-9-]+' "$f.t" 2>/dev/null)" -ge 3 ] && ! grep -qi "can't find service" "$f.t"; then
     rel="$(timeout 10 "$ADB" -s "$s" shell getprop ro.build.version.release 2>/dev/null | tr -cd '0-9.')"
@@ -28928,7 +29071,8 @@ wifi_help() {
     rm -f "$f.t"; printf '%s\n' "$m-android${rel:-onbekend}" >"$f.naam"
     printf '%s' "$f"; return 0
   fi
-  rm -f "$f.t"; return 1
+  rm -f "$f.t"; [ -z "$fp" ] || [ "$rc" -ge 124 ] || { WIFI_HELP_NEE="$s"; WIFI_HELP_NEE_T=$SECONDS; }
+  return 1
 }
 wifi_kan() {   # $1 serie, $2 opdracht -> 0 als die opdracht in 'cmd wifi help' van deze telefoon staat
   local f; f="$(wifi_help "$1")" || return 1
@@ -29770,7 +29914,7 @@ waak_kanalen() {   # 678/138: valt het meldkanaal of de nakijkronde stil (bijvoo
     [ $((nu - ${t:-0})) -ge $((MELD_ELKE_S * 2 + 300)) ] && meld_herstart
   fi
   t="$(head -1 "$REK_MAP/beheer.t" 2>/dev/null | tr -cd '0-9')"
-  if [ -n "$t" ] && [ $((nu - t)) -ge $((BEHEER_ELKE_S * 3)) ] && ! slot_levend "$REK_MAP/beheer.lock"; then
+  if [ -n "$t" ] && [ $((nu - t)) -ge $((BEHEER_ELKE_S * 3)) ] && [ ! -f "${ALLES_STOP_F:-$REK_MAP/alles-stop}" ] && ! slot_levend "$REK_MAP/beheer.lock"; then   # 855: met "stop alles" mag hij niet starten en zegt hij dat ook niet
     ( setsid timeout "$BEHEER_GRENS_S" "$0" brein-beheer </dev/null >>"$REK_MAP/console-beheer.log" 2>&1 & ) 2>/dev/null
     logregel "Bewaker: de nakijkronde stond stil; ik heb hem zelf gestart."
   fi
@@ -29800,7 +29944,7 @@ waakbewaker() {
     gemist=0
     logregel "Bewaker: de console antwoordde twee minuten niet; ik start hem opnieuw."
     [ ! -f "$REK_MAP/update-proef" ] || versie_terug || true   # 678/798
-    if command -v systemctl >/dev/null 2>&1 && systemctl --user is-enabled --quiet artemis-rek.service 2>/dev/null; then systemctl --user restart artemis-rek.service >/dev/null 2>&1 || true
+    if command -v systemctl >/dev/null 2>&1 && systemctl --user is-enabled --quiet artemis-rek.service 2>/dev/null; then console_python_stop; systemctl --user restart artemis-rek.service >/dev/null 2>&1 || true   # 855: eerst de python die de poort vasthoudt (zie dienst_wacht)
     else setsid "$BIN_SELF/artemis-rek" console </dev/null >>"$REK_MAP/console.log" 2>&1 & fi
   done
 }
@@ -29829,7 +29973,7 @@ wand_leeg_waarom() {   # 678/528: de wand is leeg -- EEN regel in het logboek wa
 schermenwand() {
   # 678/470: per telefoon TEGELIJK, elk met een eigen grens (WAND_TEL_S): een telefoon die traag is (bijvoorbeeld tijdens een upload)
   # laat de andere nooit meer van de wand verdwijnen. Is hij te traag, dan staat hij erop met de reden, in plaats van weg.
-  local eerste=1 s d i=0 f lijst
+  local eerste=1 s d i=0 f lijst id t p r=0; local -a J=(); local -A BEST=() PUNT=()
   lijst="$(verbonden)"; d="$(mktemp -d 2>/dev/null || echo "/tmp/wand.$$")"; mkdir -p "$d"
   [ -n "$lijst" ] || wand_leeg_waarom >/dev/null 2>&1 || true   # nooit iets op de uitvoer: dat is de JSON van de wand
   for s in $lijst; do
@@ -29839,17 +29983,23 @@ schermenwand() {
   local t0; t0="$(date +%s)"
   while [ -n "$(jobs -rp)" ] && [ $(( $(date +%s) - t0 )) -lt "${WAND_TEL_S:-14}" ]; do sleep 0.3; done
   for f in $(jobs -rp); do kill "$f" 2>/dev/null; done
-  printf '['
   i=0
   for s in $lijst; do
-    i=$((i + 1)); f="$d/$i.j"
-    if [ -s "$f" ]; then [ "$(cat "$f")" = - ] && continue
+    i=$((i + 1)); f="$d/$i.j"; r=0
+    if [ -s "$f" ]; then [ "$(cat "$f")" = - ] && continue; r=2
     else
       is_f8_onthouden "$s" && continue
       printf '{"serial":%s,"naam":%s,"id":%s,"reden":%s,"slot":"onbekend","scherm":"onbekend"}' "$(json_s "$s")" "$(json_s "$(head -1 "$(adb_geheugen_f naam "$s")" 2>/dev/null || true)")" "$(json_s "$(head -1 "$(adb_geheugen_f id "$s")" 2>/dev/null || true)")" "$(json_s "de telefoon antwoordt nu traag (bijvoorbeeld tijdens een upload); even geduld")" >"$f"
     fi
-    [ "$eerste" = 1 ] || printf ','; eerste=0; cat "$f"
+    # 678/839 (de Cat stond dubbel): kabel en wifi tegelijk is EEN telefoon. Wie antwoordt gaat voor, daarna de kabel. Zonder nummer: laten staan.
+    t="$(<"$f")"; J[i]="$t"; id=''; [[ $t =~ \"id\":\"([^\"]*)\" ]] && id="${BASH_REMATCH[1]}"; id="${id:-adres $s}"
+    case "$s" in *:*) p=$r ;; *) p=$((r + 1)) ;; esac
+    if [ -z "${BEST[$id]:-}" ]; then BEST[$id]=$i; PUNT[$id]=$p
+    elif [ "$p" -gt "${PUNT[$id]}" ]; then J[BEST[$id]]=''; BEST[$id]=$i; PUNT[$id]=$p
+    else J[i]=''; fi
   done
+  printf '['
+  for t in "${J[@]}"; do [ -n "$t" ] || continue; [ "$eerste" = 1 ] || printf ','; eerste=0; printf '%s' "$t"; done
   printf ']\n'
   rm -rf "${d:?}"
 }
@@ -30039,6 +30189,7 @@ proces_weg() {   # een proces met al zijn kinderen: eerst allemaal stilzetten, d
   lijst="$(cat /proc/[0-9]*/stat 2>/dev/null | awk '{ p = $1; sub(/^.*\) /, ""); print p, $2 }' | awk -v r="$1" '{ o[$1] = $2 } END { q[1] = r; n = 1; for (i = 1; i <= n; i++) for (p in o) if (o[p] == q[i]) q[++n] = p; for (i = 1; i <= n; i++) print q[i] }')"
   kill -STOP $lijst 2>/dev/null; kill -KILL $lijst 2>/dev/null; return 0
 }
+wand_eerste() { mkdir "${1%/*}/tel.${2//[!A-Za-z0-9._-]/_}" 2>/dev/null; }   # 678/839: hangt een telefoon aan de kabel EN op wifi, dan doet alleen de eerste het
 wand_tegelijk() {   # $1 functie, $2 stopmerk, rest = eigen argumenten. De functie krijgt: serie, uitslagbestand, stopmerk, rest
   local f="$1" merk="$2" d s i=0 p t0 nu stop="" naam id n=0 totaal=0 regel; local -a P S; shift 2
   d="$(mktemp -d)" || return 1
@@ -30066,7 +30217,8 @@ wand_tegelijk() {   # $1 functie, $2 stopmerk, rest = eigen argumenten. De funct
       naam="$(cat "$d/$p.naam" 2>/dev/null)"
       if [ -z "$naam" ]; then
         naam="$(head -1 "$(adb_geheugen_f naam "${S[p]}")" 2>/dev/null)"
-        case "$naam" in *F8*|*25102PCBEG*) continue ;; '') naam="een telefoon" ;; *) id="$(head -1 "$(adb_geheugen_f id "${S[p]}")" 2>/dev/null)"; toegestaan "$id" || continue ;; esac
+        case "$naam" in *F8*|*25102PCBEG*) continue ;; '') naam="een telefoon" ;; *) id="$(head -1 "$(adb_geheugen_f id "${S[p]}")" 2>/dev/null)"; toegestaan "$id" || continue
+          [ ! -d "$d/tel.${id//[!A-Za-z0-9._-]/_}" ] || continue ;; esac   # 678/839: zijn andere verbinding deed het al
       fi
       if [ -n "$stop" ]; then
         [ -f "$d/$p.doet" ] && regel="$naam: gestopt terwijl de opdracht al onderweg was" || regel="$naam: overgeslagen (gestopt)"
@@ -30083,16 +30235,17 @@ wand_zoek_een() {   # $1 serie, $2 uitslag, $3 stopmerk, $4 de gecodeerde vraag
   local s="$1" uit="$2" id naam reden mach machnaam machurl k=0; local -a M=($ZOEKMACHINES)
   is_f8 "$s" && return 0
   id="$(toestel_id "$s")"; toegestaan "$id" || return 0
+  wand_eerste "$uit" "$id" || return 0
   naam="$(toestel_naam "$s")"; printf '%s' "$naam" >"$uit.naam"
   if ! reden="$(wand_gate "$s")"; then echo "$naam: overgeslagen ($reden)" >"$uit"; return 0; fi
+  focus_staat_erop "$s" || { echo "$naam: overgeslagen ($FOCUS_NODIG)" >"$uit"; return 0; }   # 678/839
   while ! mkdir "${uit%/*}/machine.$k" 2>/dev/null; do k=$((k + 1)); [ "$k" -lt 64 ] || break; done   # elke telefoon een eigen machine
   mach="${M[$(( k % ${#M[@]} ))]}"; machnaam="${mach%%|*}"; machurl="${mach##*|}"
   wand_gestopt "$3" && { echo "$naam: overgeslagen (gestopt)" >"$uit"; return 0; }
   yt_voorrang "$s" && { echo "$naam: overgeslagen (deze telefoon uploadt nu een video)" >"$uit"; return 0; }   # 678/773: vlak voor het openen
   : >"$uit.doet"
-  if printf "am start -a android.intent.action.VIEW -d '%s%s'\n" "$machurl" "$4" | surf_telshell "$s" "$WAND_DOE_S"; then
-    echo "$naam -> $machnaam: gelukt" >"$uit"
-  else echo "$naam: mislukt (de zoekmachine openen lukte niet)" >"$uit"; fi
+  if reden="$(focus_zoek "$s" "$machurl$4" "$WAND_DOE_S")"; then echo "$naam -> $machnaam: gelukt" >"$uit"
+  else echo "$naam: mislukt ($reden)" >"$uit"; fi
 }
 wand_zoek() {   # de vraag op stdin (678/727: niet als argument en niet in een omgevingsvariabele)
   local vraag="" merk enc
@@ -30111,6 +30264,7 @@ wand_tik_een() {   # $1 serie, $2 uitslag, $3 stopmerk, $4 x, $5 y
   local s="$1" uit="$2" id naam r
   is_f8 "$s" && return 0
   id="$(toestel_id "$s")"; toegestaan "$id" || return 0
+  wand_eerste "$uit" "$id" || return 0
   naam="$(toestel_naam "$s")"; printf '%s' "$naam" >"$uit.naam"
   r="$(WAND_MERK="$3" WAND_DOET="$uit.doet" wand_besturen tik "$s" "$4" "$5" 2>&1)"
   case "$r" in
@@ -30242,6 +30396,7 @@ case "${1:-status}" in
   stop) stop ;;
   console) console ;;
   autostart) autostart_installeren ;;
+  startbestanden-heel) herstart_console ;;   # 678/853: van de redder
   open) console_open ;;   # 678/515: de tik op het ARTEMIS-icoontje in de launcher
   dienst-wacht) dienst_wacht ;;   # 678/509: de beurt van de systemd-timer (artemis-rek-wacht.timer)
   stilte) stilte_tik ;;
@@ -30491,6 +30646,7 @@ case "${1:-status}" in
   status) status ;;
   log) log ;;
   schijf) schijf ;;
+  schijf-tik) schijf_tik ;;                 # 678/858: eens per uur: resten weg, meten, de grens
   opruimen) opruimen ;;
   waakhond) waakhond ;;
   waak-een-keer) waakhond een ;;
@@ -30500,7 +30656,55 @@ esac
 REK
   chmod 755 "$bin/artemis-rek.nieuw"
   # Atomisch vervangen: een lopende artemis-rek (de console) houdt zijn oude inode en blijft heel; de VOLGENDE aanroep is nieuw.
-  mv "$bin/artemis-rek.nieuw" "$bin/artemis-rek"
+  # 678/853: eerst echt op de schijf (sync), dan pas omwisselen: valt Linux kort daarna uit, dan staat er nooit een leeg bestand.
+  # 678/857: is wat er nu ligt niet heel (volle schijf, afgekapt), dan blijft het oude staan. Daarna ook de map op de schijf: dan is de omwisseling zelf ook bewaard.
+  if [ "$(tail -n 1 "$bin/artemis-rek.nieuw" 2>/dev/null)" != esac ] || ! bash -n "$bin/artemis-rek.nieuw" 2>/dev/null; then rm -f "$bin/artemis-rek.nieuw"; return 1; fi
+  sync "$bin/artemis-rek.nieuw" 2>/dev/null || true
+  mv "$bin/artemis-rek.nieuw" "$bin/artemis-rek"; sync "$bin" 2>/dev/null || true
+  # 678/853: DE REDDER. De console, de wachter en het icoontje draaiden alle drie hetzelfde bestand: was dat leeg of kapot (Linux viel uit
+  # tijdens het schrijven), dan kwam er niets meer terug zonder typen (nagebootst op een echte systemd). Dit kleine losse script kijkt eerst of artemis-rek
+  # heel is, zet anders de vorige versie terug of haalt hem opnieuw op (met de controlesom), en geeft de opdracht dan door.
+  cat >"$bin/artemis-redder.nieuw" <<'REDDER'
+#!/bin/bash
+# artemis-redder [heel | opdracht ...] -- zorgt dat artemis-rek en zijn startbestanden heel zijn en geeft de opdracht door.
+B="$(cd "$(dirname "$0")" && pwd)"; S="$B/artemis-rek"; REK="${REK_MAP:-$HOME/.artemis-rek}"; U="$HOME/.config/systemd/user"
+heel() { [ -s "$1" ] && [ "$(head -c 2 "$1" 2>/dev/null | tr -d '\0')" = '#!' ] && [ "$(tail -n 1 "$1" 2>/dev/null | tr -d '\0')" = esac ]; }
+zegt() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" >>"$REK/waakhond.log" 2>/dev/null; }
+zet() { cp "$1" "$S.red" 2>/dev/null && chmod 755 "$S.red" && sync "$S.red" 2>/dev/null && mv -f "$S.red" "$S"; }
+haal() {   # opnieuw van de eigen site, hoogstens eens per tien minuten, en alleen met een kloppende controlesom
+  local base t m='' som nu v
+  read -r base <"$REK/bron" 2>/dev/null || return 1
+  case "$base" in https://*) ;; *) [ -n "${REDDER_TEST:-}" ] || return 1 ;; esac
+  nu="$(date +%s)"; v="$(tr -cd '0-9' <"$REK/redder.t" 2>/dev/null)"; [ $((nu - ${v:-0})) -ge 600 ] || return 1
+  printf '%s\n' "$nu" >"$REK/redder.t"
+  t="$(mktemp -d)" || return 1
+  if curl -fsSL --compressed -m 90 -H 'Cache-Control: no-cache' "$base/artemis/installeer.sh?nc=$nu" -o "$t/i" && curl -fsSL -m 15 -H 'Cache-Control: no-cache' "$base/artemis/versie.txt?nc=$nu" -o "$t/v"; then
+    read -r m <"$t/v"; som="$(sha256sum "$t/i")"; som="${som%% *}"
+    if [ -n "$m" ] && [ "$m" = "$som" ] && bash -n "$t/i" 2>/dev/null; then ARTEMIS_BRON="$base" bash "$t/i" --alleen-bestanden "$REK" "$B" >/dev/null 2>&1; fi
+  fi
+  rm -rf "${t:?}"; heel "$S"
+}
+mkdir -p "$REK"
+(
+  command -v flock >/dev/null 2>&1 && { flock -w 5 9 || exit 0; }   # er wordt net bijgewerkt: afblijven
+  heel "$S" && exit 0
+  if heel "$REK/vorige-versie/artemis-rek" && zet "$REK/vorige-versie/artemis-rek"; then
+    rm -f "$REK/bron-sha" "$REK/update-proef" "$REK/update-proef.tel"   # niet afgekeurd: het bijwerken haalt de nieuwste gewoon weer op
+    zegt "Redder: artemis-rek was leeg of kapot; de vorige versie staat er weer."
+  elif haal; then rm -f "$REK/bron-sha" "$REK/update-proef" "$REK/update-proef.tel"; zegt "Redder: artemis-rek was leeg of kapot; opnieuw opgehaald van de site."
+  else zegt "Redder: artemis-rek is leeg of kapot en ik kon hem nog niet terughalen; ik probeer het straks weer."; fi
+) 9>>"$REK/bijwerken.slot"
+heel "$S" || exit 1
+# leeg of weg = systemd slaat ze over: opnieuw schrijven. herstart_console doet dat, en zet een console die al los draaide netjes over naar de dienst
+if [ -d "$U" ] && { [ ! -s "$U/artemis-rek.service" ] || [ ! -s "$U/artemis-rek-wacht.service" ] || [ ! -s "$U/artemis-rek-wacht.timer" ]; }; then
+  zegt "Redder: een startbestand was leeg of weg; ik heb ze opnieuw gezet."
+  "$S" startbestanden-heel >/dev/null 2>&1
+fi
+[ "${1:-heel}" = heel ] && exit 0
+exec "$S" "$@"
+REDDER
+  chmod 755 "$bin/artemis-redder.nieuw"; sync "$bin/artemis-redder.nieuw" 2>/dev/null || true
+  mv "$bin/artemis-redder.nieuw" "$bin/artemis-redder"
   # 592: artemis.jsonc via de ENE runtime-functie schrijven (lokaal-primair als lokaal-model.conf er is, anders Gemini-primair).
   REK_MAP="$rek" BIN_SELF="$bin" bash "$bin/artemis-rek" schrijf-jsonc >/dev/null 2>&1 || true
   # 592h: de vertaal-/vangnet-proxy alvast schrijven, en de alleen-kijken-stand STANDAARD AAN zetten zolang niemand hem bewust
@@ -30511,7 +30715,7 @@ REK
 }
 
 if [ "${1:-}" = "--alleen-bestanden" ]; then
-  schrijf_bestanden "${2:?map}" "${3:-${2}/bin}"
+  schrijf_bestanden "${2:?map}" "${3:-${2}/bin}" || exit 1
   exit 0
 fi
 # 678/676: elk ander woord is een vergissing. Vroeger begon dan de hele installatie.
