@@ -197,6 +197,12 @@
       if (!l.length) l = [{ lat: net.knopen.y[ka.knoop] / 1e5, lon: net.knopen.x[ka.knoop] / 1e5 }];
       return (benen[s] = { weg: true, meters: r.km * 1000, lijn: l, randen: r.stukken.map(function (x) { return { e: x.e, r: x.r }; }) });
     }
+    function lus(a, b, niet, totM) {
+      var ka = knoop(a), kb = knoop(b); if (!ka || !kb || ka.meter > BIJ_DE_WEG_M || kb.meter > BIJ_DE_WEG_M) return null;
+      var st = lusZoek(graf, ka.knoop, kb.knoop, function (j) { return graf.kost[j]; }, niet, totM); if (!st) return null;
+      var l = T.routeLijn({ stukken: st }, net).punten.map(function (q) { return { lat: q[1], lon: q[0] }; });
+      return l.length ? { weg: true, lijn: l, randen: st } : null;
+    }
     // 678/566: dezelfde twee punten, maar een wegvak dat het rondje al gebruikte telt `zwaar` keer zo lang. Zo komt er een
     // andere weg terug als die er is. De meters zijn de echte meters (de planner telt de lengte van elk wegvak, niet de kosten).
     function anders(a, b, gebruikt, zwaar) {
@@ -218,7 +224,7 @@
       kaal: kaal,   // de graaf van de planner zelf, zonder onze weging
       T: T, zelfde: function (n2, g2) { return wegwijzer(T, n2, vervoer, g2); },   // 678/569: dezelfde soort wijzer op een ander net
       // 678/562: de weg van waar je bent naar een punt verderop (van de route af). null = daar is geen weg.
-      opnieuw: function (a, b) { var x = graf ? been(a, b) : null; return x && x.weg ? { lijn: x.lijn, randen: x.randen } : null; },
+      opnieuw: function (a, b, niet, totM) { var x = graf ? (niet ? lus(a, b, niet, totM) : been(a, b)) : null; return x && x.weg ? { lijn: x.lijn, randen: x.randen } : null; },
       afstand: function (a, b) { return been(a, b).meters; },
       // De plekken die je met dit vervoer over de weg haalt. Zonder net weten we dat niet: dan allemaal.
       bereikbaar: function (start, plekken) {
@@ -516,12 +522,29 @@
       return uit.reverse();
     };
   }
+  // 678/838: een rondje en over dezelfde weg terug. Hier telt niet de knoop maar de boog (wegvak plus richting): je mag dus nog eens over een
+  // knooppunt. Alleen HET BEGIN is beperkt (niet over `niet`, de weg achter je), en nergens keer je om op hetzelfde wegvak. `totM` = zo ver zoeken we hoogstens.
+  function lusZoek(graf, van, naar, prijs, niet, totM) {
+    var r = graf.net.randen, m = graf.rand.length, dist = new Map(), vorig = new Map(), meter = new Map(), heap = [], i, j, k;
+    function duw(d, x) { var p = heap.push([d, x]) - 1, o; while (p && heap[o = (p - 1) >> 1][0] > d) { heap[p] = heap[o]; p = o; } heap[p] = [d, x]; }
+    function pak() { var uit = heap[0], l = heap.pop(), p = 0, c; if (heap.length) { while ((c = 2 * p + 1) < heap.length) { if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[p] = heap[c]; p = c; } heap[p] = l; } return uit; }
+    function neem(j, d, w, v) { if (d < (dist.has(j) ? dist.get(j) : Infinity) && w <= totM) { dist.set(j, d); meter.set(j, w); vorig.set(j, v); duw(d, j); } }
+    if (van === naar || !m) return null;
+    for (i = graf.begin[van]; i < graf.begin[van + 1]; i++) if (!niet[graf.rand[i]]) neem(i, prijs(i), r.m[graf.rand[i]], -1);
+    while (heap.length) {
+      var x = pak(); j = x[1]; if (x[0] > dist.get(j)) continue;
+      if (graf.naar[j] === naar) { var uit = []; for (; j >= 0; j = vorig.get(j)) uit.push({ e: graf.rand[j], r: graf.terug[j] ? 't' : 'h' }); return uit.reverse(); }
+      for (k = graf.begin[graf.naar[j]]; k < graf.begin[graf.naar[j] + 1]; k++) if (graf.rand[k] !== graf.rand[j]) neem(k, x[0] + prijs(k), meter.get(j) + r.m[graf.rand[k]], j);
+    }
+    return null;
+  }
   // De wijzer voor een reis: `weg(a, b, opties)` geeft de weg van a naar b, of null als er geen weg is.
   // opties: { toeristisch: 0..1 (hoe zwaar we wegen), vermijd: { wegvak: 1 }, zwaar: getal, geenSnelweg: true, druk: getal (alleen fiets met de laag:
   // een drukke weg telt nog zoveel keer zwaarder) }.
   // `klaar` = de graaf van dit net, als die er al is (graafMet).
   function reiswijzer(T, net, vervoer, klaar) {
     if (!T || !net || !VERVOER[vervoer]) return null;
+    inHokken(net);   // 678/831: een weg terug vraagt tientallen keren "op welke weg is dit"; zonder hokken liep hij daarvoor steeds heel Friesland na. Kopieen erven ze
     var graf = Object.assign({}, klaar || grafVan(T, net, VERVOER[vervoer].soort)), r = net.randen, auto = vervoer === 'auto'; if (vervoer === 'wandelen') graf.lopen = true;
     var knopen = {}, gehad = {}, kortste = null, factor = new Float64Array(r.a.length).fill(NaN), rand = graf.rand, kost = graf.kost;
     // De gewone kosten: voor de auto de minuten van de planner, voor fiets en voet de meters (de snelheid is overal gelijk).
@@ -535,15 +558,15 @@
       opties = opties || {};
       var ka = knoop(a), kb = knoop(b);
       if (ka < 0 || kb < 0) return null;
-      var st = opties.toeristisch || 0, vermijd = opties.vermijd || null, zwaar = opties.zwaar || 1, druk = opties.druk > 1 && r.lf ? opties.druk : 0;
-      var dicht = st > 0 || !!opties.geenSnelweg, naam = vermijd ? '' : [ka, kb, st, dicht ? 1 : 0, dicht ? druk : 0].join(' ');   // een autosnelweg hoort nooit bij de toeristische weg, hoe licht we ook wegen
+      var st = opties.toeristisch || 0, vermijd = opties.vermijd || null, straf = opties.straf || null, zwaar = opties.zwaar || 1, druk = opties.druk > 1 && r.lf ? opties.druk : 0;
+      var niet = opties.niet || null, dicht = st > 0 || !!opties.geenSnelweg, naam = vermijd || straf || niet ? '' : [ka, kb, st, dicht ? 1 : 0, dicht ? druk : 0].join(' ');   // een autosnelweg hoort nooit bij de toeristische weg, hoe licht we ook wegen
       if (gehad[naam]) return Object.assign({}, gehad[naam]);   // dezelfde vraag, dezelfde weg (Mooi en Snel vergelijken allebei met de kortste)
       function prijs(j) {
         var e = rand[j], w = weegt(e), f = w === Infinity ? (dicht ? Infinity : 1) : 1 + (w - 1) * st;
-        return basis(j) * f * (vermijd && vermijd[e] ? zwaar : 1) * (druk && langsDruk(net, e) ? druk : 1);
+        return basis(j) * f * (vermijd && vermijd[e] ? zwaar : 1) * (druk && langsDruk(net, e) ? druk : 1) * (straf ? straf(e, graf.terug[j]) : 1);
       }
       kortste = kortste || zoeker(graf, basis);
-      var stukken = kortste(ka, kb, dicht || vermijd ? prijs : basis, LAAGST[vervoer] ? 1 + (Math.min(1, LAAGST[vervoer]) - 1) * st : 0);
+      var stukken = niet ? lusZoek(graf, ka, kb, prijs, niet, opties.totM) : kortste(ka, kb, dicht || vermijd || straf ? prijs : basis, LAAGST[vervoer] ? 1 + (Math.min(1, LAAGST[vervoer]) - 1) * st : 0);
       if (!stukken) return null;
       var u = { stukken: stukken };
       var meters = 0, minuten = 0, randen = [], snelweg = false;
@@ -561,7 +584,7 @@
     }
     return { weg: weg, vervoer: vervoer, net: net, graf: graf, T: T, zelfde: function (n2, g2) { return reiswijzer(T, n2, vervoer, g2); },
       // 678/562: van de route af: weer de toeristische weg, nooit de snelweg
-      opnieuw: function (a, b) { var x = weg(a, b, { toeristisch: 1, geenSnelweg: true }); return x ? { lijn: x.lijn, randen: x.randen } : null; } };
+      opnieuw: function (a, b, niet, totM) { var x = weg(a, b, { toeristisch: 1, geenSnelweg: true, niet: niet, totM: totM }); return x ? { lijn: x.lijn, randen: x.randen } : null; } };
   }
   var T_AUTO = [100, 100, 80, 80, 60, 60, 30, 30];   // dezelfde snelheden per wegklasse als de planner (autoSnelheid)
   var VER_VAN_WEG_M = 400;                            // verder van een weg: dan kennen we daar geen weg
@@ -682,10 +705,10 @@
     return { wijzer: reiswijzer(T, h.net, vervoer, h.knips.length ? graafMet(T, graf, h.net, h.anders) : graf), plekken: h.punten };
   }
   // Alle plekken aan het net, in volgorde. Geeft { net, punten, knips: [{ e, e2 }], anders: [wegvak] } of { geweigerd: nummer }.
-  function hangAlle(net, graf, plekken) {
+  function hangAlle(net, graf, plekken, ver) {
     var mag = magVan(graf, plekken.length), knips = [], punten = [], anders = [];
     for (var i = 0; i < plekken.length; i++) {
-      var h = hangAan(net, mag, plekken[i]);
+      var h = hangAan(net, mag, plekken[i], false, ver);
       if (!h) return { geweigerd: i };
       if (h.geknipt) { net = h.net; mag[h.erbij] = 1; knips.push({ e: h.wegvak, e2: h.erbij }); anders.push(h.wegvak, h.erbij); }
       punten.push({ lat: net.knopen.y[h.knoop] / 1e5, lon: net.knopen.x[h.knoop] / 1e5, meter: Math.round(h.meter) });
@@ -696,9 +719,9 @@
   // wordt geknipt in een KOPIE van het net; er komt een wijzer van dezelfde soort op dat net. `benen` zet de wegvakken van de
   // rit die al liep om naar het nieuwe net: een geknipt wegvak is daar twee wegvakken, in de rijrichting.
   // Geeft { wijzer, punten: [{ lat, lon, meter }], benen(benen) }, of { geweigerd: nummer } als een plek te ver van een weg ligt.
-  function metPlekken(wijzer, plekken) {
+  function metPlekken(wijzer, plekken, ver) {   // `ver` = zo ver van een weg mag een plek hoogstens liggen (678/767; standaard VER_VAN_WEG_M)
     if (!wijzer || !wijzer.net || !wijzer.graf || !wijzer.zelfde) return null;
-    var h = hangAlle(wijzer.net, wijzer.graf, plekken), knips = h.knips, punten = h.punten;
+    var h = hangAlle(wijzer.net, wijzer.graf, plekken, ver), knips = h.knips, punten = h.punten;
     if (h.geweigerd != null) return h;
     function om(randen) {
       knips.forEach(function (k) {
@@ -712,47 +735,196 @@
       });
       return randen;
     }
-    return { wijzer: knips.length ? wijzer.zelfde(h.net, wijzer.T ? graafMet(wijzer.T, wijzer.kaal || wijzer.graf, h.net, h.anders) : null) : wijzer, punten: punten, geknipt: knips.length,
+    return { wijzer: knips.length ? wijzer.zelfde(h.net, wijzer.T ? graafMet(wijzer.T, wijzer.kaal || wijzer.graf, h.net, h.anders) : null) : wijzer, punten: punten, van: plekken[0], geknipt: knips.length,
       benen: function (benen) { return (benen || []).map(function (b) { return b.randen && knips.length ? Object.assign({}, b, { randen: om(b.randen) }) : b; }); } };
   }
   // ---- 678/629: VERDER VANAF WAAR JE BENT, IN JE RIJRICHTING. Een nieuwe route begon op het volgende kruispunt en liep vaak terug, zonder dat te zeggen.
   // Nu hangt je eigen plek aan de weg, en gaat de route liever vooruit: omkeren alleen als vooruit niet kan, of zoveel meter langer is.
   var KEER_LIEVER_M = { wandelen: 150, fietsen: 600, auto: 3000, trekker: 4000 }, ACHTER_GRADEN = 100;
   // De wegvakken aan het knooppunt op plek `p` die tegen je rijrichting in weglopen.
-  function achterJou(T, graf, p, koers) {
+  function achterJou(T, graf, p, koers, grens) {
     var net = graf.net, k = net.knopen, x = Math.round(p.lon * 1e5), y = Math.round(p.lat * 1e5), uit = [], n = -1, i;
     for (i = graf.n - 1; i >= 0 && n < 0; i--) if (k.x[i] === x && k.y[i] === y) n = i;
     if (n < 0) return uit;
     for (i = graf.begin[n]; i < graf.begin[n + 1]; i++) {
       var l = T.lijnVan(net, graf.rand[i], graf.terug[i] ? 't' : 'h').map(function (q) { return { lat: q[1], lon: q[0] }; });
-      if (tegen(l, koers)) uit.push(graf.rand[i]);
+      if (tegen(l, koers, grens)) uit.push(graf.rand[i]);
     }
     return uit;
   }
   function achterJouOp(T, net, profiel, soort, p, koers) { return achterJou(T, T.grafVanNet(net, profiel, soort), p, koers); }
   // Loopt deze lijn in het begin (de eerste twintig meter) tegen je richting in?
-  function tegen(lijn, koers) {
+  function tegen(lijn, koers, grens) { return scheef(lijn, koers) > (grens || ACHTER_GRADEN); }
+  // 678/811: hang je aan een kruising waar je op staat of net voorbij bent, dan haal je de zijweg daar niet meer (die bocht is ook niet gezegd): alleen wat ongeveer jouw kant op gaat is nog vooruit. `h` = metPlekken(...)
+  var NET_VOORBIJ_M = 4, VOORUIT_GRADEN = 45;
+  function grensBij(h, koers) { var p = h.van; return p && h.punten[0].meter < 13 && (K.afstandM(p, h.punten[0]) <= NET_VOORBIJ_M || scheef([p, h.punten[0]], koers) > 90) ? VOORUIT_GRADEN : ACHTER_GRADEN; }
+  // hoeveel graden wijkt het begin van deze lijn af van je koers (0 = jouw kant op, 180 = tegen je in)
+  function scheef(lijn, koers) {
     var a = lijn[0], m = 0, i = 1;
     for (; i < lijn.length; i++) { m += K.afstandM(lijn[i - 1], lijn[i]); if (m >= 20) break; }
     var b = lijn[Math.min(i, lijn.length - 1)];
-    if (!b || K.afstandM(a, b) < 3) return false;
+    if (!b || K.afstandM(a, b) < 3) return 0;
     var d = Math.abs(Math.atan2((b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat) * 180 / Math.PI - koers) % 360;
-    return (d > 180 ? 360 - d : d) > ACHTER_GRADEN;
+    return d > 180 ? 360 - d : d;
+  }
+  // 678/767: rijd je op een autosnelweg? Geeft het punt op de rijbaan die JOUW kant op gaat, of null. Een telefoon zit er zo vijftien meter naast, en
+  // dan ligt de andere rijbaan dichterbij: vandaar moet elke weg eerst omkeren, en dat kan daar niet. Zonder koers weten we de rijbaan niet.
+  var MEE_GRADEN = 45;   // schuiner dan dit: je rijdt er overheen of eronderdoor
+  function snelwegBij(T, net, p, koers, ver) {
+    var r = net.randen, k = net.knopen, x0 = p.lon * 1e5, y0 = p.lat * 1e5, cl = Math.cos(p.lat * Math.PI / 180), beste = null;
+    if (!r.c || typeof koers !== 'number') return null;
+    for (var e = 0; e < r.a.length; e++) {
+      if (r.c[e] !== 0) continue;
+      var a = r.a[e], dx = (k.x[a] - x0) * cl, dy = k.y[a] - y0;
+      if (Math.sqrt(dx * dx + dy * dy) * GRAAD5_M > r.m[e] * 1.05 + ver + 5) continue;
+      var l = T.lijnVan(net, e, 'h').map(function (q) { return { lat: q[1], lon: q[0] }; }), o = K.opLijn(l, K.cumulatief(l), p);
+      if (o.afstand > ver || (beste && o.afstand >= beste.meter) || scheef(l.slice(o.i, o.i + 2), koers) > MEE_GRADEN) continue;
+      var u = l[o.i], v = l[o.i + 1], m = K.afstandM(u, v), f = m ? Math.max(0, Math.min(1, (o.meter - langM(l.slice(0, o.i + 1))) / m)) : 0;
+      beste = { lat: u.lat + (v.lat - u.lat) * f, lon: u.lon + (v.lon - u.lon) * f, meter: o.afstand };
+    }
+    return beste;
   }
   function langM(lijn) { var m = 0; for (var i = 1; i < lijn.length; i++) m += K.afstandM(lijn[i - 1], lijn[i]); return m; }
   // Een kopie van het net waarin die wegvakken dicht zijn. De nummers van de wegvakken blijven gelijk.
   function metDicht(net, dicht) {
     var f = Array.prototype.slice.call(net.randen.f); dicht.forEach(function (e) { f[e] = 0; });
-    return Object.assign({}, net, { randen: Object.assign({}, net.randen, { f: f }) });
+    return Object.assign({}, net, { randen: Object.assign({}, net.randen, { f: f, fe: net.randen.fe || net.randen.f }) });
   }
-  // `h` = metPlekken(wijzer, [je plek]). Geeft { lijn, randen, keer } of null. keer = de route begint achter je.
-  function verderVan(T, h, koers, naar, vervoer) {
+  // 678/790: een wijzer die een route kent: over dat wegvak TEGEN de route in telt zwaarder. `kant(net, e)` = 1 (heen over het wegvak is tegen de route in), -1 (terug), 0 (geen van beide).
+  // Zo sluit een weg terug aan in de rijrichting. Verboden is het niet: is er geen andere weg, dan toch.
+  var TEGEN_KEER = 5;
+  function metRoute(w, kant) {
+    var straf = function (e, terug) { var k = kant(w.net, e); return k && (k > 0) === !terug ? TEGEN_KEER : 1; };
+    // de wijzer van een rondje (wegwijzer) kent geen losse weging: die krijgt een graaf waar het al in zit. `kaal` blijft zonder, anders telt het bij een ander net dubbel
+    var zwaar = null;
+    if (!w.weg && w.graf && w.zelfde) {
+      var g = w.kaal || w.graf, kost = new Float64Array(g.kost.length); for (var j = 0; j < kost.length; j++) kost[j] = g.kost[j] * straf(g.rand[j], g.terug[j]);
+      zwaar = w.zelfde(w.net, Object.assign({}, g, { kost: kost }));
+    }
+    return Object.assign({}, w, {
+      opnieuw: function (a, b, niet, totM) { if (!w.weg) return (zwaar || w).opnieuw(a, b, niet, totM); var x = w.weg(a, b, Object.assign(w.snel ? {} : { toeristisch: 1, geenSnelweg: true }, { straf: straf, niet: niet, totM: totM })); return x ? { lijn: x.lijn, randen: x.randen } : null; },
+      tegenM: function (randen, net) { net = net || w.net; return randen.reduce(function (m, s) { var k = kant(net, s.e); return m + (k && (k > 0) === (s.r === 'h') ? net.randen.m[s.e] : 0); }, 0); },
+      zelfde: function (n2, g2) { var z = w.zelfde(n2, g2); return z && metRoute(z, kant); } });
+  }
+  // Waar keer je niet? 2 = waar hard gereden wordt: de planner rekent er met 80 of meer (678/790), of een doorgaande weg waar geen fietser op mag (678/816). 1 = eenrichting, ook een losse
+  // rijbaan, of een rotonde. 0 = hier mag het. Wie loopt keert overal, behalve op de grootste wegen. `fe` = de vlaggen van voor metDicht.
+  function keerSoort(net, e, vervoer) {
+    var r = net.randen, c = r.c ? r.c[e] : 9, f = (r.fe || r.f)[e], auto = vervoer === 'auto', kanten = auto ? 12 : 768;
+    if (c <= (auto ? 3 : 1) || (auto && c === 4 && !(f & 768))) return 2;
+    return vervoer !== 'wandelen' && ((r.ro && r.ro[e]) || (f & kanten) !== kanten) ? 1 : 0;
+  }
+  function nietKeren(net, e, vervoer) { return keerSoort(net, e, vervoer) > 0; }
+  // 678/811: hoeveel meter mag je nog rechtdoor voordat keren verboden is? 0 of minder = nu al niet, Infinity = voorlopig wel. Niet de weg die je straks neemt telt, maar waar je NU rijdt.
+  var KEER_RUIM_M = { auto: 100, fietsen: 30, wandelen: 10 }, KEER_KRAP_M = 25, HARD_ZOEK_M = 600;
+  function keerTot(T, graf, p, koers, vervoer) {
+    var net = graf.net, r = net.randen, w = dichtsteWegvak(net, magVan(graf), p, 60), gehad = {}, uit = Infinity, m, n, i;
+    if (!w) return Infinity;
+    if (nietKeren(net, w.e, vervoer)) return 0;
+    if (typeof koers !== 'number') return Infinity;
+    var l = lijnBij(T, net, w.e, 'h'), o = K.opLijn(l, K.cumulatief(l), p), heen = scheef(l.slice(o.i, o.i + 2), koers) <= 90;
+    n = heen ? r.b[w.e] : r.a[w.e]; m = heen ? r.m[w.e] - o.meter : o.meter; koers = richtingVan(heen ? l.slice(-2) : [l[1], l[0]]);
+    while (m < HARD_ZOEK_M && !gehad[n]) {
+      gehad[n] = 1; var recht = null;
+      for (i = graf.begin[n]; i < graf.begin[n + 1]; i++) { var x = lijnBij(T, net, graf.rand[i], graf.terug[i] ? 't' : 'h'), s = scheef(x, koers); if (s <= 150 && (!recht || s < recht.s)) recht = { i: i, s: s, l: x }; }
+      if (!recht) break;
+      var k = keerSoort(net, graf.rand[recht.i], vervoer); if (k) uit = Math.min(uit, m - (k === 2 ? KEER_RUIM_M[vervoer] : KEER_KRAP_M)); if (k === 2) break;
+      m += r.m[graf.rand[recht.i]]; n = graf.naar[recht.i]; koers = richtingVan(recht.l.slice(-2));
+    }
+    return uit;
+  }
+  // 678/816: mag je keren op meter `op` van deze weg? Ook het stuk ervoor telt: daar staat al "Nu keer om" op het scherm.
+  var KEER_VOOR_M = { auto: 40, fietsen: 20, wandelen: 5 };
+  function keerPlek(T, graf, lijn, op, vervoer) {
+    var c = K.cumulatief(lijn), mag = magVan(graf);
+    function punt(m) { var i = 1; m = Math.max(0, m); while (i < c.length - 1 && c[i] < m) i++; var f = Math.min(1, (m - c[i - 1]) / Math.max(1e-9, c[i] - c[i - 1])); return { lat: lijn[i - 1].lat + (lijn[i].lat - lijn[i - 1].lat) * f, lon: lijn[i - 1].lon + (lijn[i].lon - lijn[i - 1].lon) * f }; }
+    for (var t = 5; t <= KEER_VOOR_M[vervoer] && t < op; t += 5) { var w = dichtsteWegvak(graf.net, mag, punt(op - t), 60); if (w && nietKeren(graf.net, w.e, vervoer)) return false; }
+    return keerTot(T, graf, punt(op - 3), richtingVan([punt(op - 12), punt(op - 3)]), vervoer) > 0;
+  }
+  function lijnBij(T, net, e, r) { return T.lijnVan(net, e, r).map(function (q) { return { lat: q[1], lon: q[0] }; }); }
+  // 678/811: waar je op de route komt mag je ook niet hoeven keren als dat een weg van 80 of meer is. Dan is de weg erheen dicht vanaf de kant waar de route verder gaat (`koers`):
+  // je kunt er alleen nog in de goede richting op komen. `h` = metPlekken(wijzer, [je plek, het punt op de route]).
+  function goedeKant(T, h, koers, vervoer) {
+    var w = h.wijzer, voor = achterJou(T, w.graf, h.punten[1], (koers + 180) % 360);
+    if (!voor.some(function (e) { return nietKeren(w.net, e, vervoer); })) return h;
+    var n = metDicht(w.net, voor); return { wijzer: w.zelfde(n, graafMet(T, w.kaal || w.graf, n, voor)), punten: h.punten, van: h.van, vol: w.graf };   // `vol` = alle wegen: wat dicht is ligt er nog wel
+  }
+  // 678/816: dezelfde plekken, maar over wegvak `e` mag de weg niet meer (daar zou je keren waar het niet mag)
+  function zonderVak(T, h, e) { var w = h.wijzer, n = metDicht(w.net, [e]); return { wijzer: w.zelfde(n, graafMet(T, w.kaal || w.graf, n, [e])), punten: h.punten, van: h.van, vol: h.vol || w.graf }; }
+  // Mag je niet keren, dan vooruit. Kan dat zonder grote omweg, dan zo; anders de eerstvolgende zijweg in, en daar keren (`uitM` = de meter waar je keert).
+  function zonderKeren(T, h, koers, naar, vervoer, extra, grens) {
+    var w = h.wijzer, van = h.punten[0], dicht = achterJou(T, w.graf, van, koers, grens), n2, w2, b, z;
+    if (!dicht.length) return null;
+    n2 = metDicht(w.net, dicht); w2 = w.zelfde(n2, w.T ? graafMet(T, w.kaal || w.graf, n2, dicht) : null); b = w2 && w2.opnieuw(van, naar);
+    if (b && (K.afstandM(b.lijn[0], van) > 5 || tegen(b.lijn, koers, grens))) b = null;
+    z = zijwegIn(T, w, w2, van, naar, vervoer, koers, h.vol || w.graf);
+    if (b && (!z || langM(b.lijn) + extra(b) <= langM(z.lijn) + extra(z) + 1000)) z = { lijn: b.lijn, randen: b.randen, keer: false };
+    return rondTerug(w, van, naar, dicht, koers, grens, extra, vervoer, z) || z;
+  }
+  // 678/838: `metDicht` hierboven sluit de weg achter je in BEIDE richtingen: een rondje om de rotonde en over dezelfde weg terug kon zo niet. Hier mag dat wel. Alleen als het
+  // duidelijk korter is dan `z` (wat we anders zouden doen). Niets dicht in het net, alleen niet meteen achteruit: dus nergens "Keer om".
+  var RONDJE_WINT_M = { auto: 500, fietsen: 250, wandelen: 100 }, RONDJE_VER_M = 15000;
+  function rondTerug(w, van, naar, dicht, koers, grens, extra, vervoer, z) {
+    var wint = RONDJE_WINT_M[vervoer], nu = z ? langM(z.lijn) + extra(z) : Infinity, niet = {}, u;
+    if (nu <= wint) return null;
+    dicht.forEach(function (e) { niet[e] = 1; });
+    u = w.opnieuw(van, naar, niet, Math.min(RONDJE_VER_M, z ? nu - wint : Infinity));
+    if (!u || K.afstandM(u.lijn[0], van) > 5 || tegen(u.lijn, koers, grens) || (z && langM(u.lijn) + extra(u) > nu - wint)) return null;
+    return { lijn: u.lijn, randen: u.randen, keer: false };
+  }
+  var ZIJWEG_MIN_M = 40;   // korter is het een stukje van het kruispunt zelf (678/811: hij liet je keren op de kruising, zestien meter verder)
+  var ZIJWEG_IN_M = 70, ZIJWEG_VER_M = 15000;
+  function zijwegIn(T, w, w2, van, naar, vervoer, kijk, vol) {
+    if (!w2) return null;
+    var g = w2.graf, net = g.net, r = net.randen, k = net.knopen, x = Math.round(van.lon * 1e5), y = Math.round(van.lat * 1e5), n = -1, i, ver = 0, gehad = {}, koers = kijk;
+    for (i = g.n - 1; i >= 0 && n < 0; i--) if (k.x[i] === x && k.y[i] === y) n = i;
+    while (n >= 0 && ver < ZIJWEG_VER_M && !gehad[n]) {
+      gehad[n] = 1; var recht = null, zij = null;
+      for (i = g.begin[n]; i < g.begin[n + 1]; i++) {
+        var e = g.rand[i], l = T.lijnVan(net, e, g.terug[i] ? 't' : 'h').map(function (q) { return { lat: q[1], lon: q[0] }; }), s = scheef(l, koers), o = { e: e, r: g.terug[i] ? 't' : 'h', naar: g.naar[i], lijn: l, s: s };
+        if (s > 150) continue;
+        var terugMag = false; for (var j = g.begin[o.naar]; j < g.begin[o.naar + 1]; j++) if (g.rand[j] === e) terugMag = true;
+        if (ver > 0 && terugMag && r.m[e] > ZIJWEG_MIN_M && !nietKeren(net, e, vervoer) && keerPlek(T, vol, l, Math.min(ZIJWEG_IN_M, r.m[e]), vervoer)) { if (!zij || s < zij.s) zij = o; }
+        else if (!recht || s < recht.s) recht = o;   // je eigen weg, of een klein stukje ertussen (een kruispunt): verder
+      }
+      if (zij) {
+        var c = K.cumulatief(zij.lijn), m = Math.min(ZIJWEG_IN_M, c[c.length - 1]), q = 1; while (q < c.length - 1 && c[q] < m) q++;
+        var f = (m - c[q - 1]) / Math.max(1e-9, c[q] - c[q - 1]), a = zij.lijn[q - 1], b = zij.lijn[q], h = metPlekken(w, [{ lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f }, van, naar], 60), dicht, n3, w3, u, t;
+        if (!h || h.geweigerd != null) return null;
+        dicht = achterJou(T, h.wijzer.graf, h.punten[1], kijk); n3 = metDicht(h.wijzer.net, dicht); w3 = h.wijzer.zelfde(n3, graafMet(T, h.wijzer.graf, n3, dicht));
+        u = w3 && w3.opnieuw(h.punten[1], h.punten[0]); t = h.wijzer.opnieuw(h.punten[0], h.punten[2]); if (!u || !t || langM(u.lijn) > ZIJWEG_VER_M) return null;
+        return { lijn: u.lijn.concat(t.lijn.slice(1)), randen: u.randen.concat(t.randen), benen: [{ randen: u.randen, beginM: 0 }, { randen: t.randen, beginM: langM(u.lijn) }], uitM: langM(u.lijn), keer: false, net: h.wijzer.net, graf: h.wijzer.graf };
+      }
+      if (!recht) return null;
+      ver += r.m[recht.e]; n = recht.naar; koers = richtingVan(recht.lijn.slice(-2));
+    }
+    return null;
+  }
+  function richtingVan(l) { var a = l[0], b = l[l.length - 1]; return (Math.atan2((b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat) * 180 / Math.PI + 360) % 360; }
+  // `h` = metPlekken(wijzer, [je plek]). Geeft { lijn, randen, keer } of null. keer = de route begint achter je. `extra(weg)` (678/790) = hoeveel meter slechter dan zijn lengte.
+  function verderVan(T, h, koers, naar, vervoer, extra) {
+    var grens = typeof koers === 'number' ? grensBij(h, koers) : 0;
+    // niets ligt vooruit op die kruising (je staat er dwars op): dan telt alleen wat echt achter je ligt
+    return verderMet(T, h, koers, naar, vervoer, extra, grens) || (grens === VOORUIT_GRADEN ? verderMet(T, h, koers, naar, vervoer, extra, ACHTER_GRADEN) : null) || koersMis(T, h, naar, vervoer);
+  }
+  // 678/816: sta je op een weg met een rijrichting, mag je er niet keren, en gaat de weg terug daar tegen je koers in? Zo kan je er niet rijden: dan klopt je koers niet (je staat stil, of rijdt net weg).
+  // Dan de weg terug in de goede rijrichting, zonder "Keer om". Hetzelfde als op de snelweg. Anders kreeg je in het centrum van Bolsward helemaal niets.
+  function koersMis(T, h, naar, vervoer) {
+    var g = h.vol || h.wijzer.graf, w = dichtsteWegvak(g.net, magVan(g), h.van, 60), a = w && keerSoort(g.net, w.e, vervoer) === 1 && h.wijzer.opnieuw(h.punten[0], naar);
+    return a && a.randen.length && keerSoort(h.wijzer.net, a.randen[0].e, vervoer) === 1 ? { lijn: a.lijn, randen: a.randen, keer: false } : null;
+  }
+  function verderMet(T, h, koers, naar, vervoer, extra, grens) {
+    extra = extra || function () { return 0; };
     var w = h.wijzer, van = h.punten[0], a = w.opnieuw(van, naar);
     if (!a) return null;
-    if (typeof koers !== 'number' || !tegen(a.lijn, koers)) return { lijn: a.lijn, randen: a.randen, keer: false };
-    var dicht = achterJou(T, w.graf, van, koers), n2 = dicht.length ? metDicht(w.net, dicht) : null, w2 = n2 ? w.zelfde(n2, w.T ? graafMet(T, w.kaal || w.graf, n2, dicht) : null) : null, b = w2 && w2.opnieuw(van, naar);
-    if (b && !tegen(b.lijn, koers) && langM(b.lijn) <= langM(a.lijn) + KEER_LIEVER_M[vervoer]) return { lijn: b.lijn, randen: b.randen, keer: false };
-    return { lijn: a.lijn, randen: a.randen, keer: true };
+    if (!grens || !tegen(a.lijn, koers, grens)) return { lijn: a.lijn, randen: a.randen, keer: false };
+    var achter = tegen(a.lijn, koers) || K.afstandM(h.van, van) > NET_VOORBIJ_M, ruim = K.afstandM(h.van, van) > NET_VOORBIJ_M,
+      eerst = achter && !ruim ? 0 : ((richtingVan(a.lijn.slice(0, 2)) - (achter ? richtingVan([h.van, van]) : koers) + 540) % 360) - 180;   // de bocht op de kruising waar je op staat, of waar je na het keren weer komt: die zeggen we
+    var na = keerTot(T, h.vol || w.graf, h.van, koers, vervoer), snelweg = !!w.net.randen.c && w.net.randen.c[a.randen[0].e] === 0;
+    if (achter && na <= 0 && !snelweg) return zonderKeren(T, h, koers, naar, vervoer, extra, grens);   // 678/811: verboden, geen strafpunten
+    var dicht = achterJou(T, w.graf, van, koers, grens), n2 = dicht.length ? metDicht(w.net, dicht) : null, w2 = n2 ? w.zelfde(n2, w.T ? graafMet(T, w.kaal || w.graf, n2, dicht) : null) : null, b = w2 && w2.opnieuw(van, naar);
+    // 678/767: is de weg achter je dicht en is er geen andere, dan pakt de planner het dichtste punt waar je wel weg kunt: soms een heel andere weg (onder de snelweg door). Die telt niet
+    if (b && K.afstandM(b.lijn[0], van) <= 5 && !tegen(b.lijn, koers, grens) && langM(b.lijn) + extra(b) <= langM(a.lijn) + extra(a) + KEER_LIEVER_M[vervoer]) return { lijn: b.lijn, randen: b.randen, keer: false };
+    return !achter ? { lijn: a.lijn, randen: a.randen, keer: false, eerst: eerst } : { lijn: a.lijn, randen: a.randen, keer: true, eerst: eerst, keerTotM: na };   // na zoveel meter rechtdoor mag het niet meer
   }
   // Hetzelfde voor de trekker en de scooter: het net met jouw plek als knooppunt erin. null = te ver van een weg waar je mag komen.
   function netVanHier(T, net, profiel, soort, p) {
@@ -809,7 +981,7 @@
   // route af hoort daar dezelfde keuze bij: `snelleWijzer` rekent dan ook opnieuw over de kortste weg, ook na een tussenstop.
   function snelleWijzer(w) {
     return Object.assign({}, w, { snel: true, gewoon: w,
-      opnieuw: function (a, b) { var x = w.weg(a, b, {}); return x ? { lijn: x.lijn, randen: x.randen } : null; },
+      opnieuw: function (a, b, niet, totM) { var x = w.weg(a, b, { niet: niet, totM: totM }); return x ? { lijn: x.lijn, randen: x.randen } : null; },
       zelfde: function (n2, g2) { var z = w.zelfde(n2, g2); return z && snelleWijzer(z); } });
   }
   var VIA_MAX = 3;             // hoogstens drie punten onderweg
@@ -932,8 +1104,29 @@
       .map(function (x) { return { id: x.p.id, meter: x.meter, naastLijn: x.afstand }; });
   }
 
-  var M = { kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
-    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, grafVan: grafVan, inHokken: inHokken, graafMet: graafMet, metPlekken: metPlekken, viaStop: viaStop, KEER_LIEVER_M: KEER_LIEVER_M, achterJou: achterJou, achterJouOp: achterJouOp, tegen: tegen, langM: langM, metDicht: metDicht, verderVan: verderVan, netVanHier: netVanHier, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG, LAAG: LAAG, netVinger: netVinger, kenVinger: kenVinger, metLaag: metLaag, langs: langs, langsDruk: langsDruk, langsZinnen: langsZinnen, teVer: teVer,
+  // 678/712: EEN REIS NAAR EEN PLAATS EINDIGT MET EEN VERHAAL VAN DIE PLAATS. Alleen voor het eindpunt kijken we verder dan NAAST_MAX_M van de lijn.
+  var EIND_STRAAL_M = 1500, EIND_VOOR_M = 100;
+  function heeftNaam(tekst, plaats) {   // staat de plaatsnaam er als heel woord in? "Martinikerk in Bolsward" wel, "Sneekerpad" niet
+    return !!plaats && new RegExp('(^|[^A-Za-zÀ-ÿ])' + plaats.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-zÀ-ÿ])').test(tekst || '');
+  }
+  // Welke plaats is een eigen adres of punt? kernen = [[naam, lat, lon]]. Staat er een woonplaats bij het adres, dan telt alleen die; een
+  // punt zonder plaats in zijn naam hoort bij de dichtstbijzijnde kern, als die hoogstens EIND_STRAAL_M ver is. Anders null.
+  function doelPlaats(kernen, punt, naam) {
+    var delen = String(naam || '').split(',').map(function (x) { return x.replace(/^\s*\d{4}\s?[A-Z]{2}\b/, '').trim(); });
+    var ver = function (k) { return K.afstandM(punt, { lat: k[1], lon: k[2] }); };
+    var bij = (kernen || []).filter(function (k) { return delen.length > 1 ? delen.indexOf(k[0]) >= 0 : heeftNaam(delen[0], k[0]); });
+    if (!bij.length && delen.length === 1) bij = (kernen || []).filter(function (k) { return ver(k) <= EIND_STRAAL_M; });
+    bij.sort(function (a, b) { return ver(a) - ver(b); });
+    return bij.length && ver(bij[0]) <= 2 * EIND_STRAAL_M ? bij[0][0] : null;
+  }
+  // De plekken met een verhaal van die plaats, vlak bij het eindpunt, de dichtstbijzijnde eerst.
+  function eindKeuze(plekken, plaats, punt) {
+    return plekken.filter(function (p) { return !p.plaats && !p.geenDoel && p.verhalen.length && heeftNaam(p.naam, plaats) && K.afstandM(punt, p) <= EIND_STRAAL_M; })
+      .sort(function (a, b) { return K.afstandM(punt, a) - K.afstandM(punt, b); });
+  }
+
+  var M = { heeftNaam: heeftNaam, doelPlaats: doelPlaats, eindKeuze: eindKeuze, EIND_STRAAL_M: EIND_STRAAL_M, EIND_VOOR_M: EIND_VOOR_M, kies: kies, controleer: controleer, kiesMet: kiesMet, reken: reken, verhaalVan: verhaalVan, past: past,
+    wegwijzer: wegwijzer, snelleWijzer: snelleWijzer, rondje: rondje, ruimteM: ruimteM, rondjeTijd: rondjeTijd, dubbelZin: dubbelZin, dubbelDeel: dubbelDeel, ANDERS: ANDERS, hangAan: hangAan, dichtsteWegvak: dichtsteWegvak, metDijk: metDijk, reisMet: reisMet, grafVan: grafVan, inHokken: inHokken, graafMet: graafMet, metPlekken: metPlekken, viaStop: viaStop, KEER_LIEVER_M: KEER_LIEVER_M, achterJou: achterJou, achterJouOp: achterJouOp, tegen: tegen, scheef: scheef, snelwegBij: snelwegBij, langM: langM, metDicht: metDicht, verderVan: verderVan, zonderKeren: zonderKeren, nietKeren: nietKeren, zonderVak: zonderVak, keerTot: keerTot, keerPlek: keerPlek, goedeKant: goedeKant, metRoute: metRoute, netVanHier: netVanHier, km: km, tijd: tijd, inVak: inVak, VIA_MAX: VIA_MAX, HANG_KNOOP_M: HANG_KNOOP_M, VER_VAN_WEG_M: VER_VAN_WEG_M, reiswijzer: reiswijzer, vanNaar: vanNaar, langsLijn: langsLijn, weegFactor: weegFactor, loopFactor: loopFactor, isLoopnet: isLoopnet, T_AUTO: T_AUTO, uitsnede: uitsnede, bereikKm: bereikKm, LOOPKOSTEN: LOOPKOSTEN, LOOP_RAND: LOOP_RAND, WEEG: WEEG, LAAG: LAAG, netVinger: netVinger, kenVinger: kenVinger, metLaag: metLaag, langs: langs, langsDruk: langsDruk, langsZinnen: langsZinnen, teVer: teVer,
     OMWEG_GRENS: OMWEG_GRENS, LOOP_MAX_KM: LOOP_MAX_KM, SMAL_CM: SMAL_CM, TIJDEN: TIJDEN, THEMAS: THEMAS, VERVOER: VERVOER, BIJ_DE_WEG_M: BIJ_DE_WEG_M };
   if (typeof module === 'object' && module.exports) module.exports = M; else wortel.LRMaat = M;
 })(this);

@@ -154,7 +154,10 @@
         if (cum[i + 1] < van || cum[i] > tot) continue;
         var a = xy(lijn[i], plek), b = xy(lijn[i + 1], plek);
         var dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
-        var t = l2 > 0 ? Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / l2)) : 0;
+        // 678/850: een lang stuk dat maar deels binnen de grenzen ligt telt ook maar deels. Eerst telde het helemaal mee: een paar meter ruis zette je dan op een
+        // heen-en-weer ver voorbij het keerpunt, en het verhaal daar verviel stil.
+        var lang = cum[i + 1] - cum[i], t0 = lang > 0 ? Math.max(0, (van - cum[i]) / lang) : 0, t1 = lang > 0 ? Math.min(1, (tot - cum[i]) / lang) : 1;
+        var t = l2 > 0 ? Math.max(t0, Math.min(t1, -(a.x * dx + a.y * dy) / l2)) : 0;
         var px = a.x + t * dx, py = a.y + t * dy, d = Math.sqrt(px * px + py * py);
         var o = { meter: cum[i] + t * (cum[i + 1] - cum[i]), afstand: d, i: i };
         if (eersteM > 0) alle.push(o);
@@ -194,6 +197,20 @@
     var overal = zoek(-Infinity, Infinity);
     if (dicht) return overal.afstand <= LOS_OP_M ? overal : raak;
     return raak && raak.afstand <= overal.afstand ? raak : overal;
+  }
+  // 678/767: welke stukken van de lijn binnen `binnenM` meter van je plek lopen jouw kant op (`mee`), en welke tegen je in (`tegen`)? In meters langs de lijn.
+  // Een stuk dat er schuin of dwars op staat zegt niets: een bocht, of een kruising.
+  function richtingen(lijn, cum, plek, koers, binnenM) {
+    var uit = { mee: [], tegen: [] };
+    for (var i = 0; i < lijn.length - 1; i++) {
+      var a = xy(lijn[i], plek), b = xy(lijn[i + 1], plek), dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      if (!(l2 > 0.01)) continue;
+      var t = Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / l2)), px = a.x + t * dx, py = a.y + t * dy;
+      if (px * px + py * py > binnenM * binnenM) continue;
+      var d = Math.abs(Math.atan2(dx, dy) * 180 / Math.PI - koers) % 360; if (d > 180) d = 360 - d;
+      if (d <= 55) uit.mee.push(cum[i] + t * (cum[i + 1] - cum[i])); else if (d >= 125) uit.tegen.push(cum[i] + t * (cum[i + 1] - cum[i]));
+    }
+    return uit;
   }
   // Waar elke stop langs de lijn ligt. De volgorde in de gids is NIET precies de looprichting (op W4 staat de bunker na de
   // vuurtoren, terwijl je hem eerst passeert), maar wel ruwweg: de finish van een rondje komt na de start. Daarom wordt elke
@@ -247,7 +264,7 @@
     if (hier && hier.afstand <= VAN_DE_ROUTE_M && hier.afstand <= o.afstand + ruis) return { o: hier, sprong: 0, wacht: false };
     var n = (sprong || 0) + 1;
     if (n >= SPRONG_KEREN) return { o: o, sprong: 0, wacht: false };
-    return { o: hier && hier.afstand <= VAN_DE_ROUTE_M ? hier : { meter: voortgang, afstand: o.afstand, i: o.i }, sprong: n, wacht: true };
+    return { o: hier && hier.afstand <= VAN_DE_ROUTE_M ? hier : { meter: voortgang, afstand: o.afstand, i: o.i }, sprong: n, wacht: true, elders: !(hier && hier.afstand <= VAN_DE_ROUTE_M) };   // `elders` (678/790): bij het stuk waar je was ben je niet meer
   }
   // 678/621: een verhaal begint iets VOOR de plek, gerekend in tijd: in de auto tien tellen van tevoren, op de fiets en te voet
   // vijf, met een ondergrens en een bovengrens in meters. Varen, bus, trein en de veerpont: niet vooraf.
@@ -257,10 +274,15 @@
     if (!v) return STOP_M;
     return Math.round(Math.max(v.min, Math.min(v.max, (snelheid > 0 && snelheid < 70 ? snelheid : 0) * v.s)));
   }
+  // 678/703: een plek "bij benadering" of zonder goede ontvangst ligt zomaar een kilometer verder. Die telt niet: niet voor de
+  // voortgang, niet voor stops en niet voor afslagen.
+  var GROF_M = 100;
+  function grof(plek) { return !!plek && plek.nauwkeurig > GROF_M; }
   // Een stap verder: geeft { voortgang, afstand, vanRoute, bereikt: [id], voorbij: [id], volgende: {id, meter} | null }.
   // `gehad` is een object { id: true } dat de app bewaart; de kern verandert het niet.
   // `verM` en `sprong` (678/573): zie volgLijn(). Zonder verM geldt er geen grens.
   function stap(lijn, cum, sm, stops, plek, voortgang, gehad, eersteM, verM, sprong, voor, los) {
+    if (grof(plek)) return { voortgang: voortgang, afstand: 0, vanRoute: false, bereikt: [], voorbij: [], volgende: null, sprong: sprong, grof: true };
     var w = volgLijn(lijn, cum, plek, voortgang, eersteM, verM, sprong, los), o = w.o;
     var vanRoute = o.afstand > VAN_DE_ROUTE_M;
     // Van de route af schuift de voortgang niet op (anders vinkt een uitstapje stops af die je niet zag).
@@ -269,6 +291,8 @@
     for (var i = 0; i < sm.length; i++) {
       var id = sm[i].id;
       if (gehad[id]) continue;
+      // 678/712: het verhaal van je bestemming hoort bij het EIND van de lijn, ook als de plek zelf verder weg staat
+      if (stops[i].eind) { if (!vanRoute && nieuw >= sm[i].meter - STOP_M) bereikt.push(id); continue; }
       var d = afstandM(plek, stops[i]), langs = Math.abs(sm[i].meter - nieuw);
       if (d <= STOP_M && langs <= ZOEK_VOORUIT_M) { bereikt.push(id); continue; }
       // 678/621: alleen een plek met een verhaal gaat eerder af, gemeten LANGS DE LIJN en alleen vooruit. Een eigen punt of
@@ -280,6 +304,8 @@
       // het dichtst langs komt, als hij niet verder dan NAAST_MAX_M van de lijn staat. Verder weg is geen stop van deze route.
       // 678/637: ook voor een stop die net binnen de dertig meter naast de lijn staat: op de fiets sla je hem anders over tussen twee plekken van de telefoon.
       if (!vanRoute && sm[i].naastLijn <= NAAST_MAX_M && langs <= STOP_M && d <= sm[i].naastLijn + STOP_M) { bereikt.push(id); continue; }
+      // 678/850: vlak bij een keerpunt schuift een paar meter ruis je in een keer over de plek heen. Sta je er nog dichtbij, dan ben je er; niet stil afvinken.
+      if (!vanRoute && sm[i].naastLijn <= NAAST_MAX_M && voortgang <= sm[i].meter && nieuw > sm[i].meter && d <= sm[i].naastLijn + VOORBIJ_M) { bereikt.push(id); continue; }
       if (!vanRoute && nieuw > sm[i].meter + VOORBIJ_M) voorbij.push(id);
     }
     var volgende = null;
@@ -289,7 +315,7 @@
       if (!volgende || sm[j].meter < volgende.langs) volgende = { id: k, langs: sm[j].meter };
     }
     if (volgende) volgende = { id: volgende.id, meter: Math.max(0, volgende.langs - nieuw) };
-    return { voortgang: nieuw, afstand: o.afstand, vanRoute: vanRoute, bereikt: bereikt, voorbij: voorbij, volgende: volgende, sprong: w.sprong };
+    return { voortgang: nieuw, afstand: o.afstand, vanRoute: vanRoute, bereikt: bereikt, voorbij: voorbij, volgende: volgende, sprong: w.sprong, elders: !!w.elders, meter: o.meter };   // `meter`: waar je nu bij de lijn bent, ook als dat achter je voortgang ligt
   }
   // ---- Stap 4: de vaste opbouw van een plaats- en een routepagina. Altijd dezelfde vakken in dezelfde volgorde:
   //   1 foto en tip (leeg = het vak is er niet), 2 maker en maand, 3 de verhalen met hun bron, 4 praktisch, 5 de bronnen.
@@ -354,6 +380,12 @@
     });
     return uit;
   }
+  // 678/801: hoe groot zijn deze bestanden samen. `b` = de bytes van het bestand, door de bouw uit de audiomap gelezen.
+  function stemBytes(stem, lijst) {
+    var groot = {};
+    Object.keys((stem && stem.verhalen) || {}).forEach(function (k) { var p = stemPlan(stem, k, '').vast; if (p) groot[p] = Number(stem.verhalen[k].b) || 0; });
+    return (lijst || []).reduce(function (n, p) { return n + (groot[p] || 0); }, 0);
+  }
   // De regel onder de bronnen: wie er voorleest. Alleen als er op die pagina een verhaal met de vaste stem staat.
   function stemRegel(stem) {
     var l = ((stem && stem.stemmen) || []).map(function (x) { return x.stem + ' (' + x.licentie + ')'; });
@@ -363,7 +395,8 @@
   function downloadZin(res) {
     if (!res || !res.klaar) return 'Bewaren lukte niet. Probeer het nog eens met bereik.';
     var a = res.audio || { goed: 0, van: 0 };
-    var stemZin = !a.van ? 'Je telefoon leest de verhalen voor.'
+    var stemZin = res.zonderGeluid ? 'Het geluid haal je op bij je route.'
+      : !a.van ? 'Je telefoon leest de verhalen voor.'
       : !a.goed ? 'De vaste stem kon niet worden bewaard; je telefoon leest de verhalen voor.'
       : a.goed >= a.van ? 'De vaste stem is bewaard voor ' + verhalenTekst(a.van) + '.'
       : 'De vaste stem is bewaard voor ' + a.goed + ' van de ' + a.van + ' verhalen; de rest leest je telefoon voor.';
@@ -410,9 +443,9 @@
       stem: vasteStem ? stemRegel(stem) : '' };
   }
   // 678/616: de naam van de opslag, op EEN plek: de pagina (voorladen) en de service worker (Download voor onderweg).
-  var OPSLAG = 'lr-nieuw-51';
-  var LR = { OPSLAG: OPSLAG, kaartPunten: kaartPunten, zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
+  var OPSLAG = 'lr-nieuw-55';
+  var LR = { OPSLAG: OPSLAG, kaartPunten: kaartPunten, zinBegin: zinBegin, schatTeken: schatTeken, hervatPunt: hervatPunt, stemPlan: stemPlan, stemBestanden: stemBestanden, stemBytes: stemBytes, stemRegel: stemRegel, downloadZin: downloadZin, pagina: pagina, aantalVerhalen: aantalVerhalen, sleutelBij: sleutelBij, maandTekst: maandTekst, plekNaam: plekNaam, verhaalSleutel: verhaalSleutel, tellingZin: tellingZin, PRAKTISCH: PRAKTISCH, ONBEKEND: ONBEKEND,
     afstandM: afstandM, dichtstbij: dichtstbij, afstandTekst: afstandTekst, hierZin: hierZin, verhalenTekst: verhalenTekst, kortNaam: kortNaam, ritNamen: ritNamen, proefZin: proefZin, perBezoek: perBezoek, PER_BEZOEK: PER_BEZOEK, VER_WEG_M: VER_WEG_M,
-    cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, stopMeters: stopMeters, stap: stap, voorM: voorM, verVan: verVan, volgLijn: volgLijn, SPRONG_KEREN: SPRONG_KEREN, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
+    cumulatief: cumulatief, lijnVan: lijnVan, opLijn: opLijn, richtingen: richtingen, stopMeters: stopMeters, stap: stap, grof: grof, GROF_M: GROF_M, voorM: voorM, verVan: verVan, volgLijn: volgLijn, SPRONG_KEREN: SPRONG_KEREN, STOP_M: STOP_M, NAAST_MAX_M: NAAST_MAX_M, VOORBIJ_M: VOORBIJ_M, VAN_DE_ROUTE_M: VAN_DE_ROUTE_M };
   if (typeof module === 'object' && module.exports) module.exports = LR; else wortel.LRKern = LR;
 })(this);

@@ -6,14 +6,20 @@
   var WAT = {
     plek: { kop: 'Zo zet je je plek aan', naam: 'Locatie', van: 'je plek' },
     microfoon: { kop: 'Zo zet je de microfoon aan', naam: 'Microfoon', van: 'de microfoon' },
-    camera: { kop: 'Zo zet je de camera aan', naam: 'Camera', van: 'de camera' }
+    camera: { kop: 'Zo zet je de camera aan', naam: 'Camera', van: 'de camera' },
+    precies: { kop: 'Zo zet je precieze locatie aan', naam: 'Precieze locatie', van: 'je precieze plek' }
   };
   // Een iPad zegt dat hij een Mac is, maar een Mac heeft geen scherm om op te tikken.
   function toestel(naam, vingers) {
     var n = String(naam || '');
     return /iPhone|iPad|iPod/.test(n) || (/Macintosh/.test(n) && vingers > 1) ? 'iphone' : /Android/.test(n) ? 'android' : 'computer';
   }
+  // 678/703: "precieze locatie" staat ergens anders dan de toestemming zelf: bij de instellingen van de telefoon.
+  var PRECIES = { iphone: ['Open Instellingen van je iPhone.', 'Tik op Privacy en beveiliging, dan Locatievoorzieningen, en kies je browser.', 'Zet Exacte locatie aan.'],
+    android: ['Open Instellingen van je telefoon.', 'Tik op Apps, kies je browser, dan Machtigingen en Locatie.', 'Zet de precieze locatie aan.'],
+    computer: ['Een computer weet zijn plek vaak niet precies.', 'Neem onderweg je telefoon mee.'] };
   function stappen(wat, op) {
+    if (wat === 'precies') return PRECIES[op] || PRECIES.computer;
     var w = WAT[wat];
     return op === 'iphone' ? ['Tik op het teken links in de adresbalk.', 'Kies Website-instellingen.', 'Zet ' + w.naam + ' op Sta toe.']
       : op === 'android' ? ['Tik op het teken links naast het adres.', 'Tik op Machtigingen.', 'Zet ' + w.naam + ' aan.']

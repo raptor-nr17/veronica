@@ -40,8 +40,10 @@
     <button class="download" data-knop="verderNee">Niet meer</button>
   </div>
   <div id="startKnoppen"></div>
+  <button class="download" id="startAlles" data-knop="alles" hidden>Alles ophalen<small class="onder"></small></button>
   <p id="melding" role="status" aria-live="polite"></p>
 </main>
+<div id="stemMis" role="alert" hidden><button data-knop="stemMisWeg"><b aria-hidden="true">! </b><span>Ik hoor mezelf niet. Kijk op het scherm.</span></button></div>
 <section id="vel" hidden>
   <button class="terug" data-knop="terug">Terug</button>
   <h2 id="velKop"></h2>
@@ -301,7 +303,7 @@
     <button class="schakel" data-instel="vooraf" role="switch" aria-checked="true"><span>Kaart vooraf laden</span><b></b></button>
     <p id="voorafZin" class="klein" role="status"></p>
     <button class="download" data-knop="alleVakken">Alle wandelpaden van Friesland (2,5 MB)</button>
-    <p class="klein">Dit bewaart ook alles van Download voor onderweg.</p>
+    <p class="klein">Dit bewaart ook de app en de teksten. Geen geluid.</p>
     <p id="alleStand" class="klein" role="status" aria-live="polite"></p>
     <button class="schakel" data-instel="ritten" role="switch" aria-checked="true"><span>Mijn ritten bewaren</span><b></b></button>
     <button class="download" data-knop="plekWis" hidden>Wis mijn laatste plek</button>
@@ -552,10 +554,16 @@
   <button class="download" data-knop="anders" hidden>Andere route</button>
   </div>
   <button class="groot" data-knop="ritStart">Start: volg mijn plek</button>
+  <p id="ritBewaar" class="klein" hidden>Bij je eerste rit haalt de app ongeveer 4 MB op. Dat is voor onderweg.</p>
   <div id="ritVooraf" class="paar">
     <button class="download" data-knop="bewaarRoute" aria-pressed="false"></button>
     <button class="download" data-knop="deel">Deel</button>
   </div>
+  <div id="ritOphalen" class="paar" hidden>
+    <button class="download" data-knop="ritDownload">Download voor onderweg<small class="onder"></small></button>
+    <button class="download" data-knop="alles">Alles ophalen<small class="onder"></small></button>
+  </div>
+  <p id="ritDlZin" class="klein" role="status" aria-live="polite" hidden></p>
   <button class="schakel" data-knop="andersom" role="switch" aria-checked="false" hidden><span>Andersom<small>Begin aan de andere kant.</small></span><b></b></button>
   <button class="schakel" data-knop="vragen" role="switch" aria-checked="false" hidden><span>Vragen onderweg<small>Na een verhaal een vraag.</small></span><b></b></button>
   <p id="ritScherm" class="klein" role="status" hidden></p>
@@ -729,6 +737,8 @@
     <li><a href="https://luisterroute.com/aanvraag.html" rel="nofollow">Vraag een route aan</a></li>
     <li><a href="https://luisterroute.com/contact" rel="nofollow">Contact</a></li>
   </ul>
+  <h3>Je plek en de kaart</h3>
+  <p>Je plek blijft op je telefoon. De kaartplaatjes komen van OpenStreetMap. OpenStreetMap ziet dus welk stuk kaart je bekijkt.</p>
   <h3>Rechten</h3>
   <p>De verhalen en deze app zijn van Luisterroute. Wil je iets overnemen, vraag het dan eerst.</p>
   <p>Klopt er iets niet of is iets van jou? Laat het weten bij Contact.</p>
@@ -779,6 +789,7 @@
 <script src="kiezen.js"></script>
 <script src="veer.js"></script>
 <script src="planner.js"></script>
+<script src="oud-adres.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

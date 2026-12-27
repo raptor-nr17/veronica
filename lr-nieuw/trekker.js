@@ -82,6 +82,9 @@
       return Object.assign({}, a, { opMeter: Math.round(L[i - 1] + t * (L[i] - L[i - 1])) });
     });
   }
+  // 678/850: "Nr" staat zo in het wegenbestand, maar het is geen straatnaam. Dan zeggen we alleen de kant,
+  // en bij rechtdoor niets: die zin kwam er alleen om de naam.
+  function zonderNr(l) { return l.filter(function (a) { return !(A.geenNaam(a.straat) && a.soort === 'rechtdoor' && !a.wissel && !a.alleenTrekker); }).map(function (a) { return A.geenNaam(a.straat) ? Object.assign({}, a, { straat: '' }) : a; }); }
   // 678/623: op een rotonde telt de app de afslagen (LRAfslag.rotondes, uit de gegevens van het net). De aanwijzingen die de planner op die rotonde gaf
   // worden dan een zin. Draagt zo'n aanwijzing iets extra's (een pad waar de scooter op of af moet, een weg alleen voor de trekker), dan blijft alles
   // zoals de planner het zei.
@@ -91,7 +94,7 @@
     kr.forEach(function (k) {
       var van = L[k.van], tot = L[k.tot], op = function (a) { return a.opMeter >= van - 3 && a.opMeter <= tot + 3; }, hier = aanw.filter(op);
       if (hier.some(function (a) { return a.wissel || a.alleenTrekker || a.soort === 'aankomst' || a.soort === 'keer'; })) return;
-      var naam = function (e) { return (net.namen && net.randen.n && net.namen[net.randen.n[e]]) || ''; }, na = naam(st[k.tot].e);
+      var naam = function (e) { return A.naamVan(net, e); }, na = naam(st[k.tot].e);
       aanw = aanw.filter(function (a) { return !op(a); }).concat([{ opMeter: Math.round(van), soort: 'rotonde' + k.nr, straat: na && na !== naam(st[k.van - 1].e) ? na : '', kringM: Math.round(tot - van) }]).sort(function (a, b) { return a.opMeter - b.opMeter; });
     });
     return aanw;
@@ -170,7 +173,7 @@
     if (lijn.length && K.afstandM(a, lijn[0]) > VERTREK_MAX_M) return { fout: VERTREK_VER };
     var con = r.controle || T.controleerRoute(net, r, p);
     return { route: r, meters: r.km * 1000, paden: paden(T, net, r), punten: soort === 'trekker' ? meldPunten(T, net, r, p, con) : [], minuten: r.minuten, controle: con, lijn: lijn,
-      aanwijzingen: metRotondes(T, net, r, opDeLijn(T, net, r, T.aanwijzingen(r, net, soort)), soort), grenzen: opDeLijn(T, net, r, soort === 'trekker' ? [] : MB.grenzen(T, net, [{ randen: r.stukken }], soort)), wegen: wegen(T, net, r, soort), gemeenten: T.gemeentenOpRoute(net, r) || [] };
+      aanwijzingen: metRotondes(T, net, r, opDeLijn(T, net, r, zonderNr(T.aanwijzingen(r, net, soort))), soort), grenzen: opDeLijn(T, net, r, soort === 'trekker' ? [] : MB.grenzen(T, net, [{ randen: r.stukken }], soort)), wegen: wegen(T, net, r, soort), gemeenten: T.gemeentenOpRoute(net, r) || [] };
   }
   // 678/627: over welke weg je rijdt, langs de lijn: [{ opMeter, straat, alleen }], alleen waar het verandert. `alleen` = auto's mogen er niet, de trekker wel; dat zegt de
   // planner (isAlleenTrekker, uit de gegevens van de overheid). We zeggen nooit dat een weg mag.
@@ -178,7 +181,7 @@
   function wegen(T, net, route, soort) {
     var m = 0, uit = [];
     route.stukken.forEach(function (s) {
-      var straat = (net.namen && net.randen.n && net.namen[net.randen.n[s.e]]) || '', alleen = soort === 'trekker' && !!T.isAlleenTrekker(net, s), v = uit[uit.length - 1];
+      var straat = A.naamVan(net, s.e), alleen = soort === 'trekker' && !!T.isAlleenTrekker(net, s), v = uit[uit.length - 1];
       if (!v || v.straat !== straat || v.alleen !== alleen) uit.push({ opMeter: m, straat: straat, alleen: alleen });
       m += net.randen.m[s.e];
     });
@@ -410,10 +413,11 @@
   var OPNIEUW = { KEREN: 2, NAUWKEURIG_M: 30, WACHT_MS: 10000, WACHT_NA_MIS_MS: 30000, BIJ_DOEL_M: 50, ZELFDE_M: 15 };
   var OPNIEUW_ZIN = 'Je bent van de route af. Ik reken opnieuw.', BIJ_DOEL_ZIN = 'Je bent vlak bij je bestemming.', HIER_VER = 'Je bent te ver van een weg in dit wegennet.';
   // stand = { af, laatst, mis }: de app bewaart hem. Geeft { stand, opnieuw }.
-  function afTel(stand, vanRoute, nauwkeurig, nu) {
+  // 678/741: `maxM` = hoe onzeker de plek mag zijn (in een rijdende auto is 30 meter te streng)
+  function afTel(stand, vanRoute, nauwkeurig, nu, maxM) {
     var s = { af: (stand && stand.af) || 0, laatst: stand && typeof stand.laatst === 'number' ? stand.laatst : null, mis: !!(stand && stand.mis) };
     if (!vanRoute) { s.af = 0; s.mis = false; return { stand: s, opnieuw: false }; }
-    if (!(typeof nauwkeurig === 'number' && nauwkeurig >= 0 && nauwkeurig <= OPNIEUW.NAUWKEURIG_M)) { s.af = 0; return { stand: s, opnieuw: false }; }
+    if (!(typeof nauwkeurig === 'number' && nauwkeurig >= 0 && nauwkeurig <= (maxM || OPNIEUW.NAUWKEURIG_M))) { s.af = 0; return { stand: s, opnieuw: false }; }
     s.af++;
     var wacht = s.mis ? OPNIEUW.WACHT_NA_MIS_MS : OPNIEUW.WACHT_MS;
     return { stand: s, opnieuw: s.af >= OPNIEUW.KEREN && (s.laatst === null || nu - s.laatst >= wacht) };

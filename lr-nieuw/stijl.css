@@ -1,8 +1,8 @@
 /* --kant: op een breed scherm een middenkolom van 700 px (660 px inhoud); op een telefoon gewoon 20 px. */
-:root { --blauw: #0B3D5C; --licht: #F4F1EA; --rand: #8A7F6A; --vel: #fff; --inkt: #1A1A1A; --op: #fff; --grijs: #5a5a5a; --uit: #ecebe6; --lijn: #D9D2C3; --leeg: #dfe7ea; --pad: #6B1E8C; --kant: max(20px, calc((100vw - 660px) / 2)); }
+:root { --blauw: #0B3D5C; --licht: #F4F1EA; --rand: #8A7F6A; --vel: #fff; --inkt: #1A1A1A; --op: #fff; --grijs: #5a5a5a; --uit: #ecebe6; --lijn: #D9D2C3; --leeg: #dfe7ea; --pad: #6B1E8C; --pijl: #111; --pijlrand: #fff; --kant: max(20px, calc((100vw - 660px) / 2)); }
 /* 678/597: donker scherm. Dezelfde regels, andere kleuren: --vel is een vlak, --inkt de tekst, --blauw de knoppen en koppen, --op de tekst op een knop.
    Een nieuwe kleur komt hier in, nooit los in een regel hieronder. De kaart zelf draaien we om (licht wordt donker); de route blijft geel. */
-html.nacht { --pad: #E4BCFF; --blauw: #9CCBEA; --licht: #0F171D; --rand: #7E8C96; --vel: #1A252D; --inkt: #E8EDF0; --op: #0F171D; --grijs: #A9B4BC; --uit: #26323B; --lijn: #33424C; --leeg: #16212A; color-scheme: dark; }
+html.nacht { --pijl: #111; --pijlrand: #fff; --pad: #E4BCFF; --blauw: #9CCBEA; --licht: #0F171D; --rand: #7E8C96; --vel: #1A252D; --inkt: #E8EDF0; --op: #0F171D; --grijs: #A9B4BC; --uit: #26323B; --lijn: #33424C; --leeg: #16212A; color-scheme: dark; }
 /* 678/621: op papier altijd zwart op wit, ook 's avonds */
 @media print {
 :root, html.nacht { --pad: #333; --blauw: #000; --licht: #fff; --rand: #555; --vel: #fff; --inkt: #000; --op: #fff; --grijs: #333; --uit: #fff; --lijn: #999; --leeg: #fff; color-scheme: light; }
@@ -100,6 +100,8 @@ footer a { color: var(--blauw); display: inline-block; padding: 14px 0; font-wei
 .kaartKnop { width: 52px; height: 52px; min-height: 52px; padding: 0; font-size: 30px; line-height: 1; font-weight: 700; background: var(--vel); color: var(--blauw); border: 2px solid var(--blauw); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
 /* 678/629: met Lees mee open is de kaart laag: de knoppen naast elkaar, anders valt het kompas eraf */
 @media (max-width: 999px) and (orientation: portrait) { body.rijdt #rit:has(#ritStop.open) #kaartKnoppen { flex-direction: row; } }
+/* 678/846: en de kaart houdt altijd plek voor hele knoppen en je eigen pijl: de tekst wordt dan wat korter en schuift */
+@media (max-width: 999px) and (orientation: portrait) { body.rijdt #rit:has(#ritStop.open) #kaart { min-height: 130px; } body.rijdt #rit > #ritStop.open { flex: 0 1 auto; min-height: 140px; } }
 .kaartKnop[hidden], #volgKnop[hidden], #ritMeer[hidden], #zak[hidden], [data-knop="ritMeer"][hidden] { display: none !important; }
 #kompas svg { transition: transform 0.4s linear; }
 #volgKnop { position: absolute; right: 8px; top: 8px; z-index: 1100; min-height: 52px; padding: 0 16px; font-size: 20px; font-weight: 700; background: var(--blauw); color: var(--op); border: 2px solid #fff; border-radius: 12px; }
@@ -112,10 +114,17 @@ footer a { color: var(--blauw); display: inline-block; padding: 14px 0; font-wei
 #kaart.bronOnder #kaartBron a { color: var(--inkt); }
 #kaart.bronOnder #ritCam { bottom: calc(var(--bron) + 6px); }
 #kaart.bronOnder.laag #kaartKnoppen { flex-direction: row; }
-body.rijdt #kaart.bronOnder { min-height: calc(var(--bron) + 70px); }
+body.rijdt #kaart.bronOnder { min-height: calc(var(--bron) + 90px); }
 /* De kaart houdt dan een stuk over; de regels tekst erboven en eronder krimpen en schuiven. Geluid en Meer blijven altijd in beeld. */
 body.rijdt #rit:has(#kaart.bronOnder) > :is(#ritStand, #ritStil, #ritScherm.vers, #ritAan, #ritStop:not(.open)) { flex: 0 1 auto; min-height: 1.6em; overflow-y: auto; }
 body.rijdt #rit:has(#kaart.bronOnder) { overflow-y: auto; }
+/* 678/767: ook de strook met de afslag geeft dan ruimte: "Over 130 meter, flauw rechts, Smidstraat" duwde Geluid en Meer van het scherm. In delen van de breedte: groter dan gewoon, en het past. */
+@media (max-width: 440px) and (orientation: portrait) {
+  body.rijdt #rit:has(#kaart.bronOnder) #afAfstand { font-size: 9vw; }
+  body.rijdt #rit:has(#kaart.bronOnder) #afWoord { font-size: 8vw; }
+  body.rijdt #rit:has(#kaart.bronOnder) #afStraat { font-size: 6.5vw; }
+  body.rijdt #rit:has(#kaart.bronOnder) #ritAfslag p { line-height: 1.15; }
+}
 body.rijdt #rit:has(#kaart.bronOnder) > #ritScherm.vers { flex-shrink: 8; }   /* de melding over het scherm wijkt het eerst, de volgende stop het laatst */
 .ikPijl { width: 44px; height: 44px; pointer-events: none; }
 #ritScherm { margin: 0; }
@@ -162,6 +171,8 @@ body.rijdt #rit:has(#kaart.bronOnder) > #ritScherm.vers { flex-shrink: 8; }   /*
 .fout { min-height: 56px; width: 100%; margin-top: 10px; background: var(--vel); color: var(--blauw); border: 2px solid var(--rand); }
 #ritStop .download { width: 100%; }
 #ritStopOok:empty, #ritStopSoort:empty, #ritWacht:empty { display: none; }
+/* 678/822: de zin over een plek naast de route staat op een eigen regel */
+.naastZin { display: block; }
 #ritUitleg, #foutKeuze p, #foutKlaar p { margin: 0 0 6px; }
 #foutKeuze, #foutKlaar { margin-top: 10px; }
 #foutKlaar a { color: var(--blauw); }
@@ -325,6 +336,8 @@ select.plaats, input.plaats { box-sizing: border-box; width: 100%; min-height: 6
 .paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .paar button { min-width: 0; min-height: 64px; margin: 0; padding: 6px 8px; font-size: 20px; }
 .paar button:only-child { grid-column: 1 / -1; }
+#startAlles { width: 100%; margin-top: 16px; } #startAlles[hidden] { display: none; }
+#ritOphalen { grid-template-columns: 1fr; margin: 10px 0; } #ritOphalen[hidden] { display: none; }
 #bewaard > p, #deel > p, #bewaard > h2, #deel > h2, #bewaard p, #ritAan { margin: 0; }
 #bewaard h3 { margin: 14px 0 0; font-size: 24px; color: var(--blauw); }
 #bewaard > div { display: grid; gap: 12px; }
@@ -626,3 +639,8 @@ body.rijdt #ritStopNaam { flex: 1 1 7em; }
   body.rijdt #ritBalk [data-knop="ritMeer"] { flex: 1 1 5em; }
   body.rijdt #rit > #ritStand:not(.dubbel), body.rijdt #rit > #ritScherm.vers, body.rijdt #rit > #ritStop { flex-shrink: 1; min-height: 0; overflow-y: auto; }
 }
+/* 678/703: de stem doet niets. Groot, met een uitroepteken en een dikke rand (niet alleen kleur), boven de knoppen onderin; een tik haalt het weg. */
+#stemMis { position: fixed; left: 8px; right: 8px; bottom: 92px; z-index: 7000; }
+#stemMis button { width: 100%; font-size: 24px; font-weight: 700; line-height: 1.3; padding: 14px; background: var(--vel); color: var(--blauw); border: 5px solid var(--blauw); border-radius: 12px; }
+/* 678/741: de weg terug naar de route: pijltjes op de lijn */
+.terugPijl span { display: block; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: var(--pijl); text-shadow: 0 0 3px var(--pijlrand), 0 0 3px var(--pijlrand); }

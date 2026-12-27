@@ -44,21 +44,23 @@
   // De pijl op het scherm: zelf getekend, een vorm per soort (nooit alleen een kleur), in de kleur van de tekst.
   function pijl(soort) {
     var kop = '<svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">';
-    var HOEK = { rechtdoor: 0, 'flauw rechts': 45, rechts: 90, 'flauw links': -45, links: -90 };
+    var HOEK = { rechtdoor: 0, 'flauw rechts': 45, afrit: 45, rechts: 90, 'flauw links': -45, links: -90 };
     if (soort === 'aankomst') return kop + '<path d="M14 42V8"/><path d="M14 9h22l-6 8 6 8H14"/></svg>';
     if (soort === 'kijk') return kop + '<path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z"/><path d="M18 7v29"/><path d="M30 12v29"/></svg>';
     if (soort === 'keer') return kop + '<path d="M16 42V20a9 9 0 0 1 18 0v14"/><path d="M26 28l8 8 8-8"/></svg>';
-    if (rotondeNr(soort)) return kop + '<g transform="translate(48 0) scale(-1 1)"><circle cx="24" cy="24" r="17" stroke-dasharray="88 19" stroke-dashoffset="-9"/><path d="M33 5l9 6-8 7"/></g><text x="24" y="31" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor" stroke="none">' + rotondeNr(soort) + '</text></svg>';
+    if (rotondeNr(soort)) return kop + '<g transform="translate(48 0) scale(-1 1)"><circle cx="24" cy="24" r="17" stroke-dasharray="88 19" stroke-dashoffset="-9"/><path d="M33 5l9 6-8 7"/></g><text x="24" y="31" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor" stroke="none">' + (rotondeNr(soort) === ROND ? '' : rotondeNr(soort)) + '</text></svg>';
     return kop + '<g transform="rotate(' + (HOEK[soort] || 0) + ' 24 24)"><path d="M24 42V8"/><path d="M12 20L24 8l12 12"/></g></svg>';
   }
-  var WOORD = { links: 'linksaf', rechts: 'rechtsaf', 'flauw links': 'flauw links', 'flauw rechts': 'flauw rechts', rechtdoor: 'rechtdoor', keer: 'keer om' };
+  var WOORD = { links: 'linksaf', rechts: 'rechtsaf', 'flauw links': 'flauw links', 'flauw rechts': 'flauw rechts', rechtdoor: 'rechtdoor', keer: 'keer om', afrit: 'de afrit op' };
   // 678/623: een rotonde. De soort draagt het nummer van de afslag: rotonde1 t/m rotonde6. Zie rotondes().
   var RANGEN = ['eerste', 'tweede', 'derde', 'vierde', 'vijfde', 'zesde'];
   RANGEN.forEach(function (r, i) { WOORD['rotonde' + (i + 1)] = 'op de rotonde de ' + r + ' afslag'; });
+  // 678/851: over dezelfde weg terug: dan zeggen we geen nummer maar "helemaal rond". Dat klopt altijd, ook als de borden of de kaart een weg meer of minder hebben.
+  var ROND = 9; WOORD.rotonde9 = 'op de rotonde helemaal rond, dezelfde weg terug';
   // Hoe lang je op de rotonde zelf rijdt. Een bewaarde of gedeelde route draagt dat getal niet mee: dan een gewone rotonde.
   function kringVan(a) { return rotondeNr(a.soort) ? a.kringM || 40 : 0; }
   var RONDE_BIJ_M = 125;   // zo dichtbij zie je hem: dan de korte zin, zonder afstand
-  function rotondeNr(soort) { var m = /^rotonde([1-6])$/.exec(soort || ''); return m ? Number(m[1]) : 0; }
+  function rotondeNr(soort) { var m = /^rotonde([1-69])$/.exec(soort || ''); return m ? Number(m[1]) : 0; }
 
   function punt(q) { return { lat: q[1], lon: q[0] }; }
   function peiling(a, b) {
@@ -66,10 +68,12 @@
     var y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
     return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
   }
-  // De richting aan het begin (of het eind) van een lijn, gemeten over TERUGKIJK_M meter.
+  // De richting aan het begin (of het eind) van een lijn, gemeten over TERUGKIJK_M meter. 678/811: op PRECIES die afstand, ook tussen twee punten in. Tot het eerste punt erna telde
+  // een lang stuk na de volgende bocht helemaal mee, en leek een stukje van veertien meter rechtdoor.
   function richtingBij(lijn, eind) {
-    var l = eind ? lijn.slice().reverse() : lijn, a = l[0], i = 1, b = l[1];
-    while (i < l.length - 1 && K.afstandM(a, l[i]) < TERUGKIJK_M) b = l[++i];
+    var l = eind ? lijn.slice().reverse() : lijn, a = l[0], i = 1, b = l[1], van = 0, tot = K.afstandM(a, b);
+    while (i < l.length - 1 && tot < TERUGKIJK_M) { van = tot; b = l[++i]; tot += K.afstandM(l[i - 1], b); }
+    if (tot > TERUGKIJK_M) { var f = (TERUGKIJK_M - van) / (tot - van), p = l[i - 1]; b = { lat: p.lat + (b.lat - p.lat) * f, lon: p.lon + (b.lon - p.lon) * f }; }
     return eind ? peiling(b, a) : peiling(a, b);
   }
   function soortVan(d) {
@@ -107,6 +111,7 @@
   var PAD_RE = /^(fiets|voet|wandel)pad$/i;   // zo heet in het wegenbestand een pad zonder eigen naam
   var TWIJFEL_GRADEN = 55;
   var GEEN_NAAM = { Nr: 1, D: 1 };   // 678/629: zo staat het in het wegenbestand, maar het is geen straatnaam
+  function geenNaam(s) { return GEEN_NAAM[s] === 1; }
   function naamVan(net, e) { var s = (net.randen.n && net.namen && net.namen[net.randen.n[e]]) || ''; return GEEN_NAAM[s] ? '' : s; }
 
   // ---- 678/623: ROTONDES. Welk wegvak een rotonde is staat in de gegevens: `ro` in het net (het Nationaal Wegenbestand, soort baan NRB, alleen kringen die
@@ -114,8 +119,10 @@
   // afslagen. We tellen de wegen waar een auto de rotonde AF mag (die zie je liggen, ook als jij er zelf niet in mag), van waar je hem op rijdt tot en met
   // de jouwe. Mag jij ergens af waar een auto dat niet mag (een fietspad), of komen er twee wegen op een punt uit, dan is tellen gokken en
   // doen we het niet. Hetzelfde als een weg twee keer mee kan tellen: bij een weg met een vluchtheuvel liggen eraf en erop naast elkaar, en soms mist bij die van erop de rijrichting (eenArm).
-  var ARM_M = 30, ARM_LOS_M = 15;
-  function eenArm(p, q) { return ((!p.naam || p.naam === q.naam) && q.m - p.m < ARM_M) || (!(p.beide && q.beide) && q.m - p.m < ARM_LOS_M); }
+  // 678/838: op een kleine rotonde zitten twee echte wegen ook binnen ARM_M van elkaar. Dat zijn er zeker twee als ze geen naam hebben, allebei beide kanten op gaan, uit elkaar
+  // wijzen en niet op hetzelfde punt uitkomen (de twee helften van een weg met een vluchtheuvel komen daar wel samen).
+  var ARM_M = 30, ARM_LOS_M = 15, ARM_UIT_GRADEN = 70;
+  function eenArm(p, q) { if (!p.naam && !q.naam && p.beide && q.beide && p.eind !== q.eind && Math.abs((p.kant - q.kant + 540) % 360 - 180) > ARM_UIT_GRADEN) return false; return ((!p.naam || p.naam === q.naam) && q.m - p.m < ARM_M) || (!(p.beide && q.beide) && q.m - p.m < ARM_LOS_M); }
   function metRotondes(net, lijst) {   // de kolom `ro` erbij, op het nummer van het wegvak
     if (!net || !net.randen || net.randen.ro || !net.randen.id || !lijst || !lijst.wvk) return net;
     var ja = {}, id = net.randen.id, ro = new Array(id.length);
@@ -139,13 +146,14 @@
     function mag(e, knoop) { return !!(r.f[e] & (r.a[e] === knoop ? V.AH : V.AT)) && !(r.f[e] & V.FP); }
     for (var i = 1; i < randen.length; i++) {
       if (!r.ro[randen[i].e] || r.ro[randen[i - 1].e]) continue;
-      var j = i, nr = 0, zeker = true, m = 0, vorige = null; bij = bij || bijKring(net);
+      var j = i, nr = 0, zeker = true, dicht = false, m = 0, vorige = null; bij = bij || bijKring(net);
       var wegen = function (knoop, tel) {   // de wegen waar je hier af mag
         var af = 0;
         (bij[knoop] || []).forEach(function (e) {
           if (r.ro[e]) return;
+          if (tel && !(r.f[e] & (V.AH | V.AT | V.FP))) dicht = true;   // 678/851: een weg die voor de auto helemaal dicht is zie je misschien wel liggen: dan klopt tellen niet
           if (!mag(e, knoop)) { if (tel && (r.f[e] & (r.a[e] === knoop ? eigen[0] : eigen[1]))) zeker = false; return; }
-          var nu = { m: m, naam: naamVan(net, e), beide: mag(e, r.a[e] === knoop ? r.b[e] : r.a[e]) };
+          var nu = { m: m, naam: naamVan(net, e), beide: mag(e, r.a[e] === knoop ? r.b[e] : r.a[e]), eind: r.a[e] === knoop ? r.b[e] : r.a[e], kant: richtingBij(T.lijnVan(net, e, r.a[e] === knoop ? 'h' : 't').map(punt), false) };
           if (tel && vorige && eenArm(vorige, nu)) zeker = false;
           vorige = nu; af++;
         });
@@ -159,10 +167,32 @@
       }
       if (j < randen.length) {   // eindigt de weg op de rotonde zelf, dan zeggen we niets over een afslag
         var laatste = randen[j - 1], einde = laatste.r === 'h' ? r.b[laatste.e] : r.a[laatste.e];
-        if (zeker && nr >= 1 && nr <= RANGEN.length && mag(randen[j].e, einde)) uit.push({ van: i, tot: j, nr: nr });
+        if (randen[i - 1].e === randen[j].e && mag(randen[j].e, einde)) uit.push({ van: i, tot: j, nr: ROND });
+        else if (zeker && !dicht && nr >= 1 && nr <= RANGEN.length && mag(randen[j].e, einde)) uit.push({ van: i, tot: j, nr: nr });
       }
       i = j;
     }
+    return uit;
+  }
+
+  // 678/850: te voet heeft het padennet bij een kruising of plein vaak stukjes van een paar meter. Dan kwamen er zes afslagen in 47 meter, en die kan niemand volgen.
+  // Drie of meer afslagen vlak achter elkaar worden er een: de kant die je in totaal op gaat. Twee binnen KLUIT_PAAR_M ook, en ga je in totaal rechtdoor, dan zeggen
+  // we niets. Alleen als de eerste bocht dezelfde kant op is als het geheel; anders stuurt een zin je bij de eerste stap verkeerd, en blijft alles zoals het was.
+  var KLUIT_GAT_M = 15, KLUIT_LANG_M = 30, KLUIT_PAAR_M = 5;
+  function kluitjes(l) {
+    var uit = [], kant = function (s) { return /rechts/.test(s) ? 1 : /links/.test(s) ? -1 : 0; };
+    for (var i = 0; i < l.length; i++) {
+      var j = i;
+      while (j + 1 < l.length && kant(l[i].soort) && kant(l[j + 1].soort) && l[j + 1].opMeter - l[j].opMeter <= KLUIT_GAT_M && l[j + 1].opMeter - l[i].opMeter <= KLUIT_LANG_M) j++;
+      var paar = j === i + 1 && l[j].opMeter - l[i].opMeter <= KLUIT_PAAR_M;
+      if (j > i + 1 || paar) {
+        var s = soortVan((l[j].naar - l[i].van + 540) % 360 - 180);
+        if (paar && s === 'rechtdoor') { i = j; continue; }
+        if (kant(s) && kant(s) === kant(l[i].soort)) { uit.push(Object.assign({}, l[i], { soort: s, straat: l[j].straat, pad: l[j].pad })); i = j; continue; }
+      }
+      uit.push(l[i]);
+    }
+    uit.forEach(function (a) { delete a.van; delete a.naar; });
     return uit;
   }
 
@@ -198,6 +228,7 @@
         return Math.abs(((richtingBij(weg, false) - kop) + 540) % 360 - 180) < TWIJFEL_GRADEN;
       });
     }
+    function gaatDoor(kn, e) { return buren(graf)(kn).some(function (x) { return x !== e && net.randen.c[x] === 0 && net.randen.a[x] === kn; }); }
     benen.forEach(function (b) {
       if (!b.randen || !b.randen.length) { vorig = null; rij = []; return; }
       var m = b.beginM || 0, kringen = graf.lopen ? [] : rotondes(T, net, b.randen, graf.soort), kring = null;
@@ -212,6 +243,8 @@
         } else if (vorig && !kring) {
           var knoop = s.r === 'h' ? net.randen.a[s.e] : net.randen.b[s.e];
           var d = ((richtingBij(lijn, false) - richtingBij(vorig.lijn, true)) + 540) % 360 - 180, soort = soortVan(d);
+          // 678/767: van de autosnelweg af terwijl die zelf doorgaat: de afrit loopt eerst bijna rechtdoor, en heette dan "rechtdoor", pas tachtig meter ervoor gezegd
+          if (net.randen.c && net.randen.c[vorig.e] === 0 && net.randen.c[s.e] !== 0 && Math.abs(d) < 60 && gaatDoor(knoop, vorig.e)) soort = 'afrit';
           var naamV = naamVan(net, vorig.e), naamN = naamVan(net, s.e);
           var zeg = soort === 'keer' || (gr[knoop] >= 3 && (soort !== 'rechtdoor' || (!!naamN && !!naamV && naamN !== naamV && twijfel(knoop, vorig, s.e))));
           // de naam alleen als hij NIEUW is: wie op de Stationsweg blijft hoort niet nog eens "de Stationsweg"
@@ -223,7 +256,8 @@
           if (zeg) {
             var a = { opMeter: Math.round(m), soort: soort, straat: nieuw && !PAD_RE.test(naamN) ? naamN : '', pad: nieuw && PAD_RE.test(naamN) ? naamN.toLowerCase() : '' };
             if (terug) a.terug = true;
-            if (soort !== 'keer' && soort !== 'rechtdoor') { var zij = zijstraten(rij.length, d > 0 ? 1 : -1); if (zij.length) a.zij = zij; }
+            if (graf.lopen) { a.van = richtingBij(vorig.lijn, true); a.naar = richtingBij(lijn, false); }   // voor kluitjes()
+            if (soort !== 'keer' && soort !== 'rechtdoor' && soort !== 'afrit') { var zij = zijstraten(rij.length, d > 0 ? 1 : -1); if (zij.length) a.zij = zij; }
             uit.push(a);
           }
         }
@@ -232,7 +266,7 @@
         m += lang;
       });
     });
-    return uit;
+    return graf.lopen ? kluitjes(uit) : uit;
   }
   // Het eind van de rit hoort er altijd bij.
   function metAankomst(afslagen, totaalM) { return afslagen.concat([{ opMeter: Math.round(totaalM), soort: 'aankomst', straat: '' }]); }
@@ -248,11 +282,11 @@
    * De LAATST passende fase telt: wie op zestig meter van een afslag begint, hoort niet eerst "over driehonderd meter".
    * Fases die je zo overslaat zijn meteen afgevinkt. Een afslag die je voorbij bent telt niet meer; daar blijft niets hangen.
    */
-  function kies(afslagen, voortgang, vervoer, snelheid, gezegd) {
+  function kies(afslagen, voortgang, vervoer, snelheid, gezegd, vanafM) {   // `vanafM` (678/790): een afslag voor dit punt telt niet: daar kwam je van een andere kant op de route
     var stand = {}, k;
     for (k in gezegd || {}) stand[k] = gezegd[k];
     var nr = -1;
-    for (var i = 0; i < (afslagen || []).length; i++) if (afslagen[i].opMeter + kringVan(afslagen[i]) >= voortgang - VOORBIJ_M) { nr = i; break; }   // op de rotonde zelf blijft hij staan tot je eraf bent
+    for (var i = 0; i < (afslagen || []).length; i++) if (afslagen[i].opMeter + kringVan(afslagen[i]) >= voortgang - VOORBIJ_M && !(afslagen[i].opMeter < vanafM)) { nr = i; break; }   // op de rotonde zelf blijft hij staan tot je eraf bent
     if (nr < 0) return { volgende: null, zeg: null, gezegd: stand };
     var a = afslagen[nr], meter = Math.max(0, a.opMeter - voortgang), fases = FASES[vervoer] || FASES.wandelen, past = -1;
     // Omkeren zeggen we alleen als je er bent: het is het eind van een doodlopend stuk, vaak bij een plek met een verhaal.
@@ -332,6 +366,7 @@
   var RANG = { 1: 'tweede', 2: 'derde' };
   function zin(a, meter, vervoer, erna) {
     var v = afstandWoord(meter), kr = rotondeNr(a.soort);
+    if (kr === ROND) return (meter < RONDE_BIJ_M ? 'Rijd op de rotonde helemaal rond en neem dezelfde weg terug.' : v + ' een rotonde. Rijd helemaal rond en neem dezelfde weg terug.') + (erna ? ' Daarna meteen ' + WOORD[erna.soort] + '.' : '');
     if (kr) {   // "Over 200 meter een rotonde. Neem de tweede afslag, Voorstraat." en vlak ervoor "Neem op de rotonde de tweede afslag."
       var afslag = 'de ' + RANGEN[kr - 1] + ' afslag', straatK = a.straat ? ', ' + a.straat : '';
       if (meter < RONDE_BIJ_M) return 'Neem op de rotonde ' + afslag + straatK + '.' + (erna ? ' Daarna meteen ' + WOORD[erna.soort] + '.' : '');
@@ -356,6 +391,7 @@
   function scherm(a, meter) {
     // nog niet bij het stuk: de afstand erbij; op het stuk zelf: "hier"
     if (a.soort === 'kijk') return { afstand: meter >= NU_M ? afstandWoord(meter) : '', woord: meter >= NU_M ? 'kijk op de kaart' : 'Kijk op de kaart', straat: meter >= NU_M ? 'daar weet ik de afslagen niet' : 'hier weet ik de afslagen niet', soort: 'kijk' };
+    if (rotondeNr(a.soort) === ROND) return { afstand: afstandWoord(meter), woord: 'Rotonde, helemaal rond', straat: 'dezelfde weg terug', soort: a.soort };
     if (rotondeNr(a.soort)) return { afstand: afstandWoord(meter), woord: 'Rotonde, ' + RANGEN[rotondeNr(a.soort) - 1] + ' afslag', straat: a.straat || '', soort: a.soort };
     var w = a.soort === 'aankomst' ? 'Eind van de route' : WOORD[a.soort];
     return { afstand: afstandWoord(meter), woord: w.charAt(0).toUpperCase() + w.slice(1), straat: a.terug ? 'dezelfde weg terug' : a.straat || (a.pad ? 'het ' + a.pad + ' op' : ''), soort: a.soort };
@@ -430,6 +466,7 @@
   // ---- 678/615: een tussenstop op een VASTE route. De route zelf verandert niet: op meter `m` ga je er even af, en over dezelfde plek kom je er weer op.
   // `heen` en `terug` = [{ lat, lon }] van de route naar de stop en weer naar de route; `erbij` = de afslagen daarop (meters vanaf `m`). Alles na `m`
   // schuift op. Geeft { lijn, cum, sm, afslagen, langerM, stopM }.
+  var UITSTAP_KNIK_M = 15;
   function uitstap(rit, m, heen, terug, erbij) {
     var i = 0; while (i < rit.cum.length - 2 && rit.cum[i + 1] <= m) i++;
     var d = rit.cum[i + 1] - rit.cum[i], t = d > 0 ? Math.max(0, Math.min(1, (m - rit.cum[i]) / d)) : 0, a = rit.lijn[i], b = rit.lijn[i + 1];
@@ -442,7 +479,7 @@
       if (x.totMeter > m && x.opMeter < m) { af.push(Object.assign({}, x, { totMeter: Math.round(m) }), Object.assign({}, x, { opMeter: Math.round(m + langer), totMeter: x.totMeter + langer })); return; }
       af.push(Object.assign({}, x, { opMeter: schuif(x.opMeter) }, x.totMeter == null ? {} : { totMeter: schuif(x.totMeter) }));
     });
-    (erbij || []).forEach(function (x) { af.push(Object.assign({}, x, { opMeter: Math.round(x.opMeter + m) })); });
+    (stop > UITSTAP_KNIK_M ? erbij || [] : []).forEach(function (x) { af.push(Object.assign({}, x, { opMeter: Math.round(x.opMeter + m) })); });
     // van de route af, en er weer op: die twee afslagen kent het wegennet niet, want de route is getekend
     var voor = rit.lijn.slice(0, i + 1).concat([p]), na = [p].concat(rit.lijn.slice(i + 1));
     function knik(x, y, op) {
@@ -451,7 +488,8 @@
       if (s !== 'rechtdoor') af.push({ opMeter: Math.round(op), soort: s, straat: '', pad: '' });
     }
     var uitdun = function (l) { return l.filter(function (q, nr) { return !nr || K.afstandM(l[nr - 1], q) > 0.5; }); };
-    knik(uitdun(voor), uitdun([p].concat(heen)), m); knik(uitdun(heen.slice(-1).concat(terug, [p])), uitdun(na), m + langer);
+    // 678/850: ligt de stop maar een paar meter naast de route, dan loop of rijd je gewoon door: geen "rechtsaf, en daarna meteen rechtsaf"
+    if (stop > UITSTAP_KNIK_M) { knik(uitdun(voor), uitdun([p].concat(heen)), m); knik(uitdun(heen.slice(-1).concat(terug, [p])), uitdun(na), m + langer); }
     af.sort(function (x, y) { return x.opMeter - y.opMeter; });
     return { lijn: lijn, cum: cum, afslagen: af, langerM: langer, stopM: m + stop, sm: rit.sm.map(function (x) { return Object.assign({}, x, { meter: schuif(x.meter) }); }) };
   }
@@ -462,9 +500,46 @@
     return null;
   }
 
-  var A = { doelVan: doelVan, uitstap: uitstap, SNELHEID: SNELHEID, FASES: FASES, VOORBIJ_M: VOORBIJ_M, vanBenen: vanBenen, rotondes: rotondes, metRotondes: metRotondes, rotondeNr: rotondeNr, metAankomst: metAankomst, graden: graden, drempel: drempel, kies: kies,
+  // ---- 678/741: DE WEG TERUG naar de route. Waar mag je er weer op: liever vooruit dan achter je, maar nooit meer dan `SLA_M` route
+  // overslaan en nooit voorbij een plek met een verhaal dat je nog niet had (`stopM`). Nog niet begonnen en ver van het begin: dan
+  // mag je er ook halverwege op, anders reed je eerst het hele eind naar het begin. Geeft meters langs de route.
+  var SLA_M = { wandelen: 200, fietsen: 600, auto: 2000 }, VER_VAN_BEGIN_M = 3000;
+  function aansluitPunten(q) {
+    var grens = Math.min(q.vt + (SLA_M[q.vervoer] || SLA_M.wandelen), q.stopM == null ? q.eindM : Math.max(q.vt, q.stopM), q.eindM), uit = [];
+    function erbij(m) { if (!uit.some(function (x) { return Math.abs(x - m) < 30; })) uit.push(m); }
+    erbij(q.vt);
+    [q.dichtstM, q.vt + (grens - q.vt) / 3, q.vt + (grens - q.vt) * 2 / 3, grens].forEach(function (m) { if (m != null && m >= q.vt && m <= grens) erbij(m); });
+    if (!q.begonnen && q.dichtstM != null && q.beginVerM > VER_VAN_BEGIN_M && q.dichtstVerM < q.beginVerM / 2) erbij(q.dichtstM);
+    return uit;
+  }
+  // 678/767: lukt geen van die punten, dan verder kijken: een eind terug (je rijdt dat stuk nog een keer) en verder vooruit dan
+  // `SLA_M`. Nog steeds nooit voorbij een plek met een verhaal dat je niet had: er wordt niets overgeslagen.
+  function meerPunten(q) {
+    var max = Math.max(q.vt, Math.min(q.stopM == null ? q.eindM : q.stopM, q.eindM)), van = Math.min(q.vt + (SLA_M[q.vervoer] || SLA_M.wandelen), max), uit = [];
+    function erbij(m) { if (m >= 0 && m <= max && !uit.some(function (x) { return Math.abs(x - m) < 30; })) uit.push(m); }
+    [q.vt - 150, q.vt - 500, q.vt - 1500, 0, van + (max - van) / 3, van + (max - van) * 2 / 3, max].forEach(erbij);
+    return uit;
+  }
+  // 678/767 (keuze van 26 december): ligt de route vlak voor je, dan stuur ik je geen kilometers terug voor een plek die je oversloeg. `gewoon` en `vooruit` = hoe lang de weg
+  // terug is (null = die is er niet). Vooruit wint pas als de gewone weg meer dan drie kilometer langer is EN meer dan twee keer zo lang.
+  var VOORUIT_SCHEELT_M = 3000;
+  // 678/811: en nooit als je daarmee meer route overslaat dan twee keer die weg: op de Slaperdijk verviel er zo 39 kilometer, om er 15 te sparen (678/816).
+  var OVERSLAAN_MAX = 2;
+  // 678/851: `overM` = hoeveel route je met vooruit extra overslaat vergeleken met de gewone weg terug. Die meters rijd je anders ook nog; eerst telden ze niet mee.
+  function liefstVooruit(gewoon, vooruit, slaM, overM) { var om = gewoon + Math.max(0, overM || 0); return vooruit != null && (gewoon == null || (gewoon > vooruit && om - vooruit > VOORUIT_SCHEELT_M && om > 2 * vooruit && !(slaM > OVERSLAAN_MAX * gewoon))); }
+  // De punten vooruit: het dichtste punt van de route, en er vlak voor en vlak na (soms ligt er water tussen). Nooit voorbij `grensM`: een punt dat je zelf koos, of waar je omkeert.
+  function vooruitPunten(dichtstM, vt, grensM) { return [dichtstM, dichtstM + 400, dichtstM - 400, dichtstM + 1000].filter(function (m) { return m > vt && m <= grensM; }); }
+  // de afslag op de plek waar twee lijnen aan elkaar komen (de weg terug en de route); null = rechtdoor
+  function aanknik(voor, na, op) {
+    var uitdun = function (l) { return l.filter(function (q, nr) { return !nr || K.afstandM(l[nr - 1], q) > 0.5; }); }, x = uitdun(voor), y = uitdun(na);
+    if (x.length < 2 || y.length < 2) return null;
+    var d = ((richtingBij(y, false) - richtingBij(x, true)) + 540) % 360 - 180, s = soortVan(d);
+    return s === 'rechtdoor' ? null : { opMeter: Math.round(op), soort: s, straat: '', pad: '', hoek: d };
+  }
+
+  var A = { SLA_M: SLA_M, VOORUIT_SCHEELT_M: VOORUIT_SCHEELT_M, aansluitPunten: aansluitPunten, meerPunten: meerPunten, liefstVooruit: liefstVooruit, vooruitPunten: vooruitPunten, aanknik: aanknik, doelVan: doelVan, uitstap: uitstap, SNELHEID: SNELHEID, FASES: FASES, VOORBIJ_M: VOORBIJ_M, vanBenen: vanBenen, kluitjes: kluitjes, rotondes: rotondes, metRotondes: metRotondes, rotondeNr: rotondeNr, metAankomst: metAankomst, graden: graden, drempel: drempel, kies: kies,
     zin: zin, scherm: scherm, pijl: pijl, afstandWoord: afstandWoord, soortVan: soortVan, peiling: peiling, omleiden: omleiden, WOORD: WOORD,
-    vast: vast, inGat: inGat, terug: terug, windrichting: windrichting, KIJK_ZIN: KIJK_ZIN, KIJK_AUTO_ZIN: KIJK_AUTO_ZIN, rustS: rustS, onderbreekt: onderbreekt, ervoor: ervoor, TERUG_FASE: TERUG_FASE,
+    vast: vast, inGat: inGat, terug: terug, windrichting: windrichting, naamVan: naamVan, geenNaam: geenNaam, KIJK_ZIN: KIJK_ZIN, KIJK_AUTO_ZIN: KIJK_AUTO_ZIN, rustS: rustS, onderbreekt: onderbreekt, ervoor: ervoor, TERUG_FASE: TERUG_FASE,
     ZIJ: { zoek: ZIJ_ZOEK_M, voor: ZIJ_VOOR_M, na: ZIJ_NA_M, min: ZIJ_MIN_M }, NU_M: NU_M };
   if (typeof module === 'object' && module.exports) module.exports = A; else wortel.LRAfslag = A;
 })(this);

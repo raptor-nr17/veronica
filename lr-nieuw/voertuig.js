@@ -38,7 +38,7 @@
     { id: 'hier', knop: 'Wat is hier?', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
     { id: 'plaatsen', knop: 'Plaatsen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
     { id: 'bewaard', knop: 'Bewaard', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot'], groot: false, klaar: true },
-    { id: 'download', knop: 'Download voor onderweg', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
+    { id: 'download', knop: 'Download voor onderweg', onder: 'Zonder geluid. Dat haal je op bij je route.', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
     { id: 'instel', knop: 'Instellingen', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
     { id: 'hulp', knop: 'Hulp', onder: '', bij: ['lopen', 'fiets', 'auto', 'boot', 'ov'], groot: false, klaar: true },
     { id: 'trekkerroute', knop: 'Trekkerroute', onder: '', bij: ['trekker'], groot: true, klaar: true },

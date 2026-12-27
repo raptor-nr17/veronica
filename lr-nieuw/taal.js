@@ -53,8 +53,8 @@
         var w = {}, goed = true;
         for (var j = 0; j < v.namen.length && goed; j++) {
           var n = v.namen[j], x = m[j + 1];
-          // een naam loopt nooit over het eind van een zin heen ("... verhalen in. Je hoort ze"): dan is het een andere regel
-          if (n.soort !== '#' && /(?:[A-Za-z][a-z]|\))[.!?:]\s/.test(x.replace(AFKORT, '').replace(SOORT_VOOR, ''))) { goed = false; break; }
+          // een naam loopt nooit over het eind van een zin heen ("... verhalen in. Je hoort ze"): dan is het een andere regel. 678/835: ook niet over “F3 Gaasterland”. heen, 678/846: en niet over "Punt 1. Je"
+          if (n.soort !== '#' && /(?:[A-Za-z][a-z]|[)\u201d])[.!?:]\s|\s\d+[.!?]\s+[A-Z]/.test(x.replace(AFKORT, '').replace(SOORT_VOOR, ''))) { goed = false; break; }
           if (v.kop && !j && past(x + '.', (diep || 0) + 1) !== null) { goed = false; break; }
           if (n.soort === '#') w[n.naam] = taal === 'en' ? x.replace(/,/g, '.') : x;
           else if (n.soort === '') w[n.naam] = x;
@@ -70,6 +70,8 @@
       if (!/[A-Za-z]{2}/.test(kern)) return t;
       if (Object.prototype.hasOwnProperty.call(klaar, kern)) return t.replace(kern, function () { return klaar[kern]; });
       var plat = kern.replace(/\s+/g, ' '), uit = past(plat), d;
+      // 678/846: "Fiets · 4,0 km · 14 minuten": losse stukjes met een punt ertussen, elk voor zich
+      if (uit === null && plat.indexOf(' \u00b7 ') > 0) uit = plat.split(' \u00b7 ').map(zin).join(' \u00b7 ');
       if (uit === null) {
         d = plat.split(/ (?=[A-Z"\u201c0-9])/);
         // de langste reeks stukken die samen in de tabel past, van links naar rechts
@@ -99,3 +101,17 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.LRTaal = api;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// 678/730: de zinnen bij adressen van de oude app (oud-adres.js). Een eigen blokje onder de tabel uit taal.json.
+(function (T) {
+  'use strict';
+  var RIJEN = [
+    ['Dit oude adres kent de nieuwe app niet. Je bent bij het begin.', 'Diese alte Adresse kennt die neue App nicht. Du bist am Anfang.', 'The new app does not know this old address. You are at the start.'],
+    ['Deze speurtocht komt uit de oude app.', 'Diese Rätseltour kommt aus der alten App.', 'This treasure hunt comes from the old app.'],
+    ['Het eindwoord paste niet bij het aantal opdrachten. De letters werken daarom anders. Jouw woord staat aan het eind.', 'Das Lösungswort passte nicht zur Zahl der Aufgaben. Die Buchstaben gehen darum anders. Dein Wort steht am Ende.', 'The final word did not fit the number of tasks. So the letters work differently. Your word is shown at the end.'],
+    ['Niet alles kon precies mee. Kijk de opdrachten na voor je speelt.', 'Nicht alles konnte genau mitkommen. Prüfe die Aufgaben, bevor du spielst.', 'Not everything could come over exactly. Check the tasks before you play.'],
+    ['Kijk hier samen goed rond.', 'Seht euch hier gemeinsam gut um.', 'Have a good look around here together.']
+  ];
+  var maak = T.maak;
+  T.maak = function (rijen, taal) { return maak((rijen || []).concat(RIJEN), taal); };
+}((typeof window !== 'undefined' ? window : globalThis).LRTaal));

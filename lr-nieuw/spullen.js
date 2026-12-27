@@ -7,7 +7,7 @@
 (function (wortel) {
   'use strict';
   var K = typeof module === 'object' && module.exports ? require('./kern.js') : wortel.LRKern;
-  var VERVOER = ['wandelen', 'fietsen', 'auto', 'varen'], SOORTEN = ['links', 'rechts', 'flauw links', 'flauw rechts', 'rechtdoor', 'keer', 'kijk', 'rotonde1', 'rotonde2', 'rotonde3', 'rotonde4', 'rotonde5', 'rotonde6'];
+  var VERVOER = ['wandelen', 'fietsen', 'auto', 'varen'], SOORTEN = ['links', 'rechts', 'flauw links', 'flauw rechts', 'rechtdoor', 'afrit', 'keer', 'kijk', 'rotonde1', 'rotonde2', 'rotonde3', 'rotonde4', 'rotonde5', 'rotonde6', 'rotonde9'];
   var MAX = { routes: 30, ritten: 40, plekken: 50, laatst: 3, punten: 4000, naam: 60, km: 400, link: 12000, qr: 1200, gpx: 8e6, plekkenInRoute: 80, afslagen: 400 };
   var EIGEN_RE = /^(via-|tussenstop)/, RIT_MIN_M = 200, HERVAT_S = 4 * 3600;
 
