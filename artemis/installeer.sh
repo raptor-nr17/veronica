@@ -776,8 +776,370 @@ def bericht(s, zin):
     r += ['## Projecten', _schoon(zin, 160)] + s['regels']
     if s['oud']: r.append('Ouder dan een dag: %s.' % ', '.join(s['oud']))
     if s['tabel_s'] >= OUD_S: r.append('Let op: de tabel zelf is %s oud (er kwam geen nieuwe).' % _hoelang(s['tabel_s']))
+    else: r.append('De tabel is %s oud.' % _hoelang(s['tabel_s']))
     return '\n'.join(r) + '\n'
 WPROJPY
+  # 678/820: de regels voor de klusbestanden (tools/wingman/klussen.py)
+  cat >"$rek/wingman_klussen.py" <<'WKLUSPY'
+# 678/820: KLUSBESTANDEN VOOR DE WINGMAN. Claude zet klussen klaar (een bewering met genummerde bronzinnen), het rek leest alleen.
+# Een klus = id + versie + soort controle: wat gedaan is wordt nooit nog eens gedaan, ook niet na een herstart. Het brein antwoordt alleen
+# "JA <nr>", "NEE <nr>" of "STAAT_ER_NIET"; de CODE leest de aangewezen zin na. Alles is advies: hier verandert niets aan een bibliotheek.
+# Tekst uit een klusbestand is GEGEVENS: nooit uitgevoerd. Geen netwerk, geen model in dit bestand. inbed.js zet dit in installeer.sh.
+# Het logboek (een regel per gebeurtenis, atomair herschreven) is het enige geheugen; de stand wordt er telkens uit opgeteld.
+# Opdrachten: lees | kies | af | los | paar | ochtend | terug. Alles via de omgeving: PAK LOG NU.
+import fcntl, hashlib, json, os, re, sys, unicodedata
+
+MAX_KLUSSEN = 60
+MAX_BYTES = 60000
+MAX_MIS = 3
+MAX_STIL = 6          # dezelfde regel als voor de bronparen (678/571): zes keer geen antwoord
+BEZIG_S = 600
+NACHT_S = 14 * 3600
+
+STOP = set('''aan alle als ander andere bij daar dan dat de deze die dit door dus een elk en er geen geweest haar had heb heeft hem het hier hij
+hoe hun in is kan kon maar meer met mij na naar naast niet niets noch nog nu of om omdat onder ons ook op over reeds sinds te tegen toch toen
+tot tussen uit uw van vanaf veel voor want waren was wat we weer wel werd werden wie wij wordt worden zal ze zelf zich zij zijn zo zonder zou
+later eerst hierbij daarbij daarna ooit toch vaak soms altijd heet heten'''.split())
+GETALWOORDEN = set('''twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig
+dertig veertig vijftig zestig zeventig tachtig negentig honderd duizend eerste tweede derde vierde vijfde zesde zevende achtste negende tiende
+elfde twaalfde dertiende veertiende vijftiende zestiende zeventiende achttiende negentiende twintigste'''.split())
+ONTKEN = re.compile(r'\b(niet|geen|nooit|niets)\b', re.I)
+
+
+def recht(t):
+    return re.sub(r'\s+', ' ', unicodedata.normalize('NFC', str(t))).strip()
+
+
+def woorden(t):
+    return re.findall(r"[^\W\d_]+(?:['’-][^\W\d_]+)*", recht(t))
+
+
+def getallen(t):
+    g = [re.sub(r'\.(?=[0-9]{3}(?![0-9]))', '', x) for x in re.findall(r'[0-9]+(?:[.,][0-9]+)*', recht(t))]
+    return g + [w.lower() for w in woorden(t) if w.lower() in GETALWOORDEN]
+
+
+def inhoud(t):
+    return list(dict.fromkeys(w.lower() for w in woorden(t) if len(w) >= 4 and w.lower() not in STOP and w.lower() not in GETALWOORDEN))
+
+
+def lijkt(a, b):
+    if a == b: return True
+    n = max(4, min(len(a), len(b)) - 3)
+    return len(a) >= n and len(b) >= n and a[:n] == b[:n]
+
+
+def namen(bewering, bron):
+    """hoofdletterwoorden midden in een zin; het eerste woord alleen als de bron het ook met een hoofdletter schrijft"""
+    uit, bw = [], [w for z in bron for w in woorden(z)]
+    for zin in re.split(r'(?<=\S{3}[.!?]) ', recht(bewering)):
+        w = woorden(zin)
+        uit += [x for x in w[1:] if x[0] != x[0].lower()]
+        if w and w[0][0] != w[0][0].lower() and w[0].lower() not in STOP and w[0] in bw: uit.append(w[0])
+    return list(dict.fromkeys(uit))
+
+
+def naam_in(naam, zin_woorden):
+    z = [w.lower() for w in zin_woorden]
+    n = naam.lower()
+    kaal = re.sub(r"['’]?s$", '', n)
+    stam = re.sub(r'se$', '', n)
+    return n in z or kaal in z or (stam != n and len(stam) >= 4 and any(b.startswith(stam) for b in z))
+
+
+def overlap(bewering, zin, hard=False):
+    """hard: alle getallen en namen staan al in de zin; dan is een gedeeld woord genoeg (bronzinnen zijn vaak kort)"""
+    c, z = inhoud(bewering), inhoud(zin)
+    if not c: return True
+    raak = [w for w in c if any(lijkt(w, x) for x in z)]
+    return bool(raak) if hard else len(raak) >= min(2, len(c)) and len(raak) >= 0.4 * len(c)
+
+
+def mist_in(bewering, zin, bron):
+    """getallen en namen uit de bewering die niet in deze ene zin staan"""
+    g, w = getallen(zin), woorden(zin)
+    return [x for x in getallen(bewering) if x not in g] + [x for x in namen(bewering, bron) if not naam_in(x, w)]
+
+
+def bewijzende_zin(bewering, bron):
+    """het nummer van de eerste zin die alle getallen en namen heeft en over hetzelfde gaat; 0 = geen"""
+    if not (getallen(bewering) or namen(bewering, bron)): return 0
+    for i, z in enumerate(bron):
+        if not mist_in(bewering, z, bron) and overlap(bewering, z, True): return i + 1
+    return 0
+
+
+def _soortgetal(x):
+    return 'woord' if x in GETALWOORDEN else 'jaar' if re.fullmatch(r'1[0-9]{3}|20[0-9]{2}', x) else 'getal'
+
+
+def spreekt_tegen(bewering, zin):
+    """alleen wat code kan bewijzen: dezelfde zaak, maar een ander getal van dezelfde soort"""
+    if not overlap(bewering, zin): return False
+    b, z = getallen(bewering), getallen(zin)
+    weg = {_soortgetal(x) for x in b if x not in z}
+    erbij = {_soortgetal(x) for x in z if x not in b}
+    return bool(weg & erbij)
+
+
+def vraag(k):
+    zinnen = '\n'.join('%d. %s' % (i + 1, recht(z)) for i, z in enumerate(k['bron']))
+    return ('Staat de bewering in de bron? Antwoord alleen met een van deze drie: JA <nummer van de zin die het zegt>, NEE <nummer van de zin die '
+            'het tegenspreekt> of STAAT_ER_NIET. Niets anders.\n\nBewering: %s\n\nBron:\n%s') % (recht(k['bewering']), zinnen)
+
+
+def keur(k, antwoord):
+    """-> (goed|mis, oordeel, zinnummer, reden)"""
+    a = str(antwoord).replace('*', '').strip().rstrip('.').strip()
+    bron, bew = k['bron'], k['bewering']
+    if re.fullmatch(r'STAAT[ _]ER[ _]NIET', a, re.I):
+        n = bewijzende_zin(bew, bron)
+        return ('goed', 'staat_er_niet', n, 'de code vond wel een zin met alle getallen en namen: zin %d' % n if n else '')
+    m = re.fullmatch(r'(JA|NEE)\s*[:\-]?\s*(?:zin\s*)?#?\s*([0-9]{1,2})', a, re.I)
+    if not m:
+        return ('mis', '', 0, 'geen nummer bij het antwoord' if re.fullmatch(r'(JA|NEE)', a, re.I) else 'het antwoord was niet JA nr, NEE nr of STAAT_ER_NIET')
+    wat, n = m.group(1).upper(), int(m.group(2))
+    if not 1 <= n <= len(bron): return ('mis', '', n, 'zin %d bestaat niet' % n)
+    zin = bron[n - 1]
+    if wat == 'NEE':
+        return ('goed', 'nee' if spreekt_tegen(bew, zin) else 'nee_niet_bewezen', n, '')
+    m2 = mist_in(bew, zin, bron)
+    hard = not m2 and bool(getallen(bew) or namen(bew, bron))
+    if m2: return ('mis', '', n, 'in zin %d staat niet: %s' % (n, ', '.join(m2[:5])))
+    if not overlap(bew, zin, hard): return ('mis', '', n, 'zin %d gaat niet over de bewering' % n)
+    if ONTKEN.search(zin) and not ONTKEN.search(bew): return ('mis', '', n, 'zin %d bevat een ontkenning die de bewering niet heeft' % n)
+    return ('goed', 'ja', n, '')
+
+
+def sleutel(k):
+    return '%s|%d|%s' % (k['id'], k['versie'], k['soort'])
+
+
+def vinger(soort, bewering, bron):
+    n = lambda t: ' '.join(re.findall(r'\w+', recht(t).lower()))
+    return hashlib.sha256(('%s\n%s\n%s' % (soort, n(bewering), '\n'.join(sorted(n(z) for z in bron)))).encode()).hexdigest()[:16]
+
+
+def _tekst(x, hoogstens):
+    return isinstance(x, str) and 0 < len(x) <= hoogstens and not re.search(r'[\x00-\x1f\x7f]', x)
+
+
+def klus_fout(k):
+    if not isinstance(k, dict): return 'geen klus'
+    if not (isinstance(k.get('id'), str) and re.fullmatch(r'[a-z0-9-]{1,48}', k['id'])): return 'id'
+    if not (type(k.get('versie')) is int and 1 <= k['versie'] <= 999): return 'versie'
+    if not (isinstance(k.get('soort'), str) and re.fullmatch(r'[a-z]{2,16}', k['soort'])): return 'soort'
+    if not _tekst(k.get('bewering'), 300): return 'bewering'
+    b = k.get('bron')
+    if not (isinstance(b, list) and 1 <= len(b) <= 20 and all(_tekst(z, 500) for z in b)): return 'bron'
+    if sum(len(z) + 5 for z in b) > 2200: return 'bron te lang'
+    if not _tekst(k.get('herkomst'), 200): return 'herkomst'
+    return ''
+
+
+def lees_pak(ruw):
+    """-> de klussen, of None bij een half, veranderd of te groot bestand"""
+    if len(ruw.encode('utf-8', 'replace')) > MAX_BYTES: return None
+    try: d = json.loads(ruw)
+    except Exception: return None
+    if not isinstance(d, dict) or d.get('einde') != 'einde': return None
+    l = d.get('klussen')
+    if not isinstance(l, list) or not 0 < len(l) <= MAX_KLUSSEN: return None
+    try: som = hashlib.sha256(json.dumps(l, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+    except Exception: return None
+    if som != d.get('som') or any(klus_fout(k) for k in l) or len({k['id'] for k in l}) != len(l): return None
+    return l
+
+
+# ---- het logboek
+
+def regels(pad):
+    try: t = open(pad, encoding='utf-8', errors='replace').read()
+    except FileNotFoundError: return []
+    uit = []
+    for r in t.split('\n'):
+        try: j = json.loads(r)
+        except Exception: continue
+        if isinstance(j, dict) and isinstance(j.get('s'), str) and isinstance(j.get('e'), str): uit.append(j)
+    return uit
+
+
+def schrijf(pad, inhoud_):
+    with open(pad + '.t', 'w', encoding='utf-8') as f:
+        f.write(inhoud_); f.flush(); os.fsync(f.fileno())
+    os.replace(pad + '.t', pad)
+
+
+def noteer(pad, nieuw):
+    try: t = open(pad, encoding='utf-8', errors='replace').read()
+    except FileNotFoundError: t = ''
+    if t and not t.endswith('\n'): t += '\n'
+    schrijf(pad, t + ''.join(json.dumps(j, ensure_ascii=False, separators=(',', ':')) + '\n' for j in nieuw))
+
+
+def stand(log):
+    s = {}
+    for j in log:
+        x = s.setdefault(j['s'], {'af': '', 'mis': 0, 'stil': 0, 'bezig': 0})
+        e = j['e']
+        if e == 'bezig': x['bezig'] = int(j.get('t') or 0); continue
+        if e == 'over': x['af'] = x['af'] or 'gedaan'; continue
+        x['bezig'] = 0
+        if e == 'goed': x['af'] = 'gedaan'; x['laatst'] = j
+        elif e in ('mis', 'stil'): x[e] += 1; x['laatst'] = j
+        elif e == 'apart': x['af'] = 'apart'; x['apart'] = j
+    return s
+
+
+def gedaan_vingers(log):
+    return {j['v']: j['s'] for j in log if j['e'] == 'goed' and j.get('v') and not j['s'].startswith('paar|')}
+
+
+def pak_van(pad):
+    try: return lees_pak(open(pad, encoding='utf-8').read()) or []
+    except Exception: return []
+
+
+def kies(pak, log, nu):
+    """-> (klus of None, regels die erbij moeten)"""
+    s, al, nieuw, kan = stand(log), gedaan_vingers(log), [], []
+    for i, k in enumerate(pak):
+        sl = sleutel(k); x = s.get(sl) or {'af': '', 'mis': 0, 'stil': 0, 'bezig': 0}
+        if x['af'] or 0 <= nu - x['bezig'] < BEZIG_S: continue
+        v = vinger(k['soort'], k['bewering'], k['bron'])
+        if v in al and al[v].split('|')[0] != k['id']:   # dezelfde zin met dezelfde bron is een keer genoeg (678/817)
+            nieuw.append({'t': nu, 'e': 'over', 's': sl, 'v': v, 'r': 'dezelfde zin en bron als ' + al[v].split('|')[0]}); continue
+        kan.append((x['mis'] + x['stil'], i, k))
+    return (min(kan, key=lambda y: y[:2])[2] if kan else None), nieuw
+
+
+def uitslag(k, antwoord, log, nu):
+    """-> de regels voor dit antwoord ('' = het brein zweeg)"""
+    sl = sleutel(k); x = stand(log).get(sl) or {'af': '', 'mis': 0, 'stil': 0}
+    if x['af']: return []
+    basis = {'t': nu, 's': sl, 'v': vinger(k['soort'], k['bewering'], k['bron'])}
+    if not str(antwoord).strip():
+        uit = [dict(basis, e='stil')]
+        if x['stil'] + 1 >= MAX_STIL: uit.append(dict(basis, e='apart', r='het brein gaf %d keer geen antwoord' % MAX_STIL))
+        return uit
+    soort, oordeel, n, reden = keur(k, antwoord)
+    if soort == 'goed': return [dict(basis, e='goed', o=oordeel, n=n, r=reden)]
+    uit = [dict(basis, e='mis', r=reden)]
+    if x['mis'] + 1 >= MAX_MIS: uit.append(dict(basis, e='apart', r='%d keer mislukt; laatst: %s' % (MAX_MIS, reden)))
+    return uit
+
+
+def cijfers(pak, log, nu):
+    eerder, eerder_v, dubbel, antw = set(), {}, 0, 0
+    nacht_s, nacht_v = set(), set()
+    gedaan, over, apart = [], set(), []
+    for j in log:
+        vers = 0 <= nu - int(j.get('t') or 0) < NACHT_S
+        if vers and j['e'] == 'over': over.add(j['s'])
+        if vers and j['e'] == 'apart': apart.append(j)
+        if j['e'] != 'goed': continue
+        s, v = j['s'], j.get('v') or ''
+        if s.startswith('paar|'):   # de eigen bibliotheek mag na dertig dagen weer: alleen binnen de nacht tellen
+            if vers:
+                antw += 1
+                if s in nacht_s or (v and v in nacht_v): dubbel += 1
+                nacht_s.add(s); nacht_v.add(v)
+            continue
+        if vers:
+            antw += 1; gedaan.append(j)
+            if s in eerder or (v and v in eerder_v and eerder_v[v] != s.split('|')[0]): dubbel += 1
+        eerder.add(s)
+        if v: eerder_v.setdefault(v, s.split('|')[0])
+    st = stand(log)
+    open_ = [k for k in pak if not (st.get(sleutel(k)) or {}).get('af')]
+    vast = [k for k in pak if (st.get(sleutel(k)) or {}).get('af') == 'apart']
+    return {'gedaan': gedaan, 'over': over, 'apart': apart, 'dubbel': dubbel, 'antwoorden': antw, 'open': len(open_), 'vast': vast, 'stand': st}
+
+
+def _naam(s):
+    p = s.split('|')
+    return '%s v%s' % (p[0], p[1]) if len(p) >= 2 else s
+
+
+OORDEEL = {'ja': 'JA, de code las de zin na', 'nee': 'NEE, de zin zegt iets anders', 'nee_niet_bewezen': 'NEE, niet bewezen', 'staat_er_niet': 'STAAT_ER_NIET'}
+
+
+def _zeg(j):
+    r = '%s: %s%s' % (_naam(j['s']), OORDEEL.get(j.get('o'), '?'), ' (zin %d)' % j['n'] if j.get('n') and j.get('o') != 'staat_er_niet' else '')
+    return r + ('; ' + str(j['r'])[:120] if j.get('r') else '')
+
+
+def ochtend(pak, log, nu):
+    c = cijfers(pak, log, nu)
+    r = ['## Klussen van Claude (advies; de wingman keurt zelf niets goed)']
+    if not pak and not log:
+        return '\n'.join(r + ['- nog geen klusbestand ontvangen (Claude zet wingman-klussen.json in de Drive-map)'])
+    r.append('- gedaan: %d; overgeslagen omdat ze al gedaan waren: %d; apart gelegd: %d' % (len(c['gedaan']), len(c['over']), len(c['apart'])))
+    r.append('- dubbel gedaan: %d (nageteld in het nachtlogboek, %d antwoorden: zelfde klus, of zelfde zin met dezelfde bron)' % (c['dubbel'], c['antwoorden']))
+    r.append('- nog te doen: %d van %d; apart in het klusbestand: %d' % (c['open'], len(pak), len(c['vast'])))
+    for k in c['vast'][:10]:
+        a = c['stand'][sleutel(k)]['apart']; r.append('- APART %s: %s' % (_naam(a['s']), str(a.get('r'))[:140]))
+    for j in [j for j in c['gedaan'] if j.get('o') != 'ja' or j.get('r')][-12:]: r.append('- ' + _zeg(j))
+    return '\n'.join(r)
+
+
+def terug(pak, log, nu):
+    st = stand(log)
+    if not pak: return ''
+    r = ['## Klussen uit het klusbestand (advies)']
+    for k in pak:
+        x = st.get(sleutel(k)) or {}
+        if x.get('af') == 'apart': r.append('- %s: APART, %s' % (_naam(sleutel(k)), str(x['apart'].get('r'))[:140]))
+        elif x.get('af') and x.get('laatst', {}).get('e') == 'goed': r.append('- ' + _zeg(x['laatst']))
+        elif x.get('af'): r.append('- %s: overgeslagen, al gedaan' % _naam(sleutel(k)))
+        else: r.append('- %s: nog te doen (%d keer mis, %d keer stil)' % (_naam(sleutel(k)), x.get('mis', 0), x.get('stil', 0)))
+    return '\n'.join(r)
+
+
+def main(op):
+    E = os.environ
+    pakf, logf, nu = E['PAK'], E['LOG'], int(E.get('NU') or 0)
+    if op in ('ochtend', 'terug'):
+        t = (ochtend if op == 'ochtend' else terug)(pak_van(pakf), regels(logf), nu)
+        if t: print(t)
+        return 0
+    with open(logf + '.slot', 'a') as slot:
+        fcntl.flock(slot, fcntl.LOCK_EX)
+        log = regels(logf)
+        if op == 'lees':
+            with open(E['B'], 'rb') as f: ruw = f.read(MAX_BYTES + 1)
+            h = hashlib.sha256(ruw).hexdigest()
+            try: oud = open(pakf + '.bestand').read().strip()
+            except Exception: oud = ''
+            if h == oud: return 1
+            if len(ruw) > MAX_BYTES: return 1
+            t = ruw.decode('utf-8', 'replace'); pak = lees_pak(t)
+            if pak is None: return 1   # half gesynchroniseerd of veranderd: het vorige pak blijft staan
+            st = stand(log)
+            noteer(logf, [{'t': nu, 'e': 'over', 's': sleutel(k)} for k in pak if (st.get(sleutel(k)) or {}).get('af')])
+            schrijf(pakf, t); schrijf(pakf + '.bestand', h)
+            print(len(pak)); return 0
+        if op == 'kies':
+            k, nieuw = kies(pak_van(pakf), log, nu)
+            if k: nieuw.append({'t': nu, 'e': 'bezig', 's': sleutel(k)})
+            if nieuw: noteer(logf, nieuw)
+            if not k: return 1
+            print(json.dumps({'klus': k, 'vraag': vraag(k)}, ensure_ascii=False)); return 0
+        if op in ('af', 'los'):
+            k = json.loads(E['W'])['klus']
+            if op == 'los': noteer(logf, [{'t': 0, 'e': 'bezig', 's': sleutel(k)}]); return 0
+            nieuw = uitslag(k, E.get('ANT', ''), log, nu)
+            if nieuw: noteer(logf, nieuw)
+            print(' '.join(j['e'] for j in nieuw)); return 0
+        if op == 'paar':
+            p = json.load(open(E['B'], encoding='utf-8'))
+            noteer(logf, [{'t': nu, 'e': 'goed', 's': 'paar|%s' % str(p.get('id'))[:40], 'v': vinger('bron', p['bewering'], [p['bron']])}]); return 0
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1]))
+WKLUSPY
   cat >"$rek/wingman_geheugen.py" <<'WGEHEUGENPY'
 # 678/462: DEZELFDE rekenregels als tools/wingman/geheugen.js, in python. Waarom: op de Chromebook staat geen node (de nodejs-installatie
 # paste niet), en zonder node rekende de wingman niets -- "het geheugen is nog niet geschreven". python3 staat er altijd (de console draait
@@ -1488,7 +1850,7 @@ bron_haal() {   # $1 pad in de repo/site (artemis/versie.txt), $2 uitvoerbestand
 # 678/806: ook elk ingebed stuk bash (artemis-rek zelf) wordt nagelezen; afkeuren pas na drie missers op een klok die in slaap stilstaat, en nooit als een
 # ander programma de poort bezet houdt; lukt het terugzetten niet (volle schijf), dan blijft de proef staan; en een slot: nooit twee tegelijk.
 UPDATE_PROEF_F="$REK_MAP/update-proef"; VORIGE_MAP="$REK_MAP/vorige-versie"; AFGEKEURD_F="$REK_MAP/afgekeurde-som"; VERSIE_TERUG_F="$REK_MAP/versie-terug"; BIJWERK_SLOT_F="$REK_MAP/bijwerken.slot"
-VORIGE_NAMEN="wingman-rekwerk.js wingman-geheugen.js wingman_rekwerk.py wingman_projecten.py wingman_geheugen.py"   # hoort bij het script; de lijst met verboden apps gaat nooit terug
+VORIGE_NAMEN="wingman-rekwerk.js wingman-geheugen.js wingman_rekwerk.py wingman_projecten.py wingman_klussen.py wingman_geheugen.py"   # hoort bij het script; de lijst met verboden apps gaat nooit terug
 bijwerk_python() {   # $1 script -> 0 = alle python en ingebedde bash erin is te lezen; anders zegt hij waar het misgaat
   python3 -I -W ignore - "$1" <<'PY' 2>/dev/null
 import os, re, subprocess, sys
@@ -18463,6 +18825,7 @@ open(doel + ".t", "w", encoding="utf-8").write(json.dumps({"id": r["id"], "bewer
 }
 wingman_terug_maak() {   # -> wat hij voor Claude heeft: de uitkomsten van het nakijken (drie dagen) en de laatste klussen van de voorman (alleen lezen)
   # Gaat alleen PRIVE mee terug met het antwoord op "<nr> werklijst" of "<nr> nakijk" over het versleutelde kanaal.
+  declare -F wingman_klus_py >/dev/null && wingman_klus_py terug   # 678/820
   IN="${WINGMAN_IN:-$REK_MAP/wingman-in}" UITM="${WINGMAN_UIT_MAP:-$REK_MAP/wingman-uit}" VF="$REK_MAP/wingman-voorman-uit.md" python3 -I -c '
 import glob, json, os, re
 E = os.environ; r = []
@@ -18489,6 +18852,43 @@ except Exception: v = ""
 if v: r += ["", "## Uitslag van de voorman (laatste klussen)", v]
 print("\n".join(r))' 2>/dev/null
 }
+# 678/820: DE KLUSBESTANDEN. Claude zet wingman-klussen.json in dezelfde besloten Drive-map (of Downloads); hier wordt hij alleen gelezen.
+# Een klus = id + versie + soort controle: een keer gedaan is gedaan, ook na een herstart. Het logboek (wingman-klus-log.jsonl) is het
+# geheugen. De regels staan in wingman_klussen.py. Niets gaat naar de telefoons, GitHub of het meldkanaal; tekst wordt nooit uitgevoerd.
+WM_KLUS_F="$REK_MAP/wingman-klussen.json"; WM_KLUSLOG_F="$REK_MAP/wingman-klus-log.jsonl"; WINGMAN_KLUS_PY="$REK_MAP/wingman_klussen.py"
+wingman_klus_py() {   # $1 opdracht van wingman_klussen.py
+  [ -s "$WINGMAN_KLUS_PY" ] || return 1
+  PAK="$WM_KLUS_F" LOG="$WM_KLUSLOG_F" NU="${WG_NU:-$(date +%s)}" python3 -I "$WINGMAN_KLUS_PY" "$1" 2>/dev/null
+}
+wingman_klussen_tik() {   # 0 = een nieuw klusbestand gelezen
+  local b="" l n IFS=':'
+  [ -d "$VIDEO_DRIVE" ] && b="$(find "$VIDEO_DRIVE" -maxdepth 5 -type f -name 'wingman-klussen.json' 2>/dev/null | LC_ALL=C sort | head -1)"
+  if [ -z "$b" ]; then for l in $VIDEO_LOKAAL; do [ -d "$l" ] && b="$(find "$l" -maxdepth 3 \( -name '.*' -prune \) -o -type f -name 'wingman-klussen.json' -print 2>/dev/null | LC_ALL=C sort | head -1)"; [ -n "$b" ] && break; done; fi
+  unset IFS
+  [ -n "$b" ] || return 1
+  n="$(B="$b" wingman_klus_py lees)" || return 1
+  logregel "Wingman: een nieuw klusbestand gelezen ($(printf '%s' "$n" | tr -cd '0-9') klussen)."
+}
+wingman_klus_doe() {   # $1 url van het brein. 0 = een klus voorgelegd; 1 = geen klus; 2 = nu niet (budget)
+  [ -s "$WINGMAN_KLUS_PY" ] && [ -s "$WM_KLUS_F" ] || return 1
+  if [ "$1" = "http://127.0.0.1:${BREIN_POORT_LOK:-0}" ] && ! werk_mag; then wingman_waarom "het brein had al genoeg eigen werk dit uur"; return 2; fi
+  local w ant r
+  w="$(wingman_klus_py kies)" && [ -n "$w" ] || return 1
+  klus_zet "wingman bron" bezig
+  ant="$(printf '%s' "$w" | python3 -I -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["vraag"])' | wingman_brein "$1")"   # de KALE vraag
+  if wingman_overgenomen; then
+    W="$w" wingman_klus_py los; klus_zet "wingman bron" klaar "gestopt: de eigenaar nam het over"; logregel "Wingman: gestopt midden in een klus; de eigenaar nam het over."; return 0
+  fi
+  r="$(W="$w" ANT="$ant" wingman_klus_py af)"
+  case "$r" in
+    goed*) klus_zet "wingman bron" klaar; logregel "Wingman: een klus uit het klusbestand gedaan (advies)."; wingman_les bron ja "het brein antwoordde in de vaste vorm en de code las de zin na" ;;
+    stil*) klus_zet "wingman bron" mislukt "het brein gaf geen antwoord op tijd"; wingman_les bron nee "het brein gaf geen antwoord op tijd" ;;
+    mis*) klus_zet "wingman bron" mislukt "het antwoord hield geen stand"; wingman_les bron nee "het antwoord op een klus hield geen stand" ;;
+    *) klus_zet "wingman bron" mislukt "de uitslag kon niet bewaard worden" ;;
+  esac
+  case "$r" in *apart*) logregel "Wingman: een klus uit het klusbestand is apart gelegd." ;; esac
+  return 0
+}
 wingman_tik() {   # EEN werkje per keer; 1 = niets gedaan (uit, overdag, een les, geen rekenregels, geen brein, of alles af)
   wingman_staat_uit && return 1
   wingman_naar_tel >/dev/null 2>&1 || true   # wat nog niet op de telefoon stond, gaat er nu heen (ook overdag)
@@ -18500,6 +18900,11 @@ wingman_tik() {   # EEN werkje per keer; 1 = niets gedaan (uit, overdag, een les
   burl="${WINGMAN_BREIN-$(beheer_model_url)}"; [ -n "$burl" ] || { wingman_waarom "er was geen brein om te vragen"; return 1; }
   dag="$(wingman_nachtdag)"
   mkdir -p "$WINGMAN_UIT_MAP" "$WINGMAN_IN" 2>/dev/null
+  if declare -F wingman_klus_doe >/dev/null; then   # 678/820: eerst het werk dat Claude klaarzette
+    local kr=0; wingman_klus_doe "$burl" || kr=$?
+    [ "$kr" = 0 ] && { wingman_uitslag "$dag"; return 0; }
+    [ "$kr" = 2 ] && return 1
+  fi
   for tekstf in "$WINGMAN_IN"/*.txt; do [ -f "$tekstf" ] && break; tekstf=""; done
   local paarf; paarf="$(wingman_paar)"   # 678/571: een bewering met haar brontekst (aangeleverd met "<nr> nakijk"); ligt er niets, dan uit de eigen bibliotheek
   [ -n "$paarf$tekstf" ] || { wingman_werk_vul && paarf="$(wingman_paar)"; }
@@ -18566,6 +18971,7 @@ E = os.environ; n = json.loads(E["NACHT"]); n.pop("al", None); n.pop("tekst", No
 n.setdefault("pogingen", {})[s] = n["pogingen"].get(s, 0) + 1
 if E.get("OK"): n.setdefault("gedaan", []).append(s)
 open(E["F"] + ".t", "w").write(json.dumps(n)); os.replace(E["F"] + ".t", E["F"])'
+  [ "$soort" = bron ] && [ -n "$regel" ] && declare -F wingman_klus_py >/dev/null && B="$paarf" wingman_klus_py paar   # 678/820: telt mee in "0 dubbel"
   [ "$soort" = bron ] && wingman_paar_af "$paarf" "$([ -n "$regel" ] && echo goed || { [ -n "$ant" ] && echo mis || echo stil; })"   # 678/571
   [ "$soort" = nakijk ] && [ -n "$tekstf" ] && [ -z "$regel" ] && wingman_paar_af "$tekstf" "$([ -n "$ant" ] && echo mis || echo stil)"   # 678/647d: anders houdt een slechte tekst alle volgende voor altijd tegen
   if [ -n "$regel" ]; then
@@ -18849,7 +19255,7 @@ wingman_projecten_tik() {   # 678/758: 0 = een nieuwe projectentabel uit een bes
   unset IFS
   [ -n "$b" ] || return 1
   B="$b" F="$WM_PROJ_F" NU="${WG_NU:-$(date +%s)}" python3 -I -c '
-import hashlib, json, os, re, sys
+import calendar, hashlib, json, os, re, sys, time
 E = os.environ; F = E["F"]; nu = int(E["NU"])
 ruw = open(E["B"], "rb").read(40000).decode("utf-8", "replace"); h = hashlib.sha256(ruw.encode()).hexdigest()
 try: oud = open(F + ".bestand").read().strip()
@@ -18863,7 +19269,10 @@ except Exception: po_r, os_ = {}, {}
 rij = tab[:-1][:60]; nw = per(rij)
 if not nw: sys.exit(1)
 sinds = {n: int(os_[n]) if po_r.get(n) == r and n in os_ else nu for n, r in nw.items()}
-with open(F + ".t", "w") as fh: fh.write(json.dumps({"t": nu, "rijen": rij, "sinds": sinds}))
+m = re.search(r"^Bijgewerkt (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z", ruw, re.M)   # 678/820: hoe oud de tabel is telt vanaf het maken, niet vanaf het lezen
+try: gemaakt = min(calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")), nu)
+except Exception: gemaakt = nu
+with open(F + ".t", "w") as fh: fh.write(json.dumps({"t": gemaakt, "rijen": rij, "sinds": sinds}))
 os.replace(F + ".t", F); open(F + ".bestand", "w").write(h)' 2>/dev/null || return 1
   logregel "Wingman: de projectentabel uit het bestand staat klaar."
 }
@@ -19063,11 +19472,13 @@ sys.stdout.write((P.vraag(s["tel"]) if s else "") if E["OP"] == "vraag" else P.b
 wingman_ochtend_maak() {   # $1 de nachtdag -> het bericht op stdout (alleen lezen)
   local stand op; stand="$(NU="${WG_NU:-$(date +%s)}" wingman_g stand </dev/null)"; op="$(cut -f2 "$WG_F.deel-stand" 2>/dev/null)"
   local proj=""; declare -F wingman_projecten_deel >/dev/null && proj="$(wingman_projecten_deel)"   # 678/671
-  PROJ="$proj" DAG="$1" UITM="$WINGMAN_UIT_MAP" NF="$WINGMAN_F" WF="${WINGMAN_WAAROM_F:-$REK_MAP/wingman-waarom.json}" KF="$WM_KLUSSEN_F" LF="$WM_LIJST_F" STAND="$stand" OP="${op:-0}" NU="${WG_NU:-$(date +%s)}" \
+  local kld=""; declare -F wingman_klus_py >/dev/null && kld="$(wingman_klus_py ochtend)"   # 678/820
+  KLD="$kld" PROJ="$proj" DAG="$1" UITM="$WINGMAN_UIT_MAP" NF="$WINGMAN_F" WF="${WINGMAN_WAAROM_F:-$REK_MAP/wingman-waarom.json}" KF="$WM_KLUSSEN_F" LF="$WM_LIJST_F" STAND="$stand" OP="${op:-0}" NU="${WG_NU:-$(date +%s)}" \
     ZF="$(z="${ZELFSTANDIG_F:-$REK_MAP/zelfstandig.txt}"; printf %s "${z%.txt}.jsonl")" UITSTAAT="$(wingman_staat_uit && echo 1)" python3 -I -c '
 import os, json, re
 E = os.environ; dag = E["DAG"]; r = ["# Ochtendbericht van de wingman (nacht van %s)" % dag, ""]
 if E.get("PROJ"): r += [E["PROJ"].strip(), ""]   # 678/671: bovenaan, met wat begonnen is en stil ligt voorop
+if E.get("KLD"): r += [E["KLD"].strip(), ""]   # 678/820
 def schoon(t): return re.sub(r"\b[A-Za-z0-9]{14,}\b", "<code>", re.sub(r"\b([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?\b", "<adres>", str(t)))[:200]
 if E.get("UITSTAAT"): r.append("Het nachtwerk stond UIT (opdracht wingman-uit); er is vannacht niets gedaan."); r.append("")
 uit = []
@@ -19156,6 +19567,8 @@ wingman_ochtend_tik() {   # een keer per nacht, vanaf 06:30 tot 12:00; 1 = niets
   [ "$hm" -ge 630 ] && [ "$hm" -lt 1200 ] || return 1
   dag="$(wingman_nachtdag)"
   [ "$(cat "$WINGMAN_OCHTEND_F.dag" 2>/dev/null)" = "$dag" ] && return 1
+  declare -F wingman_projecten_tik >/dev/null && wingman_projecten_tik >/dev/null 2>&1   # 678/820: de nieuwste tabel en klussen eerst lezen
+  declare -F wingman_klussen_tik >/dev/null && wingman_klussen_tik >/dev/null 2>&1
   f="$(mktemp)" || return 1
   wingman_ochtend_maak "$dag" >"$f" && [ -s "$f" ] || { rm -f "$f"; return 1; }
   mv -f "$f" "$WINGMAN_OCHTEND_F"; printf '%s\n' "$dag" >"$WINGMAN_OCHTEND_F.dag"
@@ -19212,7 +19625,7 @@ lt_tik() {   # na de nakijkronde EEN taak (het brein is traag): eerst porren, da
   # 678/189: een vraag aan het brein duurt tot 150 s; past die niet meer in de ronde, dan deze ronde geen taak (de volgende wel)
   [ -n "${BEHEER_BEGIN:-}" ] && [ $(( ${BEHEER_MAX_S:-540} - ($(date +%s) - BEHEER_BEGIN) )) -lt 170 ] && return 0
   lt_porbesluit && return 0
-  lt_moet besluiten 1800 && { wingman_besluiten_tik >/dev/null 2>&1 || true; wingman_projecten_tik >/dev/null 2>&1 || true; }   # 678/487: de besluiten naar het kennisboek (geen brein)
+  lt_moet besluiten 1800 && { wingman_besluiten_tik >/dev/null 2>&1 || true; wingman_projecten_tik >/dev/null 2>&1 || true; wingman_klussen_tik >/dev/null 2>&1 || true; }   # 678/487: de besluiten naar het kennisboek (geen brein)
   wingman_wissel_tik >/dev/null 2>&1 || true   # 678/487: de aanwezig-teller (overname, terugkomen, samenvatting); geen brein
   wingman_beurt && lt_moet geld 3600 && { wingman_geldronde >/dev/null 2>&1 || true; }   # 678/487: eerst wat geld oplevert (geen brein, kost geen beurt)
   wingman_beurt && wingman_claude_por && return 0   # 678/468: de stand-in port Claude als die stilvalt (gaat voor alles: vaste regel)
