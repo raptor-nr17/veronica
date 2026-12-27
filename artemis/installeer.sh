@@ -393,7 +393,7 @@ function metGeheugen(vraag, klus, lessen) {
 // Wat de code met de lessen doet, voor de klus begint. nu = seconden.
 //  voorkeur: de telefoon (vinger) waarop het de laatste keer werkte, binnen een week;
 //  mijden:   telefoons die het laatste etmaal twee keer niet werkten en sindsdien niet meer werkten;
-//  wacht:    true als de laatste drie keer niet werkten en de laatste minder dan twee uur geleden was (dan niet blijven hameren).
+//  wacht:    true als de laatste drie keer (alle drie binnen een etmaal) niet werkten en de laatste minder dan twee uur geleden was (dan niet blijven hameren).
 function advies(lessen, klus, nu) {
   const n = Number(nu) || 0, eigen = lessenVoor(lessen, klus, MAX_LESSEN);
   const gelukt = eigen.find((l) => l.gelukt === true && l.tel && n - l.t < 7 * DAG_S);
@@ -405,7 +405,7 @@ function advies(lessen, klus, nu) {
   }
   const mijden = Object.keys(fout).filter((v) => fout[v] >= 2 && v !== (gelukt && gelukt.tel)).sort();
   const laatste3 = eigen.slice(0, 3);
-  const wacht = laatste3.length === 3 && laatste3.every((l) => l.gelukt === false) && n - laatste3[0].t < 2 * 3600;
+  const wacht = laatste3.length === 3 && laatste3.every((l) => l.gelukt === false) && n - laatste3[0].t < 2 * 3600 && n - laatste3[2].t < DAG_S;   // 678/835: oude missers (langer dan een etmaal) tellen niet mee
   return { voorkeur: gelukt ? gelukt.tel : null, mijden: mijden, wacht: wacht };
 }
 
@@ -1280,7 +1280,7 @@ def advies(lessen, klus, nu):
         elif l.get('gelukt') is False and not sinds_goed.get(l['tel']): fout[l['tel']] = fout.get(l['tel'], 0) + 1
     mijden = sorted(v for v in fout if fout[v] >= 2 and v != (gelukt['tel'] if gelukt else None))
     laatste3 = eigen[:3]
-    wacht = len(laatste3) == 3 and all(l.get('gelukt') is False for l in laatste3) and n - laatste3[0]['t'] < 2 * 3600
+    wacht = len(laatste3) == 3 and all(l.get('gelukt') is False for l in laatste3) and n - laatste3[0]['t'] < 2 * 3600 and n - laatste3[2]['t'] < DAG_S
     return {'voorkeur': gelukt['tel'] if gelukt else None, 'mijden': mijden, 'wacht': wacht}
 
 
@@ -2463,7 +2463,7 @@ TOEGESTAAN.update({'kaartje-voorbereid', 'kaartje-test', 'kaartje-test-vol', 'ka
 TOEGESTAAN.update({'stem-waarom'})   # 678/361: "Waarom zwijgt JARVIS?" -- lezen, kort, per telefoon tegelijk
 TOEGESTAAN.update({'proef3d', 'spelmeet', 'speltest-uitslag'}); LOPEND.update({'proef3d', 'spelmeet'})   # 678/439: spelmeet = Linieslag en Havenoorlog meten
 TOEGESTAAN.update({'wingman-ochtend', 'wingman-status', 'wingman-deel', 'youtube-drive', 'wingman-voorman', 'wingman-overname', 'wingman-terug', 'wingman-geld'}); TOEGESTAAN.update({'wingman-uit', 'wingman-aan'}); LOPEND.update({'wingman-deel', 'youtube-drive', 'wingman-voorman'})   # 678/448: de wingman met geheugen
-TOEGESTAAN.update({'youtube-uitslag', 'youtube-status', 'youtube-ja', 'youtube-tik', 'youtube-uit', 'youtube-aan', 'youtube-vanzelf-aan', 'youtube-vanzelf-uit', 'youtube-nu'}); LOPEND.update({'youtube-tik', 'youtube-nu'})   # YouTube op het rek: status, week vrijgeven (twee keer drukken), nu een upload proberen (achtergrond), uit/aan
+TOEGESTAAN.update({'youtube-uitslag', 'youtube-status', 'youtube-ja', 'youtube-tik', 'youtube-uit', 'youtube-aan', 'youtube-vanzelf-aan', 'youtube-vanzelf-uit', 'youtube-nu'}); LOPEND.update({'youtube-tik', 'youtube-nu'}); TOEGESTAAN.add('youtube-kanaalproef'); LOPEND.add('youtube-kanaalproef')   # YouTube op het rek: status, week vrijgeven (twee keer drukken), nu een upload proberen (achtergrond), uit/aan
 TOEGESTAAN.update({'proef3d'}); LOPEND.update({'proef3d'})   # 678/273: de 3D-proef op de rektelefoons (een paar minuten: op de achtergrond)
 TOEGESTAAN.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'}); LOPEND.update({'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel', 'wifi-check', 'isolatie-test'})   # 678 (20 nov): de rij-code van Veronica op de telefoons (duurt tot twee minuten: op de achtergrond)
 REKDOK_LOPEND = {}
@@ -4771,7 +4771,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=wingman-uit>Wingman: nachtwerk uit</button><button data-cmd=wingman-aan>Wingman: nachtwerk aan</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=claude-app-kijk>Claude-app: staat hij erop?</button><button data-cmd=claude-app-installeer>Claude-app installeren</button><button data-cmd=claude-app-open>Claude-app openen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=wingman-uit>Wingman: nachtwerk uit</button><button data-cmd=wingman-aan>Wingman: nachtwerk aan</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-kanaalproef>YouTube: kanaal nakijken (plaatst niets)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=claude-app-kijk>Claude-app: staat hij erop?</button><button data-cmd=claude-app-installeer>Claude-app installeren</button><button data-cmd=claude-app-open>Claude-app openen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -5170,6 +5170,17 @@ def _probe_model(base):
     for i in ids:
         if re.search(r'e4b|e2b|gemma|3n|vision', i, re.I): return i
     return ids[0] if ids else ''
+_AANW = {'t': 0.0, 'uit': ''}; _AANW_SLOT = threading.Lock(); AANW_HOUDBAAR_S = 20
+def rek_aanwezig_lijst():
+    # 678/837: elke open pagina van Veronica vraagt dit om de paar seconden, en elke keer kostte dat zo'n 300 programma's. Een goed antwoord geldt nu
+    # 20 seconden, en vragen tegelijk wachten op dezelfde ronde. Alleen LEZEN (een lijst); geen enkele poort, tik of foto leunt hierop. Een fout wordt nooit bewaard.
+    with _AANW_SLOT:
+        if _AANW['uit'] and 0 <= time.monotonic() - _AANW['t'] < AANW_HOUDBAAR_S: return _AANW['uit']
+        _AANW['uit'] = ''
+        t = doe_args(['rek-aanwezig'], 45)
+        if not t.startswith('['): return '[]'
+        _AANW['uit'], _AANW['t'] = t, time.monotonic()
+        return t
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _schrijf(self, code, body, ctype='text/plain; charset=utf-8'):
@@ -5346,8 +5357,7 @@ class H(BaseHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(b)
         elif p.path == '/rek.json':
             # 678 punt 22: alleen LEZEN -- welke rektelefoons ARTEMIS nu ziet (kabel/wifi/Tailscale), voor de lijst in Veronica.
-            t = doe_args(['rek-aanwezig'], 45)
-            self._cors_json(200, t if t.startswith('[') else '[]')
+            self._cors_json(200, rek_aanwezig_lijst())
         elif p.path == '/overname.json':
             # 678/136: het niveau van slimheid en welke rollen waargenomen worden, alleen LEZEN (CORS). Alleen rolnamen, geen adres.
             try:
@@ -16596,6 +16606,11 @@ elif OP == "meld":
     kl = {}
     for x in regels(os.path.join(YM, "label-klaar.jsonl")): kl[x.get("bestand")] = max(int(x.get("t") or 0), kl.get(x.get("bestand"), 0))
     o["ai_wacht"] = len(set(x.get("bestand") for x in regels(os.path.join(YM, "voor-studio.jsonl")) if x.get("ai") and int(x.get("t") or 0) > kl.get(x.get("bestand"), -1)))
+    # 678/835 (26 dec: de uploadtelefoon was al uren weg en dat bleek pas na het tijdstip): wacht er een video en ligt het aan de telefoon, zeg dat dan METEEN. Alleen een vast woord.
+    o["wacht_vandaag"] = sum(1 for l in L if l["vrij"] and l["videos"] for v in l["videos"] if stand(l["week"], v) == "wacht" and v.get("dag") == VANDAAG) + sum(1 for v in VZ if stand("vanzelf", v) == "wacht" and v.get("dag") == VANDAAG)
+    try: h = open(os.path.join(YM, "houdt")).read().split()
+    except Exception: h = []
+    if wacht and len(h) == 2 and h[0].isdigit() and h[1] in ("weg", "slot", "inloggen") and 0 <= NU - int(h[0]) < 3 * 3600: o["houdt"] = h[1]
     open(os.path.join(YM, "meld.json.t"), "w").write(json.dumps(o)); os.replace(os.path.join(YM, "meld.json.t"), os.path.join(YM, "meld.json"))
 ' 2>/dev/null
 }
@@ -16608,6 +16623,8 @@ try: o = json.load(open(os.environ["F"]))
 except Exception: raise SystemExit(0)
 if o.get("voorraad") is not None and int(o["voorraad"]) < 3: print(o.get("dag"), "voorraad YouTube: minder dan drie dagen video klaar")
 if int(o.get("ai_wacht") or 0) > 0: print(o.get("dag"), "YouTube: een video wacht nog op het AI-label in Studio")
+if o.get("houdt") == "weg": print(o.get("dag"), "YouTube: er wacht een video, maar de telefoon voor het uploaden is niet bereikbaar")
+if o.get("houdt") == "slot": print(o.get("dag"), "YouTube: er wacht een video, maar de telefoon voor het uploaden staat op slot")
 if o.get("overgeslagen_dag"): print(o["overgeslagen_dag"], "YouTube: een dag overgeslagen, er wachtte een video maar er ging niets")' 2>/dev/null | while read -r d r; do
     grep -qxF "$d $r" "$YT_MAP/gepord" 2>/dev/null && continue
     printf '%s %s\n' "$d" "$r" >>"$YT_MAP/gepord"; tail -n 20 "$YT_MAP/gepord" >"$YT_MAP/gepord.t" && mv -f "$YT_MAP/gepord.t" "$YT_MAP/gepord"
@@ -17351,7 +17368,10 @@ def deel(uri, mime, met_comp):   # de tweede keer (na een crash) zonder vaste ac
 GEDEELD = [False]
 def uri_klopt(uri):   # 678/471 (Cowork, 16:50: online stond een ANDERE video dan de bedoelde): VOOR het delen nakijken dat de uri ECHT onze kopie is
     if not uri.startswith("content://"): stop("mislukt", "de video stond niet in de mediabibliotheek van de telefoon (geen content-uri); er is niets gedeeld")
-    q = sh("content query --uri " + Q + uri + Q + " --projection _display_name:_size")
+    for p in range(3):   # 678/833: geeft een drukke telefoon HELEMAAL geen naam, dan nog twee keer vragen. Een naam die niet klopt weigeren we meteen, en geen antwoord blijft weigeren
+        q = sh("content query --uri " + Q + uri + Q + " --projection _display_name:_size")
+        if "_display_name=" in q: break
+        if p < 2: stap("de telefoon gaf geen antwoord over de video; nog eens vragen"); time.sleep(2)
     nm = re.search(r"_display_name=([^,\n]+)", q); gr = re.search(r"_size=(\d+)", q)
     vn = (E.get("VID_NAAM") or "").strip(); vg = (E.get("VID_GROOTTE") or "").strip()
     if not vn or not nm or nm.group(1).strip() != vn: stop("mislukt", "de uri wijst niet naar de eigen kopie van de video (%s); er is niets gedeeld" % ((nm.group(1).strip()[:60]) if nm else "onbekend"))
@@ -17368,6 +17388,9 @@ def open_app():   # 678/450 (eigenaar, 18 dec): wakker, slot zonder code weg, BE
         ok, v = wacht_yt(); stap("vooraan: " + toon(v))
         if ok: break
     else: stop("mislukt", "de YouTube-app kwam niet vooraan (drie manieren geprobeerd; vooraan stond: %s)" % toon(v))
+    if E.get("ALLEEN_KANAAL") == "1":   # 678/836: de proef stopt HIER, voor het delen; zonder ingesteld kanaal valt er niets te bewijzen
+        if not (E.get("KANAAL") or "").strip(): stop("mislukt", "er is geen kanaal ingesteld op deze computer, dus er valt niets na te kijken")
+        kanaal_kies(); stop("kanaal-goed", "het gekozen kanaal staat echt aan (nagekeken in de app); er is niets gedeeld en niets geupload")
     kanaal_kies()
     uri = E["URI"]; uri_klopt(uri)
     GEDEELD[0] = True; NA_DEEL[0] = True; fout, sc = deel(uri, "video/mp4", True)
@@ -17764,6 +17787,13 @@ t = str(i.get("titel") or ""); b = str(i.get("bestand") or "")
 print(("video: " + t + (" (" + b + ")" if b else "")) if t or b else "")' 2>/dev/null)"   # 678/475 (Cowork): in de uitslag ook WELKE video
   printf '%s	%s
 ' "${YT_NU:-$(date +%s)}" "$1: $2${vid:+ -- $vid}" >"$YT_MAP/uitslag.t" && mv -f "$YT_MAP/uitslag.t" "$YT_MAP/uitslag"
+  case "$1: $2" in   # 678/835: ligt het aan de telefoon?
+    "wacht: de wingman wacht"*) ;;
+    "wacht: "*"is niet bereikbaar"*) yt_houdt weg ;;
+    "wacht: "*"staat op slot"*) yt_houdt slot ;;
+    "wacht: "*"om in te loggen"*) yt_houdt inloggen ;;
+    *) yt_houdt ;;
+  esac
   case "$1" in   # 678/448: de wingman schrijft op wat werkte en wat niet (zijn eigen wachten is geen nieuwe les)
     ingepland) wingman_les youtube ja "de video kwam ingepland in de app" "${YT_HUIDIG:-}" ;;
     onzeker) wingman_les youtube onzeker "$2" "${YT_HUIDIG:-}" ;;
@@ -17771,6 +17801,18 @@ print(("video: " + t + (" (" + b + ")" if b else "")) if t or b else "")' 2>/dev
     wacht) case "$2" in "de wingman wacht"*) ;; *) wingman_les youtube nee "$2" "${YT_HUIDIG:-}" ;; esac ;;
     *) wingman_les youtube nee "$2" "${YT_HUIDIG:-}" ;;
   esac
+  return 0
+}
+yt_houdt() { if [ -n "${1:-}" ]; then printf '%s %s\n' "${YT_NU:-$(date +%s)}" "$1" >"$YT_MAP/houdt"; else rm -f "$YT_MAP/houdt"; fi; }
+yt_vooraf() {   # 678/835: wacht er een video voor VANDAAG die nog niet aan de beurt is, kijk dan hoogstens eens per half uur of de telefoon er is. Alleen kijken: geen scherm aan, niets openen, geen les
+  [ -z "${YT_KIES:-}" ] && grep -q '"wacht_vandaag": [1-9]' "$YT_MAP/meld.json" 2>/dev/null || return 0
+  local nu t s; nu="${YT_NU:-$(date +%s)}"; t="$(tr -cd 0-9 <"$YT_MAP/vooraf" 2>/dev/null)"
+  [ $((nu - ${t:-0})) -ge 1500 ] || return 0
+  printf '%s\n' "$nu" >"$YT_MAP/vooraf"
+  rm -f "$YT_MAP/overgeslagen-inloggen"
+  if s="$(yt_telefoon)"; then case "$(wand_slot "$s")" in code\ *) yt_houdt slot ;; *) yt_houdt ;; esac
+  elif [ -f "$YT_MAP/overgeslagen-inloggen" ]; then yt_houdt inloggen
+  else yt_houdt weg; fi
   return 0
 }
 yt_niets() { printf '%s\n' "$1" > "$YT_MAP/niets" 2>/dev/null; }   # 678/461 (Cowork, 21:40): WAAROM er niets geprobeerd is (YouTube: nu zegt het)
@@ -17872,6 +17914,35 @@ youtube_tik() {   # EEN upload per keer; 1 = niets gedaan (uit, een les, geen li
   rm -rf "${YT_MAP:?}/tik.lock"
   return "$r"
 }
+youtube_kanaalproef() {   # 678/836 (26 dec: "noem een veilige proef zonder iets te plaatsen"): alleen het kanaal kiezen en nakijken in de app, op de Cat.
+  # Er gaat geen bestand naar de telefoon, er wordt niets gedeeld, de Chrome-weg staat uit, en het telt niet als poging of les. Daarna HOME.
+  mkdir -p "$YT_MAP/scherm" 2>/dev/null
+  [ -f "${WAND_STOP_F:-$REK_MAP/wand-noodstop}" ] && { zeg "De noodstop staat aan; er is niets gedaan."; return 1; }
+  les_loopt && { zeg "Er loopt een les op het rek; probeer het straks nog eens."; return 1; }
+  local s="" slot uit u
+  if ! mkdir "$YT_MAP/tik.lock" 2>/dev/null; then zeg "Er loopt al iets met YouTube; probeer het straks nog eens."; return 1; fi
+  printf '%s\n' "$BASHPID" >"$YT_MAP/tik.lock/pid"; yt_pid_start "$BASHPID" >"$YT_MAP/tik.lock/start"
+  s="$(YT_KIES=cat yt_telefoon)" || s=""
+  if [ -z "$s" ] || is_f8 "$s"; then uit='{"uitslag":"wacht","reden":"de Cat is niet bereikbaar, heeft de YouTube-app niet, of vroeg vandaag om in te loggen"}'
+  elif ! wand_gate "$s" >/dev/null; then uit='{"uitslag":"wacht","reden":"de telefoon mag nu niet bestuurd worden (gevoelige app of niet op de lijst)"}'
+  else
+    slot="$(wand_slot "$s")"
+    case "$slot" in *" uit") timeout 10 "$ADB" -s "$s" shell input keyevent 224 >/dev/null 2>&1; sleep 1; slot="$(wand_slot "$s")" ;; esac
+    case "$slot" in open\ *) ;; *) tel_ontgrendel "$s" >/dev/null 2>&1 || true; slot="$(wand_slot "$s")" ;; esac
+    case "$slot" in
+      open\ *) printf '%s\n' "$s" >"$YT_MAP/tik.lock/tel"; rm -f "$YT_MAP/getikt"; yt_jarvis_terug; yt_jarvis_stil "$s"
+        uit="$(printf '{"titel":"proef","beschrijving":"","dag":"%s","tijd":"18:00"}' "$(date +%Y-%m-%d)" | ALLEEN_KANAAL=1 WEB=0 SERIE="$s" URI="" MINI_URI="" yt_bestuur | tail -1)"; yt_jarvis_terug ;;
+      *) uit='{"uitslag":"wacht","reden":"de telefoon staat op slot met een code (ARTEMIS typt nooit een code): een keer zelf ontgrendelen"}' ;;
+    esac
+  fi
+  u="$(printf '%s' "$uit" | python3 -I -c 'import json,sys; j=json.load(sys.stdin); print(j["uitslag"] + "\t" + j["reden"])' 2>/dev/null)"; [ -n "$u" ] || u="mislukt	de besturing stopte onverwacht"
+  printf '%s\t%s\n' "$(date +%s)" "$u" >"$YT_MAP/kanaalproef"
+  rm -rf "${YT_MAP:?}/tik.lock"
+  case "$u" in
+    kanaal-goed*) zeg "PROEF GELUKT: ${u#*	}."; return 0 ;;
+    *) zeg "PROEF NIET GELUKT (${u%%	*}): ${u#*	}. Er is niets geplaatst."; zeg "De gelezen schermen staan in YouTube: status."; return 1 ;;
+  esac
+}
 yt_inhaal_tik() {   # 678/534 (Cowork, 22 dec 17:47): na een reparatie (een nieuwe versie van dit script) EEN inhaalpoging als er vandaag nog niets
   # geplaatst is, er vandaag al iets mislukte en er een vrijgegeven video wacht. Hoogstens een keer per versie per dag; zelfde weg als de knop.
   [ -f "$YT_MAP/uit" ] && return 1; [ -f "$YT_MAP/vanzelf-uit" ] && return 1
@@ -17902,10 +17973,13 @@ youtube_tik_een() {
   yt_bieb_haal >/dev/null 2>&1 || true
   local it s id tz slot w b sha mini mp lv lm uri muri=""  uit u reden ext
   YT_HUIDIG=""
-  it="$(yt_lijst volgende)"; [ -n "$it" ] || { yt_niets "geen video klaar om te uploaden (alles is al gedaan, of er staat niets in de lijst)"; return 1; }
-  if [ -z "${YT_KIES:-}" ] && wingman_wacht youtube; then   # 678/448: de laatste drie keer lukte het niet: de wingman wacht twee uur (de knop YouTube: nu gaat altijd door)
+  it="$(yt_lijst volgende)"; [ -n "$it" ] || { yt_vooraf; yt_niets "geen video klaar om te uploaden (alles is al gedaan, of er staat niets in de lijst)"; return 1; }
+  # 678/448: de laatste drie keer lukte het niet: de wingman wacht twee uur (de knop YouTube: nu gaat altijd door). 678/835: alleen bij DEZELFDE video; missers van een andere video houden een nieuwe niet tegen
+  local vk; vk="$(printf '%s' "$it" | sha256sum | cut -c1-16)"
+  if [ -z "${YT_KIES:-}" ] && [ "$(cat "$YT_MAP/laatst-geprobeerd" 2>/dev/null)" = "$vk" ] && wingman_wacht youtube; then
     yt_verslag wacht "de wingman wacht even: de laatste drie pogingen lukten niet (hij probeert het over twee uur weer)" "$it"; return 1
   fi
+  printf '%s\n' "$vk" >"$YT_MAP/laatst-geprobeerd"
   rm -f "$YT_MAP/overgeslagen-inloggen"
   s="$(yt_telefoon)" || {
     # 678/530 (Cowork, 22 dec 15:20): de Cat antwoordde wel, maar stond een dag op "vroeg om in te loggen" -- zeg DAT, niet "niet bereikbaar"
@@ -18852,6 +18926,14 @@ except Exception: v = ""
 if v: r += ["", "## Uitslag van de voorman (laatste klussen)", v]
 print("\n".join(r))' 2>/dev/null
 }
+# 678/830: een lijst uit de Drive-map heet voortaan <naam>-2026-12-26-1652.<soort>: nooit meer een oud bestand hernoemen of weggooien. De nieuwste datum in de NAAM telt
+# (de Drive-koppeling geeft geen betrouwbare bestandstijd); is er geen met een datum, dan de gewone naam. Andere namen, zoals "naam (1)", tellen niet.
+wm_nieuwste() {   # paden op stdin, $1 naam, $2 soort
+  awk -v s="$1" -v e="$2" '{ n = $0; sub(/.*\//, "", n); r = ""
+    if (n == s "." e) r = "0"
+    else if (index(n, s "-") == 1) { r = substr(n, length(s) + 2); if (substr(r, length(r) - length(e)) != "." e) next; r = substr(r, 1, length(r) - length(e) - 1); if (r !~ /^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9]$/) next }
+    if (r != "" && (b == "" || r > t || (r == t && $0 < b))) { t = r; b = $0 } } END { if (b != "") print b }'
+}
 # 678/820: DE KLUSBESTANDEN. Claude zet wingman-klussen.json in dezelfde besloten Drive-map (of Downloads); hier wordt hij alleen gelezen.
 # Een klus = id + versie + soort controle: een keer gedaan is gedaan, ook na een herstart. Het logboek (wingman-klus-log.jsonl) is het
 # geheugen. De regels staan in wingman_klussen.py. Niets gaat naar de telefoons, GitHub of het meldkanaal; tekst wordt nooit uitgevoerd.
@@ -18862,8 +18944,8 @@ wingman_klus_py() {   # $1 opdracht van wingman_klussen.py
 }
 wingman_klussen_tik() {   # 0 = een nieuw klusbestand gelezen
   local b="" l n IFS=':'
-  [ -d "$VIDEO_DRIVE" ] && b="$(find "$VIDEO_DRIVE" -maxdepth 5 -type f -name 'wingman-klussen.json' 2>/dev/null | LC_ALL=C sort | head -1)"
-  if [ -z "$b" ]; then for l in $VIDEO_LOKAAL; do [ -d "$l" ] && b="$(find "$l" -maxdepth 3 \( -name '.*' -prune \) -o -type f -name 'wingman-klussen.json' -print 2>/dev/null | LC_ALL=C sort | head -1)"; [ -n "$b" ] && break; done; fi
+  [ -d "$VIDEO_DRIVE" ] && b="$(find "$VIDEO_DRIVE" -maxdepth 5 -type f -name 'wingman-klussen*.json' 2>/dev/null | wm_nieuwste wingman-klussen json)"
+  if [ -z "$b" ]; then for l in $VIDEO_LOKAAL; do [ -d "$l" ] && b="$(find "$l" -maxdepth 3 \( -name '.*' -prune \) -o -type f -name 'wingman-klussen*.json' -print 2>/dev/null | wm_nieuwste wingman-klussen json)"; [ -n "$b" ] && break; done; fi
   unset IFS
   [ -n "$b" ] || return 1
   n="$(B="$b" wingman_klus_py lees)" || return 1
@@ -19250,8 +19332,8 @@ wingman_besluiten_tik() {   # 0 = er staat een (nieuwe) versie op de Cat
 }
 wingman_projecten_tik() {   # 678/758: 0 = een nieuwe projectentabel uit een bestand (wingman-projecten.md in de gedeelde Drive-map of Downloads). Alleen lezen; kost niets.
   local b="" l IFS=':'
-  [ -d "$VIDEO_DRIVE" ] && b="$(find "$VIDEO_DRIVE" -maxdepth 5 -type f -name 'wingman-projecten.md' 2>/dev/null | LC_ALL=C sort | head -1)"
-  if [ -z "$b" ]; then for l in $VIDEO_LOKAAL; do [ -d "$l" ] && b="$(find "$l" -maxdepth 3 \( -name '.*' -prune \) -o -type f -name 'wingman-projecten.md' -print 2>/dev/null | LC_ALL=C sort | head -1)"; [ -n "$b" ] && break; done; fi
+  [ -d "$VIDEO_DRIVE" ] && b="$(find "$VIDEO_DRIVE" -maxdepth 5 -type f -name 'wingman-projecten*.md' 2>/dev/null | wm_nieuwste wingman-projecten md)"
+  if [ -z "$b" ]; then for l in $VIDEO_LOKAAL; do [ -d "$l" ] && b="$(find "$l" -maxdepth 3 \( -name '.*' -prune \) -o -type f -name 'wingman-projecten*.md' -print 2>/dev/null | wm_nieuwste wingman-projecten md)"; [ -n "$b" ] && break; done; fi
   unset IFS
   [ -n "$b" ] || return 1
   B="$b" F="$WM_PROJ_F" NU="${WG_NU:-$(date +%s)}" python3 -I -c '
@@ -25605,6 +25687,8 @@ try:   # YouTube op het rek: alleen AANTALLEN, nooit een titel of bestandsnaam
     vg = schoon(str(yt.get('volgende') or ''))[:16]
     if re.fullmatch(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}', vg):   # 678/524: alleen dag en tijd
         uit.append('- volgende video vanzelf: %s (de upload begint in het uur ervoor, alleen op de Cat; die hoort dan aan adb te hangen)' % vg)
+    hd = {'weg': 'de telefoon voor het uploaden is niet bereikbaar', 'slot': 'de telefoon voor het uploaden staat op slot', 'inloggen': 'de app op die telefoon vroeg om in te loggen'}.get(yt.get('houdt'))
+    if hd: uit.append('- LET OP: er wacht een video, maar %s; uploaden kan tot een uur voor het tijdstip' % hd)   # 678/835: vaste zin
     if yt.get('voorraad') is not None and g('voorraad') < 3:   # 678/649d
         uit.append('- voorraad: %d dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video\'s bij' % g('voorraad'))
     if yt.get('overgeslagen') in ('vandaag', 'gisteren'):   # 678/649e: vaste zin
@@ -28271,7 +28355,7 @@ SURF_STOP_F="$REK_MAP/surf-stop"
 # afbreken laat een telefoon kapot achter. De modellen blijven klaarstaan (vraag 64). Het blijft zo tot een mens op Hervat drukt.
 ALLES_STOP_F="${REK_MAP_BASIS:-$REK_MAP}/alles-stop"
 ALLES_METEEN='brein-les brein-les2 brein-les3 brein-probeer brein-redeneer redeneer-tik brein-toets toets-tik brein-snelheid brein-meet brein-leesproef les-hervat-tik vaste-les-tik dagboek-tik rollen-les brein-beheer brein-beheer-nu kanaal-tik wingman-voorman wingman-deel wingman-geld por scherm-doe'
-ALLES_WERK="$ALLES_METEEN brein-proefbank brein-cacheproef brein-tweetegelijk brein-modelproef proef-vanzelf zelfstandig zelfstandig-tik dagproef dagproef-tik overname-proef overname-proef-tik overname-klaarzet controle-proef-tik controle-proef-los nieuwsrem-tik youtube-tik youtube-nu video-tik video-cat spelmeet spelmeet-los proef3d proef3d-los duurtest-tik duurtest-start moe-meet motor-meet lokaal-meet lokaal-auto meet-hervat klaarzetten-auto stem-adb stem-adb-vanzelf opslag-leeg-tik jarvis-proef spraak-proef spraak-tik surf-aan surf-zoek surf-zoek-alle surf-opdracht surf-stuur surf-focus"
+ALLES_WERK="$ALLES_METEEN brein-proefbank brein-cacheproef brein-tweetegelijk brein-modelproef proef-vanzelf zelfstandig zelfstandig-tik dagproef dagproef-tik overname-proef overname-proef-tik overname-klaarzet controle-proef-tik controle-proef-los nieuwsrem-tik youtube-tik youtube-nu youtube-kanaalproef video-tik video-cat spelmeet spelmeet-los proef3d proef3d-los duurtest-tik duurtest-start moe-meet motor-meet lokaal-meet lokaal-auto meet-hervat klaarzetten-auto stem-adb stem-adb-vanzelf opslag-leeg-tik jarvis-proef spraak-proef spraak-tik surf-aan surf-zoek surf-zoek-alle surf-opdracht surf-stuur surf-focus"
 alles_mag() {   # $1 de opdracht: 1 = "stop alles" staat aan en dit is werk
   [ -f "$ALLES_STOP_F" ] || return 0
   case " $ALLES_WERK " in *" $1 "*) return 1 ;; esac
@@ -30229,6 +30313,7 @@ case "${1:-status}" in
     else vaardig_doe youtube-upload schema && zeg "YouTube: een poging gedaan (zie YouTube: status)." || zeg "YouTube: nu niets te doen (geen vrijgegeven video die wacht, geen telefoon, een les, of uit)."; fi ;;
   youtube-uit) mkdir -p "$YT_MAP"; : >"$YT_MAP/uit"; zeg "YouTube op het rek: UIT." ;;
   youtube-aan) rm -f "$YT_MAP/uit"; zeg "YouTube op het rek: AAN (vrijgegeven weeklijsten en elke dag vanzelf, tenzij die uit staat)." ;;
+  youtube-kanaalproef) youtube_kanaalproef ;;   # 678/836: alleen het kanaal kiezen en nakijken; plaatst niets
   youtube-nu) youtube_knop ;;   # 678/649i: eerst tonen, nog een keer = doen. 678/447: de eerstvolgende klare video over ~20 minuten: eerst de brein-telefoon, dan de Cat, via Tailscale
   youtube-vanzelf-aan) mkdir -p "$YT_MAP"; rm -f "$YT_MAP/vanzelf-uit"; zeg "YouTube: elke dag vanzelf AAN (een video per dag om $YT_VANZELF_TIJD uit de videobibliotheek)." ;;
   youtube-vanzelf-uit) mkdir -p "$YT_MAP"; : >"$YT_MAP/vanzelf-uit"; zeg "YouTube: elke dag vanzelf UIT (alleen nog vrijgegeven weeklijsten)." ;;
