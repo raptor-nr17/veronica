@@ -18279,6 +18279,7 @@ if isinstance(l, dict) and l.get("id"): print("%s\t%s" % (l["id"], str(l.get("te
 # heeft nog open klussen. Dan een por-voorstel (het brein beslist, 678/139), hoogstens eens per vier uur. Nooit gezien = niet porren.
 # 678/794: het kanaal wordt weinig meer gebruikt. Ook een nieuwe versie van ARTEMIS, de spraak-extensie of de spraakdienst van de site telt als
 # teken van leven: de tijd van die bestanden (ze worden alleen bij een andere versie geschreven). Geen extra vraag aan het net.
+# 678/817: ook een nieuwe projectentabel uit het bestand telt (.bestand wordt alleen bij een andere inhoud geschreven).
 WINGMAN_CLAUDE_F="$REK_MAP/claude-laatst"
 wingman_werk_open() {   # zegt hoeveel klussen van de werklijst nog open staan (ook die voor Claude)
   F="$WM_LIJST_F" python3 -I -c 'import json,os
@@ -18288,7 +18289,7 @@ print(sum(1 for k in d.get("klussen") or [] if not k.get("af") and not k.get("ei
 }
 wingman_claude_t() {   # -> het laatste teken van Claude Code (seconden); leeg = nooit gezien
   local t f m; t="$(head -1 "$WINGMAN_CLAUDE_F" 2>/dev/null | tr -cd '0-9')"
-  for f in "$REK_MAP/bron-sha" "${SPRAAK_MAP:-$HOME/spraak-voor-claude}/versie.txt" "$REK_MAP/spraak/dienst/bestanden.txt"; do
+  for f in "$REK_MAP/bron-sha" "${SPRAAK_MAP:-$HOME/spraak-voor-claude}/versie.txt" "$REK_MAP/spraak/dienst/bestanden.txt" "${WM_PROJ_F:-$REK_MAP/wingman-projecten.json}.bestand"; do
     [ -f "$f" ] || continue; m="$(stat -c %Y "$f" 2>/dev/null)"; [ "${m:-0}" -le "${t:-0}" ] || t="$m"
   done
   printf '%s' "$t"
@@ -18433,7 +18434,11 @@ for f in sorted(glob.glob(os.path.join(E["KK"], "*.json"))):
     if not v.get("versie") or not v.get("bron") or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", naam): continue
     for i, z in enumerate(re.split(r"(?<=\S{3}[.!?])\s+", str(v["versie"]).strip())):
         if len(z.split()) >= 6: l.append((3 if v.get("gemaakt") else 0, "keur-%s-%d" % (naam[:26], i + 1), z, str(v["bron"]), "", ""))
-l = [x for x in l if nu - int(af.get(x[1]) or 0) >= 30 * 86400]
+# 678/817: een proefversie kan zes keer dezelfde zin zeggen. Dezelfde zin met dezelfde bron is EEN stuk: is hij bij een van zijn nummers gedaan, dan bij alle.
+def zin(x): return (" ".join(re.findall(r"\w+", x[2].lower())), x[3] or x[4])
+laatst = {}
+for x in l: laatst[zin(x)] = max(laatst.get(zin(x), 0), int(af.get(x[1]) or 0))
+l = [x for x in l if nu - laatst[zin(x)] >= 30 * 86400]
 l.sort(key=lambda x: (int(af.get(x[1]) or 0), x[0], x[1]))
 if l: print(json.dumps(dict(zip(("id", "bewering", "bron", "adres", "onderwerp"), l[0][1:])), ensure_ascii=False))' 2>/dev/null)"
   [ -n "$rij" ] || return 1
