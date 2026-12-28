@@ -27,6 +27,7 @@
     // 678/573: de auto hoort drie zinnen, geen vier: de laatste twee lagen vijf tellen uit elkaar.
     auto: [{ naam: 'eerste', seconden: 60, minMeter: 500 }, { naam: 'bevestiging', seconden: 20, minMeter: 150 }, { naam: 'laatste', seconden: 8, minMeter: 60, dubbel: true }]
   };
+  var LOS_EERDER_M = 15;
   var NU_M = 30;          // dichterbij zeggen we "nu" in plaats van een afstand
   var HAAST_S = 3;        // komt de volgende waarschuwing binnen zoveel seconden, dan slaan we deze over
   // 678/565: omkeren en DEZELFDE weg terug (bij een plek aan het eind van een doodlopend stuk): zeggen we als je er bent.
@@ -282,13 +283,17 @@
    * De LAATST passende fase telt: wie op zestig meter van een afslag begint, hoort niet eerst "over driehonderd meter".
    * Fases die je zo overslaat zijn meteen afgevinkt. Een afslag die je voorbij bent telt niet meer; daar blijft niets hangen.
    */
-  function kies(afslagen, voortgang, vervoer, snelheid, gezegd, vanafM) {   // `vanafM` (678/790): een afslag voor dit punt telt niet: daar kwam je van een andere kant op de route
+  function kies(afslagen, voortgang, vervoer, snelheid, gezegd, vanafM, plek, eerder) {   // `eerder` = de meters die bij `voortgang` al zijn opgeteld voor de stem (678/634)   // `vanafM` (678/790): een afslag voor dit punt telt niet: daar kwam je van een andere kant op de route
     var stand = {}, k;
     for (k in gezegd || {}) stand[k] = gezegd[k];
     var nr = -1;
     for (var i = 0; i < (afslagen || []).length; i++) if (afslagen[i].opMeter + kringVan(afslagen[i]) >= voortgang - VOORBIJ_M && !(afslagen[i].opMeter < vanafM)) { nr = i; break; }   // op de rotonde zelf blijft hij staan tot je eraf bent
     if (nr < 0) return { volgende: null, zeg: null, gezegd: stand };
     var a = afslagen[nr], meter = Math.max(0, a.opMeter - voortgang), fases = FASES[vervoer] || FASES.wandelen, past = -1;
+    // 678/861: waar de tekening de hoek afsnijdt ben je langs de lijn eerder dan echt. Zolang je er langs de lijn nog niet bent, telt ook de afstand tot de kruising zelf
+    if (meter > 0 && plek && a.kruising && !a.kruisingLos) meter = Math.max(meter, K.afstandM(plek, a.kruising) - (eerder || 0));
+    // ligt de kruising heel ver van de lijn (`kruisingLos`), dan meten we langs de lijn. Daar loopt de lijn vlak voor de hoek al anders dan de weg en ben je op de lijn "van de route af": "Nu" komt dus iets eerder
+    if (a.kruisingLos && meter > 0 && meter < NU_M + LOS_EERDER_M) meter = Math.min(meter, NU_M - 1);
     // Omkeren zeggen we alleen als je er bent: het is het eind van een doodlopend stuk, vaak bij een plek met een verhaal.
     // Een stuk waar we de afslagen niet weten ('kijk', alleen op een vaste route): ook alleen als je er bent.
     // Rechtdoor (de straat krijgt een andere naam) vraagt niets van je: een keer zeggen is genoeg, vlak ervoor.
@@ -402,7 +407,7 @@
   // het niet eens zijn. Daar zeggen we geen afslag maar eerlijk "kijk op de kaart".
   var KIJK_ZIN = 'Kijk op de kaart. Hier weet ik de afslagen niet.', KIJK_AUTO_ZIN = 'Volg hier de borden. Ik weet de afslagen hier niet.';
   function vast(lijst, gaten, totM) {
-    var uit = (lijst || []).map(function (a) { return { opMeter: a.m, soort: a.s, straat: a.n || '', pad: a.p || '' }; });
+    var uit = (lijst || []).map(function (a) { var r = { opMeter: a.m, soort: a.s, straat: a.n || '', pad: a.p || '' }; if (a.k) r.kruising = { lat: a.k[0], lon: a.k[1] }; return r; });
     (gaten || []).forEach(function (g) { uit.push({ opMeter: g[0], totMeter: g[1], soort: 'kijk', straat: '', pad: '' }); });
     uit.sort(function (a, b) { return a.opMeter - b.opMeter; });
     return metAankomst(uit, totM);

@@ -484,13 +484,16 @@
   // vragen we pas als we er langs komen (`prijs(boog)`). Dan hoeft hij niet eerst voor heel Friesland uitgerekend te worden. Geeft de bogen, of null.
   // `laagst` (mag weg) = zo licht wegen we een wegvak hoogstens, als deel van `basis`. Dan zoekt hij naar het doel toe: elke knoop telt mee met wat er hemelsbreed
   // op zijn minst nog bij komt. Dat is nooit te veel (de goedkoopste meter van dit net, uitgerekend uit elk wegvak), dus de weg blijft de kortste.
-  function zoeker(graf, basis) {
+  function zoeker(graf, basis, vervoer) {   // `vervoer` = onthoud de laagste prijs per meter bij dit net (678/866)
     var kx = graf.net.knopen.x, ky = graf.net.knopen.y, plat = 0, minst = -1, hv = new Float64Array(graf.n);
     function recht(a, b) { var dx = (kx[a] - kx[b]) * plat, dy = ky[a] - ky[b]; return Math.sqrt(dx * dx + dy * dy); }
     function goedkoopst() {
-      var i, j, q, d; plat = Math.cos((graf.n ? ky[0] : 0) / 1e5 * Math.PI / 180); minst = Infinity;
+      var i, j, q, d; plat = Math.cos((graf.n ? ky[0] : 0) / 1e5 * Math.PI / 180); minst = vervoer ? laagsteVan(graf.net, vervoer) : -1;
+      if (minst >= 0) return;
+      minst = Infinity;
       for (i = 0; i < graf.n; i++) for (j = graf.begin[i]; j < graf.begin[i + 1]; j++) { d = recht(i, graf.naar[j]); if (d > 0 && (q = basis(j) / d) < minst) minst = q; }
       minst = minst < Infinity ? minst * (1 - 1e-9) : 0;
+      if (vervoer) { q = LAAGSTE.get(graf.net) || {}; q[vervoer] = minst; LAAGSTE.set(graf.net, q); }
     }
     var n = graf.n, dist = new Float64Array(n), merk = new Int32Array(n), vorig = new Int32Array(n), ronde = 0, hk = new Float64Array(4096), hn = new Int32Array(4096), hl = 0;
     function duw(d, x) {
@@ -565,7 +568,7 @@
         var e = rand[j], w = weegt(e), f = w === Infinity ? (dicht ? Infinity : 1) : 1 + (w - 1) * st;
         return basis(j) * f * (vermijd && vermijd[e] ? zwaar : 1) * (druk && langsDruk(net, e) ? druk : 1) * (straf ? straf(e, graf.terug[j]) : 1);
       }
-      kortste = kortste || zoeker(graf, basis);
+      kortste = kortste || zoeker(graf, basis, vervoer);
       var stukken = niet ? lusZoek(graf, ka, kb, prijs, niet, opties.totM) : kortste(ka, kb, dicht || vermijd || straf ? prijs : basis, LAAGST[vervoer] ? 1 + (Math.min(1, LAAGST[vervoer]) - 1) * st : 0);
       if (!stukken) return null;
       var u = { stukken: stukken };
@@ -786,9 +789,15 @@
   }
   function langM(lijn) { var m = 0; for (var i = 1; i < lijn.length; i++) m += K.afstandM(lijn[i - 1], lijn[i]); return m; }
   // Een kopie van het net waarin die wegvakken dicht zijn. De nummers van de wegvakken blijven gelijk.
+  var OUDER = new WeakMap(), LAAGSTE = new WeakMap();
+  function laagsteVan(net, vervoer) { for (; net; net = OUDER.get(net)) { var l = LAAGSTE.get(net); if (l && l[vervoer] !== undefined) return l[vervoer]; } return -1; }
   function metDicht(net, dicht) {
     var f = Array.prototype.slice.call(net.randen.f); dicht.forEach(function (e) { f[e] = 0; });
-    return Object.assign({}, net, { randen: Object.assign({}, net.randen, { f: f, fe: net.randen.fe || net.randen.f }) });
+    var uit = Object.assign({}, net, { randen: Object.assign({}, net.randen, { f: f, fe: net.randen.fe || net.randen.f }) });
+    // 678/866: dezelfde wegen op dezelfde plek, dus dezelfde hokken; en er valt alleen iets af, dus de laagste prijs per meter van het net ervoor klopt hier ook als ondergrens
+    if (HOKKEN.has(net)) HOKKEN.set(uit, HOKKEN.get(net));
+    OUDER.set(uit, net);
+    return uit;
   }
   // 678/790: een wijzer die een route kent: over dat wegvak TEGEN de route in telt zwaarder. `kant(net, e)` = 1 (heen over het wegvak is tegen de route in), -1 (terug), 0 (geen van beide).
   // Zo sluit een weg terug aan in de rijrichting. Verboden is het niet: is er geen andere weg, dan toch.
@@ -816,11 +825,23 @@
   function nietKeren(net, e, vervoer) { return keerSoort(net, e, vervoer) > 0; }
   // 678/811: hoeveel meter mag je nog rechtdoor voordat keren verboden is? 0 of minder = nu al niet, Infinity = voorlopig wel. Niet de weg die je straks neemt telt, maar waar je NU rijdt.
   var KEER_RUIM_M = { auto: 100, fietsen: 30, wandelen: 10 }, KEER_KRAP_M = 25, HARD_ZOEK_M = 600;
-  function keerTot(T, graf, p, koers, vervoer) {
+  // 678/867: je plek is nooit precies. Ligt er vlak bij je een weg van 80 of meer die dezelfde kant op loopt, dan kun je ook DAAR rijden, al ligt de straat ernaast iets dichterbij: dan nooit
+  // "Keer om". Alleen voor de auto: fietsen en lopen doe je juist vaak op het pad naast zo'n weg.
+  var HARD_NAAST_M = 30, HARD_NAAST_GRADEN = 35;
+  function hardNaast(T, graf, p, koers) {
+    var net = graf.net, r = net.randen, mag = magVan(graf), x0 = p.lon * 1e5, y0 = p.lat * 1e5, h = HOKKEN.get(inHokken(net));
+    return uitHok(h, x0, y0, HARD_NAAST_M / GRAAD5_M + 2, Math.cos(p.lat * Math.PI / 180), r.a.length).some(function (e) {
+      if (!mag[e] || keerSoort(net, e, 'auto') !== 2) return false;
+      var l = lijnBij(T, net, e, 'h'), o = K.opLijn(l, K.cumulatief(l), p); if (o.afstand > HARD_NAAST_M) return false;
+      var d = scheef(l.slice(o.i, o.i + 2), koers); return Math.min(d, 180 - d) <= HARD_NAAST_GRADEN;
+    });
+  }
+  function keerTot(T, graf, p, koers, vervoer, echt) {   // `echt` = kijk ook naar een harde weg vlak ernaast (hardNaast)
     var net = graf.net, r = net.randen, w = dichtsteWegvak(net, magVan(graf), p, 60), gehad = {}, uit = Infinity, m, n, i;
     if (!w) return Infinity;
     if (nietKeren(net, w.e, vervoer)) return 0;
     if (typeof koers !== 'number') return Infinity;
+    if (echt && vervoer === 'auto' && hardNaast(T, graf, p, koers)) return 0;
     var l = lijnBij(T, net, w.e, 'h'), o = K.opLijn(l, K.cumulatief(l), p), heen = scheef(l.slice(o.i, o.i + 2), koers) <= 90;
     n = heen ? r.b[w.e] : r.a[w.e]; m = heen ? r.m[w.e] - o.meter : o.meter; koers = richtingVan(heen ? l.slice(-2) : [l[1], l[0]]);
     while (m < HARD_ZOEK_M && !gehad[n]) {
@@ -838,7 +859,7 @@
     var c = K.cumulatief(lijn), mag = magVan(graf);
     function punt(m) { var i = 1; m = Math.max(0, m); while (i < c.length - 1 && c[i] < m) i++; var f = Math.min(1, (m - c[i - 1]) / Math.max(1e-9, c[i] - c[i - 1])); return { lat: lijn[i - 1].lat + (lijn[i].lat - lijn[i - 1].lat) * f, lon: lijn[i - 1].lon + (lijn[i].lon - lijn[i - 1].lon) * f }; }
     for (var t = 5; t <= KEER_VOOR_M[vervoer] && t < op; t += 5) { var w = dichtsteWegvak(graf.net, mag, punt(op - t), 60); if (w && nietKeren(graf.net, w.e, vervoer)) return false; }
-    return keerTot(T, graf, punt(op - 3), richtingVan([punt(op - 12), punt(op - 3)]), vervoer) > 0;
+    return keerTot(T, graf, punt(op - 3), richtingVan([punt(op - 12), punt(op - 3)]), vervoer, true) > 0;   // ook hier `echt`: op zo'n plek toont het scherm geen "Keer om", dus plannen we er ook geen
   }
   function lijnBij(T, net, e, r) { return T.lijnVan(net, e, r).map(function (q) { return { lat: q[1], lon: q[0] }; }); }
   // 678/811: waar je op de route komt mag je ook niet hoeven keren als dat een weg van 80 of meer is. Dan is de weg erheen dicht vanaf de kant waar de route verder gaat (`koers`):
@@ -901,10 +922,10 @@
   }
   function richtingVan(l) { var a = l[0], b = l[l.length - 1]; return (Math.atan2((b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat) * 180 / Math.PI + 360) % 360; }
   // `h` = metPlekken(wijzer, [je plek]). Geeft { lijn, randen, keer } of null. keer = de route begint achter je. `extra(weg)` (678/790) = hoeveel meter slechter dan zijn lengte.
-  function verderVan(T, h, koers, naar, vervoer, extra) {
+  function verderVan(T, h, koers, naar, vervoer, extra, liefstNiet) {   // `liefstNiet` (678/861): je keerde eerder niet: dan als het kan vooruit, ook waar keren mag
     var grens = typeof koers === 'number' ? grensBij(h, koers) : 0;
     // niets ligt vooruit op die kruising (je staat er dwars op): dan telt alleen wat echt achter je ligt
-    return verderMet(T, h, koers, naar, vervoer, extra, grens) || (grens === VOORUIT_GRADEN ? verderMet(T, h, koers, naar, vervoer, extra, ACHTER_GRADEN) : null) || koersMis(T, h, naar, vervoer);
+    return verderMet(T, h, koers, naar, vervoer, extra, grens, liefstNiet) || (grens === VOORUIT_GRADEN ? verderMet(T, h, koers, naar, vervoer, extra, ACHTER_GRADEN, liefstNiet) : null) || koersMis(T, h, naar, vervoer);
   }
   // 678/816: sta je op een weg met een rijrichting, mag je er niet keren, en gaat de weg terug daar tegen je koers in? Zo kan je er niet rijden: dan klopt je koers niet (je staat stil, of rijdt net weg).
   // Dan de weg terug in de goede rijrichting, zonder "Keer om". Hetzelfde als op de snelweg. Anders kreeg je in het centrum van Bolsward helemaal niets.
@@ -912,15 +933,16 @@
     var g = h.vol || h.wijzer.graf, w = dichtsteWegvak(g.net, magVan(g), h.van, 60), a = w && keerSoort(g.net, w.e, vervoer) === 1 && h.wijzer.opnieuw(h.punten[0], naar);
     return a && a.randen.length && keerSoort(h.wijzer.net, a.randen[0].e, vervoer) === 1 ? { lijn: a.lijn, randen: a.randen, keer: false } : null;
   }
-  function verderMet(T, h, koers, naar, vervoer, extra, grens) {
+  function verderMet(T, h, koers, naar, vervoer, extra, grens, liefstNiet) {
     extra = extra || function () { return 0; };
     var w = h.wijzer, van = h.punten[0], a = w.opnieuw(van, naar);
     if (!a) return null;
     if (!grens || !tegen(a.lijn, koers, grens)) return { lijn: a.lijn, randen: a.randen, keer: false };
     var achter = tegen(a.lijn, koers) || K.afstandM(h.van, van) > NET_VOORBIJ_M, ruim = K.afstandM(h.van, van) > NET_VOORBIJ_M,
       eerst = achter && !ruim ? 0 : ((richtingVan(a.lijn.slice(0, 2)) - (achter ? richtingVan([h.van, van]) : koers) + 540) % 360) - 180;   // de bocht op de kruising waar je op staat, of waar je na het keren weer komt: die zeggen we
-    var na = keerTot(T, h.vol || w.graf, h.van, koers, vervoer), snelweg = !!w.net.randen.c && w.net.randen.c[a.randen[0].e] === 0;
+    var na = keerTot(T, h.vol || w.graf, h.van, koers, vervoer, true), snelweg = !!w.net.randen.c && w.net.randen.c[a.randen[0].e] === 0;
     if (achter && na <= 0 && !snelweg) return zonderKeren(T, h, koers, naar, vervoer, extra, grens);   // 678/811: verboden, geen strafpunten
+    var vooruit = achter && liefstNiet && !snelweg && zonderKeren(T, h, koers, naar, vervoer, extra, grens); if (vooruit) return vooruit;
     var dicht = achterJou(T, w.graf, van, koers, grens), n2 = dicht.length ? metDicht(w.net, dicht) : null, w2 = n2 ? w.zelfde(n2, w.T ? graafMet(T, w.kaal || w.graf, n2, dicht) : null) : null, b = w2 && w2.opnieuw(van, naar);
     // 678/767: is de weg achter je dicht en is er geen andere, dan pakt de planner het dichtste punt waar je wel weg kunt: soms een heel andere weg (onder de snelweg door). Die telt niet
     if (b && K.afstandM(b.lijn[0], van) <= 5 && !tegen(b.lijn, koers, grens) && langM(b.lijn) + extra(b) <= langM(a.lijn) + extra(a) + KEER_LIEVER_M[vervoer]) return { lijn: b.lijn, randen: b.randen, keer: false };
