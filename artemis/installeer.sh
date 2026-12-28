@@ -4457,6 +4457,20 @@ def vrij_mb():
         return st.f_bavail * st.f_frsize // (1024 * 1024)
     except Exception:
         return None
+UUR_BEGIN = time.time()
+def uur_voorbij(f, nu=None, begin=None):
+    # 678/868: ECHT eens per uur, op de klok. Wij telden rondes, en een ronde duurt met alle klussen 2,5 minuut in plaats van een (gezien 28 dec): elk uur werd elke 2,5 uur.
+    # Niet in de eerste tien minuten na een start (dan is het al druk). Een klok die terugsprong telt als voorbij.
+    nu = time.time() if nu is None else nu
+    if nu - (UUR_BEGIN if begin is None else begin) < 600: return False
+    try: oud = nu - os.path.getmtime(f)
+    except OSError: oud = 3600
+    if 0 <= oud < 3600: return False
+    try:
+        with open(f, 'w') as fh: fh.write(str(int(nu)))
+        os.utime(f, (nu, nu))
+    except OSError: pass
+    return True
 def schijfwacht():
     # 588: zelfherstel -- is de schijf te krap voor ARTEMIS (Node/venv/werkruimte), ruim dan zelf de caches op. opruimen raakt
     # ALLEEN caches en mislukte downloads (bewezen in de 585-check: nooit de venv, de code of bestanden van de gebruiker).
@@ -4745,7 +4759,7 @@ def lus():
             except Exception: pass
             herstart_als_nieuwer()
             schijfwacht()
-            if RONDE % 60 == 17:
+            if uur_voorbij(RONDE_F + '-uur'):
                 logs_inkorten()   # 678/516: eens per uur de logboeken klein houden
                 threading.Thread(target=doe_args, args=(['schijf-tik'], 600), daemon=True).start()   # 678/858: de grens voor de Linux-schijf
             doe('scan')
@@ -13314,7 +13328,7 @@ opslag_start() {   # $1 MB vrij op de Linux-schijf. Vanuit de bewaker: alleen de
   ( setsid "$0" opslag-tik </dev/null >"$REK_MAP/console-opslag.log" 2>&1 & ) 2>/dev/null
 }
 opslag_tik() {
-  local waarom kijk=''; waarom="$(opslag_mag)" || { zeg "Opslag: nu niet ($waarom)."; return 0; }
+  local waarom kijk=''; waarom="$(opslag_mag)" || { zeg "Opslag: nu niet ($waarom)."; [ -f "$REK_MAP/opslag.t" ] || printf 'Opslag: de eerste lijst is er nog niet, want %s (%(%d-%m %H:%M)T). Er is niets verhuisd.\n' "$waarom" -1 >"$REK_MAP/opslag-zinnen"; return 0; }   # 678/868: anders zag niemand waarop hij wacht
   slot_neem "$REK_MAP/opslag.lock" || return 0
   [ -f "$REK_MAP/opslag.t" ] || kijk=1   # de eerste keer: alleen de lijst
   printf '%(%s)T\n' -1 >"$REK_MAP/opslag.t"
@@ -13572,7 +13586,7 @@ def eigen_schijf():   # de schijf van de Chromebook zelf: alleen als een gedeeld
     return None
 def snelheid():   # hoogstens een keer per week: 16 MB in een stuk en veertig kleine beetjes, op het kaartje en op de Linux-schijf
     f = J('opslag-snelheid.json'); d = lees_json(f, {})
-    if NU - d.get('t', 0) < 604800: return d
+    if d.get('rustig') and NU - d.get('t', 0) < 604800: return d   # 678/869: zonder 'rustig' is gemeten vlak na het verhuizen, met het kaartje nog bezig: opnieuw
     def meet(m):
         p = os.path.join(m, 'snelheid.opslag.deel'); blok = os.urandom(1048576)
         try:
@@ -13583,11 +13597,11 @@ def snelheid():   # hoogstens een keer per week: 16 MB in een stuk en veertig kl
             schrijf = 16 / max(time.monotonic() - t, 1e-6); t = time.monotonic(); som(p, False); lees = 16 / max(time.monotonic() - t, 1e-6); t = time.monotonic()
             with open(p, 'r+b') as r:
                 for i in range(40): r.seek(i * 65536); r.write(blok[:4096]); r.flush(); os.fsync(r.fileno())
-            return [round(schrijf), round(lees), round(40 / max(time.monotonic() - t, 1e-6))]
+            return [round(schrijf, 1), round(lees, 1), round(40 / max(time.monotonic() - t, 1e-6))]
         finally:
             try: os.remove(p)
             except OSError: pass
-    try: map_maak(OPS); d = {'t': NU, 'kaart': meet(OPS), 'linux': meet(REK)}; zet_json(f, d)
+    try: map_maak(OPS); d = {'t': NU, 'rustig': 1, 'kaart': meet(OPS), 'linux': meet(REK)}; zet_json(f, d)
     except OSError: pass
     return d
 rijen = kies(); per = {}
@@ -13640,7 +13654,7 @@ else:
                 if zet(p, rel, False)[0] == 'ja':
                     for o in sorted((x for x in os.listdir(m) if patroon.fullmatch(x)), reverse=True)[3:]: os.remove(os.path.join(m, o))
             except OSError: pass
-        if not waarom: snelheid()
+        if not waarom and not nu_n: snelheid()   # 678/869: nooit in de ronde die net iets verhuisde
     except Stop as x: waarom = str(x) + '; wat nog niet klaar was staat er nog'
 with open(J('opslag-log'), 'a') as f: f.writelines(log)
 if log:
@@ -13651,8 +13665,8 @@ S['n'] = int(S.get('n', 0)) + nu_n; S['b'] = int(S.get('b', 0)) + nu_b; S['t'] =
 wk = time.strftime('%d-%m %H:%M'); z = ['Verhuisd naar het kaartje: %d bestanden, samen %s (nu %d, %s). Laatste controle %s%s.' % (S['n'], mb(S['b']) if S['b'] else '0 MB', nu_n, mb(nu_b) if nu_b else '0 MB', wk, ': ' + waarom if waarom else '')]
 if blijft: z.append('%d bestand(en) bleven op de Linux-schijf: misschien een sleutel erin, of er staat al iets anders met die naam op het kaartje.' % blijft)
 sn = lees_json(J('opslag-snelheid.json'), {})
-if sn.get('kaart') and sn.get('linux'):
-    z.append('Snelheid (%s): kaartje schrijft %d en leest %d MB per seconde, %d kleine beetjes per seconde; de Linux-schijf %d, %d en %d.' % ((time.strftime('%d-%m', time.localtime(sn['t'])),) + tuple(sn['kaart']) + tuple(sn['linux'])))
+if sn.get('rustig') and sn.get('kaart') and sn.get('linux'):
+    z.append('Snelheid (%s): kaartje schrijft %g en leest %g MB per seconde, %d kleine beetjes per seconde; de Linux-schijf %g, %g en %d.' % ((time.strftime('%d-%m', time.localtime(sn['t'])),) + tuple(sn['kaart']) + tuple(sn['linux'])))
 es = eigen_schijf()
 if es is None: z.append('De schijf van de Chromebook zelf is vanuit Linux niet te meten.')
 else: z.append('De schijf van de Chromebook zelf (gemeten via een gedeelde map): %d van %d GB vrij%s.' % (es[0] // 1024, es[1] // 1024, ' -- BIJNA VOL' if es[0] < 4096 else ''))
@@ -15051,7 +15065,8 @@ print("onbekend" if not isinstance(m, dict) else "aan" if m.get("aan") is True e
 #      draait in een WebView -- en de pakket-/rechtenbeheerders), de standaard-launcher en het actieve toetsenbord (die leest ARTEMIS bij Android uit);
 #  (3) de caches leeg (pm trim-caches). Bestanden op de opslag (foto's, downloads) blijven: die kosten geen werkgeheugen.
 # Nooit de F8, nooit een andere telefoon dan de vaste brein-telefoon. De volledige lijst staat in de Log en in brein-schoonveeg.log (met terugzet-regels).
-BREIN_HOUDEN="nl.eigen.jarvis com.tailscale.ipn com.danielealbano.androidremotecontrolmcp com.google.android.youtube"   # 678/448: YouTube blijft (het rek zet elke dag een video op het kanaal)
+BREIN_CAMERA="com.sec.android.app.camera com.sec.android.gallery3d"   # 678/870: de eigenaar filmt met deze telefoon; camera en galerij horen er altijd op
+BREIN_HOUDEN="nl.eigen.jarvis com.tailscale.ipn com.danielealbano.androidremotecontrolmcp com.google.android.youtube org.mozilla.focus $BREIN_CAMERA"   # 678/448: YouTube blijft (het rek zet elke dag een video op het kanaal); 678/870: Focus is de browser van de wand
 BREIN_NOOIT="android com.google.android.gms com.google.android.gsf com.android.vending com.google.android.webview com.android.chrome com.google.android.trichromelibrary com.google.android.packageinstaller com.google.android.permissioncontroller com.google.android.ext.services com.google.android.modulemetadata"
 BREIN_WEG_ACHTERGROND="com.facebook.appmanager com.facebook.services com.facebook.system com.microsoft.appmanager com.netflix.partner.activation com.google.android.apps.restore com.google.android.feedback com.google.ar.core com.google.android.projection.gearhead"
 brein_houd() {   # $1 pakket, $2 extra te houden pakketten -> 0 = blijven
@@ -15060,16 +15075,39 @@ brein_houd() {   # $1 pakket, $2 extra te houden pakketten -> 0 = blijven
   [ "$(verboden "$1" 2>/dev/null)" = streng ] && return 0
   return 1
 }
+brein_camera_apps() {   # $1 adres -> de camera-apps volgens Android zelf (ook van een ander merk); niet te lezen = niets, en dan blijft de vaste lijst BREIN_CAMERA staan
+  local a u; for a in STILL_IMAGE_CAMERA VIDEO_CAMERA; do
+    u="$(timeout 15 "$ADB" -s "$1" shell cmd package resolve-activity --brief -a "android.media.action.$a" 2>/dev/null </dev/null | tr -d '\r' | sed -n 's#^[[:space:]]*\([a-z][A-Za-z0-9_.]*\)/.*#\1#p' | tail -n 1)"
+    # "android" = er zijn er meer en er is geen vaste keuze: dan allemaal laten staan
+    [ "$u" != android ] || u="$(timeout 15 "$ADB" -s "$1" shell cmd package query-activities --components -a "android.media.action.$a" 2>/dev/null </dev/null | tr -d '\r' | sed -n 's#^[[:space:]]*\([a-z][A-Za-z0-9_.]*\)/.*#\1#p')"
+    [ -z "$u" ] || printf '%s\n' "$u"
+  done | sort -u
+}
+brein_camera_terug() {   # $1 adres: de camera en de galerij die ARTEMIS zelf eerder uitzette weer aan. Alleen wat in brein-schoonveeg.log als laatste "uit" staat -> de teruggezette pakketten
+  local s="$1" id p logf="${REK_MAP_BASIS:-$REK_MAP}/brein-schoonveeg.log"; [ -s "$logf" ] || return 0
+  is_f8_echt "$s" && return 0
+  id="$(toestel_id "$s")"
+  # een stuk van het logboek dat bij een andere telefoon hoort (een serienummer dat niet dit is) telt niet mee
+  for p in $(awk -v s="$s" -v id="$id" -v vast=" $BREIN_CAMERA " '/^== .*schoonvegen van / { a=$0; sub(/\); blijft: .*/, "", a); sub(/.*\(/, "", a); mee=(a==s || a==id || a ~ /:/); next }
+      mee && /^uit voor deze gebruiker: / { uit[$5]=1; next } mee && /^teruggezet: / { delete uit[$2] }
+      END { for (p in uit) if (p ~ /^[a-z][A-Za-z0-9_.]*$/ && (index(vast, " " p " ") || tolower(p) ~ /camera/)) print p }' "$logf" | sort); do
+    timeout 15 "$ADB" -s "$s" shell pm path "$p" 2>/dev/null </dev/null | grep '^package:' >/dev/null && continue
+    timeout 30 "$ADB" -s "$s" shell cmd package install-existing "$p" >/dev/null 2>&1 </dev/null || true
+    timeout 15 "$ADB" -s "$s" shell pm path "$p" 2>/dev/null </dev/null | grep '^package:' >/dev/null || continue
+    printf '== %s: schoonvegen van %s (%s); blijft: camera terug ==\nteruggezet: %s\n' "$(date '+%Y-%m-%d %H:%M')" "$(toestel_naam "$s")" "$s" "$p" >>"$logf"; printf '%s\n' "$p"
+  done
+}
 brein_schoonvegen() {   # $1 serienummer van de VASTE brein-telefoon
   local s="$1" vast pkg r weg="" uit="" bleef="" voor na thuis toets extra logf="$REK_MAP/brein-schoonveeg.log"
   vast="$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')"
   [ -n "$vast" ] && [ "$(toestel_id "$s")" = "$vast" ] || { zeg "  schoonvegen: alleen op de vaste brein-telefoon (knop: Brein op de brein-telefoon of Brein op de telefoon aan de USB-kabel); hier niet." >&2; return 0; }
   is_f8 "$s" && return 0
+  local cam; cam="$(brein_camera_terug "$s" | tr '\n' ' ')"; [ -z "$cam" ] || zeg "  camera en galerij die eerder uit waren gezet, staan er weer op." >&2   # 678/870
   voor="$(mem_vrij_kb "$s")"
   thuis="$("$ADB" -s "$s" shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | sed -n 's#^\([a-z][A-Za-z0-9_.]*\)/.*#\1#p' | tail -1)"
   toets="$("$ADB" -s "$s" shell settings get secure default_input_method 2>/dev/null | tr -d '\r' | sed -n 's#^\([a-z][A-Za-z0-9_.]*\)/.*#\1#p')"
   [ -n "$thuis" ] && [ -n "$toets" ] || { zeg "  schoonvegen: de standaard-launcher of het toetsenbord is niet te lezen; voor de zekerheid niets gedaan." >&2; return 0; }
-  extra="$thuis $toets"
+  extra="$thuis $toets $cam $(brein_camera_apps "$s" | tr '\n' ' ')"   # 678/870: de camera blijft, van welk merk ook
   { printf '== %s: schoonvegen van %s (%s); blijft: launcher %s, toetsenbord %s ==\n' "$(date '+%Y-%m-%d %H:%M')" "$(toestel_naam "$s")" "$s" "$thuis" "$toets"; } >>"$logf"
   # (1) zelf geinstalleerde apps
   for pkg in $("$ADB" -s "$s" shell pm list packages -3 2>/dev/null | tr -d '\r' | sed -n 's/^package://p'); do
@@ -15091,7 +15129,7 @@ brein_schoonvegen() {   # $1 serienummer van de VASTE brein-telefoon
   zeg "  schoonvegen ($(toestel_naam "$s")):" >&2
   zeg "    verwijderd (zelf geinstalleerd, met gegevens):${weg:- niets}" >&2
   zeg "    uit voor deze gebruiker (meegeleverd, terug te zetten):${uit:- niets}" >&2
-  zeg "    bewust laten staan: JARVIS, Tailscale, de MCP-reserve, de launcher ($thuis), het toetsenbord ($toets), de kern van Android$([ -n "$bleef" ] && echo ", en de gevoelige apps (2FA/bank/kluis):$bleef")" >&2
+  zeg "    bewust laten staan: JARVIS, Tailscale, de MCP-reserve, de camera, de launcher ($thuis), het toetsenbord ($toets), de kern van Android$([ -n "$bleef" ] && echo ", en de gevoelige apps (2FA/bank/kluis):$bleef")" >&2
   zeg "    caches leeggemaakt; vrij geheugen $(( ${voor:-0} / 1024 )) MB -> $(( ${na:-0} / 1024 )) MB. Volledige lijst met terugzet-regels: brein-schoonveeg.log" >&2
 }
 brein_stand() {   # $1 klaar|uit|fout, $2 zin, $3 serienummer, $4 modelnaam, $5 vrij geheugen (kB) bij het starten
@@ -25530,8 +25568,35 @@ if t and f:
             with open(f + '.t', 'w') as fh: fh.write('%d %d\n' % (nu, n))
             os.replace(f + '.t', f)
         except Exception: pass
+# 678/868: IS HET DRUK, OF IS DE COMPUTER TRAAG? Dezelfde klussen kostten op 28 dec opeens zes keer zoveel rekentijd met minder starts. Een vaste rekensom (een paar milliseconden) en
+# de tijd die ChromeOS voor zichzelf nam ("steal" in /proc/stat, sinds de vorige keer) maken dat verschil zichtbaar.
+def vaste_som():
+    beste = None
+    for _ in range(3):
+        a = time.process_time(); x = 0
+        for i in range(60000): x = (x * 31 + i) & 0xffffff
+        b = (time.process_time() - a) * 1000; beste = b if beste is None or b < beste else beste
+    return beste
+def gestolen(f):
+    r = re.search(r'(?m)^cpu +([\d ]+)$', lees('stat')); g = [int(x) for x in r.group(1).split()][:8] if r else []
+    if len(g) < 8: return None
+    nu = (sum(g), g[7])
+    try: oud = tuple(int(x) for x in open(f).read().split())
+    except Exception: oud = None
+    try:
+        with open(f + '.t', 'w') as fh: fh.write('%d %d\n' % nu)
+        os.replace(f + '.t', f)
+    except Exception: pass
+    if not oud or len(oud) != 2 or nu[0] <= oud[0] or nu[1] < oud[1]: return None
+    return 100.0 * (nu[1] - oud[1]) / (nu[0] - oud[0])
 if la and m:
-    print('Deze computer: belasting %s (%d kernen); vrij %d MB%s; drukste: %s' % (la[0].replace('.', ','), os.cpu_count() or 1, int(m.group(1)) // 1024, per, ', '.join(top) or 'niets'))
+    snel = ''
+    try:
+        snel = '; vaste rekensom %.1f ms' % vaste_som(); g = gestolen(f + '-steal') if f else None
+        if g is not None: snel += '; door ChromeOS ingehouden %d%%' % round(g)
+        snel = snel.replace('.', ',')
+    except Exception: snel = ''
+    print('Deze computer: belasting %s (%d kernen); vrij %d MB%s%s; drukste: %s' % (la[0].replace('.', ','), os.cpu_count() or 1, int(m.group(1)) // 1024, per, snel, ', '.join(top) or 'niets'))
 # 678/710: WELKE PROGRAMMA'S STARTEN ER STEEDS? Elk nieuw proces en elk nieuw draadje krijgt het volgende nummer. Dat nummer lazen wij
 # eerst uit /proc/loadavg, maar op de Chromebook hoort dat bij een andere telling: alles heette "gemist" (gezien 25 dec 13:01). Daarom starten wij twee
 # keer per seconde zelf een leeg proces: zijn nummer is zeker van onze telling. Een paar seconden lang de nieuwe nummers aflezen en de naam tellen, zonder een programma te starten. Alleen namen uit deze lijst;
