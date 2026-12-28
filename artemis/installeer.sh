@@ -2512,6 +2512,7 @@ TOEGESTAAN |= {'kabel-vast'}; LOPEND |= {'kabel-vast'}   # 678/390: herstart-vas
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
 TOEGESTAAN.update({'moe-meet', 'warmte'}); LOPEND.update({'moe-meet'})   # 678/330: de MoE-knop stond niet in de lijst (een tik deed niets); warmte = lezen, kort
 TOEGESTAAN.update({'video-cat', 'video-status', 'kaartje-kijk', 'kaartje-opruim'}); LOPEND.update({'video-cat'})
+TOEGESTAAN.update({'filmpjes-haal', 'filmpjes-stand'})   # 678/871: alleen kopieren, naar het kaartje en de eigen Drive
 TOEGESTAAN.update({'kaart-wacht', 'opslag-kijk'})   # 678/488: een ander of ontbrekend kaartje nakijken (en de modellen terughalen)
 TOEGESTAAN.update({'claude-app-kijk', 'claude-app-installeer', 'claude-app-open'}); LOPEND.update({'claude-app-installeer'})   # B3: de Claude-app (installeren duurt minuten: achtergrond)
 TOEGESTAAN.update({'kaartje-voorbereid', 'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'}); LOPEND.update({'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'})   # 678/455: een nieuw kaartje (voorbereiden, testen, modellen erop)   # 678/444: video's naar de Cat (lang: achtergrond), het kaartje van de Chromebook (kijken, opruimen met twee drukken)
@@ -4841,7 +4842,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=wingman-uit>Wingman: nachtwerk uit</button><button data-cmd=wingman-aan>Wingman: nachtwerk aan</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-kanaalproef>YouTube: kanaal nakijken (plaatst niets)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=opslag-kijk>Opslag: wat gaat waarheen</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=claude-app-kijk>Claude-app: staat hij erop?</button><button data-cmd=claude-app-installeer>Claude-app installeren</button><button data-cmd=claude-app-open>Claude-app openen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=wingman-uit>Wingman: nachtwerk uit</button><button data-cmd=wingman-aan>Wingman: nachtwerk aan</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-kanaalproef>YouTube: kanaal nakijken (plaatst niets)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=filmpjes-haal>Filmpjes ophalen</button><button data-cmd=filmpjes-stand>Filmpjes: hoe ver</button><button data-cmd=opslag-kijk>Opslag: wat gaat waarheen</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=claude-app-kijk>Claude-app: staat hij erop?</button><button data-cmd=claude-app-installeer>Claude-app installeren</button><button data-cmd=claude-app-open>Claude-app openen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -10186,7 +10187,7 @@ def kandidaten():
             try: st = os.lstat(p)
             except Exception: continue
             oud = (NU - st.st_mtime) / 86400.0; reden = ''
-            if top == 'kennisboek' or f in GEBRUIK: continue
+            if top in ('kennisboek', 'opnames') or f in GEBRUIK: continue   # 678/870: opnames van de eigenaar gaan nooit vanzelf weg
             if l in ('jarvis.apk', 'jarvis.apk.code', 'terugval.apk', 'terugval.apk.code', 'proef.apk'): continue
             if l.endswith('.deel') or l.endswith('.nieuw'): reden = 'afgebroken download'
             elif top == 'brein' and os.sep not in rel[len(top) + 1:] and l.endswith('.gguf') and oud >= float(E['MODEL_DAGEN']): reden = 'oud model dat geen rol gebruikt (opnieuw te halen)'
@@ -13300,6 +13301,207 @@ schijf_stand_zeg() {   # voor Status
   local t vrij tot groei prog cache te
   IFS=$'\t' read -r t vrij tot groei prog cache te <"$SCHIJF_STAND_F" 2>/dev/null || { zeg "Linux-schijf, wat ARTEMIS inneemt: nog niet gemeten (dat gaat vanzelf, eens per uur)."; return 0; }
   zeg "Linux-schijf ($(date -d "@$t" '+%d-%m %H:%M' 2>/dev/null)): $vrij MB vrij van $tot MB. ARTEMIS: $((groei + cache)) MB dat kan groeien (de grens is $LINUX_GRENS_MB MB$([ "$te" = ja ] && printf ': ERBOVEN')) en $prog MB programma's. De rest is Linux zelf en je eigen bestanden: $((tot - vrij - groei - cache - prog)) MB."
+}
+# 678/871 (28 december, eigenaar: "nee jij moet het zelf doen"): FILMPJES OPHALEN. Een klein los stuk van de filmstand, met een knop. ALLEEN KOPIEREN: de video's van
+# een vaste dag uit de cameramap van de brein-telefoon naar het kaartje (artemis-opslag/opnames/<dag>), helemaal teruggelezen en vergeleken met de telefoon, en
+# daarna ook naar de map opnames in de eigen Drive als die met Linux gedeeld is. Op de telefoon wordt niets geschreven en niets weggehaald, het brein start niet
+# en geen rol verandert. Er staan mensen in beeld: alleen naar het eigen kaartje en de eigen Drive, nooit in een gedeelde Drive of een videomap die naar buiten gaat.
+HAAL_DAG="${HAAL_DAG:-20261228}"; HAAL_Z="$REK_MAP/filmpjes-zinnen"
+haal_adres() {   # $1 toestel-id -> het adb-adres nu, de kabel eerst; nooit de F8, alleen een telefoon van de lijst
+  local s d=''; toegestaan "$1" || return 1
+  for s in $(verbonden); do
+    is_f8_echt "$s" && continue; [ "$(RONDE_S=-999; toestel_id "$s")" = "$1" ] || continue
+    case "$s" in *:*) [ -n "$d" ] || d="$s" ;; *) printf '%s' "$s"; return 0 ;; esac
+  done
+  [ -n "$d" ] && printf '%s' "$d"
+}
+filmpjes_haal() {   # de knop
+  local id s
+  [ ! -f "$ALLES_STOP_F" ] || { zeg "Stop alles staat aan. Druk eerst op Hervat."; return 1; }
+  if slot_levend "$REK_MAP/filmpjes.lock"; then zeg "Het ophalen loopt al."; filmpjes_stand; return 0; fi
+  op_kaart || { zeg "Er is geen kaartje te zien. Er is niets gekopieerd."; return 1; }
+  id="$(ov_eigen brein)"; [ -n "$id" ] || { zeg "Er is geen brein-telefoon gekozen; ik weet niet van welke telefoon."; return 1; }
+  s="$(haal_adres "$id")" || { zeg "De brein-telefoon is nu niet verbonden. Zet hem bij het rek, aan de kabel of op het wifi, en druk nog eens."; return 1; }
+  printf 'Het ophalen begint.\n' >"$HAAL_Z"
+  ( setsid "$0" filmpjes-werk </dev/null >"$REK_MAP/console-filmpjes.log" 2>&1 & ) 2>/dev/null
+  zeg "Filmpjes ophalen is begonnen, van telefoon $(toestel_naam "$s"). Er wordt alleen gekopieerd; op de telefoon blijft alles staan."
+  zeg "Laat de telefoon bij het rek tot er KLAAR staat. Kijken: de knop Filmpjes: hoe ver."
+}
+filmpjes_stand() { if [ -s "$HAAL_Z" ]; then cat "$HAAL_Z"; else zeg "Er is nog niets opgehaald."; fi; slot_levend "$REK_MAP/filmpjes.lock" || ! grep -q '^\(Het ophalen begint\|Bezig\)' "$HAAL_Z" 2>/dev/null || zeg "Het ophalen is onderbroken. Druk nog eens op Filmpjes ophalen; het gaat verder waar het bleef."; }
+filmpjes_werk() {
+  local id s n rc=1; slot_neem "$REK_MAP/filmpjes.lock" || return 0
+  id="$(ov_eigen brein)"
+  for n in 1 2 3; do   # valt de verbinding weg, dan nog twee keer; een half bestand gaat verder waar het bleef
+    [ ! -f "$ALLES_STOP_F" ] && op_kaart || break
+    if s="$(haal_adres "$id")"; then haal_py "$id" "$s"; rc=$?; [ "$rc" = 5 ] || break; else printf 'De telefoon is niet verbonden. Wat al op het kaartje staat is goed. Zet hem bij het rek en druk nog eens op Filmpjes ophalen.\n' >"$HAAL_Z"; fi
+    [ "$n" = 3 ] || sleep "${HAAL_WACHT_S:-20}"
+  done
+  rm -rf "${REK_MAP:?}/filmpjes.lock"
+}
+haal_py() {   # $1 toestel-id, $2 adb-adres -> 0 klaar, 5 = nog eens proberen
+  ID="$1" ADR="$2" ADB="$ADB" DAG="$HAAL_DAG" Z="$HAAL_Z" KAART="$ARTEMIS_KAART" STOPF="$ALLES_STOP_F" DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}/MyDrive" VRIJ_MB="${HAAL_VRIJ_MB:-1024}" \
+  DRIVE_VRIJ_MB="${HAAL_DRIVE_VRIJ_MB:-5120}" nice -n 10 python3 -I - <<'HAALPY'
+import os, re, sys, time, glob, hashlib, select, subprocess
+E = os.environ; ADB, ADR, ID, DAG, KAART = (E[k] for k in ('ADB', 'ADR', 'ID', 'DAG', 'KAART')); MB = 1048576; CAM = '/sdcard/DCIM/Camera'
+VIDEO = ('.mp4', '.mov', '.m4v', '.3gp', '.3g2', '.mkv', '.webm'); ATOOM = VIDEO[:5]; DAGMAP = '%s-%s-%s' % (DAG[:4], DAG[4:6], DAG[6:])
+enc = lambda s: s.encode('utf-8', 'surrogateescape')
+class Stop(Exception): pass
+class Fout(Exception): pass
+def stopt():
+    if os.path.exists(E['STOPF']): raise Stop()
+def zeg(*z):
+    with open(E['Z'] + '.t', 'w') as f: f.write('\n'.join(z) + '\n')
+    os.replace(E['Z'] + '.t', E['Z'])
+def q(s): return b"'" + enc(s).replace(b"'", b"'\\''") + b"'"
+def gb(n): return ('%.1f GB' % (n / 1073741824)).replace('.', ',') if n >= 1073741824 else '%d MB' % max(1, n // MB)
+WIE = b'm="$(getprop ro.product.model)"; case "$m" in ""|*F8*|*25102PCBEG*) exit 0 ;; esac; [ "$(getprop ro.serialno)" = ' + q(ID) + b' ] || exit 0; '   # de telefoon zegt in DEZELFDE opdracht wie hij is
+def duur(n): return 180 + n / (2 * MB)
+def tel(c, t=60, soort='shell'):
+    p = subprocess.Popen([ADB, '-s', ADR, soort, WIE + c], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL); eind = time.monotonic() + t
+    while True:
+        try: return p.communicate(timeout=0.5)[0]
+        except subprocess.TimeoutExpired:
+            if os.path.exists(E['STOPF']) or time.monotonic() > eind: p.kill(); p.communicate(); stopt(); return b''
+def lijst():   # de video's van de dag, direct in de cameramap; None = niet helemaal te lezen (de laatste regel is het teken dat het goed afliep)
+    r = tel(b'[ ! -L /sdcard/DCIM ] && [ ! -L ' + q(CAM) + b' ] && cd ' + q(CAM) + b" && find . -maxdepth 1 -type f -exec stat -c '%s %y %n' {} + 2>/dev/null && find . -maxdepth 0 -print", 300, 'exec-out').replace(b'\r', b'').decode('utf-8', 'surrogateescape').split('\n')
+    if len(r) < 2 or r[-2] != '.' : return None
+    uit = []
+    for x in r[:-2]:
+        m = re.fullmatch(r'(\d+) (\d{4}-\d\d-\d\d) \S+(?: [+-]\d{4})? \./([^/]+)', x)
+        if not m: continue
+        n = m.group(3); v = re.match(r'(20\d{6})(?=\D)', n)
+        # de dag staat in de naam; heeft de naam geen dag, dan telt de datum die de telefoon zelf geeft. Een lopende opname begint met een punt.
+        if n.lower().endswith(VIDEO) and not n.startswith('.') and (v.group(1) if v else m.group(2).replace('-', '')) == DAG: uit.append((n, int(m.group(1))))
+    return sorted(uit)
+def som_tel(n):   # (grootte, sha256) zoals de telefoon hem zelf leest; veranderde hij onder het lezen, dan niets
+    r = tel(b'f=' + q(CAM + '/' + n[0]) + b'; [ -f "$f" ] && [ ! -L "$f" ] || exit 0; a=$(stat -c \'%s %Y %Z\' "$f"); s=$(sha256sum <"$f"); [ "$a" = "$(stat -c \'%s %Y %Z\' "$f")" ] && echo "SOM $a ${s%% *}"', duur(n[1])).replace(b'\r', b'').decode('ascii', 'replace')
+    m = re.search(r'^SOM (\d+) \d+ \d+ ([0-9a-f]{64})$', r, re.M); return (int(m.group(1)), m.group(2)) if m else None
+def som(p):   # helemaal teruglezen, van de schijf zelf en niet uit het geheugen
+    fd = os.open(p, os.O_RDONLY); h = hashlib.sha256(); n = 0
+    try: os.fsync(fd); os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+    except OSError: pass
+    with os.fdopen(fd, 'rb') as f:
+        while True:
+            stopt(); b = f.read(4 * MB)
+            if not b: return n, h.hexdigest()
+            h.update(b); n += len(b)
+            if n % (256 * MB) == 0:
+                try: os.posix_fadvise(f.fileno(), 0, n, os.POSIX_FADV_DONTNEED)
+                except OSError: pass
+def gewoon(p): return os.path.isfile(p) and not os.path.islink(p)
+def gelijk(p, s): return gewoon(p) and os.path.getsize(p) == s[0] and som(p) == s
+def map_maak(wortel, rel):
+    for d in rel.split('/'):
+        wortel = os.path.join(wortel, d)
+        if os.path.islink(wortel): raise Fout('een map is een koppeling')
+        if not os.path.isdir(wortel): os.mkdir(wortel)
+    return wortel
+KID = os.stat(KAART).st_dev
+def kaart_er(m=KAART):
+    if not os.path.isdir(m) or os.stat(m).st_dev != KID: raise Fout('het kaartje is weg')
+def ruimte(m, n, over):
+    s = os.statvfs(m)
+    if s.f_bavail * s.f_frsize - n < int(over) * MB: raise Fout('er is te weinig ruimte')
+def af(p):   # is de opname afgemaakt? Een mp4 krijgt zijn inhoudsopgave (moov) pas als de camera klaar is
+    if not p.lower().endswith(ATOOM): return True
+    n = os.path.getsize(p); o = 0; moov = False
+    with open(p, 'rb') as f:
+        while o + 8 <= n:
+            f.seek(o); k = f.read(16); g = int.from_bytes(k[:4], 'big')
+            if g == 1: g = int.from_bytes(k[8:16], 'big')
+            elif g == 0: g = n - o
+            if g < 8 or o + g > n: return False
+            moov = moov or k[4:8] == b'moov'; o += g
+    return moov
+def doelpad(m, naam, s):   # nooit iets overschrijven: staat er iets anders met die naam, dan krijgt de kopie een eigen naam
+    v = re.sub(r'[^A-Za-z0-9._ -]', '_', naam).strip(' .'); a, x = os.path.splitext(v)
+    if v != naam: v = '%s-%s%s' % (a[:100], hashlib.sha256(enc(naam)).hexdigest()[:8], x); a = v[:-len(x)]
+    p = os.path.join(m, v)
+    if os.path.lexists(p) and not gelijk(p, s): p = os.path.join(m, '%s-%s%s' % (a, s[1][:8], x))
+    if os.path.lexists(p) and not gelijk(p, s): raise Fout('er staat al iets anders met die naam')
+    return p, os.path.lexists(p)
+def zet(deel, p, s):
+    if som(deel) != s: os.remove(deel); raise Fout('de kopie klopte niet')   # alleen onze eigen halve kopie
+    if os.path.lexists(p): raise Fout('er staat al iets anders met die naam')
+    try: os.rename(deel, p)
+    except OSError:   # niet elk kaartje kan hernoemen: dan overschrijven naar een nieuw bestand, en dat opnieuw helemaal teruglezen
+        if os.path.lexists(p): raise
+        with open(deel, 'rb') as f, open(p, 'xb') as g:
+            for b in iter(lambda: f.read(4 * MB), b''): g.write(b)
+            g.flush(); os.fsync(g.fileno())
+        if som(p) != s: os.remove(p); raise Fout('de kopie klopte niet')
+        os.remove(deel)
+    if som(p) != s: raise Fout('de kopie klopte niet')
+def naar_kaart(v, s, hoe):
+    kaart_er(); m = map_maak(KAART, 'artemis-opslag/opnames/' + DAGMAP); p, al = doelpad(m, v[0], s)
+    if al: return p
+    deel = '%s.%s.deel' % (p, s[1][:12]); o = 0
+    if os.path.islink(deel): raise Fout('een map is een koppeling')
+    if os.path.lexists(deel): o = min(os.path.getsize(deel), s[0]) // MB
+    ruimte(KAART, s[0] - o * MB, E['VRIJ_MB']); eind = time.monotonic() + duur(s[0]); n = vers = o * MB
+    pr = subprocess.Popen([ADB, '-s', ADR, 'exec-out', WIE + b'dd if=' + q(CAM + '/' + v[0]) + b' bs=1048576 skip=%d 2>/dev/null' % o], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        with open(deel, 'r+b' if o else 'wb') as f:
+            f.truncate(n); f.seek(n); stil = time.monotonic()
+            while n <= s[0]:
+                stopt()
+                if not select.select([pr.stdout], [], [], 1)[0]:
+                    if time.monotonic() - stil > 120 or time.monotonic() > eind: break
+                    continue
+                b = os.read(pr.stdout.fileno(), MB)
+                if not b: break
+                stil = time.monotonic(); f.write(b); n += len(b)
+                if n - vers >= 64 * MB:   # klein houden in het geheugen, en laten zien hoe ver
+                    f.flush(); os.fdatasync(f.fileno()); vers = n; zeg('Bezig: %s, %s van %s.' % (hoe, gb(n), gb(s[0])))
+                    try: os.posix_fadvise(f.fileno(), 0, n, os.POSIX_FADV_DONTNEED)
+                    except OSError: pass
+            f.flush(); os.fsync(f.fileno())
+    finally: pr.stdout.close(); pr.kill(); pr.wait()
+    kaart_er(m)
+    if n < s[0]: raise Fout('de verbinding met de telefoon viel weg')
+    zeg('Bezig: %s, teruglezen en vergelijken.' % hoe); zet(deel, p, s); return p
+def naar_drive(klaar):   # -> een zin. Alleen de eigen Drive, en nooit in een map waaruit video's naar buiten gaan
+    k = [m for d in range(1, 4) for m in glob.glob(glob.escape(E['DRIVE']) + '/*' * d) if os.path.basename(m).lower() == 'opnames' and os.path.isdir(m) and not os.path.islink(m) and not re.search(r"(?i)video['’]s(/|$)|videobibliotheek", m[len(E['DRIVE']):])]
+    if not k: return 'Drive: nog niet. Er is geen map opnames in de eigen Drive gedeeld met Linux.'
+    if len(k) > 1: return 'Drive: nog niet. Er zijn meer mappen die opnames heten; ik kies er niet zelf een.'
+    n = 0
+    try:
+        m = map_maak(k[0], DAGMAP)
+        for bron, s in klaar:
+            stopt(); zeg('Bezig: naar de Drive, %d van %d.' % (n + 1, len(klaar))); p, al = doelpad(m, os.path.basename(bron), s)
+            if not al:
+                ruimte(m, s[0], E['DRIVE_VRIJ_MB']); deel = '%s.%s.deel' % (p, s[1][:12])
+                with open(bron, 'rb') as f, open(deel, 'wb') as g:
+                    while True:
+                        stopt(); b = f.read(4 * MB)
+                        if not b: break
+                        g.write(b)
+                    g.flush(); os.fsync(g.fileno())
+                zet(deel, p, s)
+            n += 1
+        return 'Drive: %d van %d staan in de map opnames, teruggelezen en gelijk. Het uploaden doet ChromeOS daarna zelf.' % (n, len(klaar))
+    except (Fout, OSError) as x: return 'Drive: %d van %d gelukt (%s). De kopieen op het kaartje zijn goed.' % (n, len(klaar), x if isinstance(x, Fout) else 'schrijven lukte niet')
+klaar = []; mis = []; v = []; BLIJF = 'Op de telefoon is niets veranderd of weggehaald.'
+try:
+    v = lijst(); v = lijst() if v is None else v
+    if v is None: zeg('De cameramap was niet te lezen. Ontgrendel de telefoon en druk nog eens op Filmpjes ophalen.', BLIJF); sys.exit(5)
+    sd = b'JA' in tel(b'ls -d /storage/*-*/DCIM/Camera >/dev/null 2>&1 && echo JA', 20); extra = ['Let op: er zit een geheugenkaart met een cameramap in de telefoon. Daar is niet gekeken.'] if sd else []
+    if not v: zeg("KLAAR: er staan geen video's van %s in de cameramap van deze telefoon." % DAGMAP, *extra); sys.exit(0)
+    for i, x in enumerate(v, 1):
+        hoe = 'video %d van %d (%s)' % (i, len(v), gb(x[1])); zeg('Bezig: ' + hoe + ', nalezen op de telefoon.')
+        try:
+            s = som_tel(x)
+            if not s: raise Fout('niet te lezen of nog aan het opnemen')
+            p = naar_kaart(x, s, hoe)
+            if af(p): klaar.append((p, s))
+            else: mis.append('video %d: gekopieerd, maar de opname lijkt niet afgemaakt' % i)
+        except (Fout, OSError) as f: mis.append('video %d: %s' % (i, f if isinstance(f, Fout) else 'het kaartje gaf een fout'))
+    dr = naar_drive(klaar) if klaar else 'Drive: nog niets.'
+    zeg("%s: %d van %d video's staan op het kaartje (%s), helemaal teruggelezen en gelijk aan de telefoon." % ('KLAAR' if not mis else 'NOG NIET ALLES', len(klaar), len(v), gb(sum(s[0] for _, s in klaar)) if klaar else '0 MB'),
+        'Plek: artemis-opslag/opnames/%s op het kaartje.' % DAGMAP, *mis, dr, *extra, BLIJF); sys.exit(5 if mis else 0)
+except Stop: zeg('Gestopt door stop alles. %d video\'s staan al goed op het kaartje. Na Hervat: druk nog eens op Filmpjes ophalen.' % len(klaar), BLIJF); sys.exit(0)
+except OSError: zeg('Het kaartje gaf een fout. Druk nog eens op Filmpjes ophalen.', BLIJF); sys.exit(5)
+HAALPY
 }
 # 678/864: DE OPSLAG. Groot en weinig gebruikt gaat van de Linux-schijf naar het kaartje (alleen artemis-opslag); de versleutelde reservekopie gaat ook naar een
 # telefoon. Alleen uit de VASTE LIJST in opslag_py, alleen bestanden van ARTEMIS zelf. Altijd: kopieren, de kopie helemaal teruglezen en vergelijken, dan pas het
@@ -29039,7 +29241,7 @@ SURF_STOP_F="$REK_MAP/surf-stop"
 # afbreken laat een telefoon kapot achter. De modellen blijven klaarstaan (vraag 64). Het blijft zo tot een mens op Hervat drukt.
 ALLES_STOP_F="${REK_MAP_BASIS:-$REK_MAP}/alles-stop"
 ALLES_METEEN='brein-les brein-les2 brein-les3 brein-probeer brein-redeneer redeneer-tik brein-toets toets-tik brein-snelheid brein-meet brein-leesproef les-hervat-tik vaste-les-tik dagboek-tik rollen-les brein-beheer brein-beheer-nu kanaal-tik wingman-voorman wingman-deel wingman-geld por scherm-doe'
-ALLES_WERK="$ALLES_METEEN brein-proefbank brein-cacheproef brein-tweetegelijk brein-modelproef proef-vanzelf zelfstandig zelfstandig-tik dagproef dagproef-tik overname-proef overname-proef-tik overname-klaarzet controle-proef-tik controle-proef-los nieuwsrem-tik youtube-tik youtube-nu youtube-kanaalproef video-tik video-cat spelmeet spelmeet-los proef3d proef3d-los duurtest-tik duurtest-start moe-meet motor-meet lokaal-meet lokaal-auto meet-hervat klaarzetten-auto stem-adb stem-adb-vanzelf opslag-leeg-tik opslag-tik jarvis-proef spraak-proef spraak-tik surf-aan surf-zoek surf-zoek-alle surf-opdracht surf-stuur surf-focus"
+ALLES_WERK="$ALLES_METEEN filmpjes-werk brein-proefbank brein-cacheproef brein-tweetegelijk brein-modelproef proef-vanzelf zelfstandig zelfstandig-tik dagproef dagproef-tik overname-proef overname-proef-tik overname-klaarzet controle-proef-tik controle-proef-los nieuwsrem-tik youtube-tik youtube-nu youtube-kanaalproef video-tik video-cat spelmeet spelmeet-los proef3d proef3d-los duurtest-tik duurtest-start moe-meet motor-meet lokaal-meet lokaal-auto meet-hervat klaarzetten-auto stem-adb stem-adb-vanzelf opslag-leeg-tik opslag-tik jarvis-proef spraak-proef spraak-tik surf-aan surf-zoek surf-zoek-alle surf-opdracht surf-stuur surf-focus"
 alles_mag() {   # $1 de opdracht: 1 = "stop alles" staat aan en dit is werk
   [ -f "$ALLES_STOP_F" ] || return 0
   case " $ALLES_WERK " in *" $1 "*) return 1 ;; esac
@@ -31208,6 +31410,9 @@ case "${1:-status}" in
   log) log ;;
   schijf) schijf ;;
   opslag-tik) opslag_tik ;;                 # 678/864: eigen grote bestanden naar het kaartje, de reservekopie ook naar een telefoon
+  filmpjes-haal) filmpjes_haal ;;           # 678/871: de knop
+  filmpjes-stand) filmpjes_stand ;;
+  filmpjes-werk) filmpjes_werk ;;
   opslag-kijk) opslag_kijk ;;               # 678/864: alleen laten zien wat er zou verhuizen
   schijf-tik) schijf_tik ;;                 # 678/858: eens per uur: resten weg, meten, de grens
   opruimen) opruimen ;;
