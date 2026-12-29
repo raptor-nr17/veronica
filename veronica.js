@@ -4673,7 +4673,7 @@
     if (!artemisGebruikt() || !window.Rekaanwezig || volLokaal()) return;
     if (RekAanw.bezig) { await RekAanw.loopt; return; }   // 678/778: er loopt al een vraag: op dat antwoord wachten (eerst leek de lijst dan leeg)
     if (Date.now() - RekAanw.t < 15000) return;
-    RekAanw.bezig = true; RekAanw.t = Date.now(); let klaar; RekAanw.loopt = new Promise((k) => { klaar = k; });
+    RekAanw.bezig = true; RekAanw.t = Date.now(); const stopNu = StopV.n; let klaar; RekAanw.loopt = new Promise((k) => { klaar = k; });
     const url = ARTEMIS_ADRES + 'rek.json';
     const ab = new AbortController(); const klok = setTimeout(() => ab.abort(), 15000);   // 678: de console leest per toestel de batterijtemperatuur (adb), dat kost even
     try {
@@ -4689,6 +4689,7 @@
     rekRollenVanzelf();
     await rekTegelsBijwerken();
     tekenRekAanwezig();
+    if (StopV.n === stopNu) filmKijk().catch(() => {});   // 678/870; na een noodstop halverwege gaat er niets meer naar ARTEMIS
     besluitenKijk().catch(() => {});
   }
   // 678 (18 nov, eigenaar: "Telefoon .109 en .27 staan er nog met oude adressen"): de tegels bijwerken met wat ARTEMIS weet -- een automatische
@@ -6659,6 +6660,44 @@
     let d = null; try { d = await r.json(); } catch (e) { d = null; }
     return { status: r.status, ok: r.ok && !!d && d.ok !== false };
   }
+  // 678/870: DE FILMSTAND. Een rektelefoon is even alleen camera. ARTEMIS doet het werk (weg /surf); hier de knoppen, en de telefoon krijgt ook van
+  // Veronica geen rekenwerk: dezelfde vlag als bij "vervangen". De keuzelijst komt van ARTEMIS (de dagelijkse telefoon staat daar nooit in).
+  const FilmV = { t: 0, bezig: false };
+  function filmKeuzes() {
+    const k = $('filmKeus'); const oud = k.value;
+    const l = (RekAanw.lijst || []).filter((x) => x && x.sleutel);
+    k.replaceChildren(...[{ sleutel: '', model: l.length ? 'Kies een telefoon' : 'Geen telefoon in beeld (doet ARTEMIS het?)' }].concat(l).map((x) => { const o = el('option', '', x.noem || x.model); o.value = x.sleutel; return o; }));
+    k.value = l.some((x) => x.sleutel === oud) ? oud : '';
+  }
+  function filmMerk(d) {   // welke telefoon krijgt nu geen werk; en na het filmen doet hij weer mee
+    const f = d && d.aan && d.toestel ? telefoonMetId(d.toestel) : null;
+    for (const t of S.telefoons) {
+      const s = staat(t.adres);
+      if (f && t.adres === f.adres) { if (!s.filmt) { s.filmt = true; s.filmtAl = !!s.vervangen; vervang(t.adres); } }
+      else if (s.filmt) { s.filmt = false; if (!s.filmtAl) s.vervangen = false; tekenLive(); }
+    }
+  }
+  async function filmKijk() {   // hoogstens eens per minuut, en alleen na het lezen van de lijst van ARTEMIS
+    if (!artemisGebruikt() || !(S.code || breinSleutel())) return;
+    filmKeuzes();
+    if (Date.now() - FilmV.t < 60000 || FilmV.bezig) return;
+    // de telefoon in de filmstand staat niet in de lijst van ARTEMIS: mist er geen, dan valt er niets te vragen
+    if (!S.telefoons.some((x) => staat(x.adres).filmt || (x.jarvis && x.id && !(RekAanw.lijst || []).some((y) => y.toestel === x.id)))) return;
+    FilmV.t = Date.now(); const d = await surfPost({ actie: 'film-wie' }, 5000);
+    if (d && typeof d.aan === 'boolean') filmMerk(d);   // geen antwoord: niets veranderen
+  }
+  async function filmDoe(actie) {
+    const z = $('filmZin'); const tel = $('filmKeus').value;
+    if (FilmV.bezig) return;
+    if (actie === 'film-aan' && !tel) { z.textContent = 'Kies eerst een telefoon in de lijst.'; return; }
+    FilmV.bezig = true; z.textContent = 'Bezig. Dit kan een minuut duren.';
+    try {
+      const d = await surfPost(Object.assign({ actie }, actie === 'film-aan' ? { telefoon: tel } : {}), 430000);
+      z.textContent = d.zin || (d.fout === 'Onbekende actie.' ? 'ARTEMIS is nog oud en kent de filmstand niet.' : d.fout) || 'ARTEMIS gaf geen antwoord. Druk op Hoe ver is het.';
+      if (actie !== 'film-stand') { const w = await surfPost({ actie: 'film-wie' }, 5000); if (w && typeof w.aan === 'boolean') filmMerk(w); } else if (typeof d.aan === 'boolean') filmMerk(d);
+    } finally { FilmV.bezig = false; }
+  }
+  window.__filmMerk = filmMerk;
   const rekMeld = (zin) => { $('spraakZin').textContent = `🔊 ${zin}`; logRegel(zin); spreek(zin, 'noodstop'); };
   async function rekAllesStop() {
     if (!artemisGebruikt() || !(S.code || breinSleutel())) return;
@@ -8659,6 +8698,7 @@
     $('bureauKnop').addEventListener('click', () => zetBureau(!S.bureau));
     $('noodstop').addEventListener('click', noodstop);
     $('rekHervat').addEventListener('click', () => rekAllesHervat());
+    for (const [k, a] of [['filmAan', 'film-aan'], ['filmKlaar', 'film-klaar'], ['filmHoever', 'film-stand'], ['filmUit', 'film-uit']]) $(k).addEventListener('click', () => { filmDoe(a).catch(() => {}); });   // 678/870
     try { $('rekHervat').hidden = localStorage.getItem(REKSTIL_SLEUTEL) !== '1'; } catch (e) { /* dan blijft hij weg */ }
     $('vervangKnop').addEventListener('click', () => { const a = $('vervangKeus').value; if (a) vervang(a); else meld('Kies eerst in de lijst ernaast welke telefoon je vervangt.'); });
     $('wakkerKnop').addEventListener('click', wakker);
@@ -10338,7 +10378,7 @@
       const s = staat(t.adres);
       const b = K.vervangBesluit(h, tijd, { vervangen: !!s.vervangen, vanzelf: !!s.vanzelfVervangen });
       if (b && b.doe === 'vervang') { s.vanzelfVervangen = true; vervang(t.adres); logRegel(`Onderdeel vanzelf vervangen: ${t.naam} is ${b.zin}.`); }
-      else if (b && b.doe === 'terug') { s.vervangen = false; s.vanzelfVervangen = false; logRegel(`${t.naam} is ${b.zin}.`); tekenLive(); }
+      else if (b && b.doe === 'terug' && !s.filmt) { s.vervangen = false; s.vanzelfVervangen = false; logRegel(`${t.naam} is ${b.zin}.`); tekenLive(); }
     }
     // 1b. 678 (14 nov): stem en oor volgen de rol (Rekrollen.spraakTeSturen): de bibliothecaris zet de stem aan, het brein het oor. Alleen
     //     bij een verandering, alleen naar een telefoon met een verse hartslag en JARVIS 1.9.95+, en pas als gestuurd onthouden als de roep aankwam.

@@ -820,6 +820,15 @@ body.simpel #vraagStatus, body.simpel #veronicaZin { font-size: 26px; line-heigh
            zijn adres niet zelf; Veronica kent het uit de hartslag en geeft het door aan de console (POST /lokaal-zet). -->
       <p id="artemisLokaalRegel" class="klein"></p>
     </div>
+    <!-- 678/870: filmen met een rektelefoon. ARTEMIS doet het werk; hier staan alleen de knoppen (weg /surf, met de code van Veronica) -->
+    <div id="filmBlok">
+      <h3>Filmen met een rektelefoon</h3>
+      <p class="klein">Kies de telefoon en zet de filmstand aan. Het rek laat hem dan met rust. Klaar? Dan gaan alleen de nieuwe video's naar twee veilige plekken, en pas daarna van de telefoon af.</p>
+      <label class="klein" for="filmKeus">Met welke telefoon film je?</label>
+      <select id="filmKeus" style="width: 100%; box-sizing: border-box; min-height: 48px; font-size: 18px;"><option value="">Kies een telefoon</option></select>
+      <div class="rij"><button id="filmAan">1. Filmstand aan</button> <button id="filmKlaar">2. Klaar met filmen</button> <button id="filmHoever">Hoe ver is het?</button> <button id="filmUit">Filmstand uit, zonder kopieren</button></div>
+      <p id="filmZin" role="status" aria-live="polite" style="white-space: pre-line;"></p>
+    </div>
     <!-- 562: de eigen SearXNG op de Chromebook. Veronica draait in deze browser OP de Chromebook, dus kan zij http://127.0.0.1:8888
          wel bereiken en /stats lezen: welke zoekmachines blokkeren. Het adres (leeg = uit) staat alleen in deze browser. -->
     <div id="searxBlok">
