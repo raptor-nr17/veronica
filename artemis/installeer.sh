@@ -1309,6 +1309,23 @@ set -uo pipefail
 ARTEMIS_MAP="${ARTEMIS_MAP:-$HOME/artemis}"
 REK_MAP="${REK_MAP:-$HOME/.artemis-rek}"
 ADB="${ADB:-adb}"
+# 678/870: DE DEUR VAN DE FILMSTAND. Staat er een telefoon in de filmstand (het bestand filmstand in de REK_MAP), dan is hij voor ARTEMIS niet verbonden: hij staat
+# niet in de lijst van adb en elke opdracht aan hem mislukt, behalve de vraag hoe hij heet en welk nummer hij heeft (alleen lezen). Drie sloten achter elkaar:
+# hier in de schil (adb_recht*, verbonden), het tussenprogramma film-deur voor alles wat zelf adb start, en toegestaan() op het vaste nummer. Zonder filmstand kost het
+# een vraag aan de schil. FILM_VRIJ zetten alleen de opdrachten van de filmstand zelf.
+FILM_BASIS="${REK_MAP_BASIS:-$REK_MAP}"; FILM_F="$FILM_BASIS/filmstand"; FILM_DEUR="$FILM_BASIS/film-deur"; FILM_VRIJ=''
+[ "$ADB" != "$FILM_DEUR" ] || ADB="${ADB_ECHT:-adb}"
+ADB_ECHT="$ADB"
+film_is() { local r=''; [ -s "$FILM_F" ] || return 1; IFS=$'\t' read -r r _ <"$FILM_F"; [ -n "$r" ] && [ "$r" = "$1" ]; }   # $1 toestel-id: is dit de telefoon in de filmstand
+film_dicht() {   # $1 adb-adres: 0 = dit is de telefoon in de filmstand, en wij zijn de filmstand zelf niet
+  local r='' i='' f; [ -s "$FILM_F" ] && [ -z "${FILM_VRIJ:-}" ] && [ -n "${1:-}" ] || return 1
+  IFS=$'\t' read -r r _ <"$FILM_F"; [ -n "$r" ] || return 1; [ "$1" != "$r" ] || return 0
+  f="$FILM_BASIS/adb-geheugen/id.${1//[!A-Za-z0-9._-]/_}"; [ ! -f "$f" ] || IFS= read -r i <"$f" || true; [ "${i// /}" = "$r" ]
+}
+film_zeef() {   # $1 de variabele met de lijst van adb: de telefoon in de filmstand eruit
+  local _l _u=''; [ -s "$FILM_F" ] && [ -z "${FILM_VRIJ:-}" ] || return 0
+  while IFS= read -r _l; do film_dicht "${_l%%[[:space:]]*}" || _u="$_u$_l"$'\n'; done <<<"${!1}"; printf -v "$1" %s "${_u%$'\n'}"
+}
 # 678/780: RECHTSTREEKS MET DE ADB-SERVER PRATEN. Elke `timeout 10 adb -s X shell ...` was drie of vier starts op deze computer (een schilletje, timeout,
 # adb en zijn draadje), en dat honderden keren per minuut. De adb-server draait toch al: de schil zelf kan hem over zijn eigen poort (alleen deze
 # computer) hetzelfde vragen, met hetzelfde protocol als het programma adb (shell,v2: uitvoer, foutuitvoer en uitslag los van elkaar), zonder een
@@ -1340,6 +1357,7 @@ adb_recht() {
   local LC_ALL=C _uit="$1" _k _n _i _c _b _r=0 _rc=0 _fd _tot
   [ -n "$3" ] && [ "${#4}" -gt 0 ] && [ "${#4}" -lt 30000 ] || return 200
   [ "$1" = - ] || printf -v "$1" ''
+  if [ -s "${FILM_F:-}" ] && film_dicht "$3"; then case "$4" in 'getprop ro.serialno'|'getprop ro.product.model') ;; *) return 1 ;; esac; fi   # 678/870
   adb_recht_open "$2" || return 200
   if ! adb_recht_zeg "host:transport:$3"; then exec {_fd}>&-; [ "$_r" -gt 128 ] && return 124; return 200; fi   # de server zelf zwijgt: ook te laat
   if ! adb_recht_zeg "shell,v2,${TERM:+TERM=$TERM,}raw:$4"; then exec {_fd}>&-; [ "$_r" -gt 128 ] && return 124; [ "$_b" = FAIL ] && return 200; return 1; fi
@@ -1377,11 +1395,16 @@ adb_recht_host() {   # $1 variabele of -, $2 seconden of leeg, $3 vraag aan de s
     [ "$rc" != 0 ] || if [ "$1" = - ]; then printf %s "$_b"; else printf -v "$1" %s "$_b"; fi
   else rc=200; fi
   [ "$_r" -le 128 ] || rc=124
+  [ ! -s "${FILM_F:-}" ] || [ "$3" != host:devices ] || [ "$1" = - ] || [ "$rc" != 0 ] || film_zeef "$1"   # 678/870
   exec {_fd}>&-; return "$rc"
 }
 adb_recht_kies() {   # $1 seconden of leeg, dan de woorden na adb. 200 = dit is voor het gewone adb
   local t="$1" u='' rc; shift
   [ -n "${ADB_RECHT:-}" ] || return 200
+  if [ -s "${FILM_F:-}" ] && [ -z "${FILM_VRIJ:-}" ]; then case "${1:-}" in   # 678/870: ook wat hierna naar het gewone adb gaat (push, pull, install, forward)
+    -s) if film_dicht "${2:-}"; then case "${*:3}" in 'shell getprop ro.serialno'|'shell getprop ro.product.model') ;; *) return 1 ;; esac; fi ;;
+    disconnect) ! film_dicht "${2:-}" || return 1 ;;
+  esac; fi
   case "$#.${1:-}.${3:-}" in
     1.devices.) adb_recht_host u "$t" host:devices; rc=$?; [ "$rc" != 0 ] || printf 'List of devices attached\n%s\n' "$u"; return "$rc" ;;
     1.start-server.) adb_recht_host u "${t:-10}" host:version ;;
@@ -1400,9 +1423,14 @@ if [ -n "$ADB_RECHT" ]; then
   adb() { local rc=0; adb_recht_kies '' "$@" || rc=$?; [ "$rc" = 200 ] || return "$rc"; command adb "$@"; }
   timeout() {
     local rc=200
-    case "${2:-}" in adb|"$REK_MAP/adb-kort") case "$1" in ''|*[!0-9]*) ;; *) rc=0; adb_recht_kies "$1" "${@:3}" || rc=$? ;; esac ;; esac
+    case "${2:-}" in adb|"${FILM_DEUR:-adb}"|"$REK_MAP/adb-kort") case "$1" in ''|*[!0-9]*) ;; *) rc=0; adb_recht_kies "$1" "${@:3}" || rc=$? ;; esac ;; esac
     [ "$rc" = 200 ] || return "$rc"; command timeout "$@"
   }
+fi
+# 678/870: staat de filmstand aan, dan gaat elke andere start van adb (ook door een ander programma) via het tussenprogramma
+if [ -s "$FILM_F" ]; then
+  export ADB_ECHT;   ADB="$FILM_DEUR"
+  if [ -n "$ADB_RECHT" ]; then case "$FILM_DEUR" in *[!A-Za-z0-9._/-]*) ADB_RECHT='' ;; /*) eval "function $FILM_DEUR { local rc=0; adb_recht_kies '' \"\$@\" || rc=\$?; [ \"\$rc\" = 200 ] || return \"\$rc\"; command $FILM_DEUR \"\$@\"; }" ;; *) ADB_RECHT='' ;; esac; fi
 fi
 # 678g: de eigen (crypto)programma's van de eigenaar worden NOOIT verplaatst, opgeruimd of aangeraakt (besluit 8 nov: "oude
 # cryptoprogramma's laat je in de staat die ze zijn"). Vaste uitsluitlijst op mapnaam (basename). beschermd_pad() is de ENE poort;
@@ -1688,18 +1716,20 @@ is_f8() {   # de F8 (de dagelijkse telefoon) blijft ALTIJD uitgesloten -- op naa
   case "$n" in ''|*F8*|*25102PCBEG*) return 0 ;; esac   # 678/865: ook een leeg antwoord: niet te lezen = van afblijven
   return 1
 }
+op_lijst() { local FILM_F=''; toegestaan "$1"; }   # 678/870: staat hij op de lijst, ook als hij nu in de filmstand staat
 toegestaan() {   # 678/713: met de schil zelf (deze vraag loopt elke paar seconden per telefoon); een hele regel, letterlijk
-  local r; [ -n "$1" ] && [ -s "$TOEG" ] || return 1
+  local r; [ ! -s "${FILM_F:-}" ] || ! film_is "$1" || return 1   # 678/870: met de telefoon in de filmstand mag het rek niets
+  [ -n "$1" ] && [ -s "$TOEG" ] || return 1
   while IFS= read -r r || [ -n "$r" ]; do [ "$r" = "$1" ] && return 0; done <"$TOEG"
   return 1
 }
 # 678/715: gelezen door de schil zelf (was elke keer ook een awk)
-verbonden() { local r s l _; r="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null)"; r="${r//$'\r'/}"; case "$r" in *$'\n'*) while read -r s l _; do [ "$l" != device ] || printf '%s\n' "$s"; done <<<"${r#*$'\n'}" ;; esac; }
+verbonden() { local r s l _; r="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null)"; r="${r//$'\r'/}"; case "$r" in *$'\n'*) while read -r s l _; do [ "$l" != device ] || { [ -s "${FILM_F:-}" ] && film_dicht "$s"; } || printf '%s\n' "$s"; done <<<"${r#*$'\n'}" ;; esac; }
 verbonden_recht() {   # 678/780: dezelfde lijst, rechtstreeks aan de adb-server gevraagd en meteen in de variabele $1, zonder schilletje
   local r='' s l _ uit='' rc
   adb_recht_host r "${ADB_KORT_S:-10}" host:devices; rc=$?; r="x"$'\n'"$r"
   [ "$rc" != 200 ] || r="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null)"
-  r="${r//$'\r'/}"; case "$r" in *$'\n'*) while read -r s l _; do [ "$l" != device ] || uit="$uit$s"$'\n'; done <<<"${r#*$'\n'}" ;; esac
+  r="${r//$'\r'/}"; case "$r" in *$'\n'*) while read -r s l _; do [ "$l" != device ] || { [ -s "${FILM_F:-}" ] && film_dicht "$s"; } || uit="$uit$s"$'\n'; done <<<"${r#*$'\n'}" ;; esac
   printf -v "$1" %s "${uit%$'\n'}"
 }
 if [ -n "${ADB_RECHT:-}" ]; then verbonden() { local lijst=''; verbonden_recht lijst; [ -z "$lijst" ] || printf '%s\n' "$lijst"; }; fi
@@ -1787,7 +1817,7 @@ scan() {
     # 678/723: op een ADRES zonder leesbaar serienummer (even te traag) komt er geen noodregel meer bij; de volgende keer lezen we hem wel. Zo'n regel
     # bleef eeuwig als "telefoon weg" staan, terwijl dezelfde telefoon gewoon met zijn echte nummer op de lijst stond.
     case "$id" in adb:*) continue ;; esac   # 678/724: ook aan de kabel
-    toegestaan "$id" && continue
+    { toegestaan "$id" || { [ -s "${FILM_F:-}" ] && op_lijst "$id"; }; } && continue   # 678/870: ook de telefoon in de filmstand staat er al op
     naam="$(toestel_naam "$s")"
     printf '%s\n' "$id" >>"$TOEG"; n=$((n+1))
     logregel "Nieuwe rektelefoon vanzelf op de lijst: $naam."
@@ -2512,7 +2542,8 @@ TOEGESTAAN |= {'kabel-vast'}; LOPEND |= {'kabel-vast'}   # 678/390: herstart-vas
 REKDOK_ACTIES = ('jarvis-waak', 'meld-status', 'motor-status', 'jarvis-terugval', 'rijcode-zet', 'verhuis-ronde', 'jarvis-aan-kabel')
 TOEGESTAAN.update({'moe-meet', 'warmte'}); LOPEND.update({'moe-meet'})   # 678/330: de MoE-knop stond niet in de lijst (een tik deed niets); warmte = lezen, kort
 TOEGESTAAN.update({'video-cat', 'video-status', 'kaartje-kijk', 'kaartje-opruim'}); LOPEND.update({'video-cat'})
-TOEGESTAAN.update({'filmpjes-haal', 'filmpjes-stand', 'filmpjes-drive', 'filmpjes-knip'})   # 678/871: alleen kopieren, naar het kaartje en de eigen Drive
+TOEGESTAAN.update({'film-klaar', 'film-uit', 'film-stand', 'film-nakijk'})   # 678/870: de filmstand; aanzetten gaat via /film, met een telefoon erbij
+TOEGESTAAN.update({'filmpjes-haal', 'filmpjes-stand', 'filmpjes-drive', 'filmpjes-knip', 'filmpjes-scherp'})   # 678/871: alleen kopieren, naar het kaartje en de eigen Drive
 TOEGESTAAN.update({'kaart-wacht', 'opslag-kijk'})   # 678/488: een ander of ontbrekend kaartje nakijken (en de modellen terughalen)
 TOEGESTAAN.update({'claude-app-kijk', 'claude-app-installeer', 'claude-app-open'}); LOPEND.update({'claude-app-installeer'})   # B3: de Claude-app (installeren duurt minuten: achtergrond)
 TOEGESTAAN.update({'kaartje-voorbereid', 'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'}); LOPEND.update({'kaartje-test', 'kaartje-test-vol', 'kaartje-modellen'})   # 678/455: een nieuw kaartje (voorbereiden, testen, modellen erop)   # 678/444: video's naar de Cat (lang: achtergrond), het kaartje van de Chromebook (kijken, opruimen met twee drukken)
@@ -2554,12 +2585,6 @@ def _verbinding(adres, *a, **k):
     return _ECHTE_VERBINDING(adres, *a, **k)
 socket.create_connection = _verbinding
 KENNIS_OP = ['']
-def brein_gezond():
-    try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:%d/health' % BREIN_LOK, timeout=6) as r:   # 678/105: via Tailscale haalt 3 s het niet altijd
-            return b'ok' in r.read(200)
-    except Exception:
-        return False
 def brein_forward():
     # via artemis-rek zelf (die kent adb), naar het bewaarde serienummer van de brein-telefoon
     return 'OK' in doe_args(['brein-doorsturing'], 15)
@@ -3317,9 +3342,9 @@ def eigen_vraagstuk(t):
 VRAAGSTUK_OPDRACHT = '(Los dit op met alleen de gegevens in deze vraag; de echte stand van het rek telt hier niet. Schrijf alleen het antwoord, zonder uitleg.)'
 # 678 (22 nov, lesrij 10 "voorrang", met en zonder nadenken fout): een VOLGORDE van regels ("A gaat voor B, en dat gaat voor C") kiest het
 # brein niet goed -- het nam de eerste regel uit het rijtje, ook als de vraag zegt dat die in orde is. Dan komt de werkwijze erbij.
-VOLGORDE_RE = re.compile(r'(?i)\bgaat voor\b|\bvoorrang\b|\bbelangrijker dan\b')
+VOORRANG_RE = re.compile(r'(?i)\bgaat voor\b|\bvoorrang\b|\bbelangrijker dan\b')
 def vraagstuk_opdracht(t):
-    if VOLGORDE_RE.search(str(t or '')):
+    if VOORRANG_RE.search(str(t or '')):
         return VRAAGSTUK_OPDRACHT[:-1] + ' Werkwijze: loop de regels in hun volgorde langs; sla een regel over als de vraag zegt dat dat in orde is, en kies de eerste regel die echt speelt.)'
     return VRAAGSTUK_OPDRACHT
 # 678 (22 nov, eigenaar, punt 12): uit het LESSENBOEK het eerder goedgekeurde antwoord bij dezelfde (of bijna dezelfde) vraag; leeg = geen.
@@ -4296,6 +4321,7 @@ def tik_rust(cmd):
     try:
         if cmd == 'meld-tik': return klok_jong('meld.t', MELD_ELKE_S - 90)
         if cmd == 'brein-beheer': return klok_jong('beheer.t', BEHEER_ELKE_S)
+        if cmd == 'film-tik': return not os.path.exists(os.path.join(REK, 'film-klaar'))   # 678/870
         if cmd == 'les-hervat-tik':
             p = os.path.join(REK, 'les-hervat'); return not os.path.exists(p) or os.path.getsize(p) == 0
         if cmd == 'f8-poort-tik':   # de poort staat dicht en dat is al opgeschreven: hoogstens eens per twee en een halve minuut opnieuw (Veronica wil een oordeel van hoogstens drie minuten oud)
@@ -4722,6 +4748,7 @@ def lus():
             threading.Thread(target=doe_args, args=(['versie-kijk'], 200), daemon=True).start()   # 678 (16 nov): een nieuwe versie binnen een paar minuten
             if RONDE % 5 == 1:
                 threading.Thread(target=doe_args, args=(['proef-vanzelf'], 3600), daemon=True).start()
+            threading.Thread(target=doe_args, args=(['film-tik'], 60), daemon=True).start()   # 678/870: het kopieren na "Klaar met filmen" gaat verder na een onderbreking; anders kost dit niets
             if RONDE % 10 == 2:
                 threading.Thread(target=doe_args, args=(['starts-wie'], 150), daemon=True).start()   # 678/725: een ronde lang tellen welke opdracht de processen start
             if RONDE % 10 == 7:
@@ -4842,7 +4869,7 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p><a id=veronicaBrein href="/veronica-open" target=_blank style="display:inline-block;font-size:20px;padding:14px 18px;border-radius:12px;background:#1f6f43;color:#fff;text-decoration:none;min-height:48px">&#129504; Open Veronica, gekoppeld aan het brein</a><br><span style="font-size:18px">Een klik: Veronica op deze computer typt daarna rechtstreeks naar de lokale AI. Geen code nodig.</span></p>
 <div class=rij>
 <button data-cmd=start>Start ARTEMIS</button><button data-cmd=stop>Stop</button><button data-cmd=status>Status</button>
-<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=wingman-uit>Wingman: nachtwerk uit</button><button data-cmd=wingman-aan>Wingman: nachtwerk aan</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-kanaalproef>YouTube: kanaal nakijken (plaatst niets)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=filmpjes-haal>Filmpjes ophalen</button><button data-cmd=filmpjes-drive>Kijkkopie naar Drive</button><button data-cmd=filmpjes-knip>Stukken knippen naar Drive</button><button data-cmd=filmpjes-stand>Filmpjes: hoe ver</button><button data-cmd=opslag-kijk>Opslag: wat gaat waarheen</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=claude-app-kijk>Claude-app: staat hij erop?</button><button data-cmd=claude-app-installeer>Claude-app installeren</button><button data-cmd=claude-app-open>Claude-app openen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
+<button data-cmd=kabel-koppel>Koppel aan Veronica (via de kabel)</button><button data-cmd=rijcode-zet>Rij-code van Veronica op de telefoons (zonder QR)</button><button data-cmd=jarvis-aan-kabel>JARVIS weer aan via de kabel (van Uit naar Aan)</button><button data-cmd=verhuis-ronde>Na een verhuizing: alles nalopen (wifi, Tailscale, koppelen, rollen)</button><button data-cmd=proef3d>3D-proef op de rektelefoons (Vrouwezand)</button><button data-cmd=spelmeet>Speltest op de telefoons (Linieslag, Havenoorlog)</button><button data-cmd=speltest-uitslag>Speltest: uitslag per telefoon</button><button data-cmd=wingman-status>Wingman: wie is hij en wat leerde hij</button><button data-cmd=wingman-ochtend>Wingman: ochtendbericht</button><button data-cmd=wingman-overname>Wingman: ik neem het over</button><button data-cmd=wingman-terug>Wingman: neem jij het weer over</button><button data-cmd=wingman-geld>Wingman: geldronde nu</button><button data-cmd=wingman-uit>Wingman: nachtwerk uit</button><button data-cmd=wingman-aan>Wingman: nachtwerk aan</button><button data-cmd=youtube-nu>YouTube: eerste video nu (eerst de Cat)</button><button data-cmd=youtube-kanaalproef>YouTube: kanaal nakijken (plaatst niets)</button><button data-cmd=youtube-status>YouTube: status</button><button data-cmd=youtube-uitslag>YouTube: uitslag (snel, zonder telefoon)</button><button data-cmd=youtube-ja>YouTube: week vrijgeven</button><button data-cmd=youtube-tik>YouTube: nu een upload proberen</button><button data-cmd=youtube-uit>YouTube: uit</button><button data-cmd=youtube-aan>YouTube: aan</button><button data-cmd=youtube-vanzelf-aan>YouTube: elke dag vanzelf aan</button><button data-cmd=youtube-vanzelf-uit>YouTube: elke dag vanzelf uit</button><button data-cmd=wifi-check>Wifi-check per telefoon (+ isolatietest)</button><button data-cmd=isolatie-test>Isolatietest (zien de telefoons elkaar?)</button><button data-cmd=meld-status>Melden bij Veronica: controle</button><button data-cmd=motor-status>Motor en spraak: status</button><button data-cmd=stem-waarom>Waarom zwijgt JARVIS?</button><button data-cmd=duurtest-start>Duurtest start (24 u)</button><button data-cmd=duurtest-uitslag>Duurtest-uitslag</button><button data-cmd=duurtest-stop>Duurtest stop</button><button data-cmd=voortgang>Voortgang</button><button data-cmd=zelfronde>Zelfronde nu</button><button data-cmd=gemini-wissel>Gemini: uit/aan</button><button data-cmd=scan>Zoek telefoons</button><button data-cmd=beheerder>Beheerder: rek nakijken + herstellen</button><button data-cmd=jarvis-waak>JARVIS nakijken</button><button data-cmd=lokaal>Lokaal model</button><button data-cmd=lokaal-uit>Lokaal uit</button><button data-cmd=alleen-kijken>Alleen kijken: aan</button><button data-cmd=alleen-kijken-uit>Alleen kijken: uit</button><button data-cmd=cat-kijk>Cat: kijken</button><button data-cmd=cat-ruim>Cat: opruimen</button><button data-cmd=duraspeed-uit>DuraSpeed uit</button><button data-cmd=kennisboek-kijk>Kennisboek: kijken</button><button data-cmd=kennisboek-deel>Kennisboek: delen</button><button data-cmd=kennisboek-terug>Kennisboek: terugzetten</button><button data-cmd=video-cat>Video's naar de Cat</button><button data-cmd=video-status>Video's: stand</button><button data-cmd=filmpjes-haal>Filmpjes ophalen</button><button data-cmd=filmpjes-drive>Kijkkopie naar Drive</button><button data-cmd=filmpjes-scherp>Stukken knippen naar Drive (scherp, kleiner)</button><button data-cmd=filmpjes-knip>Stukken knippen naar Drive (volle kwaliteit, traag)</button><button data-cmd=filmpjes-stand>Filmpjes: hoe ver</button><button data-cmd=opslag-kijk>Opslag: wat gaat waarheen</button><button data-cmd=kaart-wacht>Kaartje gewisseld? Nakijken</button><button data-cmd=kaartje-kijk>Kaartje: wat staat erop</button><button data-cmd=kaartje-opruim>Kaartje opruimen</button><button data-cmd=claude-app-kijk>Claude-app: staat hij erop?</button><button data-cmd=claude-app-installeer>Claude-app installeren</button><button data-cmd=claude-app-open>Claude-app openen</button><button data-cmd=kaartje-voorbereid>Nieuw kaartje: voorbereiden (voor het wisselen)</button><button data-cmd=kaartje-test>Nieuw kaartje testen</button><button data-cmd=kaartje-modellen>Nieuw kaartje: modellen erop</button><button data-cmd=hardware>Hardware per telefoon</button><button data-cmd=motor-meet>Snelheid meten (llama-bench)</button><button data-cmd=moe-meet>Mix-van-experts meten (intern en SD-kaart)</button><button data-cmd=warmte>Temperaturen van de telefoons</button><button data-cmd=meetuitslag>Meetuitslag</button><button data-cmd=motor-zoek>F8 terugvinden</button><button data-cmd=f8-kabel>F8-adres via de kabel (alleen lezen)</button><button data-cmd=scherm-lees>Scherm als tekst lezen</button><button data-cmd=versies>JARVIS-versie per telefoon</button><button data-cmd=jarvis-proef>Proef: nieuwe JARVIS op de telefoon aan de USB-kabel</button><button data-cmd=jarvis-terugval>Terugval: proeftelefoon terug naar de vrijgegeven JARVIS</button><button data-cmd=jarvis-proef-uit>Proef stoppen</button><button data-cmd=spraak-proef>Proef: stem en oor aan op de proeftelefoon</button><button data-cmd=brein-rol>Brein op de brein-telefoon (ook draadloos, veegt hem schoon)</button><button data-cmd=brein-kabel>Brein op de telefoon aan de USB-kabel (veegt hem schoon)</button><button data-cmd=brein-start>Brein starten (typen naar een telefoon)</button><button data-cmd=brein-status>Brein: status</button><button data-cmd=brein-les>Brein: les en meting (voor/na)</button><button data-cmd=brein-les2>Brein: lesrij 2 (moeilijker)</button><button data-cmd=brein-redeneer>Brein: redeneren meten (zonder en met nadenken)</button><button data-cmd=brein-les3>Brein: lesrij 3 (echte vragen)</button><button data-cmd=controle-status>Controle: status</button><button data-cmd=controle-stop>Controle stoppen</button><button data-cmd=verdeler-status>Verdeler: status</button><button data-cmd=verdeler-stop>Verdeler stoppen</button><button data-cmd=stand-tik>Standverslag nu</button><button data-cmd=brein-stop>Brein stoppen</button><button data-cmd=spraak-test>Proef: stem en oor testen (zin heen en terug)</button><button data-cmd=spraak-proef-uit>Stem en oor uit op de proeftelefoon</button><button data-cmd=rek-zoek>Rektelefoons koppelen</button><button data-cmd=rek-op>Rek opbouwen</button><button data-cmd=rek-lijst>Relay-lijst lezen</button><button data-cmd=rek-diag>Relay: waarom leeg?</button><button data-cmd=rek-hotspot>Eigen rek-netwerk (hotspot, voor later)</button><button data-cmd=tailscale>Tailscale op deze Chromebook (inloggen)</button><button data-cmd=tailscale-telefoon>Tailscale op de telefoons (kabel)</button><button data-cmd=rek-tailscale>Rek via Tailscale (overal bereikbaar)</button><button data-cmd=wifi-hotspot-test>Wifi+hotspot tegelijk? (lezen)</button><button data-cmd=draadloos-auto>Draadloos maken</button><button data-cmd=kabel-vast>Koppel via de kabel (blijft draadloos)</button><button data-cmd=klaarzetten>Telefoon klaarzetten (aan de kabel)</button><button data-cmd=vergeet>Vergeet overgeslagen</button><button data-cmd=bijwerken>Bijwerken</button><button data-cmd=opruimen>Ruim op</button><button data-cmd=log>Log</button></div>
 <p><a href="/wand" target=_blank><b>&#128241; Schermenwand</b></a> &mdash; de schermen van de rektelefoons draadloos naast elkaar, kijken en bedienen (nooit de F8, nooit bank-/kluis-apps).</p>
 <p><a href="/gezond" target=_blank><b>&#9989; Status in platte tekst</b></a> &mdash; console, ARTEMIS, de poort en de wand-telefoons in een keer leesbaar (geen ververste pagina). Open deze console altijd via <b>penguin.linux.test</b>, NIET via localhost.</p>
 <p>ARTEMIS zelf opent op de poort die <b>Status</b> noemt (onze gok is <a href="http://penguin.linux.test:{ap}" target=_blank>penguin.linux.test:{ap}</a>, maar de echte poort kan afwijken). Start duurt de eerste keer een paar minuten; druk daarna op Status.</p>
@@ -4887,9 +4914,18 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p style="margin-top:6px">Rij-code (laat ARTEMIS de EIGEN motor van een rektelefoon op poort 8081 gebruiken als lokaal model; staat alleen hier, 600): <input id=rijCode type=password autocomplete=off spellcheck=false placeholder="rij-code" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=rijBewaar>Bewaar rij-code</button></p>
 <p style="margin-top:6px">Brein-telefoon (zijn SERIENUMMER, uit Instellingen &gt; Over de telefoon &gt; Statusinformatie; nooit de F8): <input id=breinSerie type=text autocomplete=off spellcheck=false placeholder="serienummer" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=breinSerieBewaar>Zet het brein op deze telefoon</button></p>
 <p style="margin-top:6px">Controle-telefoon (een TWEEDE telefoon; een model uit een andere familie kijkt elk antwoord van het brein na; wordt niet schoongeveegd; nooit de F8): <input id=controleSerie type=text autocomplete=off spellcheck=false placeholder="serienummer" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=controleSerieBewaar>Zet de controle op deze telefoon</button></p>
+<details id=knipVak style="margin:12px 0;padding:10px 14px;border:1px solid #233;border-radius:10px;background:#101830"><summary id=knipKop style="cursor:pointer;min-height:48px;line-height:48px">&#9986; Stukken knippen: de lijst hier invullen</summary>
+<p style="margin:6px 0">Een stuk per regel: nummer van de video, begin en eind. Voorbeeld: <code>1 00:12-00:25</code>. Een lange video mag ook zo: <code>2 1:02:03-1:02:20</code>. Is dit vak leeg, dan telt knippen.txt uit de Drive.</p>
+<p style="margin:6px 0">Welke video welk nummer heeft:</p><pre id=knipVideos style="white-space:pre-wrap;margin:6px 0;padding:0;min-height:0;border:0;background:none"></pre>
+<p style="margin:6px 0"><label for=knipLijst>Vul hier de stukken in:</label></p>
+<textarea id=knipLijst rows=6 autocomplete=off spellcheck=false placeholder="1 00:12-00:25" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;width:100%;box-sizing:border-box"></textarea>
+<p style="margin:6px 0"><button id=knipScherp>Bewaar en knip scherp (kleiner, sneller in de Drive)</button> <button id=knipVol>Bewaar en knip in volle kwaliteit (traag)</button> <button id=knipBewaar>Alleen bewaren</button></p></details>
 <details id=bieb style="margin:12px 0;padding:10px 14px;border:1px solid #233;border-radius:10px;background:#101830"><summary id=biebKop style="cursor:pointer;min-height:48px;line-height:48px">&#128218; Bibliotheek: voorstellen nakijken</summary>
 <p style="margin:6px 0">Zinnen die het rek zelf opzocht. De code keek al na dat elke naam en elk getal in de bron staat; pas na jouw <b>Ja</b> komen ze in de kennisbank van het brein. Kijk bij twijfel in de bron.</p>
 <div id=biebLijst></div></details>
+<div style="margin:12px 0;padding:10px 14px;border:1px solid #233;border-radius:10px;background:#101830"><p style="margin:6px 0"><b>Filmen met een rektelefoon</b><br>Kies de telefoon en zet de filmstand aan. Het rek laat hem dan met rust. Klaar? Dan gaan alleen de nieuwe video's naar twee veilige plekken, en pas daarna van de telefoon af.</p>
+<select id=filmTel aria-label="Telefoon om mee te filmen" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-height:48px"><option value="">Lijst wordt gelezen</option></select>
+<button id=filmAan>1. Filmstand aan</button><button data-cmd=film-klaar>2. Klaar met filmen</button><button data-cmd=film-stand>Filmstand: hoe ver</button><button data-cmd=film-uit>Filmstand uit (zonder kopieren)</button><button id=filmNakijk>Account en back-up nakijken</button></div>
 <pre id=uit>Klaar. Kies een knop.</pre>
 <pre id=meetUit hidden></pre>
 <p style="margin:8px 0 2px;color:#8aa">Live (Log/Status vernieuwen hier, zonder je knop-uitkomst te overschrijven):</p>
@@ -4920,6 +4956,23 @@ async function doe(c,naar){{
   }}
 }}
 for(const b of document.querySelectorAll('button[data-cmd]'))b.addEventListener('click',()=>doe(b.dataset.cmd));
+// 678/870: de filmstand. De lijst van telefoons komt van /rek.json (nooit de dagelijkse telefoon); er gaat alleen een korte sleutel heen.
+const filmTel=document.getElementById('filmTel');
+async function filmLijst(){{
+  try{{const l=await (await fetch('/rek.json')).json();const oud=filmTel.value;filmTel.textContent='';
+    const kop=document.createElement('option');kop.value='';kop.textContent=l.length?'Kies een telefoon':'Geen telefoon in beeld';filmTel.appendChild(kop);
+    const al=new Set();for(const t of l){{if(!t.sleutel||al.has(t.sleutel))continue;al.add(t.sleutel);const o=document.createElement('option');o.value=t.sleutel;o.textContent=(t.noem||((t.merk||'')+' '+(t.model||'telefoon')).trim())+(t.rol?' (doet nu: '+t.rol+')':'');filmTel.appendChild(o);}}
+    filmTel.value=al.has(oud)?oud:'';
+  }}catch(e){{filmTel.options[0].textContent='De lijst is nu niet te lezen; tik hier nog eens';}}
+}}
+async function filmDoe(actie,k){{
+  if(!filmTel.value&&actie==='film-aan'){{uit.textContent='Kies eerst een telefoon in de lijst.';return;}}
+  if(!filmTel.value){{doe('film-nakijk');return;}}
+  k.disabled=true;uit.textContent=nu()+' — bezig. Dit kan een minuut duren; laat de telefoon aan de kabel.';
+  try{{uit.textContent=nu()+' — filmstand:\\n'+await (await fetch('/film',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'actie='+actie+'&sleutel='+filmTel.value}})).text();}}
+  catch(e){{uit.textContent=nu()+' — geen antwoord. Druk op Filmstand: hoe ver.';}}finally{{k.disabled=false;}}
+}}
+if(filmTel){{filmLijst();filmTel.addEventListener('focus',filmLijst);const fa=document.getElementById('filmAan'),fn=document.getElementById('filmNakijk');fa.addEventListener('click',()=>filmDoe('film-aan',fa));fn.addEventListener('click',()=>filmDoe('film-nakijk',fn));}}
 // 620: het relay-onderwerp bewaren (het ENIGE vrije veld; strikt gevalideerd op de server). Daarna leest ARTEMIS de relay-lijst.
 const obw=document.getElementById('onderwerpBewaar');
 if(obw)obw.addEventListener('click',async()=>{{
@@ -5036,6 +5089,22 @@ if(gab)gab.addEventListener('click',async()=>{{
     const r=await fetch('/geld-adres',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'adres='+encodeURIComponent(a)}});
     uit.textContent=nu()+' — '+(await r.text());
   }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
+}});
+const knipStuur=async(wat)=>{{
+  uit.textContent=nu()+' — kniplijst bewaren…';
+  try{{
+    const r=await fetch('/kniplijst',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'wat='+wat+'&lijst='+encodeURIComponent(document.getElementById('knipLijst').value||'')}});
+    uit.textContent=nu()+' — '+(await r.text());
+  }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
+}};
+for(const [k,w] of [['knipScherp','scherp'],['knipVol','knip'],['knipBewaar','bewaar']]){{const b=document.getElementById(k);if(b)b.addEventListener('click',()=>knipStuur(w));}}
+const kvk=document.getElementById('knipVak');
+if(kvk)kvk.addEventListener('toggle',async()=>{{
+  if(!kvk.open)return;const v=document.getElementById('knipLijst');
+  try{{
+    const j=await (await fetch('/kniplijst',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'wat=kijk'}})).json();
+    if(!v.value)v.value=j.lijst;document.getElementById('knipVideos').textContent=j.videos;
+  }}catch(e){{document.getElementById('knipVideos').textContent='Welke nummers er zijn is nu niet te lezen.';}}
 }});
 const mlb=document.getElementById('meldBewaar');
 if(mlb)mlb.addEventListener('click',async()=>{{
@@ -5637,6 +5706,13 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self._cors(500, 'fout: ' + str(e))
             return
+        if p.path == '/film':
+            # 678/870: de filmstand aanzetten of de accounts nakijken, voor de telefoon die in de lijst gekozen is (alleen vanaf deze console; het slot staat bovenaan)
+            ln = int(self.headers.get('Content-Length', 0) or 0)
+            f = urllib.parse.parse_qs(self.rfile.read(min(ln, 2000)).decode('utf-8', 'replace') if ln else '')
+            sl = f.get('sleutel', [''])[0]; actie = f.get('actie', [''])[0]
+            if actie not in ('film-aan', 'film-nakijk') or not re.fullmatch(r'[0-9a-f]{8}', sl): self._schrijf(200, 'Kies eerst een telefoon in de lijst.'); return
+            _AANW['t'] = 0.0; self._schrijf(200, doe_args([actie, sl], 420).strip() or 'Geen antwoord. Druk op Filmstand: hoe ver.'); return
         if p.path == '/bieb-oordeel':
             # 678/287: een mens keurt een zin voor de kennisbank, met een knop in deze console. Alleen JSON van deze pagina zelf.
             ln = int(self.headers.get('Content-Length', 0) or 0)
@@ -5823,7 +5899,7 @@ class H(BaseHTTPRequestHandler):
             if serie == bv:
                 self._schrijf(200, 'Dat is de brein-telefoon zelf. De controle moet een andere telefoon zijn.'); return
             try:
-                doe_args(['rol-kies', 'controle', serie], 20)   # 678/789: eerst een lopende start of overname van deze rol afsluiten
+                if doe_args(['rol-kies', 'controle', serie], 20).strip() == 'FILMT': self._schrijf(200, 'Met die telefoon wordt nu gefilmd. Zet eerst de filmstand uit.'); return   # 678/789, 678/870: eerst een lopende start of overname van deze rol afsluiten
                 cm = os.path.join(REK, 'controle'); os.makedirs(cm, exist_ok=True); os.chmod(cm, 0o700)
                 pad = os.path.join(cm, 'brein-vast')
                 with open(pad, 'w') as fh: fh.write(serie + '\n')
@@ -5842,7 +5918,7 @@ class H(BaseHTTPRequestHandler):
             if not re.match(r'^[A-Z0-9]{6,20}$', serie):
                 self._schrijf(200, 'Dat lijkt geen serienummer (6 tot 20 letters en cijfers, zonder spaties).'); return
             try:
-                doe_args(['rol-kies', 'brein', serie], 20)   # 678/789
+                if doe_args(['rol-kies', 'brein', serie], 20).strip() == 'FILMT': self._schrijf(200, 'Met die telefoon wordt nu gefilmd. Zet eerst de filmstand uit.'); return   # 678/789, 678/870
                 pad = os.path.join(REK, 'brein-vast')
                 with open(pad, 'w') as fh: fh.write(serie + '\n')
                 os.chmod(pad, 0o600)
@@ -5865,6 +5941,29 @@ class H(BaseHTTPRequestHandler):
                 with open(pad, 'w') as fh: fh.write(''.join(x + '\n' for x in rg))
                 os.chmod(pad, 0o600)
                 self._schrijf(200, '%d adres(sen) bewaard, alleen hier op de Chromebook. Geldronde: %s' % (len(rg), doe_args(['wingman-geld'], 90) or 'geen uitslag'))
+            except Exception as e:
+                self._schrijf(500, 'fout: ' + str(e))
+            return
+        if p.path == '/kniplijst':
+            # 678/880: de kniplijst uit het vak in de console; zo is de Drive er niet voor nodig. Alleen nummers en tijden, blijft hier (600)
+            ln = int(self.headers.get('Content-Length', 0) or 0)
+            f = urllib.parse.parse_qs(self.rfile.read(min(ln, 16000)).decode('utf-8', 'replace') if ln else '')
+            wat = f.get('wat', [''])[0]; pad = os.path.join(REK, 'kniplijst.txt')
+            try:
+                if wat == 'kijk':
+                    try:
+                        with open(pad, encoding='utf-8') as fh: oud = fh.read(4096)
+                    except OSError: oud = ''
+                    self._schrijf(200, json.dumps({'lijst': oud, 'videos': doe_args(['filmpjes-nummers'], 20) or "Er staan nog geen video's klaar."}), 'application/json; charset=utf-8'); return
+                if wat not in ('bewaar', 'scherp', 'knip'): self._schrijf(400, 'nee'); return
+                rg = [x.strip() for x in f.get('lijst', [''])[0].splitlines() if x.strip()]; T = r'\d{1,2}(?::\d{1,2}){1,2}(?:\.\d)?'
+                fout = [x for x in rg if x[0] != '#' and not re.fullmatch(r'\d{1,2}\s+' + T + r'\s*-\s*' + T, x)]
+                if fout or len(rg) > 60 or sum(map(len, rg)) > 3500:
+                    self._schrijf(200, 'Niet bewaard: ' + ('deze regel begrijp ik niet: "%s". Zo hoort het: 1 00:12-00:25' % fout[0][:60] if fout else 'de lijst is te lang.')); return
+                with open(pad + '.t', 'w', encoding='utf-8') as fh: fh.write(''.join(x + '\n' for x in rg))
+                os.chmod(pad + '.t', 0o600); os.replace(pad + '.t', pad); n = sum(x[0] != '#' for x in rg)
+                z = 'Bewaard: %d stukken.' % n if n else 'Het vak is leeg; dan telt knippen.txt uit de Drive.'
+                self._schrijf(200, z + (' ' + (doe('filmpjes-' + wat) or '') if wat != 'bewaar' and n else ''))
             except Exception as e:
                 self._schrijf(500, 'fout: ' + str(e))
             return
@@ -6157,6 +6256,18 @@ class H(BaseHTTPRequestHandler):
             if actie == 'stop':
                 doe_args(['surf-stop'], 20)
                 self._cors_json(200, json.dumps({'ok': True})); return
+            if actie == 'film-wie':   # 678/870: Veronica vraagt dit elke minuut: alleen een bestandje lezen, geen programma
+                try:
+                    with open(os.path.join(REK, 'filmstand'), encoding='utf-8', errors='replace') as fh: v = fh.read().rstrip('\n').split('\t')
+                except OSError: v = []
+                self._cors_json(200, json.dumps({'ok': True, 'aan': bool(v and v[0]), 'toestel': v[5] if len(v) > 5 and re.fullmatch(r'[a-z0-9]{12,32}', v[5]) else ''})); return
+            if actie in ('film-aan', 'film-klaar', 'film-uit', 'film-stand', 'film-nakijk'):   # 678/870: de filmstand vanuit Veronica, met dezelfde sleutel als de rest
+                sl = d.get('telefoon') if isinstance(d.get('telefoon'), str) and re.fullmatch(r'[0-9a-f]{8}', d.get('telefoon')) else ''
+                if actie == 'film-aan' and not sl: self._cors_json(400, json.dumps({'fout': 'Geen telefoon.'})); return
+                if actie == 'film-stand':
+                    t = doe_args(['film-stand', 'json'], 60); self._cors_json(200, t if t.startswith('{') else json.dumps({'ok': False, 'zin': 'Geen antwoord.'})); return
+                _AANW['t'] = 0.0; t = doe_args([actie] + ([sl] if sl else []), 420)
+                self._cors_json(200, json.dumps({'ok': bool(t.strip()), 'zin': t.strip()[:1500]})); return
             if actie in ('alles-stop', 'alles-hervat'):   # 678/707
                 if actie == 'alles-stop': SURF_LOPEND.clear()
                 t = doe_args([actie], 30)
@@ -6610,6 +6721,7 @@ waak_ronde() {
   [ "$rc" != 200 ] || rij="$(exec timeout "${ADB_KORT_S:-10}" "$ADB" devices 2>/dev/null)"
   while read -r s l _; do [ "${l%$'\r'}" = device ] && S+=("$s"); done <<<"$rij"
   for s in ${S[@]+"${S[@]}"}; do
+    [ ! -s "${FILM_F:-}" ] || ! film_dicht "$s" || continue   # 678/870
     # 678 (10 nov): een Tailscale-brug (127.0.0.1:560x uit TS_BRUG_F) is een rektelefoon die rek_via_tailscale verbond (de F8 is
     # daar al uitgesloten + ontdubbeld). Zulke tunnel-toestellen staan NIET op de kabel-lijst (TOEG) en hun adb-shell is tijdens
     # een meting BEZIG (dus soms even geen modelnaam). Geen van beide is een reden voor een STOP of een disconnect -- dat doodde
@@ -6633,6 +6745,7 @@ waak_ronde() {
       continue
     fi
     id="$TV_ID"
+    [ ! -s "${FILM_F:-}" ] || ! film_is "$id" || continue   # 678/870: de telefoon waarmee gefilmd wordt is geen onbekend toestel: overslaan, geen STOP
     if is_f8 "$s" "$naam"; then
       logregel "STOP: de F8 blijft uitgesloten (de dagelijkse telefoon). ARTEMIS is uitgezet."
       case "$s" in *:*) "$ADB" disconnect "$s" >/dev/null 2>&1 || true ;; esac
@@ -6710,7 +6823,7 @@ toestellen() {
     if [ "$staat" = "unauthorized" ]; then zeg "Een telefoon wacht op jouw tik: kies op de telefoon 'Toestaan'. Daarna dit nog eens."; continue; fi
     [ "$staat" = "device" ] || continue
     id="$(toestel_id "$s")"; naam="$(toestel_naam "$s")"
-    if toegestaan "$id"; then zeg "$naam staat al op de lijst."; continue; fi
+    if toegestaan "$id" || { [ -s "${FILM_F:-}" ] && op_lijst "$id"; }; then zeg "$naam staat al op de lijst."; continue; fi
     if is_f8 "$s"; then
       zeg "$naam is de F8 (je dagelijkse telefoon): die komt NOOIT op de lijst."
       continue
@@ -7053,6 +7166,7 @@ telefoon_klaarzetten() {
     # in de auto-lus: alleen wat nog niet klaar is (de knop doet alles opnieuw)
     if [ -n "$auto" ]; then case " ${KLAAR_DOEN:-} " in *" $id "*) : ;; *) continue ;; esac; fi   # 678/121: alleen wat de poort hierboven koos
     # fysieke toestemming (kabel + Toestaan) = op de lijst, zodat de draadloze stappen hem later herkennen.
+    [ ! -s "${FILM_F:-}" ] || ! film_is "$id" || continue   # 678/870
     [ "${id#adb:}" != "$id" ] || toegestaan "$id" || { printf '%s\n' "$id" >>"$TOEG"; logregel "Klaarzetten: $naam op de lijst."; }
     zeg "== $naam klaarzetten =="
     rel="$("$ADB" -s "$s" shell getprop ro.build.version.release 2>/dev/null | tr -d '\r\n ')"; relmaj="$(printf '%s' "$rel" | cut -d. -f1)"; case "$relmaj" in *[!0-9]*|'') relmaj=0 ;; esac
@@ -11066,7 +11180,7 @@ bh_spookregels() {
       *" $adres "*)
         is_f8_echt "$adres" && continue   # de F8, of niet te lezen: afblijven
         echt="$(toestel_id "$adres")"; case "$echt" in ''|adb:*) continue ;; esac
-        toegestaan "$echt" || printf '%s\n' "$echt" >>"$TOEG" ;;
+        toegestaan "$echt" || { [ -s "${FILM_F:-}" ] && op_lijst "$echt"; } || printf '%s\n' "$echt" >>"$TOEG" ;;
       *)
         g="$(_bh_get "$regel" "$BEHEERDER_GEMIST_F")"; case "$g" in ''|*[!0-9]*) g=0 ;; esac
         [ "$g" -ge "${BEHEERDER_SPOOK_RONDES:-3}" ] || continue ;;
@@ -11088,11 +11202,12 @@ beheerder_ronde() {
   verwacht=0; local r; while IFS= read -r r || [ -n "$r" ]; do [[ $r =~ ^[[:space:]]*$ ]] || verwacht=$((verwacht + 1)); done <"$TOEG"   # 678/765: was grep en tr
   ronde_vraag   # 678/715
   nu_ids="$(_bh_verbonden_ids)"; nu_ids="${nu_ids//$'\n'/ }"
+  if [ -s "${FILM_F:-}" ]; then while IFS= read -r r; do ! film_is "$r" || verwacht=$((verwacht - 1)); done <"$TOEG"; fi   # 678/870
   bh_onthoud_ips   # 678/110: de adressen van wie nu verbonden is, voor als hij later wegvalt
   bh_vastzet       # 678/118: elke verbonden rektelefoon herstart-vast (het recht voor JARVIS, draadloze foutopsporing), ook zonder kabel
   local rauw_bh="" rauw_gehaald=0 waarom
   while read -r id; do
-    [ -n "$id" ] || continue
+    [ -n "$id" ] || continue; [ ! -s "${FILM_F:-}" ] || ! film_is "$id" || continue   # 678/870: niet weg, maar aan het filmen: niet zoeken en niet om een kabel vragen
     case " $nu_ids " in *" $id "*) _bh_set "$id" "$BEHEERDER_GEMIST_F" 0; _bh_waarom_set "$id" ""; [ -s "$OP_SLOT_F" ] && _bh_set "$id" "$OP_SLOT_F" 0; continue ;; esac   # gezond: teller terug op 0
     # weg -> zelf draadloos terughalen (nooit de F8; dit raakt alleen 5555/relay-adressen)
     zeg "Beheerder: $id is weg -- ik haal hem draadloos terug."
@@ -13302,6 +13417,558 @@ schijf_stand_zeg() {   # voor Status
   IFS=$'\t' read -r t vrij tot groei prog cache te <"$SCHIJF_STAND_F" 2>/dev/null || { zeg "Linux-schijf, wat ARTEMIS inneemt: nog niet gemeten (dat gaat vanzelf, eens per uur)."; return 0; }
   zeg "Linux-schijf ($(date -d "@$t" '+%d-%m %H:%M' 2>/dev/null)): $vrij MB vrij van $tot MB. ARTEMIS: $((groei + cache)) MB dat kan groeien (de grens is $LINUX_GRENS_MB MB$([ "$te" = ja ] && printf ': ERBOVEN')) en $prog MB programma's. De rest is Linux zelf en je eigen bestanden: $((tot - vrij - groei - cache - prog)) MB."
 }
+# 678/870: DE FILMSTAND. Een rektelefoon is even alleen camera: geen rol, meting, les, app-start, tik of kopie. Bij "Klaar met filmen" gaan de NIEUWE video's naar
+# twee andere plekken (het kaartje en een andere rektelefoon), en pas als die allebei helemaal teruggelezen en gelijk zijn gaat het bestand van de telefoon.
+# Wat er al stond toen de filmstand aanging (filmstand-lijst) en elke foto blijven altijd staan. Bij elke twijfel blijft alles staan. De kopieen haalt ARTEMIS nooit weg.
+# De deur zelf (film_dicht, film_is) staat bovenaan bij adb: daar loopt elke vraag aan een telefoon langs. Hieronder mag het wel: FILM_VRIJ en het echte adb.
+# In het openbare verslag komt alleen film-zin (aantallen). De naam van de telefoon en de lijst staan alleen op deze computer.
+# De enige uitzondering op "wat er al stond blijft": video's van deze dagen, die de eigenaar filmde voor de filmstand bestond (mee_nu in film_py). Een VASTE lijst, nooit "vandaag".
+# Leeg = geen uitzondering: alles wat er al stond blijft staan. Een dag (jjjjmmdd) komt er pas in na een eigen ja van de eigenaar.
+FILM_DAGEN=""
+FILM_LIJST_F="$FILM_BASIS/filmstand-lijst"; FILM_WIL_F="$FILM_BASIS/film-klaar"; FILM_TEL_F="$FILM_BASIS/film-telefoon"; FILM_ZIN_F="$FILM_BASIS/film-zin"
+film_lees() { FL_ID=''; FL_T=''; FL_N=''; FL_SL=''; FL_JID=''; FL_NAAM=''; [ -s "$FILM_F" ] || return 1; IFS=$'\t' read -r FL_ID FL_T _ FL_N FL_SL FL_JID FL_NAAM <"$FILM_F"; [ -n "$FL_ID" ]; }
+film_vrij() { FILM_VRIJ=1; ADB="$ADB_ECHT"; }   # alleen voor de opdrachten van de filmstand zelf
+film_adres_nu() {   # $1 toestel-id -> het adb-adres van die telefoon nu (de kabel eerst); de telefoon zegt zelf wie hij is
+  local s d=''
+  for s in $(verbonden); do
+    is_f8_echt "$s" && continue; [ "$(RONDE_S=-999; toestel_id "$s")" = "$1" ] || continue
+    case "$s" in *:*) [ -n "$d" ] || d="$s" ;; *) printf '%s' "$s"; return 0 ;; esac
+  done
+  [ -n "$d" ] && printf '%s' "$d"
+}
+film_deur_zet() {   # het tussenprogramma dat adb voor de telefoon in de filmstand dichthoudt, ook voor programma's die zelf adb starten
+  local e; e="$(type -P "$ADB_ECHT")"; case "$e" in ''|*/geen-browser/adb|"$FILM_DEUR") return 1 ;; esac
+  { printf '#!/bin/bash\n# geschreven door ARTEMIS (de filmstand); zonder filmstand geeft dit alles gewoon door\nB=%q; E=%q\n' "$FILM_BASIS" "$e"; cat <<'DEUR'
+r=''; [ ! -s "$B/filmstand" ] || IFS=$'\t' read -r r _ <"$B/filmstand"
+[ -n "$r" ] || exec "$E" "$@"
+dicht() { [ -n "$1" ] || return 1; [ "$1" != "$r" ] || return 0; local i='' f="$B/adb-geheugen/id.${1//[!A-Za-z0-9._-]/_}"; [ ! -f "$f" ] || IFS= read -r i <"$f"; [ "${i// /}" = "$r" ]; }
+case "${1:-}" in
+  devices) "$E" "$@" | while IFS= read -r l || [ -n "$l" ]; do dicht "${l%%[[:space:]]*}" || printf '%s\n' "$l"; done; exit "${PIPESTATUS[0]}" ;;
+  -s) if dicht "${2:-}"; then case "${*:3}" in 'shell getprop ro.serialno'|'shell getprop ro.product.model') ;; *) exit 1 ;; esac; fi ;;
+  disconnect) ! dicht "${2:-}" || exit 1 ;;
+  -d|-e|-t*|shell|exec-out|exec-in|push|pull|sync|install*|uninstall|reboot|root|tcpip|usb|logcat)   # zonder naam kiest adb zelf een telefoon: dan niet als deze erbij is
+    dicht "${ANDROID_SERIAL:-}" && exit 1
+    [ -n "${ANDROID_SERIAL:-}" ] || while read -r l _; do ! dicht "$l" || exit 1; done < <("$E" devices 2>/dev/null) ;;
+esac
+exec "$E" "$@"
+DEUR
+  } >"$FILM_DEUR.t" && chmod 700 "$FILM_DEUR.t" && mv -f "$FILM_DEUR.t" "$FILM_DEUR" || return 1
+  [ ! -d "$FILM_BASIS/geen-browser" ] || ln -sf "$FILM_DEUR" "$FILM_BASIS/geen-browser/adb" 2>/dev/null || true   # het besturingsprogramma zoekt adb hier het eerst
+}
+film_rollen_weg() {   # $1 adres, $2 toestel-id: de rollen loslaten; de gewone overname zoekt een andere telefoon. Daarna het model uit het geheugen
+  local rol m nu bp d stil; printf -v nu '%(%s)T' -1; mkdir -p "$OVERNAME_MAP" 2>/dev/null
+  for rol in brein controle verdeler bibliothecaris; do
+    [ "$(ov_nu_tel "$rol")" = "$2" ] || continue
+    m="$(ov_map "$rol")"; ov_start_stop "$rol"; stil=''; [ ! -f "$m/wil-uit" ] || stil=1   # met de hand gestopt: dan zoekt niemand een andere telefoon
+    if [ -s "$m/brein-jarvis" ]; then
+      rol_roep "$(head -1 "$m/brein-jarvis" | tr -d '\r\n ')" '{"soort":"rol","van":"veronica","rol":null}' "$1" >/dev/null 2>&1 || true
+      bp="$(head -1 "$m/rol-brug.pid" 2>/dev/null | tr -cd '0-9')"; [ -z "$bp" ] || kill "$bp" 2>/dev/null || true
+      rm -f "${m:?}/brein-jarvis" "$m/rol-brug.pid"
+    fi
+    timeout 10 "$ADB" -s "$1" forward --remove "tcp:$(ov_poort "$rol")" >/dev/null 2>&1 </dev/null || true
+    [ -n "$stil" ] || case " $OVERNAME_ROLLEN " in *" $rol "*) printf '%s\n' "$((nu - OVERNAME_NA_S))" >"$OVERNAME_MAP/$rol.weg" ;; esac   # meteen, niet pas na vier minuten
+  done
+  ov_stop_op "$1" - ''
+  d="$(mktemp -d 2>/dev/null)" && { printf '%s\n' "$nu" >"$d/brein-motor-log.t"; motor_uit_op "$1" "$d" film >/dev/null 2>&1 || true; rm -rf "${d:?}"; }
+}
+film_dagen_zin() { local d u='' m=(x januari februari maart april mei juni juli augustus september oktober november december); for d in $FILM_DAGEN; do u="$u${u:+ en }$((10#${d:6:2})) ${m[10#${d:4:2}]}"; done; printf '%s' "$u"; }
+film_brein_uit() { [ -f "$FILM_BASIS/wil-uit" ]; }   # de eigenaar zette het brein zelf uit: dat blijft zo, wat de filmstand ook doet
+FILM_UIT_ZIN="Het brein stond al uit, want het is met de hand gestopt. Dat blijft zo. Weer aan? Druk op Brein op de brein-telefoon."
+film_camera() {   # $1 adres: de camera en de galerij die ARTEMIS eerder uitzette weer aan, en eerlijk zeggen of er nu een camera is
+  local p er=''; [ -z "$(brein_camera_terug "$1")" ] || zeg "Camera en galerij stonden uit door het schoonvegen. Ze zijn teruggezet."
+  for p in $(brein_camera_apps "$1") $BREIN_CAMERA; do timeout 15 "$ADB" -s "$1" shell pm path "$p" 2>/dev/null </dev/null | grep '^package:' >/dev/null && { er=1; break; }; done
+  [ -n "$er" ] && zeg "Camera: staat op de telefoon." || zeg "Let op: er is GEEN camera-app gevonden op deze telefoon, of het was niet te lezen. Kijk zelf even of je de camera kunt openen."
+}
+# Wat de eigenaar tijdens het filmen installeert is van hem. film-apps-voor.<toestel-id> = de eigen apps bij het aanzetten; film-apps-houden = wat erbij kwam.
+FILM_APPS_F="$FILM_BASIS/film-apps-voor"; FILM_HOUD_F="$FILM_BASIS/film-apps-houden"
+film_apps() {   # $1 adres -> de zelf geinstalleerde apps; 1 = niet helemaal te lezen (het slotwoord ontbreekt)
+  local u; u="$(timeout 30 "$ADB" -s "$1" shell 'pm list packages -3 && echo EINDE' 2>/dev/null </dev/null | tr -d '\r')"; [ "${u##*$'\n'}" = EINDE ] || return 1
+  sed -n 's/^package:\([A-Za-z0-9_.]*\)$/\1/p' <<<"$u"
+}
+film_apps_na() {   # $1 adres, $2 toestel-id: wat er sinds het aanzetten bij kwam blijft voortaan staan; 1 = nog niet te lezen, dan wordt er ook niet geveegd
+  local u p; [ -f "$FILM_APPS_F.$2" ] || return 0
+  u="$(film_apps "$1")" || return 1
+  for p in $u; do grep -qxF "$p" "$FILM_APPS_F.$2" || grep -qxF "$2 $p" "$FILM_HOUD_F" 2>/dev/null || ( umask 077; printf '%s %s\n' "$2" "$p" >>"$FILM_HOUD_F" ); done
+}
+film_houd() { [ ! -s "$FILM_HOUD_F" ] || awk -v i="$1" '$1==i {print $2}' "$FILM_HOUD_F"; }   # $1 toestel-id
+film_aan() {   # $1 de korte sleutel van de telefoon (uit de lijst in beeld)
+  local s id naam='' uit n sha mee=0 jid='' nu; film_vrij
+  surf_hex "${1:-}" || { zeg "Kies eerst een telefoon."; return 1; }
+  if film_lees; then
+    [ "$FL_SL" = "$1" ] || { zeg "De filmstand staat al aan op een andere telefoon. Druk eerst op Klaar met filmen, of op Filmstand uit."; return 1; }
+    zeg "De filmstand stond al aan. De lijst van het begin blijft zoals hij was."; film_deur_zet || true; film_toon; return 0
+  fi
+  s="$(surf_serial "$1")"; [ -n "$s" ] || { zeg "Die telefoon is nu niet in beeld. Doe hem aan de kabel en druk nog eens."; return 1; }
+  is_f8_echt "$s" && { zeg "Geweigerd: dit is je dagelijkse telefoon, of zijn naam is niet te lezen. Daar blijft ARTEMIS van af."; return 1; }
+  id="$(RONDE_S=-999; toestel_id "$s")"; case "$id" in ''|adb:*|*[!A-Za-z0-9._-]*) zeg "Geweigerd: het nummer van deze telefoon is niet te lezen."; return 1 ;; esac
+  op_lijst "$id" || { zeg "Geweigerd: deze telefoon staat niet op de lijst van rektelefoons."; return 1; }
+  uit="$(film_adres_nu "$id")"; [ -z "$uit" ] || s="$uit"
+  [ -z "$(surf_upload_reden "$s")" ] || { zeg "Er loopt nu een upload. Wacht tot die klaar is en druk dan nog eens."; return 1; }
+  uit="$(film_py lijst "$id" "$s")" || { zeg "De lijst van wat er al op de telefoon staat was niet te lezen. De filmstand staat nog UIT. Ontgrendel de telefoon en druk nog eens."; return 1; }
+  read -r n sha mee <<<"$uit"; case "$mee" in ''|*[!0-9]*) mee=0 ;; esac; case "$n" in ''|*[!0-9]*) zeg "De lijst van het begin mislukte. De filmstand staat nog UIT."; return 1 ;; esac
+  naam="$(toestel_noem "$s" | tr '\t' ' ')"; [ -n "$naam" ] || naam="$(toestel_naam "$s")"; jarvis_toestel_id "$s" "$1" jid 2>/dev/null || true
+  film_deur_zet || { zeg "De filmstand kon de telefoon niet afschermen. Hij staat nog UIT."; return 1; }
+  # de eigen apps van nu; niet te lezen = een lege lijst, en dan telt straks elke eigen app als nieuw (die blijft dus staan)
+  if film_apps_na "$s" "$id"; then uit="$(film_apps "$s")" || uit=''; ( umask 077; printf '%s\n' "$uit" >"$FILM_APPS_F.$id" ); fi
+  tel_onthoud id "$s" "$id" 0; printf -v nu '%(%s)T' -1; rm -f "$FILM_WIL_F" "$FILM_BASIS/film-stand.json"
+  ( umask 077; printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$nu" "$sha" "$n" "$1" "${jid:--}" "$naam" >"$FILM_F.t" ) && sync "$FILM_F.t" 2>/dev/null; mv -f "$FILM_F.t" "$FILM_F" || { zeg "De filmstand kon niet bewaard worden. Hij staat nog UIT."; return 1; }
+  printf 'Filmstand: aan sinds %(%d-%m %H:%M)T.\n' "$nu" >"$FILM_ZIN_F"; logregel "Filmstand: aan." >/dev/null
+  # vanaf hier is de deur dicht voor al het andere
+  film_rollen_weg "$s" "$id"; uit="$(film_camera "$s")"
+  [ -f "$ALLES_STOP_F" ] || ( ADB="$ADB_ECHT" REK_MAP="$FILM_BASIS" setsid "$0" overname-tik </dev/null >/dev/null 2>&1 & ) 2>/dev/null
+  zeg "De filmstand staat AAN. Je kunt filmen."; zeg "Onthouden: $n bestanden die er al stonden. $([ "$mee" = 0 ] && echo "Die blijven staan, wat er ook gebeurt." || echo "Die blijven staan, behalve $mee video's van $(film_dagen_zin): die gaan straks bij Klaar met filmen ook mee.")"; zeg "$uit"
+  [ "$n" != 0 ] || zeg "Let op: de map DCIM was leeg. Dat kan ook een leesfout zijn. Daarom worden je video's straks wel gekopieerd, maar niet van de telefoon gehaald."
+  film_toon
+}
+film_leeft() { curl -fsS -m 3 --noproxy '*' "http://127.0.0.1:$(ov_poort "$1")/health" 2>/dev/null | grep '"ok"' >/dev/null; }   # $1 rol: antwoordt hij nu, over de gewone doorsturing
+film_invaller() {   # wie beantwoordt nu de vragen, als het brein er niet is (gemeten)
+  if film_leeft controle; then zeg "Vragen beantwoordt nu de controle-telefoon, met een kleiner model."
+  elif film_leeft verdeler; then zeg "Vragen beantwoordt nu de verdeler-telefoon, met een klein model."
+  else zeg "Er antwoordt nu geen model."; fi
+}
+film_toon() {   # wat de eigenaar wil weten: ruimte, minuten, accu en het brein (alleen lezen)
+  local s u v='' b='' g w r
+  film_lees || { zeg "Filmstand: uit."; [ ! -s "$FILM_BASIS/film-stand.json" ] || film_py toon - -; return 0; }
+  film_vrij; zeg "Filmstand: aan op ${FL_NAAM:-de gekozen telefoon}, sinds $(printf '%(%d-%m %H:%M)T' "$FL_T")."
+  s="$(film_adres_nu "$FL_ID")"
+  if [ -z "$s" ]; then zeg "De telefoon is nu niet verbonden. Filmen kan gewoon. Voor het kopieren moet hij aan de kabel of op het wifi."
+  else
+    u="$(timeout 20 "$ADB" -s "$s" shell 'df -k /sdcard 2>/dev/null | tail -n 1; dumpsys battery 2>/dev/null | grep -m1 " level:"; ls -d /storage/*-*/DCIM 2>/dev/null' 2>/dev/null </dev/null | tr -d '\r')"
+    v="$(awk 'NR==1 {print $4}' <<<"$u")"; b="$(sed -n 's/^ *level: *\([0-9]*\).*/\1/p' <<<"$u" | head -1)"
+    case "$v" in ''|*[!0-9]*) zeg "Vrije ruimte: niet te lezen." ;; *) g=$((v / 1048576)); zeg "Vrij: $g GB. Dat is ongeveer $((v / 1024 / 375)) minuten film in 4K, of $((v / 1024 / 130)) minuten in gewoon HD. Dit is een schatting." ;; esac
+    [ -n "$b" ] && zeg "Accu: $b procent." || zeg "Accu: niet te lezen."
+    case "$u" in */storage/*) zeg "Let op: er zit een geheugenkaart in de telefoon. Bewaart de camera daar, dan ziet ARTEMIS die video's niet. Zet de camera op het interne geheugen." ;; esac
+  fi
+  w="$(ov_nu_tel brein)"
+  if film_brein_uit; then zeg "$FILM_UIT_ZIN"; film_invaller
+  elif [ -z "$w" ]; then zeg "Brein: er is geen telefoon voor gekozen."
+  elif [ -f "$ALLES_STOP_F" ]; then zeg "Brein: stop alles staat aan, dus er verhuist nu niets."
+  elif [ "$w" = "$FL_ID" ]; then zeg "Brein: draait nu nergens anders. Een andere telefoon wordt gezocht; lukt dat niet, dan is het brein weg tot je klaar bent. Filmen gaat voor."; film_invaller
+  elif film_leeft brein; then
+    if [ -s "$OVERNAME_MAP/brein.actief" ] && [ "$w" = "$(ov_nu_tel controle)" ] && ! ov_naast_ok brein "$w"; then zeg "Brein: draait op de controle-telefoon. De controle ligt zolang stil."; else zeg "Brein: draait op een andere telefoon."; fi
+  else zeg "Brein: een andere telefoon neemt het over, maar antwoordt nog niet. Dat kan een paar minuten duren."; fi
+  film_py toon - -
+  if [ -f "$ALLES_STOP_F" ]; then zeg "Stop alles staat aan: er wordt niets gekopieerd en niets weggehaald tot Hervat."; elif film_bezig; then zeg "Het kopieren loopt nu."; fi
+}
+film_bezig() { slot_levend "$FILM_BASIS/film.lock"; }
+film_json() {   # voor Veronica op deze computer: dezelfde zinnen, en welke telefoon even geen werk krijgt
+  local t aan=false; film_lees && aan=true; t="$(json_s "$(film_toon)")"; t="${t//$'\n'/\\n}"
+  printf '{"ok":true,"aan":%s,"sleutel":%s,"toestel":%s,"bezig":%s,"zin":%s}\n' "$aan" "$(json_s "$FL_SL")" "$(json_s "${FL_JID#-}")" "$(film_bezig && echo true || echo false)" "$t"
+}
+film_klaar() {   # de knop "Klaar met filmen": het werk gaat in een eigen proces, en gaat na een onderbreking vanzelf verder
+  film_lees || { zeg "De filmstand staat uit. Er is niets te doen."; return 0; }
+  printf '%(%s)T\n' -1 >"$FILM_WIL_F"; rm -f "$FILM_BASIS/film-werk.t"
+  ! film_bezig || { zeg "Het kopieren loopt al. Druk op Filmstand: hoe ver."; return 0; }
+  ( REK_MAP="$FILM_BASIS" setsid "$0" film-werk </dev/null >"$FILM_BASIS/console-film.log" 2>&1 & ) 2>/dev/null
+  zeg "Begonnen. Elke nieuwe video gaat eerst naar twee plekken. Pas als beide kopieen kloppen gaat hij van de telefoon. Laat de telefoon liefst aan de kabel. Druk op Filmstand: hoe ver."
+}
+film_tik() {   # vanuit de console: verder na een onderbreking (hoogstens eens per acht minuten)
+  local nu t=''; [ -f "$FILM_WIL_F" ] || return 0; printf -v nu '%(%s)T' -1
+  [ ! -f "$FILM_BASIS/film-werk.t" ] || IFS= read -r t <"$FILM_BASIS/film-werk.t"; case "$t" in ''|*[!0-9]*) t=0 ;; esac
+  [ $((nu - t)) -ge 480 ] || return 0
+  ( REK_MAP="$FILM_BASIS" setsid "$0" film-werk </dev/null >"$FILM_BASIS/console-film.log" 2>&1 & ) 2>/dev/null
+}
+film_werk() {
+  local s='' id rc=0 twee=''; [ ! -f "$ALLES_STOP_F" ] || return 0
+  [ -f "$FILM_WIL_F" ] || return 0; slot_neem "$FILM_BASIS/film.lock" || return 0
+  film_vrij
+  if film_lees; then
+    id="$FL_ID"; s="$(film_adres_nu "$id")"
+    # de tweede plek: dezelfde keuze als voor de reservekopie (nooit de F8, nooit deze telefoon, minstens 20 GB vrij, het brein als laatste)
+    twee="$(OPSLAG_TEL_F="$FILM_TEL_F"; opslag_tel_lijst)"
+    [ -z "$s" ] || film_apps_na "$s" "$id" || true
+    TWEE="$twee" BREINUIT="$(! film_brein_uit || printf %s "$FILM_UIT_ZIN")" film_py doe "$id" "$s" || rc=$?
+    [ "$rc" != 10 ] || { film_lees && [ "$FL_ID" = "$id" ] && film_uit klaar; }
+  else rc=10; fi
+  [ "$rc" != 10 ] || film_lees || rm -f "$FILM_WIL_F"
+  printf '%(%s)T\n' -1 >"$FILM_BASIS/film-werk.t"; rm -rf "${FILM_BASIS:?}/film.lock"
+}
+film_uit() {   # $1 klaar = na een geslaagde ronde. De telefoon mag weer meedoen; de lijst en het boekje blijven bewaard
+  film_lees || { [ "${1:-}" = klaar ] || zeg "De filmstand stond al uit."; return 0; }
+  mv -f "$FILM_F" "$FILM_F.vorige" || { zeg "Uitzetten lukte niet."; return 1; }
+  local s; s="$(film_vrij; film_adres_nu "$FL_ID")"   # niet verbonden: dan kijkt het schoonvegen het zelf nog na (film-apps-voor blijft staan)
+  [ -z "$s" ] || ! ( film_vrij; film_apps_na "$s" "$FL_ID" ) || rm -f "$FILM_APPS_F.$FL_ID"
+  [ ! -L "$FILM_BASIS/geen-browser/adb" ] || rm -f "$FILM_BASIS/geen-browser/adb"
+  [ "${1:-}" = klaar ] || rm -f "$FILM_WIL_F"
+  logregel "Filmstand: uit." >/dev/null
+  [ "${1:-}" = klaar ] && return 0
+  printf 'Filmstand: uit sinds %(%d-%m %H:%M)T.\n' -1 >"$FILM_ZIN_F"
+  zeg "De filmstand staat UIT. De telefoon doet weer mee met het rek."; ! film_brein_uit || zeg "$FILM_UIT_ZIN"; zeg "Video's die nu nog op de telefoon staan blijven daar. De volgende keer tellen ze als oud."; [ -z "$FILM_DAGEN" ] || zeg "Alleen video's van $(film_dagen_zin) gaan dan toch nog mee."
+}
+film_nakijk() {   # $1 sleutel (leeg = de telefoon in de filmstand). Alleen lezen: hoeveel accounts, nooit welk account
+  local s='' x ander='' id; film_vrij
+  if [ -n "${1:-}" ]; then surf_hex "$1" || { zeg "Kies eerst een telefoon."; return 1; }; s="$(surf_serial "$1")"; elif film_lees; then s="$(film_adres_nu "$FL_ID")"; fi
+  [ -n "$s" ] || { zeg "Die telefoon is nu niet in beeld."; return 1; }
+  is_f8_echt "$s" && { zeg "Geweigerd: van je dagelijkse telefoon blijft ARTEMIS af."; return 1; }
+  id="$(RONDE_S=-999; toestel_id "$s")"; op_lijst "$id" || { zeg "Geweigerd: deze telefoon staat niet op de lijst van rektelefoons."; return 1; }
+  for x in $(verbonden); do is_f8_echt "$x" && continue; [ "$(toestel_id "$x")" != "$id" ] && op_lijst "$(toestel_id "$x")" && ander="$ander $x"; done
+  ANDER="$ander" film_py account "$id" "$s"
+}
+film_py() {   # $1 lijst|doe|toon|account, $2 toestel-id, $3 adb-adres
+  local kaart=''; ! op_kaart || kaart="$ARTEMIS_KAART"
+  DAGEN="$FILM_DAGEN" DAGZIN="$(film_dagen_zin)" MODUS="$1" ID="$2" ADR="$3" ADB_ECHT="$ADB_ECHT" REK="$FILM_BASIS" KAART="$kaart" STOPF="$ALLES_STOP_F" \
+  VRIJ_KB="$((OPSLAG_TEL_VRIJ_MB * 1024))" KAART_VRIJ_MB="${FILM_KAART_VRIJ_MB:-1024}" DEEL_MB="${HAAL_DEEL_MB:-1900}" WACHT_S="${FILM_WACHT_S:-3}" nice -n 10 python3 -I - <<'FILMPY'
+import os, re, sys, time, json, errno, hashlib, select, subprocess
+E = os.environ; ADB = E['ADB_ECHT']; REK = E['REK']; ID = E['ID']; ADR = E['ADR']; KAART = E['KAART']; MODUS = E['MODUS']; J = lambda n: os.path.join(REK, n)
+DC = '/sdcard/DCIM'; TELMAP = '/sdcard/artemis-opslag'; MB = 1048576
+VIDEO = ('.mp4', '.mov', '.m4v', '.3gp', '.3g2', '.mkv', '.webm', '.avi', '.ts', '.mts'); ATOOM = ('.mp4', '.mov', '.m4v', '.3gp', '.3g2')
+enc = lambda s: s.encode('utf-8', 'surrogateescape'); dec = lambda b: b.decode('utf-8', 'surrogateescape')
+def q(s):   # een naam veilig voor de shell op de telefoon: spaties, aanhalingstekens, $ en nieuwe regels komen letterlijk aan
+    b = enc(s) if isinstance(s, str) else s
+    return b"'" + b.replace(b"'", b"'\\''") + b"'"
+class Stop(Exception): pass
+class Fout(Exception): pass
+def lees(p):
+    try:
+        with open(p, 'rb') as f: return f.read()
+    except OSError: return b''
+FILM0 = lees(J('filmstand'))
+def gestopt(): return MODUS == 'doe' and (os.path.exists(E['STOPF']) or lees(J('filmstand')) != FILM0)
+def stopt():
+    if gestopt(): raise Stop()
+def zet_json(n, d):
+    fd = os.open(J(n) + '.t', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as f: json.dump(d, f); f.flush(); os.fsync(f.fileno())
+    os.replace(J(n) + '.t', J(n))
+def lees_json(n):
+    try:
+        d = json.loads(lees(J(n))); return d if isinstance(d, dict) else {}
+    except Exception: return {}
+def run(args, t):   # de uitvoer, of leeg als het te lang duurde; kijkt elke halve seconde naar "stop alles"
+    p = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL); eind = time.monotonic() + t
+    while True:
+        try: return p.communicate(timeout=0.5)[0]
+        except subprocess.TimeoutExpired:
+            if gestopt() or time.monotonic() > eind:
+                p.kill(); p.communicate(); stopt(); return b''
+def duur(n): return 180 + n / (MB / 4)   # ruim: op het echte rek 1,1 MB per seconde
+DEEL = int(E['DEEL_MB']) * MB; DAAR = os.path.join(KAART, 'artemis-opslag', 'opnames')
+def wie(i): return (b'm="$(getprop ro.product.model)"; case "$m" in ""|*F8*|*25102PCBEG*) echo NEE; exit 0 ;; esac; [ "$(getprop ro.serialno)" = ' + q(i) + b' ] || { echo NEE; exit 0; }; ')   # de telefoon zegt in DEZELFDE opdracht wie hij is
+def tel(adr, i, c, t=60): return run([ADB, '-s', adr, 'shell', wie(i) + (enc(c) if isinstance(c, str) else c)], t).replace(b'\r', b'')
+def lijst_nu():   # alle gewone bestanden onder DCIM (geen koppelingen), of None als het niet HELEMAAL te lezen was: de laatste regel is het teken dat het zoeken goed afliep
+    c = wie(ID) + b'[ ! -L /sdcard/DCIM ] && cd /sdcard/DCIM && find . -type f -print0 2>/dev/null && find . -maxdepth 0 -print0'
+    for _ in range(3):
+        d = run([ADB, '-s', ADR, 'exec-out', c], 300).split(b'\0')
+        if len(d) >= 2 and d[-1] == b'' and d[-2] == b'.' and all(x.startswith(b'./') and b'/../' not in x for x in d[:-2]): return [DC + '/' + dec(x[2:]) for x in d[:-2]]
+        time.sleep(1)
+    return None
+def maten(ps):   # grootte en tijden, een regel per bestand
+    uit = {}
+    for i in range(0, len(ps), 40):
+        r = tel(ADR, ID, b'; '.join(b"stat -c '%s %Y %Z' " + q(p) + b' 2>/dev/null || echo X' for p in ps[i:i + 40]), 120).decode('ascii', 'replace').split('\n')
+        if len(r) - 1 == len(ps[i:i + 40]): uit.update({p: x for p, x in zip(ps[i:i + 40], r) if re.fullmatch(r'\d+ \d+ \d+', x)})
+    return uit
+DAGEN = set(re.findall(r'\b\d{8}\b', E.get('DAGEN', '')))
+def mee_nu(ps):   # welke video's die er AL stonden gaan toch mee: direct in DCIM/Camera, de naam begint met een dag uit de vaste lijst, EN de telefoon zelf zegt (in zijn eigen tijd) dezelfde dag
+    k = [p for p in ps if os.path.dirname(p) == DC + '/Camera' and p.lower().endswith(VIDEO) and re.match(r'\d{8}_', os.path.basename(p)) and os.path.basename(p)[:8] in DAGEN]; uit = set()
+    for i in range(0, len(k), 40):
+        r = tel(ADR, ID, b'; '.join(b"stat -c '%y' " + q(p) + b' 2>/dev/null || echo X' for p in k[i:i + 40]), 120).decode('ascii', 'replace').split('\n')
+        if len(r) - 1 == len(k[i:i + 40]): uit.update(p for p, x in zip(k[i:i + 40], r) if re.match(r'\d{4}-\d\d-\d\d ', x) and x[:10].replace('-', '') == os.path.basename(p)[:8])
+    return uit
+def som_tel(p, n):   # -> (grootte en tijden, sha256) van het bestand op de telefoon; veranderde het onder het rekenen, dan niets
+    r = tel(ADR, ID, b'f=' + q(p) + b"; [ -f \"$f\" ] && [ ! -L \"$f\" ] || exit 0; a=$(stat -c '%s %Y %Z' \"$f\"); s=$(sha256sum <\"$f\"); b=$(stat -c '%s %Y %Z' \"$f\"); [ \"$a\" = \"$b\" ] && echo \"SOM $a ${s%% *}\"", duur(n)).decode('ascii', 'replace')
+    m = re.search(r'^SOM (\d+ \d+ \d+) ([0-9a-f]{64})$', r, re.M); return (m.group(1), m.group(2)) if m else None
+# --- het kaartje
+try: _k = os.stat(KAART); KWIE = (_k.st_dev, _k.st_ino)
+except OSError: KWIE = None
+def kaart_er():
+    try: k = os.stat(KAART); return KWIE is not None and (k.st_dev, k.st_ino) == KWIE
+    except OSError: return False
+def map_maak(wortel, rel):
+    p = wortel
+    for d in rel.split('/'):
+        p = os.path.join(p, d)
+        if os.path.islink(p): raise Fout('een map is een koppeling')
+        if not os.path.isdir(p): os.mkdir(p)
+    return p
+def som(p, mee=None):   # helemaal teruglezen, van het kaartje zelf en niet uit het geheugen
+    fd = os.open(p, os.O_RDONLY); h = hashlib.sha256(); n = 0
+    try: os.fsync(fd); os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+    except OSError: pass
+    with os.fdopen(fd, 'rb') as f:
+        while True:
+            stopt(); b = f.read(4 * MB)
+            if not b: return h.hexdigest(), n
+            h.update(b); n += len(b); mee is None or mee.update(b)
+            if n % (256 * MB) == 0:
+                try: os.posix_fadvise(f.fileno(), 0, n, os.POSIX_FADV_DONTNEED)
+                except OSError: pass
+# 678/873: een kaartje kan vaak geen bestand boven 4 GB aan. Een grote video staat daar daarom in delen, met een lijstje ernaast; precies dezelfde namen als bij "Filmpjes ophalen",
+# dus wat die knop al ophaalde telt hier ook. Een video "klopt" pas als alles achter elkaar gelezen gelijk is aan de video op de telefoon.
+KOP = 'Deze video staat in delen, want een kaartje kan vaak geen bestand boven 4 GB aan.'
+def gewoon(p): return os.path.isfile(p) and not os.path.islink(p)
+def lijstje(doel):   # -> (sha256, [(bestand, grootte)]) uit <video>.delen.txt; None = er is geen (heel) lijstje van ons
+    r = dec(lees(doel + '.delen.txt')[:65536]).split('\n'); g = [x[7:] for x in r if x.startswith('geheel ')]; d = [x.split(' ', 2) for x in r if re.match(r'deel \d+ [^/]+$', x)]
+    return (g[0], [(os.path.join(os.path.dirname(doel), x[2]), int(x[1])) for x in d]) if r[0] == KOP and 'einde' in r and g and d else None
+def rij_van(doel, n):   # de bestanden die samen de video zijn, elk met de goede grootte en samen n; [] = hij is er niet (heel)
+    l = lijstje(doel); rij = [(doel, n)] if os.path.lexists(doel) else l[1] if l else []
+    return rij if rij and all(gewoon(p) and os.path.getsize(p) == g for p, g in rij) and sum(g for _, g in rij) == n else []
+def klopt(doel, sha, n):   # helemaal teruggelezen, alle delen achter elkaar
+    rij = rij_van(doel, n); h = hashlib.sha256()
+    for p, _ in rij: som(p, h)
+    return bool(rij) and h.hexdigest() == sha
+def bezet(doel): return os.path.lexists(doel) or os.path.lexists(doel + '.delen.txt')
+def hernoem(a, b, sha):
+    try: os.rename(a, b)
+    except OSError:   # niet elk kaartje kan hernoemen: dan overschrijven, en opnieuw helemaal teruglezen
+        if os.path.lexists(b): raise
+        with open(a, 'rb') as f, open(b, 'xb') as g:
+            while True:
+                stopt(); d = f.read(4 * MB)
+                if not d: break
+                g.write(d)
+            g.flush(); os.fsync(g.fileno())
+        if som(b)[0] != sha: os.remove(b); raise Fout('de kopie op het kaartje klopt niet')
+        os.remove(a)
+def haal(p, deel, o, k):   # k bytes van de video vanaf o; een half bestand gaat verder waar het bleef
+    m = vers = (min(os.path.getsize(deel), k) if os.path.lexists(deel) else 0) // MB * MB; s = os.statvfs(KAART)
+    if s.f_bavail * s.f_frsize - (k - m) < int(E['KAART_VRIJ_MB']) * MB: raise Fout('het kaartje is vol')
+    eind = time.monotonic() + duur(k)
+    pr = subprocess.Popen([ADB, '-s', ADR, 'exec-out', wie(ID) + b'dd if=' + q(p) + b' bs=1048576 skip=%d count=%d 2>/dev/null' % ((o + m) // MB, -(-(k - m) // MB))], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        with open(deel, 'r+b' if m else 'wb') as f:
+            f.truncate(m); f.seek(m); stil = time.monotonic()
+            while m <= k:
+                stopt()
+                if not select.select([pr.stdout], [], [], 1)[0]:
+                    if time.monotonic() - stil > 120 or time.monotonic() > eind: raise Fout('de verbinding met de telefoon viel stil')
+                    continue
+                b = os.read(pr.stdout.fileno(), MB)
+                if not b: break
+                stil = time.monotonic(); f.write(b); m += len(b)
+                if m - vers >= 64 * MB:   # klein houden in het geheugen, en bij stroomuitval niet alles opnieuw
+                    f.flush(); os.fdatasync(f.fileno()); vers = m
+                    try: os.posix_fadvise(f.fileno(), 0, m, os.POSIX_FADV_DONTNEED)
+                    except OSError: pass
+            f.flush(); os.fsync(f.fileno())
+    finally:
+        pr.stdout.close(); pr.kill(); pr.wait()
+    if not kaart_er(): raise Fout('het kaartje is er niet meer')
+    if m < k: raise Fout('de verbinding met de telefoon viel weg')
+def in_delen(p, doel, sha, n):   # elk deel van hoogstens 2 GB teruggelezen en gelijk aan dat stuk op de telefoon; daarna pas het lijstje
+    rij = []; o = 0; stam = '%s.%s.deel' % (doel, sha[:12]); blok = max(1, DEEL // MB // 8) * MB
+    while o < n:
+        d = stam + ('-%02d' % (len(rij) + 1) if rij else '')
+        if os.path.islink(d): raise Fout('een map is een koppeling')
+        g = os.path.getsize(d) if os.path.lexists(d) else 0
+        if not rij and g > DEEL: g = min(g, n) // blok * blok; os.truncate(d, g)   # een eerste deel van "Filmpjes ophalen" van voor de delen: groter dan 2 GB, blijft staan
+        k = g if not rij and g > DEEL else min(DEEL, n - o)
+        if g < k: haal(p, d, o, k)
+        r = tel(ADR, ID, b'f=' + q(p) + b'; [ -f "$f" ] && [ ! -L "$f" ] && dd if="$f" bs=1048576 skip=%d count=%d 2>/dev/null | sha256sum' % (o // MB, -(-k // MB)), duur(k)).decode('ascii', 'replace'); r = re.search(r'^([0-9a-f]{64})\b', r, re.M)
+        if not r: raise Fout('de verbinding met de telefoon viel weg')
+        if som(d) != (r.group(1), k): os.remove(d); raise Fout('de kopie op het kaartje klopte niet')
+        rij.append((d, k)); o += k
+    with open(doel + '.delen.txt', 'w', encoding='utf-8') as f:
+        f.write('\n'.join([KOP, 'Heel maken, in deze map: cat %s > heel%s' % (' '.join("'%s'" % os.path.basename(d) for d, _ in rij), os.path.splitext(doel)[1]), 'geheel ' + sha] + ['deel %d %s' % (k, os.path.basename(d)) for d, k in rij] + ['einde', ''])); f.flush(); os.fsync(f.fileno())
+    if not klopt(doel, sha, n): os.remove(doel + '.delen.txt'); raise Fout('de kopie op het kaartje klopte niet')
+def naar_kaart(p, e):   # in stukken van de telefoon naar het kaartje; een half bestand van dezelfde video gaat verder waar het bleef
+    n, sha = e['n'], e['sha']; doel = os.path.join(DAAR, e['doel'])
+    if not kaart_er(): raise Fout('het kaartje is er niet')
+    map_maak(KAART, 'artemis-opslag/opnames/' + e['doel'].split('/')[0])
+    l = lijstje(doel); eigen = n > DEEL and not os.path.lexists(doel) and (l[0] == sha if l else enc(KOP).startswith(lees(doel + '.delen.txt').split(b'\n')[0][:200]))   # ons eigen (half geschreven) lijstje van deze video
+    if bezet(doel) and not eigen:
+        if klopt(doel, sha, n): return
+        e['doel'] = anders(e['doel'], sha); bewaar(); doel = os.path.join(DAAR, e['doel'])
+        if bezet(doel):
+            if klopt(doel, sha, n): return
+            if os.path.lexists(doel) or n <= DEEL: raise Fout('op het kaartje staat al iets anders met die naam')
+    if n > DEEL: in_delen(p, doel, sha, n); return
+    deel = doel + '.deel'
+    if os.path.lexists(deel) and (e.get('deel') != sha or not gewoon(deel)): os.remove(deel)
+    e['deel'] = sha; bewaar(); haal(p, deel, 0, n)
+    if som(deel) != (sha, n): os.remove(deel); raise Fout('de kopie op het kaartje klopte niet')
+    hernoem(deel, doel, sha); e.pop('deel', None)
+def af(pad, n):   # is de opname afgemaakt? Een mp4 krijgt zijn inhoudsopgave (moov) pas als de camera klaar is
+    if not pad.lower().endswith(ATOOM): return True
+    rij = rij_van(pad, n); o = 0; moov = mdat = False
+    def op(o, k):   # lezen alsof de delen een bestand zijn
+        b = b''
+        for d, g in rij:
+            if k and o < g:
+                with open(d, 'rb') as f: f.seek(o); x = f.read(k)
+                b += x; k -= len(x); o += len(x)
+            o -= g
+        return b
+    try:
+        while rij and o + 8 <= n:
+            k = op(o, 16); g = int.from_bytes(k[:4], 'big'); s = k[4:8]
+            if g == 1: g = int.from_bytes(k[8:16], 'big')
+            elif g == 0: g = n - o
+            if g < 8 or o + g > n: break
+            moov = moov or s == b'moov'; mdat = mdat or s == b'mdat'; o += g
+        return moov and mdat
+    except OSError: return False
+# --- de tweede plek: een andere rektelefoon
+def delen_twee(e, dag=None):   # onder welke namen een grote video op de tweede telefoon staat: dezelfde delen als op het kaartje; [] = gewoon een bestand
+    doel = os.path.join(DAAR, e['doel']); return [] if os.path.lexists(doel) else [(e['doel'].split('/')[0] + '/' + os.path.basename(p), g, p) for p, g in rij_van(doel, e['n'])]
+def sha_delen(t, dl, n):   # de telefoon leest alle delen zelf achter elkaar
+    p = b' '.join(q(TELMAP + '/opnames/' + x[0]) for x in dl)
+    m = re.search(rb'^([0-9a-f]{64})\b', tel(t[0], t[1], b'for f in ' + p + b'; do [ -f "$f" ] && [ ! -L "$f" ] || exit 0; done; cat ' + p + b' | sha256sum', duur(n)), re.M); return m.group(1).decode() if m else ''
+def sha_twee(t, naam, n):
+    m = re.search(rb'^([0-9a-f]{64})\b', tel(t[0], t[1], b'f=' + q(TELMAP + '/opnames/' + naam) + b'; [ -f "$f" ] && [ ! -L "$f" ] && sha256sum <"$f"', duur(n)), re.M); return m.group(1).decode() if m else ''
+def naar_twee(e):   # -> de telefoon waar de kopie staat, helemaal teruggelezen; None = geen tweede plek
+    n, sha = e['n'], e['sha']; bron = os.path.join(DAAR, e['doel']); dag = e['doel'].split('/')[0]; dl = delen_twee(e)
+    if not dl and not os.path.lexists(bron): raise Fout('de kopie op het kaartje klopt niet')
+    for t in sorted(TWEE, key=lambda t: t[1] != e.get('tel')):
+        if t[1] == ID: continue
+        naam = e['doel']; basis = TELMAP + '/opnames/'
+        if (sha_delen(t, dl, n) if dl else sha_twee(t, naam, n)) == sha: return t
+        m = q(TELMAP); o = q(TELMAP + '/opnames'); d = q(basis + dag)
+        r = tel(t[0], t[1], b'[ ! -L ' + m + b' ] && [ ! -L ' + o + b' ] && [ ! -L ' + d + b' ] && mkdir -p ' + d + b' && : >' + q(TELMAP + '/.nomedia') + b' && : >' + q(TELMAP + '/opnames/.nomedia') + b' || exit 0; [ -e ' + q(basis + naam) + b' ] && echo BEZET; echo "VRIJ $(df -k ' + d + b' | tail -n 1)"').decode('utf-8', 'replace')
+        v = re.search(r'^VRIJ \S+ +\d+ +\d+ +(\d+)', r, re.M)
+        if not v or int(v.group(1)) - n // 1024 < int(E['VRIJ_KB']): continue
+        if dl:   # in delen: de namen dragen de som van de video, dus daar kan alleen een kopie van onszelf staan. Een half deel wordt opnieuw gestuurd
+            for x, g, p in dl:
+                if b'OK' not in tel(t[0], t[1], b'[ ! -L ' + q(basis + x) + b' ] && [ "$(stat -c %s ' + q(basis + x) + b' 2>/dev/null)" = %d ] && echo OK' % g).split(): run([ADB, '-s', t[0], 'push', p, basis + x], duur(g)); stopt()
+            if sha_delen(t, dl, n) == sha: return t
+            tel(t[0], t[1], b'rm -f ' + b' '.join(q(basis + x) for x, _, _ in dl)); continue   # alleen onze eigen kopie die niet klopt
+        if 'BEZET' in r.split('\n'):   # daar staat iets anders met die naam: blijft staan
+            naam = e['twee'] = anders(naam, sha)
+            if sha_twee(t, naam, n) == sha: return t[:2] + (naam,)
+        else: naam = e['twee'] = e['doel']
+        run([ADB, '-s', t[0], 'push', bron, basis + naam + '.deel'], duur(n)); stopt()
+        if sha_twee(t, naam + '.deel', n) != sha:
+            tel(t[0], t[1], b'rm -f ' + q(basis + naam + '.deel')); continue   # alleen onze eigen halve kopie
+        tel(t[0], t[1], b'[ ! -e ' + q(basis + naam) + b' ] && mv ' + q(basis + naam + '.deel') + b' ' + q(basis + naam))   # weghalen() rekent hem onder zijn echte naam nog een keer na
+        if b'OK' in tel(t[0], t[1], b'[ "$(stat -c %s ' + q(basis + naam) + b')" = %d ] && echo OK' % n).split(): return t[:2] + (naam,)
+    return None
+def weghalen(p, e, t):   # HET ENIGE stuk dat iets van de telefoon haalt. Een bestand, het volle pad, en alleen als alles nog een keer klopt
+    n, sha = e['n'], e['sha']; doel = os.path.join(DAAR, e['doel'])
+    if not LIJST or (p in LIJST and p not in mee_nu([p])) or not p.startswith(DC + '/') or '/../' in p or not p.lower().endswith(VIDEO): raise Fout('deze hoort te blijven')
+    if not kaart_er() or not klopt(doel, sha, n): raise Fout('de kopie op het kaartje klopt niet')
+    if not af(doel, n): raise Fout('een opname is niet afgemaakt; die blijft staan')
+    dl = delen_twee(e)
+    if (sha_delen(t, dl, n) if dl else sha_twee(t, t[2] if len(t) > 2 else e['doel'], n)) != sha: raise Fout('de kopie op de tweede telefoon klopt niet')
+    s = som_tel(p, n)
+    if not s or s[1] != sha or int(s[0].split()[0]) != n: raise Fout('een video veranderde op de telefoon; die blijft staan')
+    stopt(); e['bezig'] = 1; bewaar()
+    rel = os.path.dirname(p)[len(DC):]
+    r = tel(ADR, ID, b'f=' + q(p) + b'; w="$(realpath /sdcard/DCIM)"' + q(rel) + b'; [ ! -L /sdcard/DCIM ] && [ "$(realpath ' + q(os.path.dirname(p)) + b')" = "$w" ] && [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c \'%s %Y %Z\' "$f")" = ' + q(s[0]) + b' ] || { echo BLIJFT; exit 0; }; rm "$f"; [ -e "$f" ] || echo WEG').split()
+    if r != [b'WEG']: e.pop('bezig', None); bewaar(); raise Fout('weghalen lukte niet; de video staat nog op de telefoon')
+    e['weg'] = 1; e.pop('bezig', None); bewaar()
+def anders(doel, sha): a, b = os.path.splitext(doel); return '%s-%s%s' % (a, sha[:8], b)
+def doelnaam(p, tijd):
+    b = os.path.basename(p); v = re.sub(r'[^A-Za-z0-9._ -]', '_', b).strip(' .'); a, x = os.path.splitext(v); v = a[:100] + x.lower() if x.lower() in VIDEO else a[:100] + os.path.splitext(b)[1].lower()
+    d = time.strftime('%Y-%m-%d', time.localtime(tijd if 1577836800 < tijd < time.time() + 172800 else time.time())); al = {e['doel'].lower() for k, e in W.items() if k != p and 'doel' in e}
+    if v.lower() != b.lower() or not a or ('%s/%s' % (d, v)).lower() in al: a, x = os.path.splitext(v); v = '%s-%s%s' % (a or 'video', hashlib.sha256(enc(p)).hexdigest()[:8], x)
+    return '%s/%s' % (d, v)
+W = lees_json('film-boek.json').get('b') or {}
+def bewaar(): zet_json('film-boek.json', {'b': W})
+def mv(n, een, meer): return '%d %s' % (n, een if n == 1 else meer)
+if MODUS == 'lijst':
+    a = lijst_nu(); b = lijst_nu() if a is not None else None   # twee keer: een leesfout die de ene keer minder laat zien valt zo op
+    if a is None or b is None or not set(a) <= set(b): sys.exit(1)
+    g = maten(b); d = json.dumps({'id': ID, 't': int(time.time()), 'paden': {p: g.get(p, '') for p in b}}).encode()
+    fd = os.open(J('filmstand-lijst.t'), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'wb') as f: f.write(d); f.flush(); os.fsync(f.fileno())
+    os.replace(J('filmstand-lijst.t'), J('filmstand-lijst')); oud = time.time() - 30 * 86400
+    W = {p: e for p, e in W.items() if e.get('k') and e.get('t', 0) > oud}
+    for e in W.values(): e['s'] = 0
+    bewaar(); print(len(b), hashlib.sha256(d).hexdigest(), len(mee_nu(b))); sys.exit(0)
+if MODUS == 'toon':
+    for z in lees_json('film-stand.json').get('zinnen', []): print(z)
+    sys.exit(0)
+if MODUS == 'account':
+    def acc(a):
+        r = dec(run([ADB, '-s', a, 'shell', 'dumpsys account 2>/dev/null'], 30))
+        return set(re.findall(r'Account \{name=(.+?), type=com\.google\}', r)) if re.search(r'(?m)^\s*Accounts: \d+', r) else None
+    x = acc(ADR)
+    if x is None: print('Google-accounts: niet te lezen op deze telefoon. Kijk zelf bij Instellingen, Accounts.')
+    else:
+        print('Google-accounts op deze telefoon: %d.' % len(x)); zelfde = gelezen = 0
+        for a in E.get('ANDER', '').split():
+            y = acc(a)
+            if y is not None: gelezen += 1; zelfde += bool(x & y)
+        if x: print('Hetzelfde account staat op %d van de %d andere rektelefoons die te lezen waren.' % (zelfde, gelezen))
+        if x: print('Van wie een account is kan ARTEMIS niet weten. Kijk zelf bij Instellingen, Accounts. Het adres wordt nergens getoond of bewaard.')
+    r = tel(ADR, ID, 'pm list packages -e com.google.android.apps.photos 2>/dev/null; echo GELEZEN').decode('ascii', 'replace').split()
+    if 'GELEZEN' in r and 'package:com.google.android.apps.photos' not in r: print("Back-up van Google Foto's: nee, die app staat uit of staat er niet op.")
+    else: print("Back-up van Google Foto's: niet te lezen. Kijk zelf: open Google Foto's, tik rechtsboven op je foto, en lees wat er bij Back-up staat.")
+    sys.exit(0)
+STAND = {'zinnen': []}
+def zeg(zinnen, openbaar):
+    zet_json('film-stand.json', {'t': int(time.time()), 'zinnen': zinnen})
+    with open(J('film-zin.t'), 'w') as f: f.write(openbaar + ' (%s)\n' % time.strftime('%d-%m %H:%M'))
+    os.replace(J('film-zin.t'), J('film-zin'))
+# --- MODUS doe
+def nee(z): zeg([z], 'Filmstand: aan. Er is nog niets weggehaald.'); sys.exit(0)
+veld = FILM0.decode('utf-8', 'replace').rstrip('\n').split('\t'); LIJST = None
+if len(veld) < 4 or veld[0] != ID: sys.exit(0)
+_r = lees(J('filmstand-lijst'))
+if hashlib.sha256(_r).hexdigest() == veld[2]:   # precies de lijst van "Filmstand aan", en van deze telefoon
+    try:
+        _d = json.loads(_r)
+        if _d['id'] == ID and isinstance(_d['paden'], dict) and len(_d['paden']) == int(veld[3]): LIJST = _d['paden']
+    except Exception: LIJST = None
+if LIJST is None: nee('De lijst van het begin is er niet, of klopt niet. ARTEMIS weet dus niet welke video\'s nieuw zijn. Er is niets gekopieerd en niets weggehaald. Alles staat nog op de telefoon.')
+if not ADR: nee('De telefoon is nu niet verbonden. Doe hem aan de kabel; het kopieren gaat dan vanzelf verder. Er is niets weggehaald.')
+S = int(veld[1]); reden = []; TWEE = []; MEE = set(); nieuw = []
+for r in E.get('TWEE', '').split('\n'):
+    d = r.split()
+    if len(d) == 4 and d[3] != ID: TWEE.append((d[2], d[3]))
+def tellen(): e = [x for x in W.values() if x.get('s') == S]; return sum(1 for x in e if x.get('k') and x.get('tw')), sum(1 for x in e if x.get('weg'))
+def stand(nog, slot=''):
+    m = len([p for p in MEE if p in nieuw and not (W.get(p, {}).get('s') == S and W[p].get('weg'))]) + sum(1 for e in W.values() if e.get('s') == S and e.get('dag') and e.get('weg'))
+    v, w = tellen(); z = ["Nieuwe video's: %d. Veilig op twee plekken: %d. Nog te doen: %d. Van de telefoon gehaald: %d." % (w + nog, v, nog, w)] + (["Daarvan al gemaakt voordat de filmstand aanging, op %s: %d." % (E['DAGZIN'], m)] if m else []) + reden + ([slot] if slot else [])
+    if slot == KLAAR and w: z.append(MONTEER)
+    if slot == KLAAR and E.get('BREINUIT'): z.append(E['BREINUIT'])
+    zeg(z, "Filmstand: %s. Veilig op twee plekken: %d, nog te doen: %d, van de telefoon gehaald: %d." % ('klaar' if slot == KLAAR else 'aan', v, nog, w))
+KLAAR = 'Alles is klaar. De filmstand is uit en de telefoon doet weer mee.'; MONTEER = 'Voor het monteren: druk in de console op Kijkkopie naar Drive.'
+def noem(z):
+    if z not in reden: reden.append(z)
+try:
+    alle = lijst_nu()
+    if alle is None: nee('De telefoon was niet helemaal te lezen. Ontgrendel hem en houd hem aan de kabel. Er is niets weggehaald.')
+    er = set(alle); lopend = verplaatst = 0; MEE = mee_nu([p for p in alle if p in LIJST])
+    for p, e in list(W.items()):
+        if e.get('s') == S and '\0' not in p and p not in er and not e.get('weg'):   # de stroom viel weg net na het weghalen, of de eigenaar haalde hem zelf weg
+            if e.get('bezig'): e['weg'] = 1; e.pop('bezig')
+            else: del W[p]
+    for p in alle:
+        if (p in LIJST and p not in MEE) or not p.lower().endswith(VIDEO): continue
+        d = p[len(DC) + 1:].split('/')
+        if d[-1].startswith('.pending-'): lopend += 1; continue
+        if any(x.startswith('.') for x in d): continue
+        nieuw.append(p)
+    m1 = maten(nieuw); weg_oud = {x.rsplit(' ', 1)[0] for p, x in LIJST.items() if x and p not in er}
+    for p in list(nieuw):   # een OUDE video die alleen naar een andere map is verplaatst blijft oud
+        if p in m1 and m1[p].rsplit(' ', 1)[0] in weg_oud: nieuw.remove(p); verplaatst += 1
+    if nieuw:
+        for _ in range(int(float(E['WACHT_S']) * 2)): stopt(); time.sleep(0.5)
+    nog = len(nieuw) + lopend; stand(nog)
+    if lopend: noem('%s nog bezig; die blijven staan.' % mv(lopend, 'opname is', 'opnames zijn'))
+    if verplaatst: noem("%s alleen verplaatst; die blijven staan." % mv(verplaatst, 'oude video is', "oude video's zijn"))
+    if nieuw and not KAART: noem('Er is geen kaartje in de Chromebook. Doe het kaartje erin en deel het met Linux; dan gaat het vanzelf verder.')
+    if not LIJST: noem('De lijst van het begin was leeg. Dat kan een leesfout zijn, dus er gaat niets van de telefoon.')
+    for p in nieuw if KAART else []:
+        stopt()
+        try:
+            s = som_tel(p, int(m1[p].split()[0])) if p in m1 else None
+            if not s or s[0] != m1[p]: raise Fout('een video verandert nog of was niet te lezen; die blijft staan')
+            n, t, _ = (int(x) for x in s[0].split()); e = W.get(p)
+            if n == 0: raise Fout('een video is leeg; die blijft staan')
+            if e and e.get('sha') == s[1] and e.get('n') == n and (e.get('weg') or e.get('s') != S): e['s'] = S; e.pop('weg', None); bewaar()   # dezelfde opname uit een vorige ronde: de kopie die er al is telt (hij wordt zo helemaal nagelezen)
+            if not e or e.get('sha') != s[1] or e.get('n') != n:
+                if e and e.get('k'): W[p + '\0' + e['sha']] = e   # dezelfde naam, een andere opname: de vorige blijft in het boekje
+                e = W[p] = {'s': S, 't': int(time.time()), 'n': n, 'sha': s[1]}; e['doel'] = doelnaam(p, t); bewaar()
+            if p in MEE: e['dag'] = 1
+            if not (e.get('k') and kaart_er() and rij_van(os.path.join(DAAR, e['doel']), n)): e.pop('k', None); naar_kaart(p, e); e['k'] = 1; bewaar()
+            t2 = naar_twee(e)
+            if not t2: e.pop('tw', None); bewaar(); raise Fout("er is geen tweede telefoon met genoeg ruimte (20 GB over). De video's staan wel op het kaartje, maar blijven ook op de telefoon")
+            e['tel'] = t2[1]; e['tw'] = 1; bewaar(); open(J('film-telefoon'), 'w').write(t2[1] + '\t0\n')
+            if not LIJST: continue
+            weghalen(p, e, t2); nog -= 1
+        except Fout as x: noem(str(x)[0].upper() + str(x)[1:] + '.')
+        except OSError as x: noem('Schrijven op het kaartje lukte niet (%s, %s).' % (errno.errorcode.get(x.errno, 'onbekend'), x.errno))
+        stand(nog)
+        if not kaart_er(): noem('Het kaartje is er niet meer.'); break
+    if nog == 0: stand(0, KLAAR); sys.exit(10)
+    stand(nog, 'De filmstand blijft aan. ARTEMIS probeert het vanzelf opnieuw.')
+except Stop:
+    if os.path.exists(E['STOPF']): stand(sum(1 for p in locals().get('nieuw', []) if not W.get(p, {}).get('weg')) + locals().get('lopend', 0), 'Gestopt door stop alles. Na Hervat gaat het vanzelf verder.')
+    sys.exit(4)
+FILMPY
+}
 # 678/871 (28 december, eigenaar: "nee jij moet het zelf doen"): FILMPJES OPHALEN. Een klein los stuk van de filmstand, met een knop. ALLEEN KOPIEREN: de video's van
 # een vaste dag uit de cameramap van de brein-telefoon naar het kaartje (artemis-opslag/opnames/<dag>), helemaal teruggelezen en vergeleken met de telefoon, en
 # naar de Drive gaat daarna alleen iets kleins (678/872, hieronder). Op de telefoon wordt niets geschreven en niets weggehaald, het brein start niet
@@ -13332,9 +13999,39 @@ filmpjes_haal_stand() { if [ -s "$HAAL_Z" ]; then cat "$HAAL_Z"; else zeg "Er is
 # 678/872: KIJKKOPIE NAAR DRIVE en STUKKEN KNIPPEN. De opname zelf is te groot om te versturen en blijft op het kaartje. Naar de eigen Drive (map opnames) gaan alleen
 # kleine bestanden van hoogstens 8 MB: een kijkkopie (480 beeldlijnen, met geluid) in genummerde stukken, en daarna de gekozen stukken in volle kwaliteit, in delen.
 # De tijden leest hij uit knippen.txt in die map. Op de laagste voorrang, een stuk tegelijk. Het mag naast het ophalen: wat klaar staat gaat meteen, de rest erachteraan.
-KIJK_Z="$REK_MAP/kijk-zinnen"
-kijk_stand() { [ -s "$KIJK_Z" ] || return 0; cat "$KIJK_Z"; slot_levend "$REK_MAP/kijk.lock" || ! grep -q '^Bezig' "$KIJK_Z" || zeg "De kijkkopie is onderbroken. Druk nog eens op dezelfde knop; het gaat verder waar het bleef."; }
-kijk_knop() {   # $1 drive of knip
+# 678/880: Linux ziet NIET of Drive iets echt verstuurd heeft: een bestand staat meteen in de map, ook als het verzenden hangt (28-29 december: 23 van de 37 delen leeg,
+# en toch stond er KLAAR). Daarom houdt ARTEMIS bij wat er moet aankomen (kijk-wacht), en zegt het pas KLAAR als iemand die van buiten in de Drive kijkt het bevestigt:
+# een bestand aangekomen*.txt in de map opnames, per regel "grootte map/bestand". Er loopt niets door; het wordt nagekeken als iemand naar de stand vraagt.
+KIJK_Z="$REK_MAP/kijk-zinnen"; KIJK_WACHT="$REK_MAP/kijk-wacht"
+kijk_nummers() { local f="$ARTEMIS_KAART/artemis-opslag/opnames/${HAAL_DAG:0:4}-${HAAL_DAG:4:2}-${HAAL_DAG:6:2}/kijkkopie/nummers.txt"; op_kaart && [ -f "$f" ] && [ ! -L "$f" ] && awk 'NF {print "Video " ++n " = " $0}' "$f"; return 0; }
+kijk_aankomst() {
+  local rc=0; [ -s "$KIJK_WACHT" ] || return 0
+  WACHT="$KIJK_WACHT" DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}/MyDrive" LAAT_S="${KIJK_LAAT_S:-2700}" timeout -k 2 15 python3 -I - <<'AANPY' || rc=$?
+import os, re, sys, time, glob
+E = os.environ; w = {}
+for r in open(E['WACHT'], encoding='utf-8'):
+    x = r.rstrip('\n').split(' ', 2)
+    if len(x) == 3: w[x[2]] = (int(x[0]), float(x[1]))
+if not w: sys.exit(0)
+er = set(); laatst = 0
+for d in range(1, 4):
+    for f in glob.glob(glob.escape(E['DRIVE']) + '/*' * d + '/aangekomen*.txt'):
+        if os.path.basename(os.path.dirname(f)).lower() != 'opnames' or os.path.islink(f) or not os.path.isfile(f) or os.path.getsize(f) > 262144: continue
+        goed = {(int(m[1]), m[2]) for m in (re.fullmatch(r'\s*(\d+)\s+(\S.*?)\s*', r) for r in open(f, encoding='utf-8-sig', errors='replace').read().split('\n')) if m}
+        nu = {n for n, (g, _) in w.items() if (g, n) in goed}
+        if nu - er: laatst = max(laatst, os.path.getmtime(f))
+        er |= nu
+if len(er) == len(w): print('KLAAR: alle %d bestanden zijn echt aangekomen in de Drive (van buiten nagekeken).' % len(w)); sys.exit(0)
+stil = time.time() - max(laatst, min(t for n, (_, t) in w.items() if n not in er))
+print('NOG NIET KLAAR: %d van %d bestanden zijn bevestigd aangekomen in de Drive. Laat de Chromebook aan en open.' % (len(er), len(w)))
+if stil > float(E['LAAT_S']):
+    print('Al %s geen bevestiging: waarschijnlijk hangt Google Drive op de Chromebook, of er heeft nog niemand van buiten gekeken.' % ('%d minuten' % (stil // 60) if stil < 5400 else '%d uur' % round(stil / 3600)))
+    print('De stukken staan goed op het kaartje; er is niets kwijt.')
+AANPY
+  [ "$rc" = 0 ] || zeg "NOG NIET KLAAR: Google Drive op de Chromebook geeft geen antwoord. Drive hangt. De stukken staan goed op het kaartje."
+}
+kijk_stand() { [ -s "$KIJK_Z" ] || return 0; cat "$KIJK_Z"; grep -q '^Bezig' "$KIJK_Z" || kijk_aankomst; slot_levend "$REK_MAP/kijk.lock" || ! grep -q '^Bezig' "$KIJK_Z" || zeg "De kijkkopie is onderbroken. Druk nog eens op dezelfde knop; het gaat verder waar het bleef."; }
+kijk_knop() {   # $1 drive, knip of scherp
   [ ! -f "$ALLES_STOP_F" ] || { zeg "Stop alles staat aan. Druk eerst op Hervat."; return 1; }
   if slot_levend "$REK_MAP/kijk.lock"; then zeg "Dat loopt al."; kijk_stand; return 0; fi
   op_kaart || { zeg "Er is geen kaartje te zien."; return 1; }
@@ -13350,14 +14047,14 @@ kijk_ffmpeg() {   # het gratis programma dat video's kleiner maakt; het staat ni
     || { sudo -n DEBIAN_FRONTEND=noninteractive nice -n 19 apt-get update -q && sudo -n DEBIAN_FRONTEND=noninteractive nice -n 19 apt-get install -y -q --no-install-recommends ffmpeg; } >>"$REK_MAP/artemis.log" 2>&1 || true
   command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1 || { printf 'Het programma ffmpeg installeren lukte niet. Er is niets gemaakt; de opnames staan goed op het kaartje.\n' >"$KIJK_Z"; return 1; }
 }
-kijk_werk() {   # $1 kijk of knip
+kijk_werk() {   # $1 kijk, knip of scherp
   slot_neem "$REK_MAP/kijk.lock" || return 0
   if [ ! -f "$ALLES_STOP_F" ] && op_kaart && kijk_ffmpeg; then kijk_py "$1" || true; fi
   rm -rf "${REK_MAP:?}/kijk.lock"
 }
 kijk_py() {
   local rustig=(nice -n 19); ! command -v ionice >/dev/null 2>&1 || rustig+=(ionice -c 3)
-  MODUS="$1" DAG="$HAAL_DAG" Z="$KIJK_Z" KAART="$ARTEMIS_KAART" STOPF="$ALLES_STOP_F" HAALSLOT="$REK_MAP/filmpjes.lock" DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}/MyDrive" STUK_S="${KIJK_STUK_S:-90}" "${rustig[@]}" python3 -I - <<'KIJKPY'
+  MODUS="$1" DAG="$HAAL_DAG" Z="$KIJK_Z" KAART="$ARTEMIS_KAART" STOPF="$ALLES_STOP_F" HAALSLOT="$REK_MAP/filmpjes.lock" DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}/MyDrive" STUK_S="${KIJK_STUK_S:-90}" WACHT="$KIJK_WACHT" LIJST="$REK_MAP/kniplijst.txt" "${rustig[@]}" python3 -I - <<'KIJKPY'
 import os, re, sys, time, glob, errno, hashlib, subprocess
 E = os.environ; DAG = E['DAG']; KAART = E['KAART']; MB = 1048576; GRENS = 8000000; STUK = int(E['STUK_S'])
 DAGMAP = '%s-%s-%s' % (DAG[:4], DAG[4:6], DAG[6:]); BRON = os.path.join(KAART, 'artemis-opslag', 'opnames', DAGMAP); VIDEO = ('.mp4', '.mov', '.m4v', '.3gp', '.3g2', '.mkv', '.webm')
@@ -13396,11 +14093,24 @@ def map_maak(wortel, *rel):
     return wortel
 def lees(p):
     with open(p, 'rb') as f: return f.read(GRENS + 1)
+DMAP = []
 def drive_map():   # alleen de eigen Drive: de map opnames, hoogstens direct in de map van de videobibliotheek (die slaat hem over). Dieper in zo'n map nooit, en niet gokken bij twee
+    if DMAP and os.path.isdir(DMAP[0]): return DMAP[0]
     k = [m for d in range(1, 4) for m in glob.glob(glob.escape(E['DRIVE']) + '/*' * d) if os.path.basename(m).lower() == 'opnames' and os.path.isdir(m) and not os.path.islink(m) and not re.search(r"(?i)(video['’]s|videobibliotheek)/.*/", m[len(E['DRIVE']):])]
     if len(k) != 1: raise Fout('er zijn meer mappen die opnames heten; ik kies er niet zelf een' if k else 'er is geen map opnames in de eigen Drive te zien voor Linux')
-    return k[0]
-def naar_drive(b, p, eigen=False):   # HET ENIGE stuk dat in de Drive schrijft: nooit groter dan 8 MB, nooit over iets anders heen, en teruggelezen
+    DMAP[:] = k; return k[0]
+WACHT = {}; OUD = {}
+def wacht_lees():
+    try:
+        for x in (r.rstrip('\n').split(' ', 2) for r in open(E['WACHT'], encoding='utf-8')):
+            if len(x) == 3: OUD[x[2]] = (int(x[0]), float(x[1]))
+    except (OSError, ValueError): pass
+def wacht(b, p):   # wat er van buiten bevestigd moet worden; een bestand dat al klaar stond houdt zijn eerste tijd
+    n = os.path.relpath(p, drive_map()); o = OUD.get(n); WACHT[n] = o if o and o[0] == len(b) else (len(b), time.time())
+    with open(E['WACHT'] + '.t', 'w', encoding='utf-8') as f: f.write(''.join('%d %.0f %s\n' % (g, t, x) for x, (g, t) in WACHT.items()))
+    os.replace(E['WACHT'] + '.t', E['WACHT'])
+def naar_drive(b, p, eigen=False): schrijf_drive(b, p, eigen); wacht(b, p)
+def schrijf_drive(b, p, eigen):   # HET ENIGE stuk dat in de Drive schrijft: nooit groter dan 8 MB, nooit over iets anders heen, en teruggelezen
     if len(b) > GRENS: raise Fout('een stuk is te groot voor de Drive')
     if os.path.lexists(p):
         if os.path.isfile(p) and not os.path.islink(p) and lees(p) == b: return
@@ -13467,38 +14177,51 @@ def kijk():
             except (Fout, OSError) as x: waarom = 'Drive: %s.' % fout(x, 'schrijven')
         gedaan.add(n)
     if not gedaan: zeg("Er staan nog geen video's van %s klaar op het kaartje. Druk eerst op Filmpjes ophalen." % DAGMAP); return
-    zeg('%s: kijkkopie van %d video%s in %d stukken, elk hoogstens 8 MB. In de Drive: %d van %d.' % ('KLAAR' if in_drive == tot else 'NOG NIET ALLES', len(gedaan), '' if len(gedaan) == 1 else "'s", tot, in_drive, tot),
+    zeg('%s: kijkkopie van %d video%s in %d stukken, elk hoogstens 8 MB. In de Drive-map gezet: %d van %d.' % ('Gemaakt' if in_drive == tot else 'NOG NIET ALLES', len(gedaan), '' if len(gedaan) == 1 else "'s", tot, in_drive, tot),
         *([waarom + ' De stukken staan op het kaartje; druk later nog eens op Kijkkopie naar Drive.'] if waarom else []), 'Dit duurde %s. De opname zelf bleef op het kaartje.' % tijd(time.monotonic() - t0))
 def sec(x): r = 0.0; [r := r * 60 + float(y) for y in x.split(':')]; return r
+def kniplijst():   # het vak in de console gaat voor; is dat leeg, dan knippen.txt uit de Drive. Zegt er altijd bij welke lijst het was, en van wanneer
+    f = E['LIJST']; wn = lambda p: time.strftime('%d-%m %H:%M', time.localtime(os.path.getmtime(p)))
+    if os.path.isfile(f) and open(f, encoding='utf-8', errors='replace').read().strip(): return open(f, encoding='utf-8', errors='replace').read(), 'het vak in de console (%s)' % wn(f), 'het vak in de console'
+    f = os.path.join(drive_map(), 'knippen.txt')
+    if not os.path.isfile(f) or os.path.islink(f) or os.path.getsize(f) > 4096: raise Fout('het vak in de console is leeg, en er is geen (leesbaar) bestand knippen.txt in de map opnames')
+    return open(f, encoding='utf-8-sig', errors='replace').read(), 'knippen.txt uit de Drive (die van %s; is hij nieuwer, dan heeft Drive hem nog niet opgehaald: gebruik dan het vak in de console)' % wn(f), 'knippen.txt'
+def scherp(bron, half, x, d):   # 1080 beeldlijnen, ongeveer 8 Mb per seconde; nooit groter dan de opname zelf, en zonder plaats of andere gegevens erin
+    return run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-threads', '1', '-ss', str(x), '-i', bron, '-t', str(d), '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1', '-filter_threads', '1',
+        '-vf', "scale='if(gt(iw,ih),-2,min(1080,trunc(iw/2)*2))':'if(gt(iw,ih),min(1080,trunc(ih/2)*2),-2)',format=yuv420p", '-c:v', 'libx264', '-preset', 'veryfast', '-threads', '1', '-b:v', '8000k', '-maxrate', '9000k', '-bufsize', '12000k',
+        '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', half], 7200)[0]
 def knip():
-    k = drive_map(); f = os.path.join(k, 'knippen.txt'); v = nummers() if bronnen() else []; T = r'(\d{1,2}(?::\d{1,2}){1,2}(?:\.\d)?)'; wens = []
-    if not os.path.isfile(f) or os.path.islink(f) or os.path.getsize(f) > 4096: raise Fout('er is geen (leesbaar) bestand knippen.txt in de map opnames')
-    for r in open(f, encoding='utf-8-sig', errors='replace').read().split('\n'):
+    sch = E['MODUS'] == 'scherp'; maat = 6400000 if sch else GRENS; tekst, waar, kort = kniplijst(); v = nummers() if bronnen() else []; T = r'(\d{1,2}(?::\d{1,2}){1,2}(?:\.\d)?)'; wens = []
+    for r in tekst.split('\n'):
         r = r.strip()
         if not r or r[0] == '#': continue
         g = re.fullmatch(r'(\d{1,2})\s+' + T + r'\s*-\s*' + T, r)
-        if not g or not 1 <= int(g[1]) <= len(v): raise Fout('een regel in knippen.txt begrijp ik niet. Zo hoort het: 1 00:12-00:25 (nummer uit lijst.txt, begin-eind)')
+        if not g or not 1 <= int(g[1]) <= len(v): raise Fout('een regel in %s begrijp ik niet. Zo hoort het: 1 00:12-00:25 (nummer uit lijst.txt, begin-eind)' % kort)
         a, b = sec(g[2]), sec(g[3])
-        if not 0 < b - a <= 120: raise Fout('een stuk in knippen.txt is langer dan 2 minuten, of begint na het eind')
+        if not 0 < b - a <= 120: raise Fout('een stuk in %s is langer dan 2 minuten, of begint na het eind' % kort)
         if v[int(g[1]) - 1] not in bronnen(): raise Fout('video %s staat niet (heel) op het kaartje' % g[1])
         wens.append((v[int(g[1]) - 1], a, b))
-    if not wens or len(wens) > 40 or sum(b - a for _, a, b in wens) > 600: raise Fout('knippen.txt is leeg of vraagt te veel (hoogstens 40 stukken, samen 10 minuten)')
-    ruimte(6144); t0 = time.monotonic(); dl = 0
+    if not wens or len(wens) > 40 or sum(b - a for _, a, b in wens) > 600: raise Fout('%s is leeg of vraagt te veel (hoogstens 40 stukken, samen 10 minuten)' % kort)
+    ruimte(6144); t0 = time.monotonic(); dl = in_drive = 0; waarom = ''
     for i, (n, a, b) in enumerate(wens, 1):
-        rust(); zeg('Bezig: knippen, stuk %d van %d.' % (i, len(wens))); bron = bron_van(n); L = lengte(bron)
+        rust(); zeg('Bezig: knippen%s, stuk %d van %d.' % (' (scherp)' if sch else '', i, len(wens)), 'De lijst komt uit %s.' % waar); bron = bron_van(n); L = lengte(bron)
         if a >= L: raise Fout('stuk %d begint na het einde van de video' % i)
-        naam = '%s-%s-%s' % (os.path.splitext(n)[0], klok(a) + '%d' % (a * 10 % 10), klok(b) + '%d' % (b * 10 % 10)); m = map_maak(BRON, 'knippen'); p = os.path.join(m, naam + '.mp4'); half = os.path.join(m, naam + '.half.mp4')
-        if not os.path.isfile(p):   # niets opnieuw ingepakt: precies het beeld en geluid van de opname. Rondom een seconde extra
+        naam = '%s-%s-%s%s' % (os.path.splitext(n)[0], klok(a) + '%d' % (a * 10 % 10), klok(b) + '%d' % (b * 10 % 10), '-scherp' if sch else ''); m = map_maak(BRON, 'knippen'); p = os.path.join(m, naam + '.mp4'); half = os.path.join(m, naam + '.half.mp4')
+        if not os.path.isfile(p):   # volle kwaliteit: niets opnieuw ingepakt, precies het beeld en geluid van de opname. Rondom een seconde extra
             x = max(0.0, a - 1); d = min(b + 1, L) - x
-            g, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', str(x), '-i', bron, '-t', str(d), '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-avoid_negative_ts', 'make_zero', '-movflags', '+faststart', half], 7200)
+            g = scherp(bron, half, x, d) if sch else run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', str(x), '-i', bron, '-t', str(d), '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-avoid_negative_ts', 'make_zero', '-movflags', '+faststart', half], 7200)[0]
             if not g or lengte(half) < d - 1: raise Fout('stuk %d knippen lukte niet' % i)
             os.replace(half, p)
-        dm = map_maak(k, DAGMAP, 'knippen', naam); h = hashlib.sha256(); j = 0
-        with open(p, 'rb') as g:
-            for blok in iter(lambda: g.read(GRENS), b''): stopt(); j += 1; h.update(blok); naar_drive(blok, os.path.join(dm, 'stuk.mp4.%03d' % j))
-        naar_drive(('%d delen. Plak ze op volgorde achter elkaar: cat stuk.mp4.0* > stuk.mp4\nsha256 van het geheel: %s\nHet stuk begint een seconde voor de gevraagde tijd.\n' % (j, h.hexdigest())).encode(), os.path.join(dm, 'samenvoegen.txt'), True); dl += j
-    zeg('KLAAR met knippen: %d stukken in volle kwaliteit, samen %d delen van hoogstens 8 MB, staan in de Drive.' % (len(wens), dl), 'Dit duurde %s.' % tijd(time.monotonic() - t0))
-try: (knip if E['MODUS'] == 'knip' else kijk)()
+        try:   # hapert de Drive, dan gaat het knippen door: het stuk staat dan al op het kaartje
+            dm = map_maak(drive_map(), DAGMAP, 'knippen', naam); h = hashlib.sha256(); j = 0
+            with open(p, 'rb') as g:
+                for blok in iter(lambda: g.read(maat), b''): stopt(); j += 1; h.update(blok); naar_drive(blok, os.path.join(dm, 'stuk.mp4.%03d' % j))
+            naar_drive(('%d delen. Plak ze op volgorde achter elkaar: cat stuk.mp4.0* > stuk.mp4\nsha256 van het geheel: %s\nHet stuk begint een seconde voor de gevraagde tijd.\n' % (j, h.hexdigest())).encode(), os.path.join(dm, 'samenvoegen.txt'), True); dl += j; in_drive += 1
+        except (Fout, OSError) as x: waarom = 'Drive: %s.' % fout(x, 'schrijven')
+    zeg('Geknipt: %d stukken %s, op het kaartje. In de Drive-map gezet: %d van %d, samen %d delen van hoogstens %s MB.' % (len(wens), 'scherp (1080)' if sch else 'in volle kwaliteit', in_drive, len(wens), dl, '6,4' if sch else '8'),
+        'De lijst kwam uit %s.' % waar, *([waarom + ' Druk later nog eens op dezelfde knop.'] if waarom else []), 'Het maken duurde %s.' % tijd(time.monotonic() - t0))
+wacht_lees()
+try: (kijk if E['MODUS'] == 'kijk' else knip)()
 except Stop: zeg('Gestopt door stop alles. Na Hervat: druk nog eens op dezelfde knop; het gaat verder waar het bleef.')
 except (Fout, OSError) as x: zeg('NIET KLAAR: %s. De opnames staan goed op het kaartje.' % fout(x, 'lezen of schrijven'))
 KIJKPY
@@ -13751,7 +14474,7 @@ opslag_kijk() {   # voor de eigenaar: WAT er zou verhuizen, hoe groot en waarhee
   [ "$n" -gt 0 ] || zeg "Naar een telefoon: nu niets. Er is geen telefoon van de lijst met minstens $((OPSLAG_TEL_VRIJ_MB / 1024)) GB vrij in beeld."
   zeg "Wat blijft: programma's, de stand, lopende logboeken, sleutels en wachtwoorden, en al je eigen bestanden."
 }
-opslag_stand_zeg() { local f; for f in opslag-zinnen opslag-tel-zin; do [ ! -s "$REK_MAP/$f" ] || cat "$REK_MAP/$f"; done; return 0; }   # voor Status en het verslag
+opslag_stand_zeg() { local f; for f in opslag-zinnen opslag-tel-zin film-zin; do [ ! -s "$REK_MAP/$f" ] || cat "$REK_MAP/$f"; done; return 0; }   # voor Status en het verslag
 # --- de telefoons: nooit de F8 (niet te lezen = ook niet), alleen van de lijst, nooit tijdens een upload, en vlak ervoor op de telefoon zelf gemeten
 opslag_tel_lijst() {   # -> "rang vrij-kB adb-adres toestel-id": eerst waar de kopie al staat, dan de meeste ruimte, de telefoon met het brein als laatste
   local s id v r n brein vorig='' zien=" "; brein="$(ov_nu_tel brein)"; [ ! -f "$OPSLAG_TEL_F" ] || IFS=$'\t' read -r vorig _ <"$OPSLAG_TEL_F" || true
@@ -13768,8 +14491,8 @@ opslag_tel_lijst() {   # -> "rang vrij-kB adb-adres toestel-id": eerst waar de k
 }
 opslag_tel_mag() {   # $1 adres, $2 toestel-id, $3 kB erbij -> 0 = nu schrijven mag. De telefoon zegt in DEZELFDE opdracht wie hij is; pas dan maakt hij onze map
   local u v d; toegestaan "$2" && ! is_f8_echt "$1" || return 1
-  u="$(timeout 20 "$ADB" -s "$1" shell "m=\$(getprop ro.product.model); case \"\$m\" in ''|*F8*|*25102PCBEG*) exit 0 ;; esac; [ \"\$(getprop ro.serialno)\" = '$2' ] || exit 0; [ ! -L '$OPSLAG_TEL_MAP' ] && mkdir -p '$OPSLAG_TEL_MAP' && : >'$OPSLAG_TEL_MAP/.nomedia' || exit 0; echo \"VRIJ \$(df -k '$OPSLAG_TEL_MAP' | tail -n 1)\"; echo \"ONS \$(du -sk '$OPSLAG_TEL_MAP')\"" 2>/dev/null </dev/null | tr -d '\r')"
-  v="$(awk '$1=="VRIJ" {print $5}' <<<"$u")"; d="$(awk '$1=="ONS" {print $2}' <<<"$u")"
+  u="$(timeout 20 "$ADB" -s "$1" shell "m=\$(getprop ro.product.model); case \"\$m\" in ''|*F8*|*25102PCBEG*) exit 0 ;; esac; [ \"\$(getprop ro.serialno)\" = '$2' ] || exit 0; [ ! -L '$OPSLAG_TEL_MAP' ] && mkdir -p '$OPSLAG_TEL_MAP' && : >'$OPSLAG_TEL_MAP/.nomedia' || exit 0; echo \"VRIJ \$(df -k '$OPSLAG_TEL_MAP' | tail -n 1)\"; [ -d '$OPSLAG_TEL_MAP/opnames' ] && echo \"FILM \$(du -sk '$OPSLAG_TEL_MAP/opnames')\"; echo \"ONS \$(du -sk '$OPSLAG_TEL_MAP')\"" 2>/dev/null </dev/null | tr -d '\r')"
+  v="$(awk '$1=="VRIJ" {print $5}' <<<"$u")"; d="$(awk '$1=="FILM" {f=$2} $1=="ONS" {print $2-f}' <<<"$u")"   # 678/870: de opnames van de eigenaar tellen niet mee
   case "$v" in ''|*[!0-9]*) return 1 ;; esac; case "$d" in ''|*[!0-9]*) return 1 ;; esac
   [ $((v - $3)) -ge $((OPSLAG_TEL_VRIJ_MB * 1024)) ] && [ $((d + $3)) -le $((OPSLAG_TEL_MAX_MB * 1024)) ]
 }
@@ -15226,6 +15949,7 @@ brein_is_vast() {   # $1 serienummer: is dit de vaste brein-telefoon (brein-vast
 # brein_bereik <toestel-id>: het adb-adres, en zo niet: via de hartslag (rol brein) of, hoogstens eens per 2 min, de Tailscale-bruggen opnieuw opbouwen.
 brein_bereik() {
   local tid="$1" s id nu laatst
+  [ ! -s "${FILM_F:-}" ] || ! film_is "$tid" || return 0   # 678/870: niet zoeken en geen bruggen opnieuw opbouwen
   s="$(brein_adb "$tid")"; [ -n "$s" ] && { printf '%s' "$s"; return 0; }
   [ -n "${BREIN_ALLEEN_KIJKEN:-}" ] && return 0   # Brein: status kijkt alleen (snel); de poging zelf loopt op de achtergrond
   id="$(head -1 "$BREIN_ID_F" 2>/dev/null | tr -d '\r\n ')"
@@ -15506,12 +16230,20 @@ brein_schoonvegen() {   # $1 serienummer van de VASTE brein-telefoon
   vast="$(head -1 "$BREIN_VAST_F" 2>/dev/null | tr -d '\r\n ')"
   [ -n "$vast" ] && [ "$(toestel_id "$s")" = "$vast" ] || { zeg "  schoonvegen: alleen op de vaste brein-telefoon (knop: Brein op de brein-telefoon of Brein op de telefoon aan de USB-kabel); hier niet." >&2; return 0; }
   is_f8 "$s" && return 0
+  # 678/870: draagt deze telefoon het brein alleen als invaller (ook naast zijn eigen rol, of na een afgebroken teruggave), dan wordt hij nooit geveegd
+  r="$(head -n 1 "${OVERNAME_MAP:-$REK_MAP/overname}/brein.actief" 2>/dev/null | tr -d '\r\n ')"
+  [ -z "$r" ] || [ "$r" = "$vast" ] || { zeg "  schoonvegen: deze telefoon valt alleen in voor het brein; er wordt niets geveegd." >&2; return 0; }
+  if [ -s "${FILM_F:-}" ] && film_is "$vast"; then zeg "  schoonvegen: met deze telefoon wordt gefilmd; er wordt niets geveegd." >&2; return 0; fi   # 678/870
+  if [ -f "${FILM_BASIS:-}/film-apps-voor.$vast" ]; then   # wat er tijdens het filmen bij kwam blijft; niet te lezen = niet vegen
+    film_apps_na "$s" "$vast" || { zeg "  schoonvegen: niet te lezen welke apps er tijdens het filmen bij kwamen; voor de zekerheid niets gedaan." >&2; return 0; }
+    rm -f "$FILM_BASIS/film-apps-voor.$vast"
+  fi
   local cam; cam="$(brein_camera_terug "$s" | tr '\n' ' ')"; [ -z "$cam" ] || zeg "  camera en galerij die eerder uit waren gezet, staan er weer op." >&2   # 678/870
   voor="$(mem_vrij_kb "$s")"
   thuis="$("$ADB" -s "$s" shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | sed -n 's#^\([a-z][A-Za-z0-9_.]*\)/.*#\1#p' | tail -1)"
   toets="$("$ADB" -s "$s" shell settings get secure default_input_method 2>/dev/null | tr -d '\r' | sed -n 's#^\([a-z][A-Za-z0-9_.]*\)/.*#\1#p')"
   [ -n "$thuis" ] && [ -n "$toets" ] || { zeg "  schoonvegen: de standaard-launcher of het toetsenbord is niet te lezen; voor de zekerheid niets gedaan." >&2; return 0; }
-  extra="$thuis $toets $cam $(brein_camera_apps "$s" | tr '\n' ' ')"   # 678/870: de camera blijft, van welk merk ook
+  extra="$thuis $toets $cam $(brein_camera_apps "$s" | tr '\n' ' ') $([ ! -s "${FILM_BASIS:-}/film-apps-houden" ] || film_houd "$vast" | tr '\n' ' ')"   # 678/870: de camera blijft, van welk merk ook
   { printf '== %s: schoonvegen van %s (%s); blijft: launcher %s, toetsenbord %s ==\n' "$(date '+%Y-%m-%d %H:%M')" "$(toestel_naam "$s")" "$s" "$thuis" "$toets"; } >>"$logf"
   # (1) zelf geinstalleerde apps
   for pkg in $("$ADB" -s "$s" shell pm list packages -3 2>/dev/null | tr -d '\r' | sed -n 's/^package://p'); do
@@ -16142,6 +16874,7 @@ brein_rol_kern() {
   tid="$(toestel_id "$s")"
   case "$tid" in ''|adb:*) bdiag "De telefoon op $s antwoordt niet op adb (geen serienummer te lezen)."; brein_niet_bereikt; return 0 ;; esac
   # de brein-telefoon op de veiligheidslijst (op serienummer): gekozen door de eigenaar (serienummer) of aangewezen door de rol brein in Veronica. Nooit de F8.
+  [ ! -s "${FILM_F:-}" ] || ! film_is "$tid" || { zeg "${BREIN_LABEL:-Brein}: deze telefoon staat in de filmstand en draagt nu geen rol."; return 0; }   # 678/870
   if ! toegestaan "$tid"; then
     touch "$TOEG"; chmod 600 "$TOEG" 2>/dev/null || true
     printf '%s\n' "$tid" >>"$TOEG"
@@ -16498,6 +17231,7 @@ brein_groter() {   # $1 adb-adres, $2 vrij geheugen nu (kB) -> 0 = de rol wordt 
 brein_waak() {
   # 678/587: de reden pas opschrijven als het zo IS; hij werd elke ronde vooraf gezet en wiste dan de echte reden van de vorige ronde
   ov_gepauzeerd && { waak_reden "de telefoon doet nu een hogere rol, deze rol ligt met opzet stil"; return 0; }   # 678/136: deze telefoon neemt een hogere rol waar (of de overname-proef zette hem uit)
+  if [ -s "${FILM_F:-}" ] && film_is "$(ov_lees "$BREIN_VAST_F")"; then waak_reden "met de telefoon van deze rol wordt nu gefilmd"; return 0; fi   # 678/870
   # 678/865: met "stop alles" kijkt de waakhond alleen: er start, stopt of wisselt niets. De tellers voor "te lang weg" beginnen na Hervat opnieuw.
   if [ -f "${ALLES_STOP_F:-${REK_MAP_BASIS:-$REK_MAP}/alles-stop}" ]; then
     local sf; for sf in brein-stil.t waak-weg.t waak-grondig brein-jarvis-stil; do [ ! -e "$REK_MAP/$sf" ] || rm -f "${REK_MAP:?}/$sf"; done
@@ -17095,6 +17829,7 @@ beheer_rek_feiten() {   # test: BEHEER_REK = de regels zelf ('-' = geen)
     # "deze telefoon neemt nu een hogere rol waar; deze rol wacht"): een rol die BEWUST stilligt omdat zijn telefoon een hogere rol
     # waarneemt (overname/pauze.<id>, 678/136) zwijgt niet -- geen feit "antwoordt niet", dus ook geen zinloze herstart elke half uur.
     id="$(ov_lees "$m/brein-vast")"; t="$( [ -n "$id" ] && ov_lees "$OVERNAME_MAP/pauze.$id")"
+    if [ -s "${FILM_F:-}" ] && [ -n "$id" ] && film_is "$id"; then rm -f "${REK_MAP:?}/rol-stil.$r" 2>/dev/null; printf 'rol %s: wacht (met deze telefoon wordt gefilmd)\n' "$r"; continue; fi   # 678/870
     if [ -n "$t" ] && [ "$t" != "$r" ]; then rm -f "${REK_MAP:?}/rol-stil.$r" 2>/dev/null; printf 'rol %s: wacht (de telefoon neemt %s waar)\n' "$r" "$t"; continue; fi
     # 678/141: dezelfde gezondheidsvraag als de overname (ov_gezond), en hoeveel nakijkrondes de rol al zwijgt
     if ov_gezond "$r"; then rm -f "${REK_MAP:?}/rol-stil.$r" 2>/dev/null
@@ -17105,7 +17840,7 @@ beheer_rek_feiten() {   # test: BEHEER_REK = de regels zelf ('-' = geen)
     ronde_vers || ronde_vraag   # 678/862
     ids=" $(_bh_verbonden_ids 2>/dev/null | tr '\n' ' ') "
     while read -r id; do
-      [ -n "$id" ] || continue
+      [ -n "$id" ] || continue; [ ! -s "${FILM_F:-}" ] || ! film_is "$id" || continue   # 678/870
       case "$ids" in *" $id "*) continue ;; esac
       g="$(_bh_get "$id" "$BEHEERDER_GEMIST_F")"; case "$g" in ''|*[!0-9]*) g=0 ;; esac
       printf 'telefoon %s: weg (%s rondes)\n' "$id" "$g"
@@ -20092,8 +20827,9 @@ open(E["F"] + ".t", "w").write(json.dumps(n)); os.replace(E["F"] + ".t", E["F"])
     logregel "Wingman: het rek deed het werkje $soort (advies, bevestigd: null; controle: $ctl)."
     wingman_les "$soort" ja "het brein antwoordde uit het lijstje en de code keurde het goed"
   else
-    logregel "Wingman: het werkje $soort lukte niet (het brein antwoordde niet uit het lijstje)."
-    klus_zet "wingman $soort" mislukt "$([ -z "$ant" ] && echo 'het brein gaf geen antwoord op tijd' || { [ "$ctl" = nee ] && echo 'de controle-telefoon keurde het af' || echo 'het brein antwoordde niet uit het lijstje'; })"   # 678/464
+    local om; om="$([ -z "$ant" ] && echo 'het brein gaf geen antwoord op tijd' || { [ "$ctl" = nee ] && echo 'de controle-telefoon keurde het af' || echo 'het brein antwoordde niet uit het lijstje'; })"   # 678/464
+    logregel "Wingman: het werkje $soort lukte niet ($om)."   # 678/878: de echte reden, ook in het verslag
+    klus_zet "wingman $soort" mislukt "$om"
     if [ -z "$ant" ]; then wingman_les "$soort" nee "het brein gaf geen antwoord op tijd"
     else wingman_les "$soort" nee "$(printf '%s' "$k" | python3 -I -c 'import json,sys
 try: print(json.load(sys.stdin).get("reden") or "het antwoord paste niet")
@@ -24430,6 +25166,7 @@ def drie(naam, vraag):
         t = vraag(x[0]); a.append(t); h += [HAPER[0]] if not t and HAPER[0] else []
         s.append('goed' if past(x, t) else ('tijd op' if over() < 5 else 'geen antwoord') if not t else 'afgekapt' if t == KAP else 'weet niet' if re.search(r'(?i)\bweet (?:ik|het) (?:het )?niet\b', t) else 'fout')
     g = s.count('goed'); mis = ', '.join('%s %d' % (w, s.count(w)) for w in ('fout', 'afgekapt', 'weet niet', 'geen antwoord', 'tijd op') if w in s)
+    if naam == 'brein' and s.count('geen antwoord') == 3 and os.path.exists(os.path.join(DM, 'wil-uit')): punt(naam, None, 'het brein staat met opzet uit'); return a   # 678/874: de eigenaar drukte op Stoppen; geen fout, maar ook nooit goed
     if h and g < 2 and 3 - g - len(h) < 2: punt(naam, None, h[0]); return a   # niet te meten; twee echte fouten zijn wel een uitslag
     TEL[0] += g; TEL[1] += 3 - len(h)
     punt(naam, g >= 2, '%d van 3 goed%s' % (g, ' (%s)' % mis if mis else ''), mis); return a
@@ -24535,7 +25272,7 @@ if P:   # 678/655: WELKE punten niet goed gingen (de vaste namen uit de proef ze
     STUK_W = r'(?:(?:fout|afgekapt|weet niet|geen antwoord|tijd op) [1-3]|afgekapt|(?:goed|fout) antwoord: (?:geen oordeel|(?:klopt|twijfel|onduidelijk) door (?:de code|het model))|geen antwoord|noemt zich het brein|ligt stil: zijn telefoon doet een hogere rol)'
     w = P[-1].get('waarom') if isinstance(P[-1].get('waarom'), dict) else {}
     mis = ['%s (%s)' % (x, w[x]) if isinstance(w.get(x), str) and re.fullmatch(STUK_W + '(?:, ' + STUK_W + ')*', w[x]) else x for x in mis]
-    NG_W = ('stop alles staat aan', 'er kwam een vraag tussendoor', 'het brein was bezet', 'de tijd was op', 'geen verbinding met de telefoon', 'de console antwoordde niet')
+    NG_W = ('stop alles staat aan', 'het brein staat met opzet uit', 'er kwam een vraag tussendoor', 'het brein was bezet', 'de tijd was op', 'geen verbinding met de telefoon', 'de console antwoordde niet')
     ng = P[-1].get('ng') if isinstance(P[-1].get('ng'), dict) else {}; ng = ['%s (%s)' % (x, ng[x]) if ng[x] in NG_W else x for x in PUNTEN if x in ng]
     zin = [('niet goed: ' + ', '.join(mis))] if mis else ['niet alles goed'] if P[-1].get('mis') else [] if ng else ['alles goed']
     if ng: zin.append('niet gemeten: ' + ', '.join(ng))
@@ -25103,6 +25840,7 @@ ov_afsluiten() {   # $1 rol, $2 het gekozen toestel-id (leeg = Stoppen)
 rol_kies() {   # $1 brein|controle, $2 serienummer (door de console al nagekeken): de keuze van de eigenaar vastleggen
   case "$1" in brein|controle) : ;; *) return 1 ;; esac
   [[ "${2:-}" =~ ^[A-Z0-9]{6,20}$ ]] || return 1
+  [ ! -s "${FILM_F:-}" ] || ! film_is "$2" || { echo FILMT; return 1; }   # 678/870
   ov_afsluiten "$1" "$2"; echo OK
 }
 ov_stil() { mkdir -p "$OVERNAME_MAP" 2>/dev/null; printf '%s\t%s\n' "$(date +%s)" "$2" >"$OVERNAME_MAP/$1.stil" 2>/dev/null || true; }   # 678/572: waarom de overname nu niets doet (vaste zin)
@@ -25535,10 +26273,10 @@ ov_terug() {   # $1 rol: de rol terug, de opvolger krijgt zijn eigen rol weer. $
   s="$(brein_adb "$waar")"; [ -n "$s" ] && ov_stop_op "$s" "" "/data/local/tmp/$rol"
   ov_keuze_anders "$rol" && return 0
   local wasnaast=""; ov_naast_ok "$rol" "$waar" && wasnaast=1
+  printf '%s\n' "$eigen" >"$map/brein-vast"   # 678/870: VOOR het wissen van "actief": valt de stroom hiertussen weg, dan bleef de invaller achter als vaste telefoon (en werd hij later geveegd)
   ov_weg "$rol.actief" "$rol.terug" "$rol.weg" "$rol.gezien" "$rol.laad" "$rol.naast" "$rol.proef" "$rol.klaar" "$rol.klaar-na"
   [ -n "$wasnaast" ] && ov_hardop "$rol" "De eigen telefoon van de $rol is weer bereikbaar. De $rol gaat terug naar zijn vaste plek."
   local pw; pw="$(ov_lees "$OVERNAME_MAP/pauze.$waar")"
-  printf '%s\n' "$eigen" >"$map/brein-vast"
   printf '%s\n' "$(( $(date +%s) + OVERNAME_START_S - OVERNAME_NA_S ))" >"$OVERNAME_MAP/$rol.weg"   # de eigen telefoon krijgt de starttijd
   [ "$pw" = "$rol" ] && ov_ontpauzeer "$waar" "$rol"   # 678/138f: alleen een pauze van DEZE rol
   [ "$rol" = brein ] && [ -f "$OVERNAME_MAP/brein-tid.bewaar" ] && mv -f "$OVERNAME_MAP/brein-tid.bewaar" "$REK_MAP/brein-tid"
@@ -26303,6 +27041,7 @@ if len(_ss) == 7 and all(x.isdigit() for x in _ss[:6]):
 _km = lees(os.path.join(REK, 'kaart-modellen.uitslag')).strip().split('\t')
 if len(_km) >= 2 and _km[0].isdigit(): uit.append('- %s: %s' % (time.strftime('%d-%m %H:%M', time.localtime(int(_km[0]))), schoon(_km[1])[:200]))
 uit += ['- ' + schoon(_x)[:260] for _n in ('opslag-zinnen', 'opslag-tel-zin') for _x in lees(os.path.join(REK, _n)).splitlines()[:5] if _x.strip()]   # 678/864: hoeveel verhuisd en wat waar staat, zonder namen
+uit += ['- ' + schoon(_x)[:260] for _x in lees(os.path.join(REK, 'film-zin')).splitlines()[:1] if _x.strip()]   # 678/870: de filmstand, alleen aantallen
 # 678/149: welke JARVIS de rektelefoons draaien -- alleen codes en aantallen (het toestel-id blijft op deze computer)
 tel = {}
 for r in lees(E.get('CODES', '')).splitlines():
@@ -29442,8 +30181,8 @@ SURF_STOP_F="$REK_MAP/surf-stop"
 # herstart. Wat alleen met het brein praat (ALLES_METEEN) stopt meteen. Wat een model wisselt of een bestand zet maakt zijn stap af: halverwege
 # afbreken laat een telefoon kapot achter. De modellen blijven klaarstaan (vraag 64). Het blijft zo tot een mens op Hervat drukt.
 ALLES_STOP_F="${REK_MAP_BASIS:-$REK_MAP}/alles-stop"
-ALLES_METEEN='brein-les brein-les2 brein-les3 brein-probeer brein-redeneer redeneer-tik brein-toets toets-tik brein-snelheid brein-meet brein-leesproef les-hervat-tik vaste-les-tik dagboek-tik rollen-les brein-beheer brein-beheer-nu kanaal-tik wingman-voorman wingman-deel wingman-geld por scherm-doe'
-ALLES_WERK="$ALLES_METEEN filmpjes-werk filmpjes-drive-werk filmpjes-knip-werk brein-proefbank brein-cacheproef brein-tweetegelijk brein-modelproef proef-vanzelf zelfstandig zelfstandig-tik dagproef dagproef-tik overname-proef overname-proef-tik overname-klaarzet controle-proef-tik controle-proef-los nieuwsrem-tik youtube-tik youtube-nu youtube-kanaalproef video-tik video-cat spelmeet spelmeet-los proef3d proef3d-los duurtest-tik duurtest-start moe-meet motor-meet lokaal-meet lokaal-auto meet-hervat klaarzetten-auto stem-adb stem-adb-vanzelf opslag-leeg-tik opslag-tik jarvis-proef spraak-proef spraak-tik surf-aan surf-zoek surf-zoek-alle surf-opdracht surf-stuur surf-focus"
+ALLES_METEEN='film-werk film-tik brein-les brein-les2 brein-les3 brein-probeer brein-redeneer redeneer-tik brein-toets toets-tik brein-snelheid brein-meet brein-leesproef les-hervat-tik vaste-les-tik dagboek-tik rollen-les brein-beheer brein-beheer-nu kanaal-tik wingman-voorman wingman-deel wingman-geld por scherm-doe'
+ALLES_WERK="$ALLES_METEEN film-klaar filmpjes-werk filmpjes-drive-werk filmpjes-knip-werk filmpjes-scherp-werk brein-proefbank brein-cacheproef brein-tweetegelijk brein-modelproef proef-vanzelf zelfstandig zelfstandig-tik dagproef dagproef-tik overname-proef overname-proef-tik overname-klaarzet controle-proef-tik controle-proef-los nieuwsrem-tik youtube-tik youtube-nu youtube-kanaalproef video-tik video-cat spelmeet spelmeet-los proef3d proef3d-los duurtest-tik duurtest-start moe-meet motor-meet lokaal-meet lokaal-auto meet-hervat klaarzetten-auto stem-adb stem-adb-vanzelf opslag-leeg-tik opslag-tik jarvis-proef spraak-proef spraak-tik surf-aan surf-zoek surf-zoek-alle surf-opdracht surf-stuur surf-focus"
 alles_mag() {   # $1 de opdracht: 1 = "stop alles" staat aan en dit is werk
   [ -f "$ALLES_STOP_F" ] || return 0
   case " $ALLES_WERK " in *" $1 "*) return 1 ;; esac
@@ -31617,9 +32356,19 @@ case "${1:-status}" in
   filmpjes-werk) filmpjes_werk ;;
   filmpjes-drive) kijk_knop drive ;;         # 678/872
   filmpjes-knip) kijk_knop knip ;;
+  filmpjes-scherp) kijk_knop scherp ;;       # 678/880
+  filmpjes-nummers) kijk_nummers ;;
   filmpjes-drive-werk) kijk_werk kijk ;;
   filmpjes-knip-werk) kijk_werk knip ;;
+  filmpjes-scherp-werk) kijk_werk scherp ;;
   opslag-kijk) opslag_kijk ;;               # 678/864: alleen laten zien wat er zou verhuizen
+  film-aan) film_aan "${2:-}" ;;            # 678/870: de filmstand
+  film-klaar) film_klaar ;;
+  film-uit) film_uit ;;
+  film-stand) if [ "${2:-}" = json ]; then film_json; else film_toon; fi ;;
+  film-nakijk) film_nakijk "${2:-}" ;;
+  film-werk) film_werk ;;                   # het kopieren zelf (eigen proces)
+  film-tik) film_tik ;;                     # verder na een onderbreking
   schijf-tik) schijf_tik ;;                 # 678/858: eens per uur: resten weg, meten, de grens
   opruimen) opruimen ;;
   waakhond) waakhond ;;
