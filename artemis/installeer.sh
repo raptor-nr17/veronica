@@ -3131,6 +3131,7 @@ def verdeler_som(vraag):
         return re.sub(r'[a-zé]+(?:ë[a-z]+)?', lambda m: str(GETALWOORD.get(m.group(0), m.group(0))), t)
 
     t = str(vraag or '').strip().lower()
+    t = re.sub(r'(?<=[.?!])\s*antwoord (?:alleen )?met (?:alleen )?(?:het|een) getal[.!]?$', '', t)   # 678/882: "... Antwoord alleen met het getal." blijft een kale som
     t = re.sub(r'^(hoeveel is|wat is|reken uit|bereken|what is|how much is)[:\s]+', '', t).rstrip(' ?.!=')
     t = som_woorden(t)   # 678/622: "zeven plus acht"
     t = re.sub(r'(\d+(?:[.,]\d+)?)\s*(?:%|procent|percent)\s+(?:van|of)\s+(\d+(?:[.,]\d+)?)', r'\1 * \2 / 100', t)   # 678 (18 nov): "15 procent van 240"
@@ -4122,7 +4123,7 @@ def brein_na_herstel():
     if h is not None: h.join(30)
     return brein_gezond_kaal()
 def rol_vraag(poort, msgs, mt, timeout, meet=None):
-    lijf = json.dumps({'messages': msgs, 'max_tokens': mt, 'stream': False, 'cache_prompt': True, 'temperature': 0.6, 'chat_template_kwargs': {'enable_thinking': False}}).encode()
+    lijf = json.dumps({'messages': msgs, 'max_tokens': mt, 'stream': False, 'cache_prompt': True, 'temperature': 0 if klein_model(rol_model('controle' if poort == CONTROLE_LOK else 'verdeler')) else 0.6, 'chat_template_kwargs': {'enable_thinking': False}}).encode()
     try:
         t0 = time.time()
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request('http://127.0.0.1:%d/v1/chat/completions' % poort, data=lijf, headers={'Content-Type': 'application/json'}), timeout=timeout) as r:
@@ -4143,8 +4144,15 @@ def rol_model(rol):
 # passen (op woorden: geen bibliothecaris, dat kost tijd). Regels die zeggen wie HET BREIN is gaan er nooit mee.
 INVALLER_ZIN = 'Ik val in voor het brein; ik ben %s op de %s-telefoon.'
 INVALLER_WIE = ('Jij bent het taalmodel', 'wie je bent', 'brein van het rek', 'je modelnaam')
+# 678/882: HET KLEINE MODEL ALS INVALLER. Nagemeten met hetzelfde model (Qwen3.5-0.8B Q4_0) en de echte berichten: met het gewone begin zei het bij
+# bijna elke vraag "Dat weet ik niet.", ook op "wat doet de controle-telefoon?" (de kennisregel stond erbij). Een klein model neemt de uitweg die
+# je het geeft. Het krijgt daarom een kort begin zonder die uitweg, en geen toeval (temperatuur 0). Wie hij is bewaakt de code (invaller_eerlijk).
+INVALLER_KLEIN = 'Je bent een behulpzame assistent. Antwoord kort en in het Nederlands.'
+INVALLER_WIEVRAAG = re.compile(r'(?i)\b(wie ben (?:jij|je)|hoe heet (?:jij|je)|wat ben (?:jij|je))\b')
+def klein_model(m): return bool(re.search(r'(?i)(?:^|[-_])(?:0\.\d+|1)b(?=[-_.]|$)', str(m or '')))
 def invaller_regels(vraag, hoeveel=3):
-    vw = kennis_woorden(vraag)
+    # 678/882: "Antwoord met een woord." aan het eind zegt HOE, niet waarover: die woorden haalden regels over verhuizen en apps bij een rekensom
+    vw = kennis_woorden(re.sub(r'(?i)(?<=[.?!])\s*antwoord\b[^.?!]*[.?!]?\s*$', '', str(vraag or '')))
     regels = [r for r in brein_kennis().splitlines() if r.startswith('-') and not any(x in r for x in INVALLER_WIE)]
     gescoord = sorted(((len(vw & kennis_woorden(r)), i, r) for i, r in enumerate(regels)), key=lambda x: (-x[0], x[1]))
     return [r[:250] for n, i, r in gescoord if n > 0][:hoeveel]
@@ -4176,6 +4184,7 @@ def invaller_msgs(msgs, rol):
     eigen = ('Jij bent het taalmodel %s op de %s-telefoon van het rek. Het brein antwoordt nu niet; jij valt voor hem in. Jij bent NIET het brein. '
              'Vraagt iemand wie je bent, zeg dan: "%s" Antwoord in het Nederlands, kort. Weet je het antwoord niet of kun je de vraag niet aan, zeg '
              'dan "Dat weet ik niet." en verzin niets.' % (m, rol, INVALLER_ZIN % (m, rol)))
+    if klein_model(m) and not INVALLER_WIEVRAAG.search(str(msgs[-1].get('content') if msgs else '')): eigen = INVALLER_KLEIN
     rest = [dict(x) for x in msgs]; sysm = ''
     if rest and rest[0].get('role') == 'system': sysm = str(rest.pop(0).get('content') or '')
     for begin in (begintekst(), brein_wie()):   # wat de vrager zelf als opdracht meegaf, zonder het begin van het brein
