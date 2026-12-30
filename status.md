@@ -1,6 +1,6 @@
 # Stand van het rek
 
-Gemaakt 30-12-2026 22:11 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
+Gemaakt 30-12-2026 22:20 (tijd van de Chromebook). Alleen om te lezen; elke tien minuten nieuw.
 
 ## Welke rollen antwoorden
 - brein: ja -- adb: een opvolger neemt de rol tijdelijk waar (nooit blijvend in JARVIS)
@@ -10,7 +10,7 @@ Gemaakt 30-12-2026 22:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - reserve-bibliothecaris: nee -- adb: de bibliothecaris draait bewust via adb (embeddings)
 
 ## Opslag van deze computer
-- kaartje gedeeld met Linux: 477 GB, 433 GB vrij (nagekeken 30-12 22:11)
+- kaartje gedeeld met Linux: 477 GB, 433 GB vrij (nagekeken 30-12 22:20)
 - Tailscale op deze computer: veilig ingesteld (userspace-networking)
 - Linux-schijf: 6111 MB vrij van 16384 MB (logboeken van ARTEMIS samen 26 MB)
 - waarvan ARTEMIS: 242 MB dat kan groeien (de grens is 1500 MB) en 1242 MB programma's; de rest is Linux zelf en de eigen bestanden: 8788 MB
@@ -56,36 +56,36 @@ Gemaakt 30-12-2026 22:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
 ## Eerste woord (vaste meting, nieuwste)
 - 30-12 09:50 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock | lezen 17.2 tok/s (1495 tokens) | schrijven 3.34 tok/s (middelste van 3, spreiding 2.12) | eerste woord 86.8 s, met cache 0.3 s | nieuwe vraag 2.5 s (24 tokens gelezen) | belasting 
 - 30-12 15:56 | Qwen3-4B-Q4_K_M.gguf, kernen f0 4, llama.cpp dotprod, -fa on -ctk q8_0 -ctv q8_0 --load-mode mmap+mlock | lezen 17.5 tok/s (1495 tokens) | schrijven 4.47 tok/s (middelste van 3, spreiding 0.11) | eerste woord 85.6 s, met cache 0.2 s | nieuwe vraag 2.2 s (24 tokens gelezen) | belasting 
-- opwarmen: 30-12 22:04 | 10 tokens gelezen in 0.8 s
 - opwarmen: 30-12 22:10 | 10 tokens gelezen in 0.9 s
+- opwarmen: 30-12 22:15 | 10 tokens gelezen in 0.8 s
 - gewone vragen, de laatste 1: gemiddeld 380 van de 380 tokens van de vaste tekst uit de cache (100%); 0 keer bijna alles opnieuw gelezen
 
 ## Hoe druk is de computer
-- Deze computer: belasting 1,57 (2 kernen); vrij 5775 MB; gestart 958 per minuut; vaste rekensom 4,7 ms; door ChromeOS ingehouden 5%; drukste: bash, tailscaled, tailscale
+- Deze computer: belasting 1,97 (2 kernen); vrij 5725 MB; gestart 946 per minuut; vaste rekensom 4,7 ms; door ChromeOS ingehouden 5%; drukste: bash, tailscaled, adb
 - versie van ARTEMIS: 3a9475340ca3
-- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): scan 1,2 s, 0,5x; stand-tik 1,1 s, 0,2x; brein-beheer 0,9 s, 0,1x; overname-tik 0,9 s, 0,8x; starts-wie 0,8 s, 0,1x; kanaal-tik 0,8 s, 0,8x; versie-kijk 0,4 s, 0,8x; wifi-wachter-tik 0,4 s, 0,2x; beheerder 0,3 s, 0,4x; klaarzetten-auto 0,3 s, 0,8x (alle afgelopen opdrachten samen 10,4 s, 11,0x)
-- Nieuwe processen per minuut, laatste 10 min: 1021; waarvan niets bezig 8 (19% van de tijd); vier of meer tegelijk 820 (27% van de tijd); scan 49 (27% van de tijd); brein-beheer + scan 45 (13% van de tijd); brein-beheer + scan + stand-tik 43 (1% van de tijd); scan + stand-tik 39 (9% van de tijd); brein-beheer + controle-waak + scan 7 (2% van de tijd); scan + wifi-wachter-tik 4 (1% van de tijd); overname-tik 3 (1% van de tijd) (de console zelf: 18 draadjes en 11 programma's per minuut)
-- Starts per opdracht (gezien in 78 s): brein-beheer 464 in 1x, stand-tik 269 in 1x, overname-tik 105 in 1x, video-tik 75 in 1x, scan 63 in 2x, kanaal-tik 62 in 2x, jarvis-waak 61 in 1x, versie-kijk 47 in 2x, brein-meet 34 in 1x, verdeler-waak 26 in 1x, bibliothecaris-waak 24 in 1x, controle-waak 24 in 2x, beheerder 16 in 1x, brein-motor-tik 14 in 1x; de hele computer 1486; niet gezien 140; samen 1479; achtergebleven: ander 4
-- Zwaarste blijvende processen (rekentijd per minuut, laatste 10 min): console 8,9 s, 20 nu; waakhond 7,1 s, 1 nu; tailscaled 1,6 s, 1 nu; brug 1,0 s, 12 nu; nakijkronde 0,8 s, 5 nu
-- ARTEMIS-werk verdeeld (rekentijd per minuut): klaar werk 8,4 s, 0 nu; lus start-stil 0,3 s, 3 nu; webserver 0,3 s, 2 nu
-- Nieuwe starts naar naam (steekproef 6 s, per minuut): bash 1098, tr 130, ander 80, cut 70, head 70, adb 50, curl 50, python3 50, timeout 50; gemist 1128; samen 2866
+- Zwaarste lussen (rekentijd en starts per minuut, laatste 10 min): scan 1,1 s, 0,5x; overname-tik 0,8 s, 0,8x; brein-beheer 0,8 s, 0,1x; starts-wie 0,8 s, 0,1x; kanaal-tik 0,7 s, 0,7x; stand-tik 0,4 s, 0,1x; versie-kijk 0,3 s, 0,7x; jarvis-waak 0,3 s, 0,3x; wifi-wachter-tik 0,3 s, 0,2x; klaarzetten-auto 0,2 s, 0,8x (alle afgelopen opdrachten samen 8,7 s, 10,3x)
+- Nieuwe processen per minuut, laatste 10 min: 867; waarvan niets bezig 15 (13% van de tijd); vier of meer tegelijk 683 (23% van de tijd); scan 88 (46% van de tijd); brein-beheer + scan 40 (10% van de tijd); scan + stand-tik 19 (1% van de tijd); overname-tik + scan + wifi-wachter-tik 7 (1% van de tijd); brein-beheer + controle-waak + scan 7 (2% van de tijd); brein-beheer + meld-tik + scan 4 (2% van de tijd); overname-tik + scan 3 (2% van de tijd) (de console zelf: 19 draadjes en 12 programma's per minuut)
+- Starts per opdracht (gezien in 78 s): stand-tik 308 in 1x, andere programma's 123 in 7x, overname-tik 113 in 1x, scan 74 in 2x, kanaal-tik 73 in 2x, versie-kijk 51 in 2x, brein-modelproef 35 in 1x, brein-meet 34 in 1x, dienst-wacht 29 in 1x, verdeler-waak 29 in 1x, beheerder 24 in 1x, bibliothecaris-waak 22 in 1x, brein-motor-tik 14 in 1x, waakbewaker 14 in 1x; de hele computer 1086; niet gezien 345; samen 1328; achtergebleven: tailscale 6, ander 1, socat 1
+- Zwaarste blijvende processen (rekentijd per minuut, laatste 9 min): console 9,6 s, 19 nu; waakhond 6,6 s, 1 nu; tailscaled 1,4 s, 1 nu; brug 0,8 s, 12 nu; overig 0,6 s, 37 nu
+- ARTEMIS-werk verdeeld (rekentijd per minuut): klaar werk 8,6 s, 0 nu; lus start-stil 0,3 s, 3 nu; webserver 0,3 s, 2 nu; lus scan 0,3 s, 1 nu; lus stand-tik 0,1 s, 4 nu; lus overname-tik 0,1 s, 1 nu; andere opdracht 0,1 s, 2 nu; lus beheerder 0,1 s, 1 nu
+- Nieuwe starts naar naam (steekproef 6 s, per minuut): bash 1088, adb 130, tr 120, sed 90, timeout 80, curl 70, python3 70, ander 50, date 50; gemist 1158; samen 3106
 
 ## Schermenwand
-- laatste opdracht in 27,9 s op 1 van 5 telefoons (5961 min geleden); een foto gemiddeld 4,7 s en 325 KB (50 foto's)
+- laatste opdracht in 27,9 s op 1 van 5 telefoons (5970 min geleden); een foto gemiddeld 4,7 s en 325 KB (50 foto's)
 
 ## Rollen en hun snelheid (uit vragen die toch al gesteld zijn)
 | rol | model | MB vrij | lezen tok/s | schrijven tok/s | draden | eigen motor JARVIS |
 |---|---|---|---|---|---|---|
-| brein | Qwen3-4B-Q4_K_M | 2099 | 13,5 | 4,9 | 4 | uit |
+| brein | Qwen3-4B-Q4_K_M | 2067 | 13,5 | 4,9 | 4 | uit |
 | controle | gemma-3-4b-it-Q4_K_M | - | 20,5 | 4,7 | 4 | uit |
-| verdeler | Qwen3.5-0.8B-Q4_0 | 896 | 84,9 | 16,5 | 2 | uit |
-| bibliothecaris | embeddinggemma-300M-Q8_0 | 2503 | - | - | - | - |
+| verdeler | Qwen3.5-0.8B-Q4_0 | 989 | 84,9 | 16,5 | 2 | uit |
+| bibliothecaris | embeddinggemma-300M-Q8_0 | 2501 | - | - | - | - |
 - brein: draait nu Qwen3-4B-Q4_K_M op een opvolger
 
 ## Vragen die niet vlot door het brein gingen (nooit de vraag zelf)
 - 25-12 11:01 | het brein las eerst alles opnieuw (30 s) | het brein antwoordde zelf
 - 28-12 08:02 | het brein las eerst alles opnieuw (21 s) | het brein antwoordde zelf
-- eigen motor van JARVIS op de brein-telefoon: uit (nagekeken 30-12 22:10)
+- eigen motor van JARVIS op de brein-telefoon: uit (nagekeken 30-12 22:20)
 
 ## Lesrij 9 (het fout-dagboek)
 - nog geen les sinds het meldkanaal er is
@@ -143,7 +143,7 @@ Gemaakt 30-12-2026 22:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
     - sinds 9 december (met het aantal punten dat NIET in orde is): 10 keer gevraagd, 5 keer eens
 
 ## Videobibliotheek
-- 30-12 22:10: 100 van 100 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
+- 30-12 22:20: 100 van 100 bestanden op de SD-kaart van de bibliotheek-telefoon, 0 wachten -- alles staat erop
 - gelezen uit: een gedeelde Drive-map; nieuwste bestand daar: 1 uur oud
 
 ## Papierhandel (nepgeld, geen echte orders)
@@ -196,13 +196,13 @@ Gemaakt 30-12-2026 22:11 (tijd van de Chromebook). Alleen om te lezen; elke tien
 - voorraad: 0 dag(en) video klaar; onder de drie dagen moeten er goedgekeurde video's bij
 
 ## Overname en niveau van slimheid
-- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 30-12 22:11
+- niveau: vol (Vol model: een opvolger neemt het brein waar, met hetzelfde model.) -- gemeten 30-12 22:20
 - rektelefoons bereikbaar: 3 van 4; rollen die antwoorden: 2 van 3 (brein, controle, verdeler)
 - brein wordt waargenomen door een opvolger, sinds 30-12 20:43
   - antwoordt nu: ja; eigen telefoon bereikbaar: nee; laatste start: klaar: Het brein draait op een telefoon (context 4096; 5105 MB vrij bij het starten).
 - controle antwoordt niet op de eigen telefoon; telefoon bereikbaar: ja; laatste start: klaar: De controle draait op een telefoon (vanzelf herstart).; poort: de doorsturing staat, maar op de telefoon luistert niets (het model draait niet)
-  - de waakhond (30-12 22:10): de telefoon doet nu een hogere rol, deze rol ligt met opzet stil
-  - de overname (30-12 22:11): de telefoon van deze rol doet nu een hogere rol
+  - de waakhond (30-12 22:20): de telefoon doet nu een hogere rol, deze rol ligt met opzet stil
+  - de overname (30-12 22:20): de telefoon van deze rol doet nu een hogere rol
 - 30-12 18:54:00 | het model voor controle staat klaar op opvolger 2 (gemma-3-1b-it-Q4_K_M.<toestel>).
 - 30-12 20:43:55 | bij het wegvallen van brein: de eigen telefoon is niet op adb; laatste controle: geen doorsturing op deze computer (verbinding geweigerd).
 - 30-12 20:43:55 | brein was 244 s weg; de opvolger een telefoon neemt het over (met het model dat daar klaar staat).
