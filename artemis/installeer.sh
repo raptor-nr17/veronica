@@ -4923,8 +4923,9 @@ button:hover{{background:#35508f}}pre{{background:#0a0f1e;border:1px solid #233;
 <p style="margin-top:6px">Rij-code (laat ARTEMIS de EIGEN motor van een rektelefoon op poort 8081 gebruiken als lokaal model; staat alleen hier, 600): <input id=rijCode type=password autocomplete=off spellcheck=false placeholder="rij-code" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=rijBewaar>Bewaar rij-code</button></p>
 <p style="margin-top:6px">Brein-telefoon (zijn SERIENUMMER, uit Instellingen &gt; Over de telefoon &gt; Statusinformatie; nooit de F8): <input id=breinSerie type=text autocomplete=off spellcheck=false placeholder="serienummer" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=breinSerieBewaar>Zet het brein op deze telefoon</button></p>
 <p style="margin-top:6px">Controle-telefoon (een TWEEDE telefoon; een model uit een andere familie kijkt elk antwoord van het brein na; wordt niet schoongeveegd; nooit de F8): <input id=controleSerie type=text autocomplete=off spellcheck=false placeholder="serienummer" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:200px;min-height:48px"> <button id=controleSerieBewaar>Zet de controle op deze telefoon</button></p>
-<details id=knipVak style="margin:12px 0;padding:10px 14px;border:1px solid #233;border-radius:10px;background:#101830"><summary id=knipKop style="cursor:pointer;min-height:48px;line-height:48px">&#9986; Stukken knippen: de lijst hier invullen</summary>
-<p style="margin:6px 0">Een stuk per regel: nummer van de video, begin en eind. Voorbeeld: <code>1 00:12-00:25</code>. Een lange video mag ook zo: <code>2 1:02:03-1:02:20</code>. Is dit vak leeg, dan telt knippen.txt uit de Drive.</p>
+<details id=knipVak style="margin:12px 0;padding:10px 14px;border:1px solid #233;border-radius:10px;background:#101830"><summary id=knipKop style="cursor:pointer;min-height:48px;line-height:48px">&#9986; Kijkkopie en stukken knippen: kies de dag</summary>
+<p style="margin:6px 0"><label for=knipDag>Opnames van deze dag (de nieuwste staat vanzelf voor):</label><br><select id=knipDag style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-height:48px"><option value="">Dagen worden gelezen</option></select> <button id=knipKijk>Kijkkopie van deze dag naar Drive</button></p>
+<p style="margin:6px 0">Een stuk per regel: nummer van de video, begin en eind. Voorbeeld: <code>1 00:12-00:25</code>. Een lange video mag ook zo: <code>2 1:02:03-1:02:20</code>. Elke dag heeft zijn eigen lijst. Is dit vak leeg, dan telt knippen.txt uit de Drive-map van die dag.</p>
 <p style="margin:6px 0">Welke video welk nummer heeft:</p><pre id=knipVideos style="white-space:pre-wrap;margin:6px 0;padding:0;min-height:0;border:0;background:none"></pre>
 <p style="margin:6px 0"><label for=knipLijst>Vul hier de stukken in:</label></p>
 <textarea id=knipLijst rows=6 autocomplete=off spellcheck=false placeholder="1 00:12-00:25" style="font-size:18px;padding:12px;border-radius:10px;border:1px solid #233;background:#0a0f1e;color:#e8ecf5;min-width:260px;width:100%;box-sizing:border-box"></textarea>
@@ -5100,21 +5101,26 @@ if(gab)gab.addEventListener('click',async()=>{{
   }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
 }});
 const knipStuur=async(wat)=>{{
-  uit.textContent=nu()+' — kniplijst bewaren…';
+  uit.textContent=nu()+(wat==='drive'?' — kijkkopie beginnen…':' — kniplijst bewaren…');
   try{{
-    const r=await fetch('/kniplijst',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'wat='+wat+'&lijst='+encodeURIComponent(document.getElementById('knipLijst').value||'')}});
+    const r=await fetch('/kniplijst',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'wat='+wat+'&dag='+document.getElementById('knipDag').value+'&lijst='+encodeURIComponent(document.getElementById('knipLijst').value||'')}});
     uit.textContent=nu()+' — '+(await r.text());
   }}catch(e){{uit.textContent=nu()+' — kon het niet bewaren ('+e+')';}}
 }};
-for(const [k,w] of [['knipScherp','scherp'],['knipVol','knip'],['knipBewaar','bewaar']]){{const b=document.getElementById(k);if(b)b.addEventListener('click',()=>knipStuur(w));}}
+for(const [k,w] of [['knipScherp','scherp'],['knipVol','knip'],['knipBewaar','bewaar'],['knipKijk','drive']]){{const b=document.getElementById(k);if(b)b.addEventListener('click',()=>knipStuur(w));}}
 const kvk=document.getElementById('knipVak');
-if(kvk)kvk.addEventListener('toggle',async()=>{{
-  if(!kvk.open)return;const v=document.getElementById('knipLijst');
+const kdg=document.getElementById('knipDag');
+const knipLees=async(wissel)=>{{   // de lijst van een andere dag komt in de plaats van wat er stond; dezelfde dag laat staan wat je typte
+  const v=document.getElementById('knipLijst'),oud=kdg.dataset.dag||'';
   try{{
-    const j=await (await fetch('/kniplijst',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'wat=kijk'}})).json();
-    if(!v.value)v.value=j.lijst;document.getElementById('knipVideos').textContent=j.videos;
-  }}catch(e){{document.getElementById('knipVideos').textContent='Welke nummers er zijn is nu niet te lezen.';}}
-}});
+    const j=await (await fetch('/kniplijst',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'wat=kijk&dag='+(wissel?kdg.value:'')}})).json();
+    kdg.textContent='';for(const d of j.dagen){{const o=document.createElement('option');o.value=d.dag;o.textContent=d.tekst;kdg.appendChild(o);}}
+    kdg.value=j.dag;kdg.dataset.dag=j.dag;
+    if(!v.value||(oud&&oud!==j.dag))v.value=j.lijst;document.getElementById('knipVideos').textContent=j.videos;
+  }}catch(e){{if(oud)kdg.value=oud;document.getElementById('knipVideos').textContent='Welke nummers er zijn is nu niet te lezen.';}}
+}};
+if(kdg)kdg.addEventListener('change',()=>knipLees(true));
+if(kvk)kvk.addEventListener('toggle',()=>{{if(kvk.open)knipLees(false);}});
 const mlb=document.getElementById('meldBewaar');
 if(mlb)mlb.addEventListener('click',async()=>{{
   const token=(document.getElementById('meldToken').value||'').trim();
@@ -5957,21 +5963,30 @@ class H(BaseHTTPRequestHandler):
             # 678/880: de kniplijst uit het vak in de console; zo is de Drive er niet voor nodig. Alleen nummers en tijden, blijft hier (600)
             ln = int(self.headers.get('Content-Length', 0) or 0)
             f = urllib.parse.parse_qs(self.rfile.read(min(ln, 16000)).decode('utf-8', 'replace') if ln else '')
-            wat = f.get('wat', [''])[0]; pad = os.path.join(REK, 'kniplijst.txt')
+            wat = f.get('wat', [''])[0]; dag = f.get('dag', [''])[0]
             try:
+                if wat not in ('kijk', 'bewaar', 'scherp', 'knip', 'drive') or (dag and not re.fullmatch(r'20\d\d-[01]\d-[0-3]\d', dag)): self._schrijf(400, 'nee'); return
+                rg = [x.strip() for x in f.get('lijst', [''])[0].splitlines() if x.strip()]; T = r'\d{1,2}(?::\d{1,2}){1,2}(?:\.\d)?'
+                fout = [x for x in rg if x[0] != '#' and not re.fullmatch(r'\d{1,2}\s+' + T + r'\s*-\s*' + T, x)]
+                if wat in ('bewaar', 'scherp', 'knip') and (fout or len(rg) > 60 or sum(map(len, rg)) > 3500):
+                    self._schrijf(200, 'Niet bewaard: ' + ('deze regel begrijp ik niet: "%s". Zo hoort het: 1 00:12-00:25' % fout[0][:60] if fout else 'de lijst is te lang.')); return
+                if dag:   # 678/896: de dag die op het scherm staat is de dag die telt, ook als er intussen een nieuwere bij kwam
+                    z = doe_args(['filmpjes-dag', dag], 30)
+                    if z.strip(): self._schrijf(200, z.strip().replace('NEE: ', 'Niet gedaan: ')); return
+                r = [x.split() for x in doe_args(['filmpjes-dagen'], 30).splitlines()]; keus = next((x[1] for x in r if len(x) == 2 and x[0] == 'KEUS'), '')
+                if not re.fullmatch(r'20\d\d-[01]\d-[0-3]\d', keus): self._schrijf(200, 'De opnames zijn nu niet te lezen. Druk nog eens.'); return
+                pad = os.path.join(REK, 'kniplijst.txt' if keus == '2026-12-28' else 'kniplijst-%s.txt' % keus)
+                if wat == 'drive': self._schrijf(200, doe('filmpjes-drive') or ''); return
                 if wat == 'kijk':
                     try:
                         with open(pad, encoding='utf-8') as fh: oud = fh.read(4096)
                     except OSError: oud = ''
-                    self._schrijf(200, json.dumps({'lijst': oud, 'videos': doe_args(['filmpjes-nummers'], 20) or "Er staan nog geen video's klaar."}), 'application/json; charset=utf-8'); return
-                if wat not in ('bewaar', 'scherp', 'knip'): self._schrijf(400, 'nee'); return
-                rg = [x.strip() for x in f.get('lijst', [''])[0].splitlines() if x.strip()]; T = r'\d{1,2}(?::\d{1,2}){1,2}(?:\.\d)?'
-                fout = [x for x in rg if x[0] != '#' and not re.fullmatch(r'\d{1,2}\s+' + T + r'\s*-\s*' + T, x)]
-                if fout or len(rg) > 60 or sum(map(len, rg)) > 3500:
-                    self._schrijf(200, 'Niet bewaard: ' + ('deze regel begrijp ik niet: "%s". Zo hoort het: 1 00:12-00:25' % fout[0][:60] if fout else 'de lijst is te lang.')); return
+                    MND = 'januari februari maart april mei juni juli augustus september oktober november december'.split(); d = [x for x in r if len(x) == 3 and x[1].isdigit()] or [[keus, '0', '0']]
+                    self._schrijf(200, json.dumps({'lijst': oud, 'dag': keus, 'dagen': [{'dag': x[0], 'tekst': '%d %s %s: %s klaar%s%s' % (int(x[0][8:]), MND[int(x[0][5:7]) - 1], x[0][:4], x[1], ', %s nog bezig' % x[2] if x[2] != '0' else '', ' (nieuwste)' if i == 0 else '')} for i, x in enumerate(d)],
+                        'videos': doe_args(['filmpjes-nummers', keus], 20) or "Er staan nog geen video's klaar."}), 'application/json; charset=utf-8'); return
                 with open(pad + '.t', 'w', encoding='utf-8') as fh: fh.write(''.join(x + '\n' for x in rg))
                 os.chmod(pad + '.t', 0o600); os.replace(pad + '.t', pad); n = sum(x[0] != '#' for x in rg)
-                z = 'Bewaard: %d stukken.' % n if n else 'Het vak is leeg; dan telt knippen.txt uit de Drive.'
+                z = 'Bewaard: %d stukken.' % n if n else 'Het vak is leeg; dan telt knippen.txt uit de Drive-map van die dag.'
                 self._schrijf(200, z + (' ' + (doe('filmpjes-' + wat) or '') if wat != 'bewaar' and n else ''))
             except Exception as e:
                 self._schrijf(500, 'fout: ' + str(e))
@@ -13982,7 +13997,8 @@ FILMPY
 # een vaste dag uit de cameramap van de brein-telefoon naar het kaartje (artemis-opslag/opnames/<dag>), helemaal teruggelezen en vergeleken met de telefoon, en
 # naar de Drive gaat daarna alleen iets kleins (678/872, hieronder). Op de telefoon wordt niets geschreven en niets weggehaald, het brein start niet
 # en geen rol verandert. Er staan mensen in beeld: alleen naar het eigen kaartje en de eigen Drive, nooit in een gedeelde Drive of een videomap die naar buiten gaat.
-HAAL_DAG="${HAAL_DAG:-20261228}"; HAAL_Z="$REK_MAP/filmpjes-zinnen"
+HAAL_DAG="${HAAL_DAG:-20261228}"; HAAL_DAGMAP="${HAAL_DAG:0:4}-${HAAL_DAG:4:2}-${HAAL_DAG:6:2}"   # alleen voor Filmpjes ophalen; de kijkkopie en het knippen kiezen zelf (678/896)
+HAAL_Z="$REK_MAP/filmpjes-zinnen"
 haal_adres() {   # $1 toestel-id -> het adb-adres nu, de kabel eerst; nooit de F8, alleen een telefoon van de lijst
   local s d=''; toegestaan "$1" || return 1
   for s in $(verbonden); do
@@ -14003,7 +14019,7 @@ filmpjes_haal() {   # de knop
   zeg "Filmpjes ophalen is begonnen, van telefoon $(toestel_naam "$s"). Er wordt alleen gekopieerd; op de telefoon blijft alles staan."
   zeg "Laat de telefoon bij het rek tot er KLAAR staat. Kijken: de knop Filmpjes: hoe ver."
 }
-filmpjes_stand() { filmpjes_haal_stand; kijk_stand; }
+filmpjes_stand() { local d l; l="$(kijk_dagen)"; d="$(kijk_dag "$l")"; if [ "$d" = "$HAAL_DAGMAP" ] || slot_levend "$REK_MAP/filmpjes.lock"; then filmpjes_haal_stand; fi; kijk_stand "$d" "$l"; }
 filmpjes_haal_stand() { if [ -s "$HAAL_Z" ]; then cat "$HAAL_Z"; else zeg "Er is nog niets opgehaald."; fi; slot_levend "$REK_MAP/filmpjes.lock" || ! grep -q '^\(Het ophalen begint\|Bezig\)' "$HAAL_Z" 2>/dev/null || zeg "Het ophalen is onderbroken. Druk nog eens op dezelfde knop; het gaat verder waar het bleef."; }
 # 678/872: KIJKKOPIE NAAR DRIVE en STUKKEN KNIPPEN. De opname zelf is te groot om te versturen en blijft op het kaartje. Naar de eigen Drive (map opnames) gaan alleen
 # kleine bestanden van hoogstens 8 MB: een kijkkopie (480 beeldlijnen, met geluid) in genummerde stukken, en daarna de gekozen stukken in volle kwaliteit, in delen.
@@ -14012,15 +14028,33 @@ filmpjes_haal_stand() { if [ -s "$HAAL_Z" ]; then cat "$HAAL_Z"; else zeg "Er is
 # en toch stond er KLAAR). Daarom houdt ARTEMIS bij wat er moet aankomen (kijk-wacht), en zegt het pas KLAAR als iemand die van buiten in de Drive kijkt het bevestigt:
 # een bestand aangekomen*.txt in de map opnames, per regel "grootte map/bestand". Er loopt niets door; het wordt nagekeken als iemand naar de stand vraagt.
 KIJK_Z="$REK_MAP/kijk-zinnen"; KIJK_WACHT="$REK_MAP/kijk-wacht"
-kijk_nummers() { local f="$ARTEMIS_KAART/artemis-opslag/opnames/${HAAL_DAG:0:4}-${HAAL_DAG:4:2}-${HAAL_DAG:6:2}/kijkkopie/nummers.txt"; op_kaart && [ -f "$f" ] && [ ! -L "$f" ] && awk 'NF {print "Video " ++n " = " $0}' "$f"; return 0; }
+# 678/896 (31 december): WELKE DAG. De filmstand zet elke video in opnames/<opnamedag>; vanzelf telt de nieuwste map met video's erin, ook als er nog geen een klaar is (nooit
+# stilletjes een oude dag). Een zelf gekozen dag (in de console) geldt tot er een nieuwere map bij komt. Filmpjes ophalen leest dit nooit: dat blijft bij HAAL_DAG.
+KIJK_KEUS="$REK_MAP/kijk-dag"; KIJK_NU="$REK_MAP/kijk-dag-nu"
+kijk_dagen() { op_kaart || return 0; kijk_py dagen "$HAAL_DAGMAP" 2>/dev/null || true; }   # per dag: <dag> <nagelezen video's> <nog bezig>, de nieuwste eerst
+kijk_is_dag() { [[ "$1" =~ ^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$ ]]; }
+kijk_dag() {   # $1 (mag leeg) = de uitkomst van kijk_dagen
+  local l="${1-$(kijk_dagen)}" n k='' bij=''; n="${l%% *}"; kijk_is_dag "$n" || { printf '%s' "$HAAL_DAGMAP"; return 0; }
+  [ ! -s "$KIJK_KEUS" ] || read -r k bij <"$KIJK_KEUS" || true
+  if [ "$bij" = "$n" ] && kijk_is_dag "$k" && [[ $'\n'"$l" == *$'\n'"$k "* ]]; then printf '%s' "$k"; else printf '%s' "$n"; fi
+}
+kijk_dag_zet() {   # de keuze uit de console
+  local l n; l="$(kijk_dagen)"; n="${l%% *}"; kijk_is_dag "${1:-}" || { zeg "NEE: dat is geen dag."; return 1; }
+  if [ -z "$l" ]; then [ "$1" = "$HAAL_DAGMAP" ] && return 0; zeg "NEE: er zijn geen opnames op het kaartje te zien."; return 1; fi
+  [[ $'\n'"$l" == *$'\n'"$1 "* ]] || { zeg "NEE: van die dag staan er geen video's op het kaartje."; return 1; }
+  if [ "$1" = "$n" ]; then rm -f "$KIJK_KEUS"; else printf '%s %s\n' "$1" "$n" >"$KIJK_KEUS"; fi
+}
+kijk_dagkeuze() { local l; l="$(kijk_dagen)"; printf 'KEUS %s\n%s\n' "$(kijk_dag "$l")" "$l"; }   # voor de console
+kijk_datum() { local m=(januari februari maart april mei juni juli augustus september oktober november december); printf '%d %s %s' "$((10#${1:8:2}))" "${m[$((10#${1:5:2} - 1))]}" "${1:0:4}"; }
+kijk_nummers() { local d="${1:-}" f; kijk_is_dag "$d" || d="$(kijk_dag)"; f="$ARTEMIS_KAART/artemis-opslag/opnames/$d/kijkkopie/nummers.txt"; op_kaart && [ -f "$f" ] && [ ! -L "$f" ] && awk 'NF {print "Video " ++n " = " $0}' "$f"; return 0; }
 kijk_aankomst() {
   local rc=0; [ -s "$KIJK_WACHT" ] || return 0
-  WACHT="$KIJK_WACHT" DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}/MyDrive" LAAT_S="${KIJK_LAAT_S:-2700}" timeout -k 2 15 python3 -I - <<'AANPY' || rc=$?
+  DAGMAP="${1:-$HAAL_DAGMAP}" WACHT="$KIJK_WACHT" DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}/MyDrive" LAAT_S="${KIJK_LAAT_S:-2700}" timeout -k 2 15 python3 -I - <<'AANPY' || rc=$?
 import os, re, sys, time, glob
 E = os.environ; w = {}
 for r in open(E['WACHT'], encoding='utf-8'):
     x = r.rstrip('\n').split(' ', 2)
-    if len(x) == 3: w[x[2]] = (int(x[0]), float(x[1]))
+    if len(x) == 3 and x[2].startswith(E['DAGMAP'] + '/'): w[x[2]] = (int(x[0]), float(x[1]))   # nooit de uitslag van een andere dag
 if not w: sys.exit(0)
 er = set(); laatst = 0
 for d in range(1, 4):
@@ -14039,14 +14073,22 @@ if stil > float(E['LAAT_S']):
 AANPY
   [ "$rc" = 0 ] || zeg "NOG NIET KLAAR: Google Drive op de Chromebook geeft geen antwoord. Drive hangt. De stukken staan goed op het kaartje."
 }
-kijk_stand() { [ -s "$KIJK_Z" ] || return 0; cat "$KIJK_Z"; grep -q '^Bezig' "$KIJK_Z" || kijk_aankomst; slot_levend "$REK_MAP/kijk.lock" || ! grep -q '^Bezig' "$KIJK_Z" || zeg "De kijkkopie is onderbroken. Druk nog eens op dezelfde knop; het gaat verder waar het bleef."; }
+kijk_stand() {   # $1 de dag die nu telt, $2 de uitkomst van kijk_dagen
+  local d="${1:-}" l="${2-}" nu='' r; [ -n "$d" ] || { l="$(kijk_dagen)"; d="$(kijk_dag "$l")"; }
+  r="$(awk -v d="$d" '$1 == d {print $2, $3}' <<<"$l")"
+  [ -z "$r" ] || { zeg "Opnames van $(kijk_datum "$d"): ${r% *} klaar op het kaartje (helemaal nagelezen)."; [ "${r#* }" = 0 ] || zeg "Nog bezig of nog niet nagelezen: ${r#* }. Die gaan pas mee als ze klaar zijn; zie Filmstand: hoe ver."; }
+  [ -s "$KIJK_Z" ] || { [ "$d" = "$HAAL_DAGMAP" ] || zeg "Van deze dag is nog geen kijkkopie gemaakt. Druk op Kijkkopie naar Drive."; return 0; }
+  [ ! -s "$KIJK_NU" ] || read -r nu <"$KIJK_NU" || true; kijk_is_dag "$nu" || nu="$HAAL_DAGMAP"
+  [ "$nu" = "$d" ] || zeg "Let op: wat hieronder staat ging over de opnames van $(kijk_datum "$nu")."
+  cat "$KIJK_Z"; grep -q '^Bezig' "$KIJK_Z" || kijk_aankomst "$nu"; slot_levend "$REK_MAP/kijk.lock" || ! grep -q '^Bezig' "$KIJK_Z" || zeg "De kijkkopie is onderbroken. Druk nog eens op dezelfde knop; het gaat verder waar het bleef."
+}
 kijk_knop() {   # $1 drive, knip of scherp
   [ ! -f "$ALLES_STOP_F" ] || { zeg "Stop alles staat aan. Druk eerst op Hervat."; return 1; }
   if slot_levend "$REK_MAP/kijk.lock"; then zeg "Dat loopt al."; kijk_stand; return 0; fi
   op_kaart || { zeg "Er is geen kaartje te zien."; return 1; }
-  printf 'Bezig: beginnen.\n' >"$KIJK_Z"
-  ( setsid "$0" "filmpjes-$1-werk" </dev/null >"$REK_MAP/console-kijk.log" 2>&1 & ) 2>/dev/null
-  zeg "Het is begonnen, rustig op de achtergrond. Kijken: de knop Filmpjes: hoe ver."
+  local d; d="$(kijk_dag)"; printf 'Bezig: beginnen.\n' >"$KIJK_Z"; printf '%s\n' "$d" >"$KIJK_NU"
+  ( KIJK_DAG_KEUS="$d" setsid "$0" "filmpjes-$1-werk" </dev/null >"$REK_MAP/console-kijk.log" 2>&1 & ) 2>/dev/null
+  zeg "Het is begonnen voor de opnames van $(kijk_datum "$d"), rustig op de achtergrond. Kijken: de knop Filmpjes: hoe ver."
 }
 kijk_ffmpeg() {   # het gratis programma dat video's kleiner maakt; het staat niet vanzelf in Linux
   command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1 && return 0
@@ -14057,16 +14099,18 @@ kijk_ffmpeg() {   # het gratis programma dat video's kleiner maakt; het staat ni
   command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1 || { printf 'Het programma ffmpeg installeren lukte niet. Er is niets gemaakt; de opnames staan goed op het kaartje.\n' >"$KIJK_Z"; return 1; }
 }
 kijk_werk() {   # $1 kijk, knip of scherp
-  slot_neem "$REK_MAP/kijk.lock" || return 0
-  if [ ! -f "$ALLES_STOP_F" ] && op_kaart && kijk_ffmpeg; then kijk_py "$1" || true; fi
+  local d="${KIJK_DAG_KEUS:-}"; slot_neem "$REK_MAP/kijk.lock" || return 0
+  kijk_is_dag "$d" || d="$(kijk_dag)"; printf '%s\n' "$d" >"$KIJK_NU"
+  if [ ! -f "$ALLES_STOP_F" ] && op_kaart && kijk_ffmpeg; then kijk_py "$1" "$d" || true; fi
   rm -rf "${REK_MAP:?}/kijk.lock"
 }
-kijk_py() {
+kijk_lijst_f() { if [ "$1" = "$HAAL_DAGMAP" ]; then printf '%s' "$REK_MAP/kniplijst.txt"; else printf '%s' "$REK_MAP/kniplijst-$1.txt"; fi; }   # de nummers horen bij een dag, dus de lijst ook
+kijk_py() {   # $1 kijk, knip, scherp of dagen, $2 de dag
   local rustig=(nice -n 19); ! command -v ionice >/dev/null 2>&1 || rustig+=(ionice -c 3)
-  MODUS="$1" DAG="$HAAL_DAG" Z="$KIJK_Z" KAART="$ARTEMIS_KAART" STOPF="$ALLES_STOP_F" HAALSLOT="$REK_MAP/filmpjes.lock" DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}/MyDrive" STUK_S="${KIJK_STUK_S:-90}" WACHT="$KIJK_WACHT" LIJST="$REK_MAP/kniplijst.txt" "${rustig[@]}" python3 -I - <<'KIJKPY'
-import os, re, sys, time, glob, errno, hashlib, subprocess
-E = os.environ; DAG = E['DAG']; KAART = E['KAART']; MB = 1048576; GRENS = 8000000; STUK = int(E['STUK_S'])
-DAGMAP = '%s-%s-%s' % (DAG[:4], DAG[4:6], DAG[6:]); BRON = os.path.join(KAART, 'artemis-opslag', 'opnames', DAGMAP); VIDEO = ('.mp4', '.mov', '.m4v', '.3gp', '.3g2', '.mkv', '.webm')
+  MODUS="$1" DAGMAP="$2" VASTDAG="$HAAL_DAGMAP" BOEK="$FILM_BASIS/film-boek.json" Z="$KIJK_Z" KAART="$ARTEMIS_KAART" STOPF="$ALLES_STOP_F" HAALSLOT="$([ "$2" = "$HAAL_DAGMAP" ] && printf %s "$REK_MAP/filmpjes.lock" || printf /geen)" DRIVE="${VIDEO_DRIVE:-/mnt/chromeos/GoogleDrive}/MyDrive" STUK_S="${KIJK_STUK_S:-90}" WACHT="$KIJK_WACHT" LIJST="$(kijk_lijst_f "$2")" "${rustig[@]}" python3 -I - <<'KIJKPY'
+import os, re, sys, time, glob, json, errno, hashlib, subprocess
+E = os.environ; DAGMAP = E['DAGMAP']; KAART = E['KAART']; MB = 1048576; GRENS = 8000000; STUK = int(E['STUK_S'])
+OPN = os.path.join(KAART, 'artemis-opslag', 'opnames'); BRON = os.path.join(OPN, DAGMAP); VIDEO = ('.mp4', '.mov', '.m4v', '.3gp', '.3g2', '.mkv', '.webm')
 class Stop(Exception): pass
 class Fout(Exception): pass
 def stopt():
@@ -14139,10 +14183,16 @@ def delen(n):   # een grote video staat in delen: <video>.delen.txt, door het op
     return [os.path.join(BRON, x[2]) for x in d]
 def gewoon(p): return os.path.isfile(p) and not os.path.islink(p)
 def bron_van(n): p = os.path.join(BRON, n); return p if gewoon(p) else 'concat:' + '|'.join(delen(n) or [p])   # ffmpeg leest de delen als een bestand
-def bronnen():   # alleen wat het ophalen helemaal heeft nagelezen: een half bestand heet .deel en heeft geen lijstje
+def half():   # video's die de filmstand nog niet helemaal heeft nagelezen (geen k in zijn boekje). De vaste dag is al door Filmpjes ophalen nagelezen
+    if DAGMAP == E['VASTDAG']: return set()
+    try: b = json.load(open(E['BOEK'], encoding='utf-8')).get('b') or {}
+    except FileNotFoundError: return set()
+    except (OSError, ValueError, AttributeError): raise Fout('het boekje van de filmstand is niet te lezen')
+    return {e['doel'].split('/', 1)[1] for e in b.values() if isinstance(e, dict) and str(e.get('doel', '')).startswith(DAGMAP + '/') and not e.get('k')}
+def bronnen():   # alleen wat helemaal is nagelezen: een half bestand heet .deel en heeft geen lijstje
     if not os.path.isdir(BRON) or os.path.islink(BRON): return []
     l = os.listdir(BRON); g = {n for n in l if gewoon(os.path.join(BRON, n))} | {n[:-10] for n in l if n.endswith('.delen.txt') and delen(n[:-10])}
-    return sorted(n for n in g if n.lower().endswith(VIDEO) and not n.startswith('.'))
+    h = half(); return sorted(n for n in g if n.lower().endswith(VIDEO) and not n.startswith('.') and n not in h)
 def nummers():   # elke video houdt zijn nummer, ook als er tijdens het ophalen een bij komt die eerder in de rij hoort: knippen.txt wijst op dat nummer
     f = os.path.join(map_maak(BRON, 'kijkkopie'), 'nummers.txt'); al = []
     if os.path.lexists(f):
@@ -14185,15 +14235,17 @@ def kijk():
                 naar_drive(lees(p), os.path.join(map_maak(k, 'kijkkopie-' + stam), naam)); in_drive += 1
             except (Fout, OSError) as x: waarom = 'Drive: %s.' % fout(x, 'schrijven')
         gedaan.add(n)
-    if not gedaan: zeg("Er staan nog geen video's van %s klaar op het kaartje. Druk eerst op Filmpjes ophalen." % DAGMAP); return
+    if not gedaan: zeg("Er staan nog geen video's van %s klaar op het kaartje. %s" % (DAGMAP, 'Druk eerst op Filmpjes ophalen.' if DAGMAP == E['VASTDAG'] else 'Kijk bij Filmstand: hoe ver.')); return
+    nog = len(half())
     zeg('%s: kijkkopie van %d video%s in %d stukken, elk hoogstens 8 MB. In de Drive-map gezet: %d van %d.' % ('Gemaakt' if in_drive == tot else 'NOG NIET ALLES', len(gedaan), '' if len(gedaan) == 1 else "'s", tot, in_drive, tot),
-        *([waarom + ' De stukken staan op het kaartje; druk later nog eens op Kijkkopie naar Drive.'] if waarom else []), 'Dit duurde %s. De opname zelf bleef op het kaartje.' % tijd(time.monotonic() - t0))
+        *([waarom + ' De stukken staan op het kaartje; druk later nog eens op Kijkkopie naar Drive.'] if waarom else []), *(["Nog %d video%s van deze dag niet helemaal nagelezen; druk daarna nog eens op Kijkkopie naar Drive." % (nog, ' is' if nog == 1 else "'s zijn")] if nog else []), 'Dit duurde %s. De opname zelf bleef op het kaartje.' % tijd(time.monotonic() - t0))
 def sec(x): r = 0.0; [r := r * 60 + float(y) for y in x.split(':')]; return r
 def kniplijst():   # het vak in de console gaat voor; is dat leeg, dan knippen.txt uit de Drive. Zegt er altijd bij welke lijst het was, en van wanneer
     f = E['LIJST']; wn = lambda p: time.strftime('%d-%m %H:%M', time.localtime(os.path.getmtime(p)))
     if os.path.isfile(f) and open(f, encoding='utf-8', errors='replace').read().strip(): return open(f, encoding='utf-8', errors='replace').read(), 'het vak in de console (%s)' % wn(f), 'het vak in de console'
-    f = os.path.join(drive_map(), 'knippen.txt')
-    if not os.path.isfile(f) or os.path.islink(f) or os.path.getsize(f) > 4096: raise Fout('het vak in de console is leeg, en er is geen (leesbaar) bestand knippen.txt in de map opnames')
+    plek = 'opnames' if DAGMAP == E['VASTDAG'] else 'opnames/' + DAGMAP   # de losse knippen.txt hoort bij 28 december: zijn nummers wijzen op die video's
+    f = os.path.join(drive_map(), *plek.split('/')[1:], 'knippen.txt')
+    if not os.path.isfile(f) or os.path.islink(f) or os.path.getsize(f) > 4096: raise Fout('het vak in de console is leeg, en er is geen (leesbaar) bestand knippen.txt in de map %s' % plek)
     return open(f, encoding='utf-8-sig', errors='replace').read(), 'knippen.txt uit de Drive (die van %s; is hij nieuwer, dan heeft Drive hem nog niet opgehaald: gebruik dan het vak in de console)' % wn(f), 'knippen.txt'
 def scherp(bron, half, x, d):   # 1080 beeldlijnen, ongeveer 8 Mb per seconde; nooit groter dan de opname zelf, en zonder plaats of andere gegevens erin
     return run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-threads', '1', '-ss', str(x), '-i', bron, '-t', str(d), '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1', '-filter_threads', '1',
@@ -14229,6 +14281,17 @@ def knip():
         except (Fout, OSError) as x: waarom = 'Drive: %s.' % fout(x, 'schrijven')
     zeg('Geknipt: %d stukken %s, op het kaartje. In de Drive-map gezet: %d van %d, samen %d delen van hoogstens %s MB.' % (len(wens), 'scherp (1080)' if sch else 'in volle kwaliteit', in_drive, len(wens), dl, '6,4' if sch else '8'),
         'De lijst kwam uit %s.' % waar, *([waarom + ' Druk later nog eens op dezelfde knop.'] if waarom else []), 'Het maken duurde %s.' % tijd(time.monotonic() - t0))
+if E['MODUS'] == 'dagen':
+    try: dagen = sorted((d for d in os.listdir(OPN) if re.fullmatch(r'20\d\d-[01]\d-[0-3]\d', d) and os.path.isdir(os.path.join(OPN, d)) and not os.path.islink(os.path.join(OPN, d))), reverse=True)
+    except OSError: dagen = []
+    for DAGMAP in dagen:
+        BRON = os.path.join(OPN, DAGMAP)
+        try: k = len(bronnen()); b = len(half())
+        except (Fout, OSError): k = 0; b = 1
+        try: b = b or int(not k and any(n.endswith('.deel') for n in os.listdir(BRON)))
+        except OSError: pass
+        if k or b: print(DAGMAP, k, b)
+    sys.exit(0)
 wacht_lees()
 try: (kijk if E['MODUS'] == 'kijk' else knip)()
 except Stop: zeg('Gestopt door stop alles. Na Hervat: druk nog eens op dezelfde knop; het gaat verder waar het bleef.')
@@ -32366,7 +32429,9 @@ case "${1:-status}" in
   filmpjes-drive) kijk_knop drive ;;         # 678/872
   filmpjes-knip) kijk_knop knip ;;
   filmpjes-scherp) kijk_knop scherp ;;       # 678/880
-  filmpjes-nummers) kijk_nummers ;;
+  filmpjes-nummers) kijk_nummers "${2:-}" ;;
+  filmpjes-dagen) kijk_dagkeuze ;;           # 678/896
+  filmpjes-dag) kijk_dag_zet "${2:-}" ;;
   filmpjes-drive-werk) kijk_werk kijk ;;
   filmpjes-knip-werk) kijk_werk knip ;;
   filmpjes-scherp-werk) kijk_werk scherp ;;
