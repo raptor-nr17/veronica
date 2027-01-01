@@ -1,5 +1,5 @@
 # Por van de waakhond
 
-Gemaakt 01-01-2027 20:54. Kijk in status.md voor de hele stand.
+Gemaakt 02-01-2027 00:15. Kijk in status.md voor de hele stand.
 
-- 01-01 20:46 Ik zie al uren niets nieuws van Claude Code; er staan nog klussen open: pak de volgende klus van de werklijst.
+- 02-01 00:14 voorraad YouTube: minder dan drie dagen video klaar
