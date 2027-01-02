@@ -1,5 +1,5 @@
 # Por van de waakhond
 
-Gemaakt 02-01-2027 05:02. Kijk in status.md voor de hele stand.
+Gemaakt 02-01-2027 08:55. Kijk in status.md voor de hele stand.
 
-- 02-01 05:02 Ik zie al uren niets nieuws van Claude Code; er staan nog klussen open: pak de volgende klus van de werklijst.
+- 02-01 08:54 een rektelefoon moet fysiek bekeken worden
